@@ -1,0 +1,290 @@
+"""One evidence owner for action-conditional prediction, planning and online correction.
+
+The boundary emits permitted *proposals*, never mouse events. An offline referee
+or a physical device supplies the sole authoritative receipt. Replaying the
+trajectory calls only this owner, with no reference to any actuator.
+"""
+from dataclasses import asdict,dataclass,replace
+from hashlib import sha256
+import json
+import math
+
+import torch
+
+from .basis import Atom,History,Record,name,timepoint
+
+
+def fingerprint(t):
+    x = t.detach().cpu().contiguous()
+    return sha256(str((x.dtype,tuple(x.shape))).encode()+x.numpy().tobytes()).hexdigest()
+
+
+def digest_state(state):
+    return sha256("".join(fingerprint(v) if v is not None else "-"
+                          for v in vars(state).values()).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class Condition:
+    literal: Atom
+    at: int
+    who: str = "self"
+
+    def __post_init__(self):
+        if not isinstance(self.literal,Atom):
+            raise ValueError("ground premise required")
+        name(self.who)
+        timepoint(self.at)
+
+    def check(self,history):
+        return history.ask(self.literal,self.at,self.who)
+
+
+@dataclass(frozen=True)
+class Proposal:
+    ticket: str
+    predictions: tuple
+    horizon: float
+    required: tuple[Condition,...]
+    attribute: tuple[Condition,...]
+    release: int | None = None
+
+
+@dataclass(frozen=True)
+class Transition:
+    """One revisable action-effect attribution. Physical receipts themselves are immutable."""
+    ticket: str
+    attribution: tuple[Condition,...]
+    motor: torch.Tensor
+    horizon: float
+    elapsed: float
+    field: torch.Tensor
+    reading: torch.Tensor
+    mask: torch.Tensor
+
+
+def credible(history,terms):
+    return all(t.check(history).accepted() for t in terms)
+
+
+def advance_head(head,record):
+    payload = json.dumps(asdict(record),sort_keys=True,ensure_ascii=False,allow_nan=False)
+    return sha256((head+payload).encode()).hexdigest()
+
+
+class Loop:
+    """Observation adapters may change. The update, hypothesis and action interface stay shared."""
+    def __init__(self,net,revision,replay_limit=64):
+        self.net = net
+        self.revision = revision
+        self.current = self.pending = None
+        self.serial = self.received = 0
+        self.history = History()
+        self.head = "0"*64
+        self.anchor = None
+        self.suffix = ()
+        self.attributions = ()
+        self.rebuilt = 0
+        self.stale = False
+        if type(replay_limit)!=int or not 0<=replay_limit<=256:
+            raise ValueError("invalid replay allowance")
+        self.replay_limit = replay_limit
+
+    @property
+    def version(self):
+        return self.history.version
+
+    def status(self):
+        evidence = None if self.current is None else digest_state(self.current)
+        p = self.pending
+        retained = sum(v.numel()*v.element_size() for s in self.suffix for v in vars(s).values()
+                       if isinstance(v,torch.Tensor))
+        if self.anchor is not None:
+            retained += sum(v.numel()*v.element_size() for v in vars(self.anchor).values() if v is not None)
+        return dict(version=self.version,received=self.received,revision=self.revision,head=self.head,
+                    rebuilt=self.rebuilt,stale=self.stale,replay_bytes=retained,
+                    state=evidence,serial=self.serial,ticket=p.ticket if p else None,
+                    release=p.release if p else None,storage=sum(
+                        v.numel()*v.element_size() for v in vars(self.current).values()
+                        if v is not None) if self.current is not None else 0)
+
+    @staticmethod
+    def validate(t):
+        if not torch.isfinite(t).all():
+            raise ValueError("nonfinite evidence")
+
+    @torch.inference_mode()
+    def begin(self,field):
+        if self.current is not None or field.shape[0]!=1 or self.version:
+            raise ValueError("one history per owner")
+        self.validate(field)
+        self.current = self.net.begin(field.clone())
+        initial = Record("physical:0","physical:0",0,("self",),"observation",fingerprint(field))
+        self.history = self.history.commit(initial)
+        self.head = advance_head(self.head,initial)
+        return self.status()
+
+    @torch.inference_mode()
+    def forecast(self,actions,horizon,*,required=(),attribute=()):
+        if self.current is None or self.pending is not None or self.stale:
+            raise ValueError("need fresh evidence or an explicit cancellation")
+        for terms in (required,attribute):
+            if type(terms)!=tuple or len(terms)>16 or not all(isinstance(t,Condition) for t in terms):
+                raise ValueError("invalid dependencies")
+        if (actions.ndim!=2 or not 1<=len(actions)<=64 or actions.size(1)!=self.net.c.action or
+                not 0<horizon<=3600 or actions.abs().max()>64):
+            raise ValueError("out of range")
+        self.validate(actions)
+        dt = actions.new_tensor([horizon])
+        batch = tuple(self.net.forecast(self.current,a[None].clone(),dt) for a in actions)
+        checks = []
+        estimates = []
+        for p in batch:
+            for t in vars(p).values():
+                self.validate(t)
+                checks.append(fingerprint(t))
+            estimates.append(float(p.mean()[0,:,0].mean()))
+        self.serial += 1
+        identity = (self.revision,self.head,self.serial,digest_state(self.current),checks,
+                    horizon,required,attribute)
+        ticket = sha256(repr(identity).encode()).hexdigest()
+        self.pending = Proposal(ticket,batch,horizon,required,attribute)
+        return dict(ticket=ticket,version=self.version,predicted_activity=estimates,
+                    forecasts=sha256("".join(checks).encode()).hexdigest())
+
+    def check(self,ticket,*,released=False):
+        if (self.pending is None or self.pending.ticket!=ticket
+                or (self.pending.release is not None)!=released):
+            raise ValueError("unknown, stale or already released proposal")
+        return self.pending
+
+    @torch.inference_mode()
+    def goal(self,ticket,target,weight,price=None):
+        """An externally given goal is a query. It never enters the posterior."""
+        item = self.check(ticket)
+        self.validate(target)
+        self.validate(weight)
+        if weight.min()<0 or weight.max()>1 or not weight.any():
+            raise ValueError("a goal must be observable")
+        options = item.predictions
+        costs = [0.]*len(options) if price is None else price
+        if len(costs)!=len(options) or not all(math.isfinite(v) and v>=0 for v in costs):
+            raise ValueError("one finite cost per action")
+        scores = [float(p.compare(target,weight,self.net.c.evidence).score[0]) for p in options]
+        merits = [s-c for s,c in zip(scores,costs)]
+        return dict(ticket=ticket,scores=scores,selected=max(range(len(options)),key=merits.__getitem__))
+
+    def release(self,ticket,index):
+        item = self.check(ticket)
+        if self.stale or not credible(self.history,item.required):
+            raise ValueError("uncertain evidence for this plan")
+        if type(index)!=int or not 0<=index<len(item.predictions):
+            raise ValueError("invalid action index")
+        self.pending = replace(item,release=index)
+        return dict(ticket=ticket,index=index,motor=item.predictions[index].motor[0].tolist())
+
+    def cancel(self,ticket):
+        self.check(ticket)
+        self.pending = None
+        return self.status()
+
+    def denied(self,ticket):
+        """Only on a definitive negative receipt. Never silently retry an uncertain effect."""
+        self.check(ticket,released=True)
+        self.pending = None
+        return self.status()
+
+    def integrate(self,state,prediction,step,trust):
+        if trust:
+            return self.net.learn(state,prediction,step.reading,step.mask,step.field,
+                                  step.field.new_tensor([step.elapsed]))[0]
+        # Keep the perceived field and the fact the action happened. Its *attribution*
+        # has lost support, so neither the effect encoder nor the fast matrix may use it.
+        return self.net.absorb(step.field,state.background,state.objects,state.belief,None,state.fast)
+
+    def reconstruct(self,truth):
+        if self.anchor is None or len(truth)!=len(self.suffix):
+            return None
+        state = self.anchor
+        for step,use in zip(self.suffix,truth):
+            pred = self.net.forecast(state,step.motor,step.motor.new_tensor([step.horizon]))
+            state = self.integrate(state,pred,step,use)
+        for value in vars(state).values():
+            if value is not None:
+                self.validate(value)
+        return state
+
+    @torch.inference_mode()
+    def commit(self,event):
+        """Atomically revise evidence, dependent hidden state, and unissued plans."""
+        if (self.current is None or event.uid.startswith("physical:") or
+                event.origin.startswith("physical:") or any(
+                    c.origin.startswith("physical:") for c in event.cuts)):
+            raise ValueError("reserved receipt namespace")
+        history = self.history.commit(event)
+        if history is self.history:
+            return self.status()
+        truth = tuple(credible(history,terms) for terms,_ in self.attributions)
+        affected = truth!=tuple(used for _,used in self.attributions)
+        updated = self.reconstruct(truth) if affected else self.current
+        pending = self.pending
+        if pending is not None and pending.release is None:
+            changed = any(t.check(history)!=t.check(self.history)
+                          for t in pending.required+pending.attribute)
+            if changed or affected:
+                pending = None
+        new_head = advance_head(self.head,event)
+        self.history,self.pending,self.head = history,pending,new_head
+        if affected:
+            self.attributions = tuple((row[0],flag) for row,flag in zip(self.attributions,truth))
+            if updated is None:
+                self.stale = True
+                self.current = self.net.begin(self.current.field)
+            else:
+                self.current = updated
+                self.rebuilt += 1
+        return self.status()
+
+    @torch.inference_mode()
+    def receive(self,ticket,applied,field,reading,mask,elapsed):
+        item = self.check(ticket,released=True)
+        chosen = item.predictions[item.release]
+        if (applied.shape!=chosen.motor.shape or not torch.equal(applied,chosen.motor)
+                or not 0<elapsed<=3600 or field.shape[0]!=1):
+            raise ValueError("unexpected physical receipt")
+        for x in (field,reading,mask):
+            self.validate(x)
+        if mask.min()<0 or mask.max()>1:
+            raise ValueError("invalid coverage")
+        step = Transition(ticket,item.attribute,applied.clone(),item.horizon,elapsed,
+                          field.clone(),reading.clone(),mask.clone())
+        trust = credible(self.history,item.attribute) and not self.stale
+        outcome = chosen.compare(reading,mask,self.net.c.evidence)
+        # Credit uses the currently valid context. Score the archived prior even
+        # when a revision arrived while the real action was in flight.
+        active = self.net.forecast(self.current,applied,applied.new_tensor([item.horizon]))
+        next_state = self.integrate(self.current,active,step,trust)
+        for t in (*vars(next_state).values(),*vars(outcome).values()):
+            if t is not None:
+                self.validate(t)
+        uid = "physical:"+ticket
+        physical = Record(uid,uid,self.version,("self",),"receipt",json.dumps(dict(
+                action=applied[0].tolist(),field=fingerprint(field),reading=fingerprint(reading),
+                coverage=fingerprint(mask),elapsed=elapsed,horizon=item.horizon,
+                forecast=fingerprint(chosen.mean())),sort_keys=True,allow_nan=False))
+        history = self.history.commit(physical)
+        new_head = advance_head(self.head,physical)
+        if item.attribute or self.attributions:
+            if len(self.attributions)<self.replay_limit:
+                if not self.attributions:
+                    self.anchor = self.current
+                self.suffix += (step,)
+            else:
+                self.anchor = None
+                self.suffix = ()
+            self.attributions += ((item.attribute,trust),)
+        self.current,self.history,self.head = next_state,history,new_head
+        self.pending = None
+        self.received += 1
+        return dict(**self.status(),score=float(outcome.score[0]),attributed=trust,
+                    revision_nats=float(outcome.information[0]) if trust else None)
