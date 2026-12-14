@@ -82,6 +82,33 @@ class Native(unittest.TestCase):
         self.assertTrue(all(min(row[2:])>0 for row in result["per_event_rms"]))
         self.assertTrue(all(p.grad is None for m in (self.reader,self.model) for p in m.parameters()))
 
+    def test_resource_probe_contrasts_training_depths(self):
+        from .capacity import Meter,loop
+        from .semantic import Survey
+        embed = torch.nn.Embedding(128,16).requires_grad_(False)
+        def lang(inputs_embeds,past_key_values,use_cache,return_dict,output_hidden_states=False):
+            self.assertFalse(use_cache)
+            self.assertIsNone(past_key_values)
+            middle = inputs_embeds.cumsum(1)
+            final = middle.tanh().cumsum(1)
+            return SimpleNamespace(last_hidden_state=final,past_key_values=None,
+                                   hidden_states=(inputs_embeds,middle,final))
+        self.pipe.embeddings = lambda lines: embed(self.pipe.tokens(lines))
+        self.pipe.language = torch.nn.Identity()
+        self.pipe.language.forward = lang
+        survey = Survey(16,.1)
+        self.model.memory.project.calibrate(torch.randn(32,4,16),torch.randn(30,4,16))
+        weights = list(self.reader.parameters())+list(survey.parameters())
+        opt = torch.optim.AdamW(weights,lr=.0001)
+        for depth in range(3):
+            with Meter("cpu") as monitor:
+                report = monitor.measure("depth",lambda:loop(self.pipe,(self.model,self.reader,survey),
+                                                             3,2,2,depth,opt if depth else None))
+            self.assertIsNone(report["mean_w"])
+            self.assertEqual(report["updated"],depth>0)
+            self.assertEqual("earlier_write" in report["norms"],depth==2)
+            self.assertEqual("feedback" in report["norms"],depth>0)
+
     def test_reference_sampler_varies_only_history(self):
         notices,queries = pool("fit")
         bank = Features(torch.randn(len(notices)+len(queries),4,16),notices+queries,"stand-in")
