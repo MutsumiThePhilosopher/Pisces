@@ -142,12 +142,16 @@ def summarize(rows):
     return output,delta
 
 
-def run(args):
+def run(args, *, prepare=None):
     started = monotonic()
     torch.set_num_threads(args.threads)
     torch.manual_seed(5562)
     models = Models.read(*args.models)
     speaker = Speaker(args.model, models.stream.decoder, args.models[3], args.reader, args.book, args.threads)
+    # If present, replace only the foreground reader. The semantic worker
+    # retains the very same value heads and cannot see the new selector.
+    if prepare is not None:
+        models = prepare(models)
     db = Calendar()
     rows = []
     try:
@@ -170,7 +174,7 @@ def run(args):
                 resources=resources(),trials=rows)
 
 
-if __name__ == "__main__":
+def parser():
     cli = argparse.ArgumentParser()
     cli.add_argument("models",nargs=7,type=Path)
     cli.add_argument("model",type=Path)
@@ -180,4 +184,8 @@ if __name__ == "__main__":
     cli.add_argument("--split",choices=("dev","test"),default="test")
     cli.add_argument("--seed",type=int,default=381701)
     cli.add_argument("--count",type=int,default=72)
-    print(json.dumps(run(cli.parse_args()),indent=2,allow_nan=False))
+    return cli
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(parser().parse_args()),indent=2,allow_nan=False))

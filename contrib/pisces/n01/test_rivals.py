@@ -8,6 +8,8 @@ if enabled:
     import torch
     from .rival_scene import dialogues
     from .rivals import Rivals,previous
+    from .rival_practice import vary
+    from .scan_binding import survival
     from .slate import Spec, Resolver
     from .texture import decorate,fingerprint
 
@@ -78,3 +80,31 @@ class RivalTest(unittest.TestCase):
             for i,query in enumerate(row.queries):
                 self.assertEqual(row.messages[row.positions[i]].group,query.group)
                 self.assertEqual(row.targets[i],row.messages[row.positions[i]].day)
+
+    def test_two_directional_gates_match_an_explicit_scan(self):
+        logits = torch.randn(3,2,8)
+        keep = self.state[:,:,-1].bool()
+        out = survival(logits,keep).exp()
+        x = logits.sigmoid()*keep[:,None]
+        for j in range(2):
+            p = x.clone()
+            order = list(range(8))
+            if j:
+                order.reverse()
+            left = torch.ones_like(x[:,:,0])
+            for k in order:
+                p[:,:,k] *= left
+                left *= 1.-x[:,:,k]
+            torch.testing.assert_close(out[:,:,j],p/p.sum(-1,keepdim=True))
+        neutral = survival(logits,keep,ordered=False)
+        torch.testing.assert_close(neutral[:,:,0],neutral[:,:,1])
+
+    def test_paraphrases_keep_the_speaker_target_and_order(self):
+        examples = list(dialogues("fit",69,24,curriculum=True))
+        amended = list(vary(examples,129,probability=1.))
+        self.assertNotEqual(amended,examples)
+        for a,b in zip(examples,amended,strict=True):
+            self.assertEqual((a.targets,a.positions,a.queries),(b.targets,b.positions,b.queries))
+            for before,after in zip(a.messages,b.messages,strict=True):
+                self.assertEqual((before.group,before.role,before.dt,before.day),
+                                 (after.group,after.role,after.dt,after.day))
