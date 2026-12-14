@@ -1,0 +1,14 @@
+{
+  "baseline": "local-baseline",
+  "development": "Xfce 319, 12 bursts, .35 s, fallback theme. All work after examining these data counts as development.",
+  "evaluation": [
+    ["xfce", 7109, 0, 0.35],
+    ["xfce", 8017, 2, 0.48],
+    ["dunst", 9067, 0, 0.35]
+  ],
+  "setup": "20 bursts in each evaluation session. Fresh policy per run, no labels. Single, stack, replace and increment an unread counter equally often. Clock and scrolling in a real Xfce terminal. One 32px cell per frame or abstain.",
+  "primary": "Count of requests with a selected visibly changed cell within the daemon window in the first 0.8 s after acknowledgement and before the next request, paired with all unmatched looks per minute. At most one credit per request. No post hoc exclusions.",
+  "comparison": "Report loss of hits per kind and all extra looks. Favor a policy only if it has at least as many hits and fewer unmatched looks across evaluation traces. Do not enable by default based on this test.",
+  "secondary": "Report independently observed coverage and timing. Compare with local-baseline persistence and with the new policy's history disabled. Do not equate seeing a tile with reading, understanding or distinguishing messages.",
+  "scope": "Offline Xvfb at 880x540. Real service rendering. Programmed test alerts and terminal output. No logged-in account, QQ or sound."
+}

@@ -1,0 +1,6 @@
+{
+  "source": "LibriSpeech ASR test-clean, CC BY 4.0, see chapter_sources.json for attribution and archive address. Recombine utterances within a chapter solely for desktop playback.",
+  "selection": "Eight additional readers, ordered by the length of their longest available test-clean excerpt from 4.55 to 5.87 minutes. Use only metadata to choose, no screening by voice or model results. Start with an independent short monitor trial followed by paired assessment.",
+  "speakers": ["1320-122617", "8224-274381", "1221-135767", "2961-960", "61-70968", "7176-92135", "4970-29095", "1089-134686"],
+  "seeds": [872156, 872157, 872158, 872159, 872160, 872161, 872162, 872163]
+}

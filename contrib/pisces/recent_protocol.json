@@ -1,0 +1,18 @@
+{
+  "baseline": "local-baseline",
+  "development": ["dunst-en-42737", "xfce-en-31813", "dunst-zh-22943", "xfce-zh-13919"],
+  "evaluation": [
+    ["dunst", "en", 51713, 0.48, "default", "editor"],
+    ["xfce", "en", 52691, 0.35, "bottom-left", "terminal"],
+    ["dunst", "zh", 54851, 0.35, "default", "terminal"],
+    ["xfce", "zh", 56333, 0.48, "bottom-left", "editor"],
+    ["dunst", "en", 57719, 0.48, "default", "terminal"],
+    ["xfce", "en", 59233, 0.35, "bottom-left", "editor"],
+    ["dunst", "zh", 61543, 0.35, "default", "editor"],
+    ["xfce", "zh", 63607, 0.48, "bottom-left", "terminal"]
+  ],
+  "sample": "Each row uses notice_capture.py with 12 bursts, the same two language pools and two renderers as development. Editor uses scripted text in a real GTK TextView with line breaks, pauses and automatic scrolling. No account, keyboard interception or outside application data.",
+  "comparison": "One variable patch at each of the very same moments. No feedback, boost all recently visited regions, shifted feedback, reading feedback at the next sample, and reading feedback available 550ms after sample. Scores use first-pass OCR alone in all conditions. No app, window or event channels in the model.",
+  "primary": "For read vs masked report exact title plus body within 800ms, clipped at next event, over all 192 requests, by workload and render, including any regressions. Report gains and losses by burst. Keep location separate from content. Report first alerts vs updates and counter changes. No tuning on evaluation.",
+  "scope": "On-recording causal replay. The delay applies only to the feedback path. Score measures time selected, not arrival or semantic understanding. Matching words ignore punctuation, whitespace and case. Cascading alerts and repeated phrases are dependent."
+}

@@ -1,0 +1,13 @@
+{
+  "protocol": "calendar-summary-v1",
+  "source": "local-baseline",
+  "population": "Two constant 24-check prefixes crossed with all 256 eight-check suffixes in chronological order. One due, healthy and authorized opportunity per arm and outcome.",
+  "development": "suffix codes 0 through 63",
+  "evaluation": "suffix codes 64 through 255",
+  "arms": ["experience", "consolidated"],
+  "outcomes": ["stable", "reversal"],
+  "primary": "Paired total cost difference (consolidated minus experience) in evaluation, separately under stable and reversal truth",
+  "cost": {"check": 2, "missed_positive": 5, "rest_negative": 0},
+  "exclusions": "None. Missing or duplicate records invalidate the run.",
+  "scope": "Retrospective verification of an already published sweep. These partitions are not new unseen data."
+}

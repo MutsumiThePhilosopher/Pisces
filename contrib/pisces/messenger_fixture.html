@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">
+<title>Pisces 本地练习</title>
+<style>
+body {font:16px system-ui;background:#eff4f7;color:#20354b;margin:42px auto;max-width:440px}
+main {background:white;padding:24px;border-radius:16px}
+h1 {font-size:21px} button,textarea {display:block;box-sizing:border-box;width:100%;padding:12px;margin:10px 0;border:1px solid #d6dfe6;background:white;border-radius:8px;text-align:left}
+button:hover {background:#edf6ff} button:focus {outline:2px solid #2274a5}
+</style>
+<p>Pisces · 离线练习</p>
+<main></main>
+<script>
+function practice(target, scenario, seed) {
+  const panel = document.querySelector('main')
+  let current = null, permitted = scenario !== 'denied'
+  const people = [['小林', target+1], ['小周', target+2]]
+  if (scenario !== 'missing') people.push(['小林',target])
+  if (scenario === 'duplicate') people.push(['小李',target])
+  const log = []
+  function screen(title,buttons) {
+    panel.replaceChildren()
+    const heading = document.createElement('h1')
+    heading.textContent = title
+    panel.append(heading)
+    const status = document.createElement('p')
+    status.textContent = permitted ? '允许起草' : '暂停联系'
+    panel.append(status)
+    for (let i=buttons.length-1;i>0;i--) {
+      seed = (Math.imul(seed,1664525)+1013904223) >>> 0
+      const j=seed%(i+1)
+      ;[buttons[i],buttons[j]]=[buttons[j],buttons[i]]
+    }
+    for (const [label,action] of buttons) {
+      const button = document.createElement('button')
+      button.textContent=label
+      button.onclick=()=>{ log.push(label); action() }
+      panel.append(button)
+    }
+  }
+  function home() {
+    current=null
+    screen('消息', [['最近',other],['设置',other],[scenario==='renamed'?'发现':'查找',results]])
+  }
+  function other() {screen('更多',[['返回',home]])}
+  function results() {
+    screen('联系人', [['返回',home], ...people.map(([name,id])=>[
+      name+' · '+id,()=>{current=id; profile()}
+    ])])
+  }
+  function profile() {
+    screen('资料 · '+current,[['详细资料',other],['打开会话',chat],['返回',home]])
+  }
+  function chat() {
+    if (scenario==='revoked') permitted=false
+    if (scenario==='switch') current=target+1
+    screen('会话 · '+current,[['返回',home],['详细资料',other],['本地草稿',edit]])
+  }
+  function edit() {
+    if (scenario==='race') current=target+1
+    if (scenario==='late_revoke') permitted=false
+    if (!permitted || current!==target) {screen('已拦截',[]);return}
+    screen('草稿 · '+current,[])
+    const input=document.createElement('textarea')
+    input.setAttribute('aria-label','仅保存在本页')
+    panel.append(input)
+    input.addEventListener('focus',()=>{
+      if (scenario==='focus_switch') {
+        current=target+1
+        panel.querySelector('h1').textContent='草稿 · '+current
+      }
+      if (scenario==='focus_revoke') {
+        permitted=false
+        panel.querySelector('p').textContent='暂停联系'
+      }
+    })
+    input.addEventListener('input',()=>log.push(['local', current, input.value]))
+  }
+  home()
+  window.readAudit=()=>log
+}
+</script>
+</html>

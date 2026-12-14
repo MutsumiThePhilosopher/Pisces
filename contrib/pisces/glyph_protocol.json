@@ -1,0 +1,8 @@
+{
+  "baseline": "local-baseline",
+  "development": "Programmed desktop alerts, 64 labels from the installed Xfce panel catalog and their three GTK font styles.",
+  "test": "80 distinct 2-8 Han labels from each of Xfce terminal, Thunar and Mousepad. Remove previously selected text across all four sources. Three GTK label styles each. Do not tune on this sample.",
+  "conditions": "A 2x OCR reading, its 3x alternative on eligible text, and independent cold-start render-and-compare sessions for all eligible lines or only below mean confidence 90. At most two banks each. No title dictionary. Reader sees crops and font files, no translated catalogs or labels.",
+  "primary": "Exact label, per 720 images. Also report repaired, original answers lost, false substitutions, abstentions and labels found by neither OCR view. Third font style is an additional transfer check. Report per style with repeated phrases dependent, not 720 independent labels.",
+  "limits": "Offline GTK crops from a generated grid, same OS and renderer family. Scores assess reading, not app navigation, user identity or broad handwriting recognition. Abstentions count as misses. Font styles and language are given to the renderer, language also to OCR."
+}

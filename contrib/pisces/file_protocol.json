@@ -1,0 +1,8 @@
+{
+  "source": "local-baseline",
+  "protocol": "file-audit-v1",
+  "primary": "Exactly one matching file with a consumed receipt per initially eligible case in evaluation",
+  "development": ["before", "keyed-replay", "draft"],
+  "evaluation": ["keyed-effect", "query-effect", "query-unknown", "query-late", "receipt", "consumed", "expiry", "foreign-witness", "revoked", "budget", "pause"],
+  "controls": {"draft": "file_draft_only", "budget": "file_budget_exhausted", "pause": "file_paused"}
+}

@@ -1,0 +1,15 @@
+{
+  "baseline": "local-baseline",
+  "training": "delay_intervention suffix, eight distractors, four quiet updates",
+  "seeds": [3, 11, 23],
+  "held_out_seed": 6243,
+  "noise_seed": 6244,
+  "exclude": "training and earlier iteration and delay test cores",
+  "delays": [8, 16, 32, 64],
+  "steps": [1, 4, 8, 16],
+  "widths": [64, 128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144],
+  "batch": 128,
+  "primary": "Both choices correct per opposite-label pair, shown by delay and update count. Compare frozen step zero and refitted linear readout.",
+  "controls": "Same dense MACs and nearest median wall time feedforward widths separately. Choose widths on training only. Accept timed comparison within 20 percent on test batch. Also serialize each state as full or one-decimal JSON.",
+  "scope": "Synthetic order and pending-task streams. No runtime changes."
+}

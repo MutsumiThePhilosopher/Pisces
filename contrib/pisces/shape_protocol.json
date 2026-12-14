@@ -1,0 +1,15 @@
+{
+  "previous": "local-baseline",
+  "development": "All 160 requests in the previous Xfce, Dunst and lower-left recordings. Retrospective after failure inspection.",
+  "evaluation": [
+    ["xfce", "zh", 13919, 0.35, "bottom-left"],
+    ["dunst", "zh", 22943, 0.35, "default"],
+    ["xfce", "en", 31813, 0.48, "bottom-left"],
+    ["dunst", "en", 42737, 0.48, "default"]
+  ],
+  "sample": "12 bursts per session. Novel wording, cold history, same clock and terminal programs. Programmed notifications without accounts. No changes after collecting the new sessions.",
+  "endpoint": "Exact English alphanumeric tokens or Chinese characters and digit strings for title plus body in the first 800 ms after acknowledgement, before the next request. All 96 requests count. Case and punctuation ignored. Results per renderer and language.",
+  "intervention": "One crop per chosen moment, 24360 source pixels maximum. Fixed crop at the original tile center, fixed crop centered on the connected change, or variable dimensions from region density. Neither pixels nor calls can be saved up.",
+  "reader": "Tesseract 5.5.0, supplied language for all arms, same PSM and enlargement. chi_sim.traineddata SHA256 a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+  "scope": "Bounded offline OCR. The timing window refers to when the image was selected, not real-time OCR completion. No semantic comprehension, actual QQ or Chinese language detection claimed."
+}

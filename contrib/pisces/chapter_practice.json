@@ -1,0 +1,30 @@
+{
+  "672-122797": [
+    ["fact", "What were the children gathering in the woods?", ["Wild strawberries", "Small pine cones", "Nettles for the kitchen"], 0, [3]],
+    ["fact", "Who dealt with the holiday fire?", ["The children stamped it out", "Young women put it out", "The gardener came to the rescue"], 1, [33]],
+    ["fact", "Where did the staff put the tree the next morning?", ["In the garden by the kitchen", "Beside the staircase downstairs", "Upstairs in a dark loft"], 2, [42, 43]],
+    ["fact", "Which ornament was still on the tree outside?", ["A shiny gold star", "A string of bright red berries", "A little glass angel"], 0, [71]],
+    ["cause", "What made the little tree angry in winter?", ["Woodcutters took away his friends", "A hare jumped right over him", "The cold kept him from growing"], 1, [5, 6]],
+    ["cause", "Why was the tree unhappy when it was cut down?", ["It feared being burned in the fireplace", "It was smaller than the trees on the cart", "It was being separated from home and its companions"], 2, [23, 24]],
+    ["order", "Which part is told earlier?", ["A man picked out one tree in the courtyard", "Children asked a man for a story"], 0, [26, 35]],
+    ["order", "Which episode came first?", ["The mice asked about Humpy Dumpy", "The tree wished it were taller"], 1, [7, 59]],
+    ["order", "What happened first?", ["The rats wanted tales about food", "The wood burned under a brewing kettle"], 0, [62, 64, 74]],
+    ["fact", "What was the name of the gardener's boy?", ["Hans", "Frederick", "Peter"], null, []],
+    ["fact", "How many horses were pulling the carts?", ["Two horses", "A team of six", "Three horses"], null, []],
+    ["cause", "Why did the family choose to live near the woods?", ["To work as woodcutters", "To grow food by their cottage", "To be near the village school"], null, []]
+  ],
+  "1188-133604": [
+    ["fact", "What does the parrot carry in its beak?", ["A little flower", "A small seed", "A scrap of silk"], 0, [6]],
+    ["fact", "What does the lecturer suggest as a beginning exercise for Gothic painting?", ["Draw trees through mist", "Start a study on a gold background", "Copy a pencil outline onto gray paper"], 1, [16]],
+    ["fact", "In which landscape can the viewer hardly distinguish trees and towers?", ["A scene by Raphael", "A picture by Turner", "A view by Wilson"], 2, [27, 28, 29]],
+    ["fact", "What does the gleaner take to the old watermill?", ["One bundle of corn", "Several sacks of flour", "A basket of fruit"], 0, [42]],
+    ["cause", "Why were diluted touches of pigment left as little pools?", ["To make the light harder to see", "To let the color form hard crystals at the edges", "To create areas of unpainted paper"], 1, [5]],
+    ["cause", "Why does the speaker compare a colorist to a singer?", ["Both should strive for maximum intensity", "Both need a formal audience", "Refinement matters more than sheer volume in both arts"], 2, [13]],
+    ["order", "Which example did the lecturer give first?", ["The curve of a bird's beak", "The black viper on the earth"], 0, [8, 24]],
+    ["order", "Which did the lecturer mention earlier?", ["The old mill and the gleaner", "A pencil drawing of Psyche entering heaven"], 1, [33, 42]],
+    ["order", "Which subject occurs first?", ["Golden mist hiding the shapes of trees", "A boy trying to free a tangled kite"], 0, [27, 44]],
+    ["fact", "Where was the lecture delivered?", ["In a college hall", "At a public gallery", "In an artist's workshop"], null, []],
+    ["fact", "What price was paid for the pencil drawing of Psyche?", ["Ten shillings", "Twenty guineas", "One hundred pounds"], null, []],
+    ["cause", "Why did the owner stop using the watermill?", ["The channel ran dry", "A new factory opened nearby", "The family moved into town"], null, []]
+  ]
+}

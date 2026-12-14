@@ -1,0 +1,9 @@
+{
+  "reference": "local-baseline",
+  "development": "Use only pilot-319 for the readout and visual study.",
+  "evaluation": "Use the same three untouched evaluation traces in notice_protocol.json. The first was collected before this freeze. No policy or scoring changes after opening them.",
+  "arms": ["center", "tracked", "shifted", "muted"],
+  "endpoint": "Per acknowledged request, the exact token list of title followed by body in an OCR reading before the next request and within 800 ms. Case and punctuation ignored, words and digits required. Include all misses.",
+  "controls": "One English Tesseract 5.5.0 PSM-6 reading per selected 290 by 84 RGB crop upsampled twice. Same selection times. Center is the original cell, tracked uses connected visual change over short history, shifted reads a different location, muted withholds all content. Same pixels may reuse their OCR result.",
+  "limitations": "Synthetic English notices. No real accounts or non-test text. Offline replay with no recognition deadline. Successful reading does not demonstrate comprehension. The local referee and collector are trusted."
+}

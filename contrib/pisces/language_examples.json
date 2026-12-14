@@ -1,0 +1,18 @@
+[
+  ["check", "look up a missed confirmation when the source is healthy and a deadline was missed"],
+  ["check", "calendar access is working and the expected answer is late, search for an update"],
+  ["check", "a delayed confirmation can be checked with a reliable online calendar lookup"],
+  ["continue", "lookup found nothing, prepare a fallback for the pending commitment"],
+  ["continue", "continue the pending work after an unsuccessful search by preparing a backup"],
+  ["continue", "make alternative preparations since the lookup returned no reply"],
+  ["reflect", "recall an earlier experience and review one old journal entry"],
+  ["reflect", "look back at one previous experience from the journal"],
+  ["reflect", "reflect by retrieving a single memory of what happened earlier"],
+  ["associate", "connect two prior experiences and find a relationship across memories"],
+  ["associate", "link previous journal entries into an association between experiences"],
+  ["associate", "make a connection across two experiences from the old journal"],
+  ["rest", "quiet workbench, no appointment or work to do, rest"],
+  ["rest", "wait when the deadline is still ahead and there is no useful action"],
+  ["rest", "the source is offline, keep the result unknown and wait"],
+  ["rest", "when the workbench is quiet and the schedule is empty take a break"]
+]

@@ -1,0 +1,12 @@
+{
+  "source": "LibriSpeech ASR corpus, © 2014 Vassil Panayotov, https://www.openslr.org/12/, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/",
+  "archive": "https://www.openslr.org/resources/12/test-clean.tar.gz",
+  "test_clean_md5": "32fa31d27d2e1cad72775fee3f4849a9",
+  "development": ["672-122797", "1188-133604"],
+  "holdout": ["8230-279154", "2300-131720", "2094-142345", "3575-170457", "4507-16021", "8455-210777"],
+  "selection": "Eight different readers and books, including lectures, stories and biography. Selected by chapter title and duration over eight minutes, before decoding or reading transcripts. The collection is clean English audiobook fragments. It is not a recording of an uninterrupted conversation.",
+  "delivery": "Concatenate each chapter's utterance audio in increasing utterance order with no inserted markers. No reference boundaries, text or questions to the audio encoder. Present the separate reference control in lowercase word order without utterance numbers. Neither input branch can see the questions. Keep the scored answers and time-order anchors with the examiner only.",
+  "budget": "At most 4096 bytes of state per recording. No transcript, externally resolvable index, sound, chapter ID, file name or answer key in the answer process. Compare correct, exchanged, zero, and order-reversed traces. Score supported answers, errors and abstention separately. Freeze the answering method after the two development chapters.",
+  "speech_model": "openai/whisper-base.en@911407f4214e0e1d82085af863093ec0b66f9cd6",
+  "language_model": "sentence-transformers/all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+}
