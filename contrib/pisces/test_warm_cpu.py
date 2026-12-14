@@ -27,13 +27,14 @@ def trial(old, new, *, mode="warm-cpu", offset=1, skip=False):
             Ledger(path).db.close()
         db = Ledger(path, attention="warm-cpu")
         with closing(db.db):
+            # Only the earlier epoch uses the old clock. Fresh notes are visible now.
             now = NOW + offset
-            note(db, 3)
+            note(db, 3, at=now)
             first = db.snapshot("startup", now)
             assert "cpu_forecast" not in first["forecasts"]["reflect"]
             current = choose(db, now, new)
             assert current["action"] == "reflect"
-            note(db, 4)
+            note(db, 4, at=now)
             view = db.snapshot("timer", now)
             estimate = view["forecasts"]["reflect"].get("cpu_forecast", {})
             assert "cpu_forecast" not in view["forecasts"]["associate"]
@@ -41,7 +42,7 @@ def trial(old, new, *, mode="warm-cpu", offset=1, skip=False):
             with patch.object(db, "forecast_cpu"):
                 masked = decision_for(decision_view(db.snapshot("timer", now)), "script")
             settled = choose(db, now)
-            note(db, 5)
+            note(db, 5, at=now)
             later = db.snapshot("timer", now)["forecasts"]["reflect"].get("cpu_forecast", {})
             expired = db.snapshot("timer", NOW+61)["forecasts"]["reflect"].get("cpu_forecast", {})
             return dict(old_ns=costs, new_ns=current["controller_cpu_ns"],

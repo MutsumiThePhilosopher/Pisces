@@ -14,8 +14,8 @@ from prediction_replay import NOW, event
 from test_replay import instance
 
 
-def note(db, version):
-    db.ingest(event("note", f"note-{version}", dict(text="sample"), version=version))
+def note(db, version, *, at=NOW):
+    db.ingest(event("note", f"note-{version}", dict(text="sample"), version=version, at=at))
 
 
 def choose(db, now, burn_ns=0):
