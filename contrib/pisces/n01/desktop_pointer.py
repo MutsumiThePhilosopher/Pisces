@@ -1,7 +1,7 @@
 """X11 device for a dedicated account. Only a bounded pointer capability.
 
-The operator sets which local windows accept a button. Window metadata are
-used for authority checks only, never for interpretation, aiming or replies.
+The operator sets which local windows accept a button. Scoped observations
+can carry the active title and focus. These hints confer no authority.
 An optional focused keyboard must be explicitly bundled and permitted.
 """
 import base64
@@ -25,7 +25,8 @@ def bundle(*,keyboard=False):
     checks = here.with_name("pointer.py").read_text().split("def anchor(")[0]
     parts = [surface,reader,checks,here.with_name("x_cursor.py").read_text(),here.read_text()]
     if keyboard:
-        parts.extend([here.with_name("desktop_input.py").read_text().split("if __package__:")[0],
+        parts.extend([here.with_name("x_foreground.py").read_text(),
+                      here.with_name("desktop_input.py").read_text().split("if __package__:")[0],
                       here.with_name("desktop_focus.py").read_text(),
                       here.with_name("desktop_keyboard.py").read_text()])
     return "\n".join(parts)
@@ -54,6 +55,9 @@ class Pointer:
         self.translate = pointer_bind(x,"XTranslateCoordinates",[p,w,w,i,i,c.POINTER(i),c.POINTER(i),c.POINTER(w)])
         self.probe = pointer_bind(x,"XGetClassHint",[p,w,c.POINTER(Hint)])
         self.query = pointer_bind(x,"XQueryPointer",[p,w,c.POINTER(w),c.POINTER(w)]+4*[c.POINTER(i)]+[c.POINTER(u)])
+        self.dimensions = [pointer_bind(x,name,[p,i]) for name in ("XDisplayWidth","XDisplayHeight")]
+        self.default = pointer_bind(x,"XDefaultScreen",[p])
+        self.warp = pointer_bind(x,"XWarpPointer",[p,w,w,i,i,u,u,i,i])
         self.motion = pointer_bind(xt,"XTestFakeMotionEvent",[p,i,i,i,w])
         self.press = pointer_bind(xt,"XTestFakeButtonEvent",[p,u,i,w])
         self.d = pointer_bind(x,"XOpenDisplay",[c.c_char_p],p)(None)
@@ -77,6 +81,15 @@ class Pointer:
         if mask.value & 0x1fed:   # buttons, shift, control, alt, and command modifiers
             raise ValueError("pointer_busy")
         return [xy[0].value,xy[1].value]
+
+    def size(self):
+        return [f(self.d,self.default(self.d)) for f in self.dimensions]
+
+    def step(self,dx,dy):
+        # Both windows None means an actual relative motion. No acceleration
+        # and no jump back to an old absolute position if the device drifted.
+        if not self.warp(self.d,0,0,0,0,0,0,dx,dy):
+            raise OSError("motion_unconfirmed")
 
     def surface(self,x,y):
         window = self.window
@@ -124,7 +137,7 @@ def device(spec,permitted,execution):
     reply = dict(id=spec["id"])
     scoped = spec.get("contract")=="input-sequence/2"
     if spec["tool"]=="look":
-        result,block = view(spec["args"])
+        result,block = view(spec["args"],foreground=scoped and permitted.get("boundary")=="isolated")
         with Pointer() as mouse:
             result["cursor"] = mouse.position()
             capture_pointer(mouse,result,block)
@@ -145,6 +158,8 @@ def device(spec,permitted,execution):
         raise ValueError("not_granted")
     args = spec["args"]
     validate(args)
+    if "step" in args:
+        raise ValueError("not_granted")
     anchor = spec["anchor"]
     x,y = args["x"],args["y"]
     action = args["action"]

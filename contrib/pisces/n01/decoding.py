@@ -84,11 +84,40 @@ def separate(tok,ids):
     return start,text
 
 
+FREE = "prose-or-control/1\n"
+
+
+def natural(schema):
+    return isinstance(schema,str) and schema.startswith(FREE)
+
+
+def grammar(schema):
+    from llguidance import LLMatcher
+    if not natural(schema):
+        return LLMatcher.grammar_from_json_schema(schema)
+    # Only the very first non-whitespace '{' selects the control language.
+    # No lexing inside prose. This also keeps quoted JSON and code fences inert.
+    return LLMatcher.grammar_from_lark(
+          "start: WS? (prose | ctrl)?\n"
+          r"WS: /[ \t\n\r]+/" + "\n"
+          r"prose: /[^{ \t\n\r][\s\S]*/" + "\n"
+          "ctrl: %json " + schema[len(FREE):])
+
+
+def answer(tok,emitted,mask):
+    if mask and natural(mask.schema):
+        body = emitted[:-1] if mask.closed(emitted) else emitted
+        # The earlier, independently sampled native phase has already ended.
+        # Removing apparent tags here could turn a quotation into a command.
+        return 0,tok.decode(body,skip_special_tokens=False,clean_up_tokenization_spaces=False)
+    return separate(tok,emitted)
+
+
 def format_binding(schema):
     from .conjecture import digest
     if type(schema)!=str or not 1<=len(schema.encode())<=24576:
         raise ValueError("invalid response schema size")
-    return dict(version="desktop-sequence/1",seal=digest(schema))
+    return dict(version=FREE.strip() if natural(schema) else "desktop-sequence/1",seal=digest(schema))
 
 
 class AnswerMask:
@@ -126,8 +155,7 @@ class AnswerMask:
                 cached = (id(tok),vocab,self.stop,LLTokenizer(tok.backend_tokenizer.to_str(),
                                   n_vocab=vocab,eos_token=self.stop))
                 self.worker.format_tokenizer = cached
-            grammar = LLMatcher.grammar_from_json_schema(self.schema)
-            self.matcher = LLMatcher(cached[3],grammar,log_level=0)
+            self.matcher = LLMatcher(cached[3],grammar(self.schema),log_level=0)
         for token in input_ids[0,self.offset:].tolist():
             if not self.matcher.consume_token(token):
                 raise ValueError("invalid answer continuation")

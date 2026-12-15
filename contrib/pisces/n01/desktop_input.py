@@ -2,7 +2,7 @@
 
 This is a codec, not a macro interpreter. There is no branching, shell,
 clipboard, window selection by name or scripted retry. A submitted sequence
-owns one effect ID, one receipt, and one final picture.
+owns one effect ID and a private record of the dispatched prefix.
 """
 from hashlib import sha256
 import json
@@ -29,7 +29,37 @@ def token_of(data):
 
 
 def steps_for(spec):
-    return [{"mouse":spec["args"]}] if spec["tool"]=="mouse" else spec["args"]["events"]
+    args = spec["args"]
+    if spec["tool"]=="mouse":
+        return [{"mouse":args}]
+    # Keep a single measured starting pose in the journal. Expand exactly
+    # once per sequence for prediction, on-device validation and recovery.
+    if (type(args)!=dict or set(args)-{"events","start","photo"}
+            or "photo" in args and args["photo"] is not True):
+        raise ValueError("invalid input sequence")
+    entries = args.get("events")
+    if "start" not in args:
+        return entries
+    start = args["start"]
+    if (type(start)!=dict or set(start)!={"point","shape"} or type(entries)!=list
+            or not 1<=len(entries)<=MAX_EVENTS):
+        raise ValueError("invalid pointer origin")
+    point = start["point"]
+    expanded = []
+    moved = False
+    for item in entries:
+        if type(item)!=dict or "mouse" in item:
+            raise ValueError("mixed pointer protocols")
+        if set(item)=={"step"}:
+            actual = relative(item["step"],point,start["shape"])
+            point = [actual["x"],actual["y"]]
+            expanded.append(dict(mouse=actual))
+            moved = True
+        else:
+            expanded.append(item)
+    if not moved:
+        raise ValueError("unused pointer origin")
+    return expanded
 
 
 def identifier(spec,i):
@@ -68,6 +98,10 @@ def receipt_ok(spec,sequence):
                 or item["status"]!=("input-confirmed" if j<count else "unknown")
                 or item["ended"]<item["began"] or not item.get("basis")):
             raise ValueError("misbound physical event")
+        motion = events[j].get("mouse")
+        if motion and "step" in motion and (item["basis"].get("origin")!=motion["origin"]
+                or j<count and item.get("cursor")!=[motion["x"],motion["y"]]):
+            raise ValueError("unverified relative motion")
     if sequence["application"] is not None or sequence["goal"] is not None:
         raise ValueError("physical input cannot certify application success")
     return "unknown" if pending is not None else "ok" if count==len(events) else "partial" if count else "failed"
@@ -78,12 +112,20 @@ def events_ok(events):
     if not isinstance(events,list) or not 1<=len(events)<=MAX_EVENTS:
         raise ValueError("one bounded input sequence required")
     total = 0
+    relative_mode = endpoint = None
     for entry in events:
         if type(entry)!=dict or len(entry)!=1:
             raise ValueError("one physical input per entry")
         kind,value = next(iter(entry.items()))
         if kind=="mouse":
             validate(value)
+            if relative_mode is not None and relative_mode!=("step" in value):
+                raise ValueError("mixed pointer protocols")
+            relative_mode = "step" in value
+            if relative_mode:
+                if endpoint and endpoint!=(value["origin"],value["shape"]):
+                    raise ValueError("discontinuous pointer trajectory")
+                endpoint = ([value["x"],value["y"]],value["shape"])
         elif kind=="text":
             if type(value)!=str or not value or not value.isprintable():
                 raise ValueError("expected literal printable text")
@@ -98,7 +140,7 @@ def events_ok(events):
 
 
 if __package__:
-    from .pointer import ACTIONS,validate
+    from .pointer import ACTIONS,validate,STEPS,BUTTONS,MOTOR,relative
 
 
 # Opt in with --runtime-live --bridge <private-device> --desktop-input.
@@ -106,28 +148,40 @@ if __package__:
 # separately enable desktop_pointer.bundle(keyboard=True) and grant focus
 # and save destinations. A keyboard grant cannot be issued by the model.
 #
-# A final answer may contain {"input":"<click 380 235>文字<Enter><Ctrl+s>"}.
-# Ordinary characters type literally (escape '<' as '<<'). Named screen
-# points last one observation. A pending prediction may offer <confirm>
-# for the previous resolved input. It cannot retarget an old name.
+# A final answer may contain {"input":"<右100><下10><click>文字<Enter>"}.
+# Ordinary characters type literally (escape '<' as '<<'). New sessions
+# bind movement to the measured pointer. Unversioned inputs remain
+# readable for older sealed snapshots and their receipts.
 # <photo> or <photo x y width height> alone requests a view. The optional
-# trailing <photo> uses the receipt already captured after the last event.
+# trailing <photo> explicitly requests a picture after the last event.
 # Effects are sequential. A lost receipt may mean partial execution.
 def pattern(snap):
     """Same syntax for generation and parsing, with only current point names."""
     key = "|".join(re.escape(x) for x in KEYS)
-    targets = [r"[0-9]{1,4} [0-9]{1,4}"]
-    for point in (snap.get("aim") or {}).get("points",{}):
-        if re.fullmatch("p[0-9]+",point):
-            targets.append(point)
-    button = "(?:"+"|".join(sorted(ACTIONS))+") (?:"+"|".join(targets)+")"
-    token = "(?:<<|[^<\\x00-\\x1f]|<(?:"+key+"|"+button+")>)"
+    if snap.get("motor")==MOTOR:
+        button = "|".join([*STEPS,*sorted(BUTTONS)]) if snap.get("pose") else ""
+    else:
+        targets = [r"[0-9]{1,4} [0-9]{1,4}"]
+        for point in (snap.get("aim") or {}).get("points",{}):
+            if re.fullmatch("p[0-9]+",point):
+                targets.append(point)
+        button = "(?:"+"|".join(sorted(ACTIONS))+") (?:"+"|".join(targets)+")"
+    options = key+("|"+button if button else "")
+    token = "(?:<<|[^<\\x00-\\x1f]|<(?:"+options+")>)"
     photo = r"<photo(?: [0-9]{1,4} [0-9]{1,4} [0-9]{1,4} [0-9]{1,4})?>"
     # Every device already returns its final view. A crop is a single read.
     return "^(?:"+token+"+(?:<photo>)?|"+photo+("|<confirm>" if snap.get("confirmation") else "")+")$"
 
 
 def instructions(snap):
+    if snap.get("motor")==MOTOR:
+        mouse = ("指针从实测位置出发，移动单位为原屏幕像素，到边缘停。"
+                 +" ".join("<"+s+">" for s in STEPS)
+                 +"。在当前位置 <click> 单击、<double_click> 双击、<scroll_up> 上滚、<scroll_down> 下滚。"
+                 if snap.get("pose") else "本次没有新的指针实测，可用 <photo> 重新看屏。")
+        return ("电脑输入用一个可选的 input 字符串。直接打字，小于号写 <<。动作可连写。"
+                +mouse+"<photo> 拍全屏，单独用 <photo 左 上 宽 高> 拍局部。操作效果看持续视野。"
+                "键盘 "+" ".join("<"+x+">" for x in KEYS)+"。")
     body = ("对电脑只有一个可选的 input 字符串。普通文字直接打字，字面小于号写 <<。"
         "按键和鼠标放在尖括号内，可连续输入。原屏幕像素左上为 0,0。"
         "鼠标为 <动作 x y>，动作为 "+"、".join(sorted(ACTIONS))+
@@ -148,10 +202,17 @@ def lower(text,snap):
         offer = snap.get("confirmation")
         if not offer or offer["intent"]!=snap.get("considers"):
             raise ValueError("当前没有可确认的意向")
-        return offer["tool"],offer["args"],()
+        if not can_offer(snap,offer["tool"],offer["args"]):
+            raise ValueError("指针起点已改变，不能沿用原输入")
+        origins = ((snap["pose"]["ref"],) if snap.get("motor")==MOTOR and
+                   targets(offer["tool"],offer["args"]) else ())
+        return offer["tool"],offer["args"],origins
     if not re.fullmatch(pattern(snap),text):
         raise ValueError("未知输入标记，按键放在尖括号内，字面小于号写 <<")
     steps,origins = [],[]
+    pose = snap.get("pose")
+    point = pose["point"] if pose else None
+    explicit = False
     for part in re.findall(r"<<|<[^>]+>|[^<]+",text):
         if part=="<<" or not part.startswith("<"):
             value = "<" if part=="<<" else part
@@ -164,8 +225,15 @@ def lower(text,snap):
         if name=="photo":
             if not steps:
                 return "look",dict(box=list(map(int,args))) if args else {},()
+            explicit = snap.get("motor")==MOTOR
             continue
-        if name in ACTIONS:
+        if snap.get("motor")==MOTOR and (name in STEPS or name in BUTTONS):
+            arg = pointer.relative(name,point,pose["shape"])
+            point = [arg["x"],arg["y"]]
+            steps.append(dict(mouse=arg))
+            if not origins:
+                origins.append(pose["ref"])
+        elif name in ACTIONS:
             if len(args)==1:
                 arg,source = pointer.resolve_site(snap,dict(action=name,point=args[0]))
                 origins.append(source)
@@ -175,9 +243,15 @@ def lower(text,snap):
         else:
             steps.append(dict(key=name))
     events_ok(steps)
-    if len(steps)==1 and "mouse" in steps[0]:
+    if len(steps)==1 and "mouse" in steps[0] and not explicit:
         return "mouse",steps[0]["mouse"],tuple(origins)
-    return "keys",dict(events=steps),tuple(origins)
+    args = dict(events=steps)
+    if snap.get("motor")==MOTOR and origins:
+        args["start"] = dict(point=pose["point"],shape=pose["shape"])
+        args["events"] = [dict(step=e["mouse"]["step"]) if "mouse" in e else e for e in steps]
+    if explicit:
+        args["photo"] = True
+    return "keys",args,tuple(origins)
 
 
 def render(tool,args):
@@ -186,7 +260,7 @@ def render(tool,args):
         return "<photo"+"".join(" "+str(x) for x in args.get("box",[]))+">"
     if tool!="mouse" and tool!="keys":
         raise ValueError("no keyboard encoding")
-    steps = [{"mouse":args}] if tool=="mouse" else args["events"]
+    steps = steps_for(dict(tool=tool,args=args))
     events_ok(steps)
     parts = []
     for step in steps:
@@ -195,8 +269,18 @@ def render(tool,args):
         elif "key" in step:
             parts.append("<"+step["key"]+">")
         else:
-            parts.append("<{action} {x} {y}>".format(**step["mouse"]))
-    return "".join(parts)
+            arg = step["mouse"]
+            parts.append("<"+arg["step"]+">" if "step" in arg else "<{action} {x} {y}>".format(**arg))
+    return "".join(parts)+("<photo>" if args.get("photo") else "")
+
+
+def can_offer(snap,tool,args):
+    moves = targets(tool,args)
+    if snap.get("motor")!=MOTOR or not moves:
+        return True
+    pose = snap.get("pose")
+    return bool(pose and all("step" in move for move in moves) and
+                moves[0]["origin"]==pose["point"] and moves[0]["shape"]==pose["shape"])
 
 
 def check_anchors(previous,current):
@@ -210,4 +294,24 @@ def check_anchors(previous,current):
 def targets(tool,args):
     if tool=="mouse":
         return [args]
-    return [e["mouse"] for e in args.get("events",()) if "mouse" in e] if tool=="keys" else []
+    return [e["mouse"] for e in steps_for(dict(tool=tool,args=args)) if "mouse" in e] if tool=="keys" else []
+
+
+def path(sequence):
+    """The actual pointer trace can survive private compaction of device details."""
+    if "events" not in sequence:
+        return sequence.get("path",[])
+    return [[e["actual"]["mouse"]["step"],*e["cursor"]]
+            for e in sequence["events"] if e.get("status")=="input-confirmed"
+            and e.get("cursor") and "step" in e["actual"].get("mouse",{})]
+
+
+def compact_result(raw):
+    from .conjecture import digest
+    seq = raw["sequence"]
+    progress = {k:v for k,v in seq.items() if k!="events"}
+    progress["event_digest"] = digest(seq["events"])
+    motion = path(seq)
+    if motion:
+        progress["path"] = motion
+    return dict(raw,sequence=progress)

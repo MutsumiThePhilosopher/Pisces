@@ -265,10 +265,38 @@ def snapshot(brain,triggers):
         refs[label] = uid
         return label
 
+    from .av_consequence import foreground,position,measured_pointer
+    from .pointer import MOTOR
+    motor = {}
+    last_event = log.read(brain.latest) if brain.latest else {}
+    ongoing = (last_event.get("result") or {}).get("feedback")=="stream/1"
+    window = foreground(log,brain.eye,brain.latest,now,name)
+    if window:
+        data["前台窗口实测"] = window
+    if "mouse" in tools:
+        cursor = position(log,brain.results,now,name,getattr(brain.eye,"pointer",None))
+        if "keys" in tools:
+            motor["motor"] = MOTOR
+            pose = measured_pointer(log,brain.eye,brain.latest,now)
+            if pose:
+                motor["pose"] = pose
+                data["自身指针"] = dict(最近实测指针=pose["point"],当时屏幕宽高=pose["shape"],
+                    距实测秒=round(now/1e6-pose["sampled"],3),依据=name(pose["ref"]),来源=pose["source"])
+            else:
+                data["自身指针"] = dict(当前位置="未知，未取得新的指针实测")
+            if ongoing:
+                from .desktop_input import path
+                observed = path(last_event["result"].get("sequence") or {})
+                if observed and h.positions[brain.latest]>=brain.through:
+                    data["自身指针"]["移动实测_动作横纵像素"] = observed
+            elif cursor and "我上次操作鼠标的回执" in cursor:
+                data["自身指针"]["我上次操作鼠标的回执"] = cursor["我上次操作鼠标的回执"]
+        elif cursor:
+            data["自身指针"] = cursor
     perception = None
     if getattr(brain,"percepts",None) is not None:
         from .av_recall import present
-        from .av_consequence import position,restrictions
+        from .av_consequence import restrictions
         current_senses,perception = present(brain,now,name)
         data.update(current_senses)
         if state:
@@ -276,9 +304,6 @@ def snapshot(brain,triggers):
             if previous_authors:
                 data["我自己写下的活动来源"] = previous_authors
         if perception and "mouse" in tools:
-            cursor = position(log,brain.results,now,name,getattr(brain.eye,"pointer",None))
-            if cursor:
-                data["自身指针"] = cursor
             failed = restrictions(log,brain.results,now,name)
             if failed:
                 data["以往未能执行的鼠标操作"] = failed
@@ -330,8 +355,8 @@ def snapshot(brain,triggers):
         data["在途操作"] = dict(自己的提案=name(effect["proposal"]),活动=effect["activity"],
                              工具=effect["tool"],阶段=effect["kind"])
     receipt = None
-    if brain.latest and log.read(brain.latest)["tool"] not in a.REST:
-        receipt = log.read(brain.latest)
+    if brain.latest and not ongoing and last_event["tool"] not in a.REST:
+        receipt = last_event
         answer = receipt["result"]
         last = dict(编号=name(brain.latest),操作=receipt["tool"],结果=receipt["status"],
                     距今秒=round((now-receipt["arrived"])/1e6,2))
@@ -367,7 +392,7 @@ def snapshot(brain,triggers):
                 cues = list(dict.fromkeys([*cues,*updates]))
     if state and state.get("watch"):
         data["等待以来"] = interval(h,state,now,brain.eye)
-    if brain.latest and log.read(brain.latest)["tool"] not in a.REST:
+    if brain.latest and not ongoing and last_event["tool"] not in a.REST:
         data.update(episodes.recent(log,brain.results,name,now))
     if brain.through and brain.eye.last_condition:
         window = h.events[brain.through-1]
@@ -397,11 +422,11 @@ def snapshot(brain,triggers):
         if brain.latest:
             latest = log.read(brain.latest)
             focus = latest["result"].get("focus")
-            if focus:
+            if focus and not ongoing:
                 data["最近一次输入位置"] = dict(依据=name(brain.latest),位置=focus,
                             距今秒=round(now/1e6-focus["observed"],2),范围="当时采样，执行时会复核")
             progress = latest["result"].get("sequence")
-            if progress:
+            if progress and not ongoing:
                 data["输入进度"] = {k:progress[k] for k in ("confirmed","unknown","unsent","reason",
                                             "lifecycle","application","goal")}
     if brain.service_transition:
@@ -424,7 +449,7 @@ def snapshot(brain,triggers):
     effort = getattr(brain,"effort",None)
     investment = effort.reading(log,task) if effort else None
     return dict(model=brain.revision,visual=brain.world_revision,history=h.version,when=now,
-                desktop_input="keys" in tools,
+                desktop_input="keys" in tools,**motor,
                 investment=investment,
                 control=brain.control_version,scope=brain.slot.scope,activity=task,
                 version=state["revision"] if state else None,refs=refs,tools=tools,data=data,
@@ -498,6 +523,10 @@ def receipt_facts(log,receipt,now,name):
         if all(type(p)==list and len(p)==2 and all(type(x)==int for x in p)
                for p in (before,after)):
             facts["指针实测净位移"] = [b-a for a,b in zip(before,after)]
+        from . import desktop_input
+        path = desktop_input.path(result.get("sequence") or {})
+        if path:
+            facts["逐步指针实测_动作横纵像素"] = path
     return facts
 
 
@@ -523,6 +552,8 @@ def common(snap,codes):
         附图=[{k:v for k,v in label.get("description",{}).items()
                if k in ("来源","原图范围","距本次快照秒","实拍指针热点","指针图层")}
               | dict(图=i,依据=label["ref"]) for i,label in enumerate(codes,1)])
+    if snap.get("motor") and not receipt:
+        common.pop("最近实际回执",None)
     if data.get("加速租期与拨款"):
         common["加速租期与拨款"] = data["加速租期与拨款"]
     if snap.get("investment"):
@@ -617,21 +648,23 @@ def prompt(snap,codes,*,compact=False):
         for key in ("相同局部的历史后果_不证因果","最近内容预测的实测误差"):
             shared.pop(key,None)
     foreground = focus_prompt(snap,codes,compact=compact)
-    if 'theories' in snap:
+    if 'theories' in snap and not snap.get("implicit"):
         from .theory_graph import GUIDE
         foreground += '\n'+GUIDE
     if snap.get("middle"):
-        from .knowledge import GUIDE
-        foreground += "\n"+GUIDE
+        if not snap.get("implicit"):
+            from .knowledge import GUIDE
+            foreground += "\n"+GUIDE
         if snap.get("knowledge"):
             foreground += "\n可修订命题 "+canonical(snap["knowledge"])
         if any(snap["data"].get(k) for k in ("回环里听见的话_身份与内容未核实","系统回环_混合声道")):
             foreground += "\n单独用 attend 指向听觉依据，可在原声缓冲仍有效时复听该段。"
-        foreground += ("\n可选 uptake 用本轮新增依据编号标记采用 adopted、存疑 contested、"
-                       "暂缓 deferred 或无关 irrelevant。没有标记时只登记接触。")
+        if not snap.get("implicit"):
+            foreground += ("\n可选 uptake 用本轮新增依据编号标记采用 adopted、存疑 contested、"
+                           "暂缓 deferred 或无关 irrelevant。没有标记时只登记接触。")
     if snap.get("confirmation"):
         foreground += ('\n原输入还没执行。你可结合预测改变打算。若仍要原样执行，可用 {"input":"<confirm>"}。'
-                       "本轮点名只指本轮画面。")
+                       "")
     elif snap.get("prospect") and not snap.get("desktop_input"):
         foreground += ("\n原意向还没有执行。参考预测和现有证据重新决定。"
                        "若维持或修改，写完整 tool、args。也可仅更新认识或用 {} 暂缓。")
@@ -693,7 +726,7 @@ def focus_prompt(snap,codes,*,compact=False):
     text = "\n".join([mission,"本次经历与记忆",canonical(body),
                       "最新证据",canonical(updates),"可用能力",instructions,
                       "原图范围依次为屏幕左、上、宽、高。旧画面没有当前操作权限。",
-                      a.INPUT_PROTOCOL if stream else a.PROTOCOL,
+                      "" if snap.get("implicit") else a.INPUT_PROTOCOL if stream else a.PROTOCOL,
                       "先前的打算由你拟定，可以修改、暂缓或结束。结合实测余量、已付成本和未决问题，"
                       "权衡功能维持、承诺与学习。若有值得区分的解释，可自己决定如何查证。"
                       "没有值得做的事可以留空。"])
@@ -703,10 +736,14 @@ def focus_prompt(snap,codes,*,compact=False):
 
 def juxtapose(snap,body,codes,instructions):
     match = snap["overlap"]
+    snap["figure_refs"] = a.figures(codes)
+    locator = snap.get("locator") or {}
+    if (len(codes)==3 and locator.get("map") and locator["figure"]==3 and
+            snap["refs"][codes[2]["ref"]]==locator["source"]):
+        codes = codes[:2]
     if len(codes)!=2 or [snap["refs"][code["ref"]] for code in codes]!=[
             match["old"],match["current"]]:
         raise ValueError("unbound comparison")
-    snap["figure_refs"] = a.figures(codes)
     now = snap["when"]/1.e6
     facts = dict(两图在当时各自屏幕上的区域=match["rect"],全屏宽高=match["shape"],
               图一旧记录=dict(依据=codes[0]["ref"],距今秒=round(now-match["earlier"],1)),
@@ -727,7 +764,8 @@ def select_for_model(log,snap,key,source,details):
 
 
 def compare_last_view(brain,work):
-    if not work.codes or not work.snapshot["images"]:
+    if (work.snapshot.get("locator") and not work.snapshot["locator"]["map"]
+            or not work.codes or not work.snapshot["images"]):
         return
     log = brain.log
     recent = work.snapshot["images"][0]
@@ -780,9 +818,11 @@ def resume(log,projection,work,version,tokenizer,*,recent_chars=2180):
     # documented upper bound until a local re-encoding has an actual seal.
     n = sum(256 if log.read(k)["kind"]=="reduced" else log.read(k)["desc"]["shape"][0]
             for k in work.codes)
+    # The expression contract belongs to the owner, outside all quotations.
+    suffix = "\n"+a.NATURAL if snap.get("implicit") else ""
     def fits(text,space=0):
-        return (len(text)+space<=15000 and
-                len(tokenizer.encode(text,add_special_tokens=False).ids)+n+96+space<=8192)
+        return (len(text)+len(suffix)+space<=15000 and
+                len(tokenizer.encode(text+suffix,add_special_tokens=False).ids)+n+96+space<=8192)
     original = work.text
     # Reserve room for new evidence even if earlier material is large.
     if not fits(original,space=960) and hasattr(work,"labels"):
@@ -824,6 +864,17 @@ def resume(log,projection,work,version,tokenizer,*,recent_chars=2180):
         slot = add("percept",uid,canonical(label),source.happened,source_id,roots=roots(uid))
         slot.update(figure=index,encoding_source=image["source"],raster=image["view"])
         dependencies.append(uid)
+    # The same bounded device observations reach the middle interface.
+    # A title is application-supplied text, never an identity or grant.
+    if snap.get("motor"):
+        for field in ("自身指针","前台窗口实测"):
+            reading = snap["data"].get(field) or {}
+            uid = snap["refs"].get(reading.get("依据"))
+            source = available(uid) if uid else None
+            if source:
+                add("percept",uid,canonical({field:reading}),source.happened,
+                    digest(source.content),"tentative",roots=roots(uid))
+                dependencies.append(uid)
     # Use the same exposed acoustic candidates, timing and tentative
     # transcripts as the foreground, independently of the visual slots.
     # No extra audio source, private decoder output or raw waveform.
@@ -923,6 +974,32 @@ def resume(log,projection,work,version,tokenizer,*,recent_chars=2180):
                     break
             else:
                 episode.update(strategy="deferred-span",continuation=None)
+    if snap.get("implicit"):
+        memory = account.implicit
+        if not memory or snap["implicit"]!=memory.version:
+            raise ValueError("unbound association profile")
+        # A final natural reflection is distinct from the native sample.
+        # Both enter the same workspace, without creating an evidence ID.
+        recent = next(memory.valid(h,snap),None)
+        if recent and recent[0].kind=="prose":
+            r,deps = recent
+            row = log.read(r.source)["request"]
+            tail = row["prose"][-280:]
+            quote = canonical(dict(先前自己的话_暂定=tail,片段不完整=bool(row.get("partial"))))
+            if add("thought",r.source,quote,r.at,r.key,"tentative",deps):
+                insert("prose",r.source,r.key,quote,[len(row["prose"])-len(tail),len(row["prose"])])
+                dependencies.extend(deps)
+        recall = memory.recall(h,snap)
+        if recall and len(records)+len(recall.items)<=mid.CAPACITY-4:
+            snap["recalled"] = recall.bindings
+            key = digest(recall.bindings)
+            dependencies.extend(recall.dependencies)
+            # Even in a full prompt the selected items can participate as
+            # independent H16 slots. Only exact textual exposures get spans.
+            for r,quote in zip(recall.items,recall.quotes(),strict=True):
+                value = canonical(quote)
+                add("thought",r.source,value,r.at,key,"tentative",recall.dependencies)
+                insert("association",r.source,key,value,[0,len(quote["原文节选"])])
     for table,role in (("knowledge","claim"),("theories","claim"),("evoked","observation")):
         for name,value in snap.get(table,{}).items():
             uid = snap["refs"].get(name)
@@ -949,7 +1026,7 @@ def resume(log,projection,work,version,tokenizer,*,recent_chars=2180):
     dependencies.extend(v for v in snap.get("premises",()) if available(v))
     # The chat template trims the user message. Do not bind the separator
     # after the last quote as model input. All evidence ranges stay exact.
-    work.text = buf.removesuffix("\n")
+    work.text = buf.removesuffix("\n")+suffix
     episode["coverage"] = dict(indexed=len(account.pending),omitted=dict(account.dropped),
                                 recent=snapshots)
     req = dict(version=version,when=now,records=records,local=work.local,

@@ -3,7 +3,8 @@
 Use --bundle on the workstation for an ephemeral, stdlib-only script on
 the device. The stream includes real losslessly compressed PCM. It must
 go to the private AV relay through an encrypted channel, never to disk.
-No microphone, keyboard, clipboard or application API is used.
+The dedicated display reports foreground X11 hints alongside its pixels.
+No microphone, keystroke, clipboard or application API is used.
 """
 import argparse
 import base64
@@ -23,6 +24,7 @@ import zlib
 if __package__:
     from .passive_source import Refresh,native,reduce_display,used,wide
     from .x_cursor import CursorPixels
+    from .x_foreground import window_sensor,window_at,window_key
 
 
 def bundle():
@@ -30,6 +32,7 @@ def bundle():
     here = Path(__file__).resolve()
     print(here.with_name("passive_source.py").read_text().split('if __name__==')[0])
     print(here.with_name("x_cursor.py").read_text())
+    print(here.with_name("x_foreground.py").read_text())
     print(here.read_text())
 
 
@@ -128,9 +131,11 @@ def residual(field,reference):
     return dict(sha256=field["sha256"],base=reference["sha256"],delta=delta)
 
 
-def camera(seconds,period,wide_s):
+def camera(seconds,period,wide_s,foreground=True):
     display = Refresh()
     overlay = CursorPixels(display.display)
+    sensor = window_sensor(display,foreground)
+    prior_window = None
     prior_cursor = None
     pointer_dirty = False
     start = previous = due = heartbeat = time.monotonic()
@@ -150,17 +155,25 @@ def camera(seconds,period,wide_s):
                 continue
             due = max(due+period,now+period*.25)
             terminal = now>=start+seconds
-            field = fine = canvas = sprite = None
+            field = fine = canvas = sprite = position = None
             cursor_changed = False
+            window = None
             try:
                 react = display.ready()
+                before = sensor.sample() if sensor else None
                 raw = display.grab()
                 sampled = time.monotonic()
                 acquired = time.time()
+                window = window_at(sensor,before,acquired)
                 sprite = overlay.sample([display.w,display.h])
                 if sprite and abs(sprite["sampled"]-acquired)>.25:
                     sprite = None
-                key_cursor = (sprite["point"],sprite["hot"],sprite["sha256"]) if sprite else None
+                if not sprite:
+                    position = overlay.position([display.w,display.h])
+                    if position and abs(position["sampled"]-acquired)>.25:
+                        position = None
+                key_cursor = ((sprite["point"],sprite["hot"],sprite["sha256"]) if sprite
+                              else position and (position["point"],None,None))
                 cursor_changed = key_cursor!=prior_cursor
                 prior_cursor = key_cursor
                 pointer_dirty |= cursor_changed
@@ -191,12 +204,20 @@ def camera(seconds,period,wide_s):
                     if failures>5:
                         raise
                     continue
-            if field or fine or canvas or cursor_changed or not last or terminal or now>=heartbeat:
+            changed = prior_window!=window_key(window)
+            prior_window = window_key(window)
+            if field or fine or canvas or cursor_changed or changed or not last or terminal or now>=heartbeat:
                 current = time.monotonic()
                 cpu,reaped = used()
                 stamp = dict(format="x-root/v1",display=os.environ["DISPLAY"],
                              transform="root-pixels/1",scale=[1,1],overlay="root-without-X-cursor",
                              checks=checks,mono_ns=round(previous*1e9),frame=frames)
+                if last:
+                    stamp["pointer_version"] = "x11-pointer/2"
+                    if position:
+                        stamp["position"] = position
+                if sensor and last:
+                    stamp["foreground"] = window
                 if sprite and last:
                     stamp["cursor"] = dict(point=sprite["point"],sampled=sprite["sampled"],
                                            sha256=sprite["sha256"])
@@ -224,7 +245,7 @@ def camera(seconds,period,wide_s):
         display.close()
 
 
-def observe_av(seconds,period,wide_s,devices):
+def observe_av(seconds,period,wide_s,devices,foreground=True):
     if (os.geteuid()==0 or not re.fullmatch(r":[0-9]{1,3}",os.getenv("DISPLAY",""))
             or not 1<=seconds<=43200 or not .08<=period<=2 or not 10<=wide_s<=600
             or len(devices)>3 or len(set(devices))!=len(devices)
@@ -244,7 +265,7 @@ def observe_av(seconds,period,wide_s,devices):
 
     threading.Thread(target=refresh,daemon=True).start()
     try:
-        camera(seconds,period,wide_s)
+        camera(seconds,period,wide_s,foreground)
     finally:
         done.set()
         for m in monitors:
@@ -261,8 +282,9 @@ if __name__=="__main__":
     parser.add_argument("--period",type=float,default=.1)
     parser.add_argument("--wide-s",type=int,default=30)
     parser.add_argument("--sink",action="append",default=[])
+    parser.add_argument("--no-foreground",action="store_true",help="omit active title and focus observations")
     options = parser.parse_args()
     if options.bundle:
         bundle()
     else:
-        observe_av(options.seconds,options.period,options.wide_s,options.sink)
+        observe_av(options.seconds,options.period,options.wide_s,options.sink,not options.no_foreground)

@@ -52,6 +52,12 @@ def validate_camera(row):
     pos = camera.get("cursor")
     if pos is not None:
         check_point(pos,row["shape"],row["acquired"])
+    fallback = camera.get("position")
+    if fallback is not None and (not isinstance(fallback,dict) or pos is not None
+            or set(fallback)!={"point","sampled","source"} or fallback["source"]!="XQueryPointer"
+            or not pair(fallback["point"],row["shape"]) or type(fallback["sampled"]) not in (int,float)
+            or not abs(fallback["sampled"]-row["acquired"])<=.25):
+        raise ValueError("unbound cursor position")
     layer = camera.get("layer")
     if layer is not None:
         decode(layer,row["shape"],row["acquired"])
@@ -122,3 +128,66 @@ def vicinity(image,info,point):
 
 def picture_key(pic):
     return (pic["seal"],pic.get("layer"))
+
+
+def mark(image,point,shape,*,locator=False):
+    """High-contrast hollow ring on the final model-size RGB copy only.
+
+    The center is the measured hot spot, not the top left of the cursor
+    bitmap. Keep it open even against a tiny glyph or a text caret.
+    """
+    from PIL import ImageDraw
+    if not pair(point,shape) or min(image.size)<32:
+        raise ValueError("unusable pointing plane")
+    x,y = [min(n-1,int((p+.5)*n/d)) for p,d,n in zip(point,shape,image.size,strict=True)]
+    copy = image.copy()
+    draw = ImageDraw.Draw(copy)
+    radius = min(13,max(6,min(copy.size)//15))
+    for r,ink,width in ((radius+2,"black",2),(radius,"#ffdf00",3),(radius-3,"black",1)):
+        draw.ellipse((x-r,y-r,x+r,y+r),outline=ink,width=width)
+    if locator:
+        draw.ellipse((x-2,y-2,x+2,y+2),fill="white")
+    return copy,[x,y]
+
+
+def visible(frames,snap):
+    """Expose the current pose in every desktop turn that has a measurement.
+
+    Never superimpose a new position on a different observation. If only
+    a crop, old pair, or differently timed image is present, accompany
+    it with an explicitly labeled coordinate diagram. No invented pixels
+    participate in scene-change detection or input validation.
+    """
+    from . import neural_worker as worker
+    pose = snap.get("pose")
+    if not pose:
+        return frames
+    shape,point,ref = pose["shape"],pose["point"],pose["ref"]
+    result = list(frames)
+    projected = next((i for i,f in enumerate(result) if f["source"]==ref and (
+        f["key"] in ("overview","panorama") or f["key"]=="requested-view"
+        and f.get("box")==[0,0,*shape])),None)
+    locator = projected is None
+    if locator:
+        # Keep both observations of a temporal comparison exactly as seen.
+        w,h = shape
+        size = (max(36,round(272*w/max(shape))),max(36,round(272*h/max(shape))))
+        image = Image.new("RGB",size,"#24313e")
+        entry = dict(key="pointer-locator",source=ref,shape=list(size))
+        projected = min(len(result),2)
+        result = result[:projected]+[entry]
+    else:
+        original = result[projected]
+        entry = result[projected] = dict(original)
+        pixels = worker.un64(entry["rgb"])
+        if sha256(pixels).hexdigest()!=entry["view"]:
+            raise ValueError("different pointer backdrop")
+        image = Image.frombytes("RGB",tuple(entry["shape"]),pixels)
+    marked,center = mark(image,point,shape,locator=locator)
+    rgb = marked.tobytes()
+    entry.update(rgb=worker.b64(rgb),view=sha256(rgb).hexdigest(),
+                 cursor_mark=dict(center=center,point=point,when=pose["sampled"],map=locator))
+    snap["locator"] = dict(figure=projected+1,map=locator,source=ref,center=center)
+    snap["data"]["指针定位"] = dict(图号=projected+1,黄圈中心原屏像素=point,
+          范围="全屏位置示意图，不是桌面内容" if locator else "黄圈是实测指针标记，不属于桌面内容")
+    return result

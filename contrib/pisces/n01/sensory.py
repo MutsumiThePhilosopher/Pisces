@@ -13,6 +13,7 @@ import time
 from . import av_coverage,homeostasis,m01_live,perceptual_stream,physiology,regulation,temporal_detail
 from .conjecture import canonical,digest
 from .trajectory import attachment,materialize,transaction,unpack
+from .x_foreground import check_window,window_key
 
 
 VERSION = "sensory-stream/1"
@@ -62,6 +63,9 @@ def validate(item):
     if item.get("camera"):
         from .av_pointer_view import validate_camera
         validate_camera(item)
+        foreground = item["camera"].get("foreground")
+        if foreground is not None:
+            check_window(foreground,item.get("acquired"))
 
 
 def root_key(stream,n):
@@ -153,7 +157,7 @@ class Field:
         self.freshness = av_coverage.Freshness()
         self.regions = {}
         self.canvas = None
-        self.pointer = self.layer = None
+        self.pointer = self.layer = self.foreground = None
         for row in self.db.execute("SELECT body FROM audit WHERE kind='sensory' ORDER BY seq"):
             evidence = json.loads(row[0])
             packet = packet_at(self.db,evidence["blob"])
@@ -199,7 +203,7 @@ class Field:
             self.regions.clear()
             self.recent_samples.clear()
             self.canvas = None
-            self.pointer = self.layer = None
+            self.pointer = self.layer = self.foreground = None
             self.since = 0
             self.measurements = []
         if (recorded!=self.recorded or (self.last and self.last["terminal"])
@@ -239,7 +243,15 @@ class Field:
         elif field is None or dynamics["gap"]:
             self.canvas = None
             self.layer = None
-        ready = (first or packet["terminal"] or field is None or canvas is not None or age>=10.
+        camera = (packet.get("camera") or {}) if field is not None else {}
+        hints = camera.get("foreground")
+        cursor = camera.get("cursor") or camera.get("position")
+        # A focus transition can be real even if the root pixels stayed still.
+        # Mark a new observation, without counting it as a pixel change.
+        transition = window_key(hints)!=window_key(self.foreground)
+        if camera.get("pointer_version")=="x11-pointer/2":
+            transition |= (cursor or {}).get("point")!=(self.pointer or {}).get("point")
+        ready = (first or transition or packet["terminal"] or field is None or canvas is not None or age>=10.
                  or salient and age>=.35 or len(self.level.active)>=100)
         data = dict(uid=uid,stream=stream,recorded=recorded,blob=digest(packet),
                     previous=self.head,detail=digest([measured,dynamics]),ready=ready)
@@ -258,7 +270,6 @@ class Field:
             attachment(self.db,canonical(packet).encode(),limit=FIELD_LIMIT)
             self.log.ledger.audit("sensory",**data)
         self.head = digest(data)
-        cursor = (packet.get("camera") or {}).get("cursor") if field is not None else None
         if not recorded:
             self.freshness.accept(stream,packet,data.get("received"))
             # A 5s revisit can precede the next low-rate aggregate. Accumulate
@@ -272,6 +283,7 @@ class Field:
         if not ready:
             return dict(ready=False,uid=uid)
         self.pointer = dict(cursor,uid=uid,shape=packet["shape"]) if cursor else None
+        self.foreground = dict(hints,uid=uid) if hints else None
         i = self.counters["batches"]
         self.counters["batches"] += 1
         all_senses,_ = self.level.finish(i,packet,self.head)
@@ -294,6 +306,7 @@ class Field:
             condition = self.log.read(context)
             saved = self.log.read(uid)
             if (saved["head"]!=self.head or saved["screen"]!=packet["sha256"] or
+                    saved.get("foreground")!=hints or
                     saved.get("canvas")!=canvas or
                     saved["summary"]["fine"]!=f or condition["focus"]!=list(perception)):
                 raise ValueError("misaligned sensory history")
@@ -313,6 +326,8 @@ class Field:
         self.restored = False
         event = dict(head=self.head,summary=sensed,screen=packet["sha256"],
                      recorded=recorded,metrics=physiology.encoded(vitals),visual=visual)
+        if hints:
+            event["foreground"] = hints
         if canvas is not None:
             event["canvas"] = canvas
         self.log.record(uid,VERSION,event,

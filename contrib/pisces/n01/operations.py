@@ -57,10 +57,8 @@ def path(name):
 
 def validate(tool,data):
     if tool=="keys":
-        from .desktop_input import events_ok
-        if set(data)!={"events"}:
-            raise ValueError("expected a desktop input sequence")
-        return events_ok(data["events"])
+        from .desktop_input import events_ok,steps_for
+        return events_ok(steps_for(dict(tool=tool,args=data)))
     if tool=="mouse":
         return pointer.validate(data)
     if tool not in a.SCHEMA:
@@ -184,6 +182,8 @@ def desktop_spec(order):
         spec["anchor"] = order["anchor"]
     if order.get("contract")==WIRE:
         spec.update({k:order.get(k) for k in ("activity","proposal","version","focus","contract")})
+        if order.get("feedback")=="stream/1":
+            spec["feedback"] = order["feedback"]
     return spec
 
 

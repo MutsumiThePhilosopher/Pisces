@@ -7,7 +7,7 @@ The normal owner validates every complete result independently.
 import json
 
 from . import desktop_input, theory_graph
-from .decoding import format_binding as binding
+from .decoding import FREE, format_binding as binding
 
 
 def obj(fields,required=()):
@@ -50,7 +50,7 @@ def build(snap):
                          ("refs","corrects")))
     prior = snap.get("theories",{})
     concepts = [k for k,v in prior.items() if v["类型"]=="concept"]
-    if names and "theories" in snap:
+    if not snap.get("implicit") and names and "theories" in snap:
         for kind,keys in theory_graph.FORMS.items():
             if kind=="bridge" and len(concepts)<2:
                 continue
@@ -66,4 +66,5 @@ def build(snap):
     if names:
         shape["$defs"] = dict(name=choice(names))
     # Preserve property order through the canonical JSON transport.
-    return json.dumps(shape,ensure_ascii=False,separators=(",",":"))
+    schema = json.dumps(shape,ensure_ascii=False,separators=(",",":"))
+    return (FREE if snap.get("implicit") else "")+schema

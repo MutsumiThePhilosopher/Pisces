@@ -17,6 +17,7 @@ import zlib
 
 if __package__:
     from .passive_source import Refresh,metadata
+    from .x_foreground import window_sensor,window_at
 
 
 def local_file(base,name):
@@ -70,7 +71,7 @@ def document(root,permitted,tool,args):
                 more=offset+1050<len(body),observed=time.time())
 
 
-def view(args):
+def view(args,*,foreground=False):
     """Use the same root capture as the continuous stream, without its pointer layer.
 
     On a composited display xwd may omit shadows that are present in
@@ -80,8 +81,11 @@ def view(args):
         raise ValueError("invalid_scope")
     source = Refresh()
     try:
+        sensor = window_sensor(source,True) if foreground else None
+        prior = sensor.sample() if sensor else None
         raw = source.grab()
         captured = time.time()
+        active = window_at(sensor,prior,captured) if sensor else None
     finally:
         source.close()
     w,height,unit,stride,start = metadata(raw)
@@ -98,8 +102,11 @@ def view(args):
             field[out+channel:out+3*width:3] = pixels[2-channel::unit]
     block = dict(shape=[width,rows],seal=sha256(field).hexdigest(),
                  rgb=base64.b64encode(zlib.compress(field,2)).decode("ascii"))
-    return dict(shape=[w,height],box=[x,y,width,rows],observed=captured,
-                current_at_capture=True,raster_source="x-root/v1"),block
+    result = dict(shape=[w,height],box=[x,y,width,rows],observed=captured,
+                  current_at_capture=True,raster_source="x-root/v1")
+    if foreground:
+        result["foreground"] = active
+    return result,block
 
 
 def handle(spec,root,permitted):

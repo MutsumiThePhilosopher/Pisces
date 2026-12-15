@@ -89,7 +89,7 @@ class Worker:
         if self.release:
             from .middle_service import Installed
             try:
-                self.installed = Installed(self,*self.release,spec)
+                self.installed = Installed(self,*self.release[:2],spec)
             except Exception:
                 self.vision = self.info = None
                 raise
@@ -103,6 +103,9 @@ class Worker:
         if request["revision"]!=vision.revision:
             raise ValueError("unregistered backbone")
         command = request["op"]
+        if command=="associate":
+            from .associative import encode
+            return encode(self,request)
         if command=="plan":
             self.partial = None
             if self.installed or request.get("middle"):
@@ -221,7 +224,7 @@ class Worker:
             ended = time.monotonic()
             tok = vision.processor.tokenizer
             emitted = out.tolist()
-            offset,answer = decoding.separate(tok,emitted)
+            offset,answer = decoding.answer(tok,emitted,mask)
             if offset and request.get("_observe_prefix") is not None:
                 request["_observe_prefix"](tok.decode(emitted[:offset],skip_special_tokens=False,
                                                clean_up_tokenization_spaces=False))
@@ -390,7 +393,7 @@ class Channel:
 
 if __name__=="__main__":
     os.umask(0o077)
-    if len(sys.argv) not in (2,3,5):
+    if len(sys.argv) not in (2,3,5,6):
         raise SystemExit("incomplete model binding")
     serve(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else "cpu",
-          (Path(sys.argv[3]),sys.argv[4]) if len(sys.argv)==5 else None)
+          (Path(sys.argv[3]),*sys.argv[4:]) if len(sys.argv)>=5 else None)

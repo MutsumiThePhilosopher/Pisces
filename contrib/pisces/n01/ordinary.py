@@ -51,6 +51,7 @@ class Work:
     middle: dict|None = None
     binding: str|None = None
     conditioned: dict|None = None
+    passages: list|None = None
 
 
 def verify_assets(root):
@@ -138,7 +139,8 @@ class Brain:
                 raise ValueError("the active release requires the existing world state")
             self.profile = restore_only or release.active(self.root,language,self.log,
                                                   getattr(controller,"publication",None))
-            self.reasoning = native_memory.Projection(self.profile.legacy)
+            self.reasoning = native_memory.Projection(self.profile.legacy,
+                                                     implicit=self.profile.new_memory())
         if self.profile and not self.inspection:
             from .desktop_bridge import verify
             if (not getattr(controller.options,"desktop_input",False) or
@@ -630,6 +632,8 @@ class Brain:
         if self.resident:
             if getattr(self,"profile",None):
                 snap["middle"] = self.profile.version
+                if self.reasoning.implicit:
+                    snap["implicit"] = self.reasoning.implicit.version
                 snap["unfinished"] = self.activities.unfinished(snap["activity"])
                 self.resident.perspective(work,middle=True)
             else:
@@ -684,6 +688,8 @@ class Brain:
         work.frames = self.experiences.focus.allocate(snap,frames[:3])
         if snap.get("overlap"):
             work.frames = self.experiences.surfaces.pair(self.eye,snap["overlap"])
+        if snap.get("motor")==pointer.MOTOR:
+            work.frames = visuals.av_pointer_view.visible(work.frames,snap)
         pointer.register(snap,work.frames)
         if self.slot.desktop_pointer and self.eye.last_condition and not self.eye.recorded:
             ref = self.eye.last_condition["uid"]
@@ -744,6 +750,13 @@ class Brain:
                 continue
             self.send(work,"encode",**{k:frame[k] for k in ("shape","key","source","rgb")})
             return
+        # At most one local encoder batch in the existing single math slot.
+        # The source frontier stays fixed while new sensor packets may arrive.
+        if work.snapshot.get("implicit") and work.passages is None:
+            current = self.reasoning.sync(self.log,work.snapshot["history"]).implicit
+            work.passages = current.missing(self.log.history,work.snapshot)
+            if work.passages:
+                return self.send(work,"associate",version=current.version,passages=work.passages)
         for code,source in zip(work.codes,work.frames):
             details = dict(来源=source["key"],编码尺寸=source["shape"],使用旧编码=(
                        not direct and self.log.history.positions[code]<work.snapshot["history"]))
@@ -767,11 +780,17 @@ class Brain:
                         details["覆盖范围"] = "边缘以外尚未看见，不能据此确认完整性"
                 details.update(来源=label,原图范围=p["rect"],
                                距本次快照秒=round(work.snapshot["when"]/1e6-p["when"],2))
+            mark = source.get("cursor_mark")
+            if mark:
+                details.update(黄圈热点原屏像素=mark["point"],黄圈中心图内像素=mark["center"],
+                               指针测量距快照秒=round(work.snapshot["when"]/1e6-mark["when"],3))
+                if mark["map"]:
+                    details.update(来源="全屏指针位置示意，不是实拍内容")
             layer = source.get("cursor_layer")
             if layer:
                 details.update(实拍指针热点=layer["point"],
                                指针采样距快照秒=round(work.snapshot["when"]/1e6-layer["sampled"],2))
-            elif work.snapshot.get("perception"):
+            elif not mark and work.snapshot.get("perception"):
                 details.update(指针图层="未叠加")
             work.labels.append(workspace.select_for_model(self.log,work.snapshot,code,source["source"],details))
         if not work.codes or not work.codes[0].startswith("reduced:"):
@@ -890,7 +909,11 @@ class Brain:
                     stats[key] = value[key]
             if work.stage=="plan":
                 try:
-                    draft = a.decode(value["answer"])
+                    if work.snapshot.get("implicit") and a.is_prose(value["answer"]):
+                        stats["schema"] = "prose"
+                        draft = None
+                    else:
+                        draft = a.decode(value["answer"])
                     if isinstance(draft,dict):
                         stats["schema"] = {k:type(v).__name__ for k,v in draft.items()
                                            if k in a.FIELDS or k=="input"}
@@ -927,6 +950,13 @@ class Brain:
                          asked=work.asked,report=reply,service=reply.get("service"),result=stats,
                          delivered=stamp(),cancelled=work.cancelled,
                          response=digest(value) if value else None)
+            if work.stage=="associate" and value and not work.cancelled and not self.paused():
+                try:
+                    self.reasoning.implicit.validated(value,work.passages)
+                except (KeyError,ValueError,TypeError,RuntimeError,OverflowError):
+                    value = None
+                else:
+                    timing["association"] = attachment(self.db,canonical(value).encode())
             if work.stage=="plan" and work.middle:
                 from . import native_memory
                 reason = work.cancelled or ("paused" if self.paused() else None) or reply.get("error")
@@ -941,6 +971,8 @@ class Brain:
                                                             timing["delivered"])
             self.persist("math",a.LANGUAGE,timing,[work.uid],
                          exhibit=dict(operation=work.stage,wall=round(wall,4)))
+        if timing.get("association"):
+            self.reasoning.implicit.accept(value,work.passages)
         self.computations.append(timing)
         if work.cancelled or self.paused():
             return self.end(work,"cancelled",work.cancelled or "paused")
@@ -949,6 +981,8 @@ class Brain:
         self.last_error = None
         self.failures = 0
         self.service = "ready"
+        if work.stage=="associate":
+            return self.continue_request(work)
         if work.stage=="meaning":
             reader = self.resident.meaning
             if not reader or not reader.current(self.resident,work.outlook):
@@ -1098,7 +1132,8 @@ class Brain:
             offered = desktop_input.render(request["tool"],intent["args"])
             snap["data"]["原意向"] = dict(未执行的输入=offered,预期=request.get("expect"),
                      原活动=row["activity"],距今秒=round((now-row["at"])/1e6,2))
-            if snap.get("prospect",{}).get("forecast") and "anchors" in row:
+            if (snap.get("prospect",{}).get("forecast") and "anchors" in row
+                    and desktop_input.can_offer(snap,request["tool"],intent["args"])):
                 snap["confirmation"] = dict(intent=ref,tool=request["tool"],
                                            args=intent["args"],anchors=row["anchors"])
             return
@@ -1154,7 +1189,8 @@ class Brain:
         if changed or (initial and initial.get("watch") and
                        initial["watch"]["bound"] in self.seen):
             state = self.activities.reflect(request,ref,now)
-        kind = "reflection" if changed else "no_change"
+        # Prose is a private reflection, not an instruction to switch activity.
+        kind = "reflection" if changed or request.get("prose") else "no_change"
         body = dict(kind=kind,turn=work.uid,request=request,refs=refs,
                     cursor=work.snapshot["history"],source=self.revision,
                     control=work.snapshot["control"],produced=now,
@@ -1228,12 +1264,17 @@ class Brain:
             body["premises"] = work.snapshot.get("premises",[])
             order.update(contract=WIRE,beliefs=work.snapshot.get("beliefs",{}),
                          focus=work.snapshot.get("focus"))
+            if work.snapshot.get("recalled"):
+                order["recall_basis"] = work.snapshot["material"]
+        if (work.snapshot.get("motor")==pointer.MOTOR and tool in ("mouse","keys")
+                and (work.snapshot.get("coverage") or {}).get("live") and not args.get("photo")):
+            order["feedback"] = "stream/1"
         if pointing is not None:
             order["anchor"] = pointing
         if work.snapshot.get("prospect"):
             order["prospect"] = work.snapshot["prospect"]
             body["prediction"] = digest(order["prospect"])
-        forecast = self.practice.plan(work.snapshot,request,args,now)
+        forecast = None if order.get("feedback") else self.practice.plan(work.snapshot,request,args,now)
         if forecast:
             order["vision"] = forecast
         if max(len(canonical(x).encode()) for x in (order,body,state))>8000:
@@ -1274,6 +1315,11 @@ class Brain:
                     or proposal.get("prediction")!=digest(bound)
                     or order["id"]!=proposal["planned"] or bound.get("made",0)>order["prepared"]):
                 return "prediction_mismatch"
+        if order.get("recall_basis"):
+            from .native_memory import read_blob
+            material = read_blob(self.log,order["recall_basis"])
+            if any(not self.log.history.available(i,now) for i in material["dependencies"]):
+                return "revised_recollection"
         if order.get("beliefs") and not self.theories.sync(self.log.history).knowledge.valid(
                 self.log.history,order["beliefs"],now):
             return "revised_explanation"
@@ -1384,11 +1430,8 @@ class Brain:
                 if "sequence" in raw:
                     # Preserve the screen binding and measured end conditions.
                     # The complete private sequence is content-addressed above.
-                    seq = raw["sequence"]
-                    compact = {k:v for k,v in raw.items() if k!="sequence"}
-                    compact["sequence"] = {k:v for k,v in seq.items() if k!="events"}
-                    compact["sequence"]["event_digest"] = digest(seq["events"])
-                    outcome["result"] = compact
+                    from .desktop_input import compact_result
+                    outcome["result"] = compact_result(raw)
                 else:
                     outcome["result"] = dict(preview=a.clean(canonical(raw),1100),partial=True)
             state = self.activities.receive(order["activity"],proposal,outcome,when,key)
@@ -1437,7 +1480,10 @@ class Brain:
                             "keyboard_scope":"焦点窗口不接受这次键盘输入。",
                             "target_changed":"目标外观或位置已变，需要新的观察。"}.get(
                                  outcome["result"].get("reason"),"本次输入未执行")
-        if outcome["status"]!="confirmed" or order["tool"] not in a.REST:
+        if outcome["status"]=="confirmed" and order.get("feedback")=="stream/1":
+            # Continue the activity without announcing a new external fact.
+            self.notify("activity")
+        elif outcome["status"]!="confirmed" or order["tool"] not in a.REST:
             self.notify("receipt",key)
         if self.intent:
             self.notify("intention",self.intent)

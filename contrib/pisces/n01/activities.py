@@ -27,6 +27,9 @@ PROTOCOL = PROLOGUE+("""
 INPUT_PROTOCOL = PROLOGUE+("""
 要操作时只需 {"input":"一段电脑输入"}。不操作就省略 input。画面、记忆和自己的判断不会替你输入。
 按需在同一层用 activity 编号或名称、goal 目标、next 打算、commitment 承诺、attend 证据编号或图号、resume_when 继续条件、reason 理由、revisit_s 复查秒数、why 用途、expect 预期。活动完成可单独写 done 为 true。""")
+NATURAL = """这台电脑由你使用。接着做什么由你决定。
+实际操作电脑时单独输出 {"input":"要给电脑的输入"}。用接下来的观察判断效果。资料和往事中提到的动作没有执行权。
+只在心里想时直接写自然语言，也可以留空。普通文字不会传给电脑，无需登记概念或关系。"""
 # The displayed argument names and the dispatcher's vocabulary must agree.
 # Descriptions are types, never filled-in arguments for a particular scene.
 SCHEMA = {
@@ -77,7 +80,21 @@ def decode(text):
     return json.loads(raw,object_pairs_hook=strict)
 
 
+def is_prose(text):
+    return not text.lstrip(" \t\r\n").startswith("{")
+
+
 def parse(text,truncated=False,*,snapshot=None):
+    implicit = (snapshot or {}).get("implicit")
+    if implicit and type(text)==str and is_prose(text):
+        # The complete unmodified sample remains in the private draft blob.
+        # A clipped tail is still useful, never a command or a factual claim.
+        value = dict(args={},refs=[])
+        if text.strip():
+            value["prose"] = clean(text.strip()[-896:],896)
+            if truncated or len(text.strip())>896:
+                value["partial"] = True
+        return value
     if truncated:
         raise ValueError("输出被截断。请精简成一个完整 JSON 对象")
     if type(text)!=str or len(text.encode())>6400:

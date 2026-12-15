@@ -219,6 +219,7 @@ def panorama(eye):
 def requested(db,row,image,uid):
     presented,point = av_pointer_view.receipt(db,row,image)
     view = encoding(presented,uid,"requested-view")
+    view["box"] = row["result"].get("box")
     detail = None
     if point:
         view["cursor_layer"] = point

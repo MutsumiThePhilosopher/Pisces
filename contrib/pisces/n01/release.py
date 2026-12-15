@@ -140,6 +140,10 @@ def package(directory,base,chain,commit,*,recovery):
                             evidence="epistemic/1",neural=model["interface"],
                             cache="rebuild-only",history="owner/1"),
                 qualified=admission.get("qualified") is True)
+    if "implicit/manifest.json" in files:
+        from . import decoding
+        cfg = fit.read(local(directory,"implicit/manifest.json"))
+        data["schema"].update(implicit=digest(cfg),expression=decoding.FREE.strip())
     fit.emit(directory/"release.json",data)
     return digest(data)
 
@@ -293,6 +297,13 @@ class Profile:
     qualified: bool
     pin: str
 
+    def new_memory(self):
+        if len(self.service)==2:
+            return None
+        from .associative import Memory
+        folder,_,version = self.service
+        return Memory.open(folder.parent/"implicit",version)
+
 
 def verify(directory,pin,language,*,device=None,inspect=False):
     """Verify the manifest and all bound files before exposing any weights."""
@@ -362,7 +373,15 @@ def verify(directory,pin,language,*,device=None,inspect=False):
     legacy = checked("legacy.json")
     if legacy["through"]!=budget["frontier"]:
         raise ValueError("unbound legacy text")
-    return Profile((model,previous),previous,device or {},legacy,
+    service = (model,previous)
+    if "implicit" in m["schema"] or "implicit/manifest.json" in m["files"]:
+        from . import associative,decoding
+        version = digest(checked("implicit/manifest.json"))
+        if m["schema"].get("implicit")!=version or m["schema"].get("expression")!=decoding.FREE.strip():
+            raise ValueError("association version or output profile changed")
+        associative.verify_study(directory/"implicit",version,m,m["files"]["legacy.json"])
+        service += (version,)
+    return Profile(service,previous,device or {},legacy,
                    Tokenizer.from_file(str(language/"tokenizer.json")),
                    m["limit"]["thinking"],m["limit"]["answer"],history,m["qualified"],pin)
 
@@ -431,6 +450,9 @@ def checkpoint(state):
     snap = wm.snapshot(state,dict(kinds=[],refs=[],earliest=None,merged=0))
     key = state.activities.current
     snap.update(middle=state.profile.version,unfinished=state.activities.unfinished(key))
+    implicit = state.reasoning.implicit
+    if implicit:
+        snap["implicit"] = implicit.version
     work = ordinary.Work("stopped-check",snap)
     state.resident.perspective(work,middle=True)
     theory_graph.present(state.log,state.theories,state.resident,snap)
@@ -451,6 +473,10 @@ def checkpoint(state):
                 pending_ranges=sum(p["kind"]=="delta" for p in config["spans"]),
                 reserve_tokens=len(tok.encode(work.text,add_special_tokens=False).ids),
                 syntax=proposal_format.binding(proposal_format.build(snap)),
+                implicit=(dict(version=implicit.version,indexed=len(implicit.fragments),
+                           online=len(implicit.online),missing_batch=len(implicit.missing(state.log.history,snap)),
+                           recalled=len(snap.get("recalled",{}).get("sources",()))-1 if snap.get("recalled") else 0)
+                           if implicit else None),
                 pictures=0,presented=0,plans=0,dispatched=0)
 
 

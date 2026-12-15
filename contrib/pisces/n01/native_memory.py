@@ -227,6 +227,8 @@ def visible_text(event,x,log=None):
             return None
         return "外部报告 "+str(v["source"])+" "+(v["value"].get("text") or canonical(v["value"]))
     if event.speaker==a.REPORT:
+        if x["result"].get("feedback")=="stream/1" and x["status"]=="confirmed":
+            return None
         s = x["result"].get("sequence")
         if s:
             return canonical(dict(回执=x["status"],工具=x["tool"],执行进度={
@@ -277,12 +279,14 @@ def protected(text):
 
 class Projection:
     """Disposable index. A Journal replay derives the same live frontiers."""
-    def __init__(self,legacy=None):
+    def __init__(self,legacy=None,*,implicit=None):
+        self.implicit = implicit
         self.legacy = (legacy or {}).get("entries",{})
         self.at = 0
         self.episodes = {}
         self.open = {}
         self.contacts = {}
+        self.premises = {}
         self.pending = OrderedDict()
         self.total,self.dropped = Counter(),Counter()
 
@@ -333,11 +337,25 @@ class Projection:
             if not text:
                 mode = "records-only"
             parents = tuple(part["dependencies"])
+            if self.implicit:
+                self.premises[row["turn"]] = parents
             for proof in part["presented"]:
                 d = self.pending.get(proof["uid"])
                 if d and proof["kind"]=="delta":
                     d.present(proof["version"],proof["range"])
                     self.contacts.setdefault(row["turn"],{})[d.uid] = tuple(proof["range"])
+                    if self.implicit and d.scope in (witnesses.VERSION,a.SOURCE,"perception/1"):
+                        # Bind just the portion that actually reached the model.
+                        # Neither an unopened document nor a recalled quote counts.
+                        from .associative import parts
+                        source = log.history.read(d.uid)
+                        raw = visible_text(source,json.loads(source.content),log)
+                        first,last = proof["range"]
+                        if (not raw or not 0<=first<last<=len(raw)
+                                or digest(source.content)!=proof["version"]):
+                            raise ValueError("unbound external exposure")
+                        self.implicit.observe(parts(d.uid,event.happened,row["turn"],
+                                "exposure",raw[first:last],(event.uid,)))
         elif row["turn"] in self.legacy:
             old = self.legacy[row["turn"]]
             if old["uid"]!=event.uid or row.get("draft")!=old["final"]:
@@ -353,6 +371,9 @@ class Projection:
         segment = ep.ThoughtSegment(event.uid,row["turn"],key,episode.latest,event.happened,
                                      mode,stop,parents,blob,text,version,charge)
         episode.advance(segment)
+        if self.implicit and text:
+            from .associative import parts
+            self.implicit.observe(parts(event.uid,event.happened,row["turn"],"thought",text,parents))
         self.total.update(charge)
 
     def sync(self,log,through=None):
@@ -385,10 +406,22 @@ class Projection:
                     self.open[event.uid] = key
                 elif x["kind"]=="inference" and x["op"]=="plan":
                     self.thought(log,event,x,key)
+                elif (self.implicit and x["kind"]=="inference" and x["op"]=="associate"
+                      and x.get("association")):
+                    evidence = read_blob(log,x["association"])
+                    if digest(evidence)!=x["response"]:
+                        raise ValueError("changed association receipt")
+                    if evidence["version"]==self.implicit.version:
+                        self.implicit.accept(evidence)
                 elif x["kind"]=="end":
                     self.open.pop(x["turn"],None)
                     self.contacts.pop(x["turn"],None)
+                    self.premises.pop(x["turn"],None)
             if s in (a.INNER,a.ACTOR):
+                if self.implicit:
+                    from .associative import authored
+                    self.implicit.observe(authored(event.uid,event.happened,x,
+                                          self.premises.get(x["turn"],())))
                 for uid,mark in x.get("uptake",{}).items():
                     d = self.pending.get(uid)
                     if d:
@@ -399,7 +432,11 @@ class Projection:
                 if s==a.ACTOR:
                     self.episode(key).in_flight[event.uid] = x["planned"]
             if s==a.REPORT:
-                key = log.read(x["order"]).get("activity")
+                order = log.read(x["order"])
+                key = order.get("activity")
+                if self.implicit:
+                    from .associative import outcome
+                    self.implicit.observe(outcome(event.uid,event.happened,order["turn"],x))
                 self.episode(key).in_flight.pop(x["order"],None)
             self.receive(event,x,key,log)
         return self

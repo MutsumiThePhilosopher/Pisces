@@ -62,6 +62,84 @@ def sample(log,uid,last,image,previous,area,now,name):
     return None
 
 
+def foreground(log,eye,latest,now,name):
+    """Report one time-stamped foreground observation, never an input grant."""
+    from .x_foreground import check_window
+    from .av_coverage import VIDEO_REPORT
+    at = now/1e6
+    row = getattr(eye,"foreground",None)
+    current = None
+    boundary = 0.
+    if not getattr(eye,"restored",False) and not getattr(eye,"recorded",True):
+        last = getattr(eye,"last",None) or {}
+        if (row and eye.freshness.summary(at,None)["live"]
+                and log.history.available(row["uid"],now)):
+            current = row["uid"],row
+        else:
+            boundary = last.get("acquired",0.)
+    if latest and log.history.available(latest,now):
+        receipt = log.read(latest)
+        result = receipt.get("result") or {}
+        if receipt.get("tool") in ("keys","mouse","look"):
+            other = result.get("foreground")
+            measured = result.get("observed",0.)
+            if (other and receipt.get("picture") and result.get("current_at_capture")
+                    and measured>=boundary):
+                check_window(other,measured)
+                if not current or other["sampled"]>current[1]["sampled"]:
+                    current = latest,other
+            elif current and (measured or receipt.get("arrived",0)/1e6)>current[1]["sampled"]:
+                current = None
+    if not current:
+        return None
+    ref,v = current
+    age = at-v["sampled"]
+    if not -2.<=age<=max(10.,2*VIDEO_REPORT)+2.:
+        return None
+    return dict(依据=name(ref),采样秒=v["sampled"],距今秒=round(age,3),版本=v["version"],
+        活跃窗口=v["active"] or None,前台标题=v["title"],键盘焦点=v["focus"],
+        焦点位置={"none":"无","pointer":"跟随指针","self":"活跃窗口本身","child":"活跃窗口内",
+                   "outside":"活跃窗口外","unknown":"关系未知"}[v["relation"]],
+        来源=["_NET_ACTIVE_WINDOW",v["property"],"GetInputFocus"],
+        范围="拍摄时的 X11 窗口信息，标题来自程序，不证明可输入或获授权")
+
+
+def measured_pointer(log,eye,latest,now):
+    """The newest *measurement* may be a partial receipt, never an old intention.
+
+    If the newest observation lacks a position, do not resurrect another
+    frame's coordinates. Restored streams need a new live sample.
+    """
+    from .av_pointer_view import pair
+    at = now/1e6
+    candidate = None
+    boundary = 0.
+    if not getattr(eye,"restored",False) and not getattr(eye,"recorded",True):
+        last = getattr(eye,"last",None) or {}
+        row = getattr(eye,"pointer",None)
+        if (row and eye.freshness.summary(at,None)["live"]
+                and log.history.available(row["uid"],now)):
+            candidate = dict(ref=row["uid"],shape=row["shape"],point=row["point"],
+                             sampled=row["sampled"],source=row.get("source","XFixes"))
+        else:
+            boundary = last.get("acquired",0.)
+    if latest and log.history.available(latest,now):
+        receipt = log.read(latest)
+        result = receipt.get("result") or {}
+        if receipt.get("tool") in ("keys","mouse","look"):
+            when = result.get("cursor_sampled",result.get("observed"))
+            sensed = (result.get("current_at_capture") and receipt.get("picture")
+                      or result.get("feedback")=="stream/1" and result.get("cursor_sampled"))
+            if (when and sensed and result.get("cursor") is not None and when>=boundary):
+                if not candidate or when>candidate["sampled"]:
+                    candidate = dict(ref=latest,shape=result["shape"],point=result["cursor"],
+                                     sampled=when,source="XQueryPointer")
+            elif candidate and (when or receipt.get("arrived",0)/1e6)>candidate["sampled"]:
+                candidate = None
+    if (candidate and -2.<=at-candidate["sampled"]<=12. and pair(candidate["point"],candidate["shape"])):
+        return candidate
+
+
 def position(log,results,now,name,measurement=None):
     """A cursor is body evidence, not evidence of another person's intent."""
     latest = None

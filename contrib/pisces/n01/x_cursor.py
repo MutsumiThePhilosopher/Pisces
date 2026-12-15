@@ -22,6 +22,14 @@ class CursorPixels:
     def __init__(self,display):
         self.display = display
         self.cached = None
+        x = c.CDLL("libX11.so.6")
+        root = x.XDefaultRootWindow
+        root.argtypes,root.restype = [c.c_void_p],c.c_ulong
+        self.root = root(display)
+        query = self.query = x.XQueryPointer
+        query.argtypes = [c.c_void_p,c.c_ulong]+[c.POINTER(c.c_ulong)]*2+[
+            c.POINTER(c.c_int)]*4+[c.POINTER(c.c_uint)]
+        query.restype = c.c_int
         self.read = None
         try:
             fx = c.CDLL("libXfixes.so.3")
@@ -39,6 +47,17 @@ class CursorPixels:
             self.read.restype = c.POINTER(CursorImage)
         except (OSError,AttributeError):
             self.read = None
+
+    def position(self,shape):
+        """A missing or unusually large cursor bitmap need not erase its hotspot."""
+        root,child,mask = c.c_ulong(),c.c_ulong(),c.c_uint()
+        xy = [c.c_int() for _ in range(4)]
+        if not self.query(self.display,self.root,c.byref(root),c.byref(child),
+                *[c.byref(n) for n in xy],c.byref(mask)):
+            return None
+        point = [n.value for n in xy[:2]]
+        if all(0<=a<n for a,n in zip(point,shape)):
+            return dict(point=point,sampled=time.time(),source="XQueryPointer")
 
     def sample(self,shape):
         if self.read is None:

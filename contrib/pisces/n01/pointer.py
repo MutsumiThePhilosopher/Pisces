@@ -6,11 +6,30 @@ not cause endless re-planning. This file has no device or controller access.
 from hashlib import sha256
 
 ACTIONS = {"move","click","double_click","scroll_up","scroll_down"}
+MOTOR = "relative/1"
+STEPS = {name+str(n):(dx*n,dy*n)
+         for name,dx,dy in (("上",0,-1),("下",0,1),("左",-1,0),("右",1,0))
+         for n in (1,10,100)}
+BUTTONS = ACTIONS-{"move"}
+
+
+def relative(token,point,shape):
+    """Model the actual device clamp after each step, including at the edges."""
+    if (type(token)!=str or token not in STEPS and token not in BUTTONS or
+            type(shape)!=list or len(shape)!=2 or type(point)!=list or len(point)!=2 or
+            any(type(n)!=int or not 1<=n<=4096 for n in shape) or
+            any(type(p)!=int or not 0<=p<n for p,n in zip(point,shape))):
+        raise ValueError("invalid pointer step or origin")
+    dx,dy = STEPS.get(token,(0,0))
+    x,y = point
+    return dict(action="move" if token in STEPS else token,
+                x=min(shape[0]-1,max(0,x+dx)),y=min(shape[1]-1,max(0,y+dy)),
+                step=token,origin=list(point),shape=list(shape))
 
 
 def register(snap,frames):
     """Shared visual and motor coordinates. No semantic targets or actions."""
-    if "mouse" not in snap.get("tools",()):
+    if snap.get("motor")==MOTOR or "mouse" not in snap.get("tools",()):
         return
     thread = snap.get("investigating") or {}
     for i,frame in enumerate(frames,1):
@@ -45,6 +64,13 @@ def resolve_site(snap,args):
 
 
 def validate(args):
+    if type(args)!=dict:
+        raise ValueError("invalid pointer record")
+    if "step" in args:
+        if (type(args.get("x"))!=int or type(args.get("y"))!=int or
+                args!=relative(args["step"],args.get("origin"),args.get("shape"))):
+            raise ValueError("the pointer trajectory has changed")
+        return
     if (set(args)!={"action","x","y"} or type(args.get("action"))!=str
             or args["action"] not in ACTIONS):
         raise ValueError("mouse 需要 action、x、y，动作应为 move、click、double_click、scroll_up 或 scroll_down")
@@ -103,6 +129,11 @@ def anchor(log,snap,args):
     from . import visual_memory as v
     validate(args)
     x,y = args["x"],args["y"]
+    if "step" in args and args["action"]=="move":
+        pose = snap.get("pose") or {}
+        if pose.get("shape")!=args["shape"] or not pose.get("ref"):
+            raise ValueError("需先实测指针和屏幕大小")
+        return dict(ref=pose["ref"],shape=pose["shape"],method="motion")
     if snap["images"]:
         key = snap["images"][0]
         data = log.read(key)

@@ -14,7 +14,7 @@ if __package__:
     from .desktop_pointer import Pointer,pointer_bind,capture_pointer,screen
     from .desktop_focus import Focus,focus_target,grant_for
     from .desktop_readonly import view
-    from .pointer import check_pixels
+    from .pointer import check_pixels,STEPS
 
 
 SWITCH = ("Alt+Tab","Alt+Shift+Tab","Ctrl+Alt+d")
@@ -136,8 +136,8 @@ class Keyboard:
         return method
 
 
-def active_picture(mouse):
-    result,block = view({})
+def active_picture(mouse,*,foreground=False):
+    result,block = view({},foreground=foreground)
     result["cursor"] = mouse.position()
     capture_pointer(mouse,result,block)
     return result,block
@@ -252,12 +252,20 @@ def key_sequence(spec,permitted,execution):
                 if arg:
                     x,y,action = arg["x"],arg["y"],arg["action"]
                     anchor = next(anchors)
+                    relative = "step" in arg
+                    if relative and (spec.get("contract")!=WIRE or mouse.position()!=arg["origin"]
+                                     or mouse.size()!=arg["shape"] or anchor["shape"]!=arg["shape"]):
+                        stop = "target_changed"
+                        break
                     target,kind = mouse.surface(x,y)
                     target_grant = grant_for(mouse,target,kind,permitted)
                     if action!="move" and (not target_grant or kind not in permitted.get(action,())):
                         stop = "navigation_only"
                         break
-                    shot,_,raw = screen()
+                    if relative and action=="move":
+                        shot = dict(shape=mouse.size(),observed=time.time())
+                    else:
+                        shot,_,raw = screen()
                     if (shot["shape"]!=anchor["shape"] or
                             not (0<=x<shot["shape"][0] and 0<=y<shot["shape"][1]) or
                             action!="move" and not check_pixels(raw,shot["shape"],arg,anchor) or
@@ -265,6 +273,11 @@ def key_sequence(spec,permitted,execution):
                         stop = "target_changed"
                         break
                     basis.update(anchor=anchor,checked=shot["observed"],window=target,app=kind)
+                    if relative:
+                        basis["origin"] = mouse.position()
+                        if basis["origin"]!=arg["origin"]:
+                            stop = "target_changed"
+                            break
                 elif key not in SWITCH:
                     if not legal(state,grant,key):
                         stop = "keyboard_scope"
@@ -307,12 +320,22 @@ def key_sequence(spec,permitted,execution):
                             raise ValueError("target_changed")
                         basis["last_check"] = refreshed["observed"]
                     budget()
-                    attempted = True
-                    if not mouse.motion(mouse.d,0,x,y,0):
-                        raise OSError("motion_unconfirmed")
+                    if relative:
+                        if mouse.position()!=arg["origin"] or mouse.size()!=arg["shape"]:
+                            raise ValueError("target_changed")
+                        if action=="move":
+                            attempted = True
+                            mouse.step(*STEPS[arg["step"]])
+                    else:
+                        attempted = True
+                        if not mouse.motion(mouse.d,0,x,y,0):
+                            raise OSError("motion_unconfirmed")
                     mouse.sync(mouse.d,0)
-                    if mouse.position()!=[x,y]:
+                    point = mouse.position()
+                    if point!=[x,y]:
                         raise OSError("motion_unconfirmed")
+                    if relative:
+                        current["cursor"] = point
                     current.update(placed=True,cycles=0)
                     if action!="move":
                         lifecycle = "external-effects-may-continue"
@@ -321,6 +344,7 @@ def key_sequence(spec,permitted,execution):
                             budget()
                             if mouse.position()!=[x,y] or mouse.surface(x,y)!=(target,kind):
                                 raise ValueError("target_changed")
+                            attempted = True
                             mouse.tap(button)
                             actions += 1
                             current["cycles"] += 1
@@ -373,7 +397,15 @@ def key_sequence(spec,permitted,execution):
         seq = receipt(spec,events,stop,lifecycle)
         status = receipt_ok(spec,seq)
         try:
-            result,picture = active_picture(mouse)
+            if spec.get("feedback")=="stream/1" and not spec["args"].get("photo"):
+                # The AV feed owns sight. A measured end position does not
+                # assert that a click worked or a page finished loading.
+                result = dict(cursor=mouse.position(),cursor_sampled=time.time(),
+                              shape=mouse.size(),feedback="stream/1")
+                picture = None
+            else:
+                result,picture = active_picture(mouse,foreground=spec.get('contract')==WIRE
+                                                 and permitted.get('boundary')=='isolated')
             focus,_ = watcher.snapshot()
         except (ValueError,OSError):
             result,picture,focus = {},None,None
