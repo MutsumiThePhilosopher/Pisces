@@ -16,13 +16,20 @@ from .trajectory import attachment,materialize,transaction,unpack
 
 
 VERSION = "sensory-stream/1"
+# Up to 2 million RGB sites, DEFLATE overhead, base64 and bounded metadata.
+# A busy screen must not disappear just because it compresses poorly.
+FIELD_LIMIT = 9*1024*1024
+
+
+def packet_at(db,key):
+    return json.loads(materialize(db,key,limit=FIELD_LIMIT))
 
 
 def native_field(packet):
     field = packet["canvas"]
     w,h = packet["shape"]
     if (not packet["sha256"] or w*h>2000000 or not isinstance(field,dict)
-            or not isinstance(field.get("rgb"),str) or len(field["rgb"])>280000):
+            or not isinstance(field.get("rgb"),str) or len(field["rgb"])>4*((w*h*3+8192+2)//3)):
         raise ValueError("invalid high-resolution field")
     raw = unpack(base64.b64decode(field["rgb"],validate=True),w*h*3)
     if len(raw)!=3*w*h or sha256(raw).hexdigest()!=field.get("sha256"):
@@ -32,7 +39,9 @@ def native_field(packet):
 
 def validate(item):
     if (not isinstance(item,dict) or item.get("detail") is not True
-            or len(canonical(item).encode())>perceptual_stream.LINE_LIMIT):
+            or len(canonical(item).encode())>(FIELD_LIMIT if item.get("canvas") else perceptual_stream.LINE_LIMIT)):
+        raise ValueError("a bounded native observation is required")
+    if item.get("canvas") and len(canonical(dict(item,canvas=None)).encode())>perceptual_stream.LINE_LIMIT:
         raise ValueError("a bounded native observation is required")
     if (any(type(item.get(k)) is not int or not 0<=item[k]<2**40
             for k in ("seq","frames","blocks","failures"))
@@ -73,7 +82,7 @@ def locate(journal,source):
     if row is None:
         raise ValueError("no such observation")
     item = json.loads(row[0])
-    return json.loads(materialize(journal.db,item["blob"]))
+    return packet_at(journal.db,item["blob"])
 
 
 def resolve(journal,point):
@@ -121,7 +130,7 @@ class Field:
         self.pointer = self.layer = None
         for row in self.db.execute("SELECT body FROM audit WHERE kind='sensory' ORDER BY seq"):
             evidence = json.loads(row[0])
-            packet = json.loads(materialize(self.db,evidence["blob"]))
+            packet = packet_at(self.db,evidence["blob"])
             out = self.consume(evidence["stream"],packet,evidence["recorded"],replay=evidence)
             if out["ready"]:
                 self.restored = True
@@ -220,7 +229,7 @@ class Field:
                 raise ValueError("sensor replay diverged")
         else:
             transaction(self.db)
-            attachment(self.db,canonical(packet).encode())
+            attachment(self.db,canonical(packet).encode(),limit=FIELD_LIMIT)
             self.log.ledger.audit("sensory",**data)
         self.head = digest(data)
         if not recorded:

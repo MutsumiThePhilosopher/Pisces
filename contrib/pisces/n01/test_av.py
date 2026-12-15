@@ -284,6 +284,39 @@ class Transport(unittest.TestCase):
         with self.assertRaises(ValueError):
             pointer.anchor(None,snap,dict(action="click",x=45,y=50))
 
+    def test_photo_rich_page_keeps_the_full_field_and_replays(self):
+        from . import sensory,passive_source
+        import sqlite3
+        # A dense viewport with a picture, then a small local update.
+        w,h = 1440,900
+        page = np.full((h,w,3),245,dtype=np.uint8)
+        rng = np.random.default_rng(41)
+        page[140:540,150:670] = rng.integers(256,size=(400,520,3),dtype=np.uint8)
+        def frame():
+            planes = [page[:,:,n].tobytes() for n in range(3)]
+            return passive_source.wide((w,h,planes),limit=None)
+        first = frame()
+        self.assertGreater(len(first["rgb"]),524288)
+        page[180:196,1010:1056] = [23,45,180]
+        current = frame()
+        patch = av_source.residual(current,first)
+        self.assertIn("delta",patch)
+        row = dict(shape=[w,h],canvas=patch,sha256="field")
+        av_relay.restore_canvas(row,first)
+        self.assertEqual(sensory.native_field(row),page.tobytes())
+        db = sqlite3.connect(":memory:")
+        try:
+            db.execute("CREATE TABLE neural_blob(id TEXT PRIMARY KEY,data BLOB NOT NULL)")
+            with db:
+                trajectory.transaction(db)
+                key = trajectory.attachment(db,trajectory.canonical(row).encode(),
+                                            limit=sensory.FIELD_LIMIT)
+            self.assertEqual(sensory.packet_at(db,key),row)
+            with self.assertRaises(ValueError):
+                sensory.native_field(dict(row,shape=[160,100]))
+        finally:
+            db.close()
+
     def test_sparse_refresh_and_still_view_have_a_new_capture(self):
         previous = keyframe(os.urandom(96*63*3))
         raw = zlib.decompress(base64.b64decode(previous["rgb"]))

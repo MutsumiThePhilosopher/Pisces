@@ -37,7 +37,7 @@ def emit(message):
     # One locked BufferedWriter write, including the newline. The relay
     # can distinguish a severed connection from an observed silent tail.
     payload = json.dumps(message,separators=(",",":"),allow_nan=False).encode()
-    if len(payload)>523000:
+    if len(payload)>(9*1024*1024-65536 if message.get("canvas") else 523000):
         raise ValueError("observation exceeded transport limit")
     with output:
         sys.stdout.buffer.write(payload+b"\n")
@@ -181,7 +181,7 @@ def camera(seconds,period,wide_s):
                         field = base64.b64encode(zlib.compress(overview,2)).decode()
                         last = key
                 if now>=wide_allowed and (now>=wide_next or pointer_dirty or fine and not fine["complete"]):
-                    canvas = wide(prior)
+                    canvas = wide(prior,limit=None)
                     pointer_dirty = False
                     wide_next,wide_allowed = now+wide_s,now+2.
             except (ValueError,OSError):
@@ -210,7 +210,7 @@ def camera(seconds,period,wide_s):
                         camera=stamp)
                 # Audio counters are merged at the receiving end, from the
                 # actual samples that arrived there, never from elapsed time.
-                if canvas and len(json.dumps(row))+len(canvas["rgb"])<440000:
+                if canvas:
                     row["canvas"] = residual(canvas,reference)
                     reference = canvas
                 emit(row)

@@ -212,6 +212,7 @@ class Notebook(Graph):
         super().__init__(history)
         self.position = 0
         self.authors = {}
+        self.origins = {}
         self.sync(history)
 
     def sync(self,history):
@@ -249,13 +250,82 @@ class Notebook(Graph):
                 continue
             self.entries[node.key] = node
             self.authors.setdefault(node.provenance,[]).append(node.key)
+            for uid in (*node.refs,*node.against):
+                self.origins.setdefault(uid,[]).append(node.key)
             self.last = max(self.last,node.at)
         return self
 
-    def offer(self,snap,evoked=(),budget=1240):
+    def consequences(self,log,snap):
+        """Recover earlier interpretations for a *matched observation*.
+
+        Proximity only selects which history to bring back. It never
+        constructs a bridge, promotes a claim or supplies an action.
+        """
+        from . import sensory,av_state
+        pairs = (snap.get("meaning") or {}).get("consequences",{}).get("matches",())
+        if not pairs:
+            return
+        prior = {}
+        links = {}
+        h = self.history
+        now,limit = snap["when"],snap["history"]
+        for i,pair in enumerate(pairs,1):
+            akey,bkey = pair["before"],pair["after"]
+            if (pair["available"]>=now or not all(h.available(k,now,known=limit) for k in (akey,bkey))):
+                continue
+            sources = []
+            for ref in (akey,bkey):
+                r = h.read(ref,known=limit)
+                sources.append(ref)
+                if r.speaker==av_state.DERIVED:
+                    v = log.read(ref)
+                    source = sensory.root_key(v["capture_source"],v["sample"])
+                    if h.available(source,now,known=limit):
+                        sources.append(source)
+                elif r.speaker==a.REPORT:
+                    source = log.read(ref)["order"]
+                    if h.available(source,now,known=limit):
+                        sources.append(source)
+            label = "w"+str(i)
+            keys = list(dict.fromkeys(k for s in sources for k in
+                    (*self.origins.get(s,()),*self.authors.get(s,()))))
+            keys = [k for k in keys if self.active(k,now)
+                    and h.available(self.entries[k].uid,now,known=limit)]
+            links[label] = keys
+            prior[label] = dict(当时操作=pair["tool"],距回执或观测秒=round(
+                   (now-h.read(bkey,known=limit).happened)/1.e6,2),
+                   前后内容距离=round(pair["movement"],4))
+            if pair["cost"]:
+                prior[label]["当时发起至回执秒"] = round(pair["cost"][0],3)
+            snap["refs"][label] = bkey
+        if not prior:
+            return
+        preferred = list(dict.fromkeys(k for group in links.values() for k in group))
+        if preferred:
+            # Keep the same finite graph allotment and immutable read boundary.
+            # Only keys actually shown may be used as a theory reference.
+            for k in snap.get("theories",{}):
+                snap["refs"].pop(k,None)
+            recalled = [snap["refs"][k] for k in snap.get("evoked",{})]
+            self.offer(snap,recalled,associated=preferred)
+        for label,keys in links.items():
+            shown = [k for k in keys if k in snap.get("theories",{})]
+            if shown:
+                prior[label]["当时的关联解释"] = shown
+                for k in shown:
+                    node = self.entries[k]
+                    if node.kind!="idea" or len(node.body["idea"])>160:
+                        continue
+                    cases = snap.setdefault("reviews",{})
+                    if not any(v["uid"]==node.uid for v in cases.values()):
+                        cases["r"+str(len(cases)+1)] = dict(uid=node.uid,
+                            visible=dict(来自旧观察=label,类别="idea",当时写下=node.body["idea"]))
+        snap["analogues"] = prior
+
+    def offer(self,snap,evoked=(),budget=1240,*,associated=()):
         """Bring linked versions alongside current sources; never reassert them."""
         at = snap["when"]
-        preferred = [k for uid in (*evoked,*snap["refs"].values())
+        preferred = list(associated)+[k for uid in (*evoked,*snap["refs"].values())
                      for k in self.authors.get(uid,())]
         explicit = [k for k in reversed(self.entries) if self.entries[k].kind!="idea"]
         self.last = max(self.last,at)

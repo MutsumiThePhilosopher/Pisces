@@ -44,10 +44,20 @@ def enabled(path):
 
 
 def request(data,views):
-    if data["op"]!="plan" or len(views)>3 or len(data["read"])!=len(views):
+    if data["op"] not in ("plan","meaning") or len(views)>3 or len(data["read"])!=len(views):
         raise ValueError("only bound current generation requests are permitted")
     packet = dict(protocol=PROTOCOL,revision=data["revision"],limit=data["limit"],
                   prompt=data["prompt"],images=[])
+    if data.get("thinking"):
+        if (data["op"]!="plan" or type(data["thinking"])!=int
+                or not 0<data["thinking"]<=2048):
+            raise ValueError("invalid accelerator allowance")
+        packet["thinking"] = data["thinking"]
+    if data["op"]=="meaning":
+        from .experience_meaning import QUERY,VERSION
+        if data.get("neural") or len(views)!=1 or data["prompt"]!=QUERY or data["limit"]!=32:
+            raise ValueError("only bound single-view prefill requests are permitted")
+        packet["purpose"] = VERSION
     if data.get("neural"):
         from .daily_adapter import verify
         verify(data["neural"])
@@ -73,6 +83,7 @@ def exchange(path,data,views,halt):
         raise OSError("accelerator not attached")
     start = time.monotonic()
     line = request(data,views)
+    timeout = 455. if data.get('thinking') or data['limit']>448 else 85.
     if halt.is_set():
         raise InterruptedError
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as peer:
@@ -103,7 +114,7 @@ def exchange(path,data,views,halt):
         while len(raw)<65536:
             if halt.is_set():
                 raise InterruptedError
-            if time.monotonic()-start>85.:
+            if time.monotonic()-start>timeout:
                 raise TimeoutError
             if not select.select([peer],[],[],.15)[0]:
                 continue
@@ -125,9 +136,21 @@ def exchange(path,data,views,halt):
                 or value["pixels"]!=[v["view"] for v in views]
                 or len(value["imprints"])!=len(views)
                 or not all(re.fullmatch("[0-9a-f]{64}",x) for x in value["imprints"])
-                or len(value["answer"])>16000
-                or not 0<value["tokens"][1]<=data["limit"]):
+                or len(value["tokens"])!=2 or not 0<value["tokens"][0]<=8192):
             raise ValueError("accelerator evidence mismatch")
+        if data["op"]=="meaning":
+            from .experience_meaning import TARGET
+            if (value.get("target")!=TARGET or value["tokens"][1]!=0 or "answer" in value
+                    or len(base64.b64decode(value["meaning"],validate=True))!=5120):
+                raise ValueError("accelerator observation mismatch")
+        elif data.get("thinking"):
+            from .deliberation import check
+            if (not check(value.get("deliberation"),data["thinking"]) or "meaning" in value
+                    or len(value["answer"])>16000 or not 0<value["tokens"][1]<=data["limit"]):
+                raise ValueError("unbound deliberation")
+        elif (len(value["answer"])>16000 or not 0<value["tokens"][1]<=data["limit"]
+              or "meaning" in value):
+            raise ValueError("accelerator generation mismatch")
     except (KeyError,IndexError,AttributeError,TypeError) as error:
         raise ValueError("invalid response from inference service") from error
     out["transport_s"] = round(time.monotonic()-start,4)

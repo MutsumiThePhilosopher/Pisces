@@ -12,7 +12,7 @@ import math
 from pathlib import Path
 import sqlite3
 
-from . import activities as a
+from . import activities as a,sensory
 from .perceptual_stream import measured_at
 from .trajectory import materialize
 
@@ -68,7 +68,7 @@ def timing(db,after=0):
         if kind=="sensory":
             if row["recorded"]:
                 continue
-            packet = json.loads(materialize(db,row["blob"]))
+            packet = sensory.packet_at(db,row["blob"])
             now = measured_at(packet)
             captured[row["uid"]] = now
             if row.get("received"):

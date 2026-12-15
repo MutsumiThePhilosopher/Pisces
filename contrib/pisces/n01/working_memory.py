@@ -4,7 +4,7 @@ from collections import Counter
 import re
 import time
 
-from . import activities as a,av_coverage,episodes,operations,physiology,sensory,visual_memory,witnesses
+from . import activities as a,av_coverage,episodes,operations,physiology,reappraisal,sensory,visual_memory,witnesses
 from .conjecture import canonical
 from .trajectory import stamp
 
@@ -85,13 +85,8 @@ def sensor(log,eye):
                 音色概况=f["texture"],中断=v["gap"],观察帧=f["frames"],变化包=counts["changed"],
                 合并范围=[fine["first"],fine["last"]],缺口秒=f["gap"],
                 细节范围=[p["rect"] for p in c["focus"][-1:]],
-                N01预期全景变化强度=rounded(v.get("predicted_change")),
-                N01先前预期修订量=rounded(v.get("revision_nats")),
-                预测范围="低分辨率外观，未核验语义",当前资源压力=[n["basis"] for n in c.get("needs",[])][:3])
-
-
-def rounded(value):
-    return round(value,6) if value is not None else None
+                当前资源压力=[n["basis"] for n in c.get("needs",[]) if n["kind"]=="regulation"],
+                覆盖问题=[n["basis"] for n in c.get("needs",[]) if n["kind"]=="maintenance"])
 
 
 def interval(h,state,at,eye):
@@ -205,7 +200,7 @@ def authorship(log,activities,now,name):
     """Use the actual formulation, not the later revision of the activity."""
     fields = activities.authored.get(activities.current,{})
     by = {}
-    for k,label in (("goal","目标"),("question","问题"),("commitment","承诺")):
+    for k,label in (("goal","目标"),("question","问题"),("commitment","承诺"),("next","打算")):
         if fields.get(k):
             by.setdefault(fields[k],[]).append(label)
     return [dict(row,写下的内容=labels) for uid,labels in by.items()
@@ -237,8 +232,8 @@ def snapshot(brain,triggers):
             if authors.get(field) and not retained(h,authors[field],field,now):
                 data["当前活动_你先前的打算"]["当前"].pop(label,None)
     if "mouse" in tools:
-        data["实际操作范围"] = ("可以在专用屏幕移动，在本地桌面、文件管理器、图形文本窗口导航。"
-                            "无键盘或发送权限。鼠标的返回画面用来核对实际效果。")
+        data["实际操作范围"] = ("专用屏幕可以移动指针，在桌面、文件管理器、文本窗口可点击和滚动。"
+                            "其他界面滚动取决于设备许可。无键盘或发送权限。以实际回执核对效果。")
         if brain.pointer_uncertain:
             data["尚需核实"] = "有一项鼠标结果未知，应先重新看屏幕"
     def name(uid):
@@ -391,7 +386,10 @@ def snapshot(brain,triggers):
     task = state["id"] if state else None
     from .regulation import reading
     grounding = reading(brain.eye.last_condition,data,name) if perception else None
+    effort = getattr(brain,"effort",None)
+    investment = effort.reading(log,task) if effort else None
     return dict(model=brain.revision,visual=brain.world_revision,history=h.version,when=now,
+                investment=investment,
                 control=brain.control_version,scope=brain.slot.scope,activity=task,
                 version=state["revision"] if state else None,refs=refs,tools=tools,data=data,
                 default_refs=fallback[:10],images=images,trigger=triggers,perception=perception,
@@ -473,7 +471,8 @@ def common(snap,codes):
     activity = (data.get("当前活动_你先前的打算") or {}).get("当前") or {}
     current = {k:activity[k] for k in ("编号","名称","版本","状态","原目标","未决","自己留下的承诺",
                "原打算","继续条件","暂缓或结束理由","唤醒约定") if k in activity}
-    authors = [dict(编号=x["当时记录"],自己写下=x["写下的内容"],依据有效=x["原依据仍有效"])
+    authors = [dict(编号=x["当时记录"],自己写下=x["写下的内容"],依据有效=x["原依据仍有效"],
+                    距今秒=x.get("距今秒"))
                for x in data.get("我自己写下的活动来源",())]
     prior = data.get("最近实际回执") or {}
     receipt = {k:v for k,v in prior.items() if k not in ("返回","已经看过")}
@@ -488,27 +487,52 @@ def common(snap,codes):
         附图=[{k:v for k,v in label.get("description",{}).items()
                if k in ("来源","原图范围","距本次快照秒","实拍指针热点","指针图层")}
               | dict(图=i,依据=label["ref"]) for i,label in enumerate(codes,1)])
-    if snap.get("resident"):
-        current = snap.get("outlook")
-        common["神经预期_无操作时"] = (dict(
-            依据距今秒=round((snap["when"]-current["at"])/1e6,2),
-            约十秒后缩略全景有像素变化概率=round(current["p"],4),
-            状态版本=current["as_of"]["steps"]) if current else None)
-        if snap.get("outcome"):
-            prior = snap["outcome"]
-            common["上次可比结果"] = dict(当时预测概率=round(prior["probability"],4),
-                                          后续出现变化=bool(prior["different"]))
-        post = snap.get("post_action")
-        if post:
-            common["最近操作后观察_未判定目标与归因"] = dict(
-                距当时秒=round(post["seconds"],2),预测变化概率=round(post["p"],4),
-                可比=post["comparable"],有变化=post["environment"])
+    if snap.get("investment"):
+        common["本活动实测投入_不含其他活动"] = snap["investment"]
+    if snap.get("meaning"):
+        guess = snap["meaning"]
+        common["内容预测_非实测"] = dict(
+            条件=guess["tool"] or "期间无操作时的下一幅全景",
+            依据距快照秒=round(guess["age"],2),
+            与已见画面的表示距离=round(guess["distance"],4),
+            历史样本分散度=round(guess["spread"],4),
+            口径="按训练方差归一的平方距离，不能当作概率或操作成功",
+            状态="试用" if guess["grade"]=="trial" else "已发布")
+        facts = guess.get("consequences")
+        if facts:
+            consequences = dict(可比段数=facts["available"],同类经历的前后距离估计=round(facts["variation"],4),
+                                范围="距离不代表学到了东西，时间仅限带图且确认的操作")
+            if "time" in facts:
+                consequences.update(若确认的发起至回执秒=round(facts["time"][0],3),
+                                     其中设备秒=round(facts["time"][1],3),有计时的段数=facts["timed"])
+            if "passive" in facts:
+                consequences.update(不操作时与当前的预计距离=round(facts["passive"],4),
+                                    两种预期之间的距离=round(facts["contrast"],4))
+            common["内容预测_非实测"].update(consequences)
+        if snap.get("analogues"):
+            common["相似经历_不同于眼前实况"] = snap["analogues"]
+        if snap.get("comparison"):
+            previous = snap["comparison"]
+            common["最近内容预测的实测误差"] = dict(
+                条件=previous["tool"] or "期间无操作",归一平方误差=round(previous["distance"],4))
+            if previous.get("expected") and previous.get("actual"):
+                common["最近内容预测的实测误差"].update(
+                    当时预计回执秒=round(previous["expected"][0],3),实测回执秒=round(previous["actual"][0],3))
     if snap.get("directed"):
         common["先前主动关注"] = snap["directed"]
+    index = reappraisal.excerpts(snap)
     if snap.get("evoked"):
-        common["往事候选_相似不等于同一对象"] = snap["evoked"]
+        passages = {}
+        for label,item in snap["evoked"].items():
+            row = dict(item)
+            if "当时原文节选" in row:
+                row["当时原文节选"] = {k:reappraisal.quote(index,v)
+                                   for k,v in row["当时原文节选"].items()}
+            passages[label] = row
+        common["往事候选_相似不等于同一对象"] = passages
     if snap.get("theories"):
-        common["暂定解释_可修订"] = snap["theories"]
+        common["暂定解释_可修订"] = {k:{**node,"内容":{"idea":reappraisal.quote(index,node["内容"]["idea"])}}
+                        if node["类型"]=="idea" else node for k,node in snap["theories"].items()}
     if snap.get("contested"):
         common["版本提示"] = "部分训练材料已修订，熟悉感不能作为其当前依据"
     if data.get("原意向"):
@@ -517,9 +541,8 @@ def common(snap,codes):
         item = snap["prospect"]["forecast"]
         common["意向条件预测_非实测"] = (dict(动作=item["request"],
             历史同种工具实测数=item["support"],设备确认概率=round(item["device"],4),
-            用时秒估计=round(item["delay"],2),约十秒后全景有像素变化概率=round(item["p"],4),
-            变化方差=round(item["uncertainty"],4),目标及归因="未知",
-            范围="160×100 全景。未校准，样本少时可能失准") if item else None)
+            用时秒估计=round(item["delay"],2),目标及归因="未知",
+            范围="未校准，样本少时可能失准") if item else None)
     if data.get("尚需核实"):
         common["尚需核实"] = data["尚需核实"]
     if data.get("新收到的外部资料"):
@@ -533,6 +556,7 @@ def prompt(snap,codes):
     # Select the foreground independently, then join at the actual model
     # boundary. No branch can rewrite or discard the shared evidence.
     snap["figure_refs"] = a.figures(codes)
+    snap["quotation_format"] = "references/1"
     shared = common(snap,codes)
     snap["common"] = shared
     foreground = focus_prompt(snap,codes)
@@ -543,12 +567,12 @@ def prompt(snap,codes):
         foreground += ("\n原意向还没有执行。参考预测和现有证据重新决定。"
                        "若维持或修改，写完整 tool、args。也可仅更新认识或用 {} 暂缓。")
     return ("当时可知的公共依据，空缺为未知。自己的说法是历史判断。\n"+
-            canonical(shared)+"\n"+foreground).replace("<|","＜｜")
+            canonical(shared)+reappraisal.reminder(snap)+"\n"+foreground).replace("<|","＜｜")
 
 
 def focus_prompt(snap,codes):
     body = dict(snap["data"])
-    for key in ("我自己写下的活动来源","在途操作","新收到的外部资料","实测主机"):
+    for key in ("我自己写下的活动来源","在途操作","新收到的外部资料","实测主机","实际操作范围"):
         body.pop(key,None)
     activity = body.pop("当前活动_你先前的打算",None)
     mission = body.pop("身份")
@@ -560,8 +584,9 @@ def focus_prompt(snap,codes):
     if activity:
         body["其他活动"] = activity.get("其他",[])
         current = activity.get("当前") or {}
-        body["本活动的未核实内容"] = {k:v for k,v in current.items() if k in
-               ("旧判断_非本次证据","假说","备选解释","唤醒约定")}
+        index = reappraisal.excerpts(snap)
+        body["本活动的未核实内容"] = {k:reappraisal.quote(index,v) for k,v in current.items()
+                              if k in ("旧判断_非本次证据","假说","备选解释")}
     # The protocol and public evidence are identical across scenes. These
     # fields are temporal registrations, not a privileged response strategy.
     if snap.get("overlap"):
@@ -586,7 +611,10 @@ def focus_prompt(snap,codes):
     text = "\n".join([mission,"本次经历与记忆",canonical(body),
                       "最新证据",canonical(updates),"可用能力",instructions,
                       "原图范围依次为屏幕左、上、宽、高。旧画面没有当前操作权限。",
-                      a.PROTOCOL])
+                      a.PROTOCOL,
+                      "先前的打算由你拟定，可以修改、暂缓或结束。结合实测余量、已付成本和未决问题，"
+                      "权衡功能维持、承诺与学习。若有值得区分的解释，可自己决定如何查证，"
+                      "用 why 和 expect 说明用途和可检验的预期。没有值得做的事可以留空。"])
     # Escape reserved tokenizer sentinels anywhere in quoted material.
     return text.replace("<|","＜｜")
 

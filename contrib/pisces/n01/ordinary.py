@@ -43,6 +43,9 @@ class Work:
     cancel_at: float|None = None
     neural: dict|None = None
     semantic: str|None = None
+    outlook: object|None = None
+    samples: list = field(default_factory=list)
+    prefill: dict|None = None
 
 
 def verify_assets(root):
@@ -142,6 +145,7 @@ class Brain:
         self.next_try = self.project_after = 0
         self.service = "cold"
         self.activities = a.Activities()
+        self.effort = workspace.episodes.Effort()
         self.associations = workspace.Associations()
         self.visits = deque(maxlen=48)
         self.seen = set()
@@ -632,7 +636,31 @@ class Brain:
                   activity=snap["activity"],observed_state=snap["state"],
                   considers=snap.get("considers")),kind="receipt",
                   exhibit=dict(opened=True,queue_s=round((snap["when"]-triggers["earliest"])/1e6,4)))
+        if self.resident and self.resident.meaning:
+            work.outlook = self.resident.meaning.freeze(self.resident,work,self.log)
+            if work.outlook:
+                work.samples = list(work.outlook.todo)
+                return self.next_measurement(work)
         self.continue_request(work)
+
+    def next_measurement(self,work):
+        # Share the ordinary cognition slot, cancellation and device accounting.
+        # The posterior and intended action remain fixed across prefill.
+        from . import experience_meaning
+        reader = self.resident.meaning
+        if not reader or not reader.current(self.resident,work.outlook):
+            return self.end(work,"cancelled","revised_semantic_basis")
+        if work.samples:
+            frame = work.prefill = experience_meaning.from_log(self.log,work.samples[0])
+            req = experience_meaning.request(self.revision,frame)
+            return self.send(work,"meaning",**{k:v for k,v in req.items() if k not in ("op","revision")})
+        work.prefill = None
+        with self.db:
+            transaction(self.db)
+            record,pred = reader.estimate(self,work,stamp())
+        reader.condition(self.resident,work,record,pred)
+        self.theories.consequences(self.log,work.snapshot)
+        return self.continue_request(work)
 
     def continue_request(self,work):
         direct = (self.accelerated and work.snapshot.get("perception")
@@ -693,7 +721,6 @@ class Brain:
             self.experiences.readings.offer(work.snapshot,work.frames,work.labels)
             self.practice.offer(work.snapshot,work.frames)
         work.text = workspace.prompt(work.snapshot,work.labels)
-        work.text += reappraisal.reminder(work.snapshot)
         glances = [f["key"] for f in work.frames if f.get("area")]
         if (work.snapshot.get("directed") or {}).get("本次同范围实拍"):
             glances = ["examined/"+k if k.startswith("region/") else k for k in glances]
@@ -710,8 +737,13 @@ class Brain:
         self.visits.extend(glances)
         self.associations.presented(work.uid,work.codes)
         limit = self.control.options.tokens
+        options = {}
+        budget = getattr(self.control.options,"thinking_tokens",0)
+        if (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
+                and not accelerator.SENSITIVE.search(work.text)):
+            options["thinking"] = budget
         self.send(work,"plan",read=[visuals.code(self.log,u) for u in work.codes],
-                  prompt=work.text,limit=limit,neural=work.neural)
+                  prompt=work.text,limit=limit,neural=work.neural,**options)
 
     def send(self,work,stage,**data):
         work.stage = stage
@@ -722,7 +754,8 @@ class Brain:
             return
         work.asked = stamp()
         try:
-            self.channel.send(dict(op=stage,revision=self.revision,**data),work.frames)
+            views = [work.prefill] if stage=="meaning" else work.frames
+            self.channel.send(dict(op=stage,revision=self.revision,**data),views)
         except (OSError,ValueError) as e:
             self.unavailable(work,type(e).__name__)
 
@@ -770,7 +803,7 @@ class Brain:
         stats = {}
         if value:
             for key in ("input_device","output_device","tokens","prepare_s","first_s",
-                        "generation_s","truncated","context","imprints","pixels","encode_s"):
+                        "generation_s","truncated","context","imprints","pixels","encode_s","deliberation"):
                 if key in value:
                     stats[key] = value[key]
             if work.stage=="plan":
@@ -819,6 +852,18 @@ class Brain:
         self.last_error = None
         self.failures = 0
         self.service = "ready"
+        if work.stage=="meaning":
+            reader = self.resident.meaning
+            if not reader or not reader.current(self.resident,work.outlook):
+                return self.end(work,"cancelled","revised_semantic_basis")
+            try:
+                with self.db:
+                    transaction(self.db)
+                    reader.sample(self,work,work.samples[0],work.prefill,value)
+            except (KeyError,ValueError,TypeError,RuntimeError) as exc:
+                return self.unavailable(work,"invalid_measurement_"+type(exc).__name__)
+            work.samples.pop(0)
+            return self.next_measurement(work)
         if work.stage=="encode":
             source = work.frames[len(work.codes)]
             with self.db:
@@ -1099,6 +1144,8 @@ class Brain:
         if order.get("prospect"):
             outcome["prediction"] = digest(order["prospect"])
             outcome["intent"] = order["prospect"]["intent"]
+            if order["prospect"].get("semantic"):
+                outcome["semantic_prediction"] = order["prospect"]["semantic"]
             forecast = order["prospect"].get("forecast")
             if forecast:
                 outcome["expected"] = dict(view=forecast["scene"],at=forecast["at"],

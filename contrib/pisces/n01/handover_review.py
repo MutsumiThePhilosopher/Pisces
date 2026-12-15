@@ -17,6 +17,70 @@ from .conjecture import canonical,digest
 from .trajectory import materialize
 
 
+def archived_reading(condition,data,name):
+    """Reproduce the retired v1 display only for verification of already sealed turns."""
+    import math
+    from .regulation import LIMITS,VERSION,physiology
+    if not condition or condition.get("recorded") or not condition.get("feedback"):
+        return None
+    fb = condition["feedback"]
+    scene = fb.get("scene")
+    rec = "situation:"+condition["uid"]
+    label = name(rec)
+    sense = data.get("持续观察") or {}
+    note = dict(依据=label,距采样秒=sense.get("距今秒"))
+    # New readings here come from vitals on the same history entry.
+    urgency = 0.
+    if scene:
+        forecast = dict(未来秒=scene["horizon"],原始估计=round(scene["raw"],5))
+        if "adjusted" in scene:
+            forecast.update(校正后=round(scene["adjusted"],7),校正样本=scene["n"])
+        outcome = scene.get("settled")
+        if outcome:
+            forecast.update(上段实测=round(outcome["measured"],7),上段秒=round(outcome["actual_s"],2))
+            if outcome.get("earlier_adjusted") is not None:
+                forecast.update(上段校正预期=round(outcome["earlier_adjusted"],7))
+                risk = outcome.get("rarity",0)
+                # A rank alone need not be a surprise: also require a mismatch.
+                target = outcome["earlier_adjusted"]
+                error = abs(outcome["residual"])/(target+abs(outcome["residual"])+1.e-7)
+                urgency = max(urgency,1.7*risk**8*error)
+        elif sense.get("中断"):
+            forecast.update(上段="覆盖中断")
+        note["缩略全景变化强度估计_非语义"] = forecast
+    else:
+        note["缩略全景变化强度估计_非语义"] = "缺测"
+    room = {}
+    for key,limit in LIMITS.items():
+        metric = key[0]
+        sample = fb["resources"][metric]
+        val = sample.get("measured")
+        label_text = "内存" if metric=="headroom" else "磁盘"
+        room[label_text] = None if val is None else round(val/physiology.MIB)
+        if val is None:
+            urgency = max(urgency,1.55)
+            continue
+        urgency = max(urgency,1.8*(limit/max(limit,val))**3)
+        if sample["status"]=="exposed" and sample["slopes"]:
+            note[label_text+"短期趋势_非实况"] = dict(外推秒=sample["horizon"],
+                预警线MiB=round(sample["floor"]/physiology.MIB),
+                可能越线斜率数=round(sample["fraction"]*sample["slopes"]),
+                总斜率数=sample["slopes"],曾跟踪预警=sample["n"],随后采到越线=sample["hit"])
+        if sample.get("resolved"):
+            post = sample["resolved"]
+            note[label_text+"上次预警的后续采样"] = dict(次数=post["count"],
+                        最低MiB=round(post["lowest"]/physiology.MIB),观察到越线=post["hit"])
+    note["实测余量MiB"] = room
+    cost = data.get("决策开销") or {}
+    if cost:
+        note["上次思考秒"] = cost["上次决策秒"]
+        note["上次推理设备"] = data.get("上次实际决策设备")
+        duration,usual = cost["上次决策秒"],cost["典型计算秒"]
+        if usual and cost["最近完成次数"]>=4:
+            urgency = max(urgency,1.6*(1.-math.exp(-max(0.,duration/usual-1.)/2.)))
+    return dict(source=rec,version=VERSION,ref=label,visible=note,salience=round(urgency,5))
+
+
 def during(stamps,intervals):
     """Membership of deliveries in any request, including equal endpoints."""
     if not intervals:
@@ -75,7 +139,7 @@ def check_comparison(db,impressions,receipts,context,codes):
 def check(db,root):
     boots,plans,offers,orders,executed,closed = {},{},{},{},{},{}
     terminal,stages,timings = Counter(),Counter(),[]
-    starts,observations,controls,work = {},[],[],{}
+    starts,observations,controls,work = set(),[],[],{}
     prior = first = latest = None
     devices,turns,actors,operations_used = Counter(),Counter(),Counter(),Counter()
     before = None
@@ -225,9 +289,13 @@ def check(db,root):
                 executed[x["id"]] = x
         elif service==a.LANGUAGE:
             if label=="started":
-                starts[node] = [x["at"],None]
+                starts.add(node)
             elif label=="end":
-                starts[x["turn"]][1] = x["time"]
+                # Lost processes are reconciled on the next boot. The time
+                # the previous process actually stopped is then unknown.
+                if x["turn"] not in starts:
+                    raise ValueError("unknown or already closed cognitive turn")
+                starts.remove(x["turn"])
                 terminal[x["status"]] += 1
                 completed_turns += 1
             elif label=="working":
@@ -241,7 +309,8 @@ def check(db,root):
                 if snap.get("grounding"):
                     g = snap["grounding"]
                     ref = snap["refs"][g["ref"]]
-                    expected = regulation.reading(feedback[ref],snap["data"],lambda k:g["ref"])
+                    render = archived_reading if g["version"]==regulation.VERSION else regulation.reading
+                    expected = render(feedback[ref],snap["data"],lambda k:g["ref"])
                     if (ref!=g["source"] or g!=expected or canonical(g["visible"]) not in q["prompt"]):
                         raise ValueError("world and body evidence did not reach the prompt")
                     delivery["grounded_prompts"] += 1
@@ -260,6 +329,14 @@ def check(db,root):
                         old = item["uid"]
                         part = readings[old]
                         seen = item["visible"]
+                        if seen.get("来自回忆"):
+                            label = seen["来自回忆"]
+                            if (old in corrected or seen["当时写下"]!=part["text"]
+                                    or seen["类别"]!=part["field"]
+                                    or snap["refs"].get(label)!=part["author"]
+                                    or label not in snap["evoked"]):
+                                raise ValueError("recall is not the original attributed statement")
+                            continue
                         display = snap["shown"][seen["当前图号"]-1]
                         earlier = writings[part["author"]]
                         prior_display = work[earlier["turn"]]["context"]["shown"]

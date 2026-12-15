@@ -253,7 +253,7 @@ def native(raw,previous):
                         high=[(a,b,energy[a,b]) for a,b in high],extra=fields[1:],**fields[0])
 
 
-def wide(state):
+def wide(state,limit=204800):
     """Bounded occasional original-resolution context, including still content."""
     w,h,planes = state
     if w*h>2000000:
@@ -262,7 +262,7 @@ def wide(state):
     for i,channel in enumerate(planes):
         raw[i::3] = channel
     data = zlib.compress(raw,2)
-    if len(data)>204800:
+    if limit is not None and len(data)>limit:
         return None
     return dict(sha256=sha256(raw).hexdigest(),rgb=base64.b64encode(data).decode("ascii"))
 

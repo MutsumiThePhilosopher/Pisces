@@ -237,9 +237,18 @@ class Cursor:
         self.tail = Tail.load(language,revision)
         self.changed = self.error = None
         self.checked_at = 0.
+        self.meaning = self.semantic_reader(self.release,db)
         self.reset()
 
+    def semantic_reader(self,release,db):
+        if not release.entry.get("semantics"):
+            return None
+        from .semantic_read import Reader
+        return Reader(self.directory,release,db)
+
     def reset(self):
+        if self.meaning:
+            self.meaning.reset()
         b = self.release.binding
         self.episodes = Recollection(self.release,self.directory)
         self.recall = cx.Resolved()
@@ -261,7 +270,11 @@ class Cursor:
         self.proofs = []
 
     def status(self):
-        return dict(version=self.release.version,grade=self.release.entry["grade"],
+        semantic = self.meaning
+        extra = (dict(semantics=dict(seal=semantic.seal,grade=semantic.grade,
+                      support=len(semantic.memory.ids),measured=len(semantic.measured)))
+                 if semantic else {})
+        return dict(version=self.release.version,grade=self.release.entry["grade"],**extra,
                     sequence=self.through,steps=self.count,source=self.current,
                     content=self.chain,numeric=seal(self.state),generation=self.generation,
                     excluded=len(self.banned),contested=len(self.invalidated))
@@ -313,13 +326,16 @@ class Cursor:
                 episodes = Recollection(new,self.directory)
                 for pair in self.tail_rows:
                     episodes.add(pair)
+            meaning = self.semantic_reader(new,log.db)
+            if meaning:
+                meaning.restore_tail(log.db,new.binding["through"])
             if not all(torch.isfinite(v).all() for v in rebuilt):
                 raise ValueError("non-finite new state")
         except (OSError,ValueError,KeyError,TypeError,RuntimeError) as exc:
             self.error = entry
             return dict(category="rejected",error=type(exc).__name__,kept=self.release.version)
         before = self.status()
-        self.release,self.state,self.episodes = new,rebuilt,episodes
+        self.release,self.state,self.episodes,self.meaning = new,rebuilt,episodes,meaning
         self.invalidated = self.banned.intersection(new.meta["evidence"])
         self.background = self.settled = self.baseline = self.last_effect = None
         self.generation += 1
@@ -364,6 +380,8 @@ class Cursor:
     def rebuild(self,log,withdrawn):
         if not withdrawn:
             return
+        if self.meaning:
+            self.meaning.next_scene = None
         self.banned.update(withdrawn)
         # Re-impute the current state from the *same* sequence, preserving
         # measurement and operation history even for a corrected statement.
@@ -417,6 +435,8 @@ class Cursor:
         if seq<=self.release.binding["through"] or call[0]!="intake":
             return
         rec = call[1]
+        if self.meaning:
+            self.meaning.consume(log.db,seq,event,rec)
         k,source = rec["uid"],rec["speaker"]
         at = event["when"]
         row = None

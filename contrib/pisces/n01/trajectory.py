@@ -30,19 +30,19 @@ def unpack(data,limit=LIMIT):
     return raw
 
 
-def attachment(db,data):
-    if not db.in_transaction or len(data)>LIMIT:
+def attachment(db,data,*,limit=LIMIT):
+    if not db.in_transaction or len(data)>limit:
         raise ValueError("bounded transactional attachment required")
     key = sha256(data).hexdigest()
     db.execute("INSERT OR IGNORE INTO neural_blob VALUES (?,?)",(key,zlib.compress(data,2)))
     return key
 
 
-def materialize(db,key):
+def materialize(db,key,*,limit=LIMIT):
     row = db.execute("SELECT data FROM neural_blob WHERE id=?",(key,)).fetchone()
     if row is None:
         raise ValueError("missing sensory attachment")
-    raw = unpack(row[0])
+    raw = unpack(row[0],limit)
     if sha256(raw).hexdigest()!=key:
         raise ValueError("changed sensory attachment")
     return raw

@@ -14,7 +14,7 @@ import time
 
 
 GRACE = 1800
-CAPACITY = 32*1024*1024
+CAPACITY = 96*1024*1024
 
 
 def migration_marker(root,epoch):

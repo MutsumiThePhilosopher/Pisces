@@ -92,10 +92,19 @@ class Worker:
             raise ValueError("unregistered backbone")
         command = request["op"]
         if command=="plan":
-            from . import daily_adapter
-            return daily_adapter.run(self,request)
+            from . import deliberation
+            return deliberation.run(self,request,restore(request) if request.get('thinking') else ())
         if command=="ready":
             return self.info
+        if command=="meaning":
+            from . import daily_adapter,experience_meaning as em
+            view = request["frame"]
+            if em.request(vision.revision,view)!=dict((k,v) for k,v in request.items() if k!="frame"):
+                raise ValueError("unbound semantic observation")
+            vector,n = em.evidence(vision,view)
+            return dict(meaning=daily_adapter.code(vector),tokens=[n,0],context=digest(em.QUERY),
+                        target=em.TARGET,pixels=[view["view"]],input_device=str(vision.model.device),
+                        output_device=str(vector.device))
         if command=="encode":
             w,h = request["shape"]
             if (not 1<=w<=2048 or not 1<=h<=2048 or w*h>200000):
@@ -146,8 +155,10 @@ class Worker:
             raise ValueError("invalid generation allowance")
         backbone.reset(model)
         started = time.monotonic()
-        feed = (vision.expand(items,text,limit=8192) if items else
-                backbone.prompt(vision.processor,text).to(model.device))
+        feed = request.get('_continuation')
+        if feed is None:
+            feed = (vision.expand(items,text,limit=8192) if items else
+                    backbone.prompt(vision.processor,text).to(model.device))
         n = feed["input_ids"].size(1)
         if n>8192:
             raise ValueError("narrow working set")
@@ -226,17 +237,22 @@ class Channel:
         if self.job is not None:
             raise ValueError("finish the pending inference")
         self.remote = False
-        if (data["op"]=="plan" and accelerator.enabled(self.endpoint)
+        if (data["op"] in ("plan","meaning") and accelerator.enabled(self.endpoint)
                 and not accelerator.SENSITIVE.search(data["prompt"])):
             self.halt.clear()
             self.remote = True
             self.start = time.monotonic()
             self.job = self.pool.submit(accelerator.exchange,self.endpoint,data,views,self.halt)
             return
+        if data.get('thinking'):
+            raise ValueError('deliberation requires attached accelerator')
         if data["op"]=="plan" and any("projection" in v for v in data["read"]):
             # An endpoint disappeared between sampling and submission.
             # A future local plan needs real local encoding of a fresh view.
             raise ValueError("projection service no longer attached")
+        if data["op"]=="meaning":
+            view, = views
+            data = dict(data,frame=view)
         payload = (canonical(data)+"\n").encode()
         if len(payload)>LIMIT:
             raise ValueError("narrow the workset")

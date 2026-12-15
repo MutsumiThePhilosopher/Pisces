@@ -112,14 +112,14 @@ class Vision:
         return result
 
     @torch.inference_mode()
-    def expand(self,items,text,*,limit=2350):
+    def expand(self,items,text,*,limit=2350,thinking=False):
         """Assemble multimodal positions using only the retained token grids."""
         if not 1<=len(items)<=4 or not 1<=len(text)<=2*limit or "<|" in text or limit>8192:
             raise ValueError("bounded token stream required")
         processor = self.processor
         query = [{"type":"image"} for _ in items]+[{"type":"text","text":text}]
         template = processor.apply_chat_template([{"role":"user","content":query}],tokenize=False,
-                         add_generation_prompt=True,enable_thinking=False)
+                         add_generation_prompt=True,enable_thinking=thinking)
         segments = template.split(processor.image_token)
         if len(segments)!=len(items)+1:
             raise ValueError("unbound image slot")

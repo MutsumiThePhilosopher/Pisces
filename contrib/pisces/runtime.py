@@ -36,7 +36,8 @@ from timing import TIMING_MODES
 PROFILE = Path(__file__).resolve().parent
 BIN = PROFILE.parents[1] / "bin"
 MAX_REQUEST = 65536
-MAX_SENSOR = 540672
+# Full-resolution sensor records only. Ordinary requests keep the smaller cap.
+MAX_SENSOR = 9*1024*1024+16384
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ class RunOptions:
     bridge: Path | None = None
     desktop_pointer: bool = False
     tokens: int = 448
+    thinking_tokens: int = 0
     runtime_live: bool = False
 
 
@@ -538,12 +540,18 @@ def serve(state, options):
                 controller.dispatch("stop", "--force")
             finally:
                 socket_path.unlink(missing_ok=True)
-                if controller.brain is not None:
-                    controller.brain.close()
-                    controller.project(wait=True)
-                if controller.projector is not None:
-                    controller.projector.close()
-                controller.ledger.db.close()
+                try:
+                    if controller.brain is not None:
+                        controller.brain.close()
+                        controller.project(wait=True)
+                finally:
+                    # The writer lease also covers the projector's last append.
+                    # Recovery must never race a tail left by a timed-out owner.
+                    try:
+                        if controller.projector is not None:
+                            controller.projector.close()
+                    finally:
+                        controller.ledger.db.close()
 
 
 def main():
@@ -558,6 +566,8 @@ def main():
     run.add_argument("--device",choices=("cpu","cuda","cuda:0"),default="cpu")
     run.add_argument("--accelerator",type=Path,help="optional protected socket for the active generation only")
     run.add_argument("--tokens",type=int,default=448,help="output token allowance per complete proposal")
+    run.add_argument("--thinking-tokens",type=int,default=0,
+                     help="separate native deliberation allowance on the attached accelerator")
     run.add_argument("--bridge",type=Path,help="private device bridge installed by the operator")
     run.add_argument("--desktop-pointer",action="store_true",
                      help="use graphical viewing and mouse navigation, disabling directory and text shortcuts")
@@ -621,7 +631,8 @@ def main():
     try:
         if args.command == "run":
             if args.model=="n02":
-                if not 1<=args.effort<=86400 or not 32<=args.tokens<=1536:
+                if (not 1<=args.effort<=86400 or not 32<=args.tokens<=1536
+                        or not 0<=args.thinking_tokens<=2048):
                     raise ValueError("invalid effort budget")
                 if (args.replay or args.attention!="fixed" or args.idle_study or args.idle_choice or
                         args.follow_review or args.policy!="baseline" or args.interrupt!="settlement"):
@@ -649,7 +660,8 @@ def main():
                                  assets=args.assets,effort=args.effort,
                                  accelerator=args.accelerator.absolute() if args.accelerator else None,
                                  device=args.device,bridge=args.bridge.absolute() if args.bridge else None,
-                                 tokens=args.tokens,runtime_live=args.runtime_live,desktop_pointer=args.desktop_pointer,
+                                 tokens=args.tokens,thinking_tokens=args.thinking_tokens,
+                                 runtime_live=args.runtime_live,desktop_pointer=args.desktop_pointer,
                                  attention=args.attention, timing=args.timing, interrupt=args.interrupt,
                                  file_workbench=args.file_workbench, file_budget=args.file_budget,
                                  file_confirmations=args.file_confirmations, projection=args.projection,

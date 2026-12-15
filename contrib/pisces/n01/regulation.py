@@ -5,7 +5,6 @@ the same history. A reconstructed baseline never counts as a live forecast.
 No simulated damage, automatic maintenance, new tools, or instance access.
 """
 from collections import deque
-import math
 
 import numpy as np
 
@@ -137,43 +136,19 @@ def reading(condition,data,name):
     if not condition or condition.get("recorded") or not condition.get("feedback"):
         return None
     fb = condition["feedback"]
-    scene = fb.get("scene")
     rec = "situation:"+condition["uid"]
     label = name(rec)
     sense = data.get("持续观察") or {}
     note = dict(依据=label,距采样秒=sense.get("距今秒"))
-    # New readings here come from vitals on the same history entry.
-    urgency = 0.
-    if scene:
-        forecast = dict(未来秒=scene["horizon"],原始估计=round(scene["raw"],5))
-        if "adjusted" in scene:
-            forecast.update(校正后=round(scene["adjusted"],7),校正样本=scene["n"])
-        outcome = scene.get("settled")
-        if outcome:
-            forecast.update(上段实测=round(outcome["measured"],7),上段秒=round(outcome["actual_s"],2))
-            if outcome.get("earlier_adjusted") is not None:
-                forecast.update(上段校正预期=round(outcome["earlier_adjusted"],7))
-                risk = outcome.get("rarity",0)
-                # A rank alone need not be a surprise: also require a mismatch.
-                target = outcome["earlier_adjusted"]
-                error = abs(outcome["residual"])/(target+abs(outcome["residual"])+1.e-7)
-                urgency = max(urgency,1.7*risk**8*error)
-        elif sense.get("中断"):
-            forecast.update(上段="覆盖中断")
-        note["缩略全景变化强度估计_非语义"] = forecast
-    else:
-        note["缩略全景变化强度估计_非语义"] = "缺测"
     room = {}
-    for key,limit in LIMITS.items():
+    for key in LIMITS:
         metric = key[0]
         sample = fb["resources"][metric]
         val = sample.get("measured")
         label_text = "内存" if metric=="headroom" else "磁盘"
         room[label_text] = None if val is None else round(val/physiology.MIB)
         if val is None:
-            urgency = max(urgency,1.55)
             continue
-        urgency = max(urgency,1.8*(limit/max(limit,val))**3)
         if sample["status"]=="exposed" and sample["slopes"]:
             note[label_text+"短期趋势_非实况"] = dict(外推秒=sample["horizon"],
                 预警线MiB=round(sample["floor"]/physiology.MIB),
@@ -188,7 +163,4 @@ def reading(condition,data,name):
     if cost:
         note["上次思考秒"] = cost["上次决策秒"]
         note["上次推理设备"] = data.get("上次实际决策设备")
-        duration,usual = cost["上次决策秒"],cost["典型计算秒"]
-        if usual and cost["最近完成次数"]>=4:
-            urgency = max(urgency,1.6*(1.-math.exp(-max(0.,duration/usual-1.)/2.)))
-    return dict(source=rec,version=VERSION,ref=label,visible=note,salience=round(urgency,5))
+    return dict(source=rec,version="measured-reading/2",ref=label,visible=note)

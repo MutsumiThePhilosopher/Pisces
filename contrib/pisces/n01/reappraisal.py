@@ -97,8 +97,26 @@ def key(figure):
     return (figure["view"],tuple(figure["shape"]))
 
 
+def excerpts(snap):
+    """Intern verbatim quotations only; never merge their occurrences or grounds."""
+    index = {}
+    if snap.get("quotation_format")=="references/1":
+        for code,entry in snap.get("reviews",{}).items():
+            index.setdefault(entry["visible"]["当时写下"],code)
+    return index
+
+
+def quote(index,text,own=None):
+    key = index.get(text) if type(text)==str else None
+    return dict(原文同=key) if key and key!=own else text
+
+
 def alternatives(snap):
     rows = {code:entry["visible"] for code,entry in snap["reviews"].items()}
+    index = excerpts(snap)
+    if index:
+        rows = {code:{**row,"当时写下":quote(index,row["当时写下"],code)}
+                for code,row in rows.items()}
     return canonical(rows).replace("<|","＜｜")
 
 

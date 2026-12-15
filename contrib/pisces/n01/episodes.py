@@ -122,6 +122,64 @@ def recent(log,keys,name,at):
     return out
 
 
+class Effort:
+    """Elapsed work and returns by originating activity, never an action score.
+
+    Read only committed events. A delayed result belongs to the activity that
+    requested it, even if the foreground has changed. Passive evidence and
+    unissued actions do not become tool observations.
+    """
+    def __init__(self):
+        self.through = 0
+        self.pending = {}
+        self.totals = {}
+
+    def sync(self,log):
+        events = log.history.events
+        for index in range(self.through,len(events)):
+            item = events[index]
+            if item.speaker not in (a.LANGUAGE,a.REPORT):
+                continue
+            x = log.read(item.uid)
+            if item.speaker==a.REPORT:
+                if x["tool"] in a.REST:
+                    continue
+                key = log.read(x["order"]).get("activity")
+                cost = self.totals.setdefault(key,Counter())
+                cost["receipts"] += 1
+                if x["status"]=="confirmed":
+                    cost["confirmed"] += 1
+                    cost["picture"] += int(bool(x.get("picture")))
+                if x.get("actual_start") and x.get("actual_end"):
+                    cost["device_us"] += x["actual_end"]-x["actual_start"]
+                    cost["timed"] += 1
+                continue
+            if x["kind"]=="started":
+                self.pending[item.uid] = x.get("activity")
+            elif x["kind"]=="inference":
+                key = self.pending.get(x["turn"])
+                cost = self.totals.setdefault(key,Counter())
+                cost["operations"] += 1
+                cost["us"] += x["delivered"]-x["asked"]
+                cost["plans"] += int(x["op"]=="plan")
+            elif x["kind"]=="end":
+                key = self.pending.pop(x["turn"],None)
+                cost = self.totals.setdefault(key,Counter())
+                cost["rejected"] += int(x["status"]=="rejected")
+        self.through = len(events)
+
+    def reading(self,log,activity):
+        self.sync(log)
+        if not activity:
+            return None
+        c = self.totals.get(activity,Counter())
+        return dict(前台思考次数=c["plans"],其中协议退回=c["rejected"],
+                    推理累计秒=round(c["us"]/1e6,2) if c["operations"] else None,
+                    主动操作回执=c["receipts"],实测确认=c["confirmed"],带图确认=c["picture"],
+                    操作计时覆盖=c["timed"],
+                    操作累计秒=round(c["device_us"]/1e6,2) if c["timed"] else None)
+
+
 def expense(rows):
     samples = [x for x in rows if x["op"]=="plan" and not x.get("cancelled")
                and x.get("result",{}).get("tokens")]

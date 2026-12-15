@@ -26,10 +26,15 @@ class AuditProjection:
             self.error = None
             self.requested = True
             self.changed.notify_all()
-            if wait:
-                completed = self.changed.wait_for(lambda: self.cursor >= target or self.error or self.closed, timeout=25)
-                if self.cursor < target:
-                    raise OSError(self.error or ("audit projection closed" if completed else "audit projection timed out"))
+            # A backlog of ordinary sensory events can take more than one
+            # append timeout. Bound a stalled writer, not a progressing drain.
+            while wait and self.cursor < target:
+                position = self.cursor
+                if not self.changed.wait_for(
+                        lambda: self.cursor > position or self.error or self.closed, timeout=25):
+                    raise OSError("audit projection timed out")
+                if self.cursor < target and (self.error or self.closed):
+                    raise OSError(self.error or "audit projection closed")
 
     def run(self):
         while True:
