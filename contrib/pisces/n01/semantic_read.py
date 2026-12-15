@@ -12,6 +12,7 @@ from safetensors.torch import load_file,load,save
 
 from . import (activities as a,av_state,av_dynamics,daily_adapter,experience_meaning as em,
                experience_outlook as model,experience_state as es,experience_follow as follow)
+from . import semantic_credit as credit
 from .conjecture import digest
 from .trajectory import materialize,attachment
 
@@ -105,6 +106,7 @@ class Reader:
         self.measured = {}
         self.next_scene = None
         self.closed = None
+        self.reuse = {}
         self.latest = None
 
     def restore_tail(self,db,after):
@@ -156,6 +158,7 @@ class Reader:
             if (image["key"].shape!=(sum(self.head.groups),) or image["predicted"].shape!=(2560,)
                     or not all(v.isfinite().all() for v in image.values())):
                 raise ValueError("wrong prediction geometry")
+            credit.validate(image,x)
             self.last = x
             if x["tool"]:
                 self.registrations[uid] = x
@@ -179,11 +182,25 @@ class Reader:
                 if (x.get("scored")!=digest(bound) or float(err)!=x.get("loss")
                         or bound["tool"] and not torch.equal(original["key"],data["key"])):
                     raise ValueError("semantic comparison changed")
+                comparison = credit.settle(original,bound,data["value"],self.head.variance)
+                if x.get("comparison")!=comparison:
+                    raise ValueError("mismatched semantic comparison")
+                if comparison:
+                    for item in comparison["probes"]:
+                        # Keep a single linked validation, never accumulate
+                        # credit for receiving the same content repeatedly.
+                        self.reuse[item["source"]] = dict(target=key,view=uid,
+                            measured=event["when"],tool=bound["tool"],
+                            improvement=item["improvement"],excluded=item["excluded"])
                 self.completed(key,event["when"],original,bound)
                 self.closed = dict(origin=key,view=uid,forecast=bound["when"],tool=bound["tool"],
                                    distance=x["loss"],device=x["device"],release=self.seal,
                                    expected=bound.get("consequences",{}).get("time"),
                                    actual=(self.transitions.links[-1].cost if self.transitions else None))
+                if comparison:
+                    self.closed["comparison"] = comparison
+            elif "comparison" in x:
+                raise ValueError("comparison without prior prediction")
             self.latest = uid
 
     def confirmed(self,uid,x,arrived):
@@ -240,7 +257,7 @@ class Reader:
             stats["contrast"] = float((pred-view.value[1]).square().sum()/variance)
         if view.timed[0].any():
             stats["time"] = view.time[0].tolist()
-        matches = []
+        matches,selected = [],[]
         for active in (False,True):
             choices = [i for i,link in enumerate(book.links) if bool(link.operation)==active
                        and features[1][0,i]]
@@ -249,12 +266,14 @@ class Reader:
             # Use unnormalised scores for the within-group order even if the
             # probability of this family under the current request is tiny.
             index = choices[int(view.scores[0,choices].argmax())]
+            selected.append(index)
             link = book.links[index]
             matches.append(dict(before=link.before,after=link.after,tool=link.operation,
                  available=link.available,cost=list(link.cost) if link.cost is not None else None,
                  movement=float((book.after[index]-book.before[index]).square().sum()/variance)))
         stats["matches"] = matches
-        return pred,float(view.dispersion[0]),stats
+        vectors,info = credit.precommit(self.head,book,features,observed,o.tool,selected)
+        return pred,float(view.dispersion[0]),stats,vectors,info
 
     def freeze(self,cursor,work,log):
         snap = work.snapshot
@@ -293,6 +312,9 @@ class Reader:
         if prev:
             error = (old["predicted"]-observed.float()).square().sum()/self.head.variance
             data.update(scored=digest(prev),loss=float(error))
+            comparison = credit.settle(old,prev,observed,self.head.variance)
+            if comparison:
+                data["comparison"] = comparison
         brain.persist("observed",OBSERVED,data,[uid])
 
     @torch.no_grad()
@@ -300,9 +322,9 @@ class Reader:
         o = work.outlook
         last = self.memory.ids.index(o.scene.uid)
         observed = self.memory.values[last]
-        facts = None
+        facts,vectors,comparators = None,{},None
         if self.transitions is not None:
-            pred,spread,facts = self.alternatives(brain,work,observed)
+            pred,spread,facts,vectors,comparators = self.alternatives(brain,work,observed)
         else:
             y,attention = self.memory.read(self.head,o.query[None],torch.tensor([issued],dtype=torch.long))
             pred = y[0]
@@ -316,7 +338,9 @@ class Reader:
             evidence=self.measured[o.scene.uid],support=len(self.memory.ids),
             anchor=self.memory.ids[int(nearest.argmin())],distance=float(nearest[last]/variance),
             spread=spread,
-            forecast=attachment(brain.db,save(dict(key=o.query,predicted=pred))))
+            forecast=attachment(brain.db,save(dict(key=o.query,predicted=pred,**vectors))))
+        if comparators is not None:
+            record["comparators"] = comparators
         if o.tool:
             record["parameters"] = work.snapshot["prospect"]["parameters"]
         if facts is not None:
@@ -326,6 +350,12 @@ class Reader:
             work.snapshot["prospect"]["semantic"] = uid
         work.snapshot["meaning"] = dict(record,ref=uid)
         work.snapshot["comparison"] = self.closed
+        if facts:
+            # The normal theory graph resolves the sources as of the
+            # snapshot. The prior forecast itself remains immutable.
+            work.snapshot["reuse"] = {m["after"]:self.reuse[m["after"]]
+                for m in facts["matches"] if m["after"] in self.reuse
+                and self.reuse[m["after"]]["measured"]<o.at}
         return record,pred
 
     @torch.no_grad()

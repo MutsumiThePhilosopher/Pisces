@@ -295,6 +295,15 @@ class Notebook(Graph):
             prior[label] = dict(当时操作=pair["tool"],距回执或观测秒=round(
                    (now-h.read(bkey,known=limit).happened)/1.e6,2),
                    前后内容距离=round(pair["movement"],4))
+            trial = snap.get("reuse",{}).get(bkey)
+            if (trial and trial["measured"]<now
+                    and h.available(trial["target"],now,known=limit)
+                    and h.available(trial["view"],now,known=limit)):
+                test = "s"+str(i)
+                snap["refs"][test] = trial["view"]
+                prior[label]["后来一次预测的检验"] = dict(依据=test,
+                    条件=trial["tool"] or "无操作",去掉同内容经历的段数=trial["excluded"],
+                    去掉后误差增量=round(trial["improvement"],6))
             if pair["cost"]:
                 prior[label]["当时发起至回执秒"] = round(pair["cost"][0],3)
             snap["refs"][label] = bkey

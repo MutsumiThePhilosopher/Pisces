@@ -145,6 +145,7 @@ class Worker:
     @torch.inference_mode()
     def plan(self,request):
         from .duplex_worker import Boundary
+        from . import decoding
         from transformers import StoppingCriteria
         vision = self.vision
         model = vision.model
@@ -160,7 +161,12 @@ class Worker:
             feed = (vision.expand(items,text,limit=8192) if items else
                     backbone.prompt(vision.processor,text).to(model.device))
         n = feed["input_ids"].size(1)
-        if n>8192:
+        if request.get('_continuation') is not None:
+            from .deliberation import CONTINUATION
+            bound = CONTINUATION
+        else:
+            bound = 8192
+        if n>bound:
             raise ValueError("narrow working set")
         first = []
         halt = self.halt
@@ -173,15 +179,24 @@ class Worker:
         handles = [m.register_forward_pre_hook(boundary) for m in model.model.language_model.layers]
         try:
             begin = time.monotonic()
-            result = model.generate(**feed,max_new_tokens=limit,do_sample=False,num_beams=1,
+            number = request["seed"] if "seed" in request else decoding.seed()
+            sampling = decoding.profile(number,request.get("_continuation") is not None)
+            result = decoding.generate(model,feed,sampling["answer"],max_new_tokens=limit,num_beams=1,
                      use_cache=True,pad_token_id=vision.processor.tokenizer.pad_token_id,
                      stopping_criteria=[Meter()])
             if halt.is_set():
                 raise InterruptedError
             out = result[0,n:]
             ended = time.monotonic()
-            answer = vision.processor.tokenizer.decode(out,skip_special_tokens=True).strip()
+            tok = vision.processor.tokenizer
+            emitted = out.tolist()
+            offset,answer = decoding.separate(tok,emitted)
+            if offset and request.get("_observe_prefix") is not None:
+                request["_observe_prefix"](tok.decode(emitted[:offset],skip_special_tokens=False,
+                                               clean_up_tokenization_spaces=False))
             return dict(answer=answer,tokens=[n,out.numel()],truncated=out.numel()>=limit,
+                        answer_start=offset,
+                        sampling=sampling,
                         context=digest(text),imprints=[x.seal for x in items],
                         input_device=str(feed["input_ids"].device),output_device=str(out.device),
                         prepare_s=begin-started,first_s=first[0]-begin if first else None,

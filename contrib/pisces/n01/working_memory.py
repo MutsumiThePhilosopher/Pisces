@@ -4,7 +4,7 @@ from collections import Counter
 import re
 import time
 
-from . import activities as a,av_coverage,episodes,operations,physiology,reappraisal,sensory,visual_memory,witnesses
+from . import accelerator,activities as a,av_coverage,episodes,operations,physiology,reappraisal,sensory,visual_memory,witnesses
 from .conjecture import canonical
 from .trajectory import stamp
 
@@ -68,6 +68,16 @@ def visible(h,at,limit=4):
         if len(result)==limit:
             break
     return result
+
+
+def report(event,name,limit):
+    """Render a single current edition without turning it into a standing instruction."""
+    rec = json.loads(event.content)["event"]
+    original = rec["value"]
+    text = original.get("text") if rec["kind"]=="note" else None
+    return [name(event.uid),dict(来源=rec["source"],版本=rec["version"],
+            UTC=time.strftime("%Y-%m-%d %H:%M:%S",time.gmtime(rec["at"])),
+            内容=a.clean(text if isinstance(text,str) else canonical(original),limit))]
 
 
 def sensor(log,eye):
@@ -218,10 +228,17 @@ def snapshot(brain,triggers):
                 此次进入工作集=triggers["kinds"],UTC=time.strftime("%Y-%m-%d %H:%M:%S",time.gmtime()),
                 当前活动_你先前的打算=brain.activities.compact(),实测主机=episodes.readings(physiology.resources(brain.root)),
                 本机设备=brain.device,单轮加速服务已连接=brain.accelerated,
-                剩余推理秒=round(max(0.,brain.budget-brain.wall),2),
+                本次进程推理秒上限余量=round(max(0.,brain.budget-brain.wall),2),
                 决策开销=episodes.expense(brain.computations),当前服务=brain.service,
                 持续观察=sensor(log,brain.eye),采集=brain.input_mode,
                 最近画面及时=coverage["live"] if coverage else None)
+    if brain.accelerated:
+        meter = accelerator.allocation(getattr(brain.channel,"endpoint",None),now)
+        if meter is not None:
+            data["加速租期与拨款"] = meter
+    if brain.identity.get("established"):
+        data["初始说明时间UTC"] = time.strftime("%Y-%m-%d %H:%M:%S",time.gmtime(
+            brain.identity["established"]/1e6))
     refs = {}
     fallback = []
     images = []
@@ -280,7 +297,7 @@ def snapshot(brain,triggers):
         if event.speaker==witnesses.VERSION:
             material = operations.readable(event)
             if material:
-                current.append([name(ref),a.clean(material,500)])
+                current.append(report(event,name,500))
                 fallback.append(ref)
         if event.speaker==sensory.VERSION:
             value = log.read(ref)
@@ -364,7 +381,7 @@ def snapshot(brain,triggers):
     if not current:
         prior = visible(h,now,2)
         if prior:
-            data["可见外部记录"] = [[name(i.uid),a.clean(operations.readable(i),260)] for i in prior]
+            data["可见外部记录"] = [report(i,name,260) for i in prior]
     if brain.problem:
         data["上次未执行的原因"] = brain.problem
     if brain.last_plan_device:
@@ -487,6 +504,8 @@ def common(snap,codes):
         附图=[{k:v for k,v in label.get("description",{}).items()
                if k in ("来源","原图范围","距本次快照秒","实拍指针热点","指针图层")}
               | dict(图=i,依据=label["ref"]) for i,label in enumerate(codes,1)])
+    if data.get("加速租期与拨款"):
+        common["加速租期与拨款"] = data["加速租期与拨款"]
     if snap.get("investment"):
         common["本活动实测投入_不含其他活动"] = snap["investment"]
     if snap.get("meaning"):
@@ -515,6 +534,13 @@ def common(snap,codes):
             previous = snap["comparison"]
             common["最近内容预测的实测误差"] = dict(
                 条件=previous["tool"] or "期间无操作",归一平方误差=round(previous["distance"],4))
+            score = previous.get("comparison")
+            if score:
+                meter = common["最近内容预测的实测误差"]
+                meter["假设画面保持时的误差"] = round(score["current"],6)
+                if "recent16" in score:
+                    meter["同类最近至多16次均值的误差"] = round(score["recent16"],6)
+                meter["检索检验"] = "只改变预测时可检索的经历。去掉后误差增加，表示该组有助于这次预测，不证明行动有收益。"
             if previous.get("expected") and previous.get("actual"):
                 common["最近内容预测的实测误差"].update(
                     当时预计回执秒=round(previous["expected"][0],3),实测回执秒=round(previous["actual"][0],3))
@@ -547,6 +573,8 @@ def common(snap,codes):
         common["尚需核实"] = data["尚需核实"]
     if data.get("新收到的外部资料"):
         common["收到的外部报告_内容待核"] = data["新收到的外部资料"]
+    elif data.get("可见外部记录"):
+        common["已收到的外部报告_当前有效版本"] = data["可见外部记录"]
     if snap.get("action_history"):
         common["相同局部的历史后果_不证因果"] = snap["action_history"]
     return common
@@ -575,7 +603,10 @@ def focus_prompt(snap,codes):
     for key in ("我自己写下的活动来源","在途操作","新收到的外部资料","实测主机","实际操作范围"):
         body.pop(key,None)
     activity = body.pop("当前活动_你先前的打算",None)
-    mission = body.pop("身份")
+    for key in ("可见外部记录","加速租期与拨款"):
+        body.pop(key,None)
+    mission = canonical(dict(初始身份与职责说明原文=body.pop("身份"),
+            记录时间UTC=body.pop("初始说明时间UTC",None)))
     updates = {k:body.pop(k) for k in
                ("事前预期_仍需比对","最近实际回执","连续相同请求实况","等待以来",
                 "自己看过的同一位置","上次未执行的原因") if k in body}

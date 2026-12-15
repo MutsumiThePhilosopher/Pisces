@@ -117,9 +117,14 @@ def run(worker,request):
     body = dict(format=VERSION,version=memory["version"],read=memory["seal"],
                 prompt=reply["context"],answer=digest(reply["answer"]),
                 steps=len(changed),rms=math.sqrt(strength),fraction=fraction)
-    if tokens and not reply["truncated"]:
-        emitted = torch.cat(tokens).float()
-        if len(emitted)!=len(tokens):
+    # The hook observes emitted tokens except the final stop token.
+    # Keep the full cost but pool only positions in the final answer.
+    offset = reply.get("answer_start",0)
+    if type(offset)!=int or not 0<=offset<=len(changed):
+        raise ValueError("bad answer span")
+    if offset<len(tokens) and not reply["truncated"]:
+        emitted = torch.cat(tokens[offset:]).float()
+        if len(emitted)!=len(tokens)-offset:
             raise ValueError("unexpected decoding mode")
         pooled = torch.cat((F.adaptive_avg_pool1d(emitted.T,SEGMENTS).T,emitted[-1:]))
         body["write"] = encode_write(pooled)

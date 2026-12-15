@@ -91,7 +91,8 @@ def deliberate(worker,link,view,prompt,limit,*,plain=False):
     vision = worker.vision
     episode = Generation(vision.model,link,view) if not plain else None
     with (episode.session() if episode else nullcontext()):
-        result = worker.plan(dict(prompt=prompt,read=[],limit=limit))
+        # Paired offline reads share randomness as well as the prompt.
+        result = worker.plan(dict(prompt=prompt,read=[],limit=limit,seed=int(digest(prompt)[:12],16)))
     proposal = None
     if episode and not result["truncated"] and result["tokens"][1]>1:
         proposal = episode.finish(result,vision.revision)

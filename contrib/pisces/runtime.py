@@ -632,7 +632,7 @@ def main():
         if args.command == "run":
             if args.model=="n02":
                 if (not 1<=args.effort<=86400 or not 32<=args.tokens<=1536
-                        or not 0<=args.thinking_tokens<=2048):
+                        or not 0<=args.thinking_tokens<=4096):
                     raise ValueError("invalid effort budget")
                 if (args.replay or args.attention!="fixed" or args.idle_study or args.idle_choice or
                         args.follow_review or args.policy!="baseline" or args.interrupt!="settlement"):

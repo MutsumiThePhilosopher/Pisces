@@ -13,6 +13,7 @@ from pathlib import Path
 import sqlite3
 
 from . import accelerator,activities as a,av_outcomes,operations,reappraisal,regulation,visual_memory as visuals
+from . import av_state,sensory
 from .conjecture import canonical,digest
 from .trajectory import materialize
 
@@ -160,6 +161,7 @@ def check(db,root):
     comparisons = skipped_wakes = 0
     mental = Counter()
     writings,readings,corrected = {},{},set()
+    observations_by_source = {}
     revisits = 0
     feedback,forecasts,observed = {},{},deque(maxlen=384)
     delivery = Counter()
@@ -192,6 +194,12 @@ def check(db,root):
             continue
         e = call[1]
         node,service = e["uid"],e["speaker"]
+        if service==av_state.DERIVED:
+            item = json.loads(e["content"])
+            if item.get("kind")=="vision":
+                observations_by_source[node] = sensory.root_key(item["capture_source"],item["sample"])
+        elif service==a.REPORT:
+            observations_by_source[node] = json.loads(e["content"])["order"]
         if service=="sensory-inference/1":
             observation = json.loads(e["content"])
             if observation.get("feedback"):
@@ -337,6 +345,24 @@ def check(db,root):
                                     or label not in snap["evoked"]):
                                 raise ValueError("recall is not the original attributed statement")
                             continue
+                        if seen.get("来自旧观察"):
+                            # A past statement evoked by a matched transition
+                            # is distinct from an identical screen crop.
+                            label = seen["来自旧观察"]
+                            matches = snap["meaning"]["consequences"]["matches"]
+                            pair = {"w"+str(j):p for j,p in enumerate(matches,1)}[label]
+                            sources = {pair["before"],pair["after"]}
+                            sources.update(observations_by_source[s] for s in list(sources)
+                                           if s in observations_by_source)
+                            links = snap["analogues"][label]["当时的关联解释"]
+                            if (old in corrected or seen["当时写下"]!=part["text"]
+                                    or seen["类别"]!=part["field"] or part["field"]!="idea"
+                                    or snap["refs"][label]!=pair["after"] or pair["available"]>=snap["when"]
+                                    or not any(snap["refs"][k]==old and k in snap["theories"] for k in links)
+                                    or sources.isdisjoint([part["author"],*writings[part["author"]]["refs"]])):
+                                raise ValueError("theory recall not based on its observation")
+                            delivery["analogous_sources"] += 1
+                            continue
                         display = snap["shown"][seen["当前图号"]-1]
                         earlier = writings[part["author"]]
                         prior_display = work[earlier["turn"]]["context"]["shown"]
@@ -365,6 +391,16 @@ def check(db,root):
                     if not x["cancelled"] and y.get("context"):
                         if y["context"]!=digest(work[x["turn"]]["prompt"]):
                             raise ValueError("context not read by model")
+                        expected = work[x["turn"]]["context"].get("sampling")
+                        if expected!=y.get("sampling"):
+                            raise ValueError("sampling receipt disagrees with the frozen request")
+                        if expected:
+                            delivery["sampled_generations"] += 1
+                        if "answer_start" in y:
+                            start = y["answer_start"]
+                            if type(start)!=int or not 0<=start<=y["tokens"][1]:
+                                raise ValueError("answer span outside decoder output")
+                            delivery["late_boundaries"] += int(start>0)
                         routes[check_math(x,inputs[x["turn"]],impressions)] += 1
                         if work[x["turn"]]["context"].get("grounding"):
                             delivery["grounded_generations"] += 1

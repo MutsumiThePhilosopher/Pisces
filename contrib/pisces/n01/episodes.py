@@ -133,6 +133,7 @@ class Effort:
         self.through = 0
         self.pending = {}
         self.totals = {}
+        self.last_field = {}
 
     def sync(self,log):
         events = log.history.events
@@ -162,6 +163,21 @@ class Effort:
                 cost["operations"] += 1
                 cost["us"] += x["delivered"]-x["asked"]
                 cost["plans"] += int(x["op"]=="plan")
+                result = x.get("result") or {}
+                if x["op"]=="plan" and not x.get("cancelled") and result.get("tokens"):
+                    cost["complete"] += 1
+                    native = result.get("deliberation")
+                    if native:
+                        cost["deliberations"] += 1
+                        cost["natural"] += int(native["closed"])
+                    fields = tuple(result.get("pixels") or ())
+                    if fields:
+                        cost["visual"] += 1
+                        if self.last_field.get(key)==fields:
+                            cost["same"] += 1
+                        self.last_field[key] = fields
+                    else:
+                        self.last_field.pop(key,None)
             elif x["kind"]=="end":
                 key = self.pending.pop(x["turn"],None)
                 cost = self.totals.setdefault(key,Counter())
@@ -173,7 +189,11 @@ class Effort:
         if not activity:
             return None
         c = self.totals.get(activity,Counter())
-        return dict(前台思考次数=c["plans"],其中协议退回=c["rejected"],
+        return dict(统计范围="按活动编号累计，含此前目标",前台思考次数=c["plans"],
+                    其中协议退回=c["rejected"],
+                    完成生成=c["complete"],其中附图=c["visual"],
+                    图组与本活动上次完成时逐像素相同=c["same"],
+                    带独立思考段=c["deliberations"],其中自然结束=c["natural"],
                     推理累计秒=round(c["us"]/1e6,2) if c["operations"] else None,
                     主动操作回执=c["receipts"],实测确认=c["confirmed"],带图确认=c["picture"],
                     操作计时覆盖=c["timed"],
@@ -186,7 +206,13 @@ def expense(rows):
     if not samples:
         return None
     last = samples[-1]
+    def mode(x):
+        r = x["result"]
+        return [r.get("output_device"),(r.get("deliberation") or {}).get("budget")]
+    similar = [x for x in samples if mode(x)==mode(last)]
     return dict(上次决策秒=round((last["delivered"]-last["asked"])/1e6,2),
                 最近完成次数=len(samples),
                 典型计算秒=round(median(x["report"]["cost"]["elapsed"] for x in samples),2),
+                上次设备与思考额度=mode(last),同配置样本数=len(similar),
+                同配置端到端秒中位数=round(median((x["delivered"]-x["asked"])/1e6 for x in similar),2),
                 这些推理的CPU秒=round(sum(x["report"]["cost"]["controller"] for x in samples),1))

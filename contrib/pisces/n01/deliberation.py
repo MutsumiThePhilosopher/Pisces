@@ -9,12 +9,14 @@ own allowance and ordinary output validator.
 import time
 import torch
 
-from . import backbone,daily_adapter
+from . import backbone,daily_adapter,decoding
 from .duplex_worker import Boundary
 
 
-MAXIMUM = 2048
+MAXIMUM = 4096
 LIMIT = 8192
+# The admitted visual working set and the native suffix have separate budgets.
+CONTINUATION = LIMIT+MAXIMUM+3
 
 
 def continue_feed(model,feed,ids):
@@ -23,7 +25,7 @@ def continue_feed(model,feed,ids):
         raise ValueError("expected one continuation")
     tail = dict(feed)
     tail["input_ids"] = torch.cat((feed["input_ids"],ids),1)
-    if tail["input_ids"].size(1)>LIMIT:
+    if tail["input_ids"].size(1)>CONTINUATION:
         raise ValueError("working set full")
     if "inputs_embeds" in feed:
         emb = model.get_input_embeddings()(ids)
@@ -55,6 +57,8 @@ def check(info,budget):
 
 @torch.inference_mode()
 def run(worker,request,items,*,observe=None):
+    if "seed" not in request:
+        request = dict(request,seed=decoding.seed())
     budget = request.get("thinking",0)
     if not budget:
         return daily_adapter.run(worker,request)
@@ -80,7 +84,7 @@ def run(worker,request,items,*,observe=None):
     opening = tok.encode("<think>",add_special_tokens=False)
     if len(opening)!=1 or opening[0] not in feed["input_ids"][0,-3:].tolist():
         raise ValueError("model did not enter the requested mode")
-    if n+budget+1+len(sep)>LIMIT:
+    if n>LIMIT or n+budget+1+len(sep)>CONTINUATION:
         raise ValueError("narrow working set")
     guard = Boundary(worker.halt,None,None)
     layers = model.model.language_model.layers
@@ -91,8 +95,9 @@ def run(worker,request,items,*,observe=None):
             def adapt(_,args):
                 return (daily_adapter.attend(args[0],keys,values),)
             handles.append(layers[-1].post_attention_layernorm.register_forward_pre_hook(adapt))
-        generated = model.generate(**feed,max_new_tokens=budget,eos_token_id=close,
-                    do_sample=False,num_beams=1,use_cache=True,pad_token_id=tok.pad_token_id)
+        settings = decoding.profile(request["seed"],True)["thinking"]
+        generated = decoding.generate(model,feed,settings,max_new_tokens=budget,eos_token_id=close,
+                    num_beams=1,use_cache=True,pad_token_id=tok.pad_token_id)
         if worker.halt.is_set():
             raise InterruptedError
         suffix = generated[:,n:]
@@ -104,7 +109,8 @@ def run(worker,request,items,*,observe=None):
             raise ValueError("unfinished internal pass")
         # Append the closing token on budget exhaustion. No unclosed text
         # is ever interpreted as the answer, even if it resembles a command.
-        ending = ([] if terminated else [close])+sep
+        # Use the native template's newline before a forced closing marker.
+        ending = ([] if terminated else tok.encode("\n",add_special_tokens=False)+[close])+sep
         ids = torch.cat((suffix,suffix.new_tensor([ending])),1)
         if hasattr(processor,"image_token_id") and (ids==processor.image_token_id).any():
             raise ValueError("unexpected image placeholder")
@@ -115,12 +121,16 @@ def run(worker,request,items,*,observe=None):
         backbone.reset(model)
     if worker.halt.is_set():
         raise InterruptedError
-    # The cached library adapter captures only states for the final answer.
-    reply = daily_adapter.run(worker,dict(request,_continuation=final))
-    if "<think>" in reply["answer"] or "</think>" in reply["answer"]:
-        raise ValueError("unexpected additional internal pass")
+    parts = []
     if observe is not None:
         span = suffix[0,:count-int(terminated)].tolist()
-        observe(tok.decode(span,skip_special_tokens=False,clean_up_tokenization_spaces=False))
+        parts.append(tok.decode(span,skip_special_tokens=False,clean_up_tokenization_spaces=False))
+    try:
+        reply = daily_adapter.run(worker,dict(request,_continuation=final,
+                                  _observe_prefix=parts.append if observe is not None else None))
+    finally:
+        # Only this private sink receives any continuation of deliberation.
+        if observe is not None:
+            observe("".join(parts))
     reply["deliberation"] = stats
     return reply

@@ -40,6 +40,22 @@ def freeze(path,model,meta):
     return sha256(binary).hexdigest()
 
 
+def compatible_sources(recorded,episodic):
+    """Admit the audited answer-span migration without relabelling weights.
+
+    The training path, projections, encoding and tensor shapes are identical.
+    Only inference pooling after a late thought boundary changed. Require an
+    exact source match for both versions and all other components.
+    """
+    current = implementation(episodic)
+    if recorded==current:
+        return True
+    previous = "f8306475006c763f9b7c31f867c5a4da4161bad561c893029698dac0b0bf3bd1"
+    scoped = "60e8c05654bfe7c8b31aae298cb621580029ce2e8d179d87a9db6d6c14f95731"
+    name = daily_adapter.__name__
+    return current[name]==scoped and recorded=={**current,name:previous}
+
+
 def restore(path,identity=None):
     if path.is_symlink() or path.stat().st_mode&0o077:
         raise ValueError("not an owner-only release")
@@ -48,7 +64,7 @@ def restore(path,identity=None):
         raise ValueError("different release")
     data = load_file(str(path))
     meta = json.loads(data.pop("meta").numpy().tobytes())
-    if (meta["format"]!=es.FORMAT or meta["sources"]!=implementation(meta.get("episodic"))
+    if (meta["format"]!=es.FORMAT or not compatible_sources(meta["sources"],meta.get("episodic"))
             or any(not torch.isfinite(v).all() for v in data.values())):
         raise ValueError("incompatible state or encoding")
     factory = es.Resident

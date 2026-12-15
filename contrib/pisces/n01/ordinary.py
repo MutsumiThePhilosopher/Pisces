@@ -14,7 +14,7 @@ import torch
 
 from . import accelerator,activities as a,backbone,inheritance,neural_worker as worker,regulation
 from . import operations,physiology,pointer,sensory,visual_memory as visuals,weights,witnesses,world_fit
-from . import working_memory as workspace,theory_graph,av_focus,av_interests
+from . import working_memory as workspace,theory_graph,av_focus,av_interests,decoding
 from . import av_coverage,av_state,av_recall,av_consequence,av_outcomes,reappraisal
 from .basis import Cut
 from .conjecture import canonical,digest
@@ -721,6 +721,13 @@ class Brain:
             self.experiences.readings.offer(work.snapshot,work.frames,work.labels)
             self.practice.offer(work.snapshot,work.frames)
         work.text = workspace.prompt(work.snapshot,work.labels)
+        options = dict(seed=decoding.seed())
+        budget = getattr(self.control.options,"thinking_tokens",0)
+        if (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
+                and not accelerator.SENSITIVE.search(work.text)):
+            options["thinking"] = budget
+        # Execution provenance, never an additional textual cue to the model.
+        work.snapshot["sampling"] = decoding.profile(options["seed"],bool(options.get("thinking")))
         glances = [f["key"] for f in work.frames if f.get("area")]
         if (work.snapshot.get("directed") or {}).get("本次同范围实拍"):
             glances = ["examined/"+k if k.startswith("region/") else k for k in glances]
@@ -737,11 +744,6 @@ class Brain:
         self.visits.extend(glances)
         self.associations.presented(work.uid,work.codes)
         limit = self.control.options.tokens
-        options = {}
-        budget = getattr(self.control.options,"thinking_tokens",0)
-        if (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
-                and not accelerator.SENSITIVE.search(work.text)):
-            options["thinking"] = budget
         self.send(work,"plan",read=[visuals.code(self.log,u) for u in work.codes],
                   prompt=work.text,limit=limit,neural=work.neural,**options)
 
@@ -803,7 +805,7 @@ class Brain:
         stats = {}
         if value:
             for key in ("input_device","output_device","tokens","prepare_s","first_s",
-                        "generation_s","truncated","context","imprints","pixels","encode_s","deliberation"):
+                        "generation_s","truncated","context","imprints","pixels","encode_s","deliberation","sampling","answer_start"):
                 if key in value:
                     stats[key] = value[key]
             if work.stage=="plan":
@@ -884,6 +886,8 @@ class Brain:
                 or work.snapshot["resident"]["generation"]!=self.resident.generation)):
             self.notify("revision")
             return self.end(work,"cancelled","outdated_neural_basis")
+        if value.get("sampling")!=work.snapshot.get("sampling"):
+            return self.unavailable(work,"unexpected_sampling_profile")
         if value["context"]!=digest(work.text) or not bound:
             return self.unavailable(work,"inference_working_set_changed")
         try:
