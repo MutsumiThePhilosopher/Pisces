@@ -77,6 +77,8 @@ def local_model(snapshot, broadcasts, active=None):
 
 
 def decision_for(snapshot, model, active=None):
+    if model not in ("script","local-language"):
+        raise ValueError("neural deliberation belongs to the current controller")
     if "inquiry" in snapshot and "workspace" not in snapshot:
         return {"action": "explore", "model": model, "reason": "Test a local forecast against settled outcomes."}
     if "recollection" in snapshot:
@@ -93,6 +95,8 @@ def decision_for(snapshot, model, active=None):
     if "workspace" in snapshot:
         winner = snapshot["workspace"]["broadcast"][0]
         return {"action": winner["action"], "model": model, "reason": f"Consumed {winner['source']} broadcast."}
+    if "research" in snapshot["options"] and not snapshot["notes"]:
+        return {"action":"research","model":model,"reason":"Review one bounded unit of local evidence."}
     if "check" in snapshot["options"] and defer_for_timing(snapshot.get("timing")):
         return {"action": "rest", "model": model, "reason": "Earlier visible arrival times support waiting for the next review."}
     estimates = action_costs(snapshot["forecasts"]) if snapshot["policy"] == "value" else {}
@@ -103,7 +107,10 @@ def decision_for(snapshot, model, active=None):
                   else "Lowest estimated cost at this simulated deadline.")
         return {"action": action, "model": model, "reason": reason}
     broadcasts = attention(snapshot)
-    action = local_model(snapshot, broadcasts, active) if model == "local-language" else scripted(snapshot)
+    # The older token adapter does not have a research class.
+    available = [x for x in snapshot["options"] if x!="research"]
+    action = (local_model(snapshot | {"options":available}, broadcasts, active)
+              if model == "local-language" else scripted(snapshot))
     source = "journal" if action in {"reflect", "associate"} else "calendar"
     reason = next((item["text"] for item in broadcasts if item["source"] == source), snapshot["condition"])
     return {"action": action, "model": model, "reason": reason}
@@ -115,6 +122,9 @@ def main():
     if not trigger:
         return
     path = Path(os.environ["IDENTITY_DIR"]) / "control.sock"
+    if os.environ["PISCES_MODEL"]=="n02":
+        request(path,{"command":"consider","trigger":trigger})
+        return
     response = request(path, {"command": "snapshot", "trigger": trigger})
     ticket, snapshot = response["ticket"], response["snapshot"]
 

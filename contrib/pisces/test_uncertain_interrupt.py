@@ -19,7 +19,7 @@ def trial(mode, written, unrelated):
         state = Path(root)
         path = state/"control.sqlite3"
         controller = Controller.__new__(Controller)
-        controller.options = RunOptions(replay=True, interrupt=mode)
+        controller.options = RunOptions(model="script", replay=True, interrupt=mode)
         controller.arm = Mock()
         controller.project = Mock()
         controller.shadow = None

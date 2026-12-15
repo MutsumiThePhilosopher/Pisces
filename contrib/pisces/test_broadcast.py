@@ -19,7 +19,7 @@ class BroadcastTests(unittest.TestCase):
     def controller(self, mode, interrupt="settlement"):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
-        controller = Controller(Path(root.name), RunOptions(attention=mode, interrupt=interrupt))
+        controller = Controller(Path(root.name), RunOptions(model="script", attention=mode, interrupt=interrupt))
         self.addCleanup(controller.ledger.db.close)
         seed(controller.ledger, 10, now=int(time.time()))
         return controller

@@ -26,7 +26,8 @@ GROUPS = {SUBJECT: "local", "neighbor": "local"}
 def controller(state, manifest=None, *, crash=None, automatically=False, predictor="table", file_workbench=None,
                subject_budget=False, file_confirmations=False):
     state.mkdir(mode=0o700, exist_ok=True)
-    args = [sys.executable, PROFILE / "runtime.py", "--state", state, "run", "--predictor", predictor]
+    args = [sys.executable, PROFILE / "runtime.py", "--state", state, "run",
+            "--model", "script", "--predictor", predictor]
     if not automatically:
         args.append("--replay")
     if manifest is not None:
@@ -167,7 +168,7 @@ def inject_crash(state, manifest, point):
         os.kill(os.getpid(), signal.SIGKILL)
 
     store_type.advance = before_recording
-    serve(state, RunOptions(replay=True, shadow_groups=json.loads(manifest.read_text()), shadow_subject_budget=subject_budget))
+    serve(state, RunOptions(model="script", replay=True, shadow_groups=json.loads(manifest.read_text()), shadow_subject_budget=subject_budget))
 
 
 def experiment(root):

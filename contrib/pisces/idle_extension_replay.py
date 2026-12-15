@@ -17,9 +17,9 @@ def replay():
             ledger = Ledger(path)
             with closing(ledger.db):
                 for i in range(start, stop):
-                    receipt = dict(action="rest", status="applied", candidate=f"quiet-{i}")
-                    study_once(ledger, NOW+i, receipt)
-                    study_once(ledger, NOW+i, receipt)
+                    request = dict(action="research", status="proposed", candidate=f"quiet-{i}")
+                    study_once(ledger, NOW+i, request)
+                    study_once(ledger, NOW+i, request)
                 rows = extensions(ledger)
                 if start == 0:
                     assert len(rows) == 2

@@ -1,6 +1,7 @@
 """Run the shared sensory loop on an offline stream. No device access here."""
 import argparse
 import base64
+from collections import OrderedDict
 from dataclasses import asdict
 from hashlib import sha256
 import json
@@ -28,10 +29,10 @@ def conditions(rows):
     return tuple(Condition(basis.literal(row["literal"]),row["at"],row.get("who","self")) for row in rows)
 
 
-def adapter(path):
+def adapter(path,device="cpu"):
     if path.is_dir():
         from .reference_cache import Live
-        return Live(path)
+        return Live(path,device=device)
     if path.suffix==".json":
         from .reference_cache import load
     else:
@@ -43,9 +44,22 @@ class Session:
     def __init__(self,net,revision,replay_limit=64,reader=None):
         self.owner = Loop(net,revision,replay_limit)
         self.last = None
+        self.motion_cache = OrderedDict()
         self.reader = reader
         self.workspace = None
+        self.adaptation = None
         self.expose = getattr(net,"expose",optics.expose)
+
+    def measured_motion(self,image):
+        """Memoize exact optical comparisons only, never state or forecasts."""
+        key = (fingerprint(self.last),fingerprint(image))
+        value = self.motion_cache.pop(key,None)
+        if value is None:
+            value = optics.compare(self.last,image)
+        self.motion_cache[key] = value
+        if len(self.motion_cache)>256:
+            self.motion_cache.popitem(last=False)
+        return tuple(q.clone() for q in value)
 
     def status(self):
         return dict(self.owner.status(),frame=fingerprint(self.last) if self.last is not None else None,
@@ -60,15 +74,38 @@ class Session:
                 o.begin(self.expose(image))
                 self.last = image
                 return self.status()
+            case ["anchor",raw,uid,at]:
+                image = picture(raw)
+                o.open_field(self.expose(image),uid,at)
+                self.last = image
+                return self.status()
+            case ["end-observation",ticket,uid,at]:
+                return o.retire_passive(ticket,uid,at)
+            case ["observe",uid,at,raw,elapsed,broken,horizon]:
+                image = picture(raw)
+                reading,mask = (self.measured_motion(image) if self.last is not None and not broken
+                                else (None,None))
+                result = o.observe(self.expose(image),uid,at,reading,mask,elapsed,broken,horizon)
+                if not result.get("duplicate"):
+                    self.last = image
+                return result
             case ["predict",actions,horizon]:
                 return o.forecast(torch.tensor(actions,dtype=torch.float32),float(horizon))
-            case ["evidence",record]:
+            case ["outlook",entry]:
+                from .assimilation import Exchange
+                # Only this small, local adapter admits gradients. The
+                # sensory predictor and the language model remain frozen.
+                with torch.inference_mode(False),torch.enable_grad():
+                    if self.adaptation is None:
+                        self.adaptation = Exchange()
+                    return self.adaptation.advance(o,entry)
+            case ["evidence" | "intake",record]:
                 from .theory import STAMP
                 entry = basis.parse(record)
                 if (entry.speaker==STAMP or any(a.mode==STAMP for reason in entry.reasons
                                                 for a in (reason.conclusion,*reason.needs))):
                     raise ValueError("reserved experimental record")
-                return o.commit(entry)
+                return o.contextualize(entry) if request[0]=="intake" else o.commit(entry)
             case ["study","retain",uid,now,context,initial,confirmed,style]:
                 from .exchange_session import Workspace
                 if self.workspace is None:
@@ -78,6 +115,15 @@ class Session:
                 if self.workspace is None:
                     raise ValueError("no earlier impressions")
                 return self.workspace.anticipate(o,self.reader,ticket,uid,context,initial,targets,style,mode)
+            case ["study","weigh",ticket,uid,now,source,windows,targets,style,mode,price]:
+                from .reconcile import weigh
+                return weigh(o,self.workspace,self.reader,ticket,uid,now,source,windows,targets,style,mode,price)
+            case ["study","follow",uid]:
+                from .reconcile import follow
+                return follow(o.history,uid)
+            case ["study","agenda",limit]:
+                from .reconcile import agenda
+                return agenda(o.history,limit)
             case ["study","receipt",ticket,motor,raw,elapsed,now,ok]:
                 from .research import paired_receipt
                 o.check(ticket,released=True)
@@ -201,12 +247,13 @@ def main():
     parser.add_argument("--trajectory",type=Path,help="new empty Headlong home for generated inputs only")
     parser.add_argument("--replay-limit",type=int,default=64,help="retained derived steps for local credit revision")
     parser.add_argument("--reader",type=Path,help="optional frozen dynamic-reference weights")
+    parser.add_argument("--device",choices=("cpu","cuda","cuda:0"),default="cpu")
     parser.add_argument("--link",type=Path,help="trained state interface for the same offline reader")
     args = parser.parse_args()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     net,info = world_fit.load(args.weights)
-    reader = adapter(args.reader) if args.reader else None
+    reader = adapter(args.reader,args.device) if args.reader else None
     if args.link:
         if not args.reader or not args.reader.is_dir():
             parser.error("--link requires an offline model directory via --reader")

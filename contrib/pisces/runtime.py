@@ -36,11 +36,12 @@ from timing import TIMING_MODES
 PROFILE = Path(__file__).resolve().parent
 BIN = PROFILE.parents[1] / "bin"
 MAX_REQUEST = 65536
+MAX_SENSOR = 540672
 
 
 @dataclass(frozen=True)
 class RunOptions:
-    model: str = "script"
+    model: str = "n02"
     replay: bool = False
     predictor: str = "table"
     policy: str = "baseline"
@@ -59,6 +60,14 @@ class RunOptions:
     study_reserve_mib: int | None = None
     study_memory_mib: int | None = None
     autobiography: bool = False
+    assets: Path | None = None
+    effort: float = 480.
+    accelerator: Path | None = None
+    device: str = "cpu"
+    bridge: Path | None = None
+    desktop_pointer: bool = False
+    tokens: int = 448
+    runtime_live: bool = False
 
 
 @dataclass
@@ -101,14 +110,18 @@ class Handler(socketserver.StreamRequestHandler):
     def handle(self):
         self.request.settimeout(2)
         try:
-            data = self.rfile.readline(MAX_REQUEST + 1)
-            if len(data) > MAX_REQUEST or not data.endswith(b"\n"):
+            bound = MAX_SENSOR if self.server.controller.brain is not None else MAX_REQUEST
+            data = self.rfile.readline(bound + 1)
+            if len(data) > bound or not data.endswith(b"\n"):
                 raise ValueError("invalid request size or framing")
-            result = self.server.controller.handle(json.loads(data))
+            message = json.loads(data)
+            if len(data)>MAX_REQUEST and (not isinstance(message,dict) or message.get("command")!="sense"):
+                raise ValueError("large input is reserved for the sensor")
+            result = self.server.controller.handle(message)
             reply = {"result": result}
         except sqlite3.Error as error:
             reply = {"error": f"{getattr(error, 'sqlite_errorname', 'SQLITE_ERROR')}: {error}"}
-        except (TypeError, ValueError, OSError, subprocess.SubprocessError) as error:
+        except (TypeError, ValueError, KeyError, IndexError, OverflowError, OSError, subprocess.SubprocessError) as error:
             reply = {"error": str(error)}
         try:
             self.wfile.write((encode(reply) + "\n").encode())
@@ -117,11 +130,25 @@ class Handler(socketserver.StreamRequestHandler):
 
 
 class Controller:
+    brain = None
+
     def __init__(self, state, options):
         self.state = state
         self.stop = False
         self.alarm = state / "run" / "pisces.wake_at"
         self.options = options
+        self.brain = None
+        paths = None
+        if options.model not in ("n02","script","local-language"):
+            raise ValueError("unknown controller")
+        if options.model=="n02":
+            if (options.replay or options.file_workbench or options.file_confirmations or
+                    options.shadow_groups or options.idle_choice or options.idle_study or options.follow_review):
+                raise ValueError("separate legacy tools require an explicit replay profile")
+            from n01.ordinary import configure
+            paths = configure(state,options.assets)
+        elif (state/"neural.json").exists() or (state/"history.bin").exists():
+            raise ValueError("this state uses the N02 controller, old replay models require a separate state")
         self.reserve = None
         if options.study_reserve_mib is not None or options.study_memory_mib is not None:
             self.reserve = StudyLimits(state, options.study_reserve_mib, options.study_memory_mib)
@@ -149,6 +176,7 @@ class Controller:
         self.ledger = Ledger(state / "control.sqlite3", replay=options.replay, predictor=options.predictor,
                              policy=options.policy, attention=options.attention, timing=options.timing)
         self.ledger.idle_choice = options.idle_choice
+        self.ledger.idle_study = options.idle_study
         self.ledger.follow_review = options.follow_review
         if options.follow_review:
             enable_reviews(self.ledger.db)
@@ -169,6 +197,9 @@ class Controller:
                     row = json.loads(line)
                     if row.get("source") == "pisces-ledger":
                         self.projected = row["audit_seq"]
+        if paths is not None:
+            from n01.ordinary import Brain
+            self.brain = Brain(self,paths)
 
     def dispatch(self, *args):
         command([BIN / "thinkers", *args], env=self.env)
@@ -211,7 +242,7 @@ class Controller:
         with self.audit_lock.open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
             command([BIN / "traj", "append"], env=self.env, pass_fds=(lock.fileno(),), data=encode({
-                "type": "pisces-inbox" if row["kind"] == "event" else "pisces-audit",
+                "type": "pisces-inbox" if row["kind"] in {"event","neural_wake"} else "pisces-audit",
                 "source": "pisces-ledger", "audit_seq": row["seq"], "kind": row["kind"],
                 "content": row["body"],
             }))
@@ -283,13 +314,33 @@ class Controller:
         if not isinstance(message, dict):
             raise ValueError("request must be an object")
         now = int(time.time())
+        if self.brain is not None and message.get("command") in {
+                "snapshot","propose","ticket_status","cancelled","model_error","settle"}:
+            raise ValueError("this neural state cannot consume a replay decision")
         match message.get("command"):
+            case "pause" | "resume":
+                if self.brain is None:
+                    raise ValueError("neural control required")
+                result = self.brain.control_state(message["command"]=="pause")
+            case "sense":
+                if self.brain is None:
+                    raise ValueError("sensory input requires an active neural owner")
+                if message.get("for_owner",self.brain.epoch)!=self.brain.epoch:
+                    return {"status":"different_owner"}
+                result = self.brain.ingest(message.get("stream"),message.get("packet"),message.get("recorded"),
+                                           relay_at=message.get("relay_at"))
+            case "consider":
+                if self.brain is None:
+                    raise ValueError("the neural owner is not running")
+                result = self.brain.wake(message.get("trigger"))
             case "journal":
                 return journal.entry(self.ledger, message.get("subject"), now)
             case "event" | "remember" | "withdraw-note":
                 editing = message["command"] != "event"
                 event = journal.edit(self.ledger, message, now) if editing else message.get("event")
                 result = self.ledger.ingest(event, received_at=now)
+                if self.brain is not None and result["status"]=="applied":
+                    self.brain.changed(event)
                 if editing:
                     result.update(version=event["version"], id=event["id"])
                 if (self.options.interrupt == "early" and result["status"] == "applied" and self.pending
@@ -327,6 +378,9 @@ class Controller:
                 return from_ledger(self.ledger.db, now, message.get("strategy", "adaptive"))
             case "status":
                 result = self.ledger.status()
+                result["model"] = self.options.model
+                if self.brain is not None:
+                    result["neural"] = self.brain.status()
                 result["continuity"] = self.continuity
                 if self.options.follow_review:
                     result["local_review_count"] = self.ledger.db.execute("SELECT count(*) FROM local_reviews").fetchone()[0]
@@ -340,6 +394,13 @@ class Controller:
                     result["shadow"] = self.shadow.status()
                 if self.projector is not None:
                     result["projection"] = self.projector.status(self.ledger.db.execute("SELECT max(seq) FROM audit").fetchone()[0])
+            case "upgrade":
+                if self.brain is None or self.brain.paused():
+                    raise ValueError("upgrade requires a running neural controller")
+                from n01.live_relay import migration_marker
+                migration_marker(self.state,self.brain.epoch)
+                self.stop = True
+                return {"status":"stopping","upgrade":self.brain.epoch}
             case "stop":
                 self.stop = True
                 return {"status": "stopping"}
@@ -398,11 +459,7 @@ class Controller:
                 if not self.ledger.replay or not effect:
                     if effect:
                         now = int(time.time())
-                    receipt = self.settle(result["id"], now)
-                    if self.options.idle_study:
-                        reading = self.reserve.poll() if self.reserve is not None else None
-                        if not reading or not reading["pause_study"]:
-                            idle_study.study_once(self.ledger, now, receipt)
+                    self.settle(result["id"], now)
                 if workspace:
                     result = {"id": result["id"], "action": result["action"]}
             case "settle":
@@ -461,15 +518,17 @@ def serve(state, options):
             controller.continuity = continuity.resume(controller.ledger, controller.gateway, int(time.time()))
             if controller.shadow is not None:
                 controller.shadow.advance()
-            if options.projection == "async":
+            if options.projection == "async" or controller.brain is not None:
                 controller.projector = AuditProjection(state / "control.sqlite3", controller.projected, controller.append_audit)
             controller.project(wait=True)
             with socketserver.UnixStreamServer(str(socket_path), Handler) as server:
                 server.controller = controller
-                server.timeout = 0.25
+                server.timeout = 0.075 if controller.brain is not None else 0.25
                 controller.dispatch("start", "--no-self-trigger", IDENTITY)
                 while not controller.stop:
                     server.handle_request()
+                    if controller.brain is not None and not controller.stop:
+                        controller.brain.pump()
                     if controller.reserve is not None and not controller.stop:
                         controller.reserve.poll()
                     if controller.ledger.cpu is not None:
@@ -479,6 +538,9 @@ def serve(state, options):
                 controller.dispatch("stop", "--force")
             finally:
                 socket_path.unlink(missing_ok=True)
+                if controller.brain is not None:
+                    controller.brain.close()
+                    controller.project(wait=True)
                 if controller.projector is not None:
                     controller.projector.close()
                 controller.ledger.db.close()
@@ -489,7 +551,20 @@ def main():
     parser.add_argument("--state", type=Path, required=True)
     subs = parser.add_subparsers(dest="command", required=True)
     run = subs.add_parser("run")
-    run.add_argument("--model", choices=("script", "local-language"), default="script")
+    run.add_argument("--model", choices=("n02","script", "local-language"), default="n02",
+                     help="normal N01/N02 owner, or an explicitly selected legacy replay model")
+    run.add_argument("--assets",type=Path,help="initial local model directory, retained for this state")
+    run.add_argument("--effort",type=int,default=480,help="optional inference wall seconds per run")
+    run.add_argument("--device",choices=("cpu","cuda","cuda:0"),default="cpu")
+    run.add_argument("--accelerator",type=Path,help="optional protected socket for the active generation only")
+    run.add_argument("--tokens",type=int,default=448,help="output token allowance per complete proposal")
+    run.add_argument("--bridge",type=Path,help="private device bridge installed by the operator")
+    run.add_argument("--desktop-pointer",action="store_true",
+                     help="use graphical viewing and mouse navigation, disabling directory and text shortcuts")
+    run.add_argument("--runtime-live",action="store_true",help="enable current sensor receipts for this process")
+    subs.add_parser("pause")
+    subs.add_parser("resume")
+    subs.add_parser("upgrade",help="stop the owner for a planned upgrade, allowing an opted-in live relay to buffer")
     run.add_argument("--predictor", choices=PREDICTORS, default="table")
     run.add_argument("--policy", choices=POLICIES, default="baseline")
     run.add_argument("--attention", choices=ATTENTION_MODES, default="fixed")
@@ -515,7 +590,7 @@ def main():
     run.add_argument("--study-reserve-mib", type=int, help="pause idle study near a disk reserve")
     run.add_argument("--follow-review", action="store_true", help="record one local overdue review per wake")
     run.add_argument("--idle-choice", action="store_true", help="choose between local inquiry, recall and rest")
-    run.add_argument("--idle-study", action="store_true", help="review one local evidence contrast on idle rest")
+    run.add_argument("--idle-study", action="store_true", help="offer an explicit metered local research action")
     run.add_argument("--replay", action="store_true", help="hold virtual actions for manual completion")
     topic = subs.add_parser("topic", help="inspect or control one local follow-up topic",
                             description="Local reviews only. Pause is reversible. Revoke closes this scope permanently.")
@@ -531,11 +606,32 @@ def main():
     subs.add_parser("resume-file")
     subs.add_parser("reconcile-file")
     subs.add_parser("event").add_argument("event_file", type=argparse.FileType(), help="event JSON file, or - for stdin")
+    sense = subs.add_parser("sense",help="deliver one private sensor feed from standard input")
+    sense.add_argument("--stream",required=True)
+    sense.add_argument("--av-assets",type=Path,help="enable AV01 on the private, encrypted live input")
+    sense.add_argument("--buffer-upgrade",action="store_true",
+                       help="allow a finite RAM queue during an explicitly requested upgrade")
+    sense.add_argument("--after-owner",type=int,default=0,help="first deliver only to a newer owner")
+    mode = sense.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--recorded",action="store_true",help="actual historical input")
+    mode.add_argument("--live",action="store_true",help="an explicitly connected current device")
     subs.add_parser("settle").add_argument("candidate")
     args = parser.parse_args()
     os.umask(0o077)
     try:
         if args.command == "run":
+            if args.model=="n02":
+                if not 1<=args.effort<=86400 or not 32<=args.tokens<=1536:
+                    raise ValueError("invalid effort budget")
+                if (args.replay or args.attention!="fixed" or args.idle_study or args.idle_choice or
+                        args.follow_review or args.policy!="baseline" or args.interrupt!="settlement"):
+                    raise ValueError("legacy replay policies require an explicit replay model")
+                if args.bridge and not args.runtime_live:
+                    raise ValueError("a device bridge requires an explicitly attached runtime")
+                if args.desktop_pointer and not args.bridge:
+                    raise ValueError("mouse navigation requires an operator-installed desktop bridge")
+            elif args.assets is not None or args.runtime_live or args.bridge or args.accelerator or args.desktop_pointer:
+                raise ValueError("assets and device input require the neural profile")
             if args.attention in EPISODE_MODES and not args.idle_choice:
                 raise ValueError(f"{args.attention} requires --idle-choice")
             if args.idle_choice and (args.idle_study or args.attention == "idle-recall"):
@@ -550,6 +646,10 @@ def main():
             if args.shadow_enrollment is not None and groups is None:
                 raise ValueError("shadow enrollment must map subjects to groups")
             options = RunOptions(model=args.model, replay=args.replay, predictor=args.predictor, policy=args.policy,
+                                 assets=args.assets,effort=args.effort,
+                                 accelerator=args.accelerator.absolute() if args.accelerator else None,
+                                 device=args.device,bridge=args.bridge.absolute() if args.bridge else None,
+                                 tokens=args.tokens,runtime_live=args.runtime_live,desktop_pointer=args.desktop_pointer,
                                  attention=args.attention, timing=args.timing, interrupt=args.interrupt,
                                  file_workbench=args.file_workbench, file_budget=args.file_budget,
                                  file_confirmations=args.file_confirmations, projection=args.projection,
@@ -559,6 +659,32 @@ def main():
                                  autobiography=args.autobiography or args.idle_choice, idle_choice=args.idle_choice,
                                  follow_review=args.follow_review)
             serve(args.state.resolve(), options)
+        elif args.command=="sense":
+            if args.av_assets and (not args.buffer_upgrade or not args.live):
+                raise ValueError("AV01 requires the bounded live relay")
+            if args.after_owner and not args.buffer_upgrade or args.buffer_upgrade and args.recorded:
+                raise ValueError("buffering requires --live --buffer-upgrade")
+            if args.buffer_upgrade:
+                from n01.live_relay import ingest
+                source = os.fdopen(os.dup(sys.stdin.fileno()),"rb")
+                perception = None
+                if args.av_assets:
+                    from n01.av_relay import Source
+                    perception = Source(args.av_assets)
+                print(json.dumps(ingest(args.state,args.stream,source,MAX_SENSOR,request,args.after_owner,
+                                        perception=perception)))
+                return
+            count = 0
+            path = args.state.resolve()/"control.sock"
+            for line in sys.stdin.buffer:
+                if len(line)>MAX_SENSOR or not line.endswith(b"\n"):
+                    raise ValueError("interrupted or oversized sensor packet")
+                result = request(path,dict(command="sense",stream=args.stream,
+                                          recorded=args.recorded,packet=json.loads(line)))
+                if result.get("status")!="accepted":
+                    raise ValueError("sensor input not admitted")
+                count += 1
+            print(json.dumps({"accepted":count,"recorded":args.recorded}))
         else:
             message = {"command": args.command}
             if args.command == "event":

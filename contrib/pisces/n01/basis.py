@@ -6,6 +6,7 @@ is neither a posterior probability nor proof that a report is true.
 """
 from dataclasses import dataclass,field
 from itertools import product
+from .history_index import Index,Pages
 
 
 def name(s):
@@ -154,13 +155,13 @@ def parse(data):
 @dataclass(frozen=True)
 class History:
     """Disposable materialization of the trajectory. The recorded input remains authoritative."""
-    events: tuple[Record,...] = ()
+    events: Pages = field(default_factory=Pages)
     imagined: bool = False
-    roots: dict = field(default_factory=dict,compare=False,repr=False)
-    positions: dict = field(default_factory=dict,compare=False,repr=False)
-    claims: dict = field(default_factory=dict,compare=False,repr=False)
-    retired: dict = field(default_factory=dict,compare=False,repr=False)
-    lineage: dict = field(default_factory=dict,compare=False,repr=False)
+    roots: Index = field(default_factory=Index,compare=False,repr=False)
+    positions: Index = field(default_factory=Index,compare=False,repr=False)
+    claims: Index = field(default_factory=Index,compare=False,repr=False)
+    retired: Index = field(default_factory=Index,compare=False,repr=False)
+    lineage: Index = field(default_factory=Index,compare=False,repr=False)
 
     @property
     def version(self):
@@ -196,18 +197,19 @@ class History:
             if event.origin in self.retired:
                 raise ValueError("a derivation needs its own reference")
         idx = self.version
-        claims = self.claims.copy()
+        claims = self.claims
         for argument in event.reasons:
             literal = argument.conclusion
-            claims[literal] = (*claims.get(literal,()),(idx,argument))
-        retired = self.retired.copy()
-        retired.setdefault(event.origin,())
+            claims = claims.assigned(literal,(*claims.get(literal,()),(idx,argument)))
+        retired = self.retired
+        if event.origin not in retired:
+            retired = retired.assigned(event.origin,())
         for change in event.cuts:
-            retired[change.origin] = (*retired[change.origin],(idx,change.from_time))
-        return History(self.events+(event,),self.imagined,
-                       {**self.roots,event.uid:frozenset(dependencies)},
-                       {**self.positions,event.uid:idx},claims,retired,
-                       {**self.lineage,event.uid:frozenset(lineage)})
+            retired = retired.assigned(change.origin,(*retired[change.origin],(idx,change.from_time)))
+        return History(self.events.extended(event),self.imagined,
+                       self.roots.assigned(event.uid,frozenset(dependencies)),
+                       self.positions.assigned(event.uid,idx),claims,retired,
+                       self.lineage.assigned(event.uid,frozenset(lineage)))
 
     def imagine(self,assumption):
         if not isinstance(assumption,Record) or assumption.kind!="assumption":

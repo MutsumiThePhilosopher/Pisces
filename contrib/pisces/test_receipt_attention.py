@@ -14,7 +14,7 @@ from runtime import Controller, Deliberation, RunOptions
 class ReceiptAttention(unittest.TestCase):
     def trial(self, groups, interrupt="early"):
         controller = Controller.__new__(Controller)
-        controller.options = RunOptions(replay=True, interrupt=interrupt, attention="idle-memory", idle_choice=True)
+        controller.options = RunOptions(model="script", replay=True, interrupt=interrupt, attention="idle-memory", idle_choice=True)
         controller.arm = Mock()
         controller.shadow = None
         db = controller.ledger = Ledger(":memory:", replay=True, attention="idle-memory")

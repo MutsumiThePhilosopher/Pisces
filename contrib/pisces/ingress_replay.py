@@ -42,7 +42,7 @@ def measured_controller(state, projection):
             self.ledger.ingest = timed
 
     runtime.Controller = MeasuredController
-    runtime.serve(state, runtime.RunOptions(replay=True, file_workbench="keyed", projection=projection))
+    runtime.serve(state, runtime.RunOptions(model="script", replay=True, file_workbench="keyed", projection=projection))
 
 
 def percentile(values):

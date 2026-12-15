@@ -13,7 +13,7 @@ from runtime import Controller, RunOptions
 
 def trial(mode, action, change):
     with tempfile.TemporaryDirectory() as root:
-        controller = Controller(Path(root), RunOptions(attention="competition", interrupt=mode))
+        controller = Controller(Path(root), RunOptions(model="script", attention="competition", interrupt=mode))
         db = controller.ledger
         with closing(db.db):
             now = int(time.time())

@@ -14,7 +14,7 @@ from runtime import Controller, Deliberation, RunOptions
 class ReceiptTests(unittest.TestCase):
     def test_duplicates_do_not_rearm(self):
         controller = Controller.__new__(Controller)
-        controller.options = RunOptions(replay=True, interrupt="early")
+        controller.options = RunOptions(model="script", replay=True, interrupt="early")
         controller.arm = Mock()
         controller.shadow = None
         db = controller.ledger = Ledger(":memory:", replay=True)

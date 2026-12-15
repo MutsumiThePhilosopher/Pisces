@@ -27,6 +27,8 @@ def rank(snapshot, mode, measurement, repeats, memory=None):
     regulation_priority = .24 + .72 * load if load is not None else .32
     regulation_refs = [measurement["id"]] if load is not None else []
     bids = [bid("regulation", "rest", regulation_priority, regulation_refs)]
+    if "research" in options:
+        bids.append(bid("inquiry", "research", .42 - .25 * (load or 0)))
 
     def calendar_refs(action):
         # Match the grant scope retained by Ledger.propose and checked at settlement.

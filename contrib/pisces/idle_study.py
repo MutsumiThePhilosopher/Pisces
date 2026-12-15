@@ -5,6 +5,9 @@ import hashlib
 import json
 from math import comb
 from pathlib import Path
+import time
+
+from self_cpu import reaped_ns
 
 EVIDENCE = Path(__file__).with_name("evidence")
 
@@ -95,29 +98,51 @@ def replicate(topic, start=91000):
                 contrast=assess(candidate) if candidate else None)
 
 
-def study_once(ledger, now, receipt):
-    if (receipt["action"] != "rest" or receipt["status"] != "applied"
-            or ledger.snapshot("timer", now)["condition"] != "no_appointment"):
+def settle_research(ledger,candidate,now):
+    """Account for one request. Study and receipt share the caller's DB transaction."""
+    if candidate["action"]!="research":
+        raise ValueError("a resting receipt cannot authorize research")
+    cpu,wall,other = time.process_time_ns(),time.monotonic_ns(),reaped_ns()
+    result = measure(ledger,now,candidate["id"])
+    reason = result if result in ("idle_interrupted","study_paused","already_reviewed") else None
+    return ledger.record_receipt(candidate,now,error=reason,study_result=result,
+                                 study_cpu_ns=time.process_time_ns()-cpu,
+                                 study_wall_ns=time.monotonic_ns()-wall,
+                                 study_reaped_ns=reaped_ns()-other)
+
+
+def study_once(ledger,now,request):
+    """Standalone comparison for offline replays. A receipt is never a new request."""
+    if request.get("action")!="research" or request.get("status")!="proposed":
         return
+    with ledger.db:
+        return measure(ledger,now,request["candidate"])
+
+
+def measure(ledger, now, trigger_id):
+    if ledger.snapshot("timer", now)["condition"] != "no_appointment":
+        return "idle_interrupted"
     resource = ledger.resource(now)
     if resource and resource["cpu_busy_pct"] >= 80:
-        return
+        return "idle_interrupted"
     rows = ledger.db.execute("""SELECT json_extract(body,'$.digest'),json_extract(body,'$.trigger')
                                 FROM audit WHERE kind IN ('study','study_followup','forecast_inquiry')""")
     studied = set()
     for digest, trigger in rows:
-        if trigger == receipt["candidate"]:
-            return
+        if trigger == trigger_id:
+            return "already_reviewed"
         studied.add(digest)
     if ledger.study_reserve and ledger.study_reserve.poll(admission=True)["pause_study"]:
-        return
-    if forecast_inquiry.advance(ledger, now, receipt["candidate"]):
-        return
+        return "study_paused"
+    selected = forecast_inquiry.plan(ledger,now)
+    if selected is not None:
+        ledger.audit("forecast_inquiry",at=now,trigger=trigger_id,**selected)
+        return "forecast_inquiry"
     try:
         records = list(observations())
         candidate = plan(records, studied)
     except (ValueError, OSError, TypeError, KeyError, IndexError):
-        return
+        return "unavailable"
     if candidate:
         finding = assess(candidate, len(records))
         if candidate["topic"].startswith("follow/"):
@@ -126,10 +151,9 @@ def study_once(ledger, now, receipt):
             finding["next"] = ("test_other_distributions" if contrast and
                                contrast["finding"] == finding["finding"] != "unresolved"
                                else "collect_more_pairs")
-        with ledger.db:
-            ledger.audit("study", at=now, trigger=receipt["candidate"], **finding)
-    else:
-        extend_one(ledger, records, receipt["candidate"], now)
+        ledger.audit("study", at=now, trigger=trigger_id, **finding)
+        return "study"
+    return extend_one(ledger, records, trigger_id, now) or "no_new_material"
 
 
 def recent(ledger):
@@ -176,9 +200,8 @@ def extend_one(ledger, records, trigger, now):
             conclusion["next"] = ("different_evidence_needed" if conclusion["finding"] == "unresolved"
                                   else "test_other_distributions")
             entry["conclusion"] = conclusion
-        with ledger.db:
-            ledger.audit("study_followup", at=now, trigger=trigger, **entry)
-        return
+        ledger.audit("study_followup", at=now, trigger=trigger, **entry)
+        return "study_followup"
 
 
 def progress(ledger):

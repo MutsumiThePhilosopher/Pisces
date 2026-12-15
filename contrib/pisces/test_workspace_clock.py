@@ -14,7 +14,7 @@ class ClockTests(unittest.TestCase):
     def start(self, load=None, interrupt="early", attention="competition", appointment=True):
         root = tempfile.TemporaryDirectory()
         self.addCleanup(root.cleanup)
-        self.c = Controller(Path(root.name), RunOptions(attention=attention, interrupt=interrupt))
+        self.c = Controller(Path(root.name), RunOptions(model="script", attention=attention, interrupt=interrupt))
         self.addCleanup(self.c.ledger.db.close)
         if load is not None:
             seed(self.c.ledger, load)

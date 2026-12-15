@@ -20,7 +20,7 @@ class IdleTests(unittest.TestCase):
         self.addCleanup(self.ledger.db.close)
 
     def wake(self, token):
-        study_once(self.ledger, NOW, dict(action="rest", status="applied", candidate=token))
+        study_once(self.ledger, NOW, dict(action="research", status="proposed", candidate=token))
 
     def test_busy_and_pending(self):
         self.ledger.ingest(event("resource", "busy", {"cpu_busy_pct": 92}, subject="local-host"))

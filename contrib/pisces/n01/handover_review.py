@@ -1,0 +1,283 @@
+"""Read-only check of authority, delivered observations, leases and recovery.
+
+No inference or effects are issued. Aggregate results omit prompts, text,
+pictures, paths, user identifiers and operator messages. Check a short
+verified prefix while live, or include a numerical reconstruction at rest.
+"""
+import argparse
+from bisect import bisect_right
+from collections import Counter
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+
+from . import accelerator,activities as a,operations,visual_memory as visuals
+from .conjecture import canonical,digest
+from .trajectory import materialize
+
+
+def during(stamps,intervals):
+    """Membership of deliveries in any request, including equal endpoints."""
+    if not intervals:
+        return 0
+    starts,ends = [],[]
+    for start,end in sorted(intervals):
+        if end<start:
+            raise ValueError("time reversed within inference")
+        starts.append(start)
+        ends.append(max(end,ends[-1]) if ends else end)
+    return sum(1 for t in stamps if (i:=bisect_right(starts,t)) and ends[i-1]>=t)
+
+
+def check_math(turn,codes,impressions):
+    data = turn["result"]
+    report = turn["report"]
+    frames = [impressions[c] for c in codes]
+    if report.get("route")==accelerator.PROTOCOL:
+        remote = turn["service"]
+        if (data.get("pixels")!=[f["view"] for f in frames]
+                or len(data.get("imprints",[]))!=len(frames)
+                or data["input_device"]!="cuda:0" or data["output_device"]!="cuda:0"
+                or not remote or remote["parameter_devices"]!=["cuda:0"] or remote["trainable"]):
+            raise ValueError("accelerated decision unbound from current visual input")
+        return "remote_pixels"
+    if (any(f.get("kind")=="reduced" for f in frames)
+            or data["imprints"]!=[f["desc"]["seal"] for f in frames]):
+        raise ValueError("local generation unbound from stored visual state")
+    return "local_codes"
+
+
+def check_comparison(db,impressions,receipts,context,codes):
+    binding = context.get("visual_readout")
+    if not binding:
+        return False
+    if binding["version"]!=visuals.VERSION or not codes or binding["recent"]!=codes[0]:
+        raise ValueError("unbound visual readout")
+    left,right = binding["older"],binding["recent"]
+    pair = binding["receipts"]
+    if len(pair)!=2 or pair[1]!=context["last"] or pair[0]==pair[1]:
+        raise ValueError("missing comparison source")
+    def receipt(ref):
+        return receipts[ref.removeprefix("receipt:")]["picture"]
+    for ref,code in zip(pair,[left,right]):
+        if receipt(ref)!=receipt(impressions[code]["source"]):
+            raise ValueError("different underlying image")
+    from types import SimpleNamespace
+    derived = visuals.compare(SimpleNamespace(db=db,read=impressions.__getitem__),left,right)
+    shown = context["data"]["神经视觉记忆比较"].copy()
+    refs = [context["refs"][shown.pop(k)] for k in ("较早画面","最近画面")]
+    if refs!=pair or shown!=derived:
+        raise ValueError("misattributed neural readout")
+    return True
+
+
+def check(db,root):
+    boots,plans,offers,orders,executed,closed = {},{},{},{},{},{}
+    terminal,stages,timings = Counter(),Counter(),[]
+    starts,observations,controls,work = {},[],[],{}
+    prior = first = latest = None
+    devices,turns,actors,operations_used = Counter(),Counter(),Counter(),Counter()
+    before = None
+    data_devices = Counter()
+    reattached = used_state = reused_activity = pictures = sensor_updates = visual_reads = 0
+    states,information = {},{}
+    new_inputs,recorded = 0,0
+    phase = None
+    old_head = None
+    now_epoch = None
+    deadline_count = 0
+    completed_turns = 0
+    evidence_count = 0
+    sequence = 0
+    recoveries = 0
+    version = None
+    impressions,inputs,routes = {},{},Counter()
+    comparisons = skipped_wakes = 0
+    mental = Counter()
+    for seq,kind,value in db.execute("SELECT seq,kind,body FROM audit ORDER BY seq"):
+        row=json.loads(value)
+        if kind=="startup":
+            now_epoch = row["epoch"]
+        if kind=="inherited":
+            prior=row
+            old_head=digest(prior)
+        if kind=="sensory":
+            if row.get("received"):
+                observations.append(row["received"])
+            recorded += int(row["recorded"])
+            new_inputs += int(not row["recorded"])
+        if kind!="neural":
+            continue
+        if row["parent"]!=(old_head or "0"*64) or row["i"]!=sequence:
+            raise ValueError("interrupted life history")
+        old_head = digest(row)
+        sequence += 1
+        call = json.loads(materialize(db,row["payload"]))
+        if call[0]!=row["operation"]:
+            raise ValueError("unbound operation")
+        if call[0]=="observe":
+            sensor_updates += 1
+        if first and call[0] in ("release","outlook"):
+            raise ValueError("unowned effect or candidate training on writer")
+        if call[0]!="intake":
+            continue
+        e = call[1]
+        node,service = e["uid"],e["speaker"]
+        if service==visuals.PIXELS:
+            content = json.loads(e["content"])
+            visuals.verify_pixels(db,node,content)
+            impressions[node] = content
+            pictures += 1
+        if service==visuals.VERSION:
+            content = json.loads(e["content"])
+            visuals.worker.decode_state(content["desc"],materialize(db,content["code"]))
+            impressions[node] = content
+            pictures += 1
+        if service not in (a.CONTROL,a.LANGUAGE,a.ACTOR,a.INNER,a.REPORT,a.VERSION,a.MEMORY):
+            continue
+        x = json.loads(e["content"])
+        label = x.get("kind",service)
+        if service==a.CONTROL:
+            if label=="boot":
+                first = first or now_epoch
+                if x["epoch"]!=now_epoch or x["prior"]!=row["parent"]:
+                    raise ValueError("wrong owner or missing boundary")
+                boots[now_epoch] = x
+            if label in ("pause","resume","stop","deadline"):
+                controls.append(row["when"])
+                deadline_count += int(label=="deadline")
+            if label=="prepared":
+                if x["id"] in orders or x["proposal"] not in plans or x["owner"]!=now_epoch:
+                    raise ValueError("no unique authority")
+                authored = plans[x["proposal"]]
+                snap = work[authored["turn"]]["context"]
+                args,refs = a.dispatchable(authored["request"],snap)
+                if (x["tool"]!=authored["request"]["tool"] or args!=x["args"] or x["refs"]!=refs
+                      or x["id"]!=authored["planned"] or x["control"]!=authored["control"]):
+                    raise ValueError("model parameters changed at release")
+                orders[x["id"]] = x
+            if label=="issued":
+                if (x["id"] not in orders or x["id"] in executed or x["id"] in closed
+                        or x["owner"]!=now_epoch or x["issued"]<x["prepared"] or
+                        dict(orders[x["id"]],kind="issued",issued=x["issued"])!=x):
+                    raise ValueError("duplicate or stale dispatch")
+                executed[x["id"]] = x
+        elif service==a.LANGUAGE:
+            if label=="started":
+                starts[node] = [x["at"],None]
+            elif label=="end":
+                starts[x["turn"]][1] = x["time"]
+                terminal[x["status"]] += 1
+                completed_turns += 1
+            elif label=="working":
+                q = json.loads(materialize(db,x["request"]))
+                if digest(q["prompt"])!=x["prompt"]:
+                    raise ValueError("different working set")
+                work[x["turn"]] = q
+                inputs[x["turn"]] = x["codes"]
+                comparisons += check_comparison(db,impressions,closed,q["context"],x["codes"])
+                if x["state"] is not None and q["context"]["data"].get("持续观察"):
+                    used_state += 1
+                visual_reads += len(x["codes"])
+                if q["context"]["last"]:
+                    reused_activity += 1
+            elif label=="inference":
+                stages[x["op"]] += 1
+                if x["service"]:
+                    desc=x["service"]
+                    devices[desc["embedding"]+"/"+desc["dtype"]]+=1
+                if x["op"]=="plan":
+                    y=x["result"]
+                    timings.append((x["asked"],x["delivered"]))
+                    if "input_device" in y:
+                        data_devices[y["input_device"]+"/"+y["output_device"]]+=1
+                    if not x["cancelled"] and y.get("context"):
+                        if y["context"]!=digest(work[x["turn"]]["prompt"]):
+                            raise ValueError("context not read by model")
+                        routes[check_math(x,inputs[x["turn"]],impressions)] += 1
+                        offers[x["turn"]]=x
+        elif service==a.INNER:
+            prior_offer = offers.get(x["turn"])
+            if not prior_offer or prior_offer["delivered"]>x["produced"] or x["request"].get("tool"):
+                raise ValueError("unbound internal update")
+            _,refs = a.dispatchable(x["request"],work[x["turn"]]["context"])
+            if refs!=x["refs"]:
+                raise ValueError("different internal references")
+            mental[x["kind"]] += 1
+        elif service==a.ACTOR:
+            if x["turn"] not in offers or offers[x["turn"]]["delivered"]>x["produced"]:
+                raise ValueError("unattested actor")
+            plans[node] = x
+            actors[x["request"]["tool"]] += 1
+            evidence_count += int(bool(x["request"].get("refs")))
+        elif service==a.REPORT:
+            key=x["effect"]
+            if key in closed or key not in orders or x["tool"]!=orders[key]["tool"]:
+                raise ValueError("unexpected receipt")
+            if x["status"]=="confirmed" and key not in executed:
+                raise ValueError("phantom action")
+            if x.get("actual_start") is not None and not (
+                    executed[key]["issued"]<=x["actual_start"]<=x["actual_end"]<=x["arrived"]):
+                raise ValueError("inconsistent effect time")
+            if key in executed and x["tool"] in operations.WRITES and x["status"]=="confirmed":
+                if operations.confirm_note(root,executed[key]) is None:
+                    raise ValueError("missing durable writing")
+            if x.get("picture"):
+                visuals.retrieve(db,x["picture"])
+            recoveries += int(x["source"]=="reconciliation")
+            operations_used[x["status"]] += 1
+            closed[key]=x
+        elif service==a.VERSION:
+            prev = states.get(x["id"])
+            if x["revision"]!=(prev["revision"]+1 if prev else 1):
+                raise ValueError("activity discontinuity")
+            if x["last"] and x["last"].removeprefix("receipt:") not in closed:
+                raise ValueError("activity refers to a missing result")
+            states[x["id"]] = x
+            phase=x["phase"]
+            skipped_wakes += sum(e["count"] for e in x.get("already_observed_without_wake",{}).values())
+    indexed = db.execute("SELECT count(*) FROM candidates").fetchone()[0]
+    return dict(history_calls=sequence,base_pairs=prior["pairs"] if prior else 0,
+        inherited_events=prior["events"] if prior else 0,boot_count=len(boots),last_epoch=now_epoch,
+        legacy_candidates=indexed,operations=dict(stages),services=dict(devices),computations=dict(data_devices),
+        observed_during_generation=during(observations,timings),
+        control_during_generation=during(controls,timings),
+        bound_inferences=dict(routes),comparisons_reproduced=comparisons,queued_not_woken=skipped_wakes,
+        received_inputs=new_inputs,supplemental_inputs=recorded,scene_updates=sensor_updates,
+        deadlines=deadline_count,visual_writes=pictures,visual_reads=visual_reads,
+        contexts_with_dynamics=used_state,contexts_with_outcome=reused_activity,
+        completed_turns=completed_turns,explicit_references=evidence_count,
+        generation_wall_s=round(sum(r-l for l,r in timings)/1e6,3),turns=dict(terminal),
+        actions=dict(actors),workspace_updates=dict(mental),prepared=len(orders),
+        issued=len(executed),settled=dict(operations_used),
+        open_effects=len(orders.keys()-closed.keys()),reconciled=recoveries,phase=phase,
+        double_issues=0,redispatched_by_audit=0)
+
+
+def review(root,rebuild=False):
+    path = root/"control.sqlite3"
+    if root.stat().st_mode&0o077 or path.is_symlink():
+        raise PermissionError("private history only")
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)) as db:
+        db.execute("BEGIN")
+        answer = check(db,root)
+        if rebuild:
+            import torch
+            from .normal_review import open_log,projection
+            torch.set_num_threads(1)
+            torch.use_deterministic_algorithms(True)
+            answer["projected"] = projection(db,root)
+            log,eye,_ = open_log(db,root)
+            answer["history_length"] = log.history.version
+            if log.calls!=answer["history_calls"] or log.session.owner.observations!=answer["scene_updates"]:
+                raise ValueError("neural observation count mismatch")
+            answer["neural_reconstruction"] = True
+        return answer
+
+
+if __name__=="__main__":
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("root",type=Path)
+    cli.add_argument("--rebuild",action="store_true")
+    print(canonical(review(**vars(cli.parse_args()))))

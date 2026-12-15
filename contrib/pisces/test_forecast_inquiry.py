@@ -31,7 +31,7 @@ def append_checks(db, start, outcomes, subject="source"):
 
 
 def wake(db, token):
-    study_once(db, int(time.time()), dict(action="rest", status="applied", candidate=token))
+    study_once(db, int(time.time()), dict(action="research", status="proposed", candidate=token))
 
 
 class InquiryTests(unittest.TestCase):

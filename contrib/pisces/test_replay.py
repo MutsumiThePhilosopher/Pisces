@@ -270,7 +270,7 @@ class ReplayTests(unittest.TestCase):
     def test_async_settlement_requires_its_prediction_but_ignores_later_projection_backlog(self):
         with tempfile.TemporaryDirectory(prefix="pisces-projection-settle-") as temp:
             state = Path(temp)
-            controller = Controller(state, RunOptions(replay=True, file_workbench="keyed"))
+            controller = Controller(state, RunOptions(model="script", replay=True, file_workbench="keyed"))
             now = int(time.time())
 
             def ask(command, **fields):

@@ -127,6 +127,8 @@ class Loop:
         self.attributions = ()
         self.rebuilt = 0
         self.stale = False
+        self.background_prior = None
+        self.observations = 0
         if type(replay_limit)!=int or not 0<=replay_limit<=256:
             raise ValueError("invalid replay allowance")
         self.replay_limit = replay_limit
@@ -164,6 +166,112 @@ class Loop:
         self.history = self.history.commit(initial)
         self.head = advance_head(self.head,initial)
         return self.status()
+
+    @torch.inference_mode()
+    def open_field(self,field,uid,at):
+        """Start or re-anchor a camera after a recorded break, preserving prior evidence.
+
+        Do not infer an action or train a transition across a period without
+        observations. The previous sensor state remains in the trajectory.
+        """
+        if self.pending is not None or field.shape[0]!=1 or not uid.startswith("physical:anchor:"):
+            raise ValueError("finish the previous exchange before reopening input")
+        if self.history.read(uid) is not None:
+            raise ValueError("reused camera anchor")
+        self.validate(field)
+        event = Record(uid,uid,at,("self",),"observation",fingerprint(field))
+        new = self.net.begin(field.clone())
+        self.history = self.history.commit(event)
+        self.head = advance_head(self.head,event)
+        self.current = new
+        self.anchor = None
+        self.suffix = self.attributions = ()
+        self.stale = False
+        return self.status()
+
+    def contextualize(self,event):
+        """Language and internal measurements can precede the first visual frame."""
+        if self.current is not None:
+            return self.commit(event)
+        if (event.uid.startswith("physical:") or event.origin.startswith("physical:") or
+                any(c.origin.startswith("physical:") for c in event.cuts)):
+            raise ValueError("reserved receipt namespace")
+        old = self.history
+        self.history = old.commit(event)
+        if self.history is not old:
+            self.head = advance_head(self.head,event)
+        return self.status()
+
+    def retire_passive(self,ticket,uid,at):
+        """Seal the old unattended camera slot at a real observation break."""
+        item = self.check(ticket,released=True)
+        if (len(item.predictions)!=1 or item.release!=0 or item.required or item.attribute
+                or item.predictions[0].motor.count_nonzero().item()):
+            raise ValueError("an actual in-flight effect needs reconciliation")
+        event = Record(uid,uid,at,("self",),"observation",json.dumps(dict(
+                old_ticket=ticket,reason="capture_paused",result="unknown"),sort_keys=True),
+                speaker="camera-boundary/1")
+        self.pending = None
+        return self.contextualize(event)
+
+    @torch.inference_mode()
+    def observe(self,field,uid,at,reading,mask,elapsed,broken,horizon):
+        """External observation, independent of reservation, release and effects.
+
+        The frozen action-conditional net also supplies a neutral reference
+        distribution. This internal conditioning never creates a motor event,
+        an attribution, or an entry in the action-effect memory.
+        """
+        if (not uid.startswith("scene:") or type(broken)!=bool or not 0<horizon<=3600
+                or field.shape[0]!=1 or (elapsed is not None and not 0<elapsed<=3600)):
+            raise ValueError("invalid observation clock or field")
+        self.validate(field)
+        stamp = fingerprint(field)
+        earlier = self.history.read(uid)
+        if earlier:
+            if earlier.speaker!="external-observation/1" or json.loads(earlier.content)["field"]!=stamp:
+                raise ValueError("observation ID reused")
+            return dict(duplicate=True,uid=uid)
+        prior = self.background_prior
+        outcome = None
+        if prior is not None and not broken and elapsed is not None:
+            if reading is None or mask is None:
+                raise ValueError("coverage required")
+            self.validate(reading)
+            self.validate(mask)
+            outcome = prior.compare(reading,mask,self.net.c.evidence)
+        if self.current is None:
+            updated = self.net.begin(field)
+        elif hasattr(self.net,"passive"):
+            updated = self.net.passive(self.current,field)
+        else:
+            s = self.current
+            updated = self.net.absorb(field,s.background,s.objects,s.belief,None,s.fast)
+        # This value only specifies the reference law for an undisturbed
+        # field. The model may be poorly calibrated on new surfaces.
+        neutral = field.new_zeros((1,self.net.c.action))
+        forecast = self.net.forecast(updated,neutral,field.new_tensor([horizon]))
+        for t in (*vars(updated).values(),*vars(forecast).values()):
+            if t is not None:
+                self.validate(t)
+        data = dict(field=stamp,uid=uid,observed=at,horizon=horizon,gap=broken,elapsed=elapsed,
+                    state=digest_state(updated),predicted_change=float(forecast.mean()[0,:,0].mean()),
+                    score=float(outcome.score[0]) if outcome else None,
+                    revision_nats=float(outcome.information[0]) if outcome else None,
+                    prediction=fingerprint(forecast.mean()),prior=fingerprint(prior.mean())
+                    if outcome is not None else None)
+        event = Record(uid,uid,at,("self",),"observation",json.dumps(data,sort_keys=True,allow_nan=False),
+                       speaker="external-observation/1")
+        history = self.history.commit(event)
+        self.history,self.head = history,advance_head(self.head,event)
+        self.background_prior,self.current = forecast,updated
+        self.observations += 1
+        # A motor replay suffix cannot skip an intervening unassigned field.
+        # Fall back to explicit reconstruction if an old attribution changes.
+        if self.attributions:
+            self.anchor = None
+            self.suffix = ()
+        return data
 
     @torch.inference_mode()
     def forecast(self,actions,horizon,*,required=(),attribute=(),interpretation=None):

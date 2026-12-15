@@ -15,7 +15,7 @@ class PriorityTests(unittest.TestCase):
             for age, expected in ((100, True), (1, False), (-60, False)):
                 with self.subTest(last=last, age=age), patch("time.time", return_value=NOW):
                     controller = Controller.__new__(Controller)
-                    controller.options = RunOptions(replay=True, interrupt="early")
+                    controller.options = RunOptions(model="script", replay=True, interrupt="early")
                     controller.project = Mock()
                     db = controller.ledger = Ledger(":memory:", replay=True)
                     with closing(db.db):

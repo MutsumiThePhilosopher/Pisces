@@ -19,6 +19,30 @@ def direct(ref,atom,origin=None):
 
 
 class Sources(unittest.TestCase):
+    def test_long_chronology_keeps_every_reader_at_its_original_version(self):
+        h = History().commit(FIRST)
+        versions = {}
+        for i in range(620):
+            uid = "observation:"+str(i)
+            h = h.commit(Record(uid,uid,i,ME,"observation"))
+            if h.version in (127,128,129,384):
+                versions[h.version] = h
+        revised = h.commit(LATER)
+        for count,older in versions.items():
+            self.assertEqual(older.version,count)
+            self.assertEqual(older.events,tuple(h.events)[:count])
+            self.assertEqual(older.events[-3:],h.events[count-3:count])
+            self.assertEqual(older.events[::-14],tuple(reversed(older.events))[::14])
+            self.assertEqual(list(older.positions),[e.uid for e in older.events])
+            self.assertEqual(older.events[-1].uid,list(reversed(older.positions))[0])
+            self.assertTrue(older.ask(A,20).accepted())
+            self.assertIsNone(older.read(LATER.uid))
+            fork = older.commit(LATER)
+            self.assertIsNone(fork.available(FIRST.uid,20))
+        self.assertEqual(h.events[-1],revised.events[-2])
+        self.assertTrue(h.ask(A,20).accepted())
+        self.assertTrue(revised.ask(B,20).accepted())
+
     def test_change_and_historical_correction(self):
         initial = History().commit(FIRST)
         moved = initial.commit(replace(LATER,reasons=(Support(B,8),),cuts=(Cut("letter-1",8),)))

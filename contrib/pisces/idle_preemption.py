@@ -13,7 +13,7 @@ from test_forecast_inquiry import append_checks
 
 def trial(count, change, interrupt="settlement"):
     with tempfile.TemporaryDirectory() as root:
-        controller = Controller(Path(root), RunOptions(autobiography=True, idle_choice=True,
+        controller = Controller(Path(root), RunOptions(model="script", autobiography=True, idle_choice=True,
                                                         interrupt=interrupt))
         db = controller.ledger
         with closing(db.db):

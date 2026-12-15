@@ -33,7 +33,7 @@ class FreshStudy(unittest.TestCase):
         self.addCleanup(db.db.close)
         with TemporaryDirectory() as folder, patch.object(idle_study, "EVIDENCE", Path(folder)):
             def wake(tick):
-                idle_study.study_once(db, NOW+tick, dict(action="rest", status="applied", candidate=str(tick)))
+                idle_study.study_once(db, NOW+tick, dict(action="research", status="proposed", candidate=str(tick)))
             wake(0)
             self.assertFalse(idle_study.recent(db))
             data = {"cases": [dict(document="guide", answer="blue", expected="blue", without_history="green")]}

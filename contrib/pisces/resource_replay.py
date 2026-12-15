@@ -70,7 +70,7 @@ def first_wake(state, mode, sample, *, backdate=0):
 
     with (state / "launcher.log").open("w") as log:
         process = subprocess.Popen([sys.executable, PROFILE / "runtime.py", "--state", state, "run",
-                                    "--attention", mode], stdout=log, stderr=log)
+                                    "--model","script","--attention", mode], stdout=log, stderr=log)
 
         def ask(command):
             return request(state / "control.sock", {"command": command}, timeout=4)

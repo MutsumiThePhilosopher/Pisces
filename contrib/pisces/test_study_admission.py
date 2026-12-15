@@ -59,7 +59,7 @@ class Admission(unittest.TestCase):
             limits = db.study_reserve = StudyLimits(".", 1, None)
             limits.guards["study_reserve"].observe(1, 4*2**20)
             with patch("study_reserve.shutil.disk_usage", side_effect=OSError):
-                study_once(db, 1, dict(candidate="rest", action="rest", status="applied"))
+                study_once(db, 1, dict(candidate="explicit", action="research", status="proposed"))
             self.assertFalse(recent(db))
             self.assertTrue(limits.status()["study_reserve"]["pause_study"])
 

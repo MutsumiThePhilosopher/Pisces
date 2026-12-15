@@ -388,7 +388,8 @@ def pair(loop,ticket,context,targets):
         index = 0
     else:
         from .exchange_session import Applied
-        if not isinstance(query,(Selection,Experiment,Applied)) or query.targets!=tuple(targets):
+        from .reconcile import Decision
+        if not isinstance(query,(Selection,Experiment,Applied,Decision)) or query.targets!=tuple(targets):
             raise ValueError("different selection or order")
         index = query.selected
     for target in targets:

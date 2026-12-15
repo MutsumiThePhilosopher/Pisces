@@ -1,0 +1,1042 @@
+"""Neural owner of the ordinary Pisces controller, within the existing Headlong profile.
+
+One writer processes actual sensor packets, deliberations, tool returns and
+clock breaks. No fallback to scripted cognition. A separate math process
+may transform observations. It cannot grant or dispatch an action.
+"""
+from collections import Counter,deque
+from dataclasses import dataclass,field
+import json
+from pathlib import Path
+import time
+
+import torch
+
+from . import accelerator,activities as a,backbone,homeostasis,inheritance,neural_worker as worker
+from . import operations,physiology,pointer,sensory,visual_memory as visuals,weights,witnesses,world_fit
+from . import working_memory as workspace
+from . import av_state,av_recall,av_consequence
+from .basis import Cut
+from .conjecture import canonical,digest
+from .trajectory import Journal,attachment,stamp,transaction
+
+
+MODEL = "n02"
+# Historical readers still need the pre-handover record versions.
+SPEAKER = "neural-deliberation/1"
+OUTCOME = "neural-receipt/1"
+ENTRY = "daily-owner/2"
+
+
+@dataclass
+class Work:
+    uid: str
+    snapshot: dict
+    frames: list = field(default_factory=list)
+    codes: list = field(default_factory=list)
+    labels: list = field(default_factory=list)
+    text: str = ""
+    stage: str = ""
+    asked: int = 0
+    cancelled: str|None = None
+    cancel_at: float|None = None
+
+
+def verify_assets(root):
+    path = Path(root).resolve(strict=True)
+    language = path/"large"
+    world = path/"cue-focus-a.safetensors"
+    if not world.is_file() or world.is_symlink() or not language.is_dir():
+        raise ValueError("a world checkpoint and a frozen local backbone are required")
+    metadata = json.loads((language/"upstream.json").read_bytes())
+    for name,length,_,_ in weights.listing("4B",metadata):
+        entry = language/name
+        if entry.resolve().parent!=language.resolve() or entry.stat().st_size!=length:
+            raise ValueError("missing or redirected local language asset")
+    return world,language,weights.REVISIONS["4B"][0]
+
+
+def configure(root,assets):
+    """Bind a state to one local model family once. Reopening never downgrades it."""
+    config = root/"neural.json"
+    if config.exists():
+        if config.is_symlink() or config.stat().st_mode&0o077:
+            raise ValueError("invalid Pisces configuration")
+        pinned = json.loads(config.read_bytes())
+        prior = Path(pinned["assets"])
+        if assets is not None and Path(assets).resolve()!=prior:
+            raise ValueError("changing the model set requires a migration")
+        assets = prior
+    if assets is None:
+        raise ValueError("first start needs --assets with the N01 checkpoint and local Qwen3.5-4B")
+    world,language,revision = verify_assets(assets)
+    specification = dict(assets=str(world.parent),visual=backbone.file_id(world),
+                         backbone=revision,model=MODEL)
+    if config.exists():
+        if pinned!=specification:
+            raise ValueError("different normal runtime configuration")
+    else:
+        from .intent import write_private
+        write_private(config,specification)
+    return world,language,revision
+
+
+class Brain:
+    """Headlong's sole cognitive owner. All external effects go through slot."""
+
+    def __init__(self,controller,paths):
+        self.control = controller
+        self.root = controller.state
+        self.ledger = controller.ledger
+        self.db = self.ledger.db
+        self.epoch = self.ledger.epoch
+        torch.set_num_threads(1)
+        torch.use_deterministic_algorithms(True)
+        world,language,self.revision = paths
+        net,meta = world_fit.load(world)
+        self.world_revision = meta["digest"]
+        self.log = Journal(self.ledger,net,self.world_revision,self.revision)
+        inheritance.join(self.log)
+        self.eye = sensory.Field(self.log,self.root)
+        self.percepts = av_state.Percepts(self.log)
+        self.experiences = av_recall.Experiences(self.log)
+        self.visible = witnesses.Visible(self.log)
+        self.visible.sync()
+        self.device = controller.options.device
+        self.channel = worker.Channel(language,self.device,controller.options.accelerator)
+        self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer)
+        self.budget = controller.options.effort
+        self.wall = 0.
+        self.input_mode = "attached" if controller.options.runtime_live else "preparation"
+        if self.input_mode=="attached":
+            self.slot.tools.append("listen")
+        self.live_since = time.monotonic()
+        self.caught_up = self.input_mode!="attached"
+        self.control_version = self.epoch*1000000
+        self.external_pause = self.pause_file()
+        self.active = self.order = self.last_error = self.latest = None
+        self.service_detail = self.last_latency = self.problem = None
+        self.last_plan_device = None
+        self.calculators = {}
+        self.accelerated = accelerator.enabled(self.channel.endpoint)
+        self.next_check = 0.
+        self.service_transition = None
+        self.costs = Counter()
+        self.computations = deque(maxlen=24)
+        self.attempts = self.failures = 0
+        self.running = False
+        self.next_try = self.project_after = 0
+        self.service = "cold"
+        self.activities = a.Activities()
+        self.associations = workspace.Associations()
+        self.visits = deque(maxlen=48)
+        self.seen = set()
+        self.requests = deque()
+        self.pending_image = None
+        self.pointer_uncertain = False
+        self.decisions = Counter()
+        self.revisions = Counter()
+        self.returns = Counter()
+        self.results = []
+        self.writings = []
+        self.imprints = {}
+        self.projections = {}
+        self.seen_images = {}
+        self.alarms = {}
+        self.image_cursor = None
+        self.through = 0
+        self.burst = 0
+        self.interrupted = None
+        self.last_commit = 0
+        self.last_notice = 0
+        self.recovery_count = 0
+        self.cost_start = physiology.Cost.start()
+        self.restore()
+        self.boot()
+
+    def pause_file(self):
+        return (self.root/"PAUSE").exists()
+
+    def paused(self):
+        return self.pause_file() or self.control.stop
+
+    def persist(self,tag,service,value,parents=(),**kwargs):
+        ref = tag+":"+str(self.log.calls)
+        self.log.record(ref,service,value,parents,**kwargs)
+        return ref
+
+    def restore(self):
+        inflight = {}
+        self.identity = None
+        cursor = 0
+        for item in self.log.history.events:
+            if item.speaker==visuals.PIXELS:
+                v = json.loads(item.content)
+                visuals.verify_pixels(self.db,item.uid,v)
+                self.projections[v["view"],v["desc"]["key"]] = item.uid
+            elif item.speaker==visuals.VERSION:
+                v = json.loads(item.content)
+                self.imprints[(v["view"],v["desc"]["key"])] = item.uid
+                if v["desc"]["key"]=="requested-view":
+                    self.seen_images[self.log.read(v["source"])["picture"]["seal"]] = item.uid
+            elif item.uid=="self:mission":
+                self.identity = json.loads(item.content)
+            elif item.speaker==a.VERSION:
+                self.activities.put(json.loads(item.content))
+            elif item.speaker in (a.ACTOR,a.INNER):
+                row = json.loads(item.content)
+                self.associations.accept(item.uid,row)
+                if item.speaker==a.ACTOR:
+                    self.decisions[row["request"]["tool"]] += 1
+                else:
+                    self.revisions[row["kind"]] += 1
+                cursor = max(cursor,row["cursor"])
+            elif item.speaker==a.REPORT:
+                row = json.loads(item.content)
+                inflight.pop(row["effect"],None)
+                self.account(item.uid,row)
+            elif item.speaker==a.MEMORY:
+                self.writings.append(item.uid)
+            elif item.speaker==a.LANGUAGE:
+                row = json.loads(item.content)
+                if row["kind"]=="inference":
+                    self.costs[row["op"]] += 1
+                    self.computations.append(row)
+                    if row["op"]=="plan" and row["result"].get("output_device"):
+                        self.last_plan_device = row["result"]["output_device"]
+                elif row["kind"]=="working":
+                    self.associations.presented(row["turn"],row["codes"])
+                    self.visits.extend(row.get("glances",[]))
+                elif row["kind"]=="started":
+                    self.interrupted = item.uid
+                elif row["kind"]=="end":
+                    self.interrupted = None
+                    self.associations.bound.pop(row["turn"],None)
+            elif item.speaker==a.CONTROL:
+                row = json.loads(item.content)
+                if row["kind"] in ("prepared","issued"):
+                    inflight[row["id"]] = row
+                if row["kind"]=="deadline":
+                    self.seen.add(row["bound"])
+        if len(inflight)>1:
+            raise ValueError("multiple outstanding execution leases")
+        if inflight:
+            self.order = next(iter(inflight.values()))
+        self.through = cursor
+        # Only operator deliveries newer than a committed snapshot are pending.
+        for e in self.log.history.events[cursor:]:
+            if e.speaker==witnesses.VERSION and self.log.history.available(e.uid,stamp()):
+                self.notify("input",e.uid)
+        if self.interrupted:
+            with self.db:
+                transaction(self.db)
+                self.persist("end",a.LANGUAGE,dict(kind="end",turn=self.interrupted,status="interrupted",
+                                  reason="earlier_process_ended"))
+            self.notify("service")
+        if self.order:
+            self.recover_effect()
+
+    def recover_effect(self):
+        """A missing acknowledgement never grants another execution attempt."""
+        order = self.order
+        result = dict(reason="stopped_before_dispatch")
+        status = "cancelled"
+        if order["kind"]=="issued":
+            status = "unknown"
+            result = dict(reason="incomplete_receipt")
+            if order["tool"] in operations.WRITES:
+                try:
+                    known = operations.confirm_note(self.root,order)
+                except (OSError,ValueError):
+                    known = None
+                if known:
+                    status,result = "confirmed",known
+        self.recovery_count += 1
+        self.receive(dict(effect=order["id"],tool=order["tool"],status=status,result=result,
+                          actual_start=None,actual_end=None,picture=None,source="reconciliation",
+                          reconciled_at=stamp(),cost=None))
+
+    def boot(self):
+        with self.db:
+            transaction(self.db)
+            if self.identity is None:
+                self.identity = dict(mission=a.MISSION,source="user-and-operator",
+                        environment="获准的个人计算环境。图片和报告可能来自不同时间。工具范围以当前配置为准。",
+                        established=stamp())
+                self.log.record("self:mission",a.CONTROL,dict(self.identity,kind="mission"),kind="report")
+            summary = dict(kind="boot",entry=ENTRY,epoch=self.epoch,revision=self.revision,
+                     visual=self.world_revision,control=self.control_version,mode=self.input_mode,
+                     requested_device=self.device,world_device=str(next(self.log.net.parameters()).device),
+                     external_math=bool(self.channel.endpoint),endpoint_attached=self.accelerated,
+                     previous_plan_device=self.last_plan_device,
+                     tools=self.slot.tools,bridge=self.slot.scope,budget=self.budget,
+                     paused=self.external_pause,authority="headlong-single-writer",prior=self.log.tail,
+                     code=backbone.file_id(__file__),worker=backbone.file_id(worker.__file__))
+            self.persist("boot",a.CONTROL,summary,kind="receipt",exhibit=dict(boot=ENTRY))
+        state = self.activities.get()
+        if state is None or state["phase"] not in a.REST:
+            self.notify("service")
+        elif state.get("watch") and state["watch"]["bound"] in self.seen:
+            self.notify("deadline")
+
+    def account(self,uid,row):
+        self.results.append(uid)
+        self.latest = uid
+        self.returns[row["status"]] += 1
+        if row.get("picture"):
+            self.pending_image = uid
+        if row["tool"]=="mouse" and row["status"]=="unknown":
+            self.pointer_uncertain = True
+        if row["tool"]=="look" and row["status"]=="confirmed" and row.get("picture"):
+            self.pointer_uncertain = False
+
+    def status(self):
+        view = self.log.status()
+        state = self.activities.get()
+        return dict(model=MODEL,entry=ENTRY,revision=self.revision,visual=self.world_revision,
+                    history=view["session"]["version"],world_state=view["session"]["state"],
+                    trajectory=view["tail"],calls=view["calls"],inherited=self.log.base,
+                    scene_updates=self.log.session.owner.observations,mode=self.input_mode,
+                    sensing=self.eye.counters,perception=self.percepts.status(),
+                    encounters=len(self.experiences.episodes),imprints=len(self.imprints),inferences=dict(self.costs),
+                    actions=dict(self.decisions),receipts=dict(self.returns),latest=self.latest,
+                    workspace_updates=dict(self.revisions),
+                    evidence=self.visible.status(),writings=len(self.writings),control=self.control_version,
+                    activity=None if not state else {k:state.get(k) for k in ("id","phase","revision","watch")},
+                    pending=None if not self.active else dict(id=self.active.uid,operation=self.active.stage,
+                              age=round(time.monotonic()-self.channel.start,3),cancelled=self.active.cancelled),
+                    effect=None if not self.order else {k:self.order.get(k) for k in ("id","kind","tool")},
+                    model_seconds=round(self.wall,4),budget_seconds=self.budget,paused=self.paused(),
+                    state=self.lifecycle(),service=self.service,service_info=self.service_detail,
+                    last_plan_device=self.last_plan_device,accelerator_attached=self.accelerated,
+                    requested_device=self.device,world_device=str(next(self.log.net.parameters()).device),
+                    tools=self.slot.tools,error=self.last_error,
+                    queue=len(self.alarms)+len(self.requests),last_inference=self.last_latency,
+                    retries=self.attempts,recovered=self.recovery_count,owner_epoch=self.epoch)
+
+    def lifecycle(self):
+        if self.paused():
+            return "paused"
+        if self.active:
+            return "cancelling" if self.active.cancelled else "deliberating"
+        if self.order:
+            return "waiting_tool"
+        if self.service in ("unavailable","budget","reserve","missing","format_error","projection_error"):
+            return self.service
+        state = self.activities.get()
+        if self.requests or self.alarms:
+            return "scheduled"
+        if state and state["phase"] in ("wait","rest","pause_activity"):
+            return state["phase"]
+        return "awake_idle"
+
+    def permit(self):
+        if self.paused():
+            return "paused"
+        if self.wall>=self.budget:
+            return "budget"
+        limits = dict(homeostasis.BOUND)
+        limits[("headroom","memory-cgroup","bytes")] = 1536*physiology.MIB
+        return physiology.admission(physiology.resources(self.root),limits)
+
+    def notify(self,reason,ref=None,when=None):
+        when = when or stamp()
+        if reason=="input":
+            self.requests.append((reason,ref,when))
+            return
+        if reason in a.EVENTS and not self.activities.relevant(reason):
+            return
+        if reason=="visual" and reason in self.alarms:
+            old = self.alarms[reason]
+            self.alarms[reason] = (ref,old[1],old[2]+1)
+        else:
+            self.alarms[reason] = (ref,when,1)
+
+    def wake(self,trigger):
+        if trigger not in ("timer","startup","inbox"):
+            raise ValueError("unknown neural trigger")
+        self.running = True
+        self.control.arm(int(time.time()))
+        return dict(status="registered")
+
+    def excluded_alarms(self,state):
+        """Recheck events queued while an earlier plan was computing.
+
+        Keep events and observations in history. This filters pending wakes
+        only when the model has actually entered a more selective wait.
+        """
+        return {key:dict(ref=ref,first=t,count=count)
+                for key,(ref,t,count) in self.alarms.items()
+                if key in a.EVENTS and not self.activities.relevant(key,state)}
+
+    def changed(self,event):
+        self.visible.sync()
+        if event["kind"] in witnesses.KINDS:
+            ref = witnesses.uid(event["id"])
+            self.notify("input",ref)
+            # Operator notes may be relevant even during an event wait.
+            self.attempts = 0
+            self.next_try = 0.
+            if self.active:
+                h = self.log.history
+                if any(not h.available(k,stamp()) for k in self.active.snapshot["refs"].values()):
+                    self.interrupt("basis_revised")
+
+    def control_state(self,pause):
+        marker = self.root/"PAUSE"
+        if marker.is_symlink():
+            raise PermissionError("invalid pause marker")
+        if pause:
+            with marker.open("a"):
+                pass
+        else:
+            marker.unlink(missing_ok=True)
+        self.observe_pause()
+        return dict(paused=self.paused(),version=self.control_version)
+
+    def observe_pause(self):
+        current = self.pause_file()
+        if current==self.external_pause:
+            return
+        self.external_pause = current
+        self.control_version += 1
+        with self.db:
+            transaction(self.db)
+            self.persist("lifecycle",a.CONTROL,dict(kind="pause" if current else "resume",
+                         control=self.control_version,time=stamp()),kind="receipt")
+        if current:
+            self.interrupt("user_pause")
+        else:
+            self.notify("control")
+            self.attempts = 0
+            self.next_try = 0.
+
+    def ingest(self,stream,packet,recorded,*,relay_at=None):
+        if self.paused():
+            return dict(status="paused")
+        if not recorded and self.input_mode!="attached":
+            raise ValueError("current sensors were not enabled for this launch")
+        if recorded and self.input_mode=="attached":
+            raise ValueError("send historical evidence during preparation, not as the current device")
+        if isinstance(packet,dict) and packet.get("av")==1:
+            if recorded or self.input_mode!="attached" or relay_at is None:
+                raise ValueError("perception requires the attached private stream")
+            try:
+                r = self.percepts.accept(stream,packet,relay_at)
+            except Exception:
+                self.db.rollback()
+                self.log.restore()
+                self.percepts = av_state.Percepts(self.log)
+                raise
+            if r.get("attention"):
+                self.notify("sound",r["uid"])
+            if r.get("retired") and self.active:
+                if r["retired"] in self.active.snapshot["refs"].values():
+                    self.interrupt("superseded_transcript")
+            if self.slot.listening:
+                req = self.slot.listening
+                req.match(stream,packet["data"],r["uid"])
+                if not req.report and req.intent["capture_source"]==stream:
+                    r["listen"] = req.intent
+            return r
+        with self.db:
+            transaction(self.db)
+            try:
+                r = self.eye.consume(stream,packet,recorded,relay_at=relay_at)
+                if r.get("signal") and self.running:
+                    self.ledger.audit("neural_wake",source=r["ref"],recorded=recorded)
+            except Exception:
+                self.db.rollback()
+                self.log.restore()
+                self.eye = sensory.Field(self.log,self.root)
+                raise
+        if not recorded and not r.get("duplicate"):
+            self.caught_up = packet["terminal"] or time.time()-packet["utc"]<2.
+        if r.get("signal"):
+            body = self.log.read(r["uid"])["summary"]
+            if body["active"]:
+                self.notify("sound",r["uid"])
+            if body["errors"] or body["view_missing"] or packet["terminal"]:
+                self.notify("coverage",r["uid"])
+            if (body["fine"]["counts"]["novel"] or packet["seq"]==0
+                    or body["fine"]["reasons"].get("nonreturn")):
+                self.notify("visual",r["uid"])
+        return dict(status="accepted",**r)
+
+    def clock(self):
+        now = stamp()
+        for key,due,ref in self.activities.times():
+            if now>=due and ref not in self.seen:
+                with self.db:
+                    transaction(self.db)
+                    self.persist("due",a.CONTROL,dict(kind="deadline",activity=key,bound=ref,
+                                 due=due,actual=now),kind="receipt")
+                self.seen.add(ref)
+                self.notify("deadline",ref)
+                self.control.project()
+
+    def service_change(self):
+        """A lease coming or going is a real event, not evidence of a model call."""
+        if self.channel.endpoint is None or time.monotonic()<self.next_check:
+            return
+        self.next_check = time.monotonic()+1.
+        attached = accelerator.enabled(self.channel.endpoint)
+        if attached==self.accelerated:
+            return
+        when = stamp()
+        with self.db:
+            transaction(self.db)
+            change = dict(kind="provider",at=when,attached=attached,local=self.device,
+                          last_plan_device=self.last_plan_device)
+            key = self.persist("provider",a.CONTROL,change,kind="receipt")
+        self.accelerated = attached
+        self.service_transition = change
+        self.notify("service",key,when)
+        work = self.active
+        if (attached and work and work.stage=="plan" and not self.channel.remote
+                and not work.cancelled and not accelerator.SENSITIVE.search(work.text)
+                and "input" not in work.snapshot["trigger"]["kinds"]):
+            # There is no proposed action yet. Renew the evidence on the
+            # accelerated service instead of paying for it to wait on a
+            # minutes-long CPU decode. Never preempt an issued operation.
+            self.interrupt("accelerator_available")
+        self.control.project()
+
+    def triggers(self):
+        urgent = []
+        while self.requests and len(urgent)<4:
+            urgent.append(self.requests.popleft())
+        kinds = [k for k,_,_ in urgent]
+        times = [t for _,_,t in urgent]
+        refs = [k for _,k,_ in urgent if k]
+        merged = 0
+        for reason,(ref,t,amount) in self.alarms.items():
+            kinds.append(reason)
+            times.append(t)
+            if ref:
+                refs.append(ref)
+            merged += amount-1
+        self.alarms.clear()
+        if not kinds:
+            # Resident GPU time is charged even when a new observation
+            # would not have been sufficient to awaken the CPU decoder.
+            kinds.append("continuous")
+            times.append(stamp())
+        return dict(kinds=kinds,earliest=min(times),refs=list(dict.fromkeys(refs)),merged=merged)
+
+    def begin(self):
+        triggers = self.triggers()
+        snap = workspace.snapshot(self,triggers)
+        self.active = work = Work("turn:"+str(self.log.calls),snap)
+        frames = []
+        if snap["images"]:
+            uid = snap["images"][0]
+            result = self.log.read(uid)
+            image = visuals.retrieve(self.db,result["picture"])
+            frames.append(visuals.encoding(image,uid,"requested-view"))
+            local = visuals.recheck(self.log,snap.get("investigating"),image,result,uid)
+            if local:
+                frames.append(local)
+                wider = visuals.neighborhood(uid,image,result["result"],local["context"])
+                if wider:
+                    frames.append(wider)
+            if snap.get("perception"):
+                thread = snap.get("investigating") or {}
+                delta = av_consequence.sample(self.log,uid,result,image,self.results,
+                    thread.get("早先范围"),snap["when"],
+                    lambda k:workspace.select_for_model(None,snap,None,k,{})["ref"])
+                if delta:
+                    snap["data"]["两次实拍的差异"] = delta
+        if self.eye.last_condition and (not frames or len(frames)==1 and "visual" in triggers["kinds"]):
+            frames += visuals.field(self.log,self.eye,[self.log.read(x) for x in snap["cues"]])
+        if not snap["images"]:
+            extra = visuals.periphery(self.eye,snap["when"],self.visits,self.percepts.v,
+                                      self.experiences.focus.resume(snap["when"]))
+            if extra:
+                if snap.get("perception") and self.eye.canvas:
+                    # Use the larger context from the same capture as the crop.
+                    # The old 160x100 field remains available to the predictor.
+                    wide = visuals.panorama(self.eye)
+                    if wide and frames and frames[0]["key"]=="overview":
+                        frames[0] = wide
+                        snap["panorama"] = dict(ref=wide["source"],**wide["context"])
+                frames.insert(1,extra)
+                snap["detail"] = dict(ref=extra["source"],**extra["area"])
+        # Header and actual question have separate hashes. This permits an
+        # audit of a cancelled encode without inventing a generated plan.
+        work.frames = self.experiences.focus.allocate(snap,frames[:3])
+        pointer.register(snap,work.frames)
+        if self.slot.desktop_pointer and self.eye.last_condition and not self.eye.recorded:
+            ref = self.eye.last_condition["uid"]
+            snap["pointing"] = dict(ref=ref,shape=self.eye.last["shape"],
+                    visible=any(f["key"]=="overview" and f["source"]==ref for f in work.frames))
+        with self.db:
+            transaction(self.db)
+            self.log.record(work.uid,a.LANGUAGE,dict(kind="started",history=snap["history"],
+                  at=snap["when"],control=snap["control"],trigger=triggers,model=self.revision,
+                  visual=self.world_revision,version=snap["version"],owner=self.epoch,
+                  activity=snap["activity"],observed_state=snap["state"]),kind="receipt",
+                  exhibit=dict(opened=True,queue_s=round((snap["when"]-triggers["earliest"])/1e6,4)))
+        self.continue_request(work)
+
+    def continue_request(self,work):
+        direct = (self.accelerated and work.snapshot.get("perception")
+                  and not accelerator.SENSITIVE.search(canonical(work.snapshot))
+                  and accelerator.enabled(self.channel.endpoint))
+        while len(work.codes)<len(work.frames):
+            frame = work.frames[len(work.codes)]
+            idx = frame["view"],frame["key"]
+            old = self.imprints.get(idx)
+            if old is not None:
+                work.codes.append(old)
+                continue
+            if direct:
+                if idx not in self.projections:
+                    with self.db:
+                        transaction(self.db)
+                        self.projections[idx] = visuals.bind_pixels(self.log,frame)
+                work.codes.append(self.projections[idx])
+                continue
+            self.send(work,"encode",**{k:frame[k] for k in ("shape","key","source","rgb")})
+            return
+        for code,source in zip(work.codes,work.frames):
+            details = dict(来源=source["key"],编码尺寸=source["shape"],使用旧编码=(
+                       not direct and self.log.history.positions[code]<work.snapshot["history"]))
+            if source.get("point"):
+                p = source["point"]
+                details.update(原图范围=p["rect"],采集时刻=p["when"],
+                               距本次快照秒=round(work.snapshot["when"]/1e6-p["when"],2))
+            if source.get("area"):
+                p = source["area"]
+                details.update(来源="原分辨率局部",原图范围=p["rect"],
+                               距本次快照秒=round(work.snapshot["when"]/1e6-p["when"],2))
+            if source.get("context"):
+                p = source["context"]
+                label = "操作回执当前局部" if source["key"].startswith("check/") else "全景缩图"
+                if source["key"].startswith("surround/"):
+                    label = "同一实拍里包含图二的较大区域"
+                details.update(来源=label,原图范围=p["rect"],
+                               距本次快照秒=round(work.snapshot["when"]/1e6-p["when"],2))
+            work.labels.append(workspace.select_for_model(self.log,work.snapshot,code,source["source"],details))
+        if not work.codes or not work.codes[0].startswith("reduced:"):
+            workspace.compare_last_view(self,work)
+        if not work.snapshot.get("perception"):
+            self.associations.recall(self.log,work)
+        else:
+            if not work.snapshot.get("focus"):
+                self.experiences.focus.select(work.snapshot,work.labels,work.frames)
+        work.text = workspace.prompt(work.snapshot,work.labels)
+        glances = [f["key"] for f in work.frames if f.get("area")]
+        if work.snapshot.get("focus",{}).get("isolated"):
+            glances = ["examined/"+k if k.startswith("region/") else k for k in glances]
+        with self.db:
+            transaction(self.db)
+            link = attachment(self.db,canonical(dict(context=work.snapshot,prompt=work.text)).encode())
+            self.persist("working",a.LANGUAGE,dict(kind="working",turn=work.uid,request=link,
+                         codes=work.codes,at=stamp(),prompt=digest(work.text),state=work.snapshot["state"],
+                         perception=bool(work.snapshot.get("perception")),glances=glances),
+                         [work.uid,*work.codes],exhibit=dict(images=len(work.codes)))
+        self.experiences.bind(work.uid,work.snapshot,link)
+        self.visits.extend(glances)
+        self.associations.presented(work.uid,work.codes)
+        limit = self.control.options.tokens
+        self.send(work,"plan",read=[visuals.code(self.log,u) for u in work.codes],
+                  prompt=work.text,limit=limit)
+
+    def send(self,work,stage,**data):
+        work.stage = stage
+        permit = self.permit()
+        if permit!="admit":
+            self.service = permit
+            self.end(work,"held",permit)
+            return
+        work.asked = stamp()
+        try:
+            self.channel.send(dict(op=stage,revision=self.revision,**data),work.frames)
+        except (OSError,ValueError) as e:
+            self.unavailable(work,type(e).__name__)
+
+    def interrupt(self,reason):
+        if self.active and not self.active.cancelled:
+            self.active.cancelled = reason
+            self.active.cancel_at = time.monotonic()
+            self.channel.interrupt()
+
+    def end(self,work,outcome,reason=None):
+        self.associations.bound.pop(work.uid,None)
+        with self.db:
+            transaction(self.db)
+            self.persist("end",a.LANGUAGE,dict(kind="end",turn=work.uid,status=outcome,reason=reason,
+                         time=stamp()),[work.uid],exhibit=dict(closed=outcome))
+        self.active = None
+
+    def unavailable(self,work,reason):
+        self.failures += 1
+        self.last_error = reason
+        self.service = "unavailable"
+        self.next_try = time.monotonic()+min(600.,30.*2**min(5,self.failures-1))
+        self.notify("service")
+        self.end(work,"unavailable",reason)
+
+    def repair(self,work,reason):
+        self.problem = a.clean(reason,280)
+        self.attempts += 1
+        self.end(work,"rejected",self.problem)
+        if self.attempts<=2:
+            self.notify("receipt")
+        else:
+            self.last_error = self.problem
+            self.service = "format_error"
+            # A malformed proposal has no effect to retry. A fresh turn
+            # after a short cooldown must still be able to use new evidence.
+            self.next_try = time.monotonic()+5.
+
+    def result(self,work,reply):
+        wall = reply["wall"]
+        self.wall += wall
+        self.costs[work.stage] += 1
+        self.last_latency = round(wall,3)
+        value = reply.pop("value",None)
+        stats = {}
+        if value:
+            for key in ("input_device","output_device","tokens","prepare_s","first_s",
+                        "generation_s","truncated","context","imprints","pixels","encode_s"):
+                if key in value:
+                    stats[key] = value[key]
+            if work.stage=="plan":
+                try:
+                    draft = a.decode(value["answer"])
+                    if isinstance(draft,dict):
+                        stats["schema"] = {k:type(v).__name__ for k,v in draft.items()
+                                           if k in a.FIELDS}
+                except (ValueError,RecursionError):
+                    stats["schema"] = "unparsed"
+        if reply.get("service"):
+            info = reply["service"]
+            self.calculators[info["embedding"]] = info
+            if self.service_detail is None:
+                self.service_detail = info
+        if work.stage=="plan" and stats.get("output_device"):
+            self.last_plan_device = stats["output_device"]
+            self.service_detail = self.calculators.get(self.last_plan_device)
+        with self.db:
+            transaction(self.db)
+            timing = dict(kind="inference",turn=work.uid,op=work.stage,
+                         asked=work.asked,report=reply,service=reply.get("service"),result=stats,
+                         delivered=stamp(),cancelled=work.cancelled,
+                         response=digest(value) if value else None)
+            self.persist("math",a.LANGUAGE,timing,[work.uid],
+                         exhibit=dict(operation=work.stage,wall=round(wall,4)))
+        self.computations.append(timing)
+        if work.cancelled or self.paused():
+            return self.end(work,"cancelled",work.cancelled or "paused")
+        if not value:
+            return self.unavailable(work,reply.get("cause",reply.get("error","no_output")))
+        self.last_error = None
+        self.failures = 0
+        self.service = "ready"
+        if work.stage=="encode":
+            source = work.frames[len(work.codes)]
+            with self.db:
+                transaction(self.db)
+                code = visuals.remember(self.log,value,source)
+            self.imprints[source["view"],source["key"]] = code
+            work.codes.append(code)
+            return self.continue_request(work)
+        # GPU projection is recomputed from the same pixels. Its numerical
+        # state is independently fingerprinted; never relabel it as a CPU hit.
+        if reply.get("route")==accelerator.PROTOCOL:
+            bound = value.get("pixels")==[x["view"] for x in work.frames]
+        else:
+            bound = value["imprints"]==[self.log.read(k)["desc"]["seal"] for k in work.codes]
+        if value["context"]!=digest(work.text) or not bound:
+            return self.unavailable(work,"inference_working_set_changed")
+        try:
+            proposal = a.parse(value["answer"],value["truncated"])
+            args,refs = a.dispatchable(proposal,work.snapshot)
+            if proposal.get("tool"):
+                operations.validate(proposal["tool"],args)
+            self.activities.select(proposal)
+            pointing = None
+            if proposal.get("tool")=="mouse":
+                if self.pointer_uncertain:
+                    raise ValueError("上次鼠标结果未知，需用 look 检查后才能再操作")
+                pointing = pointer.anchor(self.log,work.snapshot,args)
+        except (ValueError,OverflowError,TypeError) as e:
+            return self.repair(work,str(e))
+        if not proposal.get("tool"):
+            return self.revise(work,proposal,refs)
+        self.prepare(work,proposal,args,refs,pointing)
+
+    def revise(self,work,request,refs):
+        """A thought or an empty update never passes through the effect slot."""
+        now = stamp()
+        if work.snapshot["control"]!=self.control_version or any(
+                not self.log.history.available(r,now) for r in refs):
+            return self.end(work,"cancelled","basis_revised")
+        changed = bool(request.get("done") or any(k in request for k in a.TEXT+("interruptible",)))
+        ref = "reflection:"+work.uid
+        initial = self.activities.get()
+        # An empty update can still release a legacy watch once its due
+        # event has been observed. It cannot create a fictitious activity.
+        state = None
+        if changed or (initial and initial.get("watch") and
+                       initial["watch"]["bound"] in self.seen):
+            state = self.activities.reflect(request,ref,now)
+        kind = "reflection" if changed else "no_change"
+        body = dict(kind=kind,turn=work.uid,request=request,refs=refs,
+                    cursor=work.snapshot["history"],source=self.revision,
+                    control=work.snapshot["control"],produced=now,
+                    activity=state["id"] if state else self.activities.current)
+        if max(len(canonical(x).encode()) for x in (body,state))>8192:
+            return self.repair(work,"记录过长，请只保留有变化的简短内容")
+        with self.db:
+            transaction(self.db)
+            self.log.record(ref,a.INNER,body,[work.uid],exhibit=dict(mental=kind))
+            if state:
+                self.persist("activity",a.VERSION,state,[ref])
+        self.revisions[kind] += 1
+        self.experiences.annotate(ref,body)
+        self.associations.accept(ref,body)
+        self.through = body["cursor"]
+        if state:
+            self.activities.put(state)
+        self.attempts = 0
+        self.problem = None
+        self.end(work,kind)
+
+    def prepare(self,work,request,args,refs,pointing=None):
+        now = stamp()
+        tool = request["tool"]
+        ref = "proposal:"+work.uid
+        effect = "effect:"+digest([work.uid,request,self.control_version,self.log.tail])
+        state = self.activities.prepare(request,ref,now,effect)
+        body = dict(kind="proposal",turn=work.uid,request=request,refs=refs,
+                    cursor=work.snapshot["history"],source=self.revision,scope=work.snapshot["scope"],
+                    bound_arguments=digest([work.snapshot["scope"],tool,args]),
+                    work_seconds=round((now-work.snapshot["when"])/1e6,4),
+                    control=work.snapshot["control"],activity=state["id"],produced=now,planned=effect)
+        order = dict(kind="prepared",id=effect,proposal=ref,activity=state["id"],version=state["revision"],
+                     tool=tool,args=args,refs=refs,scope=work.snapshot["scope"],control=body["control"],
+                     owner=self.epoch,prepared=now,before=self.eye.last_condition["uid"]
+                     if self.eye.last_condition else None)
+        if pointing:
+            order["anchor"] = pointing
+        # Keep the original model answer even if a control or scope change
+        # makes the resulting plan ineligible to execute.
+        with self.db:
+            transaction(self.db)
+            self.log.record(ref,a.ACTOR,body,[work.uid],exhibit=dict(tool=tool,actor=MODEL))
+            self.persist("activity",a.VERSION,state,[ref])
+            self.persist("prepare",a.CONTROL,order,kind="receipt",exhibit=dict(prepared=effect))
+        self.activities.put(state)
+        self.order = order
+        self.through = body["cursor"]
+        self.associations.accept(ref,body)
+        self.decisions[tool] += 1
+        self.experiences.annotate(ref,body)
+        self.project_after = self.log.last_audit
+        self.attempts = 0
+        self.problem = None
+        self.end(work,"proposed")
+
+    def check(self,order):
+        if self.paused() or order["control"]!=self.control_version or order["owner"]!=self.epoch:
+            return "control_changed"
+        task = self.activities.get()
+        if not task or task["id"]!=order["activity"] or task["revision"]!=order["version"]:
+            return "activity_changed"
+        if self.permit()!="admit":
+            return "resource_or_time_limit"
+        now = stamp()
+        if any(not self.log.history.available(ref,now) for ref in order["refs"]):
+            return "source_revised"
+        try:
+            if order["tool"] not in self.slot.tools:
+                return "tool_unavailable"
+            if order["tool"]=="mouse" and (self.pointer_uncertain or
+                    not self.log.history.available(order["anchor"]["ref"],now)):
+                return "stale_pointer"
+            if order["scope"]!=operations.public_scope(self.slot.bridge):
+                return "scope_changed"
+            if order["tool"]=="revise" and order["args"]["ref"] not in self.writings:
+                return "not_own_note"
+            operations.validate(order["tool"],order["args"])
+        except (ValueError,OSError):
+            return "invalid_or_withdrawn_tool"
+        return None
+
+    def release(self):
+        order = self.order
+        problem = self.check(order)
+        if not problem and self.control.projector:
+            progress = self.control.projector.status(self.log.last_audit)
+            if progress["last_error"]:
+                self.service = "projection_error"
+                problem = "projection_unavailable"
+            elif progress["projected_seq"]<self.project_after:
+                return
+        view = None
+        if not problem and order["tool"]=="listen":
+            from .av_listen import prepare
+            try:
+                view = prepare(self.log,order["args"]["ref"],self.eye.stream)
+            except (KeyError,TypeError,ValueError) as exc:
+                problem = a.clean(str(exc),120)
+        if not problem and order["tool"]=="inspect":
+            try:
+                view = visuals.active_view(self.log,order["args"]["ref"],order["args"].get("box"))
+            except (KeyError,ValueError,TypeError,IndexError) as e:
+                problem = a.clean(str(e),170)
+        if not problem:
+            problem = self.check(order)
+        if problem:
+            return self.receive(dict(effect=order["id"],tool=order["tool"],status="rejected",
+                              result=dict(reason=problem),actual_start=None,actual_end=None,
+                              picture=None,source="precondition",cost=None))
+        issued = dict(order,kind="issued",issued=stamp())
+        with self.db:
+            transaction(self.db)
+            self.persist("issue",a.CONTROL,issued,kind="receipt",exhibit=dict(issued=order["id"]))
+        self.order = issued
+        self.slot.submit(issued,self.log.history,view)
+        self.control.project()
+
+    def receive(self,report):
+        order = self.order
+        if order is None or report["effect"]!=order["id"] or report["tool"]!=order["tool"]:
+            raise ValueError("unbound result")
+        when = stamp()
+        key = "receipt:"+report["effect"]
+        proposal = self.log.read(order["proposal"])["request"]
+        if self.log.history.read(key):
+            raise ValueError("already settled")
+        picture = report.pop("picture",None)
+        outcome = dict(report,order=order["proposal"],arrived=when,before=order["before"],
+                       after=self.eye.last_condition["uid"] if self.eye.last_condition else None,
+                       attribution="concurrent changes unassigned")
+        note = None
+        with self.db:
+            transaction(self.db)
+            if picture:
+                try:
+                    outcome["picture"] = visuals.store(self.db,picture)
+                except (KeyError,TypeError,ValueError):
+                    outcome.update(status="unknown" if order["tool"]=="mouse" else "failed",
+                                   result=dict(reason="corrupt_frame"))
+            if len(canonical(outcome).encode())>7800:
+                # Keep the complete raw return private, and the compact
+                # receipt resolvable even for a large page or directory.
+                outcome["full_result"] = attachment(self.db,canonical(outcome["result"]).encode())
+                outcome["result"] = dict(preview=a.clean(canonical(outcome["result"]),1100),partial=True)
+            state = self.activities.receive(order["activity"],proposal,outcome,when,key)
+            excluded = self.excluded_alarms(state)
+            if excluded:
+                state["already_observed_without_wake"] = excluded
+            self.log.record(key,a.REPORT,outcome,kind="receipt",exhibit=dict(
+                            settled=order["id"],status=outcome["status"],tool=order["tool"]))
+            if order["tool"] in operations.WRITES and outcome["status"]=="confirmed":
+                args = order["args"]
+                note = "note:"+order["id"]
+                parents = list(order["refs"]) or [order["proposal"]]
+                if order["tool"]=="revise":
+                    target = args["ref"]
+                    parents = [r for r in parents if r!=target]
+                    self.persist("revise",a.CONTROL,dict(kind="retire",replaced=target,by=note),
+                                 cuts=[Cut(target)],kind="receipt")
+                # The tool receipt attests to saving the note, not to its truth.
+                h = self.log.history
+                roots = {k for p in parents for k in h.roots[p]}
+                if len(roots)>54:
+                    parents = [order["proposal"]]
+                elif len({k for p in parents for k in h.lineage[p]})>96:
+                    parents = sorted(roots)
+                self.log.record(note,a.MEMORY,dict(title=args.get("title",""),text=args["text"],
+                        source=args.get("kind","provisional"),evidence=order["refs"],
+                        proposal=order["proposal"],receipt=key),[key,*parents])
+            self.persist("activity",a.VERSION,state,[key])
+        self.activities.put(state)
+        for reason in excluded:
+            del self.alarms[reason]
+        if note:
+            self.writings.append(note)
+        self.account(key,outcome)
+        self.order = None
+        if outcome["status"]=="unknown":
+            self.problem = "上次结果未知。不能盲目重做，先查实。"
+        elif order["tool"]=="mouse" and outcome["status"]=="failed":
+            self.problem = {"navigation_only":"目标不在获准点击的本地窗口中。可以移动或观察。",
+                            "target_changed":"目标外观或位置已变，需要新的观察。"}.get(
+                                 outcome["result"].get("reason"),"本次鼠标操作未执行")
+        if outcome["status"]!="confirmed" or order["tool"] not in a.REST:
+            self.notify("receipt",key)
+        self.control.project()
+
+    def pump(self):
+        """Never wait on a model, tool, training job or projection here."""
+        self.observe_pause()
+        self.clock()
+        self.service_change()
+        if self.order is not None:
+            if self.order["kind"]=="prepared":
+                self.release()
+            else:
+                report = self.slot.take()
+                if report is not None:
+                    self.receive(report)
+            return
+        work = self.active
+        if work is not None:
+            elapsed = time.monotonic()-self.channel.start
+            if self.paused():
+                self.interrupt("paused")
+            if elapsed>=min(1500.,self.budget-self.wall):
+                self.interrupt("computation_limit")
+            if work.cancelled and time.monotonic()-work.cancel_at>4:
+                if self.channel.child and self.channel.child.poll() is None:
+                    self.channel.child.kill()
+            value = self.channel.collect()
+            if value is not None:
+                self.result(work,value)
+                self.control.project()
+            return
+        if self.paused() or not self.running or not (self.alarms or self.requests or self.accelerated):
+            return
+        if not self.caught_up and not self.requests and time.monotonic()-self.live_since<15.:
+            return
+        if time.monotonic()<self.next_try:
+            return
+        if self.attempts>2:
+            self.attempts = 0
+        reason = self.permit()
+        if reason!="admit":
+            if self.service!=reason:
+                self.service = reason
+                with self.db:
+                    transaction(self.db)
+                    self.persist("resource",a.CONTROL,dict(kind="resource",state=reason,at=stamp()),
+                                 kind="receipt")
+                self.control.project()
+            self.next_try = time.monotonic()+5.
+            return
+        self.begin()
+        self.control.project()
+
+    def close(self):
+        try:
+            self.interrupt("controller_stop")
+            if self.active:
+                self.end(self.active,"interrupted","controller_stop")
+                self.wall += time.monotonic()-self.channel.start
+            if self.order and self.order["kind"]=="prepared":
+                self.recover_effect()
+            report = self.slot.close()
+            if report is not None:
+                self.receive(report)
+            with self.db:
+                transaction(self.db)
+                self.persist("exit",a.CONTROL,dict(kind="stop",epoch=self.epoch,at=stamp(),
+                        model_s=self.wall,total=self.cost_start.until_now().__dict__,
+                        prior=self.log.tail,pending=self.order["id"] if self.order else None),kind="receipt")
+        finally:
+            self.channel.close()

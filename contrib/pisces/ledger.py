@@ -10,6 +10,7 @@ from statistics import median
 import autobiography
 import journal
 import forecast_inquiry
+import idle_study
 from self_cpu import ProcessCPU
 from concern import STREAMS
 from attention import CPU_BUDGET_NS, CPU_FORECAST_MODES, EPISODE_MODES, PACED_MODES, EFFORT_SECONDS, RECALL_WINDOW, RESOURCE_MAX_AGE, changed_winner, rank
@@ -94,6 +95,7 @@ class Ledger:
         self.gateway = None
         self.file_confirmations = None
         self.idle_choice = False
+        self.idle_study = False
         self.follow_review = False
         self.study_reserve = None
         self.db.executescript("""
@@ -371,6 +373,9 @@ class Ledger:
             if target is None:
                 target, condition = appointment, situation
         options = ["reflect", "associate", "rest"]
+        if (self.idle_study and trigger in ("startup","timer") and condition=="no_appointment"
+                and self.study_available(self.resource(now))):
+            options.append("research")
         if effect:
             options.insert(0, effect)
         deps = self.dependencies(target["subject"]) if target else {}
@@ -435,7 +440,7 @@ class Ledger:
             "prediction": snapshot["forecasts"][action],
             "alternatives": snapshot["forecasts"], "policy": snapshot["policy"],
         }
-        if self.attention in CPU_FORECAST_MODES:
+        if self.attention in CPU_FORECAST_MODES or action=="research":
             candidate["controller_start_ns"] = time.process_time_ns()
         if action == "check" and self.file_confirmations is not None:
             # Rejected checks have no observation to identify their channel.
@@ -516,7 +521,7 @@ class Ledger:
             return "not_yet_visible"
         if action in EFFECTS and self.observed(subject, candidate["expectation"], action):
             return "effect_already_applied"
-        discretionary = action == "explore" or "recollection" in candidate
+        discretionary = action in ("explore","research") or "recollection" in candidate
         if discretionary and self.study_reserve and self.study_reserve.poll(admission=True)["pause_study"]:
             return "study_paused"
         if memory and "workspace" not in candidate:
@@ -611,6 +616,11 @@ class Ledger:
             error = self.refusal(candidate, now)
             if error:
                 return self.record_receipt(candidate, now, error=error)
+            if action=="research":
+                if (not self.idle_study or candidate["trigger"] not in ("startup","timer")
+                        or candidate["condition"]!="no_appointment" or "research" not in candidate["alternatives"]):
+                    return self.record_receipt(candidate, now, error="research_not_offered")
+                return idle_study.settle_research(self,candidate,now)
             if action == "explore":
                 if not self.can_explore(now):
                     return self.record_receipt(candidate, now, error="idle_interrupted")

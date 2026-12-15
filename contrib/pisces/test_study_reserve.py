@@ -16,8 +16,9 @@ MIB = 2**20
 
 
 def wake(run):
-    ticket = run.ask("snapshot", trigger="timer")["ticket"]
-    result = run.ask("propose", ticket=ticket, decision=dict(action="rest", model="script", reason="Idle test"))
+    current = run.ask("snapshot", trigger="timer")
+    action = "research" if "research" in current["snapshot"]["options"] else "rest"
+    result = run.ask("propose", ticket=current["ticket"], decision=dict(action=action, model="script", reason="Idle test"))
     assert run.receipt(result)["status"] == "applied"
     return len(run.ask("status")["studies"])
 
