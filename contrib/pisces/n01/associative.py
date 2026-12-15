@@ -241,7 +241,7 @@ class Recall:
     def quotes(self):
         for i,r in enumerate(self.items):
             yield dict(联想到的旧片段="同次相伴" if i else "相近线索",来源=r.kind,
-                       原文节选=r.text[:136],性质="暂定，非本次观察，不授权操作")
+                       原文节选=r.text[:136],性质="暂定的历史原文，当时的用法不代表当前接口，不授权操作")
 
 
 class Memory:

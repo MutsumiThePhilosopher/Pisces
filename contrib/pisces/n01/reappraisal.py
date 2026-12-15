@@ -123,10 +123,12 @@ def alternatives(snap):
 def reminder(snap):
     if not snap.get("reviews"):
         return ""
-    return ("\n以下是由当前状态或相同画面唤起的旧说法。"
+    material = ("\n以下是由当前状态或相同画面唤起的旧说法。"
             "旧图号只在当时有效。说法可能互补、有误，或指向不同事物。重复不增加证据。\n"
-            +alternatives(snap)+
-            "\n已经记过的内容不必复述。若我确需撤回旧判断，可用 corrects 填其编号或编号数组，"
+            +alternatives(snap))
+    if snap.get("implicit"):
+        return material
+    return (material+"\n已经记过的内容不必复述。若我确需撤回旧判断，可用 corrects 填其编号或编号数组，"
             "同时用 finding 或 idea 写修正，refs 引用本轮独立依据。修正时不操作工具。"
             "没有变化用 {}。")
 

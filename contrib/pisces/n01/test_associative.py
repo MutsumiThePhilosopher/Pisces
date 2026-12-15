@@ -208,6 +208,36 @@ class Completion(unittest.TestCase):
         self.assertCountEqual(req["dependencies"],["a","b","c"])
         self.assertEqual(self.log.history.version,3)
 
+    def test_old_output_notes_remain_history_in_both_paths(self):
+        from . import desktop_input, reappraisal
+        self.first = '以前用 {"tool":"look","args":{}} 查看画面。'
+        self.other = "那时也能按坐标点击。"
+        self.prepare()
+        snap = self.snapshot()
+        snap.update(motor=desktop_input.MOTOR,pose={"point":[40,60]},
+                    reviews={"q1":{"visible":{"当时写下":self.other}}})
+        snap["data"] = {"身份":"测试","系统回环_混合声道":[]}
+        tok = SimpleNamespace(encode=lambda s,**kw: SimpleNamespace(ids=[0]*len(s)))
+        w = ordinary.Work("next",snap,text=wm.prompt(snap,[]))
+        req = wm.resume(self.log,self.index,w,"frozen",tok)
+        middle_service.check(w.neural,req)
+        before,now = w.text.split("本轮输入方式\n")
+        self.assertIn(self.other,before)
+        self.assertNotIn("可用 corrects",before)
+        self.assertNotIn("没有变化用 {}",before)
+        self.assertIn("可用 corrects",reappraisal.reminder(dict(snap,implicit=None)))
+        self.assertIn("<右100>",now)
+        self.assertNotIn("<右100>",before)
+        self.assertIn(a.NATURAL,now)
+        self.assertNotIn("tool",now)
+        old = next(x for x in req["spans"] if x["uid"]=="a")
+        quote = json.loads(before[old["from"]:old["to"]])
+        self.assertEqual(quote["原文节选"],self.first)
+        record = next(x for x in req["records"] if x["source"]=="a")
+        self.assertEqual(json.loads(record["text"]),quote)
+        self.assertIn("历史原文",quote["性质"])
+        self.assertEqual(self.log.history.version,3)
+
     def test_features_are_differentiable_and_edges_directed(self):
         model = assoc.Codebook()
         model.start(self.features)
