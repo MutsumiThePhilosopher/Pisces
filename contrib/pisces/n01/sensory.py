@@ -10,7 +10,7 @@ import json
 import re
 import time
 
-from . import homeostasis,m01_live,perceptual_stream,physiology,temporal_detail
+from . import av_coverage,homeostasis,m01_live,perceptual_stream,physiology,regulation,temporal_detail
 from .conjecture import canonical,digest
 from .trajectory import attachment,materialize,transaction,unpack
 
@@ -50,6 +50,9 @@ def validate(item):
         if (type(entry) is not list or len(entry)!=3 or not physiology.amount(entry[0])
                 or not physiology.amount(entry[1]) or type(entry[2]) is not list):
             raise ValueError("invalid audio summary")
+    if item.get("camera"):
+        from .av_pointer_view import validate_camera
+        validate_camera(item)
 
 
 def root_key(stream,n):
@@ -95,6 +98,7 @@ class Field:
             self.db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS sensory_source
                 ON audit(json_extract(body,'$.uid')) WHERE kind='sensory'""")
         self.policy = homeostasis.Situation()
+        self.feedback = regulation.Feedback()
         self.counters = dict(frames=0,changes=0,batches=0,live=0,signals=0)
         self.stream = self.last = self.previous = self.image = self.motion = None
         self.recent = {}
@@ -111,8 +115,10 @@ class Field:
         self.interrupted = False
         self.receptions = {}
         self.recent_samples = deque(maxlen=256)
+        self.freshness = av_coverage.Freshness()
         self.regions = {}
         self.canvas = None
+        self.pointer = self.layer = None
         for row in self.db.execute("SELECT body FROM audit WHERE kind='sensory' ORDER BY seq"):
             evidence = json.loads(row[0])
             packet = json.loads(materialize(self.db,evidence["blob"]))
@@ -158,6 +164,7 @@ class Field:
             self.regions.clear()
             self.recent_samples.clear()
             self.canvas = None
+            self.pointer = self.layer = None
             self.since = 0
             self.measurements = []
         if (recorded!=self.recorded or (self.last and self.last["terminal"])
@@ -193,8 +200,10 @@ class Field:
             canvas = dict(uid=uid,when=perceptual_stream.measured_at(packet),
                           shape=packet["shape"],seal=packet["canvas"]["sha256"])
             self.canvas = (canvas,picture)
+            self.layer = (packet.get("camera") or {}).get("layer")
         elif field is None or dynamics["gap"]:
             self.canvas = None
+            self.layer = None
         ready = (first or packet["terminal"] or field is None or canvas is not None or age>=10.
                  or salient and age>=.35 or len(self.level.active)>=100)
         data = dict(uid=uid,stream=stream,recorded=recorded,blob=digest(packet),
@@ -215,6 +224,7 @@ class Field:
             self.log.ledger.audit("sensory",**data)
         self.head = digest(data)
         if not recorded:
+            self.freshness.accept(stream,packet,data.get("received"))
             # A 5s revisit can precede the next low-rate aggregate. Accumulate
             # the observations already received, without generating a frame or
             # making an extra update to the recurrent model.
@@ -225,6 +235,8 @@ class Field:
                  view=packet["sha256"]))
         if not ready:
             return dict(ready=False,uid=uid)
+        cursor = (packet.get("camera") or {}).get("cursor")
+        self.pointer = dict(cursor,uid=uid,shape=packet["shape"]) if cursor and field is not None else None
         i = self.counters["batches"]
         self.counters["batches"] += 1
         all_senses,_ = self.level.finish(i,packet,self.head)
@@ -253,6 +265,7 @@ class Field:
             actual = [physiology.InteroceptionEvent(**v) for v in self.log.read(reads)]
             self.policy.update(reads,actual[0].observed_us/1e6,actual,saved["summary"],None,
                                sensed["interval"],recorded,uid)
+            self.feedback.observe(condition,field,actual,replay=True)
             self.last_condition = condition
             self.index_area(condition)
             self.counters["signals"] += int(condition["signal"])
@@ -278,6 +291,9 @@ class Field:
                       sensed["view_missing"] or packet["terminal"])
         condition.update(signal=signal,focus=list(perception),snapshot=visual,uid=uid,
                          recorded=recorded,observations=refs)
+        assessment = self.feedback.observe(condition,field,body)
+        if assessment:
+            condition["feedback"] = assessment
         self.last_condition = condition
         self.index_area(condition)
         self.log.record(context,"sensory-inference/1",condition,[uid,*self.policy.readings],

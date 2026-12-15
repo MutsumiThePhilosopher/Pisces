@@ -58,22 +58,42 @@ def geometry(h,w,side,device):
     return u,v,.10*delta.abs().sum(-1)
 
 
-def displacements(before,after,side):
+def displacements(before,after,side,active=None):
     """Match source coordinates to any destination. Very weak texture is ambiguous."""
     _,_,h,w = before.shape
+    count = h*w//(side*side)
+    subset = None
+    if active is not None and before.shape[0]==1 and before.device.type=="cpu":
+        indices = active[0,:,0].nonzero().flatten()
+        n = len(indices)
+        if not n:
+            return before.new_zeros((1,count,2)),before.new_zeros((1,count))
+        if n*2<count:
+            # A 1-row GEMV can lose the rounding of the original GEMM.
+            # Pad this calculation, never the observation or destination.
+            subset = F.pad(indices,(0,(-n)%16))
     source,contrast = correlations(before.mean(1,keepdim=True),side,side)
     dest,_ = correlations(after.mean(1,keepdim=True),side,1)
     u,v,penalty = geometry(h,w,side,before.device)
+    if subset is not None:
+        source,contrast = source[:,:,subset],contrast[:,subset]
+        u,penalty = u[subset],penalty[subset]
     # A small symmetric preference for shorter matches disambiguates repeated pixels.
     score = source.transpose(1,2)@dest
     score -= penalty
     confidence,index = score.max(2)
     flow = v[index]-u
     quality = ((confidence-.33)/.55).clamp(0,1)*((contrast-.012)/.034).clamp(0,1)
+    if subset is not None:
+        whole = before.new_zeros((1,count,2))
+        weights = before.new_zeros((1,count))
+        whole[:,indices] = flow[:,:n]
+        weights[:,indices] = quality[:,:n]
+        return whole,weights
     return flow,quality
 
 
-def compare(first,second,side=10):
+def compare(first,second,side=10,*,weighted_only=False):
     """Action-blind transition evidence and per-dimension observability.
 
     Coordinates are fractions of the field, rescaled equally for x and y.
@@ -86,7 +106,10 @@ def compare(first,second,side=10):
         return F.avg_pool2d(v,side,stride=side).flatten(2).transpose(1,2)
     variation = cells((b-a).abs()).mean(-1,keepdim=True)
     change = (variation*30).clamp(0,1)
-    displacement,quality = displacements(a,b,side)
+    # In passive scoring, displacement is multiplied by the change mask.
+    # Skip that search only when the *entire* patch is exactly unchanged.
+    # Keep the original dense API for all callers that use the raw field.
+    displacement,quality = displacements(a,b,side,change if weighted_only else None)
     drift = cells(b-a).clamp(-.5,.5)
     confidence = quality.unsqueeze(-1)*change
     response = torch.cat([change,4*displacement,2*drift],dim=2)

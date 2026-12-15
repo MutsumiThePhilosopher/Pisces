@@ -91,11 +91,13 @@ def validate(tool,data):
             raise ValueError("缺少笔记正文 text")
 
 
-def readable(event):
+def readable(event,history=None,now=None):
     if event.speaker in (a.INNER,a.ACTOR):
+        from .reappraisal import retained
         body = json.loads(event.content)
         recorded = {k:body["request"][k] for k in ("question","finding","idea","goal","next","tool")
-                    if body["request"].get(k)}
+                    if body["request"].get(k) and
+                    (history is None or retained(history,event.uid,k,now))}
         if recorded:
             return canonical(dict(at=body["produced"],recorded=recorded,activity=body["activity"]))
         return None
@@ -136,7 +138,7 @@ def find(history,args,now):
     for item in reversed(history.events):
         if history.available(item.uid,now) is None:
             continue
-        material = readable(item)
+        material = readable(item,history,now)
         if material is None or item.speaker==a.REPORT and json.loads(item.content)["tool"]=="find":
             continue
         if any(word not in material.casefold() for word in words):

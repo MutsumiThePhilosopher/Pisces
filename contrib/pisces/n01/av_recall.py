@@ -66,8 +66,11 @@ class Experiences:
     """Rebuildable hot index over genuine work snapshots, including empty turns."""
     def __init__(self,log):
         from .av_focus import Focus
-        self.focus = Focus()
-        self.focus.interests.history = lambda k,t:self.log.history.available(k,t)
+        from .av_overlap import Surfaces
+        from .reappraisal import Readings
+        self.readings = Readings(log)
+        self.focus = Focus(log)
+        self.surfaces = Surfaces(log)
         self.log = log
         self.episodes = OrderedDict()
         self.cues = OrderedDict()
@@ -82,7 +85,7 @@ class Experiences:
                 if not working.get("perception"):
                     continue
                 request = json.loads(materialize(log.db,working["request"]))
-                self.bind(working["turn"],request["context"],working["request"])
+                self.bind(working["turn"],request["context"],working["request"],working.get("codes",()))
 
     def cue(self,uid):
         if uid not in self.cues:
@@ -92,11 +95,13 @@ class Experiences:
         self.cues.move_to_end(uid)
         return self.cues[uid]
 
-    def bind(self,turn,snap,request):
+    def bind(self,turn,snap,request,codes=()):
         av = snap.get("perception")
         if not av or av.get("version")!=VERSION:
             return
         self.focus.bound(snap)
+        self.readings.bind(turn,snap,codes)
+        self.surfaces.bind(snap,codes)
         refs = tuple(av["contacts"])
         state = dict(episode="episode:"+turn,turn=turn,time=snap["when"],history=snap["history"],
                      model=snap["model"],world=snap["visual"],state=snap["state"],request=request,
@@ -119,6 +124,7 @@ class Experiences:
                             break
 
     def annotate(self,uid,row):
+        self.readings.annotate(uid,row)
         self.focus.considered(row,uid)
         if row["turn"] in self.episodes and any(row["request"].get(k) for k in a.TEXT):
             self.notes[row["turn"]] = uid
@@ -191,12 +197,14 @@ class Experiences:
         cue["活动现状"] = current.get("phase") if current else None
         note = self.notes.get(turn)
         if note and self.log.history.read(note):
+            from .reappraisal import retained
             claim = self.log.read(note)
             valid = all(self.log.history.available(uid,at) for uid in claim["refs"])
             cue.update(后续记录=name(note),记录晚于快照秒=round((claim["produced"]-event["time"])/1e6,2),
                         当时写下={k:a.clean(claim["request"][k],96)
                               for k in ("question","finding","idea","next")
-                              if claim["request"].get(k)},原依据仍有效=valid)
+                              if claim["request"].get(k) and
+                              retained(self.log.history,note,k,at)},原依据仍有效=valid)
         return cue,turn
 
 
@@ -220,6 +228,11 @@ def present(brain,now,name):
         entry = log.read(uid)
         visual.append(dict(依据=name(uid),距采样秒=round(seconds-at,2),范围=entry["rect"],
                            类型=scale,外观偏差=info["residual"],关联未定=info["ambiguous"]))
+        if info.get("learned"):
+            result = info["learned"]
+            visual[-1].update(与前六次都不同=result["unseen"],
+                              外观预测命中=result["predicted"],
+                              意外度=round(result["surprise"],2))
         refs.append(uid)
     if visual:
         data["视觉外观估计_非读字结果"] = visual

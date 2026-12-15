@@ -58,19 +58,24 @@ def stamp():
 
 
 class Journal:
-    def __init__(self,ledger,net,revision,semantic,*,readonly=False):
+    def __init__(self,ledger,net,revision,semantic,*,readonly=False,on_verified=None,resident=None):
+        if on_verified is not None and not readonly:
+            raise ValueError("state extraction is available during read-only replay")
         self.ledger = ledger
         self.db = ledger.db
         self.net = net
         self.revision = revision
         self.semantic = semantic
         self.readonly = readonly
+        self.resident = resident
         if not readonly:
             self.db.execute("CREATE TABLE IF NOT EXISTS neural_blob(id TEXT PRIMARY KEY,data BLOB NOT NULL)")
             self.db.execute("CREATE INDEX IF NOT EXISTS neural_entries ON audit(seq) WHERE kind='neural'")
-        self.restore()
+        self.restore(on_verified)
 
-    def restore(self):
+    def restore(self,on_verified=None):
+        if on_verified is not None and not self.readonly:
+            raise ValueError("state extraction is available during read-only replay")
         from . import inheritance
         previous,self.base = inheritance.recover(self.db,self.net,self.revision,self.readonly)
         self.session = previous or Session(self.net,self.revision)
@@ -78,6 +83,8 @@ class Journal:
         self.calls = 0
         self.blocks = {}
         self.last_audit = 0
+        if self.resident:
+            self.resident.reset()
         for seq,body in self.db.execute("SELECT seq,body FROM audit WHERE kind='neural' ORDER BY seq"):
             event = json.loads(body)
             if (event["parent"]!=self.tail or event["i"]!=self.calls or event["format"]!=FORMAT
@@ -92,6 +99,10 @@ class Journal:
             self.calls += 1
             self.last_audit = seq
             self.tail = digest(event)
+            if self.resident:
+                self.resident.consume(self,seq,event,call)
+            if on_verified is not None:
+                on_verified(self,seq,event,call)
         return self.status()
 
     def status(self):
@@ -139,6 +150,8 @@ class Journal:
         self.last_audit = self.db.execute("SELECT last_insert_rowid()").fetchone()[0]
         self.tail = digest(event)
         self.calls += 1
+        if self.resident:
+            self.resident.consume(self,self.last_audit,event,call,live=True)
         return value
 
     def record(self,uid,source,body,parents=(),*,at=None,kind=None,exhibit=None,cuts=()):

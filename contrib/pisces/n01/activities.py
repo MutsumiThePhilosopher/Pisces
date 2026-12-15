@@ -1,5 +1,6 @@
 """Durable model-authored activities. Only the tool grammar is prespecified."""
 import json
+import unicodedata
 
 from .conjecture import canonical
 
@@ -20,7 +21,7 @@ PROTOCOL = ("""你是持续生活的 Pisces。关注刚刚看见的、自己想�
 只写一个简短 JSON，记录这次新增内容。没有新内容就写 {}。其余字段都可以省略，保持原有目标无需重抄。
 可写 refs 本次证据编号数组、finding 可核对的观察或修正、question 新疑问、idea 暂定理解、alternative 其他解释。编号仅本轮有效。只记结论和来源，不写推理过程或私人原文。
 活动可写 goal、next、commitment。新活动用 activity 自取名字，切回可用编号，完成可写 done 为 true。
-仅在真有操作时写 tool 工具名、args 参数对象，可补 why 和 expect。没动作就不填工具。""")
+可用 attend 指向一个此刻关注的证据编号或图号。可用 resume_when 记下继续条件，revisit_s 约定多少秒后再看，reason 记录暂缓或结束理由。\n仅在真有操作时写 tool 工具名、args 参数对象，可补 why 和 expect。没动作就不填工具。""")
 SCHEMA = {
     "listen":'从短时音频缓冲复听 {"ref":"声音或话语编号"}，仅重新解码同一区间，不外放',
     "find":'查自己的经历 {"query":"检索词，可空","limit":1至6}',
@@ -33,8 +34,8 @@ SCHEMA = {
     "note":'写私人笔记 {"title":"标题","text":"内容","kind":"问题、假说、经历、关系或其他来源说明"}',
     "revise":'修订一条自己的笔记 {"ref":"笔记编号","title":"标题","text":"新内容"}',
 }
-TEXT = ("finding","goal","why","next","question","idea","alternative","commitment","expect","activity")
-FIELDS = set(TEXT)|{"tool","args","refs","interruptible","done"}
+TEXT = ("finding","goal","why","next","question","idea","alternative","commitment","expect","activity","resume_when","reason")
+FIELDS = set(TEXT)|{"tool","args","refs","interruptible","done","corrects","concept","bridge","attend","revisit_s"}
 EVENTS = {"visual","sound","input","service","receipt","coverage"}
 REST = {"wait","rest","pause_activity","finish"}
 
@@ -84,6 +85,19 @@ def parse(text,truncated=False):
     for key in TEXT+("tool",):
         if key in value and (type(value[key])!=str or len(value[key])>480):
             raise ValueError(key+" 应为不超过480字的文字")
+    for k in ("concept","bridge"):
+        if k in value and (type(value[k])!=dict or value.get("tool") or value.get("corrects")):
+            raise ValueError("概念或桥须单独作为对象提交，不操作工具")
+    if "attend" in value:
+        options = labels(value["attend"],"attend",figures=True)
+        if len(options)!=1:
+            raise ValueError("attend 使用一个已显示的编号")
+        value["attend"] = options[0]
+    if "revisit_s" in value:
+        delay = value["revisit_s"]
+        if (type(delay) not in (float,int) or not 1<=delay<=31536000
+                or value.get("done")):
+            raise ValueError("仅未完成活动可以约定 1 至 31536000 秒后复查")
     if type(value.get("done",False))!=bool:
         raise ValueError("done 应为布尔值")
     args = value.setdefault("args",{})
@@ -97,9 +111,15 @@ def parse(text,truncated=False):
         raise ValueError("实际操作要等回执后才知道是否完成")
     if type(value.get("interruptible",True))!=bool:
         raise ValueError("interruptible 应为布尔值")
-    refs = value.setdefault("refs",[])
-    if type(refs)!=list or len(refs)>12 or any(type(x)!=str or len(x)>256 for x in refs):
-        raise ValueError("refs 应为证据短编号数组")
+    refs = value["refs"] = list(labels(value.get("refs",[]),"refs",figures=True))
+    if "corrects" in value:
+        keys = revisions(value)
+        if not keys:
+            value.pop("corrects")
+        elif value.get("tool"):
+            raise ValueError("修正时不能同时操作工具")
+        elif not refs or not any(value.get(key,"").strip() for key in ("finding","idea")):
+            raise ValueError("修正需要新判断及明确的本轮依据")
     if len(canonical(value).encode())>6400:
         raise ValueError("提案过长")
     return value
@@ -138,13 +158,74 @@ def resolve(key,refs):
     raise ValueError("当前未提供引用 "+clean(key,50))
 
 
+def labels(raw,field,*,figures=False):
+    """One or several supplied labels. No evidence is invented from prose."""
+    items = raw if type(raw)==list else [raw]
+    result = {}
+    for item in items:
+        if figures and type(item)==int and item>0:
+            item = str(item)
+        if type(item)!=str or not 0<len(item.strip())<=256:
+            raise ValueError(field+" 需要本轮编号或编号数组")
+        result[item.strip()] = None
+    if len(result)>64:
+        raise ValueError("单次依据超出历史记录容量")
+    return tuple(result)
+
+
+def revisions(data):
+    return labels(data.get("corrects",[]),"corrects")
+
+
+def figures(codes):
+    # Captions point to the actual presentation order only. Aliases for
+    # Chinese digits are bounded by the number of supplied images.
+    mapping = {}
+    for i,code in enumerate(codes,1):
+        numbers = [str(i)]
+        if i<10:
+            numbers.append("一二三四五六七八九"[i-1])
+        for number in numbers:
+            for prefix in ("图","图像","图片","第"):
+                mapping[prefix+number+("张" if prefix=="第" else "")] = code["ref"]
+        mapping[str(i)] = code["ref"]
+    return mapping
+
+
+def reference(key,snapshot):
+    if type(key)==int:
+        key = str(key)
+    if type(key)!=str:
+        raise ValueError("引用需要本轮编号")
+    refs = snapshot["refs"]
+    exact = key.strip()
+    alias = "".join(unicodedata.normalize("NFKC",exact).split())
+    caption = snapshot.get("figure_refs",{}).get(alias)
+    if caption:
+        if (exact in refs or exact in refs.values()) and resolve(exact,refs)!=resolve(caption,refs):
+            raise ValueError("引用歧义")
+        return resolve(caption,refs)
+    return resolve(exact,refs)
+
+
 def dispatchable(data,snapshot):
     """Translate supplied references, without judging semantics or sorting tools."""
     tool = data.get("tool")
     if tool is not None and tool not in snapshot["tools"]:
         raise ValueError("未授权或未启用的工具 "+clean(tool,60))
     refs = snapshot["refs"]
-    dependencies = [resolve(k,refs) for k in data["refs"]]
+    # A caption like 图二 refers to the displayed figure, not the second
+    # evidence ever allocated. A figure is not a mouse anchor or a tool ID.
+    dependencies = [reference(k,snapshot) for k in data["refs"]]
+    if data.get("attend"):
+        dependencies.append(reference(data["attend"],snapshot))
+    for label in revisions(data):
+        old = snapshot.get("reviews",{}).get(label)
+        if not old or tool or old["visible"].get("只显示开头"):
+            raise ValueError("只能修正本轮明确展示完整内容的旧判断")
+        comparison = old["visible"].get("当前画面依据")
+        if comparison and refs.get(comparison) not in dependencies:
+            raise ValueError("请在 refs 中引用实际核对过的对应画面")
     args = data["args"].copy()
     if tool=="mouse" and "point" in args:
         from .pointer import resolve_site
@@ -153,12 +234,15 @@ def dispatchable(data,snapshot):
             dependencies = list(snapshot["default_refs"])
         dependencies.append(origin)
     if tool in ("inspect","revise","listen"):
-        args["ref"] = resolve(args.get("ref"),refs)
+        args["ref"] = (reference(args.get("ref"),snapshot) if tool=="inspect" else
+                       resolve(args.get("ref"),refs))
         dependencies.append(args["ref"])
     if tool in REST:
         conditions(tool,args)
     if not dependencies:
         dependencies = list(snapshot["default_refs"])
+    if len(set(dependencies))>64:
+        raise ValueError("单次依据超出历史记录容量")
     return args,list(dict.fromkeys(dependencies))
 
 
@@ -166,6 +250,7 @@ class Activities:
     """The history owns every version. Only a compact cursor is materialized."""
     def __init__(self):
         self.states = {}
+        self.authored = {}
         self.current = None
         self.by_name = {}
         self.count = 0
@@ -194,15 +279,20 @@ class Activities:
             facts["label"] = past["label"]
         elif not past and label and label!=key:
             facts["label"] = label
+        watch = past.get("watch")
+        if request.get("done") or watch and watch["due"] is not None and watch["due"]<=when:
+            watch = None
+        if "revisit_s" in request:
+            watch = dict(events=[],bound=ref,due=when+round(request["revisit_s"]*1e6))
         return dict(**facts,id=key,proposal=ref,request=effect,phase="pending",
                     interruptible=request.get("interruptible",past.get("interruptible",True)),
                     last=past.get("last"),revision=past.get("revision",0)+1,
-                    watch=None,updated=when)
+                    watch=watch,updated=when)
 
     def receive(self,activity,proposal,info,when,key):
         state = self.states[activity]
         tool = proposal["tool"]
-        phase,watch = "continuing",None
+        phase,watch = "continuing",state.get("watch")
         if info["status"]=="confirmed" and tool in REST:
             phase = tool
             spec = conditions(tool,proposal["args"])
@@ -210,13 +300,23 @@ class Activities:
             watch = dict(events=spec["events"],due=due,bound=key)
         elif info["status"]=="unknown":
             phase = "unknown"
-        return dict(state,phase=phase,watch=watch,request=None,last=key,
-                    revision=state["revision"]+1,updated=when)
+        # An intervening thought may already have finished this activity or
+        # begun another one. Settle the original request, not the foreground.
+        if state["phase"]=="finish":
+            phase,watch = "finish",None
+        settled = dict(state,phase=phase,watch=watch,request=None,last=key,
+                       revision=state["revision"]+1,updated=when)
+        if self.current!=activity:
+            settled["background"] = True
+        else:
+            settled.pop("background",None)
+        return settled
 
     def reflect(self,request,ref,when):
         """Revise the activity directly. No tool, prepared effect or receipt."""
         state = self.prepare(request,ref,when,None)
         state["phase"] = "finish" if request.get("done") else "open"
+        state["request"] = self.states.get(state["id"],{}).get("request")
         return state
 
     def put(self,state):
@@ -227,8 +327,17 @@ class Activities:
         if state.get("label"):
             if self.by_name.setdefault(state["label"],key)!=key:
                 raise ValueError("ambiguous activity name")
+        # Carried fields keep their own origin. Neither a receipt nor a new
+        # proposed action can re-author an unchanged goal or commitment.
+        origins = self.authored.setdefault(key,{})
+        for field in ("goal","question","commitment","next","idea","finding","resume_when","reason"):
+            if not state.get(field):
+                origins.pop(field,None)
+            elif not before or state[field]!=before.get(field) or field=="finding":
+                origins[field] = state.get("proposal")
         self.count += int(before is None)
-        self.current = key
+        if not state.get("background"):
+            self.current = key
         self.states[key] = state
 
     def get(self):
@@ -257,7 +366,7 @@ class Activities:
                  for k,item in self.states.items() if k!=self.current and item["phase"]!="finish"]
         if main:
             main = {k:clean(v,200) if type(v)==str else v for k,v in main.items()
-                    if v and k not in ("proposal","request","updated","last","watch")}
+                    if v and k not in ("proposal","request","updated","last","watch","background")}
             if self.get().get("watch"):
                 watch = self.get()["watch"]
                 main["watch"] = dict(events=watch["events"],due_utc_s=(
@@ -267,6 +376,7 @@ class Activities:
             labels = {"id":"编号","phase":"状态","goal":"原目标","label":"名称","why":"当时依据",
                       "question":"未决","idea":"假说","alternative":"备选解释","next":"原打算",
                       "commitment":"自己留下的承诺","finding":"旧判断_非本次证据","revision":"版本",
-                      "interruptible":"可打断","watch":"唤醒约定"}
+                      "interruptible":"可打断","watch":"唤醒约定",
+                      "resume_when":"继续条件","reason":"暂缓或结束理由"}
             main = {labels[k]:v for k,v in main.items() if k in labels}
         return dict(当前=main,其他=other[-6:])

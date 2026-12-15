@@ -22,12 +22,14 @@ import zlib
 
 if __package__:
     from .passive_source import Refresh,native,reduce_display,used,wide
+    from .x_cursor import CursorPixels
 
 
 def bundle():
     from pathlib import Path
     here = Path(__file__).resolve()
     print(here.with_name("passive_source.py").read_text().split('if __name__==')[0])
+    print(here.with_name("x_cursor.py").read_text())
     print(here.read_text())
 
 
@@ -128,6 +130,9 @@ def residual(field,reference):
 
 def camera(seconds,period,wide_s):
     display = Refresh()
+    overlay = CursorPixels(display.display)
+    prior_cursor = None
+    pointer_dirty = False
     start = previous = due = heartbeat = time.monotonic()
     frames = failures = sent = 0
     prior = overview = last = reference = None
@@ -145,12 +150,20 @@ def camera(seconds,period,wide_s):
                 continue
             due = max(due+period,now+period*.25)
             terminal = now>=start+seconds
-            field = fine = canvas = None
+            field = fine = canvas = sprite = None
+            cursor_changed = False
             try:
                 react = display.ready()
                 raw = display.grab()
                 sampled = time.monotonic()
                 acquired = time.time()
+                sprite = overlay.sample([display.w,display.h])
+                if sprite and abs(sprite["sampled"]-acquired)>.25:
+                    sprite = None
+                key_cursor = (sprite["point"],sprite["hot"],sprite["sha256"]) if sprite else None
+                cursor_changed = key_cursor!=prior_cursor
+                prior_cursor = key_cursor
+                pointer_dirty |= cursor_changed
                 gap = max(gap,sampled-previous)
                 previous = sampled
                 checks.append(round((sampled-start)*1e6))
@@ -167,8 +180,9 @@ def camera(seconds,period,wide_s):
                     if key!=last:
                         field = base64.b64encode(zlib.compress(overview,2)).decode()
                         last = key
-                if now>=wide_allowed and (now>=wide_next or fine and not fine["complete"]):
+                if now>=wide_allowed and (now>=wide_next or pointer_dirty or fine and not fine["complete"]):
                     canvas = wide(prior)
+                    pointer_dirty = False
                     wide_next,wide_allowed = now+wide_s,now+2.
             except (ValueError,OSError):
                 prior = last = None
@@ -177,12 +191,17 @@ def camera(seconds,period,wide_s):
                     if failures>5:
                         raise
                     continue
-            if field or fine or canvas or not last or terminal or now>=heartbeat:
+            if field or fine or canvas or cursor_changed or not last or terminal or now>=heartbeat:
                 current = time.monotonic()
                 cpu,reaped = used()
                 stamp = dict(format="x-root/v1",display=os.environ["DISPLAY"],
                              transform="root-pixels/1",scale=[1,1],overlay="root-without-X-cursor",
                              checks=checks,mono_ns=round(previous*1e9),frame=frames)
+                if sprite and last:
+                    stamp["cursor"] = dict(point=sprite["point"],sampled=sprite["sampled"],
+                                           sha256=sprite["sha256"])
+                    if canvas:
+                        stamp["layer"] = sprite
                 row = dict(seq=sent,t=round(current-start,6),utc=time.time(),terminal=terminal,
                         frames=frames,timestamp=round(previous-start,6),failures=failures,
                         gap=round(gap,5),shape=shape,view=field,sha256=last,process=cpu,reaped=reaped,

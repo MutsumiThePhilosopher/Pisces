@@ -7,7 +7,7 @@ from PIL import Image
 from PIL import ImageChops
 import zlib
 
-from . import sensory,temporal_detail,neural_worker as worker
+from . import sensory,temporal_detail,neural_worker as worker,av_pointer_view
 from .conjecture import digest
 from .trajectory import attachment,materialize,unpack
 
@@ -127,7 +127,7 @@ def recheck(log,thread,image,receipt,uid):
 
 
 def neighborhood(uid,image,result,focus):
-    from .av_layout import surround
+    from .av_layout import edge_contacts,surround
     a,b,_,_ = result["box"]
     x,y,w,h = focus["rect"]
     box = surround(image,[x-a,y-b,w,h])
@@ -135,8 +135,10 @@ def neighborhood(uid,image,result,focus):
         return None
     x,y,w,h = box
     rect = [a+x,b+y,w,h]
-    out = encoding(image.crop((x,y,x+w,y+h)),uid,"surround/"+"-".join(map(str,rect)))
+    panel = image.crop((x,y,x+w,y+h))
+    out = encoding(panel,uid,"surround/"+"-".join(map(str,rect)))
     out["context"] = dict(rect=rect,when=result["observed"],shape=result["shape"])
+    out["context"]["contacts"] = edge_contacts(panel)
     return out
 
 
@@ -203,9 +205,31 @@ def panorama(eye):
     frame,raw = eye.canvas
     shape = frame["shape"]
     image = Image.frombytes("RGB",tuple(shape),raw)
+    layer = getattr(eye,"layer",None)
+    point = None
+    if layer:
+        image,point = av_pointer_view.compose(image,layer,shape,frame["when"],[0,0,*shape])
     view = encoding(image,frame["uid"],"panorama")
+    if point:
+        view["cursor_layer"] = point
     view["context"] = dict(shape=shape,when=frame["when"],rect=[0,0,*shape])
     return view
+
+
+def requested(db,row,image,uid):
+    presented,point = av_pointer_view.receipt(db,row,image)
+    view = encoding(presented,uid,"requested-view")
+    detail = None
+    if point:
+        view["cursor_layer"] = point
+        info = row["result"]
+        area = av_pointer_view.vicinity(presented,info,point["point"])
+        if area:
+            cut,rect = area
+            detail = encoding(cut,uid,"hotspot/"+"-".join(map(str,rect)))
+            detail["cursor_layer"] = point
+            detail["context"] = dict(rect=rect,when=info["observed"],shape=info["shape"])
+    return view,detail
 
 
 def detail_frame(log,c):
@@ -298,8 +322,8 @@ def remember(log,value,source):
     m = worker.decode_state(desc,binary)
     if (m.source,m.key,m.revision)!=(source["source"],source["key"],log.semantic):
         raise ValueError("wrong visual provenance")
-    uid = "imprint:"+digest([m.source,m.key,source["view"]])
+    uid = "imprint:"+digest([m.source,m.key,source["view"],source["shape"]])
     body = dict(kind="impression",view=source["view"],desc=desc,code=attachment(log.db,binary),
-                point=source.get("point"),source=m.source)
+                point=source.get("point"),source=m.source,raster=source["shape"])
     log.record(uid,VERSION,body,[m.source],exhibit=dict(write=m.seal,bytes=desc["bytes"]))
     return uid

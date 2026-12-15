@@ -274,8 +274,9 @@ class Loop:
         return data
 
     @torch.inference_mode()
-    def forecast(self,actions,horizon,*,required=(),attribute=(),interpretation=None):
-        if self.current is None or self.pending is not None or self.stale:
+    def estimate(self,actions,horizon,*,required=(),attribute=(),interpretation=None):
+        """Read the current physical state even if an unrelated effect is pending."""
+        if self.current is None or self.stale:
             raise ValueError("need fresh evidence or an explicit cancellation")
         for terms in (required,attribute):
             if type(terms)!=tuple or len(terms)>16 or not all(isinstance(t,Condition) for t in terms):
@@ -308,6 +309,24 @@ class Loop:
                 self.validate(t)
                 checks.append(fingerprint(t))
             estimates.append(float(p.mean()[0,:,0].mean()))
+        return batch,alternatives,checks,estimates
+
+    @torch.inference_mode()
+    def prospect(self,cursor,**conditions):
+        """Ordinary structured actions use learned dynamics on this physical prefix."""
+        if self.current is None or self.stale or not cursor.enc.past:
+            raise ValueError("unsettled physical state")
+        frame = self.history.read(cursor.enc.past[-1].uid)
+        if not frame or json.loads(frame.content)["state"]!=digest_state(self.current):
+            raise ValueError("observation and persistent state disagree")
+        return cursor.predict(**conditions)
+
+    @torch.inference_mode()
+    def forecast(self,actions,horizon,*,required=(),attribute=(),interpretation=None):
+        if self.pending is not None:
+            raise ValueError("need fresh evidence or an explicit cancellation")
+        batch,alternatives,checks,estimates = self.estimate(
+            actions,horizon,required=required,attribute=attribute,interpretation=interpretation)
         self.serial += 1
         identity = (self.revision,self.head,self.serial,digest_state(self.current),checks,
                     horizon,required,attribute)

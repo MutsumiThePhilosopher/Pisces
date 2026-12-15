@@ -48,6 +48,10 @@ def request(data,views):
         raise ValueError("only bound current generation requests are permitted")
     packet = dict(protocol=PROTOCOL,revision=data["revision"],limit=data["limit"],
                   prompt=data["prompt"],images=[])
+    if data.get("neural"):
+        from .daily_adapter import verify
+        verify(data["neural"])
+        packet["neural"] = data["neural"]
     if SENSITIVE.search(packet["prompt"]):
         raise ValueError("private input requires local handling")
     for ref,view in zip(data["read"],views):
@@ -76,7 +80,24 @@ def exchange(path,data,views,halt):
         peer.connect(str(path))
         if struct.unpack("3i",peer.getsockopt(socket.SOL_SOCKET,socket.SO_PEERCRED,12))[1]!=os.getuid():
             raise PermissionError("unexpected provider")
-        peer.sendall(line)
+        # A concurrent read-only check can occupy the provider. Wait for
+        # space using the same interruptible wall budget as the response.
+        peer.setblocking(False)
+        pending = memoryview(line)
+        while pending:
+            if halt.is_set():
+                raise InterruptedError
+            if time.monotonic()-start>85.:
+                raise TimeoutError
+            if select.select([],[peer],[],.15)[1]:
+                try:
+                    sent = peer.send(pending)
+                except BlockingIOError:
+                    continue
+                if not sent:
+                    raise ConnectionError("inference channel closed")
+                pending = pending[sent:]
+        peer.settimeout(3.)
         peer.shutdown(socket.SHUT_WR)
         raw = bytearray()
         while len(raw)<65536:

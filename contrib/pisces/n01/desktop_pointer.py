@@ -12,9 +12,22 @@ import zlib
 if __package__:
     from .desktop_readonly import view
     from .pointer import validate,check_pixels
+    from .x_cursor import CursorPixels
 
 
-def bind(lib,key,types,result=c.c_int):
+def bundle():
+    """A stdlib-only device, with neither document reads nor passive monitoring."""
+    from pathlib import Path
+    here = Path(__file__)
+    surface = here.with_name("passive_source.py").read_text().split("def sample(")[0]
+    reader = here.with_name("desktop_readonly.py").read_text()
+    reader = reader[reader.index("def view("):reader.index("def handle(")]
+    checks = here.with_name("pointer.py").read_text().split("def anchor(")[0]
+    return "\n".join((surface,reader,checks,here.with_name("x_cursor.py").read_text(),
+                      here.read_text()))
+
+
+def pointer_bind(lib,key,types,result=c.c_int):
     method = getattr(lib,key)
     method.argtypes = types
     method.restype = result
@@ -30,16 +43,16 @@ class Pointer:
         x = c.CDLL("libX11.so.6")
         xt = c.CDLL("libXtst.so.6")
         p,i,w,u = c.c_void_p,c.c_int,c.c_ulong,c.c_uint
-        self.root = bind(x,"XDefaultRootWindow",[p],w)
-        self.sync = bind(x,"XSync",[p,i])
-        self.free = bind(x,"XFree",[p])
-        self.close = bind(x,"XCloseDisplay",[p])
-        self.translate = bind(x,"XTranslateCoordinates",[p,w,w,i,i,c.POINTER(i),c.POINTER(i),c.POINTER(w)])
-        self.probe = bind(x,"XGetClassHint",[p,w,c.POINTER(Hint)])
-        self.query = bind(x,"XQueryPointer",[p,w,c.POINTER(w),c.POINTER(w)]+4*[c.POINTER(i)]+[c.POINTER(u)])
-        self.motion = bind(xt,"XTestFakeMotionEvent",[p,i,i,i,w])
-        self.press = bind(xt,"XTestFakeButtonEvent",[p,u,i,w])
-        self.d = bind(x,"XOpenDisplay",[c.c_char_p],p)(None)
+        self.root = pointer_bind(x,"XDefaultRootWindow",[p],w)
+        self.sync = pointer_bind(x,"XSync",[p,i])
+        self.free = pointer_bind(x,"XFree",[p])
+        self.close = pointer_bind(x,"XCloseDisplay",[p])
+        self.translate = pointer_bind(x,"XTranslateCoordinates",[p,w,w,i,i,c.POINTER(i),c.POINTER(i),c.POINTER(w)])
+        self.probe = pointer_bind(x,"XGetClassHint",[p,w,c.POINTER(Hint)])
+        self.query = pointer_bind(x,"XQueryPointer",[p,w,c.POINTER(w),c.POINTER(w)]+4*[c.POINTER(i)]+[c.POINTER(u)])
+        self.motion = pointer_bind(xt,"XTestFakeMotionEvent",[p,i,i,i,w])
+        self.press = pointer_bind(xt,"XTestFakeButtonEvent",[p,u,i,w])
+        self.d = pointer_bind(x,"XOpenDisplay",[c.c_char_p],p)(None)
         if not self.d:
             raise OSError("no_screen")
         self.window = self.root(self.d)
@@ -96,12 +109,20 @@ def screen():
     return reading,picture,zlib.decompress(base64.b64decode(picture["rgb"],validate=True))
 
 
+def capture_pointer(mouse,result,block):
+    layer = CursorPixels(mouse.d).sample(result["shape"])
+    if (layer and layer["point"]==result["cursor"]
+            and abs(layer["sampled"]-result["observed"])<=.25):
+        block["layer"] = layer
+
+
 def device(spec,permitted,execution):
     reply = dict(id=spec["id"])
     if spec["tool"]=="look":
         result,block = view(spec["args"])
         with Pointer() as mouse:
             result["cursor"] = mouse.position()
+            capture_pointer(mouse,result,block)
         return dict(reply,status="ok",result=result,picture=block)
     if spec["tool"]!="mouse":
         raise ValueError("not_granted")
@@ -144,9 +165,10 @@ def device(spec,permitted,execution):
                 taps += 1
         time.sleep(.65 if action in ("double_click","move") else .35)
         after = mouse.position()
-    result,block = view({})
-    result.update(action=action,cursor=after,earlier_cursor=before,button_cycles=taps,
-                  placed=after==[x,y],verified_at=shot["observed"],began=reply["began"])
+        result,block = view({})
+        result.update(action=action,cursor=after,earlier_cursor=before,button_cycles=taps,
+                      placed=after==[x,y],verified_at=shot["observed"],began=reply["began"])
+        capture_pointer(mouse,result,block)
     return dict(id=spec["id"],status="ok",result=result,picture=block)
 
 

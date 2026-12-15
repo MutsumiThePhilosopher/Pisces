@@ -185,6 +185,14 @@ class VCore:
             expected = trace["next_estimate"] is not None
             weight = 1./math.sqrt(trace["observed"])
             value = weight+min(1.,3*err)-(.6 if expected else 0.)
+            learned = trace.get("learned")
+            if learned:
+                # Appearance never selects an action. An unexpected return
+                # can draw another look. A correct 'other' prediction must
+                # not quietly discount new (potentially significant) text.
+                value += min(.35,.12*learned["surprise"])
+                if learned["predicted"] and not learned["unseen"]:
+                    value -= .18*learned["probability"]
             score += iou*value*math.exp(-age/18.)
         return min(1.6,max(.6,1+score))
 

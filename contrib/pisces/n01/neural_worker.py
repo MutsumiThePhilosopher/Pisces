@@ -92,7 +92,8 @@ class Worker:
             raise ValueError("unregistered backbone")
         command = request["op"]
         if command=="plan":
-            return self.plan(request)
+            from . import daily_adapter
+            return daily_adapter.run(self,request)
         if command=="ready":
             return self.info
         if command=="encode":

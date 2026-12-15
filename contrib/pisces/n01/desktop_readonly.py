@@ -15,6 +15,9 @@ import subprocess
 import time
 import zlib
 
+if __package__:
+    from .passive_source import Refresh,metadata
+
 
 def local_file(base,name):
     key = PurePosixPath(name)
@@ -68,25 +71,25 @@ def document(root,permitted,tool,args):
 
 
 def view(args):
+    """Use the same root capture as the continuous stream, without its pointer layer.
+
+    On a composited display xwd may omit shadows that are present in
+    XGetImage. That would turn even a still screen into an apparent change.
+    """
     if set(args)-{"box"}:
         raise ValueError("invalid_scope")
-    raw = subprocess.check_output(["xwd","-root","-silent"],timeout=5,stdin=subprocess.DEVNULL,
-                                  stderr=subprocess.DEVNULL)
-    captured = time.time()
-    h = struct.unpack_from(">25I",raw)
-    w,height,bits,stride = h[4],h[5],h[11],h[12]
-    start = h[0]+12*h[19]
-    if (h[1:3]!=(7,2) or h[6:8]!=(0,0) or bits not in (24,32)
-            or h[14:17]!=(0xff0000,0xff00,0xff) or h[0]<100
-            or not 160<=w<=4096 or not 100<=height<=2400
-            or stride<w*(bits//8) or len(raw)!=start+height*stride):
-        raise ValueError("no_screen")
+    source = Refresh()
+    try:
+        raw = source.grab()
+        captured = time.time()
+    finally:
+        source.close()
+    w,height,unit,stride,start = metadata(raw)
     x,y,width,rows = args.get("box",[0,0,w,height])
     if (not all(type(t)==int for t in (x,y,width,rows)) or x<0 or y<0 or min(width,rows)<1
             or x+width>w or y+rows>height or width*rows>2000000):
         raise ValueError("out_of_range")
     field = bytearray(3*width*rows)
-    unit = bits//8
     for n in range(rows):
         a = start+stride*(y+n)+unit*x
         pixels = raw[a:a+width*unit]
@@ -96,7 +99,7 @@ def view(args):
     block = dict(shape=[width,rows],seal=sha256(field).hexdigest(),
                  rgb=base64.b64encode(zlib.compress(field,2)).decode("ascii"))
     return dict(shape=[w,height],box=[x,y,width,rows],observed=captured,
-                current_at_capture=True),block
+                current_at_capture=True,raster_source="x-root/v1"),block
 
 
 def handle(spec,root,permitted):

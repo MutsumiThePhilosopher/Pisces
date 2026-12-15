@@ -19,6 +19,19 @@ class Measurements(unittest.TestCase):
         self.assertEqual(b[...,1:3].sum(),0)
         self.assertEqual(optics.expose(r).shape,(1,12,26))
 
+    def test_sparse_comparison_preserves_all_observable_motion(self):
+        gen = torch.Generator().manual_seed(704)
+        r = torch.randint(0,256,(1,100,160,3),generator=gen,dtype=torch.uint8)
+        for i in (0,1,16,23,160):
+            image = r.clone()
+            for j in range(i):
+                top,left = j//16*10,(j%16)*10
+                image[:,top:top+10,left:left+10] = r[:,20:30,70:80]
+            a,b = optics.compare(r,image)
+            x,y = optics.compare(r,image,weighted_only=True)
+            self.assertTrue(torch.equal(b,y))
+            self.assertTrue(torch.equal(a*b,x*y))
+
     def test_coverage(self):
         a = torch.zeros(2,20,50,3,dtype=torch.uint8)
         b = torch.full_like(a,215)

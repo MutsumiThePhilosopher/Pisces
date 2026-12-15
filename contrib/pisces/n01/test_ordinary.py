@@ -42,6 +42,45 @@ class Daily(unittest.TestCase):
     def open_log(self,readonly=False):
         return trajectory.Journal(self.ledger,self.net,"world","language",readonly=readonly)
 
+    def test_foreground_can_change_during_a_single_effect(self):
+        from . import activities as a
+        from types import SimpleNamespace as S
+        tasks = a.Activities()
+        before = tasks.prepare(dict(goal="read an earlier entry",tool="find"),
+                               "proposal",1,"lease")
+        tasks.put(before)
+        tasks.put(tasks.reflect(dict(question="which date?"),"think",2))
+        self.assertEqual(tasks.get()["request"],"lease")
+        tasks.put(tasks.reflect(dict(activity="an interruption",goal="check"),
+                                "other",3))
+        tasks.put(tasks.receive("a1",dict(tool="find"),dict(status="confirmed"),4,"receipt"))
+        self.assertEqual(tasks.get()["id"],"a2")
+        self.assertEqual(tasks.states["a1"]["last"],"receipt")
+        self.assertEqual(tasks.states["a1"]["question"],"which date?")
+        self.assertIsNone(tasks.states["a1"]["request"])
+        # Exercise the real dispatch pump with an outstanding, unfinished
+        # tool. There is no external device or model in this boundary check.
+        brain = object.__new__(ordinary.Brain)
+        calls = []
+        brain.order = dict(kind="issued",id="lease")
+        brain.slot = S(take=lambda:None)
+        brain.clock = brain.observe_pause = brain.service_change = lambda:None
+        brain.permit = lambda:"admit"
+        brain.paused = lambda:False
+        brain.requests = []
+        brain.alarms = {}
+        brain.active = None
+        brain.caught_up = brain.running = brain.accelerated = True
+        brain.next_try = brain.attempts = 0
+        brain.control = S(project=lambda:None)
+        brain.begin = lambda:calls.append(brain.triggers())
+        brain.pump()
+        self.assertFalse(calls)
+        brain.alarms["visual"] = ("scene",20,1)
+        brain.pump()
+        self.assertEqual(calls[0]["kinds"],["visual"])
+        self.assertEqual(brain.order["id"],"lease")
+
     def test_ordinary_no_silent_substitution(self):
         self.assertEqual(RunOptions().model,"n02")
         with self.assertRaisesRegex(ValueError,"--assets"):
@@ -100,6 +139,77 @@ class Daily(unittest.TestCase):
         view = witnesses.Visible(self.log)
         view.retain("end",dict(note="I thought",evidence=["p"],truncated=True))
         self.assertFalse(view.notes)
+
+    def test_rereading_preserves_the_event_and_an_unrelated_hypothesis(self):
+        """Two different readings of an unchanged view, followed by a correction."""
+        from PIL import Image
+        from . import activities as a,av_recall,av_state,operations,visual_memory
+        from . import reappraisal as review
+        from .conjecture import canonical
+        log = self.log
+        index = av_recall.Experiences(log)
+        frame = visual_memory.encoding(Image.new("RGB",(300,150)),"first","view")
+        with self.db:
+            trajectory.transaction(self.db)
+            log.record("first","sensor",dict())
+            code = visual_memory.bind_pixels(log,frame)
+        def observe(n):
+            t = "turn:"+str(n)
+            source = "capture:"+str(n)
+            snap = dict(history=log.history.version,when=n*1_000_000,activity="a1",version=n,
+                        model="m",visual="v",state=None,perception=dict(version=av_state.VERSION,
+                        contacts=[]),refs={"e1":source},tools=["look"],default_refs=[source])
+            index.readings.offer(snap,[dict(frame,source=source)],[dict(ref="e1")])
+            with self.db:
+                trajectory.transaction(self.db)
+                log.record(t,a.LANGUAGE,dict(kind="started"))
+                log.record(source,"sensor",dict())
+                link = trajectory.attachment(self.db,canonical(dict(context=snap)).encode())
+                log.record("working:"+t,a.LANGUAGE,dict(turn=t,perception=True,request=link,
+                           codes=[code]),[t,code])
+            index.bind(t,snap,link,[code])
+            return t,snap
+        def reflect(n,**changes):
+            t,snap = observe(n)
+            req = a.parse(canonical(dict(refs=["e1"],**changes)))
+            _,refs = a.dispatchable(req,snap)
+            review.check(log.history,req,snap,refs,snap["when"])
+            uid = "reflection:"+t
+            row = dict(turn=t,request=req,refs=refs,produced=snap["when"],activity="a1")
+            with self.db:
+                trajectory.transaction(self.db)
+                log.record(uid,a.INNER,row,[t])
+                review.write(log,uid,row,snap)
+            index.annotate(uid,row)
+            return uid,snap
+        old,_ = reflect(1,finding="我移动了指针。",idea="可能需要更大的视野。")
+        newer,_ = reflect(2,finding="刚才请求的是拍照。")
+        index = av_recall.Experiences(self.open_log(True))
+        before = log.history.version
+        corrected,snap = reflect(3,corrects=["r1"],finding="未要求移动，图中有一个指针。")
+        self.assertIn("当前画面依据",review.reminder(snap))
+        self.assertEqual(snap["reviews"]["r1"]["uid"],review.claim(old,"finding"))
+        self.assertEqual(snap["refs"]["e1"],"capture:3")
+        self.assertEqual(review.target(dict(corrects=["r1","r2"]),snap),
+                         [review.claim(old,"finding"),review.claim(newer,"finding")])
+        h = self.open_log(True).history
+        old_claim = review.claim(old,"finding")
+        self.assertTrue(h.available(old_claim,4_000_000,known=before))
+        self.assertIsNone(h.available(old_claim,4_000_000))
+        self.assertTrue(h.available(old,4_000_000))
+        self.assertTrue(h.available(review.claim(old,"idea"),4_000_000))
+        self.assertTrue(h.available(review.claim(newer,"finding"),4_000_000))
+        self.assertEqual(h.roots[review.claim(corrected,"finding")],{"capture:3"})
+        self.assertFalse(operations.find(h,dict(query="我移动了指针"),4_000_000)["matches"])
+        self.assertTrue(operations.find(h,dict(query="更大的视野"),4_000_000)["matches"])
+        with self.assertRaises(ValueError):
+            a.parse('{"corrects":"r1","tool":"look","refs":["e1"],"finding":"我看错了。"}')
+        with self.assertRaises(ValueError):
+            a.dispatchable(a.parse('{"corrects":"r3","refs":["e1"],"finding":"我看错了。"}'),snap)
+        with self.assertRaises(ValueError):
+            review.check(h,dict(corrects="r1"),snap,["capture:3"],4_000_000)
+        index = av_recall.Experiences(self.open_log(True))
+        self.assertFalse(observe(4)[1].get("reviews"))
 
     def test_replay_boundary_not_an_extra_observation(self):
         with self.db:
@@ -252,6 +362,28 @@ class Daily(unittest.TestCase):
         offset = 3*(w*args["y"]+args["x"])
         changed[offset:offset+40] = bytes(40)
         self.assertFalse(pointer.check_pixels(changed,size,args,anchor))
+
+    def test_carried_goal_keeps_its_original_author_and_revision(self):
+        from . import activities as a,working_memory
+        tasks = a.Activities()
+        with self.db:
+            trajectory.transaction(self.db)
+            self.log.record("scene",sensory.VERSION,{},at=10)
+            self.log.record("r1",a.INNER,dict(request=dict(goal="learn",refs=["e2"]),
+                            refs=["scene"],produced=20),at=20)
+            self.log.record("r2",a.INNER,dict(request=dict(question="where",refs=[]),
+                            refs=["scene"],produced=30),at=30)
+        tasks.put(tasks.reflect(dict(goal="learn"),"r1",20))
+        tasks.put(tasks.reflect(dict(question="where"),"r2",30))
+        tasks.put(tasks.prepare(dict(tool="look"),"r3",40,"action"))
+        tasks.put(tasks.receive("a1",dict(tool="look"),dict(status="confirmed"),50,"result"))
+        o = working_memory.authorship(self.log,tasks,60,str)
+        self.assertEqual([e["当时记录"] for e in o],["r1","r2"])
+        self.assertTrue(o[0]["自己显式引用"])
+        self.assertFalse(o[1]["自己显式引用"])
+        self.assertEqual(o[0]["关联的来源种类和数目"],{"视听采样":1})
+        tasks.put(tasks.reflect(dict(goal="reconsider"),"r4",70))
+        self.assertEqual(tasks.authored["a1"]["goal"],"r4")
 
     def test_no_action_is_a_valid_update_not_a_device_order(self):
         from . import activities as a,operations

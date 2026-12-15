@@ -27,6 +27,73 @@ def keyframe(pixels):
 
 
 class Transport(unittest.TestCase):
+    def test_full_field_forecast_compares_the_same_channel_and_clock(self):
+        from . import optics,regulation
+        a = np.full((100,160,3),156,np.uint8)
+        b = a.copy()
+        b[76:82,89,2] -= 36
+        got = regulation.activation(a.tobytes(),b.tobytes())
+        reading,_ = optics.compare(torch.as_tensor(a[None]),torch.as_tensor(b[None]),weighted_only=True)
+        self.assertAlmostEqual(got,float(reading[0,:,0].mean()),7)
+        scale = regulation.Scale()
+        for i in range(11):
+            item = dict(predicted_change=.2,prior=str(i-1),prediction=str(i),elapsed=10.,
+                        horizon=10.,gap=i==0,live=i!=0)
+            s = scale.observe(str(i),item,(a if i%2==0 else b).tobytes(),{} if i<10 else None)
+        self.assertEqual(s["n"],10)
+        self.assertNotIn("earlier_adjusted",s["settled"])
+        self.assertAlmostEqual(s["adjusted"],got)
+        r = scale.observe("11",dict(item,prior="10",prediction="11"),a.tobytes())
+        self.assertEqual(r["settled"]["measured"],0.)
+        self.assertEqual(r["settled"]["earlier_adjusted"],s["adjusted"])
+        s = scale.observe("12",dict(item,prior="11",live=False),b.tobytes())
+        self.assertNotIn("settled",s)
+        self.assertEqual(s["n"],11)
+
+    def test_pressure_projection_needs_real_follow_up_not_a_status_change(self):
+        from . import regulation,physiology
+        trace = regulation.Exposure()
+        def taken(t=0,value=4000):
+            sample = physiology.InteroceptionEvent("headroom","memory-cgroup","bytes",
+                                 None if value is None else value*2**20,t*10**6,
+                                 coverage=float(value is not None))
+            return trace.observe(str(t),sample,dict(steps=10,horizon=60.,floor=768*2**20,
+                                 status="exposed",fraction=.2))
+        for t in range(0,60,10):
+            self.assertEqual(taken(t)["n"],0)
+        s = taken(60)
+        self.assertEqual((s["n"],s["hit"]),(1,0))
+        self.assertEqual(taken(70,None),dict(status="missing"))
+        self.assertEqual(taken(135)["n"],1)
+        self.assertIsNone(taken(200)["resolved"])
+
+    def test_pointer_device_preserves_shadow_and_excludes_cursor_from_rgb(self):
+        from unittest.mock import Mock
+        from . import desktop_pointer,passive_source
+        from .test_m01 import display
+        scope = {"__package__":None,"__name__":"__main__"}
+        device = desktop_pointer.bundle()
+        exec(compile(device,"<device>","exec"),scope)
+        self.assertNotIn("document",scope)
+        self.assertNotIn("observe",scope)
+        self.assertIsNot(scope["bind"],scope["pointer_bind"])
+        pixels = np.full((210,370,3),252,np.uint8)
+        pixels[18:,230:240,:] -= np.arange(0,20,2,dtype=np.uint8)[None,:,None]
+        pixels[18:,240:,:] = [148,191,206]
+        frame = display(pixels)
+        source = scope["Refresh"] = Mock()
+        source.return_value.grab.return_value = frame
+        info,block = scope["view"]({"box":[213,15,57,151]})
+        source.return_value.close.assert_called_once()
+        wide = passive_source.wide(passive_source.native(frame,None)[0])
+        self.assertEqual(info["raster_source"],"x-root/v1")
+        self.assertEqual(visual_memory.picture(block).tobytes(),pixels[15:166,213:270].tobytes())
+        self.assertEqual(scope["view"]({})[1]["seal"],wide["sha256"])
+        source.return_value.grab.side_effect = ValueError("no_screen")
+        with self.assertRaises(ValueError):
+            scope["view"]({})
+        self.assertEqual(source.return_value.close.call_count,3)
+
     def test_relocation_and_foveal_window_do_not_pin_a_location(self):
         from PIL import ImageDraw
         # A white-space separated mark and its caption, at two origins.
@@ -47,78 +114,41 @@ class Transport(unittest.TestCase):
             self.assertLess(crop.width*crop.height,200000)
         self.assertFalse(av_regions.candidates(Image.new("RGB",(219,151))))
 
-    def test_foveal_read_keeps_registration_without_other_images(self):
-        image = Image.new("RGB",(81,83))
-        detail = visual_memory.encoding(image,"eye","region")
-        detail["area"] = dict(rect=[450,30,81,83],when=29.,sites=[[480,70]],priority=1.,ref="eye")
-        overview = visual_memory.encoding(Image.new("RGB",(95,70)),"eye","panorama")
-        snap = dict(perception={"contacts":[]},data={},refs={},images=[],default_refs=[],
-                    when=30000000,panorama={"ref":"eye"},detail=detail["area"],
-                    trigger={"kinds":["continuous"]},cues=["earlier"])
-        focus = av_focus.Focus()
-        result = focus.allocate(snap,[overview,detail])
-        self.assertEqual(result,[detail])
-        self.assertNotIn("panorama",snap)
-        self.assertEqual(snap["focus"]["material"]["图号"],1)
-        self.assertEqual(snap["default_refs"],["eye"])
-        focus.bound(snap)
-        focus.considered(dict(request=dict(question="接下来会发生什么")))
-        follow = dict(snap,when=40000000)
-        focus.allocate(follow,[overview,detail])
-        self.assertTrue(follow["focus"]["pursued"])
-        focus.bound(follow)
-        focus.considered(dict(request=dict(question="接下来又会发生什么")))
-        self.assertIsNone(focus.resume(41000000))
-
-    def test_voice_can_take_the_floor_without_a_picture_or_an_operation(self):
+    def test_registered_gaze_and_sound_share_the_actual_working_set(self):
+        from . import activities as a,av_interests,working_memory as wm
         heard = dict(依据="e1",距采样秒=3.,暂定转写="听不太清")
-        snap = dict(perception={"contacts":["av:voice"]},data={"回环里听见的话_身份与内容未核实":[heard]},
-                    refs={"e1":"av:voice"},images=[],default_refs=[],
-                    when=30000000,trigger={"kinds":["sound"]})
-        frames = [visual_memory.encoding(Image.new("RGB",(95,70)),"eye","panorama")]
-        result = av_focus.Focus().allocate(snap,frames)
-        self.assertFalse(result)
-        self.assertEqual(snap["focus"]["material"],heard)
-        self.assertNotIn("tool",snap)
-
-    def test_prior_finding_can_return_without_a_preselected_action(self):
-        from .av_interests import Opportunities
-        interests = Opportunities()
-        interests.history = lambda k,t:k!="withdrawn"
-        interests.enter(dict(data={"身份":"整理会议资料，弄清目前安排"}))
-        for i,text in enumerate(("照片里有一片树叶","发现会议资料待确认","会议资料已修改")):
-            source = "withdrawn" if i==2 else str(i)
-            fixation = dict(rect=[10*i,40,60,50],key="pixels/"+str(i),source=source,when=200)
-            interests.record(fixation,dict(request=dict(finding=text),refs=[source]),"note"+str(i))
-        bid = interests.bid(300)
-        self.assertEqual(bid["uid"],"note1")
-        self.assertNotIn("tool",bid)
-        interests.enter(dict(focus={"follows":bid["key"],"decision":"inquiry/1"}))
-        self.assertNotEqual(interests.bid(400)["uid"],bid["uid"])
-        interests.enter({})
-        self.assertIsNone(interests.bid(1900_000_000))
-
-    def test_self_goal_recalls_grounded_position_and_respects_withdrawal(self):
-        from .av_interests import Opportunities
-        index = Opportunities()
-        active = {"earlier","source","goal","later"}
-        index.history = lambda k,t:k in active
-        sight = dict(rect=[56,179,81,96],key="pixels/123",source="source",when=100)
-        index.record(sight,dict(request=dict(finding="这张图的下方标着本周会议资料"),
-                     refs=["source"]),"earlier")
-        index.record(None,dict(request=dict(goal="找到本周会议资料"),activity="a",
-                     produced=200,refs=["source"]),"goal")
-        index.record(dict(sight,when=300),dict(request=dict(finding="这张图很亮"),
-                     refs=["source"]),"later")
-        result = index.locate(400)
-        self.assertEqual((result["uid"],result["goal_ref"]),("earlier","goal"))
-        self.assertEqual(result["key"],sight["key"])
-        self.assertNotIn("tool",result)
-        active.remove("source")
-        self.assertIsNone(index.locate(450))
-        active.add("source")
-        index.record(None,dict(request=dict(done=True),activity="a"),"response")
-        self.assertIsNone(index.locate(500))
+        detail = dict(source="eye",view="pixels",
+                      area=dict(rect=[450,30,81,83],shape=[1280,800],sites=[[480,70]]))
+        overview = dict(source="eye",view="all")
+        snap = dict(perception={"contacts":["av:voice"]},tools=["look"],
+                    data={"身份":"Pisces","回环里听见的话_身份与内容未核实":[heard]},
+                    refs={"e1":"av:voice","e2":"eye"},images=[],default_refs=[],
+                    when=30000000,panorama={"ref":"eye"},detail=detail["area"],
+                    trigger={"kinds":["sound"]},grounding=dict(visible={"内存":3201}))
+        focus = av_focus.Focus()
+        frames = focus.allocate(snap,[overview,detail])
+        self.assertEqual(frames,[overview,detail])
+        self.assertNotIn("focus",snap)
+        av_focus.register(snap,frames)
+        snap["shown"] = [dict(ref="e2",view=f["view"]) for f in frames]
+        msg = wm.prompt(snap,[dict(ref="e2"),dict(ref="e2")])
+        self.assertIn("听不太清",msg)
+        self.assertIn("3201",msg)
+        q = a.parse('{"attend":"图二","question":"这个位置有什么变化？"}')
+        self.assertEqual(a.dispatchable(q,snap),({},["eye"]))
+        point = av_interests.bind(q,snap)
+        self.assertEqual(point["rect"],detail["area"]["rect"])
+        focus.considered(dict(request=q,attention=point),"author")
+        self.assertIsNone(focus.resume(41000000,[100,100]))
+        self.assertEqual(focus.resume(41000000)["view"],"pixels")
+        newer = dict(snap,when=41000000)
+        focus.allocate(newer,[overview,dict(detail,view="changed")])
+        self.assertFalse(newer["directed"]["同范围画面像素一致"])
+        self.assertEqual(newer["directed_by"],"author")
+        focus.bound(newer)
+        self.assertIsNone(focus.resume(42000000))
+        with self.assertRaises(ValueError):
+            a.dispatchable(a.parse('{"attend":"图三"}'),snap)
 
     def test_current_view_rechecks_position_after_motion_or_window_change(self):
         from unittest.mock import patch
@@ -162,34 +192,21 @@ class Transport(unittest.TestCase):
         pointer.register(later,[{},patch])
         self.assertEqual(a.dispatchable(action,later),(bound,["new"]))
 
-    def test_unfinished_goal_can_resume_after_relevant_feedback_only(self):
-        from .av_interests import Opportunities
-        index = Opportunities()
-        index.history = lambda k,t:True
-        sight = dict(rect=[10,90,130,170],key="pixels/1",source="photo",when=100)
-        index.record(sight,dict(request=dict(finding="记录是本周活动日程表"),
-                     refs=["photo"]),"read")
-        goal = "查看本周活动日程表"
-        index.record(None,dict(request=dict(goal=goal),produced=200,activity="w"),"aim")
-        index.enter(dict(focus=dict(goal_ref="aim")))
-        self.assertIsNone(index.locate(300))
-        index.enter({})  # An interrupted turn did not use it.
-        self.assertEqual(index.locate(310)["goal_ref"],"aim")
-        index.enter(dict(focus=dict(goal_ref="aim")))
-        index.record(None,dict(request=dict(tool="mouse"),activity="w"),"asked")
-        index.enter(dict(investigating=dict(自己提出的目标=goal)))
-        step = dict(request=dict(finding="光标还没有移到活动日程表上"),produced=400,activity="w")
-        index.record(None,step,"follow")
-        index.enter({})
-        index.record(None,dict(request=dict(goal="确定电脑的音量"),produced=500,activity="w"),"new")
-        pending = index.locate(600)
-        self.assertTrue(pending["interrupted"])
-        self.assertEqual(pending["progress_ref"],"follow")
-        index.enter(dict(focus=dict(goal_ref="aim")))
-        index.record(None,dict(request=dict(tool="mouse"),activity="w"),"second-ask")
-        index.enter(dict(investigating=dict(自己提出的目标=goal)))
-        index.record(None,step,"second")
-        self.assertIsNone(index.locate(700))
+    def test_own_activity_keeps_its_checkpoint_across_a_distraction(self):
+        from . import activities as a
+        tasks = a.Activities()
+        request = a.parse('{"activity":"查旧资料","goal":"确认时间","resume_when":"收到更新",'
+                          '"reason":"仍在等资料","revisit_s":120}')
+        tasks.put(tasks.reflect(request,"old",100))
+        tasks.put(tasks.reflect(dict(activity="读新材料"),"new",200))
+        self.assertEqual(list(tasks.times()),[("a1",120000100,"old")])
+        tasks.put(tasks.reflect(dict(activity="a1",question="几点？"),"then",300))
+        self.assertEqual(tasks.get()["resume_when"],"收到更新")
+        self.assertEqual(tasks.authored["a1"]["goal"],"old")
+        self.assertIsNone(tasks.get()["request"])
+        tasks.put(tasks.reflect(dict(done=True,reason="已确认"),"done",400))
+        self.assertEqual(list(tasks.times()),[])
+        self.assertEqual(tasks.get()["phase"],"finish")
 
     def test_difference_retains_tiny_changes_outside_the_region(self):
         from .av_consequence import difference
@@ -222,6 +239,51 @@ class Transport(unittest.TestCase):
             self.assertEqual(larger["source"],"r")
             self.assertEqual(larger["context"]["rect"],[x+130,y+60,472,290])
 
+    def test_extent_uses_native_edges_before_downsampling(self):
+        from .av_layout import edge_contacts
+        from PIL import ImageDraw
+        frame = Image.new("RGB",(636,310),(235,235,235))
+        draw = ImageDraw.Draw(frame)
+        draw.line((0,0,0,309),fill="black")
+        for y in (38,67,90):
+            draw.rectangle((570,y,635,y+4),fill="black")
+        draw.point((401,0),fill="black")
+        self.assertEqual(edge_contacts(frame),{"右":{"段数":3,
+                         "边缘像素区间":[[38,42],[67,71],[90,94]]}})
+        self.assertFalse(edge_contacts(frame.crop((2,100,636,310))))
+
+    def test_partly_covered_surface_is_not_a_restored_screenshot(self):
+        from .av_overlap import texture,compare
+        from PIL import ImageDraw
+        old = Image.new("RGB",(520,370),"white")
+        draw = ImageDraw.Draw(old)
+        for y in range(20,325,31):
+            draw.text((15,y),"An earlier note with an unsolved question. "*2,fill="black")
+        current = old.copy()
+        tex = texture(old)
+        self.assertIsNone(compare(tex,texture(current)))
+        current.paste((183,188,189),(217,116,520,370))
+        link = compare(tex,texture(current))
+        self.assertGreater(link["shared"],0)
+        self.assertGreater(link["lost"],0)
+        self.assertIsNone(compare(tex,texture(Image.new("RGB",old.size,"white"))))
+
+    def test_source_of_current_action_is_never_the_recalled_screen(self):
+        from . import pointer
+        focus = av_focus.Focus()
+        snap = dict(perception=dict(contacts=[]),images=[],refs={},data={},default_refs=[],
+                    when=27_000_000,trigger=dict(kinds=["visual"]),
+                    panorama=dict(ref="other",shape=[800,600],rect=[0,0,800,600]),
+                    overlap_bid=dict(key="overlap/image",shape=[800,600],old="yesterday",current="now",
+                         now=26.,rect=[410,190,300,240],score=.9,
+                         stats=dict(total=51,shared=22,lost=25)))
+        focus.allocate(snap,[])
+        self.assertEqual(snap["detail"]["ref"],"now")
+        self.assertEqual(snap["default_refs"],["now","yesterday"])
+        self.assertNotIn("panorama",snap)
+        with self.assertRaises(ValueError):
+            pointer.anchor(None,snap,dict(action="click",x=45,y=50))
+
     def test_sparse_refresh_and_still_view_have_a_new_capture(self):
         previous = keyframe(os.urandom(96*63*3))
         raw = zlib.decompress(base64.b64decode(previous["rgb"]))
@@ -235,6 +297,100 @@ class Transport(unittest.TestCase):
         self.assertEqual(av_relay.restore_canvas(entry,current),current)
         with self.assertRaises(ValueError):
             av_relay.restore_canvas(dict(entry,canvas=patch),current)
+
+    def test_comparison_captions_refer_only_to_displayed_images(self):
+        from . import activities as a,working_memory
+        snap = dict(refs=dict(e2="other",e5="present",e9="past"),when=80_000_000,
+                    overlap=dict(earlier=17.,now=78.,rect=[0,0,80,130],shape=[600,400],
+                                 edges={},old="past",current="present"),
+                    tools=[],focus=dict(material={}),default_refs=[])
+        frames = [dict(ref="e9"),dict(ref="e5")]
+        with self.assertRaises(ValueError):
+            working_memory.juxtapose(snap,{},frames[::-1],"")
+        working_memory.juxtapose(snap,{},frames,"")
+        for term in ("图二","图2","2"):
+            req = a.parse(json.dumps(dict(refs=[term],finding="different")))
+            self.assertEqual(a.dispatchable(req,snap)[1],["present"])
+            with self.assertRaises(ValueError):
+                a.dispatchable(req,dict(snap,figure_refs={}))
+        req = a.parse('{"refs":["图一","图二","e2"]}')
+        self.assertEqual(a.dispatchable(req,snap)[1],["past","present","other"])
+
+    def test_actual_pointer_premultiplication_clipping_and_age(self):
+        from . import av_pointer_view as pv
+        frame = Image.new("RGB",(480,280),(10,80,100))
+        # The hot pixel is right on the screen edge; a second test uses a crop.
+        raw = bytes([128,128,0,0]*4)
+        sprite = dict(format="xfixes-argb/1",shape=[2,2],hot=[1,1],point=[0,0],
+                     sampled=123.02,pixels=base64.b64encode(zlib.compress(raw)).decode(),
+                     sha256=sha256(raw).hexdigest())
+        merged,reading = pv.compose(frame,sprite,[480,280],123.,[0,0,480,280])
+        self.assertEqual(frame.getpixel((0,0)),(10,80,100))
+        self.assertEqual(merged.getpixel((0,0)),(133,40,50))
+        self.assertEqual(merged.getpixel((1,0)),frame.getpixel((1,0)))
+        self.assertEqual(reading["point"],[0,0])
+        crop = frame.crop((50,0,480,280))
+        self.assertIsNone(pv.compose(crop,sprite,[480,280],123.,[50,0,430,280])[1])
+        with self.assertRaises(ValueError):
+            pv.compose(frame,sprite,[480,280],125.,[0,0,480,280])
+        with self.assertRaises(ValueError):
+            pv.decode(dict(sprite,hot=[3,2]),[480,280],123.)
+        with self.assertRaises(ValueError):
+            pv.validate_camera(dict(camera=dict(layer=sprite,cursor=dict(sprite,point=[0,1])),
+                                    shape=[480,280],acquired=123.))
+
+    def test_latest_camera_position_is_not_an_unconfirmed_motor_effect(self):
+        from .av_consequence import position
+        log = SimpleNamespace(history=SimpleNamespace(available=lambda k,t:True),
+                     read=lambda k:dict(tool="mouse",status="unknown"))
+        measurement = dict(uid="frame",point=[45,34],shape=[120,90],sampled=100.)
+        check = position(log,["order"],103000000,str,measurement)
+        self.assertEqual(check["最近实测指针"],[45,34])
+        self.assertEqual(check["我的一次鼠标操作结果未知"],"order")
+        self.assertNotIn("我上次操作鼠标的回执",check)
+        self.assertIsNone(position(log,["order"],180000000,str,measurement))
+
+    def test_an_accepted_mouse_request_may_have_zero_displacement(self):
+        from .av_consequence import position
+        result = dict(current_at_capture=True,cursor=[400,220],earlier_cursor=[400,220],
+                      observed=99.,shape=[900,640],action="move")
+        log = SimpleNamespace(history=SimpleNamespace(available=lambda k,t:True),
+              read=lambda k:dict(tool="mouse",status="confirmed",picture=True,result=result))
+        measured = position(log,["result"],101000000,str)
+        self.assertEqual(measured["我上次操作鼠标的回执"]["指针净位移像素"],[0,0])
+
+    def test_a_delayed_capture_is_not_a_gap_between_sources(self):
+        from .av_coverage import Freshness,describe
+        feed = Freshness()
+        def camera(stream,at,received,seq=0):
+            feed.accept(stream,dict(seq=seq,acquired=at,terminal=False,sha256="field",monitor=True),
+                        round(received*1.e6))
+        camera("one",100.,100.1)
+        self.assertFalse(describe(feed.summary(101.,99.)))
+        # A connection can go away without delivering a last message.
+        held = feed.summary(117.,99.)
+        self.assertEqual(held["image"],"no_update")
+        self.assertEqual(held["sound"],"no_update")
+        camera("one",100.6,117.6,1)
+        late = feed.summary(118.,99.)
+        self.assertEqual(late["image"],"delayed")
+        self.assertNotIn("boundary",late)
+        self.assertEqual(late["delayed_input"]["peak_s"],17.)
+        camera("two",167.829,167.93)
+        recovered = feed.summary(168.,None)
+        self.assertTrue(recovered["live"])
+        self.assertEqual(recovered["sound"],"unseen")
+        self.assertEqual(recovered["boundary"]["interval"],67.229)
+        camera("three",166.,168.2)
+        self.assertLess(feed.summary(168.3,167.)["boundary"]["interval"],0.)
+
+    def test_wall_time_union_does_not_count_an_overlapping_capture_twice(self):
+        from .av_timing import distribution,intervals
+        result = intervals([(7.,9.),(3.,5.),(4.,6.)])
+        self.assertEqual(result["unique_s"],5.)
+        self.assertEqual(result["overlap_s"],1.)
+        self.assertEqual(result["total_gap_s"],1.)
+        self.assertEqual(distribution([.1,.2,.4,.9])["p95"],.9)
 
     def test_native_rate_and_disconnect(self):
         m = av_audio.Mixer()
@@ -281,6 +437,56 @@ class Evidence(unittest.TestCase):
         self.log = trajectory.Journal(self.ledger,self.net,"w","l")
         self.p = av_state.Percepts(self.log)
 
+    def test_only_same_path_confirmations_predict_the_next_inspection(self):
+        from . import av_outcomes as effects,activities as a,reappraisal
+        from .av_regions import magnify
+        db = self.ledger.db
+        practice = effects.Practice(self.log)
+        image = Image.new("RGB",(400,320),"white")
+        sample = dict(box=[0,0,400,320],shape=[400,320],current_at_capture=True,
+                      raster_source=effects.SOURCE,observed=20.)
+        target = [130,140,96,80]
+        request = dict(tool="look",args={})
+        def take(ref,im,at):
+            record = dict(picture=visual_memory.store(db,visual_memory.pixel_block(im)),
+                     tool="look",effect=ref,order="act",status="confirmed",
+                     result=dict(sample,observed=at),arrived=round((at+.5)*1.e6))
+            self.log.record(ref,a.REPORT,record,at=record["arrived"],kind="receipt")
+            return record
+        def view(ref,at):
+            s = dict(images=[ref],refs=dict(e1=ref),data={},when=at,
+                     investigating={"早先范围":target})
+            f = visual_memory.encoding(magnify(image.crop((130,140,226,220))),ref,"check/130-140-96-80")
+            f["context"] = dict(rect=target)
+            s["shown"] = reappraisal.shown(s,[f],[dict(ref="e1")])
+            practice.offer(s,[f])
+            return s
+        with db:
+            trajectory.transaction(db)
+            take("earlier",image,20.)
+            snap = view("earlier",22000000)
+            before = practice.plan(snap,request,{},23000000)
+            self.assertEqual(before["prediction"]["condition"],"untried")
+            image.putpixel((228,153),(40,40,40))
+            fresh = take("new",image,25.)
+            missing = dict(fresh,result=dict(fresh["result"],raster_source=None))
+            self.assertIsNone(effects.settle(db,practice.pending,"new",missing))
+            self.assertIsNone(effects.settle(db,practice.pending,"new",dict(fresh,status="unknown")))
+            measured = practice.deliver(dict(vision=before),"new",fresh)
+            self.assertEqual(measured["center"]["changed"],0)
+            self.assertEqual(measured["ring"]["changed"],1)
+            self.assertIsNone(measured["scores"]["center"])
+            practice.remember("seen:new",measured)
+            snap = view("new",27000000)
+            self.assertEqual(snap["action_history"]["实测"][0]["周边有像素差异次数"],1)
+            estimate = practice.plan(snap,request,{},28000000)["prediction"]
+            self.assertEqual(estimate["condition"],"same_view")
+            self.assertLess(estimate["center"]["probability"],estimate["ring"]["probability"])
+            self.assertEqual(len(list(effects.distinct([measured,measured],28000000))),1)
+            self.assertEqual(len(list(practice.earlier(23000000))),0)
+            other = dict(tool="mouse",args=dict(action="move",x=210,y=185))
+            self.assertEqual(practice.plan(snap,other,other["args"],29000000)["prediction"]["count"],0)
+
     def publish(self,row):
         now = trajectory.stamp()
         packet = dict(av=1,index=self.p.next.get("tap",0),data=row,computed=now/1e6)
@@ -319,6 +525,27 @@ class Evidence(unittest.TestCase):
         with self.assertRaises(ValueError):
             handover_review.check_math(dict(result={"imprints":[]},report={}),[uid],{uid:record})
         self.assertIsNone(visual_memory.compare(self.log,uid,uid))
+
+    def test_pointer_input_is_independent_from_click_verification_image(self):
+        from . import av_pointer_view as pv
+        image = Image.new("RGB",(640,480),"white")
+        block = visual_memory.pixel_block(image)
+        raw = bytes([255,0,0,0]*128)
+        block["layer"] = dict(format="xfixes-argb/1",shape=[8,16],hot=[1,0],point=[10,40],
+                     sampled=100.02,pixels=base64.b64encode(zlib.compress(raw)).decode(),
+                     sha256=sha256(raw).hexdigest())
+        r = dict(shape=[640,480],box=[0,0,640,480],current_at_capture=True,
+                 observed=100.,cursor=[10,40])
+        db = self.ledger.db
+        with db:
+            trajectory.transaction(db)
+            record = visual_memory.store(db,block)
+            record["layer"] = pv.store(db,block,r)
+        view,patch = visual_memory.requested(db,dict(picture=record,result=r),image,"now")
+        self.assertEqual(patch["context"]["rect"],[0,0,256,168])
+        self.assertEqual(patch["cursor_layer"]["point"],[10,40])
+        self.assertNotEqual(view["view"],visual_memory.encoding(image,"now","requested-view")["view"])
+        self.assertEqual(visual_memory.retrieve(db,record).tobytes(),image.tobytes())
 
     def test_replacement_retires_dependent_conclusion_not_observation(self):
         root = self.capture()

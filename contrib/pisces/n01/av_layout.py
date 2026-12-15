@@ -58,3 +58,26 @@ def surround(image,rect):
     if area<2*w*h or area>.78*W*H:
         return None
     return [left,top,right-left,bottom-top]
+
+
+def edge_contacts(panel):
+    """Report broken bands reaching a boundary before image resampling.
+
+    A flat border or an isolated dot supplies no such evidence. Even a
+    measured contact cannot tell us what, if anything, continues off-screen.
+    """
+    rgb = np.asarray(panel)
+    sample = rgb[::5,::5].reshape(-1,3)
+    background = np.median(sample,axis=0).astype(np.int16)
+    out = {}
+    for side,slab in (("左",rgb[:,:2]),("右",rgb[:,-2:]),
+                      ("上",rgb[:2].transpose(1,0,2)),("下",rgb[-2:].transpose(1,0,2))):
+        diff = np.max(np.abs(slab.astype(np.int16)-background),axis=2)
+        marks = np.flatnonzero(np.any(diff>28,axis=1))
+        if not len(marks) or len(marks)>.45*len(slab):
+            continue
+        groups = np.split(marks,np.where(np.diff(marks)>4)[0]+1)
+        bands = [[int(g[0]),int(g[-1])] for g in groups if 1<len(g) and g[-1]-g[0]<60]
+        if bands:
+            out[side] = dict(段数=len(bands),边缘像素区间=bands[:5])
+    return out

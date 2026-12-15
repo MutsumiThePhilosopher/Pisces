@@ -12,7 +12,7 @@ import math
 import re
 import time
 
-from . import sensory
+from . import sensory,av_dynamics
 from .av_assets import RATE,VISION,SOUND,VOICE,REVIEW
 from .av_core import VCore,ACore
 from .av_features import decode
@@ -128,12 +128,13 @@ def image_parent(log,stream,entry):
 
 
 class Percepts:
-    def __init__(self,log):
+    def __init__(self,log,temporal=None):
         self.log = log
         self.db = log.db
         self.counters = Counter()
         self.v = VCore()
         self.a = ACore()
+        self.temporal = av_dynamics.Recurrence(temporal)
         self.ranges = {}
         self.next = {}
         self.voice = {}
@@ -158,7 +159,8 @@ class Percepts:
     def status(self):
         return dict(schema=VERSION,counters=dict(self.counters),visual=len(self.v.tracks.traces),
                     acoustic=len(self.a.tracks.traces),utterances=len(self.a.voices),
-                    latest=self.last,tail=self.tail,missing=dict(self.gaps))
+                    latest=self.last,tail=self.tail,missing=dict(self.gaps),
+                    temporal=self.temporal.status())
 
     def advance(self,r,e):
         uid,stream = r["uid"],r["stream"]
@@ -169,6 +171,8 @@ class Percepts:
         source = stream+"/"+e.get("channel","") if e.get("channel") else stream
         if kind in ("skipped","unavailable","loss"):
             self.gaps[e.get("worker",source)] = r["at"]
+            if e.get("worker")=="vision":
+                self.temporal.clear(stream)
             if kind=="loss":
                 self.a.update(uid,source,e)
             return {}
@@ -181,6 +185,9 @@ class Percepts:
             if self.v.source!=stream:
                 self.views.clear()
             state = self.v.update(uid,stream,e)
+            score = self.temporal.advance(av_dynamics.observed(stream,uid,e),r.get("forecast"))
+            if score is not None and not state.get("historical"):
+                state["learned"] = score
             if r["published"] and not state.get("historical"):
                 self.views[e["view"]] = (uid,e["captured"],state)
             return state
@@ -270,6 +277,10 @@ class Percepts:
         r = dict(uid=uid,format=VERSION,stream=stream,index=i,digest=seal,previous=self.tail,
                  stage=kind,at=stamp(),relay=arrived,computed=packet["computed"],
                  captured=e.get("captured"),base=self.log.history.version,published=bool(parents))
+        if kind=="vision":
+            forecast = self.temporal.predict(av_dynamics.observed(stream,uid,e))
+            if forecast is not None:
+                r["forecast"] = dict(forecast,issued_us=stamp())
         with self.db:
             transaction(self.db)
             r["packet"] = attachment(self.db,canonical(dict(packet,data=reduced)).encode())

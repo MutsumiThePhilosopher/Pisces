@@ -6,13 +6,13 @@ verified prefix while live, or include a numerical reconstruction at rest.
 """
 import argparse
 from bisect import bisect_right
-from collections import Counter
+from collections import Counter,deque
 from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
 
-from . import accelerator,activities as a,operations,visual_memory as visuals
+from . import accelerator,activities as a,av_outcomes,operations,reappraisal,regulation,visual_memory as visuals
 from .conjecture import canonical,digest
 from .trajectory import materialize
 
@@ -95,6 +95,10 @@ def check(db,root):
     impressions,inputs,routes = {},{},Counter()
     comparisons = skipped_wakes = 0
     mental = Counter()
+    writings,readings,corrected = {},{},set()
+    revisits = 0
+    feedback,forecasts,observed = {},{},deque(maxlen=384)
+    delivery = Counter()
     for seq,kind,value in db.execute("SELECT seq,kind,body FROM audit ORDER BY seq"):
         row=json.loads(value)
         if kind=="startup":
@@ -124,6 +128,46 @@ def check(db,root):
             continue
         e = call[1]
         node,service = e["uid"],e["speaker"]
+        if service=="sensory-inference/1":
+            observation = json.loads(e["content"])
+            if observation.get("feedback"):
+                feedback[node] = observation
+        if service==av_outcomes.VERSION:
+            row = json.loads(e["content"])
+            key = row["receipt"].removeprefix("receipt:")
+            expected = forecasts.pop(key)
+            if (node!="seen:"+row["receipt"] or e["kind"]!="derived" or
+                    row!=expected or e["based_on"]!=[row["before"]["origin"],row["receipt"]]):
+                raise ValueError("the visual outcome does not reproduce")
+            observed.append(row)
+            delivery["aligned_outcomes"] += 1
+            delivery["scored"] += int(row["scores"]["center"] is not None)
+            continue
+        if service in (a.ACTOR,a.INNER):
+            writings[node] = json.loads(e["content"])
+        if service in (reappraisal.VERSION,reappraisal.REVISION):
+            part = json.loads(e["content"])
+            author = part["author"]
+            statement = writings[author]
+            context = work[statement["turn"]]["context"]
+            old = reappraisal.target(statement["request"],context)
+            withdrawn = reappraisal.targets(statement["request"],context)
+            if service==reappraisal.VERSION:
+                field = part["field"]
+                if (node!=reappraisal.claim(author,field) or field not in reappraisal.FIELDS
+                        or statement["request"][field]!=part["text"] or e["kind"]!="derived"
+                        or e["based_on"]!=(statement["refs"] or [statement["turn"]])
+                        or part["corrects"]!=old):
+                    raise ValueError("unbound personal judgement")
+                readings[node] = part
+            elif (not old or any(k not in readings or k in corrected for k in withdrawn)
+                  or part["earlier"]!=old or e["kind"]!="receipt"
+                  or e["cuts"]!=[dict(origin=k,from_time=None) for k in withdrawn]
+                  or statement["request"].get("tool")):
+                raise ValueError("withdrawal is not bound to an earlier reading")
+            else:
+                corrected.update(withdrawn)
+            continue
         if service==visuals.PIXELS:
             content = json.loads(e["content"])
             visuals.verify_pixels(db,node,content)
@@ -156,6 +200,22 @@ def check(db,root):
                 if (x["tool"]!=authored["request"]["tool"] or args!=x["args"] or x["refs"]!=refs
                       or x["id"]!=authored["planned"] or x["control"]!=authored["control"]):
                     raise ValueError("model parameters changed at release")
+                if x.get("vision"):
+                    cue = av_outcomes.validate(snap)
+                    source = cue["source"]
+                    shots = {} if source.startswith("sense:") else {
+                        source:closed[source.removeprefix("receipt:")]}
+                    prepared = av_outcomes.prepare(db,snap,shots,authored["request"])
+                    before = prepared[0]
+                    before["inside"] = av_outcomes.neighborhood_of_action(
+                        before["rect"],authored["request"],args)
+                    at = x["prepared"]
+                    before["prediction"] = av_outcomes.forecast(
+                        before,at,av_outcomes.distinct(observed,at))
+                    if before!=x["vision"]:
+                        raise ValueError("visual prediction was not based on prior observations")
+                    forecasts[x["id"]] = prepared
+                    delivery["before_release"] += 1
                 orders[x["id"]] = x
             if label=="issued":
                 if (x["id"] not in orders or x["id"] in executed or x["id"] in closed
@@ -176,6 +236,39 @@ def check(db,root):
                     raise ValueError("different working set")
                 work[x["turn"]] = q
                 inputs[x["turn"]] = x["codes"]
+                snap = q["context"]
+                reappraisal.verify(snap,x["codes"],impressions.__getitem__)
+                if snap.get("grounding"):
+                    g = snap["grounding"]
+                    ref = snap["refs"][g["ref"]]
+                    expected = regulation.reading(feedback[ref],snap["data"],lambda k:g["ref"])
+                    if (ref!=g["source"] or g!=expected or canonical(g["visible"]) not in q["prompt"]):
+                        raise ValueError("world and body evidence did not reach the prompt")
+                    delivery["grounded_prompts"] += 1
+                if snap.get("action_history"):
+                    if canonical(snap["action_history"]) not in q["prompt"]:
+                        raise ValueError("earlier visual consequences did not reach the prompt")
+                    delivery["history_presented"] += 1
+                if snap.get("reviews"):
+                    # Check the actual rows presented, not the surrounding
+                    # version-dependent instructions. The whole prompt is
+                    # verified separately against the sealed model input.
+                    if reappraisal.alternatives(snap) not in q["prompt"]:
+                        raise ValueError("alternatives not presented")
+                    revisits += 1
+                    for item in snap["reviews"].values():
+                        old = item["uid"]
+                        part = readings[old]
+                        seen = item["visible"]
+                        display = snap["shown"][seen["当前图号"]-1]
+                        earlier = writings[part["author"]]
+                        prior_display = work[earlier["turn"]]["context"]["shown"]
+                        if seen.get("相同画面在当时的图号"):
+                            prior_display = [prior_display[seen["相同画面在当时的图号"]-1]]
+                        if (old in corrected or seen["当时写下"]!=a.clean(part["text"],160)
+                                or seen["当前画面依据"]!=display["ref"]
+                                or reappraisal.key(display) not in {reappraisal.key(f) for f in prior_display}):
+                            raise ValueError("recalled reading concerns a different image")
                 comparisons += check_comparison(db,impressions,closed,q["context"],x["codes"])
                 if x["state"] is not None and q["context"]["data"].get("持续观察"):
                     used_state += 1
@@ -196,6 +289,8 @@ def check(db,root):
                         if y["context"]!=digest(work[x["turn"]]["prompt"]):
                             raise ValueError("context not read by model")
                         routes[check_math(x,inputs[x["turn"]],impressions)] += 1
+                        if work[x["turn"]]["context"].get("grounding"):
+                            delivery["grounded_generations"] += 1
                         offers[x["turn"]]=x
         elif service==a.INNER:
             prior_offer = offers.get(x["turn"])
@@ -225,6 +320,10 @@ def check(db,root):
                     raise ValueError("missing durable writing")
             if x.get("picture"):
                 visuals.retrieve(db,x["picture"])
+            if key in forecasts:
+                measured = av_outcomes.trial(db,forecasts.pop(key),node,x)
+                if measured:
+                    forecasts[key] = measured
             recoveries += int(x["source"]=="reconciliation")
             operations_used[x["status"]] += 1
             closed[key]=x
@@ -237,6 +336,8 @@ def check(db,root):
             states[x["id"]] = x
             phase=x["phase"]
             skipped_wakes += sum(e["count"] for e in x.get("already_observed_without_wake",{}).values())
+    if forecasts.keys() & closed.keys():
+        raise ValueError("a comparable visual receipt has no measurement")
     indexed = db.execute("SELECT count(*) FROM candidates").fetchone()[0]
     return dict(history_calls=sequence,base_pairs=prior["pairs"] if prior else 0,
         inherited_events=prior["events"] if prior else 0,boot_count=len(boots),last_epoch=now_epoch,
@@ -250,6 +351,8 @@ def check(db,root):
         completed_turns=completed_turns,explicit_references=evidence_count,
         generation_wall_s=round(sum(r-l for l,r in timings)/1e6,3),turns=dict(terminal),
         actions=dict(actors),workspace_updates=dict(mental),prepared=len(orders),
+        personal_readings=len(readings),alternative_views=revisits,corrections=len(corrected),
+        sensor_delivery=dict(delivery),
         issued=len(executed),settled=dict(operations_used),
         open_effects=len(orders.keys()-closed.keys()),reconciled=recoveries,phase=phase,
         double_issues=0,redispatched_by_audit=0)

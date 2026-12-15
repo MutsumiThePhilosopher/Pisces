@@ -55,7 +55,7 @@ class Session:
         key = (fingerprint(self.last),fingerprint(image))
         value = self.motion_cache.pop(key,None)
         if value is None:
-            value = optics.compare(self.last,image)
+            value = optics.compare(self.last,image,weighted_only=True)
         self.motion_cache[key] = value
         if len(self.motion_cache)>256:
             self.motion_cache.popitem(last=False)
