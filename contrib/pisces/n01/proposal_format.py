@@ -37,6 +37,13 @@ def build(snap):
     modes = [obj(dict(**common,**result,done=flag)),
              obj(dict(**common,revisit_s=dict(type="number"),**result)),
              obj(dict(**common,input=stream,**result),("input",))]
+    pending = snap.get("delta_refs",{})
+    if pending:
+        dispositions = choice(["adopted","contested","deferred","irrelevant"])
+        modes.append(obj(dict(**common,uptake=obj({k:dispositions for k in pending})),("uptake",)))
+    if snap.get("middle"):
+        from .knowledge import grammar
+        modes.extend(grammar(snap,common,obj,choice))
     reviews = [k for k,d in snap.get("reviews",{}).items() if not d["visible"].get("只显示开头")]
     if names and reviews:
         modes.append(obj(dict(**common,corrects=dict(type="array",items=choice(reviews),minItems=1)),

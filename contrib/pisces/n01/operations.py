@@ -5,6 +5,7 @@ immutable state, authorized tool parameters and a fixed installation path.
 It cannot modify the ledger. Replies return via the owner's single terminal.
 """
 from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 from hashlib import sha256
 import json
 import os
@@ -16,7 +17,6 @@ import time
 from . import activities as a,physiology,pointer
 from .conjecture import canonical,digest
 from .intent import write_private
-from .trajectory import stamp
 
 
 LOCAL = {"find","measure","inspect","note","revise"}
@@ -177,22 +177,146 @@ def confirm_note(root,order):
     return dict(written=True,seal=sha256(raw).hexdigest(),reference="note:"+order["id"])
 
 
-def bridge_call(bridge,order):
+def desktop_spec(order):
+    from .desktop_input import WIRE
+    spec = {k:order[k] for k in ("tool","args","id")}
+    if order["tool"] in ("mouse","keys"):
+        spec["anchor"] = order["anchor"]
+    if order.get("contract")==WIRE:
+        spec.update({k:order.get(k) for k in ("activity","proposal","version","focus","contract")})
+    return spec
+
+
+def spool(root,effect):
+    directory = root/"run"
+    if directory.is_symlink() or directory.stat().st_mode&0o077:
+        raise PermissionError("private effects directory required")
+    return directory/("prefix-"+digest(effect)+".jsonl")
+
+
+def recover_prefix(root,order):
+    """Reconcile incremental device evidence; never infer or resend lost input."""
+    from .desktop_input import WIRE,receipt_ok
+    if order.get("contract")!=WIRE or order["tool"] not in ("mouse","keys"):
+        return None
+    from .desktop_keyboard import receipt
+    spec = desktop_spec(order)
+    events = []
+    if order.get("kind")=="prepared":
+        return receipt(spec,[],"stopped_before_dispatch","no-program-assertion")
+    try:
+        log = spool(root,order["id"])
+        if not log.is_file() or log.is_symlink() or log.stat().st_size>512*1024:
+            return None
+        with log.open("rb") as file:
+            for line in file:
+                if not line.endswith(b"\n"):
+                    break
+                x = json.loads(line)
+                i = x["index"]
+                if i==len(events) and x["status"]=="unknown":
+                    events.append(x)
+                elif (i==len(events)-1 and events[i]["id"]==x["id"] and
+                      events[i]["status"]=="unknown" and x["status"]=="input-confirmed"):
+                    events[i] = x
+                elif (events and i==len(events)-1 and events[i]["id"]==x["id"] and
+                      events[i]["status"]=="unknown" and x["status"]=="not-dispatched"):
+                    events.pop()
+                    seq = receipt(spec,events,"stopped_before_input","external-effects-may-continue")
+                    receipt_ok(spec,seq)
+                    return seq
+                else:
+                    return None
+        if not events:
+            return None
+        if events[-1]["status"]=="unknown":
+            events[-1].update(ended=time.time(),end_measured=False)
+        seq = receipt(spec,events,"incomplete_receipt","external-effects-may-continue")
+        receipt_ok(spec,seq)
+        return seq
+    except (OSError,ValueError,TypeError,KeyError,IndexError):
+        return None
+
+
+class Cancellation:
+    """A read-only pipe is inherited by the trusted adapter, never by an app."""
+    def __init__(self):
+        self.lock = Lock()
+        self.stopped = False
+        self.writer = None
+
+    def stop(self):
+        with self.lock:
+            self.stopped = True
+            if self.writer is not None:
+                os.close(self.writer)
+                self.writer = None
+
+    def attach(self):
+        recv,send = os.pipe()
+        with self.lock:
+            if self.stopped:
+                os.close(send)
+            else:
+                self.writer = send
+        return recv
+
+
+def bridge_call(bridge,order,root=None,cancel=None):
     if public_scope(bridge)!=order["scope"]:
         raise PermissionError("adapter changed")
-    spec = dict(tool=order["tool"],args=order["args"],id=order["id"])
-    if order["tool"] in ("mouse","keys"):
-        spec.update(anchor=order["anchor"])
+    spec = desktop_spec(order)
     data = canonical(spec)
     before = time.monotonic()
-    proc = subprocess.run([sys.executable,"-I","-B",str(bridge)],input=data.encode(),
-                          capture_output=True,timeout=27,check=False,
-                          env={k:os.environ[k] for k in ("HOME","PATH","LANG") if k in os.environ})
+    env = {k:os.environ[k] for k in ("HOME","PATH","LANG") if k in os.environ}
+    fds = []
+    try:
+        if spec.get("contract") and order["tool"] in ("mouse","keys"):
+            if not cancel or not root:
+                raise ValueError("missing interrupt channel")
+            fds.append(cancel.attach())
+            fds.append(os.open(spool(root,order["id"]),os.O_CREAT|os.O_WRONLY|os.O_EXCL|
+                               os.O_NOFOLLOW|os.O_APPEND,0o600))
+            directory = os.open(root/"run",os.O_DIRECTORY|os.O_NOFOLLOW)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+            env.update(PISCES_CANCEL_FD=str(fds[0]),PISCES_PREFIX_FD=str(fds[1]))
+        proc = subprocess.run([sys.executable,"-I","-B",str(bridge)],input=data.encode(),
+                              capture_output=True,timeout=27,check=False,env=env,pass_fds=tuple(fds))
+    finally:
+        if cancel:
+            cancel.stop()
+        for fd in fds:
+            os.close(fd)
     if proc.returncode or len(proc.stdout)>8400000:
         raise OSError("device bridge unavailable")
     reply = json.loads(proc.stdout)
     if not isinstance(reply,dict) or reply.get("id")!=order["id"]:
         raise ValueError("different effect")
+    if spec.get("contract") and order["tool"] in ("mouse","keys"):
+        from .desktop_input import receipt_ok
+        result = reply.get("result") or {}
+        if "sequence" in result:
+            if len(canonical(result).encode())>512*1024:
+                raise ValueError("unbounded input receipt")
+            status = receipt_ok(spec,result["sequence"])
+            if reply.get("status")!=status:
+                raise ValueError("conflicting receipt")
+            picture = reply.get("picture")
+            if picture is not None and (not isinstance(picture,dict) or
+                                         len(picture.get("rgb",""))>8200000):
+                raise ValueError("unbounded response")
+            result.update(transport_s=round(time.monotonic()-before,4),reason=reply.get("reason"))
+            return "confirmed" if status=="ok" else status,result,picture
+        if reply.get("status")!="failed":
+            raise ValueError("lost input sequence")
+        from .desktop_keyboard import receipt
+        reason = reply.get("reason")
+        if reason not in ("not_granted","invalid_scope","cancelled","pointer_busy","no_screen"):
+            reason = "unavailable"
+        return "failed",dict(reason=reason,sequence=receipt(spec,[],reason,"no-program-assertion")),None
     if reply.get("status")!="ok":
         code = reply.get("reason")
         status = "unknown" if order["tool"] in ("mouse","keys") and reply.get("status")!="failed" else "failed"
@@ -213,9 +337,9 @@ def bridge_call(bridge,order):
     return "confirmed",dict(result,transport_s=round(time.monotonic()-before,4)),picture
 
 
-def execute(root,bridge,order,history,view,desktop_pointer=False,desktop_input=False):
+def execute(root,bridge,order,history,view,desktop_pointer=False,desktop_input=False,cancel=None):
     cost = physiology.Cost.start()
-    began = stamp()
+    began = time.time_ns()//1000
     tool,params = order["tool"],order["args"]
     status,info,picture = "confirmed",{},None
     try:
@@ -223,7 +347,7 @@ def execute(root,bridge,order,history,view,desktop_pointer=False,desktop_input=F
         if tool not in allowed(bridge,desktop_pointer,desktop_input):
             raise PermissionError("tool unavailable")
         if tool in REMOTE|GRAPHICAL|{"keys"}:
-            status,info,picture = bridge_call(bridge,order)
+            status,info,picture = bridge_call(bridge,order,root,cancel)
         elif tool=="find":
             info = find(history,params,began)
         elif tool=="measure":
@@ -253,8 +377,11 @@ def execute(root,bridge,order,history,view,desktop_pointer=False,desktop_input=F
     except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as ex:
         status = "unknown" if tool in WRITES or tool in ("mouse","keys") else "failed"
         info = dict(reason=type(ex).__name__)
+        sequence = recover_prefix(root,order)
+        if sequence:
+            info["sequence"] = sequence
     return dict(effect=order["id"],tool=tool,status=status,result=info,picture=picture,
-                actual_start=began,actual_end=stamp(),cost=cost.until_now().__dict__,source=MODULE)
+                actual_start=began,actual_end=time.time_ns()//1000,cost=cost.until_now().__dict__,source=MODULE)
 
 
 class Slot:
@@ -268,6 +395,11 @@ class Slot:
         self.pool = ThreadPoolExecutor(max_workers=1,thread_name_prefix="pisces-effect")
         self.pending = None
         self.listening = None
+        self.interrupt = None
+
+    def cancel(self):
+        if self.interrupt:
+            self.interrupt.stop()
 
     def submit(self,order,history,view):
         if self.pending or self.listening or order["scope"]!=self.scope:
@@ -276,7 +408,9 @@ class Slot:
             from .av_listen import Request
             self.listening = Request(order,view)
             return
-        self.pending = self.pool.submit(execute,self.root,self.bridge,order,history,view,self.desktop_pointer,self.desktop_input)
+        self.interrupt = Cancellation()
+        self.pending = self.pool.submit(execute,self.root,self.bridge,order,history,view,
+                                        self.desktop_pointer,self.desktop_input,self.interrupt)
 
     def take(self):
         if self.listening:
@@ -290,6 +424,7 @@ class Slot:
         return future.result()
 
     def close(self):
+        self.cancel()
         self.pool.shutdown(wait=True)
         if self.listening:
             self.listening.take(closed=True)

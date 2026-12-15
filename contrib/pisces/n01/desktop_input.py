@@ -4,15 +4,74 @@ This is a codec, not a macro interpreter. There is no branching, shell,
 clipboard, window selection by name or scripted retry. A submitted sequence
 owns one effect ID, one receipt, and one final picture.
 """
+from hashlib import sha256
+import json
 import re
 
 
 KEYS = ("Enter","Tab","BackSpace","Escape","Left","Right","Up","Down",
         "Home","End","Page_Up","Page_Down","Shift+Tab","Alt+Tab","Alt+Shift+Tab",
         "Ctrl+f","Ctrl+g","Ctrl+a","Ctrl+z","Ctrl+y","Ctrl+s","Ctrl+n",
-        "Ctrl+Home","Ctrl+End","Ctrl+Page_Up","Ctrl+Page_Down","Ctrl+Alt+d")
-MAX_EVENTS = 20
-MAX_TEXT = 384
+        "Ctrl+Home","Ctrl+End","Ctrl+Page_Up","Ctrl+Page_Down","Ctrl+Alt+d",
+        "Ctrl+l","Ctrl+t","Ctrl+w","Ctrl+r","Ctrl+p","Ctrl+Tab","Ctrl+Shift+Tab",
+        "Alt+Left","Alt+Right","F3","F5","Delete","Shift+Home","Shift+End",
+        "Ctrl+Left","Ctrl+Right","Shift+Left","Shift+Right","Shift+Up","Shift+Down",
+        "Ctrl+c","Ctrl+d","Ctrl+e","Ctrl+k","Ctrl+u","Ctrl+b","Ctrl+h","Ctrl+j")
+# Wire ceilings. Actual dispatch is bounded independently by device grants.
+MAX_EVENTS = 96
+MAX_TEXT = 1536
+WIRE = "input-sequence/2"
+
+
+def token_of(data):
+    raw = json.dumps(data,ensure_ascii=False,separators=(",",":"),sort_keys=True,allow_nan=False)
+    return sha256(raw.encode()).hexdigest()
+
+
+def steps_for(spec):
+    return [{"mouse":spec["args"]}] if spec["tool"]=="mouse" else spec["args"]["events"]
+
+
+def identifier(spec,i):
+    return token_of([WIRE,spec["id"],spec.get("activity"),spec.get("proposal"),
+                     spec.get("version"),i,steps_for(spec)[i]])
+
+
+def permission_limits(permitted):
+    g = permitted.get("limits",{})
+    return (min(MAX_EVENTS,max(1,int(g.get("events",48)))),
+            min(MAX_TEXT,max(1,int(g.get("characters",896)))),
+            min(18.,max(.3,float(g.get("seconds",12)))))
+
+
+def receipt_ok(spec,sequence):
+    """Match every actual subevent to the exact transmitted prefix."""
+    events = steps_for(spec)
+    events_ok(events)
+    if (sequence.get("version")!=WIRE or sequence.get("id")!=spec["id"] or
+            sequence.get("proposal")!=spec.get("proposal") or
+            sequence.get("at_revision")!=spec.get("version") or
+            sequence.get("activity")!=spec.get("activity") or
+            sequence.get("input")!=token_of(events)):
+        raise ValueError("foreign input receipt")
+    attempts = sequence["events"]
+    count = sequence["confirmed"]
+    pending = sequence["unknown"]
+    if (type(count)!=int or not 0<=count<=len(events) or
+            not isinstance(attempts,list) or len(attempts)>len(events)
+            or len(attempts)!=count+int(pending is not None)
+            or pending is not None and pending!=count
+            or sequence["unsent"]!=list(range(len(attempts),len(events)))):
+        raise ValueError("ambiguous prefix")
+    for j,item in enumerate(attempts):
+        if (item["id"]!=identifier(spec,j) or item["index"]!=j or item["actual"]!=events[j]
+                or item["status"]!=("input-confirmed" if j<count else "unknown")
+                or item["ended"]<item["began"] or not item.get("basis")):
+            raise ValueError("misbound physical event")
+    if sequence["application"] is not None or sequence["goal"] is not None:
+        raise ValueError("physical input cannot certify application success")
+    return "unknown" if pending is not None else "ok" if count==len(events) else "partial" if count else "failed"
+
 
 
 def events_ok(events):
@@ -73,7 +132,8 @@ def instructions(snap):
         "按键和鼠标放在尖括号内，可连续输入。原屏幕像素左上为 0,0。"
         "鼠标为 <动作 x y>，动作为 "+"、".join(sorted(ACTIONS))+
         "。<photo> 拍全屏，单独用 <photo 左 上 宽 高> 拍局部。操作后自动返回画面。"
-        "可用按键 "+" ".join("<"+x+">" for x in KEYS)+"。")
+        "可用按键 "+" ".join("<"+x+">" for x in KEYS)+"。"
+        "切换目标或程序结果不明时，设备会停在已执行前缀。按新画面和回执决定是否继续。")
     if snap.get("aim"):
         body += "本轮显示的点名也可代替 x y。"
     return body
@@ -82,7 +142,7 @@ def instructions(snap):
 def lower(text,snap):
     """Compile one model-authored string, never an observation or a thought."""
     from . import pointer
-    if type(text)!=str or not 0<len(text)<=1200:
+    if type(text)!=str or not 0<len(text)<=4096:
         raise ValueError("input 需要一段非空的电脑输入")
     if text=="<confirm>":
         offer = snap.get("confirmation")

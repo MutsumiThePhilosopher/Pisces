@@ -26,6 +26,7 @@ def bundle(*,keyboard=False):
     parts = [surface,reader,checks,here.with_name("x_cursor.py").read_text(),here.read_text()]
     if keyboard:
         parts.extend([here.with_name("desktop_input.py").read_text().split("if __package__:")[0],
+                      here.with_name("desktop_focus.py").read_text(),
                       here.with_name("desktop_keyboard.py").read_text()])
     return "\n".join(parts)
 
@@ -121,19 +122,26 @@ def capture_pointer(mouse,result,block):
 
 def device(spec,permitted,execution):
     reply = dict(id=spec["id"])
+    scoped = spec.get("contract")=="input-sequence/2"
     if spec["tool"]=="look":
         result,block = view(spec["args"])
         with Pointer() as mouse:
             result["cursor"] = mouse.position()
             capture_pointer(mouse,result,block)
+            if scoped and permitted.get("boundary")=="isolated":
+                if __package__:
+                    from .desktop_focus import Focus as Witness
+                else:
+                    Witness = Focus
+                result["focus"],_ = Witness(mouse,permitted).snapshot()
         return dict(reply,status="ok",result=result,picture=block)
-    if spec["tool"]=="keys" and permitted.get("keyboard"):
+    if (spec["tool"]=="keys" or scoped and spec["tool"]=="mouse") and permitted.get("keyboard"):
         if __package__:
             from .desktop_keyboard import key_sequence as operate
         else:
             operate = key_sequence
         return operate(spec,permitted,execution)
-    if spec["tool"]!="mouse":
+    if spec["tool"]!="mouse" or scoped:
         raise ValueError("not_granted")
     args = spec["args"]
     validate(args)

@@ -52,7 +52,7 @@ def signature(name):
 
 
 TEXT = ("finding","goal","why","next","question","idea","alternative","commitment","expect","activity","resume_when","reason")
-FIELDS = set(TEXT)|{"tool","args","refs","interruptible","done","corrects","concept","bridge","attend","revisit_s"}
+FIELDS = set(TEXT)|{"tool","args","refs","interruptible","done","corrects","concept","bridge","attend","revisit_s","uptake","claim","support","revision"}
 EVENTS = {"visual","sound","input","service","receipt","coverage"}
 REST = {"wait","rest","pause_activity","finish"}
 
@@ -112,6 +112,17 @@ def parse(text,truncated=False,*,snapshot=None):
     for k in ("concept","bridge"):
         if k in value and (type(value[k])!=dict or value.get("tool") or value.get("corrects")):
             raise ValueError("概念或桥须单独作为对象提交，不操作工具")
+    if "uptake" in value:
+        statuses = value["uptake"]
+        shown = (snapshot or {}).get("delta_refs",{})
+        if (type(statuses)!=dict or value.get("tool") or
+                any(k not in shown or v not in ("adopted","contested","deferred","irrelevant")
+                    for k,v in statuses.items())):
+            raise ValueError("只能标记本次实际呈现的依据")
+    epistemic = [k for k in ("claim","support","revision") if k in value]
+    if epistemic and (not (snapshot or {}).get("middle") or value.get("tool") or
+            len(epistemic)>1 or any(k in value for k in ("concept","bridge","corrects"))):
+        raise ValueError("每次只提交一条认识记录")
     if "attend" in value:
         options = labels(value["attend"],"attend",figures=True)
         if len(options)!=1:
@@ -372,6 +383,14 @@ class Activities:
 
     def get(self):
         return self.states.get(self.current)
+
+    def unfinished(self,key):
+        """Keep the original author and the stated conditions across leases."""
+        state = self.states.get(key) or {}
+        fields = ("question","goal","next","commitment","resume_when","reason","alternative",
+                  "idea","phase","revision")
+        return dict(state={k:state[k] for k in fields if state.get(k)},
+                    provenance={k:v for k,v in self.authored.get(key,{}).items() if v})
 
     def relevant(self,kind,state=None):
         if state is None:

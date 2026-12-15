@@ -141,6 +141,7 @@ def check(db,root):
     boots,plans,offers,orders,executed,closed = {},{},{},{},{},{}
     terminal,stages,timings = Counter(),Counter(),[]
     starts,observations,controls,work = set(),[],[],{}
+    requests = {}
     prior = first = latest = None
     devices,turns,actors,operations_used = Counter(),Counter(),Counter(),Counter()
     before = None
@@ -311,6 +312,7 @@ def check(db,root):
                 if digest(q["prompt"])!=x["prompt"]:
                     raise ValueError("different working set")
                 work[x["turn"]] = q
+                requests[x["turn"]] = x["request"]
                 inputs[x["turn"]] = x["codes"]
                 snap = q["context"]
                 reappraisal.verify(snap,x["codes"],impressions.__getitem__)
@@ -323,9 +325,13 @@ def check(db,root):
                         raise ValueError("world and body evidence did not reach the prompt")
                     delivery["grounded_prompts"] += 1
                 if snap.get("action_history"):
-                    if canonical(snap["action_history"]) not in q["prompt"]:
+                    if canonical(snap["action_history"]) in q["prompt"]:
+                        delivery["history_presented"] += 1
+                    elif (snap.get("middle") and
+                          snap.get("condensation")=="repeated background and older statistics"):
+                        delivery["history_deferred"] += 1
+                    else:
                         raise ValueError("earlier visual consequences did not reach the prompt")
-                    delivery["history_presented"] += 1
                 if snap.get("reviews"):
                     # Check the actual rows presented, not the surrounding
                     # version-dependent instructions. The whole prompt is
@@ -385,6 +391,12 @@ def check(db,root):
                     devices[desc["embedding"]+"/"+desc["dtype"]]+=1
                 if x["op"]=="plan":
                     y=x["result"]
+                    if work.get(x["turn"],{}).get("context",{}).get("middle"):
+                        from .native_memory import verify_segment
+                        part = verify_segment(db,x,work[x["turn"]],requests[x["turn"]])
+                        delivery["segments"] += 1
+                        delivery["native_ranges"] += len(part["presented"])
+                        delivery["retained_writes"] += int(bool(part["provisional_write"]))
                     timings.append((x["asked"],x["delivered"]))
                     if "input_device" in y:
                         data_devices[y["input_device"]+"/"+y["output_device"]]+=1
@@ -427,8 +439,31 @@ def check(db,root):
             key=x["effect"]
             if key in closed or key not in orders or x["tool"]!=orders[key]["tool"]:
                 raise ValueError("unexpected receipt")
-            if x["status"]=="confirmed" and key not in executed:
+            if x["status"] in ("confirmed","partial") and key not in executed:
                 raise ValueError("phantom action")
+            if orders[key].get("contract"):
+                from .desktop_input import receipt_ok
+                bound = orders[key].get("prospect")
+                if (not bound or digest(bound)!=x.get("prediction")
+                        or bound["parameters"]!=digest([x["tool"],orders[key]["args"]])
+                        or bound.get("made",0)>orders[key]["prepared"]):
+                    raise ValueError("prediction not bound to the actual proposal")
+                if "sequence" in x["result"]:
+                    evidence = x["result"]["sequence"]
+                    if x.get("full_result"):
+                        original = json.loads(materialize(db,x["full_result"]))["sequence"]
+                        check = {k:v for k,v in original.items() if k!="events"}
+                        if dict(check,event_digest=digest(original["events"]))!=evidence:
+                            raise ValueError("input prefix summary changed")
+                        evidence = original
+                    status = receipt_ok(operations.desktop_spec(orders[key]),evidence)
+                    reported = "confirmed" if status=="ok" else status
+                    if x["status"]!="unknown" and reported!=x["status"]:
+                        raise ValueError("wrong prefix status")
+                    delivery["input_prefix"] += evidence["confirmed"]
+                    delivery["held_suffix"] += len(evidence["unsent"])
+                elif x["tool"] in ("keys","mouse") and x["status"] in ("confirmed","partial"):
+                    raise ValueError("no event-level input evidence")
             if x.get("actual_start") is not None and not (
                     executed[key]["issued"]<=x["actual_start"]<=x["actual_end"]<=x["arrived"]):
                 raise ValueError("inconsistent effect time")
@@ -484,10 +519,10 @@ def review(root,rebuild=False):
         answer = check(db,root)
         if rebuild:
             import torch
-            from .normal_review import open_log,projection
+            from .normal_review import open_log,published_projection
             torch.set_num_threads(1)
             torch.use_deterministic_algorithms(True)
-            answer["projected"] = projection(db,root)
+            answer["projected"] = published_projection(db,root)
             log,eye,_ = open_log(db,root)
             answer["history_length"] = log.history.version
             if log.calls!=answer["history_calls"] or log.session.owner.observations!=answer["scene_updates"]:

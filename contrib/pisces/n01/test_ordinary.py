@@ -81,6 +81,59 @@ class Daily(unittest.TestCase):
         self.assertEqual(calls[0]["kinds"],["visual"])
         self.assertEqual(brain.order["id"],"lease")
 
+    def test_changed_input_binds_a_new_prediction_before_one_preparation(self):
+        # The previous turn proposed a new tab. Now the author wants the
+        # address field in the current one. There is deliberately no executor.
+        from collections import Counter
+        from types import SimpleNamespace as S
+        from unittest.mock import patch
+        from . import activities as a,operations
+        from .conjecture import digest
+        uid = "developer:decision"
+        with self.db:
+            trajectory.transaction(self.db)
+            self.log.record(uid,a.LANGUAGE,dict(kind="started"),kind="receipt")
+        relay = self.root/"unavailable"
+        relay.touch(mode=0o600)
+        snap = dict(desktop_input=True,refs={},default_refs=[],tools=["keys"],
+                    history=self.log.history.version,scope=operations.public_scope(relay),
+                    when=trajectory.stamp(),control=1,data={},
+                    prospect=dict(intent="earlier",parameters=digest(["keys",dict(
+                        events=[dict(key="Ctrl+t")])])))
+        work = ordinary.Work(uid,snap,middle=dict(version="test"))
+        request = a.parse('{"input":"<Ctrl+l>"}',snapshot=snap)
+        args,refs = a.dispatchable(request,snap)
+        operations.validate("keys",args)
+        brain = object.__new__(ordinary.Brain)
+        brain.control_version = brain.epoch = 1
+        brain.db,brain.log,brain.root = self.db,self.log,self.root
+        brain.control = S(stop=False)
+        brain.revision = "language"
+        brain.permit = lambda:"admit"
+        brain.activities = a.Activities()
+        brain.resident = S(meaning=None,release=S(version="world"),generation=1)
+        brain.slot = S(tools=["keys"],bridge=relay)
+        brain.order = None
+        brain.eye = S(last_condition=None)
+        brain.pointer_uncertain = False
+        brain.practice = S(plan=lambda *args:None)
+        brain.associations = S(bound={},accept=lambda *args:None)
+        brain.experiences = S(annotate=lambda *args:None)
+        brain.decisions = Counter()
+        trial = dict(as_of=dict(version="world",generation=1))
+        with patch.object(self.log.session.owner,"prospect",return_value=trial) as evaluate:
+            brain.consider_input(work,request,args,refs,[])
+            evaluate.assert_called_once_with(brain.resident,tool="keys",args=args,refs=refs,permitted=True)
+        order = brain.order
+        self.assertEqual(order["kind"],"prepared")
+        self.assertEqual(order["prospect"]["intent"],uid)
+        self.assertEqual(brain.decisions,{"keys":1})
+        self.assertIsNone(brain.check(order))
+        revised = dict(order,args=dict(events=[dict(key="Ctrl+t")]))
+        self.assertEqual(brain.check(revised),"prediction_mismatch")
+        self.assertEqual(self.log.read(order["proposal"])["prediction"],digest(order["prospect"]))
+        self.assertFalse(any(x.speaker==a.REPORT for x in self.log.history.events))
+
     def test_ordinary_no_silent_substitution(self):
         self.assertEqual(RunOptions().model,"n02")
         with self.assertRaisesRegex(ValueError,"--assets"):

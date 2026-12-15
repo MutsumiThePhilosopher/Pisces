@@ -18,7 +18,13 @@ from .conjecture import canonical,digest
 from .trajectory import Journal,materialize
 
 
-def projection(db,root):
+def projection(db,root,*,account_repeats=False):
+    """Match the full audit, optionally accounting for exact transport repeats.
+
+    A repeated append may not advance the owner cursor, introduce a gap,
+    change a payload or leave the projected tail behind the SQLite owner.
+    The original strict API remains the default.
+    """
     ident = (root/"trajectory.id").read_text().strip()
     import uuid
     if str(uuid.UUID(ident))!=ident:
@@ -27,18 +33,52 @@ def projection(db,root):
     if trace.is_symlink() or trace.parent.is_symlink():
         raise PermissionError("external trajectory")
     rows = iter(db.execute("SELECT seq,kind,body FROM audit ORDER BY seq"))
-    count = 0
-    for raw in trace.open():
-        entry = json.loads(raw)
-        if entry.get("source")!="pisces-ledger":
-            continue
-        saved = next(rows,None)
-        if saved is None or tuple(saved)!=(entry["audit_seq"],entry["kind"],entry["content"]):
-            raise ValueError("changed Headlong projection")
-        count += 1
-    if next(rows,None) is not None:
+    count,last = 0,None
+    repeats = []
+    with trace.open(encoding="utf-8") as stream:
+        for raw in stream:
+            entry = json.loads(raw)
+            if entry.get("source")!="pisces-ledger":
+                continue
+            last = entry["audit_seq"]
+            if account_repeats and type(last)==int and 0<last<=count:
+                saved = db.execute("SELECT seq,kind,body FROM audit WHERE seq=?",(last,)).fetchone()
+                repeats.append(last)
+            else:
+                saved = next(rows,None)
+                count += 1
+            if saved is None or tuple(saved)!=(last,entry["kind"],entry["content"]):
+                raise ValueError("changed Headlong projection")
+    if next(rows,None) is not None or (count and last!=count):
         raise ValueError("wait for the trajectory to drain")
+    if account_repeats:
+        return dict(projected=count,redundant=len(repeats),duplicates=digest(repeats),
+                    first=min(repeats,default=None),last=max(repeats,default=None))
     return count
+
+
+def published_projection(db,root):
+    """Only transport repeats already sealed at cutover may be present.
+
+    Continue checking each exported payload and the *new* end of the
+    ledger. A fresh duplicate, even if identical, still deserves review.
+    """
+    from . import release
+    marker = root/release.MARK
+    if not marker.exists() and not marker.is_symlink():
+        return projection(db,root)
+    binding = release.binding(root)
+    directory = release.private(Path(binding["path"]),directory=True)
+    data = json.loads(release.local(directory,"release.json").read_bytes())
+    if (digest(data)!=binding["pin"] or digest(data["history"])!=binding["frontier"] or
+            data["format"]!=release.FORMAT):
+        raise ValueError("unverified cutover history")
+    expected = data["history"]["projection"]
+    actual = projection(db,root,account_repeats=True)
+    if (actual["projected"]<expected["projected"] or
+            dict(actual,projected=expected["projected"])!=expected):
+        raise ValueError("unexpected projection repeat or missing tail")
+    return actual["projected"]
 
 
 def open_log(db,root):
@@ -98,7 +138,7 @@ def review(root,ablate=0):
         raise PermissionError("private local profile required")
     with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)) as db:
         db.execute("BEGIN")
-        projected = projection(db,root)
+        projected = published_projection(db,root)
         log,eye,language = open_log(db,root)
         uses = Counter()
         receipts = Counter()

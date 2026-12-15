@@ -46,6 +46,11 @@ class Work:
     outlook: object|None = None
     samples: list = field(default_factory=list)
     prefill: dict|None = None
+    local: list|None = None
+    posterior: list|None = None
+    middle: dict|None = None
+    binding: str|None = None
+    conditioned: dict|None = None
 
 
 def verify_assets(root):
@@ -90,12 +95,18 @@ def configure(root,assets):
 class Brain:
     """Headlong's sole cognitive owner. All external effects go through slot."""
 
-    def __init__(self,controller,paths):
+    def __init__(self,controller,paths,*,restore_only=None):
+        # The handover inspector uses the same durable projections. It has
+        # a read-only DB, no boot record, command slot, channel or scheduler.
+        self.inspection = restore_only is not None
         self.control = controller
         self.root = controller.state
         self.ledger = controller.ledger
         self.db = self.ledger.db
         self.epoch = self.ledger.epoch
+        if self.inspection and (not controller.stop or not self.pause_file() or
+                not self.db.execute("PRAGMA query_only").fetchone()[0]):
+            raise ValueError("inspection requires a paused read-only snapshot")
         torch.set_num_threads(1)
         torch.use_deterministic_algorithms(True)
         world,language,self.revision = paths
@@ -105,8 +116,10 @@ class Brain:
         if (self.root/"resident.json").exists():
             from .resident_cursor import Cursor
             self.resident = Cursor(self.root,language,self.world_revision,self.revision,self.db)
-        self.log = Journal(self.ledger,net,self.world_revision,self.revision,resident=self.resident)
-        inheritance.join(self.log)
+        self.log = Journal(self.ledger,net,self.world_revision,self.revision,resident=self.resident,
+                           readonly=self.inspection)
+        if not self.inspection:
+            inheritance.join(self.log)
         self.eye = sensory.Field(self.log,self.root)
         candidate = world.parent/"av-assets"/"recurrence.safetensors"
         self.temporal = candidate if candidate.exists() else None
@@ -115,11 +128,32 @@ class Brain:
         self.theories = theory_graph.Notebook(self.log.history)
         self.practice = av_outcomes.Practice(self.log)
         self.visible = witnesses.Visible(self.log)
-        self.visible.sync()
+        if not self.inspection:
+            self.visible.sync()
         self.device = controller.options.device
-        self.channel = worker.Channel(language,self.device,controller.options.accelerator)
-        self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer,
-                                    getattr(controller.options,"desktop_input",False))
+        self.profile = self.reasoning = self.rehearing = None
+        if self.inspection or (self.root/"n04.json").exists() or (self.root/"n04.json").is_symlink():
+            from . import release,native_memory
+            if self.resident is None:
+                raise ValueError("the active release requires the existing world state")
+            self.profile = restore_only or release.active(self.root,language,self.log,
+                                                  getattr(controller,"publication",None))
+            self.reasoning = native_memory.Projection(self.profile.legacy)
+        if self.profile and not self.inspection:
+            from .desktop_bridge import verify
+            if (not getattr(controller.options,"desktop_input",False) or
+                    verify(controller.options.bridge)!=self.profile.device):
+                raise ValueError("the active release requires its pinned desktop and prefix ledger")
+        if self.inspection:
+            from types import SimpleNamespace
+            self.channel = SimpleNamespace(endpoint=None)
+            self.slot = SimpleNamespace(desktop_input=True,desktop_pointer=True,
+                       tools=operations.allowed(True,True,True),scope=self.profile.device.get("scope"))
+        else:
+            binding = dict(release=self.profile.service) if self.profile else {}
+            self.channel = worker.Channel(language,self.device,controller.options.accelerator,**binding)
+            self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer,
+                                        getattr(controller.options,"desktop_input",False))
         self.budget = controller.options.effort
         self.wall = 0.
         self.input_mode = "attached" if controller.options.runtime_live else "preparation"
@@ -171,7 +205,10 @@ class Brain:
         self.recovery_count = 0
         self.cost_start = physiology.Cost.start()
         self.restore()
-        self.boot()
+        if self.reasoning:
+            self.reasoning.sync(self.log)
+        if not self.inspection:
+            self.boot()
 
     def pause_file(self):
         return (self.root/"PAUSE").exists()
@@ -256,6 +293,8 @@ class Brain:
         for e in self.log.history.events[cursor:]:
             if e.speaker==witnesses.VERSION and self.log.history.available(e.uid,stamp()):
                 self.notify("input",e.uid)
+        if getattr(self,"inspection",False) and (self.interrupted or self.order):
+            raise ValueError("incomplete handover, preserve original evidence")
         if self.interrupted:
             with self.db:
                 transaction(self.db)
@@ -280,6 +319,9 @@ class Brain:
                     known = None
                 if known:
                     status,result = "confirmed",known
+        prefix = operations.recover_prefix(self.root,order)
+        if prefix:
+            result["sequence"] = prefix
         self.recovery_count += 1
         self.receive(dict(effect=order["id"],tool=order["tool"],status=status,result=result,
                           actual_start=None,actual_end=None,picture=None,source="reconciliation",
@@ -303,6 +345,9 @@ class Brain:
                      code=backbone.file_id(__file__),worker=backbone.file_id(worker.__file__))
             if self.resident:
                 summary["resident"] = self.resident.status()
+            if getattr(self,"profile",None):
+                summary.update(middle=self.profile.version,
+                               reasoning_cost=dict(self.reasoning.total))
             self.persist("boot",a.CONTROL,summary,kind="receipt",exhibit=dict(boot=ENTRY))
         state = self.activities.get()
         if state is None or state["phase"] not in a.REST:
@@ -325,6 +370,7 @@ class Brain:
         view = self.log.status()
         state = self.activities.get()
         return dict(model=MODEL,entry=ENTRY,revision=self.revision,visual=self.world_revision,
+                    middle=self.profile.version if getattr(self,"profile",None) else None,
                     resident=self.resident.status() if self.resident else None,
                     history=view["session"]["version"],world_state=view["session"]["state"],
                     trajectory=view["tail"],calls=view["calls"],inherited=self.log.base,
@@ -385,6 +431,8 @@ class Brain:
             self.alarms[reason] = (ref,when,1)
 
     def wake(self,trigger):
+        if getattr(self,"inspection",False):
+            raise RuntimeError("an inspection cannot become a running owner")
         if trigger not in ("timer","startup","inbox"):
             raise ValueError("unknown neural trigger")
         self.running = True
@@ -437,6 +485,7 @@ class Brain:
             self.persist("lifecycle",a.CONTROL,dict(kind="pause" if current else "resume",
                          control=self.control_version,time=stamp()),kind="receipt")
         if current:
+            self.slot.cancel()
             self.interrupt("user_pause")
         else:
             self.notify("control")
@@ -469,6 +518,12 @@ class Brain:
                 req = self.slot.listening
                 req.match(stream,packet["data"],r["uid"])
                 if not req.report and req.intent["capture_source"]==stream:
+                    r["listen"] = req.intent
+            elif getattr(self,"rehearing",None):
+                req = self.rehearing
+                req.match(stream,packet["data"],r["uid"])
+                self.review_hearing()
+                if self.rehearing and req.intent["capture_source"]==stream:
                     r["listen"] = req.intent
             return r
         with self.db:
@@ -573,7 +628,12 @@ class Brain:
         snap = workspace.snapshot(self,triggers)
         self.active = work = Work("turn:"+str(self.log.calls),snap)
         if self.resident:
-            self.resident.perspective(work)
+            if getattr(self,"profile",None):
+                snap["middle"] = self.profile.version
+                snap["unfinished"] = self.activities.unfinished(snap["activity"])
+                self.resident.perspective(work,middle=True)
+            else:
+                self.resident.perspective(work)
         theory_graph.present(self.log,self.theories,self.resident,snap)
         if self.intent and self.order is None:
             self.review_intent(snap,self.intent)
@@ -635,7 +695,8 @@ class Brain:
                   at=snap["when"],control=snap["control"],trigger=triggers,model=self.revision,
                   visual=self.world_revision,version=snap["version"],owner=self.epoch,
                   activity=snap["activity"],observed_state=snap["state"],
-                  considers=snap.get("considers")),kind="receipt",
+                  considers=snap.get("considers"),**({"middle":snap["middle"]} if snap.get("middle") else {})),
+                  kind="receipt",
                   exhibit=dict(opened=True,queue_s=round((snap["when"]-triggers["earliest"])/1e6,4)))
         if self.resident and self.resident.meaning:
             work.outlook = self.resident.meaning.freeze(self.resident,work,self.log)
@@ -723,12 +784,20 @@ class Brain:
             self.practice.offer(work.snapshot,work.frames)
         work.text = workspace.prompt(work.snapshot,work.labels)
         options = dict(seed=decoding.seed())
+        if getattr(self,"profile",None):
+            try:
+                options["middle"] = workspace.resume(self.log,self.reasoning,work,
+                                      self.profile.version,self.profile.tokenizer)
+            except ValueError as exc:
+                return self.unavailable(work,"working_set_"+str(exc)[:96])
         if work.snapshot.get("desktop_input"):
             from . import proposal_format
             options["answer_schema"] = proposal_format.build(work.snapshot)
             work.snapshot["answer_format"] = proposal_format.binding(options["answer_schema"])
         budget = getattr(self.control.options,"thinking_tokens",0)
-        if (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
+        if work.middle:
+            options["thinking"] = budget or self.profile.thinking
+        elif (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
                 and not accelerator.SENSITIVE.search(work.text)):
             options["thinking"] = budget
         # Execution provenance, never an additional textual cue to the model.
@@ -740,7 +809,10 @@ class Brain:
             transaction(self.db)
             if work.neural:
                 work.snapshot["numeric"] = attachment(self.db,canonical(work.neural).encode())
+            if work.middle:
+                work.snapshot["material"] = attachment(self.db,canonical(work.middle).encode())
             link = attachment(self.db,canonical(dict(context=work.snapshot,prompt=work.text)).encode())
+            work.binding = link
             self.persist("working",a.LANGUAGE,dict(kind="working",turn=work.uid,request=link,
                          codes=work.codes,at=stamp(),prompt=digest(work.text),state=work.snapshot["state"],
                          perception=bool(work.snapshot.get("perception")),glances=glances),
@@ -807,6 +879,9 @@ class Brain:
         self.costs[work.stage] += 1
         self.last_latency = round(wall,3)
         value = reply.pop("value",None)
+        retained = reply.pop("native_partial",None)
+        if value and work.middle:
+            retained = value.pop("native",None)
         stats = {}
         if value:
             for key in ("input_device","output_device","tokens","prepare_s","first_s",
@@ -836,7 +911,10 @@ class Brain:
             if work.stage=="plan" and value and isinstance(value.get("answer"),str):
                 draft = attachment(self.db,value["answer"].encode())
             if work.neural and work.stage=="plan" and value and value.get("neural"):
-                from .daily_adapter import returned
+                if work.middle:
+                    from .middle_service import returned
+                else:
+                    from .daily_adapter import returned
                 response = value["neural"]
                 try:
                     returned(response,work.neural,value)
@@ -849,6 +927,18 @@ class Brain:
                          asked=work.asked,report=reply,service=reply.get("service"),result=stats,
                          delivered=stamp(),cancelled=work.cancelled,
                          response=digest(value) if value else None)
+            if work.stage=="plan" and work.middle:
+                from . import native_memory
+                reason = work.cancelled or ("paused" if self.paused() else None) or reply.get("error")
+                try:
+                    if value and not retained:
+                        raise ValueError("missing reasoning receipt")
+                    timing["reasoning"] = native_memory.seal(self.log,work,retained,reason,
+                                                            timing["delivered"])
+                except (KeyError,ValueError,TypeError):
+                    work.semantic = timing["semantic_ref"] = None
+                    timing["reasoning"] = native_memory.seal(self.log,work,None,"unverified",
+                                                            timing["delivered"])
             self.persist("math",a.LANGUAGE,timing,[work.uid],
                          exhibit=dict(operation=work.stage,wall=round(wall,4)))
         self.computations.append(timing)
@@ -887,8 +977,10 @@ class Brain:
             bound = value["imprints"]==[self.log.read(k)["desc"]["seal"] for k in work.codes]
         if work.neural and not work.semantic:
             return self.unavailable(work,"unverified_neural_response")
-        if (self.resident and (work.neural["version"]!=self.resident.release.version
-                or work.snapshot["resident"]["generation"]!=self.resident.generation)):
+        if (self.resident and (work.snapshot["resident"]["version"]!=self.resident.release.version
+                or work.snapshot["resident"]["generation"]!=self.resident.generation
+                or work.middle and (work.neural["version"]!=self.profile.version or
+                   any(not self.log.history.available(k,stamp()) for k in work.middle["dependencies"])))):
             self.notify("revision")
             return self.end(work,"cancelled","outdated_neural_basis")
         if value.get("answer_format")!=work.snapshot.get("answer_format"):
@@ -898,6 +990,10 @@ class Brain:
         if value["context"]!=digest(work.text) or not bound:
             return self.unavailable(work,"inference_working_set_changed")
         try:
+            if work.middle and not self.theories.sync(self.log.history).knowledge.valid(
+                    self.log.history,work.snapshot.get("beliefs",{}),stamp()):
+                self.notify("revision")
+                return self.end(work,"cancelled","evidence_revised")
             proposal = a.parse(value["answer"],value["truncated"],snapshot=work.snapshot)
             args,refs = a.dispatchable(proposal,work.snapshot)
             work.attention = av_interests.bind(proposal,work.snapshot)
@@ -919,8 +1015,35 @@ class Brain:
             return self.repair(work,str(e))
         if not proposal.get("tool"):
             return self.revise(work,proposal,refs)
+        return self.consider_input(work,proposal,args,refs,pointing)
+
+    def consider_input(self,work,proposal,args,refs,pointing):
+        """Freeze a forecast for the resolved proposal before granting a lease."""
         # Never let an answer formed before settlement inherit the lease.
         bound_prediction = work.snapshot.get("prospect")
+        if (work.middle and self.resident and self.order is None and not self.paused()
+                and not work.snapshot["data"].get("在途操作")
+                and work.snapshot["control"]==self.control_version
+                and (not bound_prediction or
+                    bound_prediction["parameters"]!=digest([proposal["tool"],args]))):
+            # One author and one lease. Prediction uses this actual proposal,
+            # before any tool dispatch. No forced second reasoning pass.
+            try:
+                future = self.log.session.owner.prospect(self.resident,
+                            tool=proposal["tool"],args=args,refs=refs,permitted=True)
+            except ValueError:
+                future = None
+            bound_prediction = dict(intent=work.uid,issued=False,forecast=future,
+                basis="same-proposal",dependencies=refs,
+                parameters=digest([proposal["tool"],args]),made=stamp())
+            if not future:
+                bound_prediction["unavailable"] = "missing_physical_prefix"
+            if self.resident.meaning and work.outlook:
+                with self.db:
+                    transaction(self.db)
+                    self.resident.meaning.before_input(self,work,proposal,args,refs,
+                                                        bound_prediction,stamp())
+            work.snapshot["prospect"] = bound_prediction
         if (self.order is not None or work.snapshot["data"].get("在途操作") or
                 self.resident and (not bound_prediction or
                 bound_prediction["parameters"]!=digest([proposal["tool"],args]))):
@@ -983,6 +1106,34 @@ class Brain:
             canonical(intent["args"]),440),预期=request.get("expect"),原活动=row["activity"],
             距今秒=round((now-row["at"])/1e6,2))
 
+    def review_hearing(self,closed=False):
+        """Bind reinspection to the original samples, never a new sound."""
+        job = getattr(self,"rehearing",None)
+        if not job:
+            return
+        now = stamp()
+        current = all(self.log.history.available(k,now) for k in (job.ref,job.author))
+        result = job.take(closed or not current)
+        if not result:
+            return
+        detail = result["result"]
+        ref = detail.get("区间依据")
+        if ref and not self.log.history.available(ref,now):
+            current = False
+        state = ("retired" if not current else "reviewed" if ref else detail.get("reason","unavailable"))
+        info = dict(kind="auditory_review",source=job.ref,author=job.author,
+                    review=job.intent["effect"],at=now,status=state)
+        if current and ref:
+            info["reading"] = ref
+        with self.db:
+            transaction(self.db)
+            parents = [job.author,job.ref]+([ref] if ref else [])
+            uid = self.persist("hearing",a.LANGUAGE,info,parents if current else [],
+                               kind="derived" if current else "receipt")
+        self.rehearing = None
+        if current and ref and not closed:
+            self.notify("sound",uid)
+
     def revise(self,work,request,refs):
         """A thought or an empty update never passes through the effect slot."""
         now = stamp()
@@ -994,7 +1145,7 @@ class Brain:
             records = self.theories.draft(self.log.history,request,work.snapshot,ref,now)
         except (ValueError,TypeError,KeyError) as exc:
             return self.repair(work,str(exc))
-        changed = bool(records or request.get("done") or request.get("attend") or "revisit_s" in request or any(
+        changed = bool(records or request.get("uptake") or request.get("done") or request.get("attend") or "revisit_s" in request or any(
             k in request for k in a.TEXT+("interruptible",)))
         initial = self.activities.get()
         # An empty update can still release a legacy watch once its due
@@ -1010,8 +1161,18 @@ class Brain:
                     activity=state["id"] if state else self.activities.current)
         if work.semantic:
             body.update(semantic_ref=work.semantic,read_version=work.neural["version"])
+        listening = None
         if work.attention:
+            if work.middle:
+                from . import av_listen
+                listening = av_listen.attend(self.log,work.attention,self.eye.stream,ref,
+                                              busy=self.rehearing is not None)
             body["attention"] = work.attention
+        if work.middle:
+            body["premises"] = work.snapshot.get("premises",[])
+        if request.get("uptake"):
+            body["uptake"] = {work.snapshot["delta_refs"][k]:v
+                                for k,v in request["uptake"].items()}
         if max(len(canonical(x).encode()) for x in (body,state))>8192:
             return self.repair(work,"记录过长，请只保留有变化的简短内容")
         with self.db:
@@ -1029,6 +1190,8 @@ class Brain:
                     [ref])
             if state:
                 self.persist("activity",a.VERSION,state,[ref])
+        if listening:
+            self.rehearing = listening
         self.revisions[kind] += 1
         self.experiences.annotate(ref,body)
         self.associations.accept(ref,body)
@@ -1060,6 +1223,11 @@ class Brain:
                      if self.eye.last_condition else None)
         if work.attention:
             body["attention"] = work.attention
+        if work.middle:
+            from .desktop_input import WIRE
+            body["premises"] = work.snapshot.get("premises",[])
+            order.update(contract=WIRE,beliefs=work.snapshot.get("beliefs",{}),
+                         focus=work.snapshot.get("focus"))
         if pointing is not None:
             order["anchor"] = pointing
         if work.snapshot.get("prospect"):
@@ -1099,6 +1267,16 @@ class Brain:
             return "resource_or_time_limit"
         now = stamp()
         bound = order.get("prospect",{})
+        if order.get("contract"):
+            # Recheck the exact argument version at the last dispatch fence.
+            proposal = self.log.read(order["proposal"])
+            if (not bound or bound.get("parameters")!=digest([order["tool"],order["args"]])
+                    or proposal.get("prediction")!=digest(bound)
+                    or order["id"]!=proposal["planned"] or bound.get("made",0)>order["prepared"]):
+                return "prediction_mismatch"
+        if order.get("beliefs") and not self.theories.sync(self.log.history).knowledge.valid(
+                self.log.history,order["beliefs"],now):
+            return "revised_explanation"
         if self.resident and bound.get("forecast"):
             state = bound["forecast"]["as_of"]
             if state["version"]!=self.resident.release.version or state["generation"]!=self.resident.generation:
@@ -1193,8 +1371,8 @@ class Brain:
                             self.db,picture,outcome["result"])
                 except (KeyError,TypeError,ValueError):
                     outcome.pop("picture",None)
-                    outcome.update(status="unknown" if order["tool"] in ("mouse","keys") else "failed",
-                                   result=dict(reason="corrupt_frame"))
+                    outcome["status"] = "unknown" if order["tool"] in ("mouse","keys") else "failed"
+                    outcome["result"]["reason"] = "corrupt_frame"
             if "expected" in outcome:
                 from .resident_cursor import result_of
                 outcome["measured"] = result_of(outcome)
@@ -1202,7 +1380,17 @@ class Brain:
                 # Keep the complete raw return private, and the compact
                 # receipt resolvable even for a large page or directory.
                 outcome["full_result"] = attachment(self.db,canonical(outcome["result"]).encode())
-                outcome["result"] = dict(preview=a.clean(canonical(outcome["result"]),1100),partial=True)
+                raw = outcome["result"]
+                if "sequence" in raw:
+                    # Preserve the screen binding and measured end conditions.
+                    # The complete private sequence is content-addressed above.
+                    seq = raw["sequence"]
+                    compact = {k:v for k,v in raw.items() if k!="sequence"}
+                    compact["sequence"] = {k:v for k,v in seq.items() if k!="events"}
+                    compact["sequence"]["event_digest"] = digest(seq["events"])
+                    outcome["result"] = compact
+                else:
+                    outcome["result"] = dict(preview=a.clean(canonical(raw),1100),partial=True)
             state = self.activities.receive(order["activity"],proposal,outcome,when,key)
             excluded = {} if state.get("background") else self.excluded_alarms(state)
             if excluded:
@@ -1241,6 +1429,9 @@ class Brain:
         self.order = None
         if outcome["status"]=="unknown":
             self.problem = "上次结果未知。不能盲目重做，先查实。"
+        elif outcome["status"]=="partial":
+            s = outcome["result"]["sequence"]
+            self.problem = ("前 "+str(s["confirmed"])+" 项输入已确认。其余没有派发，后续需看新证据。")
         elif order["tool"] in ("mouse","keys") and outcome["status"]=="failed":
             self.problem = {"navigation_only":"目标不在获准点击的本地窗口中。可以移动或观察。",
                             "keyboard_scope":"焦点窗口不接受这次键盘输入。",
@@ -1255,9 +1446,13 @@ class Brain:
     def pump(self):
         """Never wait on a model, tool, training job or projection here."""
         self.observe_pause()
+        if getattr(self,"rehearing",None):
+            self.review_hearing(closed=self.paused())
         self.clock()
         self.service_change()
         if self.order is not None:
+            if self.paused():
+                self.slot.cancel()
             if self.order["kind"]=="prepared":
                 self.release()
             else:
@@ -1283,7 +1478,8 @@ class Brain:
                 self.result(work,value)
                 self.control.project()
             return
-        if getattr(self,"resident",None) and self.order is None and not self.paused():
+        if (getattr(self,"resident",None) and not getattr(self,"profile",None)
+                and self.order is None and not self.paused()):
             transition = self.resident.readout(self.log)
             if transition:
                 with self.db:
@@ -1314,9 +1510,25 @@ class Brain:
     def close(self):
         try:
             self.interrupt("controller_stop")
+            self.review_hearing(closed=True)
+            self.slot.cancel()
             if self.active:
-                self.end(self.active,"interrupted","controller_stop")
-                self.wall += time.monotonic()-self.channel.start
+                # The worker may still have the final sampled token. Drain a
+                # cooperative interrupt before losing its private receipt.
+                pending = self.active
+                receipt = None
+                if pending.middle and pending.stage=="plan":
+                    receipt = self.channel.drain(4.)
+                    if receipt is None:
+                        # Keep the spent time and missing token evidence
+                        # explicit even if the worker cannot drain.
+                        receipt = dict(error="lost_worker_receipt",cost=None,
+                                       wall=time.monotonic()-self.channel.start)
+                if receipt is not None:
+                    self.result(pending,receipt)
+                else:
+                    self.end(pending,"interrupted","controller_stop")
+                    self.wall += time.monotonic()-self.channel.start
             if self.order and self.order["kind"]=="prepared":
                 self.recover_effect()
             report = self.slot.close()

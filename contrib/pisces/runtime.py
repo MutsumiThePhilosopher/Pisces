@@ -150,6 +150,8 @@ class Controller:
                 raise ValueError("separate legacy tools require an explicit replay profile")
             from n01.ordinary import configure
             paths = configure(state,options.assets)
+            from n01.release import preflight
+            self.publication = preflight(state,options,paths[1])
         elif (state/"neural.json").exists() or (state/"history.bin").exists():
             raise ValueError("this state uses the N02 controller, old replay models require a separate state")
         self.reserve = None
@@ -559,6 +561,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, required=True)
     subs = parser.add_subparsers(dest="command", required=True)
+    for action in ("check","select","revert"):
+        review = subs.add_parser("n04-"+action,help="inspect or select a stopped N04 release, keeping PAUSE")
+        review.add_argument("--candidate",required=True,type=Path)
+        review.add_argument("--release-id",required=True)
+        review.add_argument("--bridge",type=Path,required=action=="select")
     run = subs.add_parser("run")
     run.add_argument("--model", choices=("n02","script", "local-language"), default="n02",
                      help="normal N01/N02 owner, or an explicitly selected legacy replay model")
@@ -568,7 +575,7 @@ def main():
     run.add_argument("--accelerator",type=Path,help="optional protected socket for the active generation only")
     run.add_argument("--tokens",type=int,default=448,help="output token allowance per complete proposal")
     run.add_argument("--thinking-tokens",type=int,default=0,
-                     help="separate native deliberation allowance on the attached accelerator")
+                     help="separate native deliberation allowance for the selected service")
     run.add_argument("--bridge",type=Path,help="private device bridge installed by the operator")
     run.add_argument("--desktop-pointer",action="store_true",
                      help="use graphical viewing and mouse navigation, disabling directory and text shortcuts")
@@ -632,6 +639,12 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     try:
+        if args.command.startswith("n04-"):
+            from n01 import release
+            result = release.inspect(args.state.absolute(),args.candidate.absolute(),args.release_id,
+                      bridge=args.bridge,operation=args.command.removeprefix("n04-"))
+            print(json.dumps(result,ensure_ascii=False,indent=2))
+            return
         if args.command == "run":
             if args.model=="n02":
                 if (not 1<=args.effort<=86400 or not 32<=args.tokens<=1536

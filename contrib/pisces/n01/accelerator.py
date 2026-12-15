@@ -85,6 +85,8 @@ def allocation(path,at):
 
 
 def request(data,views):
+    if data.get("middle") or "native" in data:
+        raise ValueError("the legacy endpoint has no pinned middle service")
     if data["op"] not in ("plan","meaning") or len(views)>3 or len(data["read"])!=len(views):
         raise ValueError("only bound current generation requests are permitted")
     packet = dict(protocol=PROTOCOL,revision=data["revision"],limit=data["limit"],

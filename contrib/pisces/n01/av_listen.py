@@ -49,3 +49,32 @@ class Request:
         if not self.report and (closed or time.monotonic()-self.start>14.):
             self.stop("failed",dict(reason="closed" if closed else "expired_or_disconnected"))
         return self.report
+
+
+def attend(log,attention,stream,author,*,busy=False):
+    """Use only the already heard interval selected by internal attention.
+
+    This is in-memory reinspection of the authorized output buffer. It
+    neither grants the desktop effect lease nor reopens an expired tap.
+    The relay deduplicates the wire identifier, as for older inspections.
+    """
+    from .conjecture import digest
+    if not attention:
+        return None
+    ref = attention["source"]
+    event = log.history.available(ref,stamp())
+    if not event or event.speaker!=DERIVED or log.read(ref)["kind"] not in ("acoustic","transcript"):
+        return None
+    if busy:
+        attention["hearing"] = "busy"
+        return None
+    try:
+        sample = prepare(log,ref,stream)
+    except ValueError:
+        attention["hearing"] = "outside-current-buffer"
+        return None
+    issued = dict(id="effect:"+digest(["attention",author,ref,sample]),issued=stamp())
+    job = Request(issued,sample)
+    job.ref,job.author = ref,author
+    attention.update(hearing="requested",review=issued["id"])
+    return job

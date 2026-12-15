@@ -23,6 +23,10 @@ def readings(vitals):
 def summary(receipt,limit=170):
     """Return effective values before envelope metadata, never sliced JSON keys."""
     result = receipt["result"]
+    if "sequence" in result:
+        s = result["sequence"]
+        return dict(已确认前缀=s["confirmed"],未知项=s["unknown"],未发数量=len(s["unsent"]),
+                    停止原因=s["reason"],应用结果=s["application"],目标结论=s["goal"])
     if receipt.get("status")!="confirmed":
         return dict(情况=a.clean(result.get("reason",receipt["status"]),limit))
     if receipt["tool"]=="measure" and "readings" in result:
@@ -216,3 +220,124 @@ def expense(rows):
                 上次设备与思考额度=mode(last),同配置样本数=len(similar),
                 同配置端到端秒中位数=round(median((x["delivered"]-x["asked"])/1e6 for x in similar),2),
                 这些推理的CPU秒=round(sum(x["report"]["cost"]["controller"] for x in samples),1))
+
+
+# A projection of the existing Journal. There is deliberately no advance()
+# method which can create a second turn or cause the replay of a device call.
+from dataclasses import dataclass,field
+
+
+@dataclass
+class PendingDelta:
+    uid: str
+    version: str
+    scope: str
+    at: int
+    extent: int
+    priority: int
+    activity: str|None = None
+    status: str = "received"
+    ranges: list = field(default_factory=list)
+    resume: str|None = None
+    dispositions: dict = field(default_factory=dict)
+
+    def covered(self):
+        through = 0
+        for start,end in sorted(self.ranges):
+            if start>through:
+                break
+            through = max(through,end)
+        return through
+
+    def present(self,version,part):
+        start,end = part
+        if version!=self.version or not 0<=start<end<=self.extent:
+            raise ValueError("unbound range")
+        if (start,end) not in self.ranges:
+            self.ranges.append((start,end))
+        if self.status=="received":
+            self.status = "presented"
+
+    def mark(self,status,condition=None,*,part=None):
+        if status not in ("adopted","contested","deferred","irrelevant","superseded"):
+            raise ValueError("unknown evidence disposition")
+        if self.status=="superseded":
+            return
+        if status=="superseded":
+            self.status,self.resume = status,None
+            return
+        if part is None and len(self.ranges)==1:
+            part = self.ranges[0]
+        if not part or tuple(part) not in self.ranges:
+            raise ValueError("no prior presentation of that range")
+        self.dispositions[tuple(part)] = (status,condition)
+        self.resume = condition
+        # Acknowledging a page does not acknowledge the rest of the file.
+        marks = {self.dispositions.get(p,("presented",None))[0] for p in self.ranges}
+        self.status = next(iter(marks)) if len(marks)==1 and self.covered()==self.extent else "presented"
+
+    def next_range(self,linked,resumed,limit=300):
+        if self.status=="superseded":
+            return None
+        start = self.covered()
+        if start<self.extent:
+            return [start,min(self.extent,start+limit)]
+        for p in self.ranges:
+            status = self.dispositions.get(p,("presented",None))[0]
+            if ((status=="deferred" and (linked or resumed)) or
+                    status in ("contested","presented") or status=="adopted" and linked):
+                return list(p)
+        return None
+
+    def status_at(self):
+        return dict(uid=self.uid,version=self.version,scope=self.scope,at=self.at,
+                    received=self.extent,presented=[list(p) for p in self.ranges],
+                    intervals=[dict(range=list(r),status=status,resume=condition)
+                               for r,(status,condition) in self.dispositions.items()],
+                    status=self.status,resume=self.resume)
+
+
+@dataclass
+class ThoughtSegment:
+    uid: str
+    turn: str
+    activity: str|None
+    parent: str|None
+    at: int
+    mode: str
+    stop: str
+    premise: tuple
+    # Link to protected token data, NOT a callable residual/prompt.
+    blob: str|None
+    retained: str
+    version: str
+    cost: dict
+
+
+@dataclass
+class ReasoningEpisode:
+    key: str|None
+    issue: str|None = None
+    latest: str|None = None
+    thought: ThoughtSegment|None = None
+    work: dict = field(default_factory=dict)
+    in_flight: dict = field(default_factory=dict)
+    cost: Counter = field(default_factory=Counter)
+    history: list = field(default_factory=list)
+
+    def advance(self,segment):
+        if segment.activity!=self.key or segment.parent!=self.latest:
+            raise ValueError("wrong thought parent")
+        self.latest = segment.uid
+        self.cost.update(segment.cost)
+        if segment.retained:
+            self.thought = segment
+        self.history = (self.history+[dict(id=segment.uid,turn=segment.turn,
+                          mode=segment.mode,stop=segment.stop)])[-8:]
+
+    def bind(self,working):
+        return dict(id=digest(["episode",self.key]),activity=self.key,issue=self.issue,
+                   parent=self.latest,continuation=self.thought.uid if self.thought else None,
+                   remaining=self.work,open_effects=list(self.in_flight),
+                   recent=self.history[-4:],cost=dict(self.cost),lifetime=dict(working),
+                   strategy="retained-span" if self.thought else "records-only")

@@ -363,13 +363,19 @@ class Cursor:
                       command=digest([tool,args,action]),request=tool)
         return result
 
-    def perspective(self,work):
+    def perspective(self,work,*,middle=False):
         origin = self.status()
-        with torch.no_grad():
-            k,v = self.release.model.coefficients(self.state)
-            packet = wire.packet(k[0],v[0],self.release.version,digest(origin))
-        work.neural = packet
-        work.snapshot["resident"] = dict(origin,read=packet["seal"])
+        if middle:
+            from .experience_contract import local_pair
+            work.local = local_pair(self.tail_rows[-1][1]) if self.tail_rows else None
+            work.posterior = self.state.latent[-1].detach().cpu().tolist()
+            work.snapshot["resident"] = origin
+        else:
+            with torch.no_grad():
+                k,v = self.release.model.coefficients(self.state)
+                packet = wire.packet(k[0],v[0],self.release.version,digest(origin))
+            work.neural = packet
+            work.snapshot["resident"] = dict(origin,read=packet["seal"])
         work.snapshot["outlook"] = self.background
         work.snapshot["outcome"] = self.settled
         work.snapshot["post_action"] = self.last_effect
@@ -381,7 +387,8 @@ class Cursor:
         if not withdrawn:
             return
         if self.meaning:
-            self.meaning.next_scene = None
+            self.meaning.revise()
+        self.attempt = self.after = None
         self.banned.update(withdrawn)
         # Re-impute the current state from the *same* sequence, preserving
         # measurement and operation history even for a corrected statement.
@@ -479,10 +486,13 @@ def withdrawn(history,cuts,at):
     result = set()
     for r in history.events:
         if r.speaker in (a.ACTOR,a.INNER):
+            data = json.loads(r.content)
             if not (origins.isdisjoint(history.lineage[r.uid]) and all(
                     origins.isdisjoint(history.lineage.get(x,())) for x in
-                    json.loads(r.content).get("refs",()))):
+                    (*data.get("refs",()),*data.get("premises",())))):
                 result.add(r.uid)
+        elif r.speaker=="epistemic/1" and not origins.isdisjoint(history.lineage[r.uid]):
+            result.add(json.loads(r.content)["author"])
         elif (r.kind=="derived" and r.speaker in ("personal-reading/1","theory-graph/1")
               and not origins.isdisjoint(history.lineage[r.uid])):
             item = json.loads(r.content)

@@ -413,7 +413,11 @@ def fit(trace,bank,prior_path,query_path,language,dst,base_path,end=52500,*,
 
 
 def main():
+    import sys
     os.umask(0o077)
+    if sys.argv[1:2]==["middle"]:
+        from .middle_fit import main as consolidate_middle
+        return consolidate_middle(sys.argv[2:])
     p = argparse.ArgumentParser()
     p.add_argument("language",type=Path)
     p.add_argument("--threads",type=int,default=1)

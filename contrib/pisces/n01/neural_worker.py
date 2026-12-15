@@ -55,7 +55,10 @@ def restore(request):
 
 
 class Worker:
-    def __init__(self,root,device="cpu",halt=None):
+    def __init__(self,root,device="cpu",halt=None,*,release=None):
+        self.release = release
+        self.installed = None
+        self.partial = None
         self.root = root
         self.device = device
         self.halt = halt or Event()
@@ -83,6 +86,15 @@ class Worker:
                          accelerator=torch.cuda.get_device_name() if embeddings.is_cuda else None,
                          load_s=time.monotonic()-verified,verify_s=verified-start,
                          process=os.getpid(),torch=spec["torch"],transformers=spec["transformers"])
+        if self.release:
+            from .middle_service import Installed
+            try:
+                self.installed = Installed(self,*self.release,spec)
+            except Exception:
+                self.vision = self.info = None
+                raise
+            self.info.update(middle=self.installed.version,matrix=self.installed.matrix,
+                             switch_s=self.installed.seconds)
 
     def execute(self,request):
         if self.vision is None:
@@ -92,6 +104,12 @@ class Worker:
             raise ValueError("unregistered backbone")
         command = request["op"]
         if command=="plan":
+            self.partial = None
+            if self.installed or request.get("middle"):
+                from . import middle_service
+                if not self.installed or not request.get("middle"):
+                    raise ValueError("unavailable pinned middle reader")
+                return middle_service.generate(self,request,restore(request))
             from . import deliberation
             return deliberation.run(self,request,restore(request) if request.get('thinking') else ())
         if command=="ready":
@@ -170,8 +188,13 @@ class Worker:
             raise ValueError("narrow working set")
         first = []
         halt = self.halt
+        session = request.get("_session")
+        if session:
+            session.prefill(feed,"answer")
         class Meter(StoppingCriteria):
             def __call__(self,ids,scores,**kwargs):
+                if session:
+                    session.sample(ids)
                 if not first:
                     first.append(time.monotonic())
                 return halt.is_set()
@@ -203,6 +226,8 @@ class Worker:
                 request["_observe_prefix"](tok.decode(emitted[:offset],skip_special_tokens=False,
                                                clean_up_tokenization_spaces=False))
             truncated = not mask.closed(emitted) if mask else out.numel()>=limit
+            if session:
+                session.done(emitted,closed=not truncated,answer_start=offset)
             return dict(answer=answer,tokens=[n,out.numel()],truncated=truncated,
                         answer_start=offset,**output,
                         sampling=sampling,
@@ -216,10 +241,10 @@ class Worker:
             backbone.reset(model)
 
 
-def serve(root,device):
+def serve(root,device,release=None):
     halt = Event()
     signal.signal(signal.SIGUSR1,lambda *_:halt.set())
-    worker = Worker(root,device,halt)
+    worker = Worker(root,device,halt,release=release)
     for line in sys.stdin.buffer:
         if len(line)>LIMIT or not line.endswith(b"\n"):
             break
@@ -232,6 +257,8 @@ def serve(root,device):
             result = dict(value=worker.execute(request))
         except Exception as ex:
             result = dict(error="interrupted" if halt.is_set() else type(ex).__name__)
+            if worker.partial:
+                result["native_partial"],worker.partial = worker.partial,None
             if isinstance(ex,(RuntimeError,ValueError)) and str(ex) in (
                     "requested accelerator unavailable","narrow working set","invalid generation allowance"):
                 result["cause"] = str(ex)
@@ -246,7 +273,10 @@ def serve(root,device):
 
 class Channel:
     """One in-flight operation. Stopping a controller always stops its worker."""
-    def __init__(self,model,device="cpu",endpoint=None):
+    def __init__(self,model,device="cpu",endpoint=None,*,release=None):
+        if release and (device!="cpu" or endpoint):
+            raise ValueError("this middle release requires its measured local owner")
+        self.release = release
         self.root = model
         self.device = device
         self.endpoint = endpoint
@@ -261,6 +291,8 @@ class Channel:
         if self.job is not None:
             raise ValueError("finish the pending inference")
         self.remote = False
+        if data["op"]=="plan" and bool(self.release)!=bool(data.get("middle")):
+            raise ValueError("cannot route across service versions")
         if (data["op"] in ("plan","meaning") and accelerator.enabled(self.endpoint)
                 and not accelerator.SENSITIVE.search(data["prompt"])):
             self.halt.clear()
@@ -268,7 +300,7 @@ class Channel:
             self.start = time.monotonic()
             self.job = self.pool.submit(accelerator.exchange,self.endpoint,data,views,self.halt)
             return
-        if data.get('thinking'):
+        if data.get('thinking') and not self.release:
             raise ValueError('deliberation requires attached accelerator')
         if data["op"]=="plan" and any("projection" in v for v in data["read"]):
             # An endpoint disappeared between sampling and submission.
@@ -289,7 +321,8 @@ class Channel:
                        TOKENIZERS_PARALLELISM="false",PYTHONDONTWRITEBYTECODE="1",
                        OPENBLAS_NUM_THREADS="1",OMP_NUM_THREADS="3",MKL_NUM_THREADS="3")
             self.child = subprocess.Popen(
-                [sys.executable,"-B","-m","n01.neural_worker",str(self.root),self.device],cwd=profile,
+                [sys.executable,"-B","-m","n01.neural_worker",str(self.root),self.device,
+                 *([str(v) for v in self.release] if self.release else [])],cwd=profile,
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,env=env)
         self.job = self.pool.submit(self.exchange,self.child,payload)
 
@@ -312,6 +345,12 @@ class Channel:
             report = dict(error=type(ex).__name__,cost=None)
         report["wall"] = time.monotonic()-self.start
         return report
+
+    def drain(self,seconds):
+        from concurrent.futures import wait
+        if self.job is not None:
+            wait([self.job],timeout=seconds)
+        return self.collect()
 
     def cancel(self):
         child,self.child = self.child,None
@@ -351,4 +390,7 @@ class Channel:
 
 if __name__=="__main__":
     os.umask(0o077)
-    serve(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else "cpu")
+    if len(sys.argv) not in (2,3,5):
+        raise SystemExit("incomplete model binding")
+    serve(Path(sys.argv[1]),sys.argv[2] if len(sys.argv)>2 else "cpu",
+          (Path(sys.argv[3]),sys.argv[4]) if len(sys.argv)==5 else None)

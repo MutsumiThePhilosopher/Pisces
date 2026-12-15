@@ -210,18 +210,23 @@ class Notebook(Graph):
     """Incremental index over the ordinary Journal, with no second writer."""
     def __init__(self,history):
         super().__init__(history)
+        from .knowledge import Index
+        self.knowledge = Index()
         self.position = 0
         self.authors = {}
         self.origins = {}
         self.sync(history)
 
     def sync(self,history):
-        from . import reappraisal
+        from . import reappraisal,knowledge
         if history.version<self.position:
             raise ValueError("earlier history requires a fresh projection")
         self.history = history
         for event in history.events[self.position:]:
             self.position += 1
+            if event.speaker==knowledge.VERSION:
+                self.knowledge.accept(history,event)
+                continue
             if event.speaker==reappraisal.VERSION:
                 row = json.loads(event.content)
                 if row["field"]!="idea":
@@ -407,6 +412,9 @@ class Notebook(Graph):
 
     def draft(self,history,request,snap,author,at):
         """Validate in a disposable fork. A rejected draft never retires a claim."""
+        if any(k in request for k in ("claim","support","revision")):
+            self.sync(history)
+            return self.knowledge.draft(history,request,snap,author,at)
         chosen = [k for k in FORMS if k in request]
         if not chosen:
             return ()
@@ -440,7 +448,7 @@ class Notebook(Graph):
     def publish(log,records):
         for r in records:
             # Use the same writer, transaction and payload as the owning reflection.
-            log.record(r.uid,VERSION,json.loads(r.content),r.based_on,at=r.happened,
+            log.record(r.uid,r.speaker,json.loads(r.content),r.based_on,at=r.happened,
                        kind=r.kind,cuts=r.cuts)
 
 
@@ -480,3 +488,5 @@ def present(log,graph,cursor,snap):
         snap["evoked"] = retrieved
     graph.sync(h).offer(snap,[uid for uid,_ in evoked])
     graph.sources(snap)
+    if snap.get("middle"):
+        graph.knowledge.offer(h,snap)

@@ -112,6 +112,15 @@ class Reader:
         self.switched = set()
         self.measurement = None
 
+    def revise(self):
+        """Keep measured values, censor open forecasts after a premise change."""
+        self.next_scene = self.closed = self.last = None
+        self.pending.clear()
+        self.registrations.clear()
+        self.keys.clear()
+        self.elapsed.clear()
+        self.reuse.clear()
+
     def restore_tail(self,db,after):
         # Replay receipts and measurements only. No decoder or device call.
         sources = (av_state.DERIVED,OBSERVED,FORECAST,a.ACTOR,a.REPORT,a.LANGUAGE)
@@ -425,6 +434,15 @@ class Reader:
             actual = self.memory.values[self.memory.ids.index(offer.scene.uid)]
             values = torch.cat((actual[None,None],values),1)
         extra = net.propose(state.observed,values)
+        if work.snapshot.get("middle"):
+            # Distinct temporal read slots. The old late residual must not
+            # run on either pass of the new service.
+            work.conditioned = dict(values=extra[0].detach().cpu().tolist(),
+               roles=["measurement","prediction"] if self.transitions is not None else ["prediction"],
+               forecast=digest(record),evidence=record["evidence"],release=self.seal)
+            work.snapshot["resident"].update(conditional=dict(forecast=digest(record),
+                                                       sources=work.conditioned["roles"]))
+            return work.conditioned
         transient = state._replace(memory=torch.cat((state.memory,extra),1))
         k,v = net.coefficients(transient)
         old = work.neural
@@ -435,6 +453,26 @@ class Reader:
             conditional=dict(before=old["seal"],forecast=digest(record),
                              rms=float((original.float()-v[0].float()).square().mean().sqrt())))
         return work.neural
+
+    @torch.no_grad()
+    def before_input(self,brain,work,request,args,refs,bound,now):
+        """Price the actual proposal against the frozen, measured prefix.
+
+        The passive forecast is not retroactively called a prediction of
+        the action. This read is conditional and is never a new observation.
+        """
+        from dataclasses import replace
+        from types import SimpleNamespace
+        o = work.outlook
+        tool = request["tool"]
+        if (not o or not self.current(brain.resident,o) or o.scene.uid not in self.measured
+                or tool not in self.tools and tool!="keys"):
+            return
+        action = es.action(tool,args,references=refs,permitted=True,available=True)
+        query = model.inputs(o.state,action,o.scene,o.at)
+        proposal = SimpleNamespace(uid=work.uid,outlook=replace(o,tool=tool,query=query),
+                                   snapshot=dict(work.snapshot,prospect=bound))
+        self.estimate(brain,proposal,now)
 
     def current(self,cursor,o):
         return cursor.meaning is self and o.version==self.seal and o.generation==cursor.generation

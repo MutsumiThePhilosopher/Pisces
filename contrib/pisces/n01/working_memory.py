@@ -390,6 +390,20 @@ def snapshot(brain,triggers):
         data["上次未执行的原因"] = brain.problem
     if brain.last_plan_device:
         data["上次实际决策设备"] = brain.last_plan_device
+    focus = None
+    if getattr(brain,"profile",None) and "keys" in tools:
+        data["实际操作范围"] = ("仅限专用隔离桌面已授权的程序和操作。输入确认与程序结果分别核实。"
+                                  "目标或输入点不明确时先看新画面。")
+        if brain.latest:
+            latest = log.read(brain.latest)
+            focus = latest["result"].get("focus")
+            if focus:
+                data["最近一次输入位置"] = dict(依据=name(brain.latest),位置=focus,
+                            距今秒=round(now/1e6-focus["observed"],2),范围="当时采样，执行时会复核")
+            progress = latest["result"].get("sequence")
+            if progress:
+                data["输入进度"] = {k:progress[k] for k in ("confirmed","unknown","unsent","reason",
+                                            "lifecycle","application","goal")}
     if brain.service_transition:
         change = brain.service_transition
         data["最近推理服务变化"] = dict(距今秒=round((now-change["at"])/1e6,1),
@@ -417,7 +431,7 @@ def snapshot(brain,triggers):
                 default_refs=fallback[:10],images=images,trigger=triggers,perception=perception,
                 coverage=coverage,grounding=grounding,
                 last=brain.latest,cues=cues,mode=brain.input_mode,state=log.session.owner.status()["state"],
-                investigating=thread)
+                investigating=thread,**({"focus":focus} if focus else {}))
 
 
 def retain_question(brain,receipt,name):
@@ -589,17 +603,32 @@ def common(snap,codes):
     return common
 
 
-def prompt(snap,codes):
+def prompt(snap,codes,*,compact=False):
     # Select the foreground independently, then join at the actual model
     # boundary. No branch can rewrite or discard the shared evidence.
     snap["figure_refs"] = a.figures(codes)
     snap["quotation_format"] = "references/1"
     shared = common(snap,codes)
     snap["common"] = shared
-    foreground = focus_prompt(snap,codes)
+    if compact:
+        # Keep the same current readings, sources, tools, proposed input and
+        # revisions. Only historical, duplicate statistics are displaced.
+        shared = dict(shared)
+        for key in ("相同局部的历史后果_不证因果","最近内容预测的实测误差"):
+            shared.pop(key,None)
+    foreground = focus_prompt(snap,codes,compact=compact)
     if 'theories' in snap:
         from .theory_graph import GUIDE
         foreground += '\n'+GUIDE
+    if snap.get("middle"):
+        from .knowledge import GUIDE
+        foreground += "\n"+GUIDE
+        if snap.get("knowledge"):
+            foreground += "\n可修订命题 "+canonical(snap["knowledge"])
+        if any(snap["data"].get(k) for k in ("回环里听见的话_身份与内容未核实","系统回环_混合声道")):
+            foreground += "\n单独用 attend 指向听觉依据，可在原声缓冲仍有效时复听该段。"
+        foreground += ("\n可选 uptake 用本轮新增依据编号标记采用 adopted、存疑 contested、"
+                       "暂缓 deferred 或无关 irrelevant。没有标记时只登记接触。")
     if snap.get("confirmation"):
         foreground += ('\n原输入还没执行。你可结合预测改变打算。若仍要原样执行，可用 {"input":"<confirm>"}。'
                        "本轮点名只指本轮画面。")
@@ -610,7 +639,7 @@ def prompt(snap,codes):
             canonical(shared)+reappraisal.reminder(snap)+"\n"+foreground).replace("<|","＜｜")
 
 
-def focus_prompt(snap,codes):
+def focus_prompt(snap,codes,*,compact=False):
     body = dict(snap["data"])
     for key in ("我自己写下的活动来源","在途操作","新收到的外部资料","实测主机","实际操作范围"):
         body.pop(key,None)
@@ -632,6 +661,12 @@ def focus_prompt(snap,codes):
                               if k in ("旧判断_非本次证据","假说","备选解释")}
     # The protocol and public evidence are identical across scenes. These
     # fields are temporal registrations, not a privileged response strategy.
+    if compact:
+        for key in ("其他活动","上次实际决策设备","以往未能执行的鼠标操作","决策开销",
+                    "自身指针_历史位置","上次工具","当前服务","原意向","持续观察"):
+            body.pop(key,None)
+        for key in ("最近实际回执","连续相同请求实况","自己看过的同一位置"):
+            updates.pop(key,None)
     if snap.get("overlap"):
         body["先前与本次实拍"] = juxtapose(snap,body,codes,"")
     if snap.get("investigating"):
@@ -724,3 +759,205 @@ def compare_last_view(brain,work):
         work.snapshot["data"]["神经视觉记忆比较"] = reading
         work.snapshot["visual_readout"] = dict(older=prior[1],recent=latest,
                                                 receipts=[prior[0],recent],version=visual_memory.VERSION)
+
+
+
+def resume(log,projection,work,version,tokenizer,*,recent_chars=2180):
+    """Assemble a legal reconstruction, not a continuation of old decoder state.
+
+    Critical fresh evidence wins space over the previous thought. The draft
+    is explicitly quoted in the new user context. Its actual token coverage
+    is checked in the worker after the multimodal template, before adoption.
+    """
+    from . import middle as mid,native_memory as native,middle_service
+    from .conjecture import digest
+    snap = work.snapshot
+    h,now = log.history,snap["when"]
+    account = projection.sync(log,snap["history"])
+    current = account.episode(snap["activity"])
+    episode = current.bind(account.total)
+    # Legacy remote turns preserved RGB, not numerical grids. Reserve the
+    # documented upper bound until a local re-encoding has an actual seal.
+    n = sum(256 if log.read(k)["kind"]=="reduced" else log.read(k)["desc"]["shape"][0]
+            for k in work.codes)
+    def fits(text,space=0):
+        return (len(text)+space<=15000 and
+                len(tokenizer.encode(text,add_special_tokens=False).ids)+n+96+space<=8192)
+    original = work.text
+    # Reserve room for new evidence even if earlier material is large.
+    if not fits(original,space=960) and hasattr(work,"labels"):
+        reduced = prompt(snap,work.labels,compact=True)
+        if len(reduced)<len(original):
+            snap["condensation"] = "repeated background and older statistics"
+            original = reduced
+    records,spans,dependencies = [],[],[]
+    def add(role,uid,value,at,revision,status="observed",roots=None):
+        value = native.protected(str(value))[:1200]
+        if len(records)>=mid.CAPACITY-4 or not value.strip():
+            return None
+        record = mid.item(role,uid,revision,at,value,status,roots=roots or [uid])
+        records.append(record)
+        return record
+
+    history = snap["history"]
+    def available(uid):
+        return h.available(uid,now,known=history)
+    def roots(uid):
+        return sorted(h.roots[uid]) if uid in h.positions else [uid]
+    # The independent H16 encoding for each percept is made from the real
+    # projected image and its own description. No future question is present.
+    for index,(code,label) in enumerate(zip(work.codes,work.labels,strict=True)):
+        image = log.read(code)
+        # A reusable raster grid may belong to a prior observation of
+        # identical pixels. Attribute this visit to the displayed occurrence
+        # and retain the encoder's distinct immutable source.
+        uid = snap["refs"][label["ref"]]
+        source = available(uid)
+        if not source or not image["view"]:
+            raise ValueError("invalid image provenance")
+        if work.frames:
+            present = work.frames[index]
+            if ((present["source"],present["view"],present["key"])!=
+                    (uid,image["view"],image["desc"]["key"])):
+                raise ValueError("visual reuse changed the observed material")
+        source_id = image["view"] if image["kind"]=="reduced" else image["desc"]["seal"]
+        slot = add("percept",uid,canonical(label),source.happened,source_id,roots=roots(uid))
+        slot.update(figure=index,encoding_source=image["source"],raster=image["view"])
+        dependencies.append(uid)
+    # Use the same exposed acoustic candidates, timing and tentative
+    # transcripts as the foreground, independently of the visual slots.
+    # No extra audio source, private decoder output or raw waveform.
+    for field in ("回环里听见的话_身份与内容未核实","系统回环_混合声道"):
+        for reading in snap["data"].get(field,()):
+            uid = snap["refs"][reading["依据"]]
+            source = available(uid)
+            if source and source.speaker=="perception/1":
+                add("percept",uid,canonical(reading),source.happened,digest(source.content),
+                    "tentative",roots(uid))
+                dependencies.append(uid)
+    state = snap.get("resident",{})
+    issue = episode.get("issue")
+    if issue:
+        add("question",work.uid,issue,now,str(snap.get("version")),"proposed")
+    for k in ("goal","next","commitment","resume_when","alternative"):
+        v = current.work.get(k)
+        if v:
+            author = (snap.get("unfinished",{}).get("provenance") or {}).get(k)
+            node = available(author) if author else None
+            if author and not node:
+                continue
+            add("issue",author or work.uid,k+" "+v,node.happened if node else now,
+                str(snap.get("version")),"proposed",roots(author) if author else None)
+    if snap.get("grounding") or state:
+        add("world",work.uid,canonical(dict(实测=snap["data"].get("实测主机"),
+            观察=snap["data"].get("持续观察"),状态=(snap.get("grounding") or {}).get("visible"),
+            预期=(snap.get("outlook") or {}).get("p"))),now,snap["state"])
+    offered = account.offer(log,snap)
+    head = "\n本活动接续。以下是过往材料和新增证据。先前想法可能有误，未派发的打算没有实际效果。\n"
+    buf = original+head
+    if not fits(buf):
+        raise ValueError("narrow working set")
+    def insert(kind,uid,version,value,bounds,*,reserve=0):
+        nonlocal buf
+        value = native.protected(value)
+        end = len(buf)+len(value)
+        if end+reserve-len(original)>recent_chars or not fits(buf+value+"\n"):
+            return False
+        spans.append(dict(kind=kind,uid=uid,version=version,range=bounds,
+                      content=digest(value),to=end,**{"from":len(buf)}))
+        buf += value+"\n"
+        return True
+
+    snapshots,displayed = [],{}
+    for d,part,text in offered:
+        uid = d.uid
+        name = next((k for k,u in snap["refs"].items() if u==uid),None)
+        if name is None:
+            name = "e"+str(len(snap["refs"])+1)
+            while name in snap["refs"]:
+                name += "x"
+        shown = canonical(dict(依据=name,接触范围=part,总长=d.extent,记录=text))
+        if not insert("delta",uid,d.version,shown,part,reserve=0 if d.priority>=5 else 464):
+            # A large new correction has priority even when a whole section
+            # cannot fit. Only the exact exposed interval is acknowledged.
+            stop = min(part[1],part[0]+96)
+            piece = [part[0],stop]
+            short = canonical(dict(依据=name,接触范围=piece,总长=d.extent,记录=text[:stop-part[0]]))
+            if d.priority<5 or piece==part or not insert("delta",uid,d.version,short,piece):
+                snapshots.append(dict(d.status_at(),scheduled="later",condition="next fitting frontier"))
+                continue
+            part,text = piece,text[:stop-part[0]]
+        snapshots.append(dict(d.status_at(),scheduled=part))
+        snap["refs"][name] = uid
+        displayed[name] = uid
+        role = ("revision" if d.priority==6 else "receipt" if d.scope==a.REPORT
+                else "action" if d.scope==a.LANGUAGE else "observation")
+        status = ("reported" if d.scope==witnesses.VERSION else "tentative"
+                  if d.scope in (a.MEMORY,a.LANGUAGE,a.INNER,"perception/1","epistemic/1",reappraisal.VERSION)
+                  else "observed")
+        add(role,uid,text,d.at,d.version,status,roots(uid))
+        dependencies.append(uid)
+    snap["delta_refs"] = displayed
+    thought = current.thought
+    if thought:
+        stale = [p for p in thought.premise if not available(p)]
+        if stale:
+            episode.update(strategy="records-only",invalidated=stale,continuation=None)
+            insert("revision",thought.uid,thought.version,
+                   "旧思考依赖的依据已经失效，需要重新核对。",[0,0])
+        else:
+            for length in (native.DRAFT,512,256,96):
+                tail = thought.retained[-length:]
+                if not tail.strip():
+                    break
+                label = "以往暂定思考的保留末段" if thought.mode=="retained-span" else "以往暂定思考的文字记录"
+                prior = canonical({label:tail,"当时停止":thought.stop})
+                if insert("thought",thought.uid,thought.version,prior,
+                         [len(thought.retained)-len(tail),len(thought.retained)]):
+                    episode["strategy"] = thought.mode
+                    if thought.mode=="retained-span":
+                        episode["native_origin"] = native.prior_span(log,thought,tokenizer)
+                    add("thought",thought.uid,tail,thought.at,thought.version,"tentative",
+                        roots=thought.premise or [thought.uid])
+                    dependencies.extend(thought.premise)
+                    break
+            else:
+                episode.update(strategy="deferred-span",continuation=None)
+    for table,role in (("knowledge","claim"),("theories","claim"),("evoked","observation")):
+        for name,value in snap.get(table,{}).items():
+            uid = snap["refs"].get(name)
+            event = available(uid) if uid else None
+            if not event:
+                continue
+            version_id = snap.get("beliefs",{}).get(uid) or digest(event.content)
+            add(role,uid,canonical(value),event.happened,version_id,
+                "contested" if value.get("状态")=="contested" else "tentative",roots(uid))
+            dependencies.append(uid)
+            if table=="knowledge":
+                for label in value.get("论证",()):
+                    sid = snap["arguments"][label]
+                    support = available(sid)
+                    if support:
+                        explanation = json.loads(support.content)["data"]
+                        cites = [dict(来源=t["source"],时间=t["observed"],范围=t["scope"],
+                                      操作者=t["operator"]) for t in explanation["evidence"]]
+                        add("support",sid,canonical(dict(命题=name,论证=label,依据=cites,
+                            依赖数=len(explanation["needs"]))),support.happened,
+                            digest(support.content),"tentative",roots(sid))
+    # Include the grounds actually supplied, independently of any later
+    # claim. Avoid resurrecting a retired write by a new alias.
+    dependencies.extend(v for v in snap.get("premises",()) if available(v))
+    # The chat template trims the user message. Do not bind the separator
+    # after the last quote as model input. All evidence ranges stay exact.
+    work.text = buf.removesuffix("\n")
+    episode["coverage"] = dict(indexed=len(account.pending),omitted=dict(account.dropped),
+                                recent=snapshots)
+    req = dict(version=version,when=now,records=records,local=work.local,
+               posterior=work.posterior,conditioned=getattr(work,"conditioned",None),
+               episode=episode,spans=spans,
+               dependencies=list(dict.fromkeys(dependencies)))
+    work.middle = req
+    work.neural = middle_service.packet(version,digest(state),req)
+    snap["episode"] = dict(id=episode["id"],parent=episode["parent"],strategy=episode["strategy"],
+                           current=episode["continuation"],cost=episode["cost"])
+    return req

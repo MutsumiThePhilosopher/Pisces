@@ -60,8 +60,9 @@ def run(worker,request,items,*,observe=None):
     if "seed" not in request:
         request = dict(request,seed=decoding.seed())
     budget = request.get("thinking",0)
+    session = request.get("_session")
     if not budget:
-        return daily_adapter.run(worker,request)
+        return worker.plan(request) if session else daily_adapter.run(worker,request)
     if type(budget)!=int or not 0<budget<=MAXIMUM:
         raise ValueError("invalid deliberation allowance")
     vision = worker.vision
@@ -90,14 +91,19 @@ def run(worker,request,items,*,observe=None):
     layers = model.model.language_model.layers
     handles = [m.register_forward_pre_hook(guard) for m in layers]
     try:
-        if request.get("neural"):
+        extra = {}
+        if session:
+            from .middle_service import Meter
+            session.prefill(feed,"thinking")
+            extra["stopping_criteria"] = [Meter(session)]
+        elif request.get("neural"):
             keys,values = [v[None].to(model.device).float() for v in daily_adapter.verify(request["neural"])]
             def adapt(_,args):
                 return (daily_adapter.attend(args[0],keys,values),)
             handles.append(layers[-1].post_attention_layernorm.register_forward_pre_hook(adapt))
         settings = decoding.profile(request["seed"],True)["thinking"]
         generated = decoding.generate(model,feed,settings,max_new_tokens=budget,eos_token_id=close,
-                    num_beams=1,use_cache=True,pad_token_id=tok.pad_token_id)
+                    num_beams=1,use_cache=True,pad_token_id=tok.pad_token_id,**extra)
         if worker.halt.is_set():
             raise InterruptedError
         suffix = generated[:,n:]
@@ -111,6 +117,8 @@ def run(worker,request,items,*,observe=None):
         # is ever interpreted as the answer, even if it resembles a command.
         # Use the native template's newline before a forced closing marker.
         ending = ([] if terminated else tok.encode("\n",add_special_tokens=False)+[close])+sep
+        if session:
+            session.done(suffix[0].tolist(),closed=terminated,appended=ending)
         ids = torch.cat((suffix,suffix.new_tensor([ending])),1)
         if hasattr(processor,"image_token_id") and (ids==processor.image_token_id).any():
             raise ValueError("unexpected image placeholder")
@@ -126,8 +134,9 @@ def run(worker,request,items,*,observe=None):
         span = suffix[0,:count-int(terminated)].tolist()
         parts.append(tok.decode(span,skip_special_tokens=False,clean_up_tokenization_spaces=False))
     try:
-        reply = daily_adapter.run(worker,dict(request,_continuation=final,
-                                  _observe_prefix=parts.append if observe is not None else None))
+        answer = dict(request,_continuation=final,
+                      _observe_prefix=parts.append if observe is not None else None)
+        reply = worker.plan(answer) if session else daily_adapter.run(worker,answer)
     finally:
         # Only this private sink receives any continuation of deliberation.
         if observe is not None:

@@ -633,6 +633,38 @@ class Evidence(unittest.TestCase):
             self.publish(dict(new,version=3,changed=False))
         self.assertEqual(av_state.Percepts(self.log).status(),self.p.status())
 
+    def test_attention_reuses_the_heard_interval_without_a_desktop_effect(self):
+        from . import ordinary,native_memory,activities as a
+        root = self.capture()
+        source = self.transcript(1,True)
+        focus = dict(source=source)
+        self.assertIsNone(av_listen.attend(self.log,focus,"old-stream","old"))
+        self.assertEqual(focus["hearing"],"outside-current-buffer")
+        focus = dict(source=source)
+        job = av_listen.attend(self.log,focus,"tap","reflection")
+        with self.ledger.db:
+            trajectory.transaction(self.ledger.db)
+            self.log.record(job.author,a.INNER,dict(attention=focus),[source])
+        row = dict(kind="inspection",encoder=REVIEW,text="欢迎大家来听",
+                   **{k:v for k,v in job.intent.items() if k!="capture_source"})
+        key = self.publish(row)
+        brain = ordinary.Brain.__new__(ordinary.Brain)
+        brain.db,brain.log,brain.rehearing = self.ledger.db,self.log,job
+        alerts = []
+        brain.notify = lambda *args:alerts.append(args)
+        job.match("tap",dict(row,start=1),key)
+        brain.review_hearing()
+        self.assertFalse(alerts)
+        job.match("tap",row,key)
+        brain.review_hearing()
+        brain.review_hearing()
+        self.assertIsNone(brain.rehearing)
+        [(kind,ref)] = alerts
+        self.assertEqual(kind,"sound")
+        self.assertEqual(self.log.history.roots[ref],{root})
+        event = self.log.history.available(ref,trajectory.stamp())
+        self.assertIn(row["text"],native_memory.visible_text(event,self.log.read(ref),self.log))
+
     def test_deliberate_reinspection_is_bound_to_the_slot_and_source(self):
         self.capture()
         ref = self.transcript(1,True)
