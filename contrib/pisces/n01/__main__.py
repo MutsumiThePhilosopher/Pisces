@@ -44,6 +44,7 @@ class Session:
         self.owner = Loop(net,revision,replay_limit)
         self.last = None
         self.reader = reader
+        self.workspace = None
         self.expose = getattr(net,"expose",optics.expose)
 
     def status(self):
@@ -62,7 +63,33 @@ class Session:
             case ["predict",actions,horizon]:
                 return o.forecast(torch.tensor(actions,dtype=torch.float32),float(horizon))
             case ["evidence",record]:
-                return o.commit(basis.parse(record))
+                from .theory import STAMP
+                entry = basis.parse(record)
+                if (entry.speaker==STAMP or any(a.mode==STAMP for reason in entry.reasons
+                                                for a in (reason.conclusion,*reason.needs))):
+                    raise ValueError("reserved experimental record")
+                return o.commit(entry)
+            case ["study","retain",uid,now,context,initial,confirmed,style]:
+                from .exchange_session import Workspace
+                if self.workspace is None:
+                    self.workspace = Workspace()
+                return self.workspace.retain(o,self.reader,uid,now,context,initial,confirmed,style)
+            case ["study","anticipate",ticket,uid,context,initial,targets,style,mode]:
+                if self.workspace is None:
+                    raise ValueError("no earlier impressions")
+                return self.workspace.anticipate(o,self.reader,ticket,uid,context,initial,targets,style,mode)
+            case ["study","receipt",ticket,motor,raw,elapsed,now,ok]:
+                from .research import paired_receipt
+                o.check(ticket,released=True)
+                im = picture(raw)
+                reading,mask = optics.compare(self.last,im)
+                out = paired_receipt(o,ticket,torch.tensor([motor],dtype=torch.float32),
+                                     self.expose(im),reading,mask,float(elapsed),now,ok)
+                self.last = im
+                return out
+            case ["study",*parts]:
+                from .research import dispatch
+                return dispatch(o,parts,self.reader)
             case ["interpret",uid,now,report,inventory,question]:
                 reading = interpretation.interpret(o.history,self.reader,report,inventory,question)
                 return dict(o.commit(reading.record(uid,now)),reading=asdict(reading))
@@ -174,11 +201,18 @@ def main():
     parser.add_argument("--trajectory",type=Path,help="new empty Headlong home for generated inputs only")
     parser.add_argument("--replay-limit",type=int,default=64,help="retained derived steps for local credit revision")
     parser.add_argument("--reader",type=Path,help="optional frozen dynamic-reference weights")
+    parser.add_argument("--link",type=Path,help="trained state interface for the same offline reader")
     args = parser.parse_args()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     net,info = world_fit.load(args.weights)
     reader = adapter(args.reader) if args.reader else None
+    if args.link:
+        if not args.reader or not args.reader.is_dir():
+            parser.error("--link requires an offline model directory via --reader")
+        from .exchange_session import Linked
+        reader = Linked(reader,args.link)
+        torch.set_num_threads(1)
     trail = Trajectory(args.trajectory) if args.trajectory else None
     serve(net,info["digest"],trail,sys.stdin,lambda value:print(encode(value),flush=True),args.replay_limit,reader)
 

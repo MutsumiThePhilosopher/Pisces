@@ -275,6 +275,10 @@ class Loop:
             raise ValueError("uncertain evidence for this plan")
         if type(index)!=int or not 0<=index<len(item.predictions):
             raise ValueError("invalid action index")
+        if index!=getattr(item.query,"selected",index):
+            raise ValueError("different action from the reviewed selection")
+        if getattr(item.query,"needs_binding",False):
+            raise ValueError("bind the actual observations before releasing this action")
         self.pending = replace(item,release=index)
         return dict(ticket=ticket,index=index,motor=item.predictions[index].motor[0].tolist())
 
@@ -346,8 +350,10 @@ class Loop:
         return self.status()
 
     @torch.inference_mode()
-    def receive(self,ticket,applied,field,reading,mask,elapsed):
+    def receive(self,ticket,applied,field,reading,mask,elapsed,*,paired=False):
         item = self.check(ticket,released=True)
+        if getattr(item.query,"paired",False)!=paired:
+            raise ValueError("a reviewed trial needs its paired observation")
         chosen = item.predictions[item.release]
         if (applied.shape!=chosen.motor.shape or not torch.equal(applied,chosen.motor)
                 or not 0<elapsed<=3600 or field.shape[0]!=1):

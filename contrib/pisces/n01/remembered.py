@@ -98,6 +98,8 @@ def locate(loop,ticket,inventory,labels,source,reader,cost,coverage):
     success probabilities. Raw branch mass is returned for comparison.
     """
     plan = loop.check(ticket)
+    if plan.query is not None and type(plan.query) is not QueryBasis:
+        raise ValueError("a different goal is already bound to this action")
     if plan.alternatives is not None:
         raise ValueError("a goal query needs the unconditioned physical predictions")
     history = loop.history
