@@ -284,6 +284,32 @@ class Daily(unittest.TestCase):
         self.assertEqual(memory.select({"activity":"a1"}),first["id"])
         self.assertEqual(memory.states["a1"]["last"],"c1")
 
+    def test_pointer_can_return_between_thoughts_on_an_unchanged_desktop(self):
+        import time
+        from . import working_memory
+        eye = sensory.Field(self.log,self.root)
+        first = int(time.time())-6
+        for i,xy in enumerate(([112,80],[428,350],[428,350],[112,80])):
+            at = first+i*.25
+            point = dict(sampled=at,point=xy,sha256=sha256(b"cursor").hexdigest())
+            frame = dict(packet(i),t=1+i*.25,timestamp=1+i*.25,frames=1+i,
+                         utc=at,acquired=at,camera=dict(cursor=point))
+            with self.db:
+                eye.consume("desktop",frame,False)
+        start,end = (first-1)*1000000,(first+1)*1000000
+        summary = eye.sampled_since(start,end)
+        key = "最近实测指针位置_连续相同位置只列首次"
+        self.assertEqual(summary["像素变动包数"],0)
+        self.assertEqual(summary[key]["采样包号_距今毫秒_横纵像素"],
+                         [[0,1000,112,80],[1,750,428,350],[3,250,112,80]])
+        self.assertEqual(sensory.Field(self.open_log(),self.root).sampled_since(start,end),summary)
+        snap = dict(data={"身份":"observer","上个已处理快照后":summary},
+                    tools=["mouse"],refs={},when=end)
+        self.assertIn("[1,750,428,350]",working_memory.prompt(snap,[]))
+        self.assertNotIn(key,eye.sampled_since(end-450000,end))
+        eye.recent_samples[-1]["gap"] = True
+        self.assertNotIn(key,eye.sampled_since(start,end))
+
     def test_observation_waiting_for_an_upgrade_keeps_its_time(self):
         from . import live_relay
         import time

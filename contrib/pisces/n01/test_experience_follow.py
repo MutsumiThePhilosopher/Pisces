@@ -11,6 +11,21 @@ from .conjecture import canonical
 
 
 class DailyHistory(unittest.TestCase):
+    def test_displayed_proposal_shape_is_the_one_the_owner_parses(self):
+        from . import operations
+        sample, = [s for s in a.PROTOCOL.splitlines() if s.startswith("{")]
+        value = a.parse(sample)
+        self.assertIsInstance(value["activity"],str)
+        self.assertIsInstance(value["tool"],str)
+        self.assertIsInstance(value["args"],dict)
+        self.assertIsInstance(value["refs"],list)
+        for tool in operations.LOCAL|operations.REMOTE|operations.GRAPHICAL:
+            self.assertIn(canonical(tool),a.signature(tool))
+        with self.assertRaises(ValueError):
+            a.parse(canonical({"tool":{"name":"measure","args":{}}}))
+        with self.assertRaises(ValueError):
+            operations.validate("measure",{"text":"an unbound field"})
+
     def test_handoff_cost_belongs_to_the_requested_activity(self):
         ledger = []
         rows = {}
@@ -72,11 +87,13 @@ class DailyHistory(unittest.TestCase):
         x = snap()
         self.assertEqual(x["refs"]["w1"],"after")
         self.assertIn("I3",x["theories"])
+        self.assertEqual(x["source_links"]["I3"]["原依据"],["w1"])
         h=h.commit(basis.Record("revision","revision",4,("self",),"receipt",content="withdrawn",speaker="self",
                                 cuts=(basis.Cut("i"),)))
         notebook.sync(h)
         x = snap()
         self.assertNotIn("I3",x.get("theories",{}))
+        self.assertNotIn("I3",x["source_links"])
         self.assertEqual(x["refs"]["w1"],"after")
 
     def test_earlier_read_cannot_see_todays_future_or_price_passive_time(self):

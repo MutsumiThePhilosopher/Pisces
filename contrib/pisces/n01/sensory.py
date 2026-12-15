@@ -68,6 +68,32 @@ def root_key(stream,n):
     return "sense:"+stream+":"+str(n)
 
 
+def pointer_samples(seen,start_us,at_us):
+    """Distinct consecutive device samples, including between model updates.
+
+    No interpolation, no attribution to a motor command. Keep only the
+    latest uninterrupted coordinate system. Sequence numbers refer back
+    to the same camera packets as the rest of this interval summary.
+    """
+    positions = deque(maxlen=8)
+    shape = None
+    for row in seen:
+        point = row.get("pointer")
+        if not point or row["gap"] or row["shape"]!=shape:
+            positions.clear()
+        if not point:
+            continue
+        shape = row["shape"]
+        sampled = round(point["sampled"]*1e6)
+        if not start_us<sampled<=at_us:
+            continue
+        xy = point["point"]
+        if not positions or xy!=positions[-1][2:]:
+            positions.append([row["seq"],round((at_us-sampled)/1000),*xy])
+    if len(positions)>1:
+        return dict(屏幕宽高=shape,采样包号_距今毫秒_横纵像素=list(positions))
+
+
 def stream_key(stream):
     if not isinstance(stream,str) or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}",stream):
         raise ValueError("invalid source reference")
@@ -232,6 +258,7 @@ class Field:
             attachment(self.db,canonical(packet).encode(),limit=FIELD_LIMIT)
             self.log.ledger.audit("sensory",**data)
         self.head = digest(data)
+        cursor = (packet.get("camera") or {}).get("cursor") if field is not None else None
         if not recorded:
             self.freshness.accept(stream,packet,data.get("received"))
             # A 5s revisit can precede the next low-rate aggregate. Accumulate
@@ -241,11 +268,10 @@ class Field:
                  sampled=dynamics["sampled"],gap=dynamics["gap"],active=len(packet["features"]),
                  monitor=packet["monitor"],changed=measured["changed"],
                  novel=perceptual_stream.surprise(row) in ("unfamiliar_region","unfamiliar_view"),
-                 view=packet["sha256"]))
+                 view=packet["sha256"],shape=packet["shape"],pointer=cursor))
         if not ready:
             return dict(ready=False,uid=uid)
-        cursor = (packet.get("camera") or {}).get("cursor")
-        self.pointer = dict(cursor,uid=uid,shape=packet["shape"]) if cursor and field is not None else None
+        self.pointer = dict(cursor,uid=uid,shape=packet["shape"]) if cursor else None
         i = self.counters["batches"]
         self.counters["batches"] += 1
         all_senses,_ = self.level.finish(i,packet,self.head)
@@ -330,7 +356,7 @@ class Field:
         if not seen:
             return dict(采样包数=0,覆盖="该时段没有可核对的已收采样")
         first,last = seen[0],seen[-1]
-        return dict(采样包数=len(seen),区间=[self.stream,first["seq"],last["seq"]],
+        summary = dict(采样包数=len(seen),区间=[self.stream,first["seq"],last["seq"]],
                     首包距起始秒=round(first["at"]-start_us/1e6,2),
                     末包距今秒=round(at_us/1e6-last["at"],2),
                     采到新帧=sum(r["sampled"] and r["view"] is not None for r in seen),
@@ -339,6 +365,10 @@ class Field:
                     不同缩略图数=len({r["view"] for r in seen if r["sampled"] and r["view"]}),
                     缺口包数=sum(r["gap"] for r in seen),监音包数=sum(r["monitor"] for r in seen),
                     声学活动片数=sum(r["active"] for r in seen))
+        points = pointer_samples(seen,start_us,at_us)
+        if points:
+            summary["最近实测指针位置_连续相同位置只列首次"] = points
+        return summary
 
     def advance(self,uid,packet,field,new_frame,recorded,clock):
         dt = None if self.clock is None else packet["timestamp"]-self.clock

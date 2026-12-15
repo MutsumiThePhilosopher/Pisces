@@ -251,8 +251,12 @@ def snapshot(brain,triggers):
     if "mouse" in tools:
         data["实际操作范围"] = ("专用屏幕可以移动指针，在桌面、文件管理器、文本窗口可点击和滚动。"
                             "其他界面滚动取决于设备许可。无键盘或发送权限。以实际回执核对效果。")
+        if "keys" in tools:
+            data["实际操作范围"] = ("这台电脑归你使用。桌面、文件管理器和文本编辑器可点击、滚动和导航，"
+                "在编辑器打字或查找文字，可保存自己的笔记。其他窗口只可按许可移动、滚动或切换。"
+                "操作效果以实测为准。")
         if brain.pointer_uncertain:
-            data["尚需核实"] = "有一项鼠标结果未知，应先重新看屏幕"
+            data["尚需核实"] = "先前输入结果未知，应先重新看屏幕"
     def name(uid):
         for label,key in refs.items():
             if key==uid:
@@ -398,7 +402,7 @@ def snapshot(brain,triggers):
         fallback.append("self:mission")
     thread = None
     if (perception and receipt and h.positions[brain.latest]>=brain.through
-            and not current and receipt["tool"] in ("look","mouse","inspect","listen")):
+            and not current and receipt["tool"] in ("look","mouse","keys","inspect","listen")):
         thread = retain_question(brain,receipt,name)
     task = state["id"] if state else None
     from .regulation import reading
@@ -406,6 +410,7 @@ def snapshot(brain,triggers):
     effort = getattr(brain,"effort",None)
     investment = effort.reading(log,task) if effort else None
     return dict(model=brain.revision,visual=brain.world_revision,history=h.version,when=now,
+                desktop_input="keys" in tools,
                 investment=investment,
                 control=brain.control_version,scope=brain.slot.scope,activity=task,
                 version=state["revision"] if state else None,refs=refs,tools=tools,data=data,
@@ -472,7 +477,7 @@ def receipt_facts(log,receipt,now,name):
         facts["执行起止距今秒"] = None
     if isinstance(result,dict):
         measured = {k:result[k] for k in ("cursor","earlier_cursor","button_cycles",
-                    "action","placed","box","observed","cursor_sampled") if k in result}
+                    "action","placed","box","observed","cursor_sampled","events") if k in result}
         if measured:
             facts["设备报告"] = measured
         before,after = (result.get(k) for k in ("earlier_cursor","cursor"))
@@ -517,6 +522,8 @@ def common(snap,codes):
             历史样本分散度=round(guess["spread"],4),
             口径="按训练方差归一的平方距离，不能当作概率或操作成功",
             状态="试用" if guess["grade"]=="trial" else "已发布")
+        if guess.get("unseen_action"):
+            common["内容预测_非实测"]["训练覆盖"] = "训练时未见此类输入"
         facts = guess.get("consequences")
         if facts:
             consequences = dict(可比段数=facts["available"],同类经历的前后距离估计=round(facts["variation"],4),
@@ -559,6 +566,8 @@ def common(snap,codes):
     if snap.get("theories"):
         common["暂定解释_可修订"] = {k:{**node,"内容":{"idea":reappraisal.quote(index,node["内容"]["idea"])}}
                         if node["类型"]=="idea" else node for k,node in snap["theories"].items()}
+    if snap.get("source_links"):
+        common["回忆与解释所引的同一记录_限本轮可见"] = snap["source_links"]
     if snap.get("contested"):
         common["版本提示"] = "部分训练材料已修订，熟悉感不能作为其当前依据"
     if data.get("原意向"):
@@ -591,7 +600,10 @@ def prompt(snap,codes):
     if 'theories' in snap:
         from .theory_graph import GUIDE
         foreground += '\n'+GUIDE
-    if snap.get("prospect"):
+    if snap.get("confirmation"):
+        foreground += ('\n原输入还没执行。你可结合预测改变打算。若仍要原样执行，可用 {"input":"<confirm>"}。'
+                       "本轮点名只指本轮画面。")
+    elif snap.get("prospect") and not snap.get("desktop_input"):
         foreground += ("\n原意向还没有执行。参考预测和现有证据重新决定。"
                        "若维持或修改，写完整 tool、args。也可仅更新认识或用 {} 暂缓。")
     return ("当时可知的公共依据，空缺为未知。自己的说法是历史判断。\n"+
@@ -625,7 +637,12 @@ def focus_prompt(snap,codes):
     if snap.get("investigating"):
         body["先前请求与当前结果"] = {k:v for k,v in snap["investigating"].items()
                           if k not in ("起点","初次视野","作者记录")}
-    instructions = "\n".join(name+" "+a.SCHEMA[name] for name in snap["tools"])
+    stream = snap.get("desktop_input")
+    if stream:
+        from . import desktop_input
+        instructions = desktop_input.instructions(snap)
+    else:
+        instructions = "\n".join(a.signature(name) for name in snap["tools"])
     if snap.get("coverage"):
         warning = av_coverage.describe(snap["coverage"],"coverage" in snap["trigger"]["kinds"])
         if warning:
@@ -634,18 +651,17 @@ def focus_prompt(snap,codes):
     if snap.get("aim"):
         aimed = snap["aim"]
         instructions += ("\n图"+str(aimed["image"])+"中各个形状可以直接指向。图内位置从左上角算起。"
-             "使用 mouse 时，可用 point 代替 x、y。只在本轮有效。"
-             '例如 {"action":"动作名","point":"点名"}。无需先移动再按键。'
+             +("点名只在本轮有效。" if stream else "使用 mouse 时可用 point 代替 x、y，只在本轮有效。")
              +canonical(aimed["points"]))
         if body.get("自身指针"):
             instructions += "\n最近一次实测，指针可能已移动。"+canonical(body["自身指针"])
     text = "\n".join([mission,"本次经历与记忆",canonical(body),
                       "最新证据",canonical(updates),"可用能力",instructions,
                       "原图范围依次为屏幕左、上、宽、高。旧画面没有当前操作权限。",
-                      a.PROTOCOL,
+                      a.INPUT_PROTOCOL if stream else a.PROTOCOL,
                       "先前的打算由你拟定，可以修改、暂缓或结束。结合实测余量、已付成本和未决问题，"
-                      "权衡功能维持、承诺与学习。若有值得区分的解释，可自己决定如何查证，"
-                      "用 why 和 expect 说明用途和可检验的预期。没有值得做的事可以留空。"])
+                      "权衡功能维持、承诺与学习。若有值得区分的解释，可自己决定如何查证。"
+                      "没有值得做的事可以留空。"])
     # Escape reserved tokenizer sentinels anywhere in quoted material.
     return text.replace("<|","＜｜")
 

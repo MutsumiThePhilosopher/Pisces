@@ -108,20 +108,44 @@ class Reader:
         self.closed = None
         self.reuse = {}
         self.latest = None
+        self.instrument = {}
+        self.switched = set()
+        self.measurement = None
 
     def restore_tail(self,db,after):
         # Replay receipts and measurements only. No decoder or device call.
-        sources = (av_state.DERIVED,OBSERVED,FORECAST,a.ACTOR,a.REPORT)
+        sources = (av_state.DERIVED,OBSERVED,FORECAST,a.ACTOR,a.REPORT,a.LANGUAGE)
         sql = """SELECT seq,body FROM audit WHERE kind='neural' AND seq>?
                  AND json_extract(body,'$.operation')='intake'
-                 AND json_extract(body,'$.exhibit.source') IN (?,?,?,?,?) ORDER BY seq"""
+                 AND (json_extract(body,'$.exhibit.source') IN (?,?,?,?,?)
+                    OR (json_extract(body,'$.exhibit.source')=?
+                        AND json_extract(body,'$.exhibit.operation')='meaning')) ORDER BY seq"""
         for seq,body in db.execute(sql,(after,*sources)):
             event = json.loads(body)
             _,r = json.loads(materialize(db,event["payload"]))
             self.consume(db,seq,event,r)
 
+    def basis(self,turn,device,view):
+        """A measurement belongs to the actual prefill, not the next plan."""
+        if self.measurement is None:
+            raise ValueError("missing semantic instrument")
+        ref,job,result,service = self.measurement
+        if (job!=turn or result.get("output_device")!=device
+                or result.get("pixels")!=[view] or result.get("context")!=digest(em.QUERY)):
+            raise ValueError("different semantic prefill")
+        # Local warm jobs omit service metadata. Remote responses include
+        # the model of GPU and numerical runtime, even across a reattach.
+        identity = (device,)
+        if device.startswith("cuda"):
+            identity += tuple(service[k] for k in ("accelerator","dtype","torch","transformers"))
+        return ref,identity
+
     def consume(self,db,seq,event,r):
         source,uid = r["speaker"],r["uid"]
+        if source==a.LANGUAGE and event["exhibit"].get("operation")=="meaning":
+            result = json.loads(r["content"])
+            self.measurement = (uid,result["turn"],result["result"],result.get("service") or {})
+            return
         if source not in (av_state.DERIVED,OBSERVED,FORECAST,a.ACTOR,a.REPORT):
             return
         x = json.loads(r["content"])
@@ -171,13 +195,29 @@ class Reader:
                     or data["value"].shape!=(2560,) or data["key"].shape!=(sum(self.head.groups),)
                     or not all(v.isfinite().all() for v in data.values())):
                 raise ValueError("unbound observed content")
+            ref,basis = self.basis(x["turn"],x["device"],x["view"])
+            if "prefill" in x and (x["prefill"]!=ref or ref not in r["based_on"]):
+                raise ValueError("semantic source changed")
+            self.instrument[key] = basis
+            self.measurement = None
             if key in self.keys and not torch.equal(data["key"],self.keys.pop(key)):
                 raise ValueError("observation state drift")
             self.memory = self.memory.appended(key,data["key"],event["when"],data["value"].float())
             self.measured[key] = uid
             bound = self.pending.pop(key,None)
-            if bound:
+            changed = bound and self.instrument[bound["scene"]]!=basis
+            if changed:
+                self.switched.add(key)
+                self.closed = None
+            if "unpaired" in x:
+                if (not changed or x["unpaired"]!=digest(bound) or "prefill" not in x
+                        or {"loss","comparison","scored"}.intersection(x)):
+                    raise ValueError("invalid measurement change")
+                self.elapsed.pop(key,None)
+            elif bound:
                 original = load(materialize(db,bound["forecast"]))
+                if changed and "prefill" in x:
+                    raise ValueError("cannot score across instruments")
                 err = (original["predicted"]-data["value"].float()).square().sum()/self.head.variance
                 if (x.get("scored")!=digest(bound) or float(err)!=x.get("loss")
                         or bound["tool"] and not torch.equal(original["key"],data["key"])):
@@ -185,6 +225,12 @@ class Reader:
                 comparison = credit.settle(original,bound,data["value"],self.head.variance)
                 if x.get("comparison")!=comparison:
                     raise ValueError("mismatched semantic comparison")
+                if changed:
+                    # Preserve the exact historical bank for the old receipt,
+                    # but never reuse its score or transfer its displacement.
+                    self.completed(key,event["when"],original,bound)
+                    self.latest = uid
+                    return
                 if comparison:
                     for item in comparison["probes"]:
                         # Keep a single linked validation, never accumulate
@@ -242,9 +288,10 @@ class Reader:
         current = observed[None].expand(len(x),-1)
         at = torch.full((len(x),),o.at,dtype=torch.long)
         hidden = None
-        if brain.resident.banned:
-            hidden = torch.tensor([r.before in brain.resident.banned or r.after in brain.resident.banned
-                   or bool(r.operation and brain.log.read(r.after)["order"] in brain.resident.banned)
+        banned = brain.resident.banned
+        if banned or self.switched:
+            hidden = torch.tensor([r.after in self.switched or r.before in banned or r.after in banned
+                   or bool(banned and r.operation and brain.log.read(r.after)["order"] in banned)
                    for r in book.links])
         features = self.head.features(x,current,at,book,exclude=hidden)
         view = self.head(features,current,book)
@@ -282,7 +329,7 @@ class Reader:
         prediction = (order or {}).get("forecast")
         tool = prediction["request"] if prediction else None
         if (snap["data"].get("在途操作") or order and not prediction
-                or tool and tool not in self.tools):
+                or tool and tool not in self.tools and tool!="keys"):
             return None
         if (not self.scene or self.scene.arrived>at
                 or not 0<=at/1.e6-self.scene.captured<=av_dynamics.MAX_GAP
@@ -306,16 +353,19 @@ class Reader:
             if uid!=o.scene.uid:
                 raise ValueError("unexpected measurement")
             key = model.null_intervention(o.query,self.width)
-        data = dict(origin=uid,view=frame["view"],release=o.version,device=value["output_device"],
+        ref,basis = self.basis(work.uid,value["output_device"],frame["view"])
+        data = dict(origin=uid,view=frame["view"],release=o.version,device=value["output_device"],prefill=ref,
                     kind="semantic_observation",target=em.TARGET,turn=work.uid,
                     sample=attachment(brain.db,save(dict(key=key,value=observed))))
-        if prev:
+        if prev and self.instrument[prev["scene"]]!=basis:
+            data["unpaired"] = digest(prev)
+        elif prev:
             error = (old["predicted"]-observed.float()).square().sum()/self.head.variance
             data.update(scored=digest(prev),loss=float(error))
             comparison = credit.settle(old,prev,observed,self.head.variance)
             if comparison:
                 data["comparison"] = comparison
-        brain.persist("observed",OBSERVED,data,[uid])
+        brain.persist("observed",OBSERVED,data,[uid,ref])
 
     @torch.no_grad()
     def estimate(self,brain,work,issued):
@@ -332,7 +382,7 @@ class Reader:
         nearest = (self.memory.values-pred).square().sum(1)
         variance = self.head.variance
         record = dict(kind="content_prediction",target=em.TARGET,release=o.version,weights=self.weights,
-            grade=self.grade,generation=o.generation,base=work.snapshot["resident"]["numeric"],
+            grade=self.grade,instrument_bound=True,generation=o.generation,base=work.snapshot["resident"]["numeric"],
             at=o.at,issued=issued,when=work.uid,scene=o.scene.uid,tool=o.tool,
             age=o.at/1.e6-o.scene.captured,
             evidence=self.measured[o.scene.uid],support=len(self.memory.ids),
@@ -342,6 +392,8 @@ class Reader:
         if comparators is not None:
             record["comparators"] = comparators
         if o.tool:
+            if o.tool not in self.tools:
+                record["unseen_action"] = True
             record["parameters"] = work.snapshot["prospect"]["parameters"]
         if facts is not None:
             record["consequences"] = facts

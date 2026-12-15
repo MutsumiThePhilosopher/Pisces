@@ -84,6 +84,61 @@ def separate(tok,ids):
     return start,text
 
 
+def format_binding(schema):
+    from .conjecture import digest
+    if type(schema)!=str or not 1<=len(schema.encode())<=24576:
+        raise ValueError("invalid response schema size")
+    return dict(version="desktop-sequence/1",seal=digest(schema))
+
+
+class AnswerMask:
+    """One fresh matcher for the sampled final stream. Never constrain thought.
+
+    The full Qwen embedding vocabulary includes unused padded IDs. The mask
+    uses the logits width, not len(tokenizer), including the stop token.
+    """
+    def __init__(self,worker,start,schema):
+        self.worker,self.start = worker,start
+        self.schema,self.matcher = schema,None
+        self.offset = start
+        self.stop = worker.vision.processor.tokenizer.eos_token_id
+        if type(self.stop)!=int or self.stop<0:
+            raise ValueError("missing answer terminator")
+
+    def generation(self):
+        # A chat tokenizer can close a message with a different token from
+        # the base model's end-of-document. The grammar permits ONLY the
+        # former after a complete object. Bind both decoders to the same ID.
+        return dict(logits_processor=[self],eos_token_id=self.stop)
+
+    def closed(self,ids):
+        return bool(ids) and ids[-1]==self.stop
+
+    def __call__(self,input_ids,scores):
+        from llguidance import LLMatcher, LLTokenizer
+        if input_ids.shape[0]!=1 or scores.shape[0]!=1:
+            raise ValueError("one desktop answer at a time")
+        if self.matcher is None:
+            tok = self.worker.vision.processor.tokenizer
+            vocab = scores.size(-1)
+            cached = getattr(self.worker,"format_tokenizer",None)
+            if cached is None or cached[:3]!=(id(tok),vocab,self.stop):
+                cached = (id(tok),vocab,self.stop,LLTokenizer(tok.backend_tokenizer.to_str(),
+                                  n_vocab=vocab,eos_token=self.stop))
+                self.worker.format_tokenizer = cached
+            grammar = LLMatcher.grammar_from_json_schema(self.schema)
+            self.matcher = LLMatcher(cached[3],grammar,log_level=0)
+        for token in input_ids[0,self.offset:].tolist():
+            if not self.matcher.consume_token(token):
+                raise ValueError("invalid answer continuation")
+        self.offset = input_ids.size(1)
+        allowed = bytearray(self.matcher.compute_logit_bias())
+        if self.matcher.is_error() or len(allowed)!=scores.size(-1) or not any(allowed):
+            raise ValueError("invalid answer grammar")
+        mask = torch.frombuffer(allowed,dtype=torch.uint8).to(scores.device)
+        return scores.masked_fill(mask[None]==0,-torch.inf)
+
+
 def generate(model,feed,settings,**options):
     """Isolate the stream from training, other jobs and the other decode."""
     ids = feed["input_ids"]

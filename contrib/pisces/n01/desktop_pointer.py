@@ -2,7 +2,7 @@
 
 The operator sets which local windows accept a button. Window metadata are
 used for authority checks only, never for interpretation, aiming or replies.
-No keyboard, menus by name, system commands, document API or clipboard.
+An optional focused keyboard must be explicitly bundled and permitted.
 """
 import base64
 import ctypes as c
@@ -15,7 +15,7 @@ if __package__:
     from .x_cursor import CursorPixels
 
 
-def bundle():
+def bundle(*,keyboard=False):
     """A stdlib-only device, with neither document reads nor passive monitoring."""
     from pathlib import Path
     here = Path(__file__)
@@ -23,8 +23,11 @@ def bundle():
     reader = here.with_name("desktop_readonly.py").read_text()
     reader = reader[reader.index("def view("):reader.index("def handle(")]
     checks = here.with_name("pointer.py").read_text().split("def anchor(")[0]
-    return "\n".join((surface,reader,checks,here.with_name("x_cursor.py").read_text(),
-                      here.read_text()))
+    parts = [surface,reader,checks,here.with_name("x_cursor.py").read_text(),here.read_text()]
+    if keyboard:
+        parts.extend([here.with_name("desktop_input.py").read_text().split("if __package__:")[0],
+                      here.with_name("desktop_keyboard.py").read_text()])
+    return "\n".join(parts)
 
 
 def pointer_bind(lib,key,types,result=c.c_int):
@@ -124,6 +127,12 @@ def device(spec,permitted,execution):
             result["cursor"] = mouse.position()
             capture_pointer(mouse,result,block)
         return dict(reply,status="ok",result=result,picture=block)
+    if spec["tool"]=="keys" and permitted.get("keyboard"):
+        if __package__:
+            from .desktop_keyboard import key_sequence as operate
+        else:
+            operate = key_sequence
+        return operate(spec,permitted,execution)
     if spec["tool"]!="mouse":
         raise ValueError("not_granted")
     args = spec["args"]
@@ -177,7 +186,8 @@ def handle_desktop(spec,permitted):
     try:
         return device(spec,permitted,execution)
     except ValueError as ex:
-        reasons = {"not_granted","out_of_range","no_screen","target_changed","navigation_only","pointer_busy"}
+        reasons = {"not_granted","out_of_range","no_screen","target_changed","navigation_only","pointer_busy",
+                   "focus_changed","keyboard_scope","input_timeout","key_unavailable"}
         if not execution and str(ex) in reasons:
             return dict(id=spec["id"],status="failed",reason=str(ex))
         return dict(id=spec["id"],status="unknown",reason="device_unconfirmed")

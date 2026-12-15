@@ -118,11 +118,12 @@ class Brain:
         self.visible.sync()
         self.device = controller.options.device
         self.channel = worker.Channel(language,self.device,controller.options.accelerator)
-        self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer)
+        self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer,
+                                    getattr(controller.options,"desktop_input",False))
         self.budget = controller.options.effort
         self.wall = 0.
         self.input_mode = "attached" if controller.options.runtime_live else "preparation"
-        if self.input_mode=="attached":
+        if self.input_mode=="attached" and not self.slot.desktop_input:
             self.slot.tools.append("listen")
         self.live_since = time.monotonic()
         self.caught_up = self.input_mode!="attached"
@@ -315,7 +316,7 @@ class Brain:
         self.returns[row["status"]] += 1
         if row.get("picture"):
             self.pending_image = uid
-        if row["tool"]=="mouse" and row["status"]=="unknown":
+        if row["tool"] in ("mouse","keys") and row["status"]=="unknown":
             self.pointer_uncertain = True
         if row["tool"]=="look" and row["status"]=="confirmed" and row.get("picture"):
             self.pointer_uncertain = False
@@ -722,6 +723,10 @@ class Brain:
             self.practice.offer(work.snapshot,work.frames)
         work.text = workspace.prompt(work.snapshot,work.labels)
         options = dict(seed=decoding.seed())
+        if work.snapshot.get("desktop_input"):
+            from . import proposal_format
+            options["answer_schema"] = proposal_format.build(work.snapshot)
+            work.snapshot["answer_format"] = proposal_format.binding(options["answer_schema"])
         budget = getattr(self.control.options,"thinking_tokens",0)
         if (budget and self.accelerated and accelerator.enabled(self.channel.endpoint)
                 and not accelerator.SENSITIVE.search(work.text)):
@@ -805,7 +810,7 @@ class Brain:
         stats = {}
         if value:
             for key in ("input_device","output_device","tokens","prepare_s","first_s",
-                        "generation_s","truncated","context","imprints","pixels","encode_s","deliberation","sampling","answer_start"):
+                        "generation_s","truncated","context","imprints","pixels","encode_s","deliberation","sampling","answer_start","answer_format"):
                 if key in value:
                     stats[key] = value[key]
             if work.stage=="plan":
@@ -813,7 +818,7 @@ class Brain:
                     draft = a.decode(value["answer"])
                     if isinstance(draft,dict):
                         stats["schema"] = {k:type(v).__name__ for k,v in draft.items()
-                                           if k in a.FIELDS}
+                                           if k in a.FIELDS or k=="input"}
                 except (ValueError,RecursionError):
                     stats["schema"] = "unparsed"
         if reply.get("service"):
@@ -886,12 +891,14 @@ class Brain:
                 or work.snapshot["resident"]["generation"]!=self.resident.generation)):
             self.notify("revision")
             return self.end(work,"cancelled","outdated_neural_basis")
+        if value.get("answer_format")!=work.snapshot.get("answer_format"):
+            return self.unavailable(work,"unexpected_answer_format")
         if value.get("sampling")!=work.snapshot.get("sampling"):
             return self.unavailable(work,"unexpected_sampling_profile")
         if value["context"]!=digest(work.text) or not bound:
             return self.unavailable(work,"inference_working_set_changed")
         try:
-            proposal = a.parse(value["answer"],value["truncated"])
+            proposal = a.parse(value["answer"],value["truncated"],snapshot=work.snapshot)
             args,refs = a.dispatchable(proposal,work.snapshot)
             work.attention = av_interests.bind(proposal,work.snapshot)
             reappraisal.check(self.log.history,proposal,work.snapshot,refs,stamp())
@@ -899,10 +906,15 @@ class Brain:
                 operations.validate(proposal["tool"],args)
             self.activities.select(proposal)
             pointing = None
-            if proposal.get("tool")=="mouse":
+            if proposal.get("tool") in ("mouse","keys"):
+                from . import desktop_input
                 if self.pointer_uncertain:
-                    raise ValueError("上次鼠标结果未知，需用 look 检查后才能再操作")
-                pointing = pointer.anchor(self.log,work.snapshot,args)
+                    raise ValueError("上次输入结果未知，需先拍照核实")
+                anchors = [pointer.anchor(self.log,work.snapshot,step)
+                           for step in desktop_input.targets(proposal["tool"],args)]
+                pointing = anchors[0] if proposal["tool"]=="mouse" else anchors
+                if work.snapshot.get("confirmation") and a.decode(value["answer"]).get("input")=="<confirm>":
+                    desktop_input.check_anchors(work.snapshot["confirmation"]["anchors"],anchors)
         except (ValueError,OverflowError,TypeError) as e:
             return self.repair(work,str(e))
         if not proposal.get("tool"):
@@ -912,10 +924,10 @@ class Brain:
         if (self.order is not None or work.snapshot["data"].get("在途操作") or
                 self.resident and (not bound_prediction or
                 bound_prediction["parameters"]!=digest([proposal["tool"],args]))):
-            return self.defer(work,proposal,args,refs)
+            return self.defer(work,proposal,args,refs,pointing)
         self.prepare(work,proposal,args,refs,pointing)
 
-    def defer(self,work,proposal,args,refs):
+    def defer(self,work,proposal,args,refs,pointing=None):
         """Remember an unissued intention, without an effect ID or reservation."""
         if self.paused() or work.snapshot["control"]!=self.control_version:
             return self.end(work,"cancelled","control_changed")
@@ -927,6 +939,8 @@ class Brain:
                         generation=self.resident.generation if self.resident else None,
                         refs=refs,proposal=attachment(self.db,canonical(
                              dict(request=proposal,args=args)).encode()))
+            if work.snapshot.get("desktop_input"):
+                body["anchors"] = [pointing] if proposal["tool"]=="mouse" else pointing or []
             self.intent = self.persist("intention",a.LANGUAGE,body,[work.uid])
         self.end(work,"unissued")
         if self.order is None:
@@ -954,6 +968,17 @@ class Brain:
                 forecast = None
             snap["prospect"] = dict(intent=ref,issued=False,forecast=forecast,
                 dependencies=row["refs"],parameters=digest([request["tool"],intent["args"]]))
+        if snap.get("desktop_input") and request["tool"] in snap["tools"]:
+            from . import desktop_input
+            # The named site belonged to the earlier picture. Bind the old
+            # resolved pixels and show them explicitly before any confirmation.
+            offered = desktop_input.render(request["tool"],intent["args"])
+            snap["data"]["原意向"] = dict(未执行的输入=offered,预期=request.get("expect"),
+                     原活动=row["activity"],距今秒=round((now-row["at"])/1e6,2))
+            if snap.get("prospect",{}).get("forecast") and "anchors" in row:
+                snap["confirmation"] = dict(intent=ref,tool=request["tool"],
+                                           args=intent["args"],anchors=row["anchors"])
+            return
         snap["data"]["原意向"] = dict(自己的未派发意向=request["tool"],参数=a.clean(
             canonical(intent["args"]),440),预期=request.get("expect"),原活动=row["activity"],
             距今秒=round((now-row["at"])/1e6,2))
@@ -1035,7 +1060,7 @@ class Brain:
                      if self.eye.last_condition else None)
         if work.attention:
             body["attention"] = work.attention
-        if pointing:
+        if pointing is not None:
             order["anchor"] = pointing
         if work.snapshot.get("prospect"):
             order["prospect"] = work.snapshot["prospect"]
@@ -1084,9 +1109,11 @@ class Brain:
         try:
             if order["tool"] not in self.slot.tools:
                 return "tool_unavailable"
-            if order["tool"]=="mouse" and (self.pointer_uncertain or
-                    not self.log.history.available(order["anchor"]["ref"],now)):
-                return "stale_pointer"
+            if order["tool"] in ("mouse","keys"):
+                targets = [order["anchor"]] if order["tool"]=="mouse" else order["anchor"]
+                if self.pointer_uncertain or any(not self.log.history.available(t["ref"],now)
+                                                 for t in targets):
+                    return "stale_pointer"
             if order["scope"]!=operations.public_scope(self.slot.bridge):
                 return "scope_changed"
             if order["tool"]=="revise" and order["args"]["ref"] not in self.writings:
@@ -1166,7 +1193,7 @@ class Brain:
                             self.db,picture,outcome["result"])
                 except (KeyError,TypeError,ValueError):
                     outcome.pop("picture",None)
-                    outcome.update(status="unknown" if order["tool"]=="mouse" else "failed",
+                    outcome.update(status="unknown" if order["tool"] in ("mouse","keys") else "failed",
                                    result=dict(reason="corrupt_frame"))
             if "expected" in outcome:
                 from .resident_cursor import result_of
@@ -1214,10 +1241,11 @@ class Brain:
         self.order = None
         if outcome["status"]=="unknown":
             self.problem = "上次结果未知。不能盲目重做，先查实。"
-        elif order["tool"]=="mouse" and outcome["status"]=="failed":
+        elif order["tool"] in ("mouse","keys") and outcome["status"]=="failed":
             self.problem = {"navigation_only":"目标不在获准点击的本地窗口中。可以移动或观察。",
+                            "keyboard_scope":"焦点窗口不接受这次键盘输入。",
                             "target_changed":"目标外观或位置已变，需要新的观察。"}.get(
-                                 outcome["result"].get("reason"),"本次鼠标操作未执行")
+                                 outcome["result"].get("reason"),"本次输入未执行")
         if outcome["status"]!="confirmed" or order["tool"] not in a.REST:
             self.notify("receipt",key)
         if self.intent:

@@ -181,9 +181,17 @@ class Worker:
             begin = time.monotonic()
             number = request["seed"] if "seed" in request else decoding.seed()
             sampling = decoding.profile(number,request.get("_continuation") is not None)
+            schema = request.get("answer_schema")
+            output = {}
+            extra = {}
+            mask = None
+            if schema is not None:
+                output["answer_format"] = decoding.format_binding(schema)
+                mask = decoding.AnswerMask(self,n,schema)
+                extra = mask.generation()
             result = decoding.generate(model,feed,sampling["answer"],max_new_tokens=limit,num_beams=1,
                      use_cache=True,pad_token_id=vision.processor.tokenizer.pad_token_id,
-                     stopping_criteria=[Meter()])
+                     stopping_criteria=[Meter()],**extra)
             if halt.is_set():
                 raise InterruptedError
             out = result[0,n:]
@@ -194,8 +202,9 @@ class Worker:
             if offset and request.get("_observe_prefix") is not None:
                 request["_observe_prefix"](tok.decode(emitted[:offset],skip_special_tokens=False,
                                                clean_up_tokenization_spaces=False))
-            return dict(answer=answer,tokens=[n,out.numel()],truncated=out.numel()>=limit,
-                        answer_start=offset,
+            truncated = not mask.closed(emitted) if mask else out.numel()>=limit
+            return dict(answer=answer,tokens=[n,out.numel()],truncated=truncated,
+                        answer_start=offset,**output,
                         sampling=sampling,
                         context=digest(text),imprints=[x.seal for x in items],
                         input_device=str(feed["input_ids"].device),output_device=str(out.device),

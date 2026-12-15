@@ -89,6 +89,12 @@ def request(data,views):
         raise ValueError("only bound current generation requests are permitted")
     packet = dict(protocol=PROTOCOL,revision=data["revision"],limit=data["limit"],
                   prompt=data["prompt"],images=[])
+    if "answer_schema" in data:
+        from .decoding import format_binding
+        if data["op"]!="plan" or SENSITIVE.search(data["answer_schema"]):
+            raise ValueError("unbound answer format")
+        format_binding(data["answer_schema"])
+        packet["answer_schema"] = data["answer_schema"]
     if "seed" in data:
         if data["op"]!="plan" or type(data["seed"])!=int or not 0<=data["seed"]<2**52:
             raise ValueError("invalid sampling request")
@@ -183,6 +189,10 @@ def exchange(path,data,views,halt):
                 or not all(re.fullmatch("[0-9a-f]{64}",x) for x in value["imprints"])
                 or len(value["tokens"])!=2 or not 0<value["tokens"][0]<=8192+(data.get("thinking") or 0)+(3 if data.get("thinking") else 0)):
             raise ValueError("accelerator evidence mismatch")
+        if "answer_schema" in data:
+            from .decoding import format_binding
+            if value.get("answer_format")!=format_binding(data["answer_schema"]):
+                raise ValueError("unexpected answer format")
         if data["op"]=="plan":
             offset = value.get("answer_start",0)
             if (type(offset)!=int or not 0<=offset<=value["tokens"][1]

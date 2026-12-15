@@ -1,4 +1,4 @@
-"""One bounded effects slot. No ambient shell, keyboard, send or network primitive.
+"""One bounded effects slot. A keyboard needs a separate desktop grant.
 
 The owner commits the effect ID and execution right. This worker only sees
 immutable state, authorized tool parameters and a fixed installation path.
@@ -37,7 +37,11 @@ def public_scope(bridge):
     return sha256(bridge.read_bytes()).hexdigest()
 
 
-def allowed(bridge,desktop_pointer=False):
+def allowed(bridge,desktop_pointer=False,desktop_input=False):
+    if desktop_input:
+        if not desktop_pointer or not bridge:
+            raise ValueError("desktop input requires a dedicated display")
+        return sorted(GRAPHICAL|{"keys"})
     if desktop_pointer and not bridge:
         raise ValueError("pointer access requires a dedicated bridge")
     return sorted(LOCAL|(GRAPHICAL if desktop_pointer else REMOTE if bridge else set()))
@@ -52,14 +56,16 @@ def path(name):
 
 
 def validate(tool,data):
+    if tool=="keys":
+        from .desktop_input import events_ok
+        if set(data)!={"events"}:
+            raise ValueError("expected a desktop input sequence")
+        return events_ok(data["events"])
     if tool=="mouse":
         return pointer.validate(data)
-    fields = {"find":("query","limit"),"measure":(),"list":("path",),"read":("path","offset"),
-              "look":("box",),"inspect":("ref","box"),"note":("title","text","kind"),
-              "revise":("ref","title","text","kind"),"listen":("ref",)}
-    if tool not in fields:
+    if tool not in a.SCHEMA:
         raise ValueError("无执行权限")
-    extra = set(data)-set(fields[tool])
+    extra = set(data)-a.SCHEMA[tool][1].keys()
     if extra:
         raise ValueError(tool+" 没有参数 "+a.clean(sorted(extra)[0],25))
     if tool in ("inspect","revise","listen") and type(data.get("ref"))!=str:
@@ -175,7 +181,7 @@ def bridge_call(bridge,order):
     if public_scope(bridge)!=order["scope"]:
         raise PermissionError("adapter changed")
     spec = dict(tool=order["tool"],args=order["args"],id=order["id"])
-    if order["tool"]=="mouse":
+    if order["tool"] in ("mouse","keys"):
         spec.update(anchor=order["anchor"])
     data = canonical(spec)
     before = time.monotonic()
@@ -189,15 +195,15 @@ def bridge_call(bridge,order):
         raise ValueError("different effect")
     if reply.get("status")!="ok":
         code = reply.get("reason")
-        status = "unknown" if order["tool"]=="mouse" and reply.get("status")!="failed" else "failed"
+        status = "unknown" if order["tool"] in ("mouse","keys") and reply.get("status")!="failed" else "failed"
         return status,dict(reason=code if code in ("unavailable","not_granted","no_file","out_of_range",
              "no_screen","invalid_scope","not_directory","source_changed","target_changed","navigation_only",
-             "device_unconfirmed","pointer_busy") else "unavailable"),None
+             "device_unconfirmed","pointer_busy","focus_changed","keyboard_scope","input_timeout","key_unavailable") else "unavailable"),None
     result = reply["result"]
     if type(result)!=dict or len(canonical(result).encode())>18000:
         raise ValueError("unexpected tool content")
     picture = reply.get("picture")
-    if order["tool"] in GRAPHICAL:
+    if order["tool"] in GRAPHICAL|{"keys"}:
         if not picture:
             raise ValueError("missing view")
         if not isinstance(picture,dict) or len(picture.get("rgb",""))>8200000:
@@ -207,16 +213,16 @@ def bridge_call(bridge,order):
     return "confirmed",dict(result,transport_s=round(time.monotonic()-before,4)),picture
 
 
-def execute(root,bridge,order,history,view,desktop_pointer=False):
+def execute(root,bridge,order,history,view,desktop_pointer=False,desktop_input=False):
     cost = physiology.Cost.start()
     began = stamp()
     tool,params = order["tool"],order["args"]
     status,info,picture = "confirmed",{},None
     try:
         validate(tool,params)
-        if tool not in allowed(bridge,desktop_pointer):
+        if tool not in allowed(bridge,desktop_pointer,desktop_input):
             raise PermissionError("tool unavailable")
-        if tool in REMOTE|GRAPHICAL:
+        if tool in REMOTE|GRAPHICAL|{"keys"}:
             status,info,picture = bridge_call(bridge,order)
         elif tool=="find":
             info = find(history,params,began)
@@ -245,7 +251,7 @@ def execute(root,bridge,order,history,view,desktop_pointer=False):
         else:
             raise PermissionError("tool unavailable")
     except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError) as ex:
-        status = "unknown" if tool in WRITES or tool=="mouse" else "failed"
+        status = "unknown" if tool in WRITES or tool in ("mouse","keys") else "failed"
         info = dict(reason=type(ex).__name__)
     return dict(effect=order["id"],tool=tool,status=status,result=info,picture=picture,
                 actual_start=began,actual_end=stamp(),cost=cost.until_now().__dict__,source=MODULE)
@@ -253,10 +259,11 @@ def execute(root,bridge,order,history,view,desktop_pointer=False):
 
 class Slot:
     """Only this executor can release a device or file operation."""
-    def __init__(self,root,bridge,desktop_pointer=False):
+    def __init__(self,root,bridge,desktop_pointer=False,desktop_input=False):
         self.root,self.bridge = root,bridge
         self.desktop_pointer = desktop_pointer
-        self.tools = allowed(bridge,desktop_pointer)
+        self.desktop_input = desktop_input
+        self.tools = allowed(bridge,desktop_pointer,desktop_input)
         self.scope = public_scope(bridge)
         self.pool = ThreadPoolExecutor(max_workers=1,thread_name_prefix="pisces-effect")
         self.pending = None
@@ -269,7 +276,7 @@ class Slot:
             from .av_listen import Request
             self.listening = Request(order,view)
             return
-        self.pending = self.pool.submit(execute,self.root,self.bridge,order,history,view,self.desktop_pointer)
+        self.pending = self.pool.submit(execute,self.root,self.bridge,order,history,view,self.desktop_pointer,self.desktop_input)
 
     def take(self):
         if self.listening:

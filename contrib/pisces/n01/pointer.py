@@ -107,7 +107,7 @@ def anchor(log,snap,args):
         key = snap["images"][0]
         data = log.read(key)
         detail = data["result"]
-        if data["tool"] in ("look","mouse") and detail.get("current_at_capture"):
+        if data["tool"] in ("look","mouse","keys") and detail.get("current_at_capture"):
             w,h = detail["shape"]
             a,b,c,d = native_box(x,y,w,h)
             i,j,s,t = detail["box"]

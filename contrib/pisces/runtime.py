@@ -67,6 +67,7 @@ class RunOptions:
     device: str = "cpu"
     bridge: Path | None = None
     desktop_pointer: bool = False
+    desktop_input: bool = False
     tokens: int = 448
     thinking_tokens: int = 0
     runtime_live: bool = False
@@ -571,6 +572,8 @@ def main():
     run.add_argument("--bridge",type=Path,help="private device bridge installed by the operator")
     run.add_argument("--desktop-pointer",action="store_true",
                      help="use graphical viewing and mouse navigation, disabling directory and text shortcuts")
+    run.add_argument("--desktop-input",action="store_true",
+                     help="use a desktop-only input stream on an explicitly keyboard-enabled bridge")
     run.add_argument("--runtime-live",action="store_true",help="enable current sensor receipts for this process")
     subs.add_parser("pause")
     subs.add_parser("resume")
@@ -639,9 +642,11 @@ def main():
                     raise ValueError("legacy replay policies require an explicit replay model")
                 if args.bridge and not args.runtime_live:
                     raise ValueError("a device bridge requires an explicitly attached runtime")
+                if args.desktop_input:
+                    args.desktop_pointer = True
                 if args.desktop_pointer and not args.bridge:
                     raise ValueError("mouse navigation requires an operator-installed desktop bridge")
-            elif args.assets is not None or args.runtime_live or args.bridge or args.accelerator or args.desktop_pointer:
+            elif args.assets is not None or args.runtime_live or args.bridge or args.accelerator or args.desktop_pointer or args.desktop_input:
                 raise ValueError("assets and device input require the neural profile")
             if args.attention in EPISODE_MODES and not args.idle_choice:
                 raise ValueError(f"{args.attention} requires --idle-choice")
@@ -662,6 +667,7 @@ def main():
                                  device=args.device,bridge=args.bridge.absolute() if args.bridge else None,
                                  tokens=args.tokens,thinking_tokens=args.thinking_tokens,
                                  runtime_live=args.runtime_live,desktop_pointer=args.desktop_pointer,
+                                 desktop_input=args.desktop_input,
                                  attention=args.attention, timing=args.timing, interrupt=args.interrupt,
                                  file_workbench=args.file_workbench, file_budget=args.file_budget,
                                  file_confirmations=args.file_confirmations, projection=args.projection,

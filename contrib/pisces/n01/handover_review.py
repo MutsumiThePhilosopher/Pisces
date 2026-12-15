@@ -396,6 +396,10 @@ def check(db,root):
                             raise ValueError("sampling receipt disagrees with the frozen request")
                         if expected:
                             delivery["sampled_generations"] += 1
+                        if work[x["turn"]]["context"].get("answer_format")!=y.get("answer_format"):
+                            raise ValueError("answer schema differs from the actual working set")
+                        if y.get("answer_format"):
+                            delivery["structured_answers"] += 1
                         if "answer_start" in y:
                             start = y["answer_start"]
                             if type(start)!=int or not 0<=start<=y["tokens"][1]:

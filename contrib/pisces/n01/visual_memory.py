@@ -103,7 +103,7 @@ def recheck(log,thread,image,receipt,uid):
     from .av_regions import magnify
     result = receipt["result"]
     if (not thread or not thread.get("初次视野") or not thread.get("早先范围")
-            or receipt["tool"] not in ("look","mouse") or not result.get("current_at_capture")):
+            or receipt["tool"] not in ("look","mouse","keys") or not result.get("current_at_capture")):
         return None
     x,y,w,h = thread["早先范围"]
     a,b,c,d = result["box"]

@@ -123,23 +123,24 @@ def timing(db,after=0):
                 reply = obj["result"]
                 if obj.get("picture") and reply.get("current_at_capture"):
                     captured[entry["uid"]] = reply["observed"]
-                if obj["tool"] in ("look","mouse"):
+                if obj["tool"] in ("look","mouse","keys"):
                     kind = obj["tool"]+"."+obj["status"]
                     counts[kind] += 1
                     if obj.get("actual_start"):
                         record(kind+".return",obj["actual_start"]/1.e6,obj["arrived"]/1.e6)
                     if obj["status"]=="confirmed" and obj["effect"] in marks:
                         record(kind+".observation_to_receipt",marks[obj["effect"]],obj["arrived"]/1.e6)
-            elif code=="issued" and obj["tool"] in ("look","mouse"):
+            elif code=="issued" and obj["tool"] in ("look","mouse","keys"):
                 issued = obj["issued"]/1.e6
                 record(obj["tool"]+".dispatch",obj["prepared"]/1.e6,issued)
                 if obj.get("anchor"):
-                    at = time_of(obj["anchor"]["ref"])
+                    anchor = obj["anchor"][0] if obj["tool"]=="keys" else obj["anchor"]
+                    at = time_of(anchor["ref"])
                     if at is None:
                         counts["anchor_outside_window"] += 1
                     else:
                         marks[obj["id"]] = at
-                        record("mouse.observation_to_issue",at,issued)
+                        record(obj["tool"]+".observation_to_issue",at,issued)
             elif code=="working":
                 working = json.loads(materialize(db,obj["request"]))
                 snap = working["context"]

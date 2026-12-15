@@ -295,6 +295,21 @@ class Notebook(Graph):
             prior[label] = dict(当时操作=pair["tool"],距回执或观测秒=round(
                    (now-h.read(bkey,known=limit).happened)/1.e6,2),
                    前后内容距离=round(pair["movement"],4))
+            if pair["tool"] and h.read(bkey,known=limit).speaker==a.REPORT:
+                from .working_memory import receipt_facts
+                receipt = log.read(bkey)
+                order = receipt["order"]
+                if h.available(order,now,known=limit):
+                    # Preserve the selected episode's observed outcome and
+                    # the exact issuing actor. The goal is not a measurement.
+                    request = log.read(order)
+                    if request["request"]["tool"]!=pair["tool"] or receipt["tool"]!=pair["tool"]:
+                        raise ValueError("recalled operation does not match its receipt")
+                    origin = next((k for k,u in snap["refs"].items() if u==order),"origin"+str(i))
+                    if snap["refs"].setdefault(origin,order)!=order:
+                        raise ValueError("ambiguous historical actor")
+                    prior[label]["当时回执"] = dict(结果=receipt["status"],
+                        **receipt_facts(log,receipt,now,lambda uid:origin))
             trial = snap.get("reuse",{}).get(bkey)
             if (trial and trial["measured"]<now
                     and h.available(trial["target"],now,known=limit)
@@ -330,6 +345,38 @@ class Notebook(Graph):
                         cases["r"+str(len(cases)+1)] = dict(uid=node.uid,
                             visible=dict(来自旧观察=label,类别="idea",当时写下=node.body["idea"]))
         snap["analogues"] = prior
+        self.sources(snap)
+
+    def sources(self,snap):
+        """Link to evidence already in this view, including repeated citations.
+
+        These are exact references, not inferred agreement or new support.
+        Never restore a withdrawn version or silently substitute a newer one.
+        """
+        at,limit = snap["when"],snap["history"]
+        h = self.history
+        refs = snap["refs"]
+        aliases = {}
+        for label,uid in refs.items():
+            if h.available(uid,at,known=limit):
+                aliases.setdefault(uid,label)
+        linked = {}
+        def point(label,grounds,opposed=()):
+            edges = {}
+            for key,group in (("原依据",grounds),("原反例",opposed)):
+                visible = [aliases[u] for u in group if u in aliases]
+                if visible:
+                    edges[key] = visible
+            if edges:
+                linked[label] = edges
+        for label in snap.get("theories",{}):
+            node = self.entries[label]
+            point(label,node.refs,node.against)
+        for label in snap.get("evoked",{}):
+            r = h.available(refs[label],at,known=limit)
+            if r and r.speaker in (a.ACTOR,a.INNER):
+                point(label,json.loads(r.content).get("refs",()))
+        snap["source_links"] = linked
 
     def offer(self,snap,evoked=(),budget=1240,*,associated=()):
         """Bring linked versions alongside current sources; never reassert them."""
@@ -432,3 +479,4 @@ def present(log,graph,cursor,snap):
     if retrieved:
         snap["evoked"] = retrieved
     graph.sync(h).offer(snap,[uid for uid,_ in evoked])
+    graph.sources(snap)
