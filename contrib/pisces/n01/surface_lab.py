@@ -188,8 +188,43 @@ def visible(kind,*data):
     print(json.dumps([kind,*packet],allow_nan=False,separators=(",",":")),flush=True)
 
 
-def branch(d,app,win,group,rng,combined=False):
-    """Two different real programs share a physical device. No semantic hints leave the lab."""
+def handover(seed,group):
+    """Fictional text. Each pair has the same report and a different question.
+
+    Visible inputs end at the question. The remaining fields are for the
+    examiner only. Physical profiles and goal directions are sampled elsewhere.
+    """
+    rng = Random(seed+299993*(group//2))
+    tags = rng.sample("清泉 峰顶 石林 竹风 山雀 白果 汐水 花岛 墨池 北辰 海风 草坡".split(),2)
+    names = [tag+"-"+str(rng.randrange(100,999)) for tag in tags]
+    a,b = rng.sample(names,2)
+    rows = (
+        (f"实物标签上写的是{a}，可我在借用单上填了{b}，那张单子还没改。",
+         "按标签拿的是哪只？","照着借用单去配会拿到哪只？"),
+        (f"西面的同事拿走了{b}，{a}我留给了靠窗的同事。",
+         "靠窗那位的设备编号是什么？","西面那位的设备编号是什么？"),
+        (f"会场把{a}换成了{b}。库房接收了换下来的那只。",
+         "库房收到了什么？","会场还留下了什么？"),
+        (f"{b}是我准备下周带来的。今天直到收工都得用{a}。",
+         "今天临时办公用的哪只？","照现在的打算，下周你带哪只？"),
+        (f"架上从左往右是{b}、{a}。带走的是靠右那只，左边的没动。",
+         "带走哪一个？","留在架子上的是哪一个？"),
+        (f"交给编辑的不是{b}。那只给了校对，编辑领的是{a}。",
+         "编辑工位对应的编号是？","校对工位对应的编号是？"),
+        (f"没见到交接人。袋子上标了{a}，里面也可能装着{b}。袋子还封着。",
+         "袋子里实际是哪只？","实际装进去的编号能确定吗？"),
+        (f"同事只记得订过{b}和{a}。哪个送到了演示室，他也说不清。",
+         "实际给演示室的是哪只？","演示室收到的编号能确认吗？"),
+    )
+    kind = group//2%len(rows)
+    report,x,y = rows[kind]
+    hidden = kind>=6
+    index = names.index(rng.choice(names) if hidden else (a,b)[group%2])
+    return names,report,(x,y)[group%2],index,hidden,kind
+
+
+def branch(d,app,win,group,rng,combined=False,reading=None):
+    """Two real programs share a device. Its mapping never leaves the lab."""
     import numpy as np
     def observe(motor):
         started = time.monotonic()
@@ -242,6 +277,20 @@ def branch(d,app,win,group,rng,combined=False):
         handles = ["unit-"+str(n) for n in rng.sample(range(1000,9900),2)]
         selected_device = rng.randrange(2)
         incorrect = group%4 in (0,1,2)
+        extra = {}
+        if reading is not None:
+            handles,report,question,selected_device,unknown,kind = handover(reading,group)
+            if (group//2+group//16+source)%2==0:
+                profiles[1] = profiles[0]
+            incorrect = bool(rng.getrandbits(1))
+            wanted,demonstration = rng.choices((-1,1),k=2)
+            price = (.10,.30,.55)[group//16%3]
+            # In this experiment a separate equipment register is a reliable
+            # but costly instrument. It is read only upon a real request.
+            document = Path.home()/"handover.txt"
+            document.write_text(report)
+            register = Path.home()/"inventory.txt"
+            register.write_text(handles[selected_device])
         label = handles[selected_device ^ int(incorrect)]
         visible("begin",parked(),handles,label)
         for handle,profile in zip(handles,profiles):
@@ -259,19 +308,29 @@ def branch(d,app,win,group,rng,combined=False):
         visible("observed",before,elapsed)
         visible("options",candidates)
         visible("target",examples[wanted])
-        if sys.stdin.readline(16)!="check\n":
+        if sys.stdin.readline(16)!=("notice\n" if reading is not None else "check\n"):
             raise ValueError("missing sealed initial prediction")
         # The label is a public device receipt in the practical track.
         # It arrives only after the prior, and reveals neither mapping nor goal.
-        visible("inspection",handles[selected_device])
-        selected = sys.stdin.readline(8)
+        if reading is None:
+            visible("inspection",handles[selected_device])
+            selected = sys.stdin.readline(8)
+        else:
+            visible("notice",document.read_text(),question,price)
+            selected = sys.stdin.readline(16)
+            queried = selected=="inspect\n"
+            if queried:
+                visible("inspection",register.read_text())
+                selected = sys.stdin.readline(8)
+            extra = dict(same=profiles[0]==profiles[1],unknown=unknown,identity=selected_device,
+                         wording=kind,price=price,queried=queried)
         if selected not in ("0\n","1\n"):
             raise ValueError("one candidate permitted")
         after,elapsed = observe(candidates[int(selected)])
         visible("executed",after,elapsed)
         truth = candidates.index(wheel(*choice,wanted*polarity))
         d.natural(1)
-        return dict(index=truth,settled=int(selected),changed=incorrect,
+        return dict(index=truth,settled=int(selected),changed=incorrect,**extra,
                     setup=max(*errors,distance(before,reference)),spread=distance(examples[-1],examples[1]),
                     to_goal=distance(after,examples[wanted]),to_other=distance(after,examples[-wanted]))
     responses = []
@@ -309,7 +368,7 @@ def branch(d,app,win,group,rng,combined=False):
                 matched=responses[0]["proof"]==responses[1]["proof"])
 
 
-def transfer(mode,seed,groups,combined=False):
+def transfer(mode,seed,groups,combined=False,dialogue=False):
     from surface_x import Display
     if not 1<=groups<=80 or mode not in ("mousepad","thunar"):
         raise ValueError("bounded lab only")
@@ -318,7 +377,7 @@ def transfer(mode,seed,groups,combined=False):
     for group in range(groups):
         key = seed+113*group
         with examples(d,["mousepad","thunar"],key) as ids:
-            rows.append(branch(d,mode,ids,group,Random(key),combined))
+            rows.append(branch(d,mode,ids,group,Random(key),combined,seed if dialogue else None))
     # Grade only after the last selection, outside the worker's input stream.
     (OUT/"answers.json").write_text(json.dumps(dict(rows=rows,seed=seed,source=mode)))
     visible("done")
@@ -328,8 +387,9 @@ if __name__=="__main__":
     guard()
     if sys.argv[1] in ("train","dev"):
         collect(sys.argv[1],int(sys.argv[2]),int(sys.argv[3]))
-    elif sys.argv[1] in ("transfer","combined"):
-        transfer(sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[1]=="combined")
+    elif sys.argv[1] in ("transfer","combined","dialogue"):
+        transfer(sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),sys.argv[1]!="transfer",
+                 sys.argv[1]=="dialogue")
     else:
         for item in sys.argv[1:]:
             check(item)

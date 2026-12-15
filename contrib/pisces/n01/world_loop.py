@@ -11,7 +11,9 @@ import math
 
 import torch
 
-from .basis import Atom,History,Record,name,timepoint
+from . import decision
+from .basis import Atom,History,Record,Support,name,timepoint
+from .world import Prediction
 
 
 def fingerprint(t):
@@ -41,6 +43,43 @@ class Condition:
 
 
 @dataclass(frozen=True)
+class Alternatives:
+    """Views of the same history under exclusive local hypotheses."""
+    reading: str
+    at: int
+    options: tuple[Atom,...]
+    weights: tuple[float,...]
+    conditional: tuple
+    usage: tuple = ()
+
+    def open(self,history):
+        return (history.available(self.reading,self.at) is not None
+                and all(history.ask(atom,self.at).status=="unknown" for atom in self.options))
+
+    def mix(self,i):
+        """Retain the full component law. Do not take a mean picture as an observation."""
+        active = [(row[i],w) for row,w in zip(self.conditional,self.weights) if w>0]
+        items = [p for p,_ in active]
+        logp = torch.cat([p.log_prior+math.log(w) for p,w in active],1)
+        def group(key):
+            return torch.cat([getattr(item,key) for item in items],1)
+        return Prediction(logp.log_softmax(1),group("activity"),group("center"),
+                          group("scale"),items[0].motor)
+
+
+@dataclass(frozen=True)
+class QueryBasis:
+    """Dependencies of a goal projection. They never change the predicted future."""
+    at: int
+    records: tuple[str,...]
+    conditions: tuple[Condition,...]
+
+    def changed(self,old,current):
+        return (any(current.available(key,self.at) is None for key in self.records)
+                or any(c.check(old)!=c.check(current) for c in self.conditions))
+
+
+@dataclass(frozen=True)
 class Proposal:
     ticket: str
     predictions: tuple
@@ -48,6 +87,8 @@ class Proposal:
     required: tuple[Condition,...]
     attribute: tuple[Condition,...]
     release: int | None = None
+    alternatives: Alternatives | None = None
+    query: QueryBasis | None = None
 
 
 @dataclass(frozen=True)
@@ -125,7 +166,7 @@ class Loop:
         return self.status()
 
     @torch.inference_mode()
-    def forecast(self,actions,horizon,*,required=(),attribute=()):
+    def forecast(self,actions,horizon,*,required=(),attribute=(),interpretation=None):
         if self.current is None or self.pending is not None or self.stale:
             raise ValueError("need fresh evidence or an explicit cancellation")
         for terms in (required,attribute):
@@ -136,7 +177,22 @@ class Loop:
             raise ValueError("out of range")
         self.validate(actions)
         dt = actions.new_tensor([horizon])
-        batch = tuple(self.net.forecast(self.current,a[None].clone(),dt) for a in actions)
+        def given(state):
+            return tuple(self.net.forecast(state,a[None].clone(),dt) for a in actions)
+        alternatives = None
+        if interpretation is None:
+            batch = given(self.current)
+        else:
+            uid,scope,reading = interpretation
+            if len(scope.options)*len(actions)>64:
+                raise ValueError("branch budget exceeded")
+            alternatives = Alternatives(uid,scope.at,scope.options,reading.weights(scope),())
+            if not alternatives.open(self.history):
+                raise ValueError("resolve explicit or withdrawn evidence before assuming an alternative")
+            usage = self.assumptions(self.history,alternatives)
+            conditional = tuple(given(self.assume(truth)) for truth in usage)
+            alternatives = replace(alternatives,conditional=conditional,usage=usage)
+            batch = tuple(alternatives.mix(i) for i in range(len(actions)))
         checks = []
         estimates = []
         for p in batch:
@@ -147,10 +203,30 @@ class Loop:
         self.serial += 1
         identity = (self.revision,self.head,self.serial,digest_state(self.current),checks,
                     horizon,required,attribute)
+        if alternatives:
+            identity += (alternatives.reading,)
         ticket = sha256(repr(identity).encode()).hexdigest()
-        self.pending = Proposal(ticket,batch,horizon,required,attribute)
+        self.pending = Proposal(ticket,batch,horizon,required,attribute,alternatives=alternatives)
         return dict(ticket=ticket,version=self.version,predicted_activity=estimates,
                     forecasts=sha256("".join(checks).encode()).hexdigest())
+
+    def assumptions(self,history,alternatives):
+        uid = "physical:assume:"+self.head
+        at = alternatives.at
+        def usage(atom):
+            view = history.imagine(Record(uid,uid,at,("self",),"assumption",
+                                          reasons=(Support(atom,at),)))
+            return tuple(credible(view,terms) for terms,_ in self.attributions)
+        return tuple(usage(atom) for atom in alternatives.options)
+
+    def assume(self,truth):
+        """Reassign past credit in a private branch. No receipt or live state is mutated."""
+        if truth==tuple(used for _,used in self.attributions):
+            return self.current
+        state = self.reconstruct(truth)
+        if state is None:
+            raise ValueError("cannot rebuild this historical alternative")
+        return state
 
     def check(self,ticket,*,released=False):
         if (self.pending is None or self.pending.ticket!=ticket
@@ -173,6 +249,25 @@ class Loop:
         scores = [float(p.compare(target,weight,self.net.c.evidence).score[0]) for p in options]
         merits = [s-c for s,c in zip(scores,costs)]
         return dict(ticket=ticket,scores=scores,selected=max(range(len(options)),key=merits.__getitem__))
+
+    @torch.inference_mode()
+    def investigate(self,ticket,target,weight,cost,coverage=1.):
+        """One-step value of a fallible observation under an explicit utility surrogate.
+
+        Conditional on each explanation, predict which action best matches
+        the supplied goal. Award one unit for selecting that action, sharing
+        ties. A failed inspection costs the same and reveals nothing. This
+        surrogate must be graded separately against actual outcomes.
+        """
+        item = self.check(ticket)
+        branches = item.alternatives
+        if (branches is None or type(cost) not in (int,float) or not math.isfinite(cost)
+                or cost<0 or type(coverage) not in (int,float) or not 0<=coverage<=1):
+            raise ValueError("a tentative forecast, price and expected coverage are required")
+        mixture = self.goal(ticket,target,weight)
+        rows = [[float(p.compare(target,weight,self.net.c.evidence).score[0]) for p in row]
+                for row in branches.conditional]
+        return decision.inspect(ticket,rows,branches.weights,cost,coverage,branches.reading,mixture["scores"])
 
     def release(self,ticket,index):
         item = self.check(ticket)
@@ -200,6 +295,8 @@ class Loop:
                                   step.field.new_tensor([step.elapsed]))[0]
         # Keep the perceived field and the fact the action happened. Its *attribution*
         # has lost support, so neither the effect encoder nor the fast matrix may use it.
+        if hasattr(self.net,"passive"):
+            return self.net.passive(state,step.field)
         return self.net.absorb(step.field,state.background,state.objects,state.belief,None,state.fast)
 
     def reconstruct(self,truth):
@@ -231,7 +328,10 @@ class Loop:
         if pending is not None and pending.release is None:
             changed = any(t.check(history)!=t.check(self.history)
                           for t in pending.required+pending.attribute)
-            if changed or affected:
+            alt = pending.alternatives
+            if (changed or affected or (pending.query and pending.query.changed(self.history,history))
+                    or (alt and (not alt.open(history)
+                    or self.assumptions(history,alt)!=alt.usage))):
                 pending = None
         new_head = advance_head(self.head,event)
         self.history,self.pending,self.head = history,pending,new_head

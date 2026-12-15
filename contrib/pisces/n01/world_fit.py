@@ -48,9 +48,31 @@ def save(net,settings,dst):
 def load(path):
     with safe_open(path,framework="pt") as f:
         meta = json.loads(f.metadata()["info"])
+        if "aperture" in meta:
+            from . import focus,relation
+            if ("recall" not in meta or "graph" in meta or
+                    meta["aperture"]["code"]!=experience.digest(focus.__file__) or
+                    meta["aperture"]["motion"]!=experience.digest(relation.__file__)):
+                raise ValueError("incompatible focus predictor")
+        if "graph" in meta:
+            from . import relation
+            if "recall" not in meta or meta["graph"]["code"]!=experience.digest(relation.__file__):
+                raise ValueError("incompatible relation computation")
+        if "recall" in meta:
+            from . import recall
+            if meta["recall"]["code"]!=experience.digest(recall.__file__):
+                raise ValueError("incompatible experience index")
         net = world.World(world.Spec(**meta["spec"]))
         if any(meta[k]!=v for k,v in brief(net).items()):
             raise ValueError("incompatible dynamics")
+        if "graph" in meta:
+            net = relation.World(net,recall.Spec(**meta["recall"]["spec"]),
+                                 relation.Spec(**meta["graph"]["spec"]))
+        elif "aperture" in meta:
+            net = focus.World(net,recall.Spec(**meta["recall"]["spec"]),
+                              focus.Spec(**meta["aperture"]["spec"]))
+        elif "recall" in meta:
+            net = recall.World(net,recall.Spec(**meta["recall"]["spec"]))
         net.load_state_dict({k:f.get_tensor(k) for k in f.keys()})
     if any(not p.isfinite().all() for p in net.parameters()):
         raise ValueError("nonfinite weights")

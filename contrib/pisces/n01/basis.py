@@ -227,6 +227,20 @@ class History:
         record = self.events[ix]
         return record if who in record.audience else None
 
+    def available(self,uid,at,who="self",known=None):
+        """A visible occurrence whose entire derivation still applies at a world time."""
+        timepoint(at)
+        name(who)
+        known = self.version if known is None else timepoint(known)
+        source = self.read(uid,who,known)
+        if source is None:
+            return None
+        for origin in self.lineage[uid]:
+            for ix,since in self.retired[origin]:
+                if ix<known and who in self.events[ix].audience and (since is None or since<=at):
+                    return None
+        return source
+
     def ask(self,atom,at,who="self",known=None,limit=4096):
         """Least supported closure over the relevant finite positive Horn fragment.
 

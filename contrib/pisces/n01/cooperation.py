@@ -1,8 +1,8 @@
-"""A single, bounded integration exercise, not a new domain predictor.
+"""A bounded integration exercise in the shared predictive loop.
 
-The examiner supplies structured interpretations of reports and device IDs.
-The real direction of the device is never part of a proposition or an input.
-Only the shared neural posterior and two pixel histories can resolve it.
+The original control supplies structured reports. The reader variant receives
+a text, a question and an opportunity to inspect an independent document.
+Device direction is never part of a proposition or an input in either case.
 """
 import argparse
 from dataclasses import asdict
@@ -17,8 +17,9 @@ from tempfile import TemporaryDirectory
 import torch
 
 from . import world_fit
-from .__main__ import Session
+from .__main__ import Session,adapter
 from .basis import Atom,Record,Support,Cut
+from .interpretation import Scope
 from .joint_trace import Trajectory,encode
 from .world_loop import Condition
 
@@ -53,18 +54,20 @@ def record(uid,at,*why,kind="report",origin=None,audience=SELF,cuts=(),content="
 
 class Client:
     """Normal Session, or a fresh CLI process fed by the native Headlong log."""
-    def __init__(self,path,model,revision,home=None):
+    def __init__(self,path,model,revision,home=None,reader=None,reader_path=None):
         self.path = path
+        self.reader_path = reader_path
         self.trail = Trajectory(home) if home else None
         self.process = None
         self.local = None
         if self.trail:
             self.launch()
         else:
-            self.local = Session(model,revision)
+            self.local = Session(model,revision,reader=reader)
 
     def launch(self):
-        self.process = subprocess.Popen([sys.executable,"-B","-m","n01",str(self.path)],
+        flags = ["--reader",str(self.reader_path)] if self.reader_path else []
+        self.process = subprocess.Popen([sys.executable,"-B","-m","n01",str(self.path),*flags],
                                         stdin=subprocess.PIPE,stdout=subprocess.PIPE,
                                         text=True,bufsize=1)
 
@@ -166,10 +169,10 @@ class Workspace:
 
 
 class Episode:
-    def __init__(self,path,net,revision,home):
+    def __init__(self,path,net,revision,home,reader=None,reader_path=None):
         self.net = net
         self.revision = revision
-        self.agent = Client(path,net,revision,home)
+        self.agent = Client(path,net,revision,home,reader,reader_path)
         self.files = Workspace()
         self.steps = []
         self.trace = None
@@ -307,6 +310,106 @@ class Episode:
         self.results.update(received=out["received"],trace=self.trace,final_version=out["version"])
 
 
+class Dialogue(Episode):
+    """The examiner supplies the question, two registered histories and the goal.
+
+    The actor decides whether to request the register before a real operation.
+    No correct device identity enters this worker unless it pays for a check.
+    """
+    def begin(self,raw,handles,claim):
+        super().begin(raw,handles,claim)
+        scope = Scope(tuple(handles),tuple(map(attached,handles)),5,(.5,.5))
+        self.add("roster",15,kind="observation",content=scope.encode())
+
+    def target(self,raw):
+        super().target(raw)
+        return "notice"
+
+    def notice(self,text,question,price):
+        # An explicit administrative withdrawal says the handover is unreliable.
+        # It gives neither the correct device nor an assertion that it changed.
+        self.add("old-list-void",16,kind="receipt",cuts=(Cut("label"),),audience=("self","north"))
+        initial = self.agent("status")
+        require(initial["ticket"] is None and self.identify() is None,"old guess still active")
+        self.add("message",17,kind="report",content=text)
+        reading = self.agent("interpret","meaning",18,"message","roster",question)["reading"]
+        require(self.identify() is None and self.agent("status")["state"]==initial["state"],
+                "text was silently promoted to physical truth")
+        proposal = self.agent("predict",self.candidates,.12,[condition(READY,15)],[],"meaning")
+        self.ticket = proposal["ticket"]
+        advice = self.agent("investigate",self.ticket,self.goal,price,1.)
+        require(self.agent("status")["state"]==initial["state"],"imagination altered the real state")
+        self.results.update(initial=self.intended["selected"],advice=advice,
+                            scores=reading["scores"],question=reading["key"],reader=reading["model"],
+                            forecast_change=proposal["forecasts"]!=self.prior["forecasts"],
+                            first_state_changed=initial["state"]!=self.before_state["state"])
+        if advice["inspect"]:
+            return "inspect"
+        return self.act(advice["selected"])
+
+    def inspection(self,observed):
+        require(self.results["advice"]["inspect"] and observed in self.handles,"unrequested inspection")
+        other, = (key for key in self.handles if key!=observed)
+        self.add("device",19,Support(attached(observed),1),Support(attached(other).opposite(),1),
+                 kind="receipt",content=observed,audience=("self","north"))
+        revised = self.agent("status")
+        require(revised["ticket"] is None and self.identify()==observed and self.identify("north")==observed,
+                "confirmation failed to invalidate tentative forecast")
+        current = self.offer(observed)
+        self.ticket = current["ticket"]
+        decision = self.agent("goal",self.ticket,self.goal,None)
+        prior = self.results["advice"]["conditional"][self.handles.index(observed)]
+        require(decision["scores"]==prior,"hypothetical and confirmed predictions diverged")
+        self.results.update(exact=revised["state"]==self.clean(observed),confirmed=decision["scores"])
+        return self.act(decision["selected"])
+
+    def act(self,index):
+        require(self.identify("south")==self.before and self.identify(known=self.then)==self.before,
+                "earlier knowledge or another viewpoint was overwritten")
+        require(self.agent("occurrence","signout","self",None)["content"]==self.files.note.read_text()
+                ==self.before,"earlier physical record lost")
+        sent = self.agent("release",self.ticket,index)
+        self.action = sent["motor"]
+        self.results.update(chosen=index,rebuilt=self.agent("status")["rebuilt"])
+        return index
+
+
+def grade_dialogue(answers,records):
+    """Only the scorer sees the hidden setting and unchosen options after the run."""
+    require(len(answers["rows"])==len(records),"incomplete assessment")
+    fields = []
+    for a,r in zip(answers["rows"],records):
+        prior = r["advice"]
+        paid = a["queried"]
+        require(r["chosen"]==a["settled"] and paid==prior["inspect"] and prior["cost"]==a["price"],
+                "inconsistent delivery")
+        pick = lambda values:max(range(len(values)),key=values.__getitem__)
+        checked = pick(prior["conditional"][a["identity"]])
+        before = prior["selected"]
+        require(r["chosen"]==(checked if paid else before),"decision not implemented")
+        require(not paid or r["exact"],"confirmed history failed to rebuild")
+        right = a["index"]
+        after = r["chosen"]==right
+        close = a["to_goal"]<a["to_other"] and a["to_goal"]<=.4
+        stable = a["setup"]<=.4 and a["spread"]>=1
+        text = pick(r["scores"])
+        fields.append(dict(known=not a["unknown"],same=a["same"],stable=stable,paid=paid,
+                           read=text==(2 if a["unknown"] else a["identity"]),rejected=text==2,
+                           choose=after,actual=close,old=r["initial"]==right,skip=before==right,
+                           check=checked==right,changed=checked!=before,corrected=paid and before!=right and after,
+                           harmed=paid and before==right and not after,
+                           net=float(after)-a["price"]*paid,net_check=float(checked==right)-a["price"],
+                           desired=prior["gain"],actual_value=paid*(int(after)-int(before==right)),
+                           would_pay=prior["gain"]>.10,expensive=a["price"]>.5))
+    def total(items):
+        return dict(n=len(items),**{k:round(sum(row[k] for row in items),7) for k in fields[0]})
+    out = dict(all=total(fields))
+    for key in ("known","same","stable","paid","expensive"):
+        out[key] = total([r for r in fields if r[key]])
+        out["not_"+key] = total([r for r in fields if not r[key]])
+    return out
+
+
 def grade(answers,records):
     require(len(answers["rows"])==len(records),"incomplete group")
     fields = []
@@ -329,13 +432,17 @@ def main():
     parser.add_argument("records",type=Path)
     parser.add_argument("weights",type=Path)
     parser.add_argument("--trail",type=Path)
+    parser.add_argument("--reader",type=Path)
     args = parser.parse_args()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     net,meta = world_fit.load(args.weights)
+    reader = adapter(args.reader) if args.reader else None
     cases = []
     current = None
     actions = {"begin","command","observed","options","target","inspection","executed"}
+    if reader:
+        actions.add("notice")
     try:
         for line in sys.stdin:
             require(len(line)<=70000,"oversized observation")
@@ -346,7 +453,8 @@ def main():
             require(kind in actions,"unknown input")
             if kind=="begin":
                 require(current is None,"concurrent episodes")
-                current = Episode(args.weights,net,meta["digest"],args.trail if not cases else None)
+                cls = Dialogue if reader else Episode
+                current = cls(args.weights,net,meta["digest"],args.trail if not cases else None,reader,args.reader)
             result = getattr(current,kind)(*data)
             if result is not None:
                 print(result,flush=True)
@@ -360,7 +468,10 @@ def main():
         if current is not None:
             current.close()
     with args.records.open("x") as out:
-        out.write(encode(dict(models=dict(actor=meta["digest"]),records=cases)))
+        models = dict(actor=meta["digest"])
+        if reader:
+            models["reader"] = reader.revision
+        out.write(encode(dict(models=models,records=cases)))
 
 
 if __name__=="__main__":

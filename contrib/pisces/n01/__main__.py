@@ -10,7 +10,7 @@ import sys
 import numpy as np
 import torch
 
-from . import basis,futures,optics,world_fit
+from . import basis,futures,interpretation,optics,world_fit
 from .joint_trace import Trajectory,encode
 from .world_loop import Condition,Loop,fingerprint
 
@@ -28,10 +28,23 @@ def conditions(rows):
     return tuple(Condition(basis.literal(row["literal"]),row["at"],row.get("who","self")) for row in rows)
 
 
+def adapter(path):
+    if path.is_dir():
+        from .reference_cache import Live
+        return Live(path)
+    if path.suffix==".json":
+        from .reference_cache import load
+    else:
+        from .reference_student import load
+    return load(path)
+
+
 class Session:
-    def __init__(self,net,revision,replay_limit=64):
+    def __init__(self,net,revision,replay_limit=64,reader=None):
         self.owner = Loop(net,revision,replay_limit)
         self.last = None
+        self.reader = reader
+        self.expose = getattr(net,"expose",optics.expose)
 
     def status(self):
         return dict(self.owner.status(),frame=fingerprint(self.last) if self.last is not None else None,
@@ -43,13 +56,16 @@ class Session:
         match request:
             case ["begin",raw]:
                 image = picture(raw)
-                o.begin(optics.expose(image))
+                o.begin(self.expose(image))
                 self.last = image
                 return self.status()
             case ["predict",actions,horizon]:
                 return o.forecast(torch.tensor(actions,dtype=torch.float32),float(horizon))
             case ["evidence",record]:
                 return o.commit(basis.parse(record))
+            case ["interpret",uid,now,report,inventory,question]:
+                reading = interpretation.interpret(o.history,self.reader,report,inventory,question)
+                return dict(o.commit(reading.record(uid,now)),reading=asdict(reading))
             case ["ask",expression,at,who,known,budget]:
                 return asdict(o.history.ask(basis.literal(expression),at,who,known,budget))
             case ["imagine",hypothesis,expression,at,who,budget]:
@@ -62,6 +78,11 @@ class Session:
             case ["predict",actions,horizon,require,attribute]:
                 return o.forecast(torch.tensor(actions,dtype=torch.float32),float(horizon),
                                   required=conditions(require),attribute=conditions(attribute))
+            case ["predict",actions,horizon,require,attribute,uid]:
+                scope,reading = interpretation.restore(o.history,uid,self.reader)
+                return o.forecast(torch.tensor(actions,dtype=torch.float32),float(horizon),
+                                  required=conditions(require),attribute=conditions(attribute),
+                                  interpretation=(uid,scope,reading))
             case ["probability",ticket,candidate,points,expression,given]:
                 offered = o.check(ticket).predictions
                 if type(candidate)!=int or not 0<=candidate<len(offered):
@@ -72,6 +93,13 @@ class Session:
                 o.check(ticket)
                 target,weight = optics.compare(self.last,picture(raw))
                 return o.goal(ticket,target,weight,price)
+            case ["locate",ticket,inventory,labels,source,cost,coverage]:
+                from .remembered import locate
+                return locate(o,ticket,inventory,labels,source,self.reader,cost,coverage)
+            case ["investigate",ticket,raw,cost,coverage]:
+                o.check(ticket)
+                target,weight = optics.compare(self.last,picture(raw))
+                return o.investigate(ticket,target,weight,cost,coverage)
             case ["release",ticket,index]:
                 return o.release(ticket,index)
             case ["denied",ticket]:
@@ -83,7 +111,7 @@ class Session:
                 im = picture(raw)
                 reading,mask = optics.compare(self.last,im)
                 out = o.receive(ticket,torch.tensor([motor],dtype=torch.float32),
-                                optics.expose(im),reading,mask,float(elapsed))
+                                self.expose(im),reading,mask,float(elapsed))
                 self.last = im
                 return out
             case ["status"]:
@@ -91,9 +119,9 @@ class Session:
         raise ValueError("unknown request")
 
 
-def playback(net,revision,stream,replay_limit=64):
+def playback(net,revision,stream,replay_limit=64,reader=None):
     """Verify all outputs and derive the live state. No command is dispatched."""
-    check = Session(net,revision,replay_limit)
+    check = Session(net,revision,replay_limit,reader)
     expected = None
     pairs = 0
     for kind,value in stream.scan():
@@ -110,8 +138,8 @@ def playback(net,revision,stream,replay_limit=64):
                       snapshot=sha256(encode(check.status()).encode()).hexdigest())
 
 
-def serve(net,revision,trajectory,source,send,replay_limit=64):
-    active = Session(net,revision,replay_limit)
+def serve(net,revision,trajectory,source,send,replay_limit=64,reader=None):
+    active = Session(net,revision,replay_limit,reader)
     while True:
         line = source.readline(70700)
         if not line:
@@ -122,7 +150,7 @@ def serve(net,revision,trajectory,source,send,replay_limit=64):
         if request==["reconstruct"]:
             if not trajectory:
                 raise ValueError("need an isolated trajectory")
-            restored,proof = playback(net,revision,trajectory,replay_limit)
+            restored,proof = playback(net,revision,trajectory,replay_limit,reader)
             if restored.status()!=active.status():
                 raise ValueError("state drift")
             active = restored
@@ -145,12 +173,14 @@ def main():
     parser.add_argument("weights",type=Path)
     parser.add_argument("--trajectory",type=Path,help="new empty Headlong home for generated inputs only")
     parser.add_argument("--replay-limit",type=int,default=64,help="retained derived steps for local credit revision")
+    parser.add_argument("--reader",type=Path,help="optional frozen dynamic-reference weights")
     args = parser.parse_args()
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     net,info = world_fit.load(args.weights)
+    reader = adapter(args.reader) if args.reader else None
     trail = Trajectory(args.trajectory) if args.trajectory else None
-    serve(net,info["digest"],trail,sys.stdin,lambda value:print(encode(value),flush=True),args.replay_limit)
+    serve(net,info["digest"],trail,sys.stdin,lambda value:print(encode(value),flush=True),args.replay_limit,reader)
 
 
 if __name__=="__main__":
