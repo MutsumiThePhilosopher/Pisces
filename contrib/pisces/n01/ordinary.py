@@ -153,7 +153,8 @@ class Brain:
                        tools=operations.allowed(True,True,True),scope=self.profile.device.get("scope"))
         else:
             binding = dict(release=self.profile.service) if self.profile else {}
-            self.channel = worker.Channel(language,self.device,controller.options.accelerator,**binding)
+            self.channel = worker.Channel(language,self.device,controller.options.accelerator,
+                        middle_service=getattr(controller.options,"middle_service",None),**binding)
             self.slot = operations.Slot(self.root,controller.options.bridge,controller.options.desktop_pointer,
                                         getattr(controller.options,"desktop_input",False))
         self.budget = controller.options.effort
@@ -731,7 +732,7 @@ class Brain:
         return self.continue_request(work)
 
     def continue_request(self,work):
-        direct = (self.accelerated and work.snapshot.get("perception")
+        direct = (not getattr(self,"profile",None) and self.accelerated and work.snapshot.get("perception")
                   and not accelerator.SENSITIVE.search(canonical(work.snapshot))
                   and accelerator.enabled(self.channel.endpoint))
         while len(work.codes)<len(work.frames):
@@ -1505,9 +1506,12 @@ class Brain:
                 report = self.slot.take()
                 if report is not None:
                     self.receive(report)
-            # Keep receiving results and reasoning concurrently. A prepared
-            # action must clear its journal fence before new work can start.
-            if self.order and self.order["kind"]=="prepared":
+            # A stream input has no separate feedback image. Starting the
+            # next snapshot before its acknowledgement sees the old cursor
+            # and makes *any* resulting input ineligible. Keep ingesting
+            # AV, and leave independent operations concurrent as before.
+            if self.order and (self.order["kind"]=="prepared" or
+                    self.order.get("feedback")=="stream/1" and self.active is None):
                 return
         work = self.active
         if work is not None:

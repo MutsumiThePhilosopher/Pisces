@@ -5,11 +5,12 @@ never a path from a model answer. It has no ledger, devices or authority.
 The meaning observer continues using the original measurement contract.
 """
 from contextlib import contextmanager
+from hashlib import sha256
 import math
 from pathlib import Path
 import time
 
-from safetensors.torch import load_file
+from safetensors.torch import load,load_file
 import torch
 from torch.nn import functional as F
 
@@ -50,11 +51,37 @@ class Installed:
                 meta["model"]["encoder"]!=self.encoder or tensor.is_symlink() or
                 middle_fit.seal(tensor)!=meta["inference"]):
             raise ValueError("not the pinned service bundle")
+        self._install(worker,version,meta,load_file(tensor),start)
+
+    @classmethod
+    def from_memory(cls,worker,version,spec,meta,raw):
+        """Install the very same inference bytes without materializing a file.
+
+        The training encoder and the executing encoder have separate
+        identities. Verify the former against the actual code and assets
+        before admitting a second, CUDA-specific numerical environment.
+        """
+        start = time.monotonic()
+        if (digest(meta)!=version or meta["interface"]!=m.VERSION or not meta["master"]
+                or sha256(raw).hexdigest()!=meta["inference"]):
+            raise ValueError("unbound inference weights")
+        trained = meta["model"]
+        if (trained["device"]!="cpu" or spec["device"]!="cuda:0"
+                or str(worker.vision.model.device)!=spec["device"]
+                or any(trained[k]!=spec[k] for k in ("revision","expected_sha256",
+                    "model_parameters","dtype","backbone","processor","transformers"))
+                or middle_fit.encoder_identity(worker.root,trained)!=trained["encoder"]):
+            raise ValueError("unverified encoder transfer")
+        result = cls.__new__(cls)
+        result.encoder = middle_fit.encoder_identity(worker.root,spec)
+        result._install(worker,version,meta,load(raw),start)
+        return result
+
+    def _install(self,worker,version,meta,params,start):
         self.version = version
         self.model = worker.vision.model
         self.proj = m.validate_backbone(self.model)
         self.base = self.proj.weight
-        params = load_file(tensor)
         w = params.pop("service")
         if (self.base.dtype!=torch.bfloat16 or w.dtype!=self.base.dtype or
                 w.shape!=self.base.shape or not torch.isfinite(w).all() or

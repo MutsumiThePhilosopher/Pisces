@@ -123,7 +123,12 @@ def bind_files(directory):
             for f in sorted(directory.rglob("*")) if f.is_file() and f!=directory/"release.json"}
 
 
-def package(directory,base,chain,commit,*,recovery):
+def limits(plans=False):
+    from .middle_transport import PROTOCOL
+    return dict(thinking=4096,answer=1536,execution="cpu",accelerator=PROTOCOL if plans else False)
+
+
+def package(directory,base,chain,commit,*,recovery,plans=False):
     """Seal the final pinned release once. Retain development failures too."""
     from . import middle_fit as fit,native_memory as native
     if (directory/"release.json").exists():
@@ -134,8 +139,7 @@ def package(directory,base,chain,commit,*,recovery):
     model = fit.read(local(directory,service+"/manifest.json"))
     data = dict(format=FORMAT,history=base,commit=commit,code=implementation(),
                 chain=list(chain),version=digest(model),matrix=model["matrix"],
-                device=device_contract(),runtime=libraries(),limit=dict(thinking=4096,answer=1536,
-                    execution="cpu",accelerator=False),files=files,recovery=recovery,
+                device=device_contract(),runtime=libraries(),limit=limits(plans),files=files,recovery=recovery,
                 schema=dict(input=desktop_input.WIRE,episode=native.VERSION,
                             evidence="epistemic/1",neural=model["interface"],
                             cache="rebuild-only",history="owner/1"),
@@ -296,6 +300,7 @@ class Profile:
     history: dict
     qualified: bool
     pin: str
+    plans: bool = False
 
     def new_memory(self):
         if len(self.service)==2:
@@ -314,7 +319,7 @@ def verify(directory,pin,language,*,device=None,inspect=False):
     if (digest(m)!=pin or m["format"]!=FORMAT or m["code"]!=implementation()
             or m["runtime"]!=libraries() or m["device"]!=device_contract()
             or m["schema"]["episode"]!=native.VERSION
-            or m["limit"]!=dict(thinking=4096,answer=1536,execution="cpu",accelerator=False)):
+            or m["limit"] not in (limits(),limits(True))):
         raise ValueError("unexpected code, schema, budget or device contract")
     for name,expected in m["files"].items():
         if fit.seal(local(directory,name))!=expected:
@@ -383,7 +388,8 @@ def verify(directory,pin,language,*,device=None,inspect=False):
         service += (version,)
     return Profile(service,previous,device or {},legacy,
                    Tokenizer.from_file(str(language/"tokenizer.json")),
-                   m["limit"]["thinking"],m["limit"]["answer"],history,m["qualified"],pin)
+                   m["limit"]["thinking"],m["limit"]["answer"],history,m["qualified"],pin,
+                   plans=m["limit"]==limits(True))
 
 
 def binding(root):
@@ -396,14 +402,24 @@ def binding(root):
 
 def preflight(root,options,language):
     """Reject a wrong device or version before opening a new ledger epoch."""
+    endpoint = getattr(options,"middle_service",None)
     if not (root/MARK).exists() and not (root/MARK).is_symlink():
+        if endpoint:
+            raise ValueError("the numerical accelerator requires a selected release")
         return None
     marker = binding(root)
     if (not options.runtime_live or not options.desktop_input or not options.bridge
             or options.device!="cpu" or options.accelerator or
             marker["device"]!=desktop_bridge.verify(options.bridge)):
         raise ValueError("N04 needs the selected dedicated input endpoint and local math owner")
-    return verify(Path(marker["path"]),marker["pin"],language,device=marker["device"])
+    profile = verify(Path(marker["path"]),marker["pin"],language,device=marker["device"])
+    if endpoint:
+        from . import accelerator
+        if not profile.plans:
+            raise ValueError("this publication is local only")
+        private(Path(endpoint).parent,directory=True)
+        accelerator.enabled(endpoint)  # absence permits local computation
+    return profile
 
 
 def active(root,language,log,profile=None):
@@ -480,18 +496,64 @@ def checkpoint(state):
                 pictures=0,presented=0,plans=0,dispatched=0)
 
 
-def inspect(root,directory,pin,*,bridge=None,operation="check"):
+def same_weights(previous,proposed):
+    """Only add a plan transport. The model, studies, seat and anchor stay fixed."""
+    def invariant(obj):
+        data = {k:v for k,v in obj.items() if k not in ("code","commit","limit","files")}
+        data["files"] = {k:v for k,v in obj["files"].items() if k!="source.tar.zst"}
+        return data
+    if (previous["limit"]!=limits() or proposed["limit"]!=limits(True)
+            or not proposed["qualified"] or invariant(previous)!=invariant(proposed)
+            or not all(v["files"].get("source.tar.zst") for v in (previous,proposed))):
+        raise ValueError("not a same-weights accelerator handover")
+
+
+def continuation(db,current,prior,candidate,device):
+    """A later stop must extend exactly the original training frontier."""
+    base = candidate.history
+    if (prior["frontier"]!=digest(base) or prior["model"]!=candidate.version
+            or prior["device"]!=device or candidate.device!=device
+            or current["stop"]["through"]<=base["stop"]["through"]
+            or current["stop"]["epoch"]<=base["stop"]["epoch"]
+            or cursor(db,base["stop"]["through"])!=base["stop"]
+            or any(current[k]!=base[k] for k in ("trace","resident","configuration"))):
+        raise ValueError("not the same stopped history")
+
+
+def replace_marker(root,prior,entry):
+    """Compare and replace only under sealed(). No ledger writes or boot."""
+    from .intent import write_private
+    target = root/MARK
+    private(root/"PAUSE")
+    if binding(root)!=prior:
+        raise ValueError("publication changed")
+    staging = root/(MARK+".next")
+    write_private(staging,dict(entry,seal=digest(entry)))
+    os.replace(staging,target)
+    sync(root)
+
+
+def inspect(root,directory,pin,*,bridge=None,operation="check",previous=None):
     """Read-only takeover. A separate explicit select can install the pointer."""
     from . import ordinary
     start = time.monotonic()
-    if operation not in ("check","select","revert"):
+    transfer = operation=="transfer"
+    if operation not in ("check","select","revert","transfer") or bool(previous)!=transfer:
         raise ValueError("unrecognised release operation")
     with sealed(root) as db:
         current = anchor(root,db)
         if db.execute("PRAGMA quick_check").fetchone()[0]!="ok":
             raise ValueError("damaged owner database")
         prior = binding(root) if (root/MARK).exists() or (root/MARK).is_symlink() else None
-        if prior and (prior["frontier"]!=digest(current) or prior["pin"]!=pin or
+        if transfer:
+            from .middle_fit import read
+            if (not prior or previous!=prior["pin"] or not bridge or pin==previous):
+                raise ValueError("wrong starting publication")
+            old = read(local(private(Path(prior["path"]),directory=True),"release.json"))
+            if digest(old)!=previous:
+                raise ValueError("the active publication has changed")
+            same_weights(old,read(local(private(directory,directory=True),"release.json")))
+        elif prior and (prior["frontier"]!=digest(current) or prior["pin"]!=pin or
                       prior["path"]!=str(directory.resolve())):
             raise ValueError("different release or advanced history")
         if operation=="revert":
@@ -505,7 +567,9 @@ def inspect(root,directory,pin,*,bridge=None,operation="check"):
         paths = ordinary.configure(root,None)
         device = desktop_bridge.verify(bridge) if bridge else (prior["device"] if prior else {})
         candidate = verify(directory,pin,paths[1],device=device,inspect=operation=="check")
-        if current!=candidate.history:
+        if transfer:
+            continuation(db,current,prior,candidate,device)
+        elif current!=candidate.history:
             raise ValueError("state advanced or wrong archive; never roll back a later life")
         options = SimpleNamespace(device="cpu",runtime_live=True,desktop_input=True,
                                 desktop_pointer=True,bridge=bridge,effort=0,accelerator=None)
@@ -519,9 +583,14 @@ def inspect(root,directory,pin,*,bridge=None,operation="check"):
                 or state.log.calls!=current["stop"]["calls"] or not state.activities.get()):
             raise ValueError("not an idle continuation")
         cold = checkpoint(state)
-        entry = dict(format=FORMAT,pin=pin,model=candidate.version,frontier=digest(current),
+        entry = dict(format=FORMAT,pin=pin,model=candidate.version,frontier=digest(candidate.history),
                      path=str(directory.resolve()),device=device)
-        if operation=="select":
+        if transfer:
+            if cursor(db)!=current["stop"] or not candidate.plans or not candidate.qualified:
+                raise ValueError("wrong handover boundary")
+            entry.update(previous=previous,transferred=current["stop"])
+            replace_marker(root,prior,entry)
+        elif operation=="select":
             if not bridge or not candidate.qualified:
                 raise ValueError("a qualified release and pinned bridge are required")
             private(root/"PAUSE")

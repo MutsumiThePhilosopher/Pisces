@@ -276,13 +276,16 @@ def serve(root,device,release=None):
 
 class Channel:
     """One in-flight operation. Stopping a controller always stops its worker."""
-    def __init__(self,model,device="cpu",endpoint=None,*,release=None):
+    def __init__(self,model,device="cpu",endpoint=None,*,release=None,middle_service=None):
         if release and (device!="cpu" or endpoint):
             raise ValueError("this middle release requires its measured local owner")
         self.release = release
         self.root = model
         self.device = device
-        self.endpoint = endpoint
+        if middle_service is not None and not release:
+            raise ValueError("unbound N04 accelerator")
+        self.middle_service = middle_service
+        self.endpoint = middle_service or endpoint
         self.remote = False
         self.halt = Event()
         self.child = None
@@ -296,7 +299,16 @@ class Channel:
         self.remote = False
         if data["op"]=="plan" and bool(self.release)!=bool(data.get("middle")):
             raise ValueError("cannot route across service versions")
-        if (data["op"] in ("plan","meaning") and accelerator.enabled(self.endpoint)
+        if data["op"]=="plan" and self.middle_service and accelerator.enabled(self.middle_service):
+            from . import middle_transport
+            if middle_transport.permitted(data):
+                self.halt.clear()
+                self.remote = True
+                self.start = time.monotonic()
+                self.job = self.pool.submit(middle_transport.exchange,self.middle_service,
+                                            data,self.halt,self.release,self.root)
+                return
+        if (not self.release and data["op"] in ("plan","meaning") and accelerator.enabled(self.endpoint)
                 and not accelerator.SENSITIVE.search(data["prompt"])):
             self.halt.clear()
             self.remote = True

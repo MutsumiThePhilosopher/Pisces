@@ -64,6 +64,7 @@ class RunOptions:
     assets: Path | None = None
     effort: float = 480.
     accelerator: Path | None = None
+    middle_service: Path | None = None
     device: str = "cpu"
     bridge: Path | None = None
     desktop_pointer: bool = False
@@ -561,17 +562,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", type=Path, required=True)
     subs = parser.add_subparsers(dest="command", required=True)
-    for action in ("check","select","revert"):
+    for action in ("check","select","revert","transfer"):
         review = subs.add_parser("n04-"+action,help="inspect or select a stopped N04 release, keeping PAUSE")
         review.add_argument("--candidate",required=True,type=Path)
         review.add_argument("--release-id",required=True)
-        review.add_argument("--bridge",type=Path,required=action=="select")
+        review.add_argument("--bridge",type=Path,required=action in ("select","transfer"))
+        if action=="transfer":
+            review.add_argument("--from-id",required=True)
     run = subs.add_parser("run")
     run.add_argument("--model", choices=("n02","script", "local-language"), default="n02",
                      help="normal N01/N02 owner, or an explicitly selected legacy replay model")
     run.add_argument("--assets",type=Path,help="initial local model directory, retained for this state")
     run.add_argument("--effort",type=int,default=480,help="optional inference wall seconds per run")
     run.add_argument("--device",choices=("cpu","cuda","cuda:0"),default="cpu")
+    run.add_argument("--middle-service",type=Path,help="private N04 plan service with local fallback")
     run.add_argument("--accelerator",type=Path,help="optional protected socket for the active generation only")
     run.add_argument("--tokens",type=int,default=448,help="output token allowance per complete proposal")
     run.add_argument("--thinking-tokens",type=int,default=0,
@@ -642,7 +646,8 @@ def main():
         if args.command.startswith("n04-"):
             from n01 import release
             result = release.inspect(args.state.absolute(),args.candidate.absolute(),args.release_id,
-                      bridge=args.bridge,operation=args.command.removeprefix("n04-"))
+                      bridge=args.bridge,operation=args.command.removeprefix("n04-"),
+                      previous=getattr(args,"from_id",None))
             print(json.dumps(result,ensure_ascii=False,indent=2))
             return
         if args.command == "run":
@@ -659,7 +664,7 @@ def main():
                     args.desktop_pointer = True
                 if args.desktop_pointer and not args.bridge:
                     raise ValueError("mouse navigation requires an operator-installed desktop bridge")
-            elif args.assets is not None or args.runtime_live or args.bridge or args.accelerator or args.desktop_pointer or args.desktop_input:
+            elif args.assets is not None or args.runtime_live or args.bridge or args.accelerator or args.middle_service or args.desktop_pointer or args.desktop_input:
                 raise ValueError("assets and device input require the neural profile")
             if args.attention in EPISODE_MODES and not args.idle_choice:
                 raise ValueError(f"{args.attention} requires --idle-choice")
@@ -677,6 +682,7 @@ def main():
             options = RunOptions(model=args.model, replay=args.replay, predictor=args.predictor, policy=args.policy,
                                  assets=args.assets,effort=args.effort,
                                  accelerator=args.accelerator.absolute() if args.accelerator else None,
+                                 middle_service=args.middle_service.absolute() if args.middle_service else None,
                                  device=args.device,bridge=args.bridge.absolute() if args.bridge else None,
                                  tokens=args.tokens,thinking_tokens=args.thinking_tokens,
                                  runtime_live=args.runtime_live,desktop_pointer=args.desktop_pointer,

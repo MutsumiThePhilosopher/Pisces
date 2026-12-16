@@ -132,11 +132,18 @@ def request(data,views):
 
 
 def exchange(path,data,views,halt):
-    if not enabled(path):
-        raise OSError("accelerator not attached")
     start = time.monotonic()
     line = request(data,views)
     timeout = 455. if data.get('thinking') or data['limit']>448 else 85.
+    raw = transact(path,line,halt,timeout=timeout,limit=65536)
+    return verify(raw,data,views,start,line)
+
+
+def transact(path,line,halt,*,timeout,limit):
+    """Single interruptible owner-only Unix request. Never resend a plan."""
+    if not enabled(path):
+        raise OSError("accelerator not attached")
+    start = time.monotonic()
     if halt.is_set():
         raise InterruptedError
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as peer:
@@ -164,7 +171,7 @@ def exchange(path,data,views,halt):
         peer.settimeout(3.)
         peer.shutdown(socket.SHUT_WR)
         raw = bytearray()
-        while len(raw)<65536:
+        while len(raw)<limit:
             if halt.is_set():
                 raise InterruptedError
             if time.monotonic()-start>timeout:
@@ -177,6 +184,12 @@ def exchange(path,data,views,halt):
             raw.extend(part)
             if raw.endswith(b"\n"):
                 break
+    if len(raw)>limit or not raw.endswith(b"\n"):
+        raise ValueError("incomplete accelerator response")
+    return raw
+
+
+def verify(raw,data,views,start,line):
     try:
         out = json.loads(raw)
         if out.get("error"):
