@@ -146,6 +146,9 @@ def reconcile(folder, pulses):
         prev_usage=usage
         require(len(rows)+rec.get("unmetered",0)==rec["reserved"] and
                 all(sum(q[k] for q in rows)==rec[k] for k in ("in_tok","out_tok")), "ledger")
+        run_ids={s["step_id"] for s in steps if s["type"]=="shellm-run"}
+        totals["run_metered"]+=sum(row.get("run_id") in run_ids for row in rows)
+        totals["other_metered"]+=sum(row.get("run_id") not in run_ids for row in rows)
         totals["metered"]+=len(rows)
     counts={k:night[k] for k in METRICS}
     counts["dialog_calls"]=day["metered"]
@@ -154,7 +157,7 @@ def reconcile(folder, pulses):
 
 
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
-         "idle_within_run","idle_other","note_files","note_bytes")
+         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered")
 
 
 def inspect(slot, records):
@@ -182,6 +185,30 @@ def inspect(slot, records):
     for k in METRICS:
         number(metrics[k],0,10**8,integer=True)
     return metrics
+
+
+def grant_integrity(folder, status, records):
+    """Check individual reservations, including their order, even when totals agree."""
+    plan=interval.slots(status["start"],status["until"])
+    require(status["model_calls"]==interval.MAX_CALLS and status["per_wake"]==interval.PER_WAKE
+            and status["planned"]==len(plan) and type(status["real"]) is bool
+            and type(status["allow_public"]) is bool and type(status.get("allow_science",False)) is bool
+            and (not status.get("allow_science") or status["allow_public"]), "changed_limits")
+    sources=(3+int(status.get("allow_science",False))) if status["allow_public"] else 0
+    expected=set()
+    for x in records:
+        i=x["index"]
+        require(x["scheduled"] in plan and x["started"]<x["scheduled"]+interval.INTERVAL
+                and x["started"]<=x["ended"] and x["started"]+interval.WINDOW<=status["until"],
+                "window")
+        n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
+        number(x["web_reads"],0,sources,integer=True)
+        number(x.get("unmetered",0),0,int(x["state"]=="partial"),integer=True)
+        number(x["in_tok"],0,integer=True)
+        number(x["out_tok"],0,integer=True)
+        expected.update(f"turn-{i:02}-{j}" for j in range(1,n+1))
+    require(expected=={p.name for p in folder.glob("turn-*")}
+            and all(interval.private(folder/name).stat().st_size==0 for name in expected), "turn_records")
 
 
 def review(slot, audit=False):
@@ -214,6 +241,7 @@ def review(slot, audit=False):
     if audit:
         require(ready and len(ready)==len(history) and sum(x["reserved"] for x in ready)==status["reserved"],
                 "incomplete_or_busy")
+        grant_integrity(folder,status,ready)
         more=continuations(base, status, result["closed"])
         result["reconciled"]=inspect(slot,ready+more)
         result["verified"]=True

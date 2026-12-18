@@ -137,7 +137,8 @@ def main(args):
         proof = final["reconciled"]
         require(first["history"] == final["history"] and proof["dialogs"] == len(manual)
                 and proof["dialog_calls"] == sum(manual) and proof["note_files"] == 1
-                and proof["bad_shell_exits"] == 0 and proof["metered"]-rollups == 88, "reconciliation")
+                and proof["bad_shell_exits"] == 0 and proof["metered"]-rollups == 88
+                and proof["run_metered"] == 88 and proof["other_metered"] == rollups, "reconciliation")
         require(vault.generation(path/"checkpoints",vault.WAKE_CHECKPOINTS)==vault.WAKE_CHECKPOINTS
                 and not (path/"incomplete").exists(), "no_more_generations")
         print(canonical(dict(offline=True, accelerated_wait=True, web=False, dialog_calls=manual,

@@ -58,6 +58,15 @@ class Review(unittest.TestCase):
             self.assertNotIn(b"MyNotes",p.stdout+p.stderr)
             self.assertEqual(save.read_bytes(),initial)
             self.assertNotIn(b"Local synthetic",p.stdout+p.stderr)
+            # Keep the number of files constant but attribute one reservation
+            # to the wrong generation. Totals alone cannot detect this.
+            folder=slot.with_suffix(".interval")
+            original=folder/"turn-01-1"
+            stray=folder/"turn-02-1"
+            original.rename(stray)
+            self.assertEqual(summary(slot,"--verify").returncode,4)
+            stray.rename(original)
+            self.assertEqual(summary(slot,"--verify").returncode,0)
             # Corrupt only this throwaway synthetic record. Do not repair or regenerate it.
             broken=initial.replace(b"Local synthetic book.",b"Wrong synthetic book.")
             self.assertNotEqual(broken,initial)
@@ -81,6 +90,8 @@ class Review(unittest.TestCase):
                                     reserved=d["calls"],unmetered=0,web_reads=0,**d["usage"]))
             details=night_review.inspect(str(slot),records)
             self.assertEqual(details["metered"],4)
+            self.assertEqual(details["run_metered"],4)
+            self.assertEqual(details["other_metered"],0)
             log=next((slot/"checkpoints/v2/ids/pisces").glob("trajectories/*/trajectory.jsonl"))
             original=log.read_bytes()
             log.write_bytes(original.replace(b"Example",b"EXAMPLE",1))
