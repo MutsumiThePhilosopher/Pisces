@@ -1,0 +1,33 @@
+#!/bin/bash
+# Only a synthetic, in-memory identity. No credentials or external providers.
+set -euo pipefail
+test "$EUID" != 0 && test "$HOME" = /tmp/lab
+umask 077
+mkdir "$HOME"
+admin/headlong-h01-lab preflight
+case "$1" in
+    check) exit 0 ;;
+    integration)
+        export PYTHONPATH=tests H01_EVIDENCE=/tmp/receipts
+        mkdir "$H01_EVIDENCE"
+        python3 tests/reap.py python3 -m unittest -v \
+            test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention
+        sha256sum /tmp/receipts/t08-provider-request.json
+        exit 0 ;;
+    step) ;;
+    *) exit 2 ;;
+esac
+d=/tmp/lab/trial
+export HEADLONG_H01_CONTROL=$d/private
+admin/headlong-h01-lab init "$d" | jq '{enabled,started,provider}'
+echo '{"max_calls":5,"max_seconds":450,"max_output":1024}' | admin/headlong-h01-control offline-budget >/dev/null
+admin/headlong-h01-control enable >/dev/null
+admin/headlong-h01-control sync >/dev/null
+echo '{"target":{"matcher":"file/v1","object":"demo.note","test":"exists"},"outcomes":["yes","no"],"probabilities":[0.15,0.85],"horizon_ms":200000}' | bin/pisces-h01 predict register
+printf 'payload\n' >"$d/ids/testfish/workdir/h01/demo.note"
+echo '{"path":"demo.note"}' | admin/headlong-h01-control probe
+bin/pisces-h01 predict list | jq -e '.counts | select(.contradicted==1)'
+admin/headlong-h01-lab step "$d"
+bin/pisces-h01 doctor | jq -e 'select(.ok and .runtime_ready) | {checks,lab,runtime_ready}'
+admin/headlong-h01-control pause | jq -e '.budget.paused'
+admin/headlong-h01-control disable | jq -e 'select(.enabled|not) | {enabled}'

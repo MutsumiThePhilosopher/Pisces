@@ -1,0 +1,42 @@
+#!/bin/bash
+# Optional user-mode Linux lab for hosts with restricted user namespaces.
+# Only a verified H01 release and a pinned Debian binary enter this scratch VM.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+if [[ $# != 2 || ! "$2" =~ ^(check|step|integration)$ ]]; then
+    echo "Usage: guest-lab /path/to/linux.uml check|step|integration" >&2
+    exit 2
+fi
+root=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd -P)
+kernel=$(realpath -e "$1")
+digest=88ed7411716d21f0a426fb3f42fe263ec08a573350d334f95ea36fb48c4a4014
+printf '%s  %s\n' "$digest" "$kernel" | sha256sum --check --status
+test -x "$kernel"
+d="$root/contrib/pisces-h01/deploy"
+"$d/install" --verify "$root"
+prefix=()
+privileges=()
+ns=(--unshare-pid --unshare-uts --unshare-net --unshare-ipc)
+if (( EUID == 0 )); then
+    # The privileged part only mounts the restricted environment. The guest
+    # runs under a plain UID, empty groups, no capabilities, no new privileges.
+    test "$(stat -c '%u:%a' "$root")" = 0:755
+    prefix=(/usr/bin/systemd-run --quiet --wait --collect --pipe --expand-environment=no
+            -p MemoryMax=1792M -p TasksMax=600 -p RuntimeMaxSec=1800 -p CPUQuota=150% -p LimitCORE=0 --)
+    privileges=(/usr/bin/setpriv --reuid=65534 --regid=65534 --clear-groups
+                --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs)
+else
+    ns+=(--unshare-user --disable-userns --cap-drop ALL)
+fi
+ro=()
+for component in bin sbin lib lib64 share; do
+    ro+=(--ro-bind "/usr/$component" "/usr/$component" --ro-bind "/usr/$component" "/guest/usr/$component")
+done
+exec "${prefix[@]}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/scratch TMPDIR=/scratch USER=lab \
+    LANG=C.UTF-8 TZ=UTC /usr/bin/timeout --kill-after=10 1750 \
+    /usr/bin/bwrap --new-session --die-with-parent "${ns[@]}" \
+    --size 939524096 --perms 1777 --tmpfs /scratch --size 33554432 --perms 1777 --tmpfs /guest \
+    "${ro[@]}" --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+    --ro-bind "$kernel" /linux.uml --ro-bind "$root" /guest/repo --dev /dev --proc /proc \
+    --chdir /scratch -- "${privileges[@]}" /bin/bash /guest/repo/contrib/pisces-h01/deploy/guest-setup "$2" \
+    </dev/null
