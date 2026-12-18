@@ -44,6 +44,12 @@ class Reading(unittest.TestCase):
         self.assertNotIn("touch",json.dumps(a))
         b = web.normalize("geomagnetic",[["time_tag","Kp","a_running","station_count"],
                                          ["2026-12-18 12:00:00","4.33","4","8"]],now)
+        row = dict(time_tag="2026-12-18T12:00:00Z",Kp=4.33,a_running=4,station_count=8)
+        self.assertEqual(web.normalize("geomagnetic",[dict(row,Kp=None),row],now),b)
+        for invalid in ([],[row,[]],[dict(row,Kp=True)],[dict(row,station_count=3.5)],
+                        [dict(row,Kp=13)],[dict(row,Kp="echo hi")],[dict(row,station_count=None)]):
+            with self.assertRaises(Rejected):
+                web.normalize("geomagnetic",invalid,now)
         c = web.normalize("weather",{"current":{"time":"2026-12-18T12:00","temperature_2m":2,
                "wind_speed_10m":10},"current_units":{"temperature_2m":"°C","wind_speed_10m":"km/h"},
                "utc_offset_seconds":0},now)

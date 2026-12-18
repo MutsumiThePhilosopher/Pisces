@@ -3,6 +3,7 @@ import concurrent.futures
 from datetime import datetime, timezone
 import http.client
 import os
+import re
 import ssl
 
 from .codec import (array, canonical, fields, millis, number, one, parse, require, timestamp)
@@ -55,8 +56,26 @@ def validated(items):
 
 def normalize(key, doc, now):
     if key == "geomagnetic":
-        require(doc[0][:4] == ["time_tag", "Kp", "a_running", "station_count"], "columns")
-        data = [[utc(i[0]), float(i[1]), int(i[3])] for i in doc[1:][-12:] if i[1] is not None]
+        # SWPC publishes both the original array table and a list of
+        # records. Preserve observation times. Discard missing values.
+        columns=["time_tag","Kp","a_running","station_count"]
+        require(type(doc) is list and 1<=len(doc)<=2048,"kp_table")
+        if type(doc[0]) is dict:
+            require(all(type(row) is dict and set(columns)<=row.keys() for row in doc),"columns")
+            records=[[row[k] for k in columns] for row in doc]
+        else:
+            require(doc[0]==columns and all(type(row) is list and len(row)==4 for row in doc[1:]),
+                    "columns")
+            records=doc[1:]
+        data=[]
+        for at,kp,_,stations in records[-12:]:
+            if kp is None or stations is None:
+                continue
+            require(type(kp) in (float,int) or
+                    (type(kp) is str and re.fullmatch(r"[0-9](?:\.[0-9]{1,6})?",kp)),"kp")
+            require(type(stations) is int or
+                    (type(stations) is str and re.fullmatch(r"[0-9]{1,3}",stations)),"stations")
+            data.append([utc(at),float(kp),int(stations)])
     elif key == "seismic":
         require(doc["type"] == "FeatureCollection", "features")
         data = []
