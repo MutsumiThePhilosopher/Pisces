@@ -1,0 +1,11 @@
+test_T02_concurrent_native_appends_and_consumers (test_store.Persistence.test_T02_concurrent_native_appends_and_consumers) ... ok
+test_T02_kill_at_each_boundary_recovers_once (test_store.Persistence.test_T02_kill_at_each_boundary_recovers_once) ... ok
+test_T02_roundtrip_pending_duplicate_and_replay (test_store.Persistence.test_T02_roundtrip_pending_duplicate_and_replay) ... ok
+test_T02_torn_tail_and_swap_fail_closed (test_store.Persistence.test_T02_torn_tail_and_swap_fail_closed) ... ok
+test_T07_real_child_merge_and_simulation (test_store.Persistence.test_T07_real_child_merge_and_simulation) ... ok
+test_T12_forged_observer_and_wrong_identity (test_store.Persistence.test_T12_forged_observer_and_wrong_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 13.559s
+
+OK
