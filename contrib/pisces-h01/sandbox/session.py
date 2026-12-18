@@ -128,7 +128,7 @@ def run_trial(n, c, state, *, local=False):
     start = time.monotonic()
     if private:
         from pisces_h01 import library
-        n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0")
+        n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
         with session(c) as r:
             r.drain()
             library.offer(r, None, [], edition, dialog=True)

@@ -55,8 +55,11 @@ def main(args):
         require(len(plan) == interval.MAX_WAKES, "count")
         holder = interval.Grant(folder, clock=clock.now, elapsed=clock.elapsed)
         previous = 0
+        rollups = 0
+        scheduled = 0
+        tiers = set()
         def step(i, grant):
-            nonlocal previous
+            nonlocal previous, rollups, scheduled
             start = time.monotonic()
             report = wake(slot, i == 1, False, doc if i == 1 else None, False,
                           authorize=lambda:grant.authorize(285), before_turn=grant.reserve)
@@ -65,23 +68,46 @@ def main(args):
                                      failure=report.get("failure"))), flush=True)
                 return report
             r = report["result"]
+            hints = [x["hint"] for x in report["requests"]]
+            this_generation = path/"checkpoints"/("v"+str(i))/"ids/pisces"
+            seals = list(this_generation.glob("trajectories/*/rollups/t*/*.json"))
+            if not r["complete"] or r["shell_exits"] != [0,0]:
+                print(canonical(dict(index=i, hints=hints, native=r["native_exit"],
+                                     complete=r["complete"], exits=r["shell_exits"], counts=r["counts"])),
+                      flush=True)
             require(report["simulated"] and report["provider_turns"] == 0
                     and report["checkpoint"] == i and r["complete"]
                     and r["draft_opening"] is (i == 1) and r["ledger_matches"] and r["replay_matches"]
                     and not r["sent_external"] and r["shell_exits"] == [0,0]
                     and r["presented"] and r["paused"] and r["stopped"]
                     and (i == 1 or r["prior_steps"] == previous), "real_step")
+            tiers.update(x.parent.name for x in seals)
+            scheduled += hints.count("monolith")
+            new = len(seals)-rollups
+            require(hints == ["recap"]*new + ["monolith"]*2
+                    and r["calls"] == new+2 and 0 <= new <= 1, "summary_budget")
+            rollups = len(seals)
+            log, = this_generation.glob("trajectories/*/trajectory.jsonl")
+            lines = log.read_bytes().splitlines()[r["prior_steps"]:]
+            prompts = [s for s in map(json.loads, lines) if s["type"] == "prompt"]
+            require(len(prompts) == 1 and f'"bash_turns_remaining":{3-new}' in prompts[0]["content"],
+                    "rendered_budget")
+            ledger = [json.loads(row) for row in (this_generation/"usage/llm.jsonl").read_bytes().splitlines()]
+            require(len(ledger) == rollups+scheduled and sum(bool(row.get("run_id")) for row in ledger)
+                    == scheduled == 2*i, "step_ledger")
             previous = r["steps"]
             print(canonical(dict(ok=True, index=i, steps=previous, calls=r["calls"],
+                                 recap=new, cumulative_rollups=rollups,
                                  native_s=round(time.monotonic()-start,3),
                                  scheduled_gap=0 if i == 1 else plan[i-1]-plan[i-2])), flush=True)
             return report
         summary = holder.run(plan, step, wait=clock.advance)
         require(not summary["failed"] and not summary["submitted"] and not summary["running"]
                 and summary["completed"] == summary["checkpoints"] == len(plan)
-                and summary["reserved"] == 2*len(plan), "interval_failed")
+                and scheduled == 88 == 2*len(plan) and summary["reserved"] == scheduled+rollups
+                and tiers >= {"t1","t2"} and summary["reserved"] <= interval.MAX_CALLS, "interval_failed")
         first = night_review.review(slot, True)
-        require(first["closed"] and first["verified"] and first["reconciled"]["metered"] == 88,
+        require(first["closed"] and first["verified"] and first["reconciled"]["metered"]-rollups == 88,
                 "readback")
         require(first["reconciled"]["idle_other"] == first["web_reads"] == 0, "offline")
         require(not list(path.rglob("injected")), "draft_handling")
@@ -111,10 +137,11 @@ def main(args):
         proof = final["reconciled"]
         require(first["history"] == final["history"] and proof["dialogs"] == len(manual)
                 and proof["dialog_calls"] == sum(manual) and proof["note_files"] == 1
-                and proof["bad_shell_exits"] == 0 and proof["metered"] == 88, "reconciliation")
+                and proof["bad_shell_exits"] == 0 and proof["metered"]-rollups == 88, "reconciliation")
         require(vault.generation(path/"checkpoints",vault.WAKE_CHECKPOINTS)==vault.WAKE_CHECKPOINTS
                 and not (path/"incomplete").exists(), "no_more_generations")
         print(canonical(dict(offline=True, accelerated_wait=True, web=False, dialog_calls=manual,
+                             monolith=scheduled, rollups=rollups, tiers=sorted(tiers),
                              document_bytes=len(doc.encode()), wall_s=round(time.monotonic()-clock.origin,3),
                              identity_limit=vault.WAKE_CHECKPOINTS, committed=final["completed"],
                              simulated_turns=final["reserved"], submitted=final["submitted"],

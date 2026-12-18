@@ -57,7 +57,11 @@ def step(n, c, state):
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
                  LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="105",
-                 SHELLM_MAX_ITERATIONS=str(TURNS), MONOLITH_SHARE_HINT_EVERY="0")
+                 # The stock rollup builder can cross more than one tier
+                 # boundary at once. Defer excess seals to the next wake so
+                 # two calls remain for a native command and its feedback.
+                 ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS=str(TURNS),
+                 MONOLITH_SHARE_HINT_EVERY="0")
     edition = number(header["edition"], 1, 48, integer=True)
     with session(c) as r:
         r.drain()
