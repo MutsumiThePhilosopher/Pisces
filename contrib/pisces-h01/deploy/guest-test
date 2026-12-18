@@ -10,7 +10,7 @@ case "$1" in
     integration|dispatcher)
         export PYTHONPATH=tests H01_EVIDENCE=/tmp/receipts
         export H01_TEST_OBSERVER_SCALE=1
-        if [[ -e /mode ]]; then export H01_TEST_OBSERVER_SCALE=4; fi
+        if [[ -e /mode || -e /test-mode ]]; then export H01_TEST_OBSERVER_SCALE=4; fi
         echo "observer_scale=$H01_TEST_OBSERVER_SCALE native_deadlines=unchanged"
         mkdir "$H01_EVIDENCE"
         verify=(test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention)

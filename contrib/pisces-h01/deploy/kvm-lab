@@ -22,9 +22,12 @@ if [[ $1 == --bootstrap ]]; then
         [[ "$group" =~ ^[1-9][0-9]*$ ]]
         device=(--dev-bind /dev/kvm /dev/kvm)
     fi
-    # Only the current distribution kernel. File is copied to the private
-    # mount so no runtime process needs privileges to access /boot.
-    exec 3<"/boot/vmlinuz-$(uname -r)"
+    # A Debian guest independent of the host's AppArmor policy and kernel.
+    # No host boot files are mounted in either direction.
+    kernel=/opt/pisces-h01/tools/qemu-linux-1/boot/vmlinuz-6.12.117+deb13-cloud-amd64
+    digest=ed8f0dbdbefe3994093937f5ee934818ae902b88cb0b6bc423811c10d55b87b0
+    printf '%s  %s\n' "$digest" "$kernel" | sha256sum --check --status
+    exec 3<"$kernel"
     exec env -i PATH=/usr/bin:/bin HOME=/scratch TZ=UTC LANG=C.UTF-8 H01_VM_BACKEND="$accel" \
         /usr/bin/bwrap --unshare-uts --unshare-net --unshare-pid --unshare-ipc \
         --new-session --die-with-parent --hostname h01-virtual \
