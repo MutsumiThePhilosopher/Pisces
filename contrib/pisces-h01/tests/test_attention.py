@@ -1,4 +1,6 @@
 import json
+import subprocess
+import uuid
 from support import Case
 from test_prediction import forecast, event
 from test_soma import protect
@@ -10,6 +12,25 @@ from pisces_h01.store import rows, value, state_digest
 
 
 class Attention(Case):
+    def test_T08_T12_preserve_typed_references_across_native_redaction(self):
+        def redacted(s):
+            cmd = ['bash', '-c', 'source "$1"; prompt_redact "$(cat)"', 'test',
+                   str(self.native.repo/"thinkers/_lib/common.sh")]
+            return subprocess.run(cmd, check=True, text=True, input=s, capture_output=True,
+                                  env={"PATH": "/usr/bin:/bin"}).stdout
+
+        sid = "12345678-9123-456a-8bbb-cccccccccccc"
+        self.assertIn("<redacted:card>", redacted(uuid.UUID(sid).hex))
+        item = dict(kind="observation", id=sid, target=sid, refs=[sid])
+        attention._display(item, {"object": "local"})
+        rendered = attention.render(sid, [item])
+        self.assertEqual(delivered(rendered)["selection"], sid)
+        self.assertEqual(redacted(rendered), rendered)
+        self.assertEqual(item["refs"], [sid])
+        for s in ("plain 123456789012345f", "card: 1234567890123", "1234-1234-1234"):
+            self.assertTrue(attention.CARD.search(s))
+            self.assertIn("<redacted:card>", redacted(s))
+
     def test_T09_limit_advances_and_priority_budget(self):
         protect(self.native, self.control, calls=20)
         with self.open() as r:

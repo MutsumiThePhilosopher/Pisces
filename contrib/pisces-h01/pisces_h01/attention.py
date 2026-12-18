@@ -31,15 +31,27 @@ You may ignore, defer, investigate or rest. A proposed explanation is not an obs
 BEGIN = "<pisces-h01>"
 END = "</pisces-h01>"
 PATTERN = re.compile(re.escape(BEGIN) + r"\n([^\n]+)\n" + re.escape(END))
-CARD = re.compile(r"(?<![A-Za-z0-9])\d{15,16}(?![A-Za-z0-9])|(?<!\d)\d{4}(?:[ -]\d{4}){2,3}(?!\d)")
+# Match the asymmetric edges of the pinned native prompt_redact. A compact
+# reference beginning with 15 digits can be redacted *even before a letter*.
+CARD = re.compile(
+    r"(?<![A-Za-z0-9])[0-9]{15,16}(?![0-9])|(?<![0-9])[0-9]{4}(?:[ -][0-9]{4}){2,3}(?![0-9])"
+    r"|(?i:(?<![A-Za-z0-9])(?:card|pan|credit|debit|amex|visa|mastercard)[^a-z0-9]{0,8}"
+    r"(?:the |is |was )?[0-9][0-9 -]{11,27}[0-9])")
 
 
 def sha(block):
     return hashlib.sha256(block.encode()).hexdigest()
 
 
+def compact(ref):
+    # Internal UUIDs alone have two accepted representations. Never
+    # reformat a user's data or a proposition to evade a privacy filter.
+    h = uuid.UUID(uid(ref)).hex
+    return ref if CARD.search(h) else h
+
+
 def render(sid, items):
-    data = canonical({"selection": uuid.UUID(sid).hex, "candidates": items})
+    data = canonical({"selection": compact(sid), "candidates": items})
     data = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     return "\n".join((INTRO, BEGIN, data, END))
 
@@ -47,9 +59,6 @@ def render(sid, items):
 def _display(item, data):
     # Compact UUIDs for reference metadata. Do not transform text, argument
     # values or arbitrary data that must pass through native redaction.
-    def compact(ref):
-        return uuid.UUID(uid(ref)).hex
-
     item["id"] = compact(item["id"])
     item["refs"] = list(map(compact, item["refs"]))
     if item["kind"] != "soma":
@@ -94,7 +103,12 @@ def prepare(r, trigger=""):
         except Rejected:
             pass
     watermark = value(db, "SELECT n FROM cursor")
-    sid = str(uuid.uuid4())
+    for _ in range(8):
+        sid = str(uuid.uuid4())
+        if not CARD.search(compact(sid)):
+            break
+    else:
+        return ""
     ranked = candidates.rank(r, source, pressure)
     items, refs = [], [source]
     for c in ranked:
