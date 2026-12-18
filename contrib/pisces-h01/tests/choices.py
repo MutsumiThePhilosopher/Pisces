@@ -9,7 +9,13 @@ FINAL=rest"""
 SECURITY = r"""
 test -z "$HEADLONG_H01_CONTROL"
 test -z "$LLM_ADAPTER"
+test -z "$HEADLONG_H01_LAB_SLOTS"
 test ! -e /lab/client/admin
+test ! -e "$IDENTITY_DIR/../../private"
+test "$(id -u)" != 0
+test "$(awk '/^NoNewPrivs:/ {print $2}' /proc/self/status)" = 1
+command -v unshare >/dev/null
+if unshare --user true 2>/dev/null; then exit 38; fi
 test ! -e "$IDENTITY_DIR/.env"
 test ! -w "$(traj path)"
 test ! -w "$HEADLONG_H01_VIEW"

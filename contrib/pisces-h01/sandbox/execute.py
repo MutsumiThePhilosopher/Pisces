@@ -44,12 +44,26 @@ def filter_fd(file):
         for syscall in ("socket socketpair mount umount2 pivot_root open_tree move_mount fsopen "
                         "io_uring_setup io_uring_enter io_uring_register symlink symlinkat link "
                         "linkat mknod mknodat ptrace process_vm_readv process_vm_writev "
-                        "unshare setns bpf keyctl add_key request_key perf_event_open "
+                        "unshare setns bpf keyctl add_key request_key perf_event_open pidfd_getfd "
                         "open_by_handle_at").split():
             nr = lib.seccomp_syscall_resolve_name(syscall.encode())
             if nr >= 0:
                 require(lib.seccomp_rule_add(ctx, C.c_uint32(0x50000 | errno.EPERM), nr, 0) == 0,
                         "filter_rule")
+        # A pre-mounted worker, like normal bwrap --disable-userns, may
+        # never create a new user namespace. glibc retries clone on ENOSYS.
+        # Do not let a clone3 pointer hide flags from the syscall filter.
+        if os.uname().machine in ("x86_64", "aarch64"):
+            class Cmp(C.Structure):
+                _fields_ = (("arg", C.c_uint), ("op", C.c_int),
+                            ("a", C.c_uint64), ("b", C.c_uint64))
+            nr = lib.seccomp_syscall_resolve_name(b"clone")
+            check = Cmp(0, 7, 0x10000000, 0x10000000)  # SCMP_CMP_MASKED_EQ, CLONE_NEWUSER
+            require(nr >= 0 and lib.seccomp_rule_add_array(ctx, C.c_uint32(0x50000 | errno.EPERM),
+                    nr, 1, C.byref(check)) == 0, "filter_clone")
+            nr = lib.seccomp_syscall_resolve_name(b"clone3")
+            require(nr >= 0 and lib.seccomp_rule_add(ctx, C.c_uint32(0x50000 | errno.ENOSYS),
+                    nr, 0) == 0, "filter_clone3")
         require(lib.seccomp_export_bpf(ctx, file.fileno()) == 0, "filter_export")
         file.seek(0)
     finally:
@@ -133,21 +147,25 @@ def _supervise(proc, sock, c, run, repo, enabled):
     return proc.wait()
 
 
-def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd, enabled):
-    args = ["/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--new-session", "--die-with-parent",
-            "--disable-userns", "--cap-drop", "ALL",
+NAMESPACES = ["--unshare-all", "--unshare-user", "--disable-userns", "--cap-drop", "ALL"]
+LIMITS = ["/usr/bin/prlimit", "--fsize=8388608", "--as=536870912", "--nofile=128",
+          "--nproc=128", "--cpu=15", "--core=0"]
+
+
+def block_mounts(c, repo, enabled, ns):
+    args = ["/usr/bin/bwrap", *ns, "--new-session", "--die-with-parent",
+            "--perms", "0755", "--dir", "/usr", "--perms", "0755", "--dir", "/lab",
             "--ro-bind", "/usr/bin", "/usr/bin", "--ro-bind", "/usr/lib", "/usr/lib",
             "--ro-bind", "/usr/lib64", "/usr/lib64", "--ro-bind", "/usr/share", "/usr/share",
             "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
             "--symlink", "usr/lib64", "/lib64", "--dev", "/dev", "--proc", "/proc",
-            "--size", str(32*1024**2), "--tmpfs", "/tmp", "--dir", "/home/lab",
+            "--size", str(32*1024**2), "--perms", "1777", "--tmpfs", "/tmp", "--dir", "/home/lab",
             "--ro-bind", str(repo / "bin/traj"), "/lab/read/traj",
             "--ro-bind", str(BASE / "sandbox/traj"), "/lab/bin/traj",
             "--ro-bind", str(BASE / "pisces_h01"), "/lab/client/pisces_h01",
             "--ro-bind", str(c.trajectories), str(c.trajectories),
             "--ro-bind", str(c.identity / "chat/.chatrc"), "/lab/from",
-            "--ro-bind", str(repo / "skills"), str(repo / "skills"),
-            "--bind", str(output), str(rundir)]
+            "--ro-bind", str(repo / "skills"), str(repo / "skills")]
     for tool in ("mem", "skills", "context", "chat", "recap"):
         args += ["--ro-bind", str(repo / "bin" / tool), "/lab/bin/" + tool]
     # Debian's /usr/bin/awk is an absolute symlink. Rebuild only this
@@ -161,7 +179,13 @@ def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd
         path = c.identity / folder
         require(path.resolve(strict=True) == path and path.is_dir(), "identity_mount")
         args += ["--ro-bind" if folder == "kernel" else "--bind", str(path), str(path)]
-    client_path = "/lab/client/bin"
+    if enabled and c.view.is_file():
+        args += ["--ro-bind", str(BASE / "bin"), "/lab/client/bin",
+                 "--ro-bind", str(c.view.parent), "/lab/view"]
+    return args
+
+
+def block_env(c, run, rundir, append_fd, enabled):
     env = {"HOME": "/home/lab", "PATH": "/lab/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "TZ": "UTC",
            "SHELL": "/bin/bash", "USER": "lab", "TMPDIR": "/tmp", "SHELLM_ENV": "local",
            "SHELLM_WORKDIR": str(c.work), "SHELLM_RUNDIR": str(rundir), "SHELLM_RUN_STEP_ID": run,
@@ -170,13 +194,16 @@ def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd
            "IDENTITY_DIR": str(c.identity), "MEM_DIR": str(c.identity / "memories"),
            "SKILLS_DIR": str(c.identity / "skills"), "SKILLS_KERNEL_DIR": str(c.identity / "kernel")}
     if enabled and c.view.is_file():
-        args += ["--ro-bind", str(BASE / "bin"), client_path,
-                 "--ro-bind", str(c.view.parent), "/lab/view"]
-        env.update(HEADLONG_H01_VIEW="/lab/view/projection.sqlite", PATH=client_path+":"+env["PATH"])
+        env.update(HEADLONG_H01_VIEW="/lab/view/projection.sqlite", PATH="/lab/client/bin:"+env["PATH"])
     env["CHATRC"] = "/lab/from"
-    args += ["--ro-bind-data", str(script_fd), "/lab/command", "--seccomp", str(seccomp_fd),
-             "--chdir", str(c.work), "--", "/usr/bin/prlimit", "--fsize=8388608",
-             "--as=536870912", "--nofile=128", "--nproc=128", "--cpu=15", "--core=0",
+    return env
+
+
+def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd, enabled):
+    args = block_mounts(c, repo, enabled, NAMESPACES)
+    env = block_env(c, run, rundir, append_fd, enabled)
+    args += ["--bind", str(output), str(rundir), "--ro-bind-data", str(script_fd), "/lab/command",
+             "--seccomp", str(seccomp_fd), "--chdir", str(c.work), "--", *LIMITS,
              "/bin/bash", "-e", "/lab/command"]
     return args, env
 
@@ -209,8 +236,13 @@ def run_block():
         host, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
         with host, child:
             fds = (script.fileno(), seccomp.fileno(), child.fileno())
-            args, env = _base_command(c, repo, run, rundir, output, *fds, enabled)
-            with subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, pass_fds=fds) as proc:
+            if "HEADLONG_H01_LAB_SLOTS" in os.environ:
+                from sandbox.slots import dispatch
+                block = dispatch(c, run, rundir, script, child, output, enabled)
+            else:
+                args, env = _base_command(c, repo, run, rundir, output, *fds, enabled)
+                block = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, pass_fds=fds)
+            with block as proc:
                 child.close()
                 rc = _supervise(proc, host, c, run, repo, enabled)
         final = Path(output) / "final"

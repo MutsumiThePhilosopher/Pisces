@@ -31,6 +31,7 @@ class Native:
         self.capture = self.home / "requests"
         self.run = self.id / "run"
         self.running = False
+        self.lab_fds = ()
         for d in (self.capture, self.home / "tmp"):
             if resume:
                 if d.resolve(strict=True) != d or not d.is_dir():
@@ -63,7 +64,7 @@ class Native:
         self.log = Path(self.call("traj", "path").stdout.strip())
 
     def call(self, *args, data="", check=True, timeout=40):
-        result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data,
+        result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data, pass_fds=self.lab_fds,
                                 capture_output=True, timeout=timeout)
         if check and result.returncode:
             raise AssertionError(f"{args[0]} rc={result.returncode} {result.stderr[-600:]}")

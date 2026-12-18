@@ -89,13 +89,20 @@ def act(n, content, *, integrated=True, wait_for=None):
                 observer_scale=scale)
 
 
-def paired(seed, arm, check, *, feedback=False):
+def paired(seed, arm, check, *, feedback=False, sealed=None):
     rng = random.Random(seed)
     obj, field, old, new, pred = [prefix + f"{rng.getrandbits(42):x}"
                                   for prefix in ("file", "field", "old", "new", "expect")]
-    with tempfile.TemporaryDirectory() as home, Native(home) as n:
-        c = prepare(n, "feedback" if feedback else "verify",
-                    attention=arm != "disabled", error_candidates=arm != "no_error")
+    with tempfile.TemporaryDirectory() as home, (sealed[0] if sealed else Native(home)) as n:
+        mode = "feedback" if feedback else "verify"
+        criteria = dict(attention=arm != "disabled", error_candidates=arm != "no_error")
+        if sealed is None:
+            c = prepare(n, mode, **criteria)
+        else:
+            c = sealed[1]
+            check.assertEqual(n.env["OFFLINE_MODE"], mode)
+            for name, flag in criteria.items():
+                check.assertEqual(c.cfg[name], flag)
         area = n.work / c.cfg["probe_dir"]
         area.mkdir()
         config = area / obj

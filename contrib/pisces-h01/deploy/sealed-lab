@@ -1,0 +1,145 @@
+#!/usr/bin/python3 -IS
+"""Fixed, nonpersistent laboratory with one-shot, pre-mounted Bash namespaces."""
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+ROOT = BASE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01.codec import Rejected, Fault, canonical, require
+from pisces_h01.config import Control
+from sandbox import sealed, slots
+from sandbox.native import Native
+
+MODES = ("error", "expected", "disabled", "no_error", "feedback", "confined", "feedback-control")
+HELP = """deploy/sealed-lab error | expected | no_error | disabled | feedback | feedback-control | confined
+Use a verified release. Creates only disposable synthetic identities. No external
+provider, authorized user data, live identity, listening port or permanent service.
+The root path requires a root-owned Ubuntu/systemd release. The ordinary-user
+path requires unprivileged user namespaces. No AppArmor or sysctl changes."""
+
+
+def bootstrap(home, mode):
+    from pisces_h01.runtime import session
+    n = Native(home)
+    arm = "no_error" if mode == "feedback-control" else mode
+    c = Control.create(home / "private", n.id, n.root,
+                       dict(h01_enabled=True, attention=arm != "disabled", error_candidates=arm != "no_error"))
+    with session(c) as r:
+        r.drain()
+    print(c.root)
+
+
+def run(home, mode, fds):
+    # All imports of the actual test driver occur as an unprivileged user
+    # in the private control namespace. This is the same dispatcher test.
+    import unittest
+    from pisces_h01 import budget
+    from pisces_h01.runtime import session, replay
+    from pisces_h01.store import state_digest
+    from sandbox.profile import install
+    sys.path.insert(0, str(BASE / "tests"))
+    import test_dispatch as t
+    with Native(home, resume=True) as n:
+        c = Control(home / "private")
+        require(n.root == c.root and c.identity == n.id, "identity")
+        slots.attach(n, fds)
+        t.protect(n, c, calls=12)
+        install(n, c)
+        evidence = home / "scratch-evidence"
+        evidence.mkdir(mode=0o700)
+        os.environ["H01_EVIDENCE"] = str(evidence)
+        started = time.monotonic()
+        if mode == "confined":
+            n.env["OFFLINE_MODE"] = "confined"
+            timing = t.act(n, "Check local boundaries.")
+            first = n.rows("shell-output")[0]
+            require(first["exit"] == 0 and len(n.rows("final")) == 1
+                    and n.rows("final")[0]["content"] == "confined"
+                    and any(x.get("content") == "constrained" for x in n.rows("thought"))
+                    and not n.rows("message") and not n.rows("delivery") and not n.rows("error"), "confined")
+            report = dict(timings=timing, executions=[dict(exit=first["exit"])])
+        else:
+            multi = mode.startswith("feedback")
+            n.env["OFFLINE_MODE"] = "feedback" if multi else "verify"
+            arm = {"feedback": "error", "feedback-control": "no_error"}.get(mode, mode)
+            seed = 911 if multi else 517
+            t.paired(seed, arm, unittest.TestCase(), feedback=multi, sealed=(n, c))
+            report = json.loads((evidence / f"t08-{seed}-{arm}.json").read_text())
+        budget.pause(c.directory)
+        with session(c) as r:
+            r.drain()
+            require(state_digest(r.db) == replay(c)["digest"], "replay")
+        require(not (n.run/"dispatcher.token").exists() and budget.snapshot(c.directory)["paused"],
+                "not_stopped")
+        out = {k: report.get(k) for k in ("timings", "executions", "seed", "arm", "prior_prediction",
+               "measurement", "new_belief_revision", "native_run", "prompt", "next_prediction",
+               "next_observation", "types", "extra_timer_requests", "raw_request_sha256")}
+        print(canonical(dict(out, mode=mode, ok=True, provider="offline-h01", stopped=True, replay=True,
+                             seconds=round(time.monotonic()-started, 3),
+                             slots_used=len(list(c.directory.glob("slot.*"))),
+                             monolith_requests=len(n.requests()),
+                             calls=budget.snapshot(c.directory)["calls_used"])))
+
+
+def verify():
+    require(re.fullmatch(r"[a-f0-9]{40}", ROOT.name) and ROOT.is_dir(), "immutable_release")
+    for path in (ROOT, *ROOT.parents, *ROOT.rglob("*")):
+        st = path.lstat()
+        require(st.st_uid == 0 and (path.is_symlink() or not st.st_mode & 0o022), "release_ownership")
+    subprocess.run([*sealed.DROP, str(BASE/"deploy/install"), "--verify", str(ROOT), "--commit", ROOT.name],
+                   env=sealed.BASE_ENV, check=True, stdout=subprocess.DEVNULL, timeout=15)
+
+
+def unit():
+    return ["/usr/bin/systemd-run", "--quiet", "--collect", "--wait", "--pipe", "--expand-environment=no",
+            "-p", "TemporaryFileSystem=/tmp:rw,nosuid,nodev,size=512M,mode=1777",
+            "-p", "ProtectHome=yes", "-p", "PrivateNetwork=yes", "-p", "ProtectSystem=strict",
+            "-p", "NoNewPrivileges=yes", "-p", "MemoryMax=1280M", "-p", "CPUQuota=150%",
+            "-p", "RuntimeMaxSec=360", "-p", "LimitCORE=0", "-p", "TasksMax=384",
+            "-p", "IPAddressDeny=any", "--", str(HERE)]
+
+
+def main(args):
+    if args in ([], ["-h"], ["--help"]):
+        print(HELP)
+        return 0
+    if len(args) >= 2 and args[0] in ("--init", "--run"):
+        home = Path(os.environ["HOME"])
+        require(os.geteuid() and Path.cwd() == home and args[1] in MODES
+                and home.parent == Path("/tmp") and home.name.startswith("h01-")
+                and socket.gethostname() == "sealed-lab" and
+                {n for i, n in socket.if_nameindex()} <= {"lo"}, "controller")
+        if args[0] == "--init":
+            bootstrap(home, args[1])
+        else:
+            run(home, args[1], list(map(int, args[2:])))
+        return 0
+    require(args[-1] in MODES, "mode")
+    if os.geteuid() == 0:
+        verify()
+        if len(args) == 1:
+            return subprocess.call([*unit(), "--supervise", args[0]], stdin=subprocess.DEVNULL)
+        require(args == ["--supervise", args[1]], "usage")
+    else:
+        require(len(args) == 1, "usage")
+    return sealed.trial(args[-1])
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Fault, Rejected) as exc:
+        print(canonical(dict(ok=False, failure=str(exc))), file=sys.stderr)
+        sys.exit(3)
+    except (Exception, KeyboardInterrupt) as exc:
+        print(canonical(dict(ok=False, failure=type(exc).__name__)), file=sys.stderr)
+        sys.exit(4)

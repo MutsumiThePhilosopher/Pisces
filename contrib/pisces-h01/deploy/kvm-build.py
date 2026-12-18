@@ -13,7 +13,7 @@ false file find flock fmt fold getconf grep head hostname iconv id join jq kill 
 mawk md5sum mkdir mkfifo mktemp mount mv nice nl nohup nproc numfmt od paste pgrep pkill pr
 prlimit ps pwd readlink realpath rev rm rmdir sed seq setsid setpriv sha1sum sha256sum shuf
 sleep sort split stat stdbuf strings tac tail tar tee test timeout touch tr true truncate uname
-uniq wc which whoami xargs yes bwrap cksum dircolors sync uname uptime printenv printf
+uniq wc which whoami xargs yes bwrap cksum dircolors sync uname uptime printenv printf unshare
 """.split()
 OPTIONAL = {"less", "man", "strings", "file", "which", "hostname", "numfmt", "uptime",
             "dircolors", "chown", "expand", "getconf", "fmt", "fold", "nice", "pr"}

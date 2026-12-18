@@ -28,7 +28,7 @@ case "$1" in
                 test_dispatch.Integration.test_T08_native_two_turns_require_real_shell_feedback
             cd "$H01_EVIDENCE"
             sha256sum t08-911-{error,followup-request,no_error}.json
-            jq -c '{arm,seed,timings,prior_prediction,measurement,new_belief_revision,
+            jq -Mc '{arm,seed,timings,prior_prediction,measurement,new_belief_revision,
                     status:.outcome.status,brier:.outcome.brier,native_run,prompt,executions,
                     next_prediction,next_observation,reading:.next_reading.object,extra_timer_requests,
                     calls:.gate.calls_used,types}' t08-911-{error,no_error}.json
