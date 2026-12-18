@@ -1,0 +1,29 @@
+{
+  "release": "d3a39fdf94de6430399844fb9d8d8faec1cc57d8",
+  "isolated": true,
+  "ui": "Linux QQ 3.2.36-55173",
+  "checks": [
+    {
+      "check": "--check",
+      "rc": 0,
+      "screen": "scannable",
+      "scope": "temporary",
+      "surface": null,
+      "delivery": false,
+      "account_verified": false,
+      "model_started": false,
+      "active": false
+    },
+    {
+      "check": "--check-profile",
+      "rc": 0,
+      "screen": "scannable",
+      "scope": "single_fresh_bind",
+      "surface": "login_required",
+      "delivery": false,
+      "account_verified": false,
+      "model_started": false,
+      "active": false
+    }
+  ]
+}

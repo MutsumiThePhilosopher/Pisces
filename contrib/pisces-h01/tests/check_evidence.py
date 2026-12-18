@@ -664,7 +664,7 @@ def reports():
     require(gates["shell_rc"]==gates["leak_rc"]==0 and gates["core"]["code"]<=12500
             and not gates["leaks"] and gates["release"]==scored["release"]
             and scored["telemetry"]=="public_https","score revision")
-    for record,count in (("suite-reports",105),("score-checks",8)):
+    for record,count in (("suite-reports",105),("suite-score",105),("score-checks",8)):
         log=(d/(record+".txt")).read_text()
         require(f"Ran {count} tests" in log and "\nOK\n" in log and "test_T05_T06_T08_T11_real_web" in log
                 and sum(l.endswith("... ok") for l in log.splitlines())==count
@@ -677,6 +677,106 @@ def reports():
     require(scored["observed"][0]["sources"][0]["fetched_ms"]>
             live["observed"][-1]["sources"][0]["fetched_ms"],"separate public runs")
     print("Nine more HTTPS readings. Independent offline score and public report controls verified.")
+
+
+def long_reports():
+    d=EV/"reports"
+    result=lines(d/"interval.jsonl")
+    last=result[-1]
+    metrics=last["reconciled"]
+    meta=load(d/"interval-control.json")
+    gates=load(d/"gatesStress.json")
+    require(gates["shell_rc"]==gates["leak_rc"]==0 and gates["core"]["code"]<=12500
+            and not gates["leaks"] and gates["release"]==meta["revision"]
+            and meta["end"]>meta["start"] and meta["rc"]==0
+            and meta["telemetry"]==last["telemetry"]=="simulated"
+            and hashlib.sha256((d/"interval.jsonl").read_bytes()).hexdigest()==meta["record_sha256"],
+            "interval controls")
+    require(len(result)==49 and last["verified"] and last["committed"]==44
+            and last["identity_limit"]==48 and last["offline"] and last["accelerated_wait"]
+            and not last["web"] and not last["submitted"] and last["tiers"]==["t1","t2"]
+            and last["old_history_unchanged"] and last["rejected_next"]
+            and not last["native_counts"]["delivery"], "sealed history")
+    prev=set()
+    steps=samples=pairs=differences=seals=0
+    for i,rec in enumerate(result[:-1],1):
+        require(rec["index"]==i and rec["ok"] and rec["steps"]>steps,"checkpoint index")
+        steps=rec["steps"]
+        if i>44:
+            require(rec["dialog"] and 1<=rec["calls"]==last["dialog_calls"][i-45]<=6,"manual receipt")
+            continue
+        present={"geomagnetic","seismic","weather","science"}
+        if i%7==0:
+            present.remove("geomagnetic")
+        if i%5==0:
+            present.remove("science")
+        if i%11==0:
+            present.clear()
+        expected=len(present & prev)
+        require(rec["telemetry"]=="simulated" and len(present)==rec["sources"]
+                and rec["pairs"]==expected and rec["changed"]==(0 if i%3 else expected)
+                and rec["scheduled_gap"]==(0 if i==1 else 900) and rec["recap"] in (0,1)
+                and rec["calls"]==2+rec["recap"],"evidence when both samples exist")
+        samples+=rec["sources"]
+        pairs+=rec["pairs"]
+        differences+=rec["changed"]
+        seals+=rec["recap"]
+        require(rec["cumulative_rollups"]==seals,"seals")
+        prev=present
+    require(samples==metrics["web_snapshots"]==146 and pairs==metrics["web_comparisons"]==118
+            and differences==39 and metrics["report_registered"]==0 and metrics["report_mean_brier_micro"] is None
+            and metrics["dialogs"]==4 and sum(last["dialog_calls"])==metrics["dialog_calls"]
+            and metrics["run_metered"]==last["monolith"]==88 and metrics["other_metered"]==last["rollups"]==seals
+            and metrics["metered"]==last["simulated_turns"]==88+seals<=132 and not metrics["bad_shell_exits"]
+            and metrics["recorded_wakes"]==44 and metrics["note_files"]==1, "long report review")
+    print("All 44 synthetic publication steps, 4 dialogs, gaps, both tiers, and checkpoint cap verified.")
+
+
+def isolated_profiles():
+    d=EV/"desktop"
+    gates=load(d/"gatesMount.json")
+    data=load(d/"isolated.json")
+    require(data==load(d/"initial.json"),"independent profile run")
+    require(gates["shell_rc"]==gates["leak_rc"]==0 and gates["core"]["code"]<=12500 and not gates["leaks"]
+            and gates["release"]==data["release"] and data["isolated"] and len(data["checks"])==2,"profile revision")
+    for result,expected in zip(data["checks"],(("--check","temporary",None),
+                                               ("--check-profile","single_fresh_bind","login_required")),strict=True):
+        require((result["check"],result["scope"],result["surface"])==expected and not result["rc"]
+                and result["screen"]=="scannable" and not any(result[k] for k in (
+                    "active","delivery","account_verified","model_started")),"isolated desktop")
+    for name,count in (("unit",11),("suite",106)):
+        log=(d/(name+".txt")).read_text()
+        require(f"Ran {count} tests" in log and "\nOK\n" in log and "test_T12_no_competing_login" in log
+                and sum(l.endswith("... ok") for l in log.splitlines())==count
+                and not any(s in log for s in ("ERROR","FAIL","skipped")),name)
+    print("Both official empty login surfaces isolated from older profiles. No personal login tested.")
+
+
+def recovery_reports():
+    d=EV/"recovery"
+    gate=load(d/"gatesRecover.json")
+    require(gate["shell_rc"]==gate["leak_rc"]==0 and gate["core"]["code"]<=12500 and not gate["leaks"]
+            and gate["release"]=="c58b396f1aded1e853758f4022de406e6fa54a43","recovery gates")
+    record,adopted=(d/"dual.txt").read_text().splitlines()
+    result=json.loads(record)
+    require(result["legacy"]=="2e9965bc05c24793cf6a18f1cc248f8e26979913"
+            and result["legacy_tree"]=="a694f812f1467c2e9a2ceced571f92775d373dc5"
+            and result["separate_interpreter"] and result["originals_unchanged"] and result["verified"]
+            and result["submitted"]==0 and result["offline_provider_errors"]==6
+            and result["failed_indices"]==[5,6] and result["started"]==12 and result["completed"]==10
+            and result["attempts"]==28 and result["independent_dialog"] and result["dialog_calls"]==5
+            and re.fullmatch(r"Reaped [0-9]+ adopted children",adopted),
+            "old interpreter followed by two independent resumptions")
+    for path,count,method in ((d/"targeted.txt",6,"test_T02_T09_T11_T12_no_reuse"),
+                              (d/"upgrade.txt",1,"test_recovery_upgrade.Recovery"),
+                              (d/"brief.txt",4,"test_T02_T09_T11_T12_no_reuse"),
+                              (d/"suite.txt",107,"test_T02_T09_T11_T12_no_reuse"),
+                              (EV/"reports/suite-score.txt",105,"test_snapshot.")):
+        log=path.read_text()
+        require(f"Ran {count} test" in log and "\nOK\n" in log and method in log
+                and sum(l.endswith("... ok") for l in log.splitlines())==count
+                and not any(s in log for s in ("ERROR","FAIL","skipped")),str(path.name))
+    print("Recovery, interrupted requests, summaries and two sequential offline outages reconciled.")
 
 
 def archive(path):
@@ -749,7 +849,7 @@ if __name__=="__main__":
                         help="Also verify a released offline trial ZIP. Repeat for both batches.")
     options=parser.parse_args()
     for check in (manifest,regressions,projections,mechanism,models,pilots,fixed_comparison,cadence,private_sessions,
-                  followups,long_duration,deployments,terminal,reports):
+                  followups,long_duration,deployments,terminal,reports,long_reports,isolated_profiles,recovery_reports):
         check()
     for path in options.archive:
         print(f"Verified the {archive(path)} archive against all 175 event and cost indices.")

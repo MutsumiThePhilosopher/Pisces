@@ -33,7 +33,7 @@ def report(s):
     return "\n".join((
         f'已核对本时段的轨迹、用量和提示回执。{mode}，{active}。',
         f'北京时间 {first} 至 {last}，截止 {display(s["until"])}，实际启动间隔 {spacing}。',
-        f'计划 {s["planned"]} 轮，已封存 {len(history)} 轮，其中完整 {s["completed"]} 轮，中断 {s["partial"]} 轮。',
+        f'计划 {s["planned"]} 轮，已启动 {s["started"]} 轮，已封存 {s["checkpoints"]} 轮，其中完整 {s["completed"]} 轮，中断 {s["partial"]} 轮。',
         f'未封存的失败 {s["unsuccessful"]} 轮。失败轮没有补造模型答复或用量。',
         f'实际提交 {s["submitted"]} 次。原生运行内计量 {receipts["run_metered"]} 次，'
         f'其他计量 {receipts["other_metered"]} 次，未确认用量 {s["unmetered"]} 次。',
@@ -48,7 +48,7 @@ def report(s):
         f'报告对比 {receipts["web_comparisons"]} 次。无条件二元预测 {receipts["report_registered"]} 项，'
         f'符合 {receipts["report_verified"]} 项，失配 {receipts["report_contradicted"]} 项，'
         f'未评分 {receipts["report_unscored"]} 项，{quality}。',
-        f'公开快照 {receipts["web_snapshots"]} 份，最后一轮工作区合规文本 {receipts["note_files"]} 份。'
+        f'公开快照 {receipts["web_snapshots"]} 份，最近封存的工作区合规文本 {receipts["note_files"]} 份。'
         '提供资料不代表已阅读。未启用外发。',
         f'时段结束后另行核对的本地对话 {receipts["dialogs"]} 次，计量 {receipts["dialog_calls"]} 次。'
         '不计其他时段或失败启动的开销。'))

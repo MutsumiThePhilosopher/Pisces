@@ -1,0 +1,10 @@
+test_T02_T09_T11_T12_no_reuse_of_failed_window_no_new_identity (test_recovery.Recovery.test_T02_T09_T11_T12_no_reuse_of_failed_window_no_new_identity) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 99.463s
+
+OK
+Reaped 151 adopted children

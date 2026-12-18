@@ -79,3 +79,6 @@
 | 一次本地私有终端和只读摘要 | IMPLEMENTED_AND_TESTED | [终端测试](../tests/test_operator_terminal.py)和[带原生核对的摘要](../deploy/pisces-review)，[结果](../evidence/extended/brief.txt)。私有对话验收使用离线适配器 |
 | QQ 登录后的数字身份提示 | IMPLEMENTED_NOT_VERIFIED | [窗口状态](../pisces_h01/desktop_status.py)仅在可识别的专用控件存在时比较。完成了[GTK 与真实空登录页检查](../evidence/extended/screens.json)，真实已登录个人界面尚不能验证 |
 | 无期限运行、B01–05 真实行为比较 | DEFERRED | 每个研究问题须独立确定身份、实验环境和预算。限时运行不会转为自动续期，也不计入行为比较 |
+| T03/T05/T06/T08/T11 模拟来源中断 | IMPLEMENTED_AND_TESTED | [长时段测试](../tests/long_session.py)和[44 轮缺测记录](../evidence/reports/interval.jsonl)，缺少相邻证据不判断变化 |
+| T02/T09/T11/T12 失败后人工接续 | IMPLEMENTED_AND_TESTED | [独立旧版进程与连续故障](../tests/recovery_upgrade.py)、[结果](../evidence/recovery/dual.txt)、[受限条件](night.md)。只支持可核对的未提交账本失败 |
+| T12 扫码目录隔离 | IMPLEMENTED_AND_TESTED | [启动入口](../deploy/qq-scan)，[两种真实空窗口自检](../evidence/desktop/isolated.json)。不涵盖登录后的真实消息操作 |

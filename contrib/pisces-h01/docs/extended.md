@@ -135,3 +135,37 @@ sudo /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 /usr/bin/
 | `b228ad33` | [第二批采集和复算](../evidence/reports/live-scored.json)、[源码检查](../evidence/reports/gatesScore.json) |
 
 源码检查使用上游的 `shellcheck -S warning`、`cloc` 和 `gitleaks`。常规扩展回归采用[统一命令](verification.md)，每轮独立的临时目录与干净的公开树。完整证据的散列清单位于 [SHA256SUMS](../evidence/SHA256SUMS)。不把回归通过数量解释为能力进度。
+
+## 有缺测的连续报告
+
+[固定样本和逐轮记录](../evidence/reports/interval.jsonl)及[命令状态](../evidence/reports/interval-control.json)来自 `6f1ae81915d4af2547e33d680acf93f0208aed25`。本节只有模拟遥测和离线模型。执行下列命令，等待在测试时钟内加速，原生进程、摘要、工具和计量仍实际工作。
+
+```bash
+python3 -IB tests/reap.py python3 -IB tests/long_session.py --offline-reports
+```
+
+- 44 轮内有 4 轮全部来源缺测。模拟的 4 个来源共提供 146 份快照。只有相邻两轮都有同一来源时才可比较，分别出现 39 次变化和 79 次不变。失去观测再恢复时不跨越缺口作比较。
+- 原生请求 88 次，两个层级的摘要合计 13 次。所有请求均由离线适配器处理。另在授权关闭后完成 4 条独立本地对话，共用 19 次模拟调用。原有轨迹和用量前缀不变，第 49 个版本被拒绝。
+- 这组测试没有事前预测，平均 Brier 保持为空。外部 HTTPS 实测与受控模型的两项有评分预测见[独立实测](../evidence/reports/live-scored.json)。这两种数据不能混在一起估计行为效果。另有 [105 项完整回归](../evidence/reports/suite-score.txt)和[规则检查](../evidence/reports/gatesStress.json)。
+
+## 登录窗口的两个隔离区
+
+[桌面自检](../deploy/qq-scan)在 `d3a39fdf94de6430399844fb9d8d8faec1cc57d8` 上分别使用临时目录和只挂载一个新目录的配置。两次都由官方客户端显示可被本机解码器识别的登录控件。后一种配置还实际核对了空目录的设备号、inode、所有者和模式。自检退出后无专用登录进程，无账号确认、模型或消息。具体命令、依赖、可能替换其他设备登录的风险和手动复验方法见[扫码说明](qq.md)。
+
+最初在限制创建本地套接字的环境运行两个测试收到 EPERM。在允许私有 Unix 套接字的普通用户环境复测，最终 [11 项专项](../evidence/desktop/unit.txt)及 [106 项整套](../evidence/desktop/suite.txt)通过。[首次自检](../evidence/desktop/initial.json)的外层收集返回 1，实际客户端两项返回 0。随后[独立复验](../evidence/desktop/isolated.json)的子进程和外层均返回 0。两份摘要内容一致。[规则检查](../evidence/desktop/gatesMount.json)通过。登录后能否以账号级证据证明发件人、收件人和投递结果仍待实际验证。
+
+## 保留失败回执的跨版本复测
+
+[控制器](../sandbox/recovery.py)与[复验器](../sandbox/night_review.py)使用不可变的过去记录，仅在取得原授权和原身份的锁后核对未提交标记。在 `c58b396f1aded1e853758f4022de406e6fa54a43` 上运行[同版接续与负例](../evidence/recovery/targeted.txt)、[完整回归](../evidence/recovery/suite.txt)和[规则检查](../evidence/recovery/gatesRecover.json)。前一版摘要把启动轮数显示成已封存轮数。现已改为分别报告已启动、已封存、完整、中断和未封存的失败，不能把未返回的用量记为零。[修改后的四项复验](../evidence/recovery/brief.txt)包含数字断言。
+
+从包含公开历史的仓库 `contrib/pisces-h01` 目录以普通用户运行。第二条命令需要对象 `2e9965bc05c24793cf6a18f1cc248f8e26979913` 在本地，校验的是固定树。它不运行旧工作区中的未提交文件。无 Git 历史的发行包可将参数指向本机有该对象的仓库。
+
+```bash
+PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_recovery test_outage test_night_review test_continuity
+python3 -IB tests/reap.py python3 -IB tests/recovery_upgrade.py --old-checkout ../..
+python3 -B tests/check_evidence.py
+```
+
+[早期交叉测试](../evidence/recovery/upgrade.txt)只替换旧版两个命令入口，同一解释器内有共享模块。更严格的[跨版本程序](../tests/recovery_upgrade.py)把固定提交导出到空目录，用单独的解释器运行其原生入口和配套模块。第一次触发摘要时，离线提供方连续返回网络错误。新版本在后续时段接续，故意再次失联，再经过一次原授权核对后完成剩余时间表。
+
+[实测结果](../evidence/recovery/dual.txt)中第 5、6 轮各有 3 次模拟错误，12 次启动中 10 次封存，28 次调用尝试，外部提交 0 次。程序核对了每个计划时刻、所有旧回执及原检查点文件的摘要、总预留与已计量调用之差以及失败归档。先前失败不被算进封存数。时段正常关闭后另用同一身份执行一条合成本地输入，得到一条本地回复，耗用 5 次离线调用。原时段的所有回执逐字节不变。另有篡改摘要、错误截止时间、暂停、错误权限和重复使用的拒绝测试。本文没有给真实网络恢复率或商业服务费用作估计。

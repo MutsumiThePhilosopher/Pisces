@@ -1,0 +1,7 @@
+test_T02_T09_T11_T12_no_reuse_of_failed_window_no_new_identity (test_recovery_upgrade.Recovery.test_T02_T09_T11_T12_no_reuse_of_failed_window_no_new_identity) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 80.952s
+
+OK
+Reaped 111 adopted children

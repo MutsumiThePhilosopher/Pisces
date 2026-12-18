@@ -1,0 +1,2 @@
+{"attempts": 28, "completed": 10, "dialog_calls": 5, "failed_indices": [5, 6], "independent_dialog": true, "legacy": "2e9965bc05c24793cf6a18f1cc248f8e26979913", "legacy_tree": "a694f812f1467c2e9a2ceced571f92775d373dc5", "offline_provider_errors": 6, "originals_unchanged": true, "separate_interpreter": true, "started": 12, "submitted": 0, "verified": true}
+Reaped 147 adopted children
