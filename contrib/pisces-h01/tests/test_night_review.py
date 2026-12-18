@@ -1,0 +1,77 @@
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import runpy
+import subprocess
+import tempfile
+import unittest
+
+from native import BASE
+from sandbox import night_review
+from pisces_h01.codec import Rejected
+
+
+def summary(slot, mode):
+    return subprocess.run([BASE/"deploy/pisces-review",mode,slot],capture_output=True,timeout=90)
+
+
+class Review(unittest.TestCase):
+    def test_T02_T09_T11_interval_command_and_read_only_history_reconciliation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            slot=Path(tmp)/"fresh"
+            end=(datetime.now(timezone.utc)+timedelta(seconds=590)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            p=subprocess.run([BASE/"deploy/pisces-night","--offline",slot,end],input=b"Local synthetic book.",
+                             capture_output=True,timeout=100)
+            self.assertEqual(p.returncode,0,p.stdout[:240])
+            self.assertEqual(json.loads(p.stdout)["completed"],1)
+            versions=slot/"checkpoints"
+            save=next(versions.glob("v1/ids/pisces/trajectories/*/trajectory.jsonl"))
+            initial=save.read_bytes()
+            p=summary(slot,"--timeline")
+            self.assertEqual(p.returncode,0)
+            s=json.loads(p.stdout)
+            self.assertTrue(s["closed"] and not s["real"] and not s["verified"])
+            self.assertEqual(s["submitted"],0)
+            self.assertEqual(s["reserved"],2)
+            self.assertNotIn(b"Local synthetic",p.stdout)
+            p=summary(slot,"--verify")
+            self.assertEqual(p.returncode,0,p.stderr[:120])
+            self.assertTrue(json.loads(p.stdout)["verified"])
+            self.assertEqual(json.loads(p.stdout)["reconciled"]["metered"],2)
+            self.assertEqual(save.read_bytes(),initial)
+            self.assertNotIn(b"Local synthetic",p.stdout+p.stderr)
+            # Corrupt only this throwaway synthetic record. Do not repair or regenerate it.
+            broken=initial.replace(b"Local synthetic book.",b"Wrong synthetic book.")
+            self.assertNotEqual(broken,initial)
+            save.write_bytes(broken)
+            p=summary(slot,"--verify")
+            self.assertEqual(p.returncode,4)
+            self.assertFalse(json.loads(p.stderr)["verified"])
+            self.assertEqual(save.read_bytes(),broken)
+            self.assertNotIn(b"synthetic",p.stdout+p.stderr)
+
+    def test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps(self):
+        wake=runpy.run_path(str(BASE/"deploy/pisces-wake"))["wake"]
+        with tempfile.TemporaryDirectory() as tmp:
+            slot=Path(tmp)/"slots"
+            records=[]
+            for n in (1,2):
+                out=wake(str(slot),n==1,False,"Example" if n==1 else None,False)
+                self.assertTrue(out["ok"])
+                d=out["result"]
+                records.append(dict(checkpoint=n,state="completed",counts=d["counts"],shell_exits=d["shell_exits"],
+                                    reserved=d["calls"],unmetered=0,web_reads=0,**d["usage"]))
+            details=night_review.inspect(str(slot),records)
+            self.assertEqual(details["metered"],4)
+            log=next((slot/"checkpoints/v2/ids/pisces").glob("trajectories/*/trajectory.jsonl"))
+            original=log.read_bytes()
+            log.write_bytes(original.replace(b"Example",b"EXAMPLE",1))
+            self.assertNotEqual(log.read_bytes(),original)
+            with self.assertRaises(Rejected):
+                night_review.inspect(str(slot),records)
+            log.write_bytes(original)
+            ledger=slot/"checkpoints/v2/ids/pisces/usage/llm.jsonl"
+            lines=ledger.read_bytes().splitlines(keepends=True)
+            ledger.write_bytes(b"".join(lines[1:]))
+            with self.assertRaises(Rejected):
+                night_review.inspect(str(slot),records)

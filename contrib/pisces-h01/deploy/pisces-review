@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -IS
+"""Private receipt summary, or strict read-only reconciliation between native steps."""
+import os
+from pathlib import Path
+import socket
+import sys
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from pisces_h01.codec import canonical, parse, require
+from sandbox import night_review
+
+
+def main(args):
+    if args in ([],["--help"]):
+        print("deploy/pisces-review --timeline | --verify SLOT\n"
+              "Operator only. --timeline uses control receipts. --verify checks native trajectory, "
+              "ledger prefixes and presentations in a networkless reader between steps.\n"
+              "No document, thought, command, argument, partner or message text in the result. "
+              "Totals are for this slot only. Unconfirmed calls may have been billed.")
+        return
+    if args==["--reader"]:
+        require(os.geteuid() and Path.cwd()==Path("/snapshots") and socket.gethostname()=="h01-review"
+                and {n for i,n in socket.if_nameindex()}<={"lo"} and os.statvfs("/snapshots").f_flag & os.ST_RDONLY,
+                "private_reader")
+        data=parse(sys.stdin.buffer.read(65537),65536)
+        print(canonical(night_review.reconcile(Path.cwd(),data)))
+        return
+    require(len(args)==2 and args[0] in ("--timeline","--verify"),"usage")
+    print(canonical(night_review.review(args[1],args[0]=="--verify")))
+
+
+if __name__=="__main__":
+    try:
+        main(sys.argv[1:])
+    except Exception:
+        print(canonical(dict(verified=False,ok=False,failure="busy_incomplete_or_invalid")),file=sys.stderr)
+        sys.exit(4)
