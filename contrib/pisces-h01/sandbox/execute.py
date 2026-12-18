@@ -24,7 +24,7 @@ from pisces_h01.adapter import append, plain_file
 from pisces_h01.channel import MAX_REQUEST
 from pisces_h01.codec import (Fault, Rejected, canonical, fields, one, parse, public_data,
                               require, uid)
-from pisces_h01.config import Control, write_private
+from pisces_h01.config import Control, private, write_private
 from pisces_h01.runtime import session
 from pisces_h01.store import connect
 
@@ -55,11 +55,36 @@ def filter_fd(file):
         lib.seccomp_release(ctx)
 
 
+def _local_message(row, c, run, repo):
+    """Local-only synthetic addresses. No host bridge, delivery, or implicit permission."""
+    peers = c.directory / "synthetic-peers.json"
+    require(peers.exists() and not c.cfg["external_delivery_enabled"] and
+            c.cfg["identity_scope"] == "informed_test", "no_transport")
+    acl = parse(private(peers).read_bytes())
+    fields(row, ["type", "content", "to", "from", "source"], ["reply_to"])
+    require(row["from"] == c.identity.name and row["source"] == "chat"
+            and isinstance(row["content"], str) and 1 <= len(row["content"]) <= 1500,
+            "chat_origin")
+    if "reply_to" in row:
+        uid(row["reply_to"])
+    target = row["to"]
+    require(isinstance(target, str) and target.startswith("sim-") and target in acl, "not_simulated")
+    allowed = acl[target] is True
+    data = dict(row if allowed else {"type": "policy-refusal", "source": "lab",
+                "to": target, "content": "Local contact declined."},
+                step_id=str(uuid.uuid4()), run_id=run, simulated=True)
+    step = append(c.trajectories, c.root, data, binary=repo / "bin/traj")
+    require(allowed, "contact_refused")
+    return step
+
+
 def _submit(raw, c, run, repo, enabled):
     cap = budget.snapshot(c.directory)
     require(cap and not cap["paused"] and not cap["expired"], "paused")
     row = public_data(parse(raw, MAX_REQUEST))
     require(isinstance(row, dict), "append")
+    if row.get("type") == "message":
+        return _local_message(row, c, run, repo)
     if row.get("type") == "h01.request":
         require(enabled, "disabled")
         # No raw access to the identity, key or signer. This is the same
@@ -119,6 +144,7 @@ def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd
             "--ro-bind", str(BASE / "sandbox/traj"), "/lab/bin/traj",
             "--ro-bind", str(BASE / "pisces_h01"), "/lab/client/pisces_h01",
             "--ro-bind", str(c.trajectories), str(c.trajectories),
+            "--ro-bind", str(c.identity / "chat/.chatrc"), "/lab/from",
             "--ro-bind", str(repo / "skills"), str(repo / "skills"),
             "--bind", str(output), str(rundir)]
     for tool in ("mem", "skills", "context", "chat", "recap"):
@@ -139,6 +165,7 @@ def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd
         args += ["--ro-bind", str(BASE / "bin"), client_path,
                  "--ro-bind", str(c.view.parent), "/lab/view"]
         env.update(HEADLONG_H01_VIEW="/lab/view/projection.sqlite", PATH=client_path+":"+env["PATH"])
+    env["CHATRC"] = "/lab/from"
     args += ["--ro-bind-data", str(script_fd), "/lab/command", "--seccomp", str(seccomp_fd),
              "--chdir", str(c.work), "--", "/usr/bin/prlimit", "--fsize=8388608",
              "--as=536870912", "--nofile=128", "--nproc=128", "--cpu=15", "--core=0",
