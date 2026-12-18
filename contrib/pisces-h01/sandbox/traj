@@ -1,4 +1,4 @@
-#!/usr/bin/python3 -I
+#!/usr/bin/python3 -IS
 """Read using stock traj. Append over a single-use native append capability."""
 import os
 import sys

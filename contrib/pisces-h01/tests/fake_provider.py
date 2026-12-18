@@ -24,7 +24,8 @@ elif "Analyze the context and goal of this shellm run." in req:
     reply = '{"tldr":"Offline run","full_summary":null}'
 elif "Choose ONE function for this wakeup" in req:
     role = "monolith"
-    code = decision(req, os.getenv("OFFLINE_MODE", ""), not any(capture.glob("*-monolith.json")))
+    code = decision(req, os.getenv("OFFLINE_MODE", ""), not any(capture.glob("*-monolith.json")),
+                    feedback=msgs[-1]["content"] if len(msgs) > 1 and msgs[-1]["role"] == "user" else None)
     reply = "```bash\n" + code + "\n```"
 elif "Check before you answer:" in sys_prompt and "reply" in sys_prompt.lower():
     role = "responder"

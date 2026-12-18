@@ -9,8 +9,8 @@ fi
 [[ -n "${SHELLM_RUN_STEP_ID:-}" && "${1:-}" == -e ]] || exit 126
 here=$(cd "$(dirname "$0")" && pwd -P)
 if [[ $# == 3 && "$2" == -c ]]; then
-    exec /usr/bin/python3 -I "$here/execute.py" <<< "$3"
+    exec /usr/bin/python3 -IS "$here/execute.py" <<< "$3"
 elif [[ $# == 2 && "$2" == "$TMPDIR"/shellm-code.* ]]; then
-    exec /usr/bin/python3 -I "$here/execute.py" < "$2"
+    exec /usr/bin/python3 -IS "$here/execute.py" < "$2"
 fi
 exit 126

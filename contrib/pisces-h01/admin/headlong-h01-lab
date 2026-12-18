@@ -1,4 +1,4 @@
-#!/usr/bin/python3 -I
+#!/usr/bin/python3 -IS
 """Make a new private lab or request exactly one gated, offline native step."""
 import fcntl
 import os

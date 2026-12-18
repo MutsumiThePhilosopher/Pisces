@@ -3,8 +3,8 @@
 # Only a verified H01 release and a pinned Debian binary enter this scratch VM.
 set -euo pipefail
 export PATH=/usr/bin:/bin
-if [[ $# != 2 || ! "$2" =~ ^(check|step|integration)$ ]]; then
-    echo "Usage: guest-lab /path/to/linux.uml check|step|integration" >&2
+if [[ $# != 2 || ! "$2" =~ ^(check|step|integration|feedback|dispatcher)$ ]]; then
+    echo "Usage: guest-lab /path/to/linux.uml check|step|integration|feedback|dispatcher" >&2
     exit 2
 fi
 root=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd -P)

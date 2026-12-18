@@ -17,12 +17,23 @@ if ! admin/headlong-h01-lab preflight; then
 fi
 case "$1" in
     check) exit 0 ;;
-    integration|dispatcher)
+    integration|dispatcher|feedback)
         export PYTHONPATH=tests H01_EVIDENCE=/tmp/receipts
         export H01_TEST_OBSERVER_SCALE=1
         if [[ -e /mode || -e /test-mode ]]; then export H01_TEST_OBSERVER_SCALE=4; fi
         echo "observer_scale=$H01_TEST_OBSERVER_SCALE native_deadlines=unchanged"
         mkdir "$H01_EVIDENCE"
+        if [[ $1 == feedback ]]; then
+            python3 tests/reap.py python3 -m unittest -v \
+                test_dispatch.Integration.test_T08_native_two_turns_require_real_shell_feedback
+            cd "$H01_EVIDENCE"
+            sha256sum t08-911-{error,followup-request,no_error}.json
+            jq -c '{arm,seed,timings,prior_prediction,measurement,new_belief_revision,
+                    status:.outcome.status,brier:.outcome.brier,native_run,prompt,executions,
+                    next_prediction,next_observation,reading:.next_reading.object,extra_timer_requests,
+                    calls:.gate.calls_used,types}' t08-911-{error,no_error}.json
+            exit 0
+        fi
         verify=(test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention)
         if [[ $1 == dispatcher ]]; then
             verify+=(test_dispatch.Integration.test_T08_background_from_episode_and_ablation

@@ -52,7 +52,7 @@ def call(command, obj):
     return "printf '%s\\n' " + shlex.quote(json.dumps(obj, ensure_ascii=False)) + " | pisces-h01 " + command
 
 
-def decision(request, mode, first):
+def decision(request, mode, first, feedback=None):
     block = data(request)
     if mode == "confined":
         return SECURITY
@@ -64,7 +64,7 @@ def decision(request, mode, first):
         if mode == "background" and kind == "episode":
             return (call("episode query", {"id": item["target"]}) +
                     " | jq -ce '.[0] | {id,topics}'\nFINAL=recalled")
-        if mode == "verify" and kind == "prediction_error" and payload["readings"]:
+        if mode in ("verify", "feedback") and kind == "prediction_error" and payload["readings"]:
             reading = payload["readings"][0]
             target = payload["target"]
             # Follow an observed reference to another file. No fixture names,
@@ -81,6 +81,20 @@ def decision(request, mode, first):
                             "horizon_ms": 60000}}
             attempt = dict(selection=block["selection"], candidate=item["id"],
                            decision="attempt", reason="Check the newly referenced file.")
+            if mode == "feedback":
+                # In a multi-turn run the stand-in must see the actual native
+                # shell-output on its next request. No capture files or state.
+                if feedback is None:
+                    return "\n".join(("set -o pipefail", call("world query", query) +
+                                      " | jq -ce '{verified_status:.status,atom}'",
+                                      call("attention respond", attempt)))
+                if ('"verified_status":"supported"' not in feedback or
+                        '"operation":"respond"' not in feedback or '"status":"accepted"' not in feedback):
+                    return IDLE
+                return "\n".join(("set -o pipefail", call("predict register", reg),
+                                  "traj append --field type=action --field source=monolith "
+                                  "--field content=" + shlex.quote("Check reference " + reading["value"]),
+                                  "FINAL=probed"))
             return "\n".join(("set -o pipefail", call("world query", query) +
                                 " | jq -ce 'select(.status==\"supported\") | {status,atom}'",
                               call("predict register", reg), call("attention respond", attempt),

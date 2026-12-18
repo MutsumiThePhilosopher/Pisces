@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import tempfile
 import time
 import unittest
@@ -31,6 +32,9 @@ def save(name, report, native=None):
     if not os.getenv("H01_EVIDENCE"):
         return
     dest = Path(os.environ["H01_EVIDENCE"])
+    if isinstance(report, dict) and "system" in report:
+        report = dict(report, system=re.sub(r"Hostname: [^\n]+", "Hostname: $SYNTHETIC_HOST",
+                                            report["system"]))
     obj = json.dumps(report, ensure_ascii=False, indent=2)
     if native:
         obj = obj.replace(str(native.home), "$SYNTHETIC_HOME").replace(str(native.repo), "$HEADLONG")
@@ -85,12 +89,13 @@ def act(n, content, *, integrated=True, wait_for=None):
                 observer_scale=scale)
 
 
-def paired(seed, arm, check):
+def paired(seed, arm, check, *, feedback=False):
     rng = random.Random(seed)
     obj, field, old, new, pred = [prefix + f"{rng.getrandbits(42):x}"
                                   for prefix in ("file", "field", "old", "new", "expect")]
     with tempfile.TemporaryDirectory() as home, Native(home) as n:
-        c = prepare(n, "verify", attention=arm != "disabled", error_candidates=arm != "no_error")
+        c = prepare(n, "feedback" if feedback else "verify",
+                    attention=arm != "disabled", error_candidates=arm != "no_error")
         area = n.work / c.cfg["probe_dir"]
         area.mkdir()
         config = area / obj
@@ -165,8 +170,22 @@ def paired(seed, arm, check):
                 check.assertEqual(errors[0]["data"]["readings"][0]["value"], new)
                 check.assertEqual(selection["responses"][0]["decision"], "attempt")
                 check.assertIn("pisces-h01 world query", req["answer"])
-                check.assertIn("pisces-h01 predict register", req["answer"])
-                check.assertIn('"status":"supported"', shell["stdout"])
+                if feedback:
+                    check.assertNotIn("predict register", req["answer"])
+                    check.assertIn('"verified_status":"supported"', shell["stdout"])
+                    requests = n.requests()
+                    check.assertGreaterEqual(len(requests), 2)
+                    second = requests[1]
+                    check.assertEqual(len([s for s in n.rows("shell-output") if s["run_id"] == run]), 2)
+                    check.assertTrue(all(s["exit"] == 0 for s in n.rows("shell-output")))
+                    check.assertEqual(second["messages"][-1]["role"], "user")
+                    check.assertIn(shell["stdout"].strip(), second["messages"][-1]["content"])
+                    check.assertIn("pisces-h01 predict register", second["answer"])
+                    check.assertEqual(second["run"], req["run"])
+                    save(f"t08-{seed}-followup-request.json", second, n)
+                else:
+                    check.assertIn("pisces-h01 predict register", req["answer"])
+                    check.assertIn('"status":"supported"', shell["stdout"])
                 check.assertEqual(n.rows("action")[0]["content"], "Check reference " + new)
                 nxt = value(r.db, "SELECT id FROM predictions WHERE object=?", (new,))
                 check.assertEqual(result(r, nxt)["status"], "verified")
@@ -196,6 +215,8 @@ def paired(seed, arm, check):
                                       refs=s.get("causal_refs"), run=s.get("run_id")) for s in steps])
             if arm == "error":
                 report.update(next_prediction=nxt, next_observation=probe_id, next_reading=read["payload"])
+                if feedback:
+                    report.update(followup=second["answer"], followup_input=second["messages"][-1])
                 if seed == 517:
                     save("t08-provider-request.json", req, n)
                     # Only the small public synthetic chain. Omit authentication seals.
@@ -213,6 +234,14 @@ def h01_all(n):
 
 
 class Integration(unittest.TestCase):
+    def test_T08_native_two_turns_require_real_shell_feedback(self):
+        trial = paired(911, "error", self, feedback=True)
+        control = paired(911, "no_error", self, feedback=True)
+        self.assertEqual(trial["input"], control["input"])
+        self.assertEqual(trial["measured"], control["measured"])
+        self.assertNotEqual(trial["decision"], control["decision"])
+        save("t08-two-turn.json", [trial, control])
+
     def test_T08_same_input_matched_mismatch_disabled_error_and_attention(self):
         results = [paired(517, arm, self) for arm in ("error", "expected", "no_error", "disabled")]
         self.assertEqual(len({r["input"] for r in results}), 1)
