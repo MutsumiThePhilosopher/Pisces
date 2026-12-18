@@ -28,11 +28,14 @@ from .store import value
 SERVICE = "pisces-qq.service"
 PEER = re.compile("[1-9][0-9]{4,11}")
 PIN = re.compile("[0-9a-f]{64}")
-HELP = """headlong-h01-qq pair|status|verify|sample|accept|approve-reply PRIVATE_DIR
+HELP = """headlong-h01-qq OP PRIVATE_DIR
 Operator only. Inputs on stdin, never include identifiers or credentials on the command line.
 pair and verify: {"label":"...","owner":"...","peer":"..."} (two distinct numeric IDs).
 status and verify do not read messages. sample records desktop presence only.
+provision: trusted private stdin with port, certificate, bearer, webhook, expires (UTC ms).
+verify-transport: check the pinned login only. revoke: remove this operator's relay grant.
 accept requires a signed private event. approve-reply requires a reply step ID and body SHA-256.
+review-reply: {"reply":"UUID"} checks eligibility and prints the digest, never the text.
 Both require an additional private, short-lived, operator-provisioned gateway. No background loop."""
 
 
@@ -140,9 +143,11 @@ def _plain(s):
     return public_data(s)
 
 
-def _credentials(path, control, b):
-    g = fields(parse(private(path).read_bytes()),
-               ("owner", "port", "certificate", "bearer", "webhook", "root", "expires", "pin"))
+PROFILE = ("port", "certificate", "bearer", "webhook", "expires")
+
+
+def _validate(g, control, b):
+    fields(g, ("owner", "root", "pin", *PROFILE))
     require(g["root"] == control.root and b["pin"] == g["pin"], "unbound_gateway")
     require(g["owner"] == b["owner"], "login_id")
     number(g["port"], 1024, 65535, integer=True)
@@ -152,6 +157,47 @@ def _credentials(path, control, b):
     require(g["bearer"] != g["webhook"], "separate_credentials")
     require(0 < number(g["expires"], integer=True)-millis() <= 3600000, "expired_authorization")
     return g
+
+
+def _credentials(path, control, b):
+    return _validate(parse(private(path).read_bytes()), control, b)
+
+
+def _login(g):
+    require(_qqnum(_post(g, "get_login_info", {}).get("user_id")) == g["owner"], "wrong_login")
+
+
+def transport(d, c, b, profile=None):
+    """Provision or verify with a single read-only API call. Never enable sending."""
+    require(c.cfg["identity_scope"] == "single_user", "single_user_only")
+    path = d/"relay.json"
+    if profile is not None:
+        require(not path.exists() and not path.is_symlink(), "already_provisioned")
+        g = _validate(dict(owner=b["owner"], root=c.root, pin=b["pin"],
+                           **fields(profile, PROFILE)), c, b)
+    else:
+        g = _credentials(path, c, b)
+    _login(g)
+    require(binding(d) == b and g["expires"] > millis(), "client_changed")
+    if profile is not None:
+        write_private(path, canonical(g).encode())
+    require(_credentials(path, c, b) == g, "revoked_gateway")
+    return dict(account_verified=True, private_only=True, peer_count=1,
+                expires=g["expires"], unattended_delivery=False)
+
+
+def revoke(d):
+    """The operator can withdraw a grant even after logout, expiry or a stopped controller."""
+    require(d == d.resolve(strict=True), "binding_symlink")
+    private(d, True)
+    b = fields(parse(private(d/"pair.json").read_bytes()), ("label", "peer", "owner", "pin", "version"))
+    path = d/"relay.json"
+    if path.exists() or path.is_symlink():
+        g = fields(parse(private(path).read_bytes()), ("owner", "root", "pin", *PROFILE))
+        require(g["owner"] == b["owner"] and g["pin"] == b["pin"] and b["version"] == 1,
+                "unbound_gateway")
+        path.unlink()
+    return dict(gateway_configured=False, unattended_delivery=False)
 
 
 def _post(g, action, obj):
@@ -226,9 +272,13 @@ def _gate(r, d, g, b, outgoing):
             "revoked_gateway")
     cap = budget.snapshot(c.directory)
     require(cap and not cap["paused"] and not cap["expired"], "inactive_budget")
+    if not outgoing:
+        require(cap["calls_remaining"] > 0, "inactive_budget")
     if outgoing:
         require(c.cfg["external_delivery_enabled"], "sending_disabled")
-    require(_qqnum(_post(g, "get_login_info", {}).get("user_id")) == g["owner"], "wrong_login")
+    _login(g)
+    require(g["expires"] > millis() and _credentials(d/"relay.json", c, b) == g,
+            "revoked_gateway")
 
 
 def _reserve(r, topic, handle, instance, rate_ms, refs=()):
@@ -269,9 +319,8 @@ def accept(r, d, g, b, obj):
     return dict(message=step, attestation=r.attest(step, "qq", handle))
 
 
-def approve(r, d, g, b, obj):
-    fields(obj, ("reply", "sha256"))
-    sid = uid(obj["reply"])
+def _reply(r, g, b, sid):
+    uid(sid)
     c = r.control
     handle = _address(c, g, b)
     account = experience.account_id("qq", handle)
@@ -296,6 +345,20 @@ def approve(r, d, g, b, obj):
     require(value(r.db, """SELECT 1 FROM observations WHERE id=? AND object=?
                 AND json_extract(detail,'$.topic')='qq.in'""", (nonce, handle)), "unknown_origin")
     body = _plain(out.get("content"))
+    return msg, handle, body
+
+
+def review(r, g, b, obj):
+    sid = fields(obj, ("reply",))["reply"]
+    msg, handle, body = _reply(r, g, b, sid)
+    require(not value(r.db, "SELECT 1 FROM observed_instances WHERE instance=?",
+                      (key("qq.out", msg),)), "already_reserved")
+    return dict(reply=sid, sha256=hashlib.sha256(body.encode()).hexdigest())
+
+
+def approve(r, d, g, b, obj):
+    sid = fields(obj, ("reply", "sha256"))["reply"]
+    msg, handle, body = _reply(r, g, b, sid)
     require(hashlib.sha256(body.encode()).hexdigest() == obj["sha256"], "review_mismatch")
     _gate(r, d, g, b, True)
     receipt = _reserve(r, "qq.out", handle, key("qq.out", msg), 30000, [msg, sid])
@@ -325,7 +388,10 @@ def main(args):
         return
     require(len(args) == 2, "usage")
     op, d = args[0], Path(args[1]).absolute()
-    one(op, ("pair", "status", "verify", "sample", "accept", "approve-reply"))
+    one(op, ("pair", "status", "verify", "sample", "accept", "approve-reply",
+             "review-reply", "provision", "verify-transport", "revoke"))
+    if op == "revoke":
+        return revoke(d)
     if op == "status":
         return status(d)
     if op in ("pair", "verify"):
@@ -334,6 +400,11 @@ def main(args):
     c = Control(os.environ["HEADLONG_H01_CONTROL"])
     require(not d.is_relative_to(c.identity) and not c.identity.is_relative_to(d), "binding_location")
     b = binding(d)
+    if op == "provision":
+        require(not sys.stdin.isatty(), "private_input_file_required")
+        return transport(d, c, b, fields(parse(sys.stdin.buffer.read(16385)), PROFILE))
+    if op == "verify-transport":
+        return transport(d, c, b)
     if op == "sample":
         with session(c) as r:
             return dict(observation=r.signal("qq.desktop", "local-client", "present"))
@@ -341,4 +412,6 @@ def main(args):
     obj = parse(sys.stdin.buffer.read(32769), 32768)
     with session(c) as r:
         r.drain()
+        if op == "review-reply":
+            return review(r, g, b, obj)
         return (accept if op == "accept" else approve)(r, d, g, b, obj)

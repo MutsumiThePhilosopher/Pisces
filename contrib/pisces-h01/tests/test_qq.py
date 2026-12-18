@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import os
 import secrets
@@ -109,7 +110,7 @@ class PrivateQQ(Case):
         self.assertFalse(self.native.rows("message"))
         self.assertEqual(qq.inbound(self.g, self.b, self.sign()), (-123456, self.text))
 
-    def gateway(self):
+    def gateway(self, *, provisioned=True):
         cert, key = self.home / "cert.pem", self.home / "key.pem"
         subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt",
                         "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key, "-out", cert,
@@ -158,8 +159,49 @@ class PrivateQQ(Case):
         self.addCleanup(api.shutdown)
         der = ssl.PEM_cert_to_DER_cert(cert.read_text())
         self.g.update(port=api.server_address[1], certificate=hashlib.sha256(der).hexdigest())
-        write_private(self.d / "relay.json", canonical(self.g).encode())
+        if provisioned:
+            write_private(self.d / "relay.json", canonical(self.g).encode())
         budget.create(self.control.directory, "offline-h01", max_calls=4, max_seconds=300, max_output=64)
+
+    def test_T12_closed_grant_attested_login_expiry_and_offline_revocation(self):
+        self.gateway(provisioned=False)
+        path = self.d/"relay.json"
+        def invoke(op, obj=None):
+            payload = io.TextIOWrapper(io.BytesIO(canonical(obj).encode()))
+            with patch.dict(os.environ, HEADLONG_H01_CONTROL=str(self.control.directory)), \
+                    patch("sys.stdin", payload):
+                result = qq.main([op, str(self.d)])
+            for secret in (self.g["webhook"], self.g["bearer"], self.pin, self.g["certificate"]):
+                self.assertNotIn(secret, canonical(result))
+            return result
+        data = {k:self.g[k] for k in qq.PROFILE}
+        for change in (dict(pin=self.pin), dict(owner=str(self.owner)), dict(port=22),
+                       dict(expires=millis()+3700000), dict(expires=millis()-1),
+                       dict(webhook=self.g["bearer"]), dict(certificate="0"*64)):
+            with self.assertRaises(Rejected):
+                invoke("provision", dict(data, **change))
+            self.assertFalse(path.exists())
+        self.owner += 2
+        with self.assertRaisesRegex(Rejected, "wrong_login"):
+            invoke("provision", data)
+        self.assertFalse(path.exists())
+        self.owner -= 2
+        verified = invoke("provision", data)
+        self.assertEqual(verified, invoke("verify-transport"))
+        self.assertTrue(verified["account_verified"])
+        self.assertFalse(verified["unattended_delivery"])
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(qq._credentials(path, self.control, self.b), self.g)
+        with self.assertRaisesRegex(Rejected, "already_provisioned"):
+            invoke("provision", data)
+        self.owner += 2
+        with self.assertRaisesRegex(Rejected, "wrong_login"):
+            invoke("verify-transport")
+        self.tray.return_value = secrets.token_hex(32)
+        for attempt in range(2):
+            self.assertFalse(qq.main(["revoke", str(self.d)])["gateway_configured"])
+        self.assertFalse(path.exists() or self.sent or self.native.rows("message"))
+        self.assertTrue((self.d/"pair.json").exists())
 
     def reply(self, target):
         self.native.call("chat", "reply", "--reply-to", self.parent, target, data="Thanks.")
@@ -274,7 +316,11 @@ class PrivateQQ(Case):
         self.control = self.control.configure(dict(external_delivery_enabled=True))
         with session(self.control) as r:
             r.drain()
+            self.assertEqual(qq.review(r, self.g, self.b, dict(reply=choice["reply"])), choice)
+            self.assertFalse(self.sent)
             self.assertTrue(qq.approve(r, self.d, self.g, self.b, choice)["gateway_accepted"])
+            with self.assertRaisesRegex(Rejected, "already_reserved"):
+                qq.review(r, self.g, self.b, dict(reply=choice["reply"]))
             with self.assertRaisesRegex(Rejected, "already_reserved"):
                 qq.approve(r, self.d, self.g, self.b, choice)
             r.drain()
