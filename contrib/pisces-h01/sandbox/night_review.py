@@ -13,7 +13,7 @@ import subprocess
 
 from pisces_h01 import adapter, attention, library
 from pisces_h01.codec import (canonical, fields, number, parse, require, uid)
-from . import interval, sealed, vault
+from . import interval, report_review, sealed, vault
 from .wake import ACTIVITY
 
 
@@ -164,6 +164,7 @@ def reconcile(folder, pulses):
     require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
     previous,prev_usage,previous_offer,root=b"",b"",None,None
     night,day=Counter(),Counter()
+    reports=[]
     for i,rec in enumerate(pulses,1):
         dialog=rec["state"]=="dialog"
         require(rec["checkpoint"]==i and (dialog and i>1 or
@@ -199,6 +200,11 @@ def reconcile(folder, pulses):
                 require(actual["final"]>0 and not actual["error"] and rec.get("unmetered",0)==0,
                         "incomplete_native_step")
             activity(steps,identity,totals)
+            reports.extend(s for s in steps if s["type"]=="h01" and s["kind"] in (
+                "h01.observation.recorded","h01.prediction.registered","h01.prediction.resolved"))
+            outputs=[s for s in steps if s["type"]=="shell-output"]
+            totals["stdout_wakes"]+=int(any(s.get("stdout") for s in outputs))
+            totals["stderr_wakes"]+=int(any(s.get("stderr") for s in outputs))
             totals[wake_choice(steps,rec["state"])]+=1
             require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
                     and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
@@ -221,13 +227,15 @@ def reconcile(folder, pulses):
         totals["other_metered"]+=sum(row.get("run_id") not in run_ids for row in rows)
         totals["metered"]+=len(rows)
     counts={k:night[k] for k in METRICS}
+    counts.update(report_review.scores(reports,root))
     counts["dialog_calls"]=day["metered"]
     counts["dialogs"]=day["dialogs"]
     return counts
 
 
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
-         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES)
+         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES,
+         "stdout_wakes","stderr_wakes",*report_review.METRICS)
 
 
 def inspect(slot, records):
@@ -253,7 +261,15 @@ def inspect(slot, records):
     require(p.returncode==0,"inspection_failed")
     metrics=fields(parse(p.stdout,1024),METRICS)
     for k in METRICS:
-        number(metrics[k],0,10**8,integer=True)
+        if k=="report_mean_brier_micro":
+            if metrics["report_verified"]==metrics["report_contradicted"]==0:
+                require(metrics[k] is None,"empty_mean")
+                continue
+            number(metrics[k],0,10**6,integer=True)
+        else:
+            number(metrics[k],0,10**8,integer=True)
+    require(metrics["report_registered"]==sum(metrics[k] for k in (
+        "report_verified","report_contradicted","report_unscored")),"report_counts")
     return metrics
 
 

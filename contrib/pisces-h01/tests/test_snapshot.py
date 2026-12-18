@@ -86,6 +86,9 @@ class Snapshot(unittest.TestCase):
             self.assertEqual([x["choice"] for x in result["responses"]],["forecast","idle","idle"])
             self.assertNotIn("prediction_error",result["responses"][1]["candidates"])
             self.assertEqual(result["independent"]["web_comparisons"],2)
+            evidence=result["independent"]
+            self.assertEqual((evidence["report_registered"],evidence["report_verified"],
+                              evidence["report_contradicted"],evidence["report_mean_brier_micro"]),(1,1,0,10000))
             log,=(slot/"checkpoints/v3/ids/pisces/trajectories").glob("*/trajectory.jsonl")
             rows=[json.loads(line) for line in log.read_bytes().splitlines()]
             readings=[s for s in rows if s.get("kind")=="h01.observation.recorded" and
@@ -112,6 +115,10 @@ class Snapshot(unittest.TestCase):
             self.assertEqual(result["independent"]["web_comparisons"],2)
             log,=(slot/"checkpoints/v3/ids/pisces/trajectories").glob("*/trajectory.jsonl")
             rows=[json.loads(line) for line in log.read_bytes().splitlines()]
+            evidence=result["independent"]
+            self.assertEqual((evidence["report_registered"],evidence["report_verified"],
+                              evidence["report_contradicted"],evidence["report_mean_brier_micro"]),(2,1,1,425000))
+            self.assertGreaterEqual(evidence["stdout_wakes"],1)
             offers=[s for s in rows if s.get("kind")=="h01.library.offered"]
             seen=[s for s in rows if s.get("kind")=="h01.observation.recorded" and
                   s["payload"]["detail"].get("topic")==snapshots.TOPIC]
@@ -137,6 +144,32 @@ class Snapshot(unittest.TestCase):
                 night_review.check_comparisons([],offers[0],offers[1])
             with self.assertRaises(Rejected):
                 night_review.check_comparisons([dict(seen[0],producer="model")],offers[0],offers[1])
+            root=offers[0]["identity_id"]
+            review=night_review.report_review.scores
+            def edited(old,**items):
+                return [dict(row,**items) if row is old else row for row in rows]
+            verdict=next(s for s in rows if s.get("kind")=="h01.prediction.resolved")
+            self.assertEqual(review(rows,root)["report_mean_brier_micro"],425000)
+            pending=review(rows[:rows.index(seen[0])],root)
+            self.assertEqual((pending["report_registered"],pending["report_unscored"],
+                              pending["report_mean_brier_micro"]),(1,1,None))
+            for data in (dict(brier=.01),dict(surprise=.01),dict(previous=seen[1]["step_id"]),
+                         dict(evidence=[seen[1]["step_id"]]),dict(actual="changed"),
+                         dict(commitment="0"*64),dict(status="verified")):
+                with self.subTest(fields=tuple(data)),self.assertRaises(Rejected):
+                    review(edited(verdict,payload=dict(verdict["payload"],**data)),root)
+            with self.assertRaises(Rejected):
+                review(edited(forecasts[0],observed_at=forecasts[0]["payload"]["start"]),root)
+            with self.assertRaises(Rejected):
+                review(edited(seen[0],occurred_at=forecasts[0]["observed_at"]),root)
+            with self.assertRaises(Rejected):
+                review(edited(seen[0],mode="simulation"),root)
+            with self.assertRaises(Rejected):
+                review(edited(verdict,causal_refs=[]),root)
+            with self.assertRaises(Rejected):
+                review(edited(verdict,producer="model"),root)
+            with self.assertRaises(Rejected):
+                review(rows+[verdict],root)
             out=os.getenv("H01_EVIDENCE")
             if out:
                 result["adjudications"]=outcomes

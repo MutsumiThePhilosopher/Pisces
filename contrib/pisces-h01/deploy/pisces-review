@@ -28,6 +28,8 @@ def report(s):
     if s["paused"] or s["stop_requested"]:
         active += "，已撤销后续执行" if s["stop_requested"] else "，已暂停"
     mode = "真实模型" if s["real"] else "离线模型"
+    score=receipts["report_mean_brier_micro"]
+    quality="无可评分样本" if score is None else f'平均 Brier {score/1e6:.6f}'
     return "\n".join((
         f'已核对本时段的轨迹、用量和提示回执。{mode}，{active}。',
         f'北京时间 {first} 至 {last}，截止 {display(s["until"])}，实际启动间隔 {spacing}。',
@@ -40,6 +42,11 @@ def report(s):
         f'其他空闲标记 {receipts["idle_other"]} 次，后者可能是系统兜底。',
         f'按轮核对，有活动步骤或提案 {receipts["recorded_wakes"]} 轮，明确记录空闲 {receipts["explicit_idle_wakes"]} 轮，'
         f'仅在结束后补记空闲 {receipts["post_final_idle_wakes"]} 轮，未归类 {receipts["unclassified_wakes"]} 轮。',
+        f'标准输出非空 {receipts["stdout_wakes"]} 轮，标准错误非空 {receipts["stderr_wakes"]} 轮。'
+        '输出本身不能证明执行了某个特定工具。',
+        f'报告对比 {receipts["web_comparisons"]} 次。无条件二元预测 {receipts["report_registered"]} 项，'
+        f'符合 {receipts["report_verified"]} 项，失配 {receipts["report_contradicted"]} 项，'
+        f'未评分 {receipts["report_unscored"]} 项，{quality}。',
         f'公开快照 {receipts["web_snapshots"]} 份，最后一轮工作区合规文本 {receipts["note_files"]} 份。'
         '提供资料不代表已阅读。未启用外发。',
         f'时段结束后另行核对的本地对话 {receipts["dialogs"]} 次，计量 {receipts["dialog_calls"]} 次。'

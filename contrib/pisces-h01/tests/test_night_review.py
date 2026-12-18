@@ -54,6 +54,8 @@ class Review(unittest.TestCase):
             self.assertEqual(p.returncode,0,p.stderr[:120])
             self.assertTrue(json.loads(p.stdout)["verified"])
             self.assertEqual(json.loads(p.stdout)["reconciled"]["metered"],2)
+            self.assertEqual(json.loads(p.stdout)["reconciled"]["report_registered"],0)
+            self.assertIsNone(json.loads(p.stdout)["reconciled"]["report_mean_brier_micro"])
             self.assertEqual(json.loads(p.stdout)["reconciled"]["note_files"],1)
             self.assertNotIn(b"MyNotes",p.stdout+p.stderr)
             self.assertEqual(save.read_bytes(),initial)
@@ -62,6 +64,7 @@ class Review(unittest.TestCase):
             self.assertEqual(short.returncode,0)
             self.assertNotIn(b"Local synthetic",short.stdout+short.stderr)
             self.assertIn("离线模型，已结束".encode(),short.stdout)
+            self.assertIn("无可评分样本".encode(),short.stdout)
             self.assertIn("实际提交 0 次".encode(),short.stdout)
             self.assertIn("原生运行内计量 2 次".encode(),short.stdout)
             # Keep the number of files constant but attribute one reservation
