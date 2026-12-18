@@ -27,10 +27,11 @@ from pisces_h01.config import private, write_private
 from pisces_h01.qq import policy
 from pisces_h01.qr import check, Unavailable
 
-HELP="""qq-scan [--scan] | --check | --status | --stop | --pair
+HELP="""qq-scan [--scan] | --check | --check-profile | --status | --stop | --pair
   --scan     Private operator terminal only. Launch an isolated, unmodified
              official Linux QQ client, show its fresh QR for up to 70 seconds.
   --check    Disposable login-screen probe. No QR leaves the virtual display.
+  --check-profile  Also check the scan profile path on a disposable private tmpfs.
   --status   Check policy, pinned binaries and application state. No model.
   --stop     Stop only this viewer's official application. Keep user data.
   --pair     Provision the isolated operator policy once, from private stdin.
@@ -83,8 +84,10 @@ def service(unit,op):
     check(op=="stop" and p.returncode==0,"stop")
 
 
-def arguments(show, unit, sock):
-    home=ui.PROFILE/("profile-"+secrets.token_hex(8)) if show else Path("/tmp/fresh-qq")
+def arguments(show, unit, sock, profile_test=None):
+    check(not show or profile_test is None,"test_or_scan")
+    home=(ui.PROFILE/("profile-"+secrets.token_hex(8)) if show or profile_test
+          else Path("/tmp/fresh-qq"))
     props=["RuntimeMaxSec="+("43200" if show else "70"), "Restart=no", "User="+ui.USER,
            "Group="+ui.USER, "UMask=0077","PrivateTmp=yes","PrivateDevices=yes","ProtectProc=invisible",
            "TemporaryFileSystem=/tmp:rw,nosuid,nodev,size=256M,mode=1777","ProtectSystem=strict",
@@ -92,7 +95,12 @@ def arguments(show, unit, sock):
            "StandardInput=null","StandardOutput=null","StandardError=null","TimeoutStopSec=7",
            "InaccessiblePaths=-/var/lib/pisces-h01 -/var/lib/pisces-h01-local -/var/lib/pisces-h01-reading"
            " -/var/lib/pisces-h01-codex -/var/lib/private -/etc/pisces-h01 -/run/pisces-desktop"]
-    if show:
+    if profile_test:
+        # Keep the production HOME layout but hide every prior profile, even
+        # on machines where a previous official session has already logged in.
+        props.append("TemporaryFileSystem="+str(ui.PROFILE)+":rw,nosuid,nodev,size=256M,mode=0700,"
+                     f"uid={profile_test.pw_uid},gid={profile_test.pw_gid}")
+    if show or profile_test:
         props.append("ReadWritePaths="+str(ui.PROFILE))
     else:
         props.append("InaccessiblePaths="+str(ui.PROFILE))
@@ -103,7 +111,7 @@ def arguments(show, unit, sock):
                  "PATH=/usr/bin:/bin","GI_TYPELIB_PATH="+str(ui.DEPS/"girepository-1.0"),
                  "/usr/bin/xvfb-run","-a","--server-args=-screen 0 1280x900x24 -nolisten tcp",
                  "/usr/bin/dbus-run-session","--","/usr/bin/python3","-I",str(HERE),"--worker",
-                 "show" if show else "probe",str(sock)]
+                 "show" if show else "test-profile" if profile_test else "probe",str(sock)]
 
 
 def console():
@@ -138,7 +146,7 @@ def receive(conn, show):
     return end.decode()
 
 
-def view(account,show):
+def view(account,show,profile_test=False):
     if show:
         console()
         check(not service(ui.UNIT,"is-active"),"already_active")
@@ -153,7 +161,8 @@ def view(account,show):
         os.chmod(where,0o660)
         channel.listen(1)
         channel.settimeout(20)
-        launch=subprocess.run(arguments(show,unit,where),capture_output=True,env=ENV,timeout=15)
+        launch=subprocess.run(arguments(show,unit,where,account if profile_test else None),
+                              capture_output=True,env=ENV,timeout=15)
         check(not launch.returncode,"launch")
         keep=False
         try:
@@ -180,11 +189,13 @@ def main(argv):
     if len(argv)==3 and argv[0]=="--worker":
         check(os.geteuid()==pwd.getpwnam(ui.USER).pw_uid!=0, "user")
         home=Path(os.environ["HOME"])
-        check(home.parent==(ui.PROFILE if argv[1]=="show" else Path("/tmp")),"home")
+        check(home.parent==(ui.PROFILE if argv[1] in ("show","test-profile") else Path("/tmp")),"home")
+        if argv[1]=="test-profile":
+            check(os.path.ismount(ui.PROFILE) and not any(ui.PROFILE.iterdir()), "fresh_mount")
         home.mkdir(mode=0o700)
         ui.worker(argv[2],argv[1])
         return 0
-    check(argv in ([],["--scan"],["--check"],["--pair"],["--status"],["--stop"]),"usage")
+    check(argv in ([],["--scan"],["--check"],["--check-profile"],["--pair"],["--status"],["--stop"]),"usage")
     show=argv in ([],["--scan"])
     if show:
         console()
@@ -202,10 +213,10 @@ def main(argv):
         write_private(POLICY,canonical(entry).encode())
     policy(parse(private(POLICY).read_bytes(),4096))
     result=dict(pinned=True,peer_count=1,account_verified=False,delivery=False,model_started=False)
-    if show or argv==["--check"]:
+    if show or argv in (["--check"],["--check-profile"]):
         if show:
             print("仅用指定 QQ 扫码。可能替换已有的桌面登录。请勿转发或录屏。",flush=True)
-        result["screen"]=view(account,show)
+        result["screen"]=view(account,show,argv==["--check-profile"])
         if show:
             print("登录界面已切换，请在手机上确认。账号尚未核实，外发仍关闭。"
                   if result["screen"]=="transition" else "已到显示期限。未确认登录，可重新运行。")

@@ -108,3 +108,28 @@ class LoginImage(unittest.TestCase):
             self.assertTrue(msg.endswith(qr.RESTORE))
             self.assertTrue(msg.startswith(b"\x1b[?1049h"))
             self.assertEqual(msg.count("█".encode()),sum(l.count("█") for l in qr.lines(q)))
+
+    def test_profile_probe_and_post_scan_control_boundary(self):
+        import runpy
+        from types import SimpleNamespace
+        from pisces_h01 import desktop_login as ui
+        cli = runpy.run_path(str(BASE/"deploy/qq-scan"))
+        profile = SimpleNamespace(pw_uid=3701, pw_gid=3702)
+        args = cli["arguments"](False, "demo.service", "/run/dummy/view", profile)
+        self.assertIn("ReadWritePaths="+str(ui.PROFILE), args)
+        self.assertTrue(any(x.startswith("TemporaryFileSystem="+str(ui.PROFILE)+":")
+                            and x.endswith("mode=0700,uid=3701,gid=3702") for x in args))
+        self.assertEqual(args[-2], "test-profile")
+        with self.assertRaises(qr.Unavailable):
+            cli["arguments"](True, "demo.service", "/run/dummy/view", profile)
+        api = SimpleNamespace(StateType=SimpleNamespace(DEFUNCT=0, SHOWING=1),
+                              CoordType=SimpleNamespace(SCREEN=0))
+        data = SimpleNamespace(x=11, y=12, width=196, height=196)
+        image = SimpleNamespace(get_state_set=lambda: SimpleNamespace(contains=lambda k:k==1),
+                                get_component_iface=lambda:SimpleNamespace(get_extents=lambda _:data))
+        marker = (image, (11,12,196,196))
+        self.assertTrue(ui.visible(marker, api))
+        data.width = 120
+        self.assertFalse(ui.visible(marker, api))
+        image.get_state_set = lambda: SimpleNamespace(contains=lambda k:k==0)
+        self.assertFalse(ui.visible(marker, api))

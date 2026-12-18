@@ -46,7 +46,7 @@ def scan_area(tree, api, *, limit=180):
                 hint |= "扫码" in label and "登录" in label and "QQ" in label
             elif "二维码" in label:
                 box = item.get_component_iface().get_extents(api.CoordType.SCREEN)
-                found.append((box.x,box.y,box.width,box.height))
+                found.append((item,(box.x,box.y,box.width,box.height)))
         if role in ("desktop frame","application","window","frame","document web","section",
                     "panel","embedded","filler","root pane","unknown","grouping"):
             count = item.get_child_count()
@@ -54,10 +54,21 @@ def scan_area(tree, api, *, limit=180):
                 pending.extend(item.get_child_at_index(i) for i in range(count))
     if not hint or len(found)!=1:
         return None
-    x,y,w,h = found[0]
+    x,y,w,h = found[0][1]
     if not (120<=w<=300 and abs(w-h)<=2 and 0<=x<=1280-w and 0<=y<=900-h):
         return None
     return found[0]
+
+
+def visible(marker, api):
+    # Once displayed, interrogate only the original image handle. Never
+    # enumerate the application's new window, contact list or chat contents.
+    item,box=marker
+    states=item.get_state_set()
+    if states.contains(api.StateType.DEFUNCT) or not states.contains(api.StateType.SHOWING):
+        return False
+    b=item.get_component_iface().get_extents(api.CoordType.SCREEN)
+    return (b.x,b.y,b.width,b.height)==box
 
 
 def capture(gdk, box):
@@ -83,7 +94,7 @@ def worker(path, mode):
     gi.require_version("Gdk","3.0")
     gi.require_version("Atspi","2.0")
     from gi.repository import Atspi, Gdk, GLib
-    check(mode in ("probe","show") and os.geteuid()==pwd.getpwnam(USER).pw_uid!=0, "user")
+    check(mode in ("probe","test-profile","show") and os.geteuid()==pwd.getpwnam(USER).pw_uid!=0, "user")
     check(re.fullmatch(r"/run/h01-qq-[a-zA-Z0-9_-]+/view",path), "console")
     home=Path(os.environ["HOME"])
     check(home.resolve()==home and home.is_dir() and home.stat().st_uid==os.geteuid()
@@ -126,6 +137,7 @@ def serve(tty, client, mode, api, gdk, glib):
     shown=None
     missing=0
     known=False
+    marker=None
     while client.poll() is None:
         now=time.monotonic()
         if shown is None and now-start>40:
@@ -140,13 +152,15 @@ def serve(tty, client, mode, api, gdk, glib):
                 break
             main.iteration(False)
         try:
-            box=scan_area(api.get_desktop(0),api)
+            if shown is None:
+                marker=scan_area(api.get_desktop(0),api)
+            present=marker is not None and visible(marker,api)
         except Exception:
-            # An inaccessible window is not a successful login or scan.
-            missing=0
-            time.sleep(.25)
-            continue
-        if shown is None and box:
+            # A defunct or inaccessible handle only indicates a transition.
+            # It cannot establish a login, identity or permission to send.
+            present=False
+        if shown is None and present:
+            box=marker[1]
             known=True
             try:
                 image=capture(gdk, box)
@@ -154,7 +168,7 @@ def serve(tty, client, mode, api, gdk, glib):
                 image=None
             if image is not None:
                 qr.terminal(image,120,60)
-                if mode=="probe":
+                if mode in ("probe","test-profile"):
                     tty.send(b"scannable")
                     return
                 check(mode=="show","operation")
@@ -162,7 +176,7 @@ def serve(tty, client, mode, api, gdk, glib):
                 check(tty.send(frame)==len(frame),"frame")
                 del image,frame
                 shown=time.monotonic()
-        elif shown is not None and not box:
+        elif shown is not None and not present:
             missing+=1
             if missing>=3:
                 tty.send(b"transition")
