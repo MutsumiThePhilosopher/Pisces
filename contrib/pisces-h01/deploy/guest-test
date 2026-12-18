@@ -4,7 +4,17 @@ set -euo pipefail
 test "$EUID" != 0 && test "$HOME" = /tmp/lab
 umask 077
 mkdir "$HOME"
-admin/headlong-h01-lab preflight
+if ! admin/headlong-h01-lab preflight; then
+    # This file only runs in an empty RAM guest. Capture the underlying
+    # namespace or loader error without touching a model or identity.
+    bwrap --unshare-all --unshare-user --new-session --disable-userns \
+        --die-with-parent --cap-drop ALL --ro-bind /usr/bin /usr/bin \
+        --ro-bind /usr/lib /usr/lib --ro-bind /usr/lib64 /usr/lib64 \
+        --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+        --proc /proc --dev /dev -- /usr/bin/true
+    echo "namespace works without the additional syscall filter"
+    exit 3
+fi
 case "$1" in
     check) exit 0 ;;
     integration|dispatcher)
