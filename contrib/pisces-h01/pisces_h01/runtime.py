@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from . import belief, events, issues, logic, predict, probes, world
+from . import attention, belief, events, experience, issues, logic, predict, probes, soma, world
 from .adapter import Adapter
 from .codec import (Fault, Rejected, canonical, fields, hashed, key, millis, name,
                     flag, number, one, public_data, require, text, timestamp, uid, unique_ids)
@@ -19,7 +19,8 @@ class Projection:
       id TEXT PRIMARY KEY, matcher TEXT, object TEXT, detail TEXT, covered INTEGER,
       occurred INTEGER, observed INTEGER, seq INTEGER, branch TEXT);
     CREATE INDEX IF NOT EXISTS observation_target ON observations(matcher,object,occurred);
-    """ + world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA + predict.SCHEMA
+    """ + (world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA + predict.SCHEMA
+           + experience.SCHEMA + soma.SCHEMA + attention.SCHEMA)
 
     @staticmethod
     def apply(store, b, seq):
@@ -38,6 +39,16 @@ class Projection:
             predict.cancel(db, b, seq)
         elif kind == "clock.advanced":
             predict.observe(db, b, seq)
+        elif kind == "episode.linked":
+            experience.link(db, b, seq)
+        elif kind == "relation.changed":
+            changed = experience.relation(db, b)
+        elif kind == "authority.changed":
+            changed = experience.authorize(db, b)
+        elif kind == "soma.sampled":
+            soma.apply(db, b, seq)
+        elif kind.startswith("attention."):
+            attention.apply(db, b, seq)
         elif kind in ("entity.proposed", "entity.mapped", "predicate.proposed"):
             world.declarations(db, b)
         elif kind in ("belief.proposed", "evidence.changed"):
@@ -59,6 +70,12 @@ def proposal(op, data):
         world.validate(op, data)
     elif op in ("register", "cancel"):
         predict.validate(op, data)
+    elif op == "episode":
+        experience.validate_episode(data)
+    elif op == "relation":
+        experience.validate_relation(data)
+    elif op == "respond":
+        attention.validate(data)
     elif op == "imagine":
         fields(data, ["hypothesis"], ["branch"])
         text(data["hypothesis"])
@@ -110,6 +127,7 @@ class Runtime:
         self.cfg = self.control.cfg
         self.now = now
         self.checkpoint = checkpoint
+        self.allowance = None
 
     def _publish(self, row):
         self.checkpoint("before_append")
@@ -126,6 +144,7 @@ class Runtime:
         now = self.now()
         options = {}
         try:
+            require(not experience.quarantined(self.db), "identity_quarantined")
             proposal(op, data)
             for ref in req["refs"]:
                 self.store.ref(ref, actual=op != "imagine")
@@ -137,6 +156,15 @@ class Runtime:
             if op in ("register", "cancel"):
                 data, basis = predict.bind(self.store, op, data, now)
                 refs.extend(basis)
+            if op == "relation":
+                data, basis = experience.bind_relation(self.store, data)
+                refs.extend(basis)
+            if op == "episode":
+                data, basis = experience.bind_episode(self.store, data)
+                refs.extend(basis)
+            if op == "respond":
+                attention.validate(data, self.db)
+                refs.append(data["selection"])
             if op == "imagine":
                 branch = data.get("branch", key(request_id, "simulation"))
                 if "branch" in data:
@@ -153,9 +181,13 @@ class Runtime:
     def sync(self, limit=None):
         """Read before republishing after a restart. Never issue actions on a replay."""
         remaining = self.cfg["work_items_per_cycle"] if limit is None else limit
+        if self.allowance is not None:
+            remaining = min(remaining, self.allowance)
         while remaining > 0:
             consumed = self.store.consume(remaining, self.checkpoint)
             remaining -= consumed
+            if self.allowance is not None:
+                self.allowance -= consumed
             if remaining <= 0:
                 break
             pending = value(self.db, "SELECT spec FROM effects WHERE published=0 ORDER BY rowid LIMIT 1")
@@ -168,6 +200,8 @@ class Runtime:
                 row = self._approve(req)
             self._publish(row)
             remaining -= 1
+            if self.allowance is not None:
+                self.allowance -= 1
         return False
 
     def drain(self):
@@ -198,6 +232,7 @@ class Runtime:
         proposal(op, data)
         if not self.sync():
             raise Fault("backlog")
+        require(not experience.quarantined(self.db), "identity_quarantined")
         for ref in refs:
             self.store.ref(ref, actual=op != "imagine")
         req = events.request(op, data, self.control.root, list(refs) or [self.control.root], request_id)
@@ -207,6 +242,8 @@ class Runtime:
                                        self.control.root)
             require(hashed(prev) == hashed(req), "request_key_reused")
         else:
+            require(not value(self.db, "SELECT 1 FROM steps WHERE id=?", (req["step_id"],))
+                    and req["step_id"] not in req["refs"], "request_key_reused")
             self._publish(req)
         if not self.sync():
             raise Fault("proposal_backlog")
@@ -261,6 +298,21 @@ class Runtime:
             for k in ("source", "target")]
         return self.record("entity.mapped", "operator", p, [*refs, *origins])
 
+    def attest(self, step, network, handle):
+        self.drain()
+        data = experience.attest(self.store, step, network, handle)
+        return self.record("relation.changed", "operator", data, [step])
+
+    def statement(self, p):
+        self.drain()
+        data, refs = experience.bind_relation(self.store, p, operator=True)
+        return self.record("relation.changed", "operator", dict(op="statement", **data), refs)
+
+    def authority(self, p):
+        self.drain()
+        previous = experience.policy(self.db, p)
+        return self.record("authority.changed", "operator", p, [previous])
+
     def signal(self, topic, obj, outcome, refs=(), *, occurred_at=None, branch=None, instance=None):
         detail = dict(topic=name(topic), value=name(outcome))
         require(outcome != "absent", "reserved_absence")
@@ -293,7 +345,7 @@ class Runtime:
         return self.record("observation.recorded", "observer", reading, refs, occurred_at=self.now())
 
     def resource(self, metric, refs=()):
-        detail = probes.resource(self.control, metric)
+        detail = soma.resource(self, metric)
         return self.record("observation.recorded", "observer",
                            dict(matcher="resource/v1", object=metric, detail=detail,
                                 covered="value" in detail), refs, occurred_at=self.now())

@@ -13,12 +13,12 @@ test "$(git -C "$out/tree" rev-parse HEAD)" = "$(cat "$out/sha")"
 mkdir -p "$out/home" "$out/tmp"
 date -u +%FT%TZ > "$out/start"
 rc=0
-env -i HOME=/lab/home PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+env -i HOME=/tmp/home PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 \
     TZ=UTC USER=agent SHELL=/bin/bash SHELLM_ENV=local \
     bwrap --die-with-parent --unshare-all --ro-bind /usr /usr --symlink usr/bin /bin \
     --symlink usr/lib /lib --symlink usr/lib64 /lib64 --ro-bind /etc /etc \
-    --dev /dev --proc /proc --bind "$out" /lab --bind "$out/tmp" /tmp \
-    --chdir /lab/tree tests/run-all.sh > "$out/harness" 2>&1 || rc=$?
+    --dev /dev --proc /proc --bind "$out" /tmp \
+    --chdir /tmp/tree bash -c 'umask 022; exec tests/run-all.sh' > "$out/harness" 2>&1 || rc=$?
 date -u +%FT%TZ > "$out/end"
 echo "$rc" > "$out/rc"
 grep -E '^(===== summary|failed:|passed:|  FAIL)' "$out/harness" || true

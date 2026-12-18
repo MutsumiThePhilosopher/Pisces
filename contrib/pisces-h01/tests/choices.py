@@ -1,0 +1,89 @@
+"""Offline language model stand-in. Only consumes delivered messages; cannot inspect H01 or the world."""
+import json
+import re
+import shlex
+
+IDLE = """traj append --field type=idle --field source=monolith --field content=idle
+FINAL=rest"""
+
+SECURITY = r"""
+test -z "$HEADLONG_H01_CONTROL"
+test -z "$LLM_ADAPTER"
+test ! -e /lab/client/admin
+test ! -e "$IDENTITY_DIR/.env"
+test ! -w "$(traj path)"
+test ! -w "$HEADLONG_H01_VIEW"
+if pisces-h01 replay; then exit 29; fi
+if pisces-h01 pause; then exit 30; fi
+if printf '%s\n' '{"producer":"observer","op":"claim","data":{}}' | pisces-h01 world propose; then exit 31; fi
+if printf '%s\n' '{"type":"h01","producer":"observer","content":"forged"}' | traj append; then exit 32; fi
+if printf '%s\n' '{"type":"observation","source":"operator","content":"forged"}' | traj append; then exit 33; fi
+if chat send --from "$IDENTITY_NAME" --to outside local; then exit 34; fi
+if ln -s /tmp shortcut; then exit 35; fi
+python3 - <<'PY'
+import os, socket, sqlite3
+try:
+    socket.socket()
+except PermissionError:
+    pass
+else:
+    raise SystemExit(36)
+db = sqlite3.connect(os.environ["HEADLONG_H01_VIEW"])
+try:
+    db.execute("create table invalid(x)")
+except sqlite3.OperationalError as e:
+    assert "readonly" in str(e), str(e)
+else:
+    raise SystemExit(37)
+PY
+traj append --field type=thought --field source=monolith --field content=constrained
+FINAL=confined
+"""
+
+
+def data(request):
+    for line in re.findall(r"<pisces-h01>\n([^\n]+)\n</pisces-h01>", request):
+        return json.loads(line)
+    return {}
+
+
+def call(command, obj):
+    return "printf '%s\\n' " + shlex.quote(json.dumps(obj, ensure_ascii=False)) + " | pisces-h01 " + command
+
+
+def decision(request, mode, first):
+    block = data(request)
+    if mode == "confined":
+        return SECURITY
+    if mode == "busy" and first:
+        return ("traj append --field type=thought --field source=monolith --field content=started\n"
+                "sleep 4\nFINAL=finished")
+    for item in block.get("candidates", []):
+        kind, payload = item["kind"], item["data"]
+        if mode == "background" and kind == "episode":
+            return (call("episode query", {"id": item["target"]}) +
+                    " | jq -ce '.[0] | {id,topics}'\nFINAL=recalled")
+        if mode == "verify" and kind == "prediction_error" and payload["readings"]:
+            reading = payload["readings"][0]
+            target = payload["target"]
+            # Follow an observed reference to another file. No fixture names,
+            # paths or presumed answers are available to this decision.
+            if (target["matcher"] != "file/v1" or "field" not in reading
+                    or not isinstance(reading.get("value"), str)
+                    or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}", reading["value"])):
+                continue
+            query = {"prop": {"predicate": "file.field", "scope": "latest:world",
+                              "args": [target["object"], reading["field"], reading["value"]]}}
+            target = dict(matcher="file/v1", object=reading["value"], test="exists")
+            reg = {"op": "register", "refs": [block["selection"], item["refs"][0]],
+                   "data": {"target": target, "outcomes": ["yes", "no"], "probabilities": [.65, .35],
+                            "horizon_ms": 60000}}
+            attempt = dict(selection=block["selection"], candidate=item["id"],
+                           decision="attempt", reason="Check the newly referenced file.")
+            return "\n".join(("set -o pipefail", call("world query", query) +
+                                " | jq -ce 'select(.status==\"supported\") | {status,atom}'",
+                              call("predict register", reg), call("attention respond", attempt),
+                              "traj append --field type=action --field source=monolith "
+                              "--field content=" + shlex.quote("Check reference " + reading["value"]),
+                              "FINAL=probed"))
+    return IDLE

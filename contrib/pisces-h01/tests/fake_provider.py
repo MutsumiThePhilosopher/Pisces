@@ -5,31 +5,35 @@ import os
 from pathlib import Path
 import sys
 import time
+from choices import decision
 
+capture = Path(os.environ["OFFLINE_CAPTURE"])
+assert capture.is_dir() and capture.parent == Path(os.environ["HOME"])
 msgs = json.load(sys.stdin)
 req = "\n".join(str(m["content"]) for m in msgs)
 sys_prompt = ""
 if "--system-prompt-file" in sys.argv:
     sys_prompt = Path(sys.argv[sys.argv.index("--system-prompt-file") + 1]).read_text()
 
-if "Analyze the context and goal of this shellm run." in req:
+if sys_prompt.startswith("You are the AI agent whose life log this is."):
+    role = "recap"
+    reply = '{"summary":"I recorded a local test sequence.","themes":["local"],"step_ids":[]}'
+elif "Analyze the context and goal of this shellm run." in req:
     role = "summary"
     reply = '{"tldr":"Offline run","full_summary":null}'
 elif "Choose ONE function for this wakeup" in req:
     role = "monolith"
-    reply = """```bash
-traj append --field type=idle --field source=monolith --field content=idle
-FINAL=rest
-```"""
-elif "reply" in sys_prompt.lower():
+    code = decision(req, os.getenv("OFFLINE_MODE", ""), not any(capture.glob("*-monolith.json")))
+    reply = "```bash\n" + code + "\n```"
+elif "Check before you answer:" in sys_prompt and "reply" in sys_prompt.lower():
     role = "responder"
     reply = "Local receipt."
 else:
     role = "auxiliary"
     reply = "Local note."
-capture = Path(os.environ["OFFLINE_CAPTURE"])
-assert capture.is_dir() and capture.parent == Path(os.environ["HOME"])
 reqfile = capture / f"{time.time_ns()}-{role}.json"
-reqfile.write_text(json.dumps({"role": role, "messages": msgs, "system": sys_prompt,
-                               "run": os.environ.get("LLM_RUN_ID"), "answer": reply}))
+tmp = reqfile.with_suffix(".tmp")
+tmp.write_text(json.dumps({"role": role, "messages": msgs, "system": sys_prompt,
+                           "run": os.environ.get("LLM_RUN_ID"), "answer": reply}))
+tmp.replace(reqfile)
 print(reply)

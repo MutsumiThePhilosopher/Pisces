@@ -1,0 +1,16 @@
+#!/usr/bin/python3 -I
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01.boundary import main
+from pisces_h01.codec import Fault, Rejected
+
+try:
+    main()
+except (Fault, Rejected) as e:
+    print("H01 boundary unavailable", str(e), file=sys.stderr)
+    sys.exit(75)
+except Exception as e:
+    print("H01 boundary unavailable", type(e).__name__, file=sys.stderr)
+    sys.exit(75)

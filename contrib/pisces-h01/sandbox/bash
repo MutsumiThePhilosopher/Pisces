@@ -1,0 +1,16 @@
+#!/bin/bash
+# Explicitly selected by the isolated research profile on BOTH sides of
+# the comparison. Stock shellm 5948e8e uses bash -e for generated blocks.
+# The pinned interpreter and dispatcher use the system Bash otherwise.
+set -euo pipefail
+if [[ -z "${SHELLM_RUN_STEP_ID:-}" && -z "${_SHELLM_PARENT_RUN:-}" && "${1:-}" != -e ]]; then
+    exec /bin/bash "$@"
+fi
+[[ -n "${SHELLM_RUN_STEP_ID:-}" && "${1:-}" == -e ]] || exit 126
+here=$(cd "$(dirname "$0")" && pwd -P)
+if [[ $# == 3 && "$2" == -c ]]; then
+    exec /usr/bin/python3 -I "$here/execute.py" <<< "$3"
+elif [[ $# == 2 && "$2" == "$TMPDIR"/shellm-code.* ]]; then
+    exec /usr/bin/python3 -I "$here/execute.py" < "$2"
+fi
+exit 126

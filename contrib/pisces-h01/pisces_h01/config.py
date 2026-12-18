@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import stat
+import uuid
 
 from .codec import Fault, canonical, fields, flag, hashed, name, number, one, parse, require, uid
 
@@ -16,6 +17,7 @@ DEFAULTS = {
     "revision": True, "error_candidates": True, "background": True,
     "disk_floor_bytes": 64 * 1024**2, "low_calls": 2, "sample_interval_seconds": 60,
     "identity_scope": "single_user", "max_probe_bytes": 1024 * 1024, "probe_dir": "h01",
+    "auto_probes_per_boundary": 2,
 }
 _BOUNDS = {
     "context_max_candidates": (0, 16), "context_token_budget": (0, 8192),
@@ -24,6 +26,7 @@ _BOUNDS = {
     "prediction_late_grace_seconds": (0, 86400), "disk_floor_bytes": (0, 2**50),
     "low_calls": (0, 100000), "sample_interval_seconds": (1, 86400),
     "max_probe_bytes": (1, 8*1024**2),
+    "auto_probes_per_boundary": (0, 6),
 }
 
 
@@ -72,6 +75,7 @@ class Control:
                 and not directory.is_relative_to(identity), "control_location")
         cfg = policy(settings or {})
         directory.mkdir(mode=0o700)
+        (directory / "view").mkdir(mode=0o700)
         write_private(directory / "binding.json", canonical(
             {"identity": str(identity), "root": uid(root)}).encode())
         write_private(directory / "settings.json", canonical(cfg).encode())
@@ -93,7 +97,17 @@ class Control:
         require(len(self.secret) == 32, "key_size")
         self.cfg = policy(parse(private(d / "settings.json").read_bytes()))
         self.hash = hashed(self.cfg)
-        self.view = d / "projection.sqlite"
+        self.view = private(d / "view", True) / "projection.sqlite"
+
+    def configure(self, changes):
+        cfg = policy({**self.cfg, **fields(changes, (), DEFAULTS)})
+        if self.view.exists():
+            require(cfg["revision"] == self.cfg["revision"] and cfg["probe_dir"] == self.cfg["probe_dir"],
+                    "new_identity_for_scope_change")
+        temp = self.directory / ("settings." + uuid.uuid4().hex)
+        write_private(temp, canonical(cfg).encode())
+        os.replace(temp, self.directory / "settings.json")
+        return Control(self.directory)
 
     def check_identity(self):
         require(Path(os.environ["IDENTITY_DIR"]).resolve(strict=True) == self.identity

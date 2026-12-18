@@ -25,8 +25,9 @@ CREATE TABLE IF NOT EXISTS cursor (
 INSERT OR IGNORE INTO cursor VALUES(1,0,0,0,'','','');
 CREATE TABLE IF NOT EXISTS steps (
   id TEXT PRIMARY KEY, branch TEXT, kind TEXT, ts INTEGER, start INTEGER, stop INTEGER,
-  digest TEXT, content_hash TEXT, visible INTEGER, seq INTEGER);
+  digest TEXT, content_hash TEXT, visible INTEGER, seq INTEGER, run TEXT);
 CREATE INDEX IF NOT EXISTS native_kind ON steps(kind,seq);
+CREATE INDEX IF NOT EXISTS native_run ON steps(run,seq);
 CREATE TABLE IF NOT EXISTS events (
   id TEXT PRIMARY KEY, kind TEXT, branch TEXT, mode TEXT, occurred INTEGER,
   observed INTEGER, producer TEXT, refs TEXT, config TEXT, seq INTEGER);
@@ -215,8 +216,10 @@ class Store:
             if old["content_hash"] != fingerprint or old["branch"] != branch:
                 raise Fault("conflicting_step_id")
             return
-        db.execute("INSERT INTO steps VALUES(?,?,?,?,?,?,?,?,?,?)",
-                   (sid, branch, kind, native_time(row["ts"]), start, stop, digest, fingerprint, 0, seq))
+        run = row.get("run_id")
+        db.execute("INSERT INTO steps VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                   (sid, branch, kind, native_time(row["ts"]), start, stop, digest, fingerprint, 0, seq,
+                    run if type(run) is str and len(run) <= 128 else None))
         if refs:
             for parent in refs:
                 if not value(db, "SELECT visible FROM steps WHERE id=?", (parent,)):

@@ -1,0 +1,198 @@
+"""Per-block, fail-closed lab containment for the pinned native Bash executor.
+
+Only the original traj append command crosses the boundary. The log and view
+are read-only, output and work files are scoped to one disposable identity.
+There is no listener, shell on the host, path parameter, credential or daemon.
+"""
+from __future__ import annotations
+
+import ctypes as C
+import errno
+import os
+from pathlib import Path
+import selectors
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01 import budget, events
+from pisces_h01.adapter import append, plain_file
+from pisces_h01.channel import MAX_REQUEST
+from pisces_h01.codec import (Fault, Rejected, canonical, fields, one, parse, public_data,
+                              require, uid)
+from pisces_h01.config import Control, write_private
+from pisces_h01.runtime import session
+from pisces_h01.store import connect
+
+BASE = Path(__file__).resolve().parents[1]
+
+
+def filter_fd(file):
+    """In addition to bwrap's private namespaces, restrict writes to plain files and directories."""
+    lib = C.CDLL("libseccomp.so.2")
+    lib.seccomp_init.restype = C.c_void_p
+    ctx = C.c_void_p(lib.seccomp_init(C.c_uint32(0x7fff0000)))  # SCMP_ACT_ALLOW
+    require(ctx.value, "filter")
+    try:
+        # Keep the one inherited, connected append fd. No new sockets, mount
+        # operations, links or device nodes, including via async io_uring.
+        for syscall in ("socket socketpair mount umount2 pivot_root open_tree move_mount fsopen "
+                        "io_uring_setup io_uring_enter io_uring_register symlink symlinkat link "
+                        "linkat mknod mknodat ptrace process_vm_readv process_vm_writev "
+                        "unshare setns bpf keyctl add_key request_key perf_event_open "
+                        "open_by_handle_at").split():
+            nr = lib.seccomp_syscall_resolve_name(syscall.encode())
+            if nr >= 0:
+                require(lib.seccomp_rule_add(ctx, C.c_uint32(0x50000 | errno.EPERM), nr, 0) == 0,
+                        "filter_rule")
+        require(lib.seccomp_export_bpf(ctx, file.fileno()) == 0, "filter_export")
+        file.seek(0)
+    finally:
+        lib.seccomp_release(ctx)
+
+
+def _submit(raw, c, run, repo, enabled):
+    cap = budget.snapshot(c.directory)
+    require(cap and not cap["paused"] and not cap["expired"], "paused")
+    row = public_data(parse(raw, MAX_REQUEST))
+    require(isinstance(row, dict), "append")
+    if row.get("type") == "h01.request":
+        require(enabled, "disabled")
+        # No raw access to the identity, key or signer. This is the same
+        # proposal validation as the operator's client, anchored to this run.
+        req = events.read_request({**row, "ts": "unused"}, c.root)
+        with session(c, timeout=.5) as r:
+            require(r.sync(), "backlog")
+            require(r.store.ref(run)["kind"] == "shellm-run", "invalid_run")
+            existing = r.db.execute("SELECT kind FROM steps WHERE id=?", (req["step_id"],)).fetchone()
+            require(not existing or existing[0] == "h01.request", "request_collision")
+            refs = list(dict.fromkeys([run, *req["refs"]]))
+            return r.propose(req["op"], req["data"], refs, req["step_id"])
+    fields(row, ["type", "content"], ["source"])
+    require(row.get("source", "monolith") == "monolith", "native_source")
+    one(row["type"], ("idle", "thought", "action", "observation"), "native_type")
+    require(isinstance(row["content"], str) and len(row["content"].encode()) <= 8192, "content")
+    data = dict(row, step_id=str(uuid.uuid4()), run_id=run, source="monolith")
+    return append(c.trajectories, c.root, data, binary=repo / "bin/traj")
+
+
+def _supervise(proc, sock, c, run, repo, enabled):
+    # A SOCK_SEQPACKET pair has no address. Every request goes directly to
+    # native append, returning only its id (or a fixed refusal code).
+    count = 0
+    with selectors.DefaultSelector() as selector:
+        selector.register(sock, selectors.EVENT_READ)
+        while proc.poll() is None:
+            if not selector.select(.1):
+                continue
+            raw = sock.recv(MAX_REQUEST + 1)
+            if not raw:
+                break
+            count += 1
+            try:
+                require(count <= 16, "per_block_limit")
+                reply = {"id": _submit(raw, c, run, repo, enabled)}
+            except Rejected as e:
+                reply = {"refused": str(e)}
+            except Exception:
+                reply = {"refused": "unavailable"}
+            try:
+                sock.sendall(canonical(reply).encode())
+            except OSError:
+                break
+    return proc.wait()
+
+
+def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd, enabled):
+    args = ["/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--new-session", "--die-with-parent",
+            "--disable-userns", "--cap-drop", "ALL",
+            "--ro-bind", "/usr/bin", "/usr/bin", "--ro-bind", "/usr/lib", "/usr/lib",
+            "--ro-bind", "/usr/lib64", "/usr/lib64", "--ro-bind", "/usr/share", "/usr/share",
+            "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
+            "--symlink", "usr/lib64", "/lib64", "--dev", "/dev", "--proc", "/proc",
+            "--size", str(32*1024**2), "--tmpfs", "/tmp", "--dir", "/home/lab",
+            "--ro-bind", str(repo / "bin/traj"), "/lab/read/traj",
+            "--ro-bind", str(BASE / "sandbox/traj"), "/lab/bin/traj",
+            "--ro-bind", str(BASE / "pisces_h01"), "/lab/client/pisces_h01",
+            "--ro-bind", str(c.trajectories), str(c.trajectories),
+            "--ro-bind", str(repo / "skills"), str(repo / "skills"),
+            "--bind", str(output), str(rundir)]
+    for tool in ("mem", "skills", "context", "chat", "recap"):
+        args += ["--ro-bind", str(repo / "bin" / tool), "/lab/bin/" + tool]
+    for folder in ("workdir", "memories", "skills", "kernel"):
+        path = c.identity / folder
+        require(path.resolve(strict=True) == path and path.is_dir(), "identity_mount")
+        args += ["--ro-bind" if folder == "kernel" else "--bind", str(path), str(path)]
+    client_path = "/lab/client/bin"
+    env = {"HOME": "/home/lab", "PATH": "/lab/bin:/usr/bin:/bin", "LANG": "C.UTF-8", "TZ": "UTC",
+           "SHELL": "/bin/bash", "USER": "lab", "TMPDIR": "/tmp", "SHELLM_ENV": "local",
+           "SHELLM_WORKDIR": str(c.work), "SHELLM_RUNDIR": str(rundir), "SHELLM_RUN_STEP_ID": run,
+           "HEADLONG_H01_APPEND_FD": str(append_fd), "TRAJ_DIR": str(c.trajectories),
+           "TRAJ_ID": c.root, "ROOT_TRAJ_ID": c.root, "IDENTITY_NAME": c.identity.name,
+           "IDENTITY_DIR": str(c.identity), "MEM_DIR": str(c.identity / "memories"),
+           "SKILLS_DIR": str(c.identity / "skills"), "SKILLS_KERNEL_DIR": str(c.identity / "kernel")}
+    if enabled and c.view.is_file():
+        args += ["--ro-bind", str(BASE / "bin"), client_path,
+                 "--ro-bind", str(c.view.parent), "/lab/view"]
+        env.update(HEADLONG_H01_VIEW="/lab/view/projection.sqlite", PATH=client_path+":"+env["PATH"])
+    args += ["--ro-bind-data", str(script_fd), "/lab/command", "--seccomp", str(seccomp_fd),
+             "--chdir", str(c.work), "--", "/usr/bin/prlimit", "--fsize=8388608",
+             "--as=536870912", "--nofile=128", "--nproc=128", "--cpu=15", "--core=0",
+             "/bin/bash", "-e", "/lab/command"]
+    return args, env
+
+
+def run_block():
+    c = Control(os.environ["HEADLONG_H01_CONTROL"])
+    c.check_identity()
+    run = uid(os.environ["SHELLM_RUN_STEP_ID"])
+    repo = Path(os.environ["HEADLONG_H01_LAB_REPO"]).resolve(strict=True)
+    rundir = Path(os.environ["SHELLM_RUNDIR"]).resolve(strict=True)
+    require(rundir.name.startswith("shellm-run.") and rundir.is_relative_to(Path(os.environ["HOME"])),
+            "run_dir")
+    enabled = c.cfg["h01_enabled"]
+    caps = budget.snapshot(c.directory)
+    require(caps and not caps["expired"] and not caps["paused"], "gate")
+    if enabled and c.view.exists():
+        from pisces_h01.experience import quarantined
+        db = connect(c.view, read_only=True)
+        try:
+            require(not quarantined(db), "identity_quarantined")
+        finally:
+            db.close()
+    with tempfile.TemporaryFile() as script, tempfile.TemporaryFile() as seccomp, \
+            tempfile.TemporaryDirectory() as output:
+        data = sys.stdin.buffer.read(2*1024*1024+1)
+        require(0 < len(data) <= 2*1024*1024, "block_size")
+        script.write(data)
+        script.seek(0)
+        filter_fd(seccomp)
+        host, child = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+        with host, child:
+            fds = (script.fileno(), seccomp.fileno(), child.fileno())
+            args, env = _base_command(c, repo, run, rundir, output, *fds, enabled)
+            with subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL, pass_fds=fds) as proc:
+                child.close()
+                rc = _supervise(proc, host, c, run, repo, enabled)
+        final = Path(output) / "final"
+        if final.exists():
+            with plain_file(final) as stream:
+                raw = stream.read(65537)
+            require(len(raw) <= 65536, "final_size")
+            public_data(raw.decode())
+            write_private(rundir / "final", raw)
+        return rc
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(run_block())
+    except (Rejected, Fault) as e:
+        print("Isolated lab refused", str(e), file=sys.stderr)
+    except Exception as e:
+        print("Isolated lab failed", type(e).__name__, file=sys.stderr)
+    sys.exit(126)

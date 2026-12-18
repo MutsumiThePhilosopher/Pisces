@@ -26,6 +26,7 @@ set -euo pipefail
 #      never ran on macOS; the dispatcher owns the clock now.)
 
 THINKER_NAME="monolith"
+h01_hook="${HEADLONG_H01_HOOK:-}"
 SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
 
 # shellcheck disable=SC1091
@@ -325,6 +326,16 @@ workspace_section=$(_prompt_section workspace _workspace_section "$run_dir") || 
 # cached prefix does not change when a send lands.
 outbound_section=$(_prompt_section outbound _outbound_section) || outbound_section=""
 
+# Optional operator-owned contribution. Its output is data inside the
+# prompt, never shell input. A missing or slow contribution cannot own
+# the native timer or prevent a normal run.
+h01_section=""
+if [[ "$h01_hook" == /* && -x "$h01_hook" ]] && command -v timeout >/dev/null 2>&1; then
+    h01_section=$(printf '%s' "$trigger_step_id" | timeout -k 2 12 "$h01_hook" before) || h01_section=""
+else
+    h01_hook=""
+fi
+
 route_prompt="<context>
 $system_prompt
 
@@ -337,7 +348,9 @@ $recent_context
 
 ${outbound_section:+$outbound_section
 
-}${related_section}Routing signals:
+}${related_section}${h01_section:+$h01_section
+
+}Routing signals:
 $hints
 
 $think_prompt
@@ -592,6 +605,10 @@ if [[ "$did_work" -eq 0 ]]; then
             | traj append >/dev/null || true
     fi
 fi
+h01_run=""
+if [[ -n "$h01_hook" ]]; then
+    h01_run=$(cat "$run_id_file" 2>/dev/null) || h01_run=""
+fi
 rm -f "$run_id_file"
 
 # ---------------------------------------------------------------------------
@@ -632,6 +649,14 @@ else
     fi
 fi
 _save_state
+
+# Only a successful idle run can request an earlier native timer.
+if [[ -n "$h01_hook" ]]; then
+    h01_delay=$(printf '%s' "$h01_run" | timeout -k 2 12 "$h01_hook" after "$next_delay" "$run_rc") || h01_delay=""
+    if [[ "$run_rc" == 0 && "$h01_delay" =~ ^[1-9][0-9]{0,5}$ ]] && (( h01_delay < next_delay )); then
+        next_delay="$h01_delay"
+    fi
+fi
 
 if [[ -n "$run_response" ]]; then
     printf '  [monolith] %s\n' "$(printf '%s' "$run_response" | head -1)"

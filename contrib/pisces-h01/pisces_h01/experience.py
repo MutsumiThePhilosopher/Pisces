@@ -1,0 +1,294 @@
+"""Autobiographical links, operator-attested digital accounts, revisable relationship claims."""
+from __future__ import annotations
+
+import json
+
+from . import world
+from .codec import (Rejected, array, canonical, fields, flag, key, name, public_data, require,
+                    text, timestamp, uid, unique_ids, one)
+from .store import rows, value
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS accounts (
+  id TEXT PRIMARY KEY, network TEXT, handle TEXT, visible INTEGER, contact INTEGER,
+  created_ref TEXT, authorization TEXT);
+CREATE TABLE IF NOT EXISTS messages (
+  step TEXT PRIMARY KEY, account TEXT, entity TEXT, received INTEGER, receipt TEXT);
+CREATE TABLE IF NOT EXISTS relations (
+  id TEXT PRIMARY KEY, account TEXT, kind TEXT, value TEXT, message TEXT, source TEXT,
+  created INTEGER, active INTEGER, withdrawn_by TEXT, owner TEXT, evidence TEXT);
+CREATE INDEX IF NOT EXISTS relation_owner ON relations(account,active);
+CREATE TABLE IF NOT EXISTS episodes (
+  id TEXT PRIMARY KEY, started INTEGER, ended INTEGER, steps TEXT, topics TEXT, participants TEXT,
+  goals TEXT, basis TEXT, linked TEXT, source TEXT, seq INTEGER, access_scope TEXT);
+CREATE TABLE IF NOT EXISTS episode_steps (
+  step TEXT, episode TEXT, PRIMARY KEY(step,episode));
+"""
+
+DURABLE = {"thought", "observation", "action", "message", "merge", "goal", "memory", "recap",
+           "idle", "shell-output", "final", "shellm-run"}
+KINDS = {"preference", "commitment", "unknown", "referent", "withdraw"}
+
+
+def account_id(network, handle):
+    return "acct:" + key("account", name(network), text(handle, 128))
+
+
+def require_visible(db, account):
+    require(value(db, "SELECT visible FROM accounts WHERE id=?", (name(account),)), "account_access")
+
+
+def quarantined(db):
+    # Shared upstream histories do not enforce user isolation. A visibility
+    # withdrawal closes the identity to model access, including old prompts.
+    return bool(value(db, "SELECT 1 FROM accounts WHERE NOT visible LIMIT 1"))
+
+
+def attest(store, step, network, handle):
+    """The operator must verify bridge origin. The native source string alone is not trust."""
+    db = store.db
+    row = store.ref(step)
+    require(row["branch"] == store.control.root and row["kind"] == "message", "not_message")
+    native = store.adapter.original(db, step)
+    require(native.get("from") == handle and native.get("source") == "chat", "message_origin")
+    account = account_id(network, handle)
+    require(not value(db, "SELECT 1 FROM messages WHERE step=?", (step,)), "already_attested")
+    if value(db, "SELECT 1 FROM accounts WHERE id=?", (account,)):
+        require_visible(db, account)
+    return dict(op="attest", step=step, account=account, network=network, handle=handle,
+                received=row["ts"])
+
+
+def _signed_message(db, b):
+    p, sid = b["payload"], b["event_id"]
+    account, message, step = p["account"], "msg:" + p["step"], p["step"]
+    db.execute("INSERT OR IGNORE INTO accounts VALUES(?,?,?,1,0,?,?)",
+               (account, p["network"], p["handle"], sid, sid))
+    db.execute("INSERT INTO messages VALUES(?,?,?,?,?)", (step, account, message, p["received"], sid))
+    for entity, kind, label in ((account, "account", p["handle"]), (message, "message", step)):
+        db.execute("INSERT OR IGNORE INTO entities VALUES(?,?,?,?,'world','digital')",
+                   (entity, kind, label, sid))
+    prop = dict(predicate="account.sent", args=[{"entity": account}, {"entity": message}],
+                valid_from=p["received"], valid_to=p["received"]+1)
+    return {world.provide(db, b, prop, True, "instrumented_observation", p["network"],
+                          step, "attested digital message", ref=step, owner="bridge", access=account)}
+
+
+def validate_relation(data, *, operator=False):
+    fields(data, ["kind", "message"], ["value", "withdraw", "prop", "polarity"])
+    kind = one(data["kind"], KINDS | ({"report"} if operator else set()))
+    uid(data["message"])
+    if kind == "withdraw":
+        fields(data, ["kind", "message", "withdraw"])
+        uid(data["withdraw"])
+    elif kind == "report":
+        fields(data, ["kind", "message", "prop"], ["polarity"])
+        world.atom(data["prop"])
+        flag(data.get("polarity", True))
+    else:
+        fields(data, ["kind", "message", "value"])
+        text(data["value"], 240)
+        if kind == "referent":
+            name(data["value"])
+
+
+def bind_relation(store, data, *, operator=False):
+    db = store.db
+    validate_relation(data, operator=operator)
+    msg = db.execute("SELECT * FROM messages WHERE step=?", (data["message"],)).fetchone()
+    require(msg, "unattested")
+    account, kind = msg["account"], data["kind"]
+    require_visible(db, account)
+    refs = [msg["step"], msg["receipt"]]
+    if kind == "withdraw":
+        existing = db.execute("SELECT * FROM relations WHERE id=? AND active AND account=?",
+                              (data["withdraw"], account)).fetchone()
+        require(existing and (operator or existing["owner"] == "model"), "withdraw_denied")
+        refs.append(existing["id"])
+    elif kind == "referent":
+        entity = db.execute("SELECT * FROM entities WHERE id=?", (data["value"],)).fetchone()
+        require(entity and entity["kind"] == "person_hypothesis", "referent_kind")
+        refs.append(entity["created_ref"])
+    elif kind == "report":
+        world.atom(data["prop"], db)
+    elif kind in ("preference", "commitment") and operator:
+        original = store.adapter.original(db, msg["step"])
+        require(data["value"] in original.get("content", ""), "not_explicit")
+    return dict(data, account=account), refs
+
+
+def relation(db, b):
+    p, sid = b["payload"], b["event_id"]
+    if p["op"] == "attest":
+        return _signed_message(db, b)
+    account, kind = p["account"], p["kind"]
+    if kind == "withdraw":
+        eids = value(db, "SELECT evidence FROM relations WHERE id=?", (p["withdraw"],))
+        db.execute("UPDATE relations SET active=0,withdrawn_by=? WHERE id=?", (sid, p["withdraw"]))
+        return world.revoke(db, b, json.loads(eids))
+    eids, changed = [], set()
+    label = "hypothesis"
+    val = p.get("value")
+    if kind == "referent":
+        prop = dict(predicate="possibly_refers_to", args=[{"entity": account}, {"entity": val}])
+        eids.append(sid)
+        changed.add(world.provide(db, b, prop, True, label, account, account,
+                                  "possible referent", ref=p["message"], owner="relation",
+                                  access=account))
+    elif kind == "report":
+        label = "external_report"
+        prop = p["prop"]
+        val = world.atom_id(world.atom(prop))
+        claims = dict(predicate="message.claims", args=[{"entity": "msg:" + p["message"]}, val])
+        eids.extend([sid, key("claim", sid)])
+        for arg, sign, eid in [(prop, p.get("polarity", True), sid), (claims, True, eids[1])]:
+            changed.add(world.provide(db, b, arg, sign, label, account, account, "attributed report",
+                                      eid=eid, ref=p["message"], owner="relation", access=account))
+    elif kind == "unknown":
+        label = "unknown"
+    elif b["producer"] == "operator":
+        label = "explicit_statement"
+    db.execute("INSERT INTO relations VALUES(?,?,?,?,?,?,?,1,NULL,?,?)",
+               (sid, account, kind, val, p["message"], label, b["observed_at"],
+                b["producer"], canonical(eids)))
+    return changed
+
+
+def policy(db, p):
+    fields(p, ["account", "visible", "contact", "reason"])
+    require_visible(db, p["account"])
+    flag(p["visible"])
+    # This profile has no real outbox. Even explicit permission is just
+    # preference metadata, never a capability to contact a real recipient.
+    require(not flag(p["contact"]) or p["visible"], "inconsistent_contact")
+    text(p["reason"], 320)
+    return value(db, "SELECT authorization FROM accounts WHERE id=?", (p["account"],))
+
+
+def authorize(db, b):
+    p, sid = b["payload"], b["event_id"]
+    db.execute("UPDATE accounts SET visible=?,contact=?,authorization=? WHERE id=?",
+               (p["visible"], p["contact"], sid, p["account"]))
+    if p["visible"]:
+        return set()
+    db.execute("UPDATE relations SET active=0,withdrawn_by=? WHERE account=? AND active",
+               (sid, p["account"]))
+    return world.revoke(db, b, [r[0] for r in db.execute(
+        "SELECT id FROM evidence WHERE access_scope=? AND active", (p["account"],))])
+
+
+def relations(db, account):
+    require_visible(db, account)
+    a = dict(db.execute("SELECT * FROM accounts WHERE id=?", (account,)).fetchone())
+    a["messages"] = rows(db, "SELECT * FROM messages WHERE account=? ORDER BY received,step", (account,))
+    a["entries"] = rows(db, "SELECT * FROM relations WHERE account=? ORDER BY rowid", (account,))
+    a["shared_episodes"] = [r[0] for r in db.execute(
+        "SELECT id FROM episodes WHERE ? IN (SELECT value FROM json_each(participants)) ORDER BY seq",
+        (account,))]
+    a["external_delivery"] = False
+    return a
+
+
+def validate_episode(data):
+    fields(data, ["steps", "topics"], ["goals", "belief_refs", "links"])
+    unique_ids(data["steps"], 32, 1)
+    for topic in array(data["topics"], 10, 1):
+        text(topic, 64)
+    for k in ("goals", "belief_refs", "links"):
+        unique_ids(data.get(k, []), 8)
+
+
+def _accessible(db, row):
+    for account in json.loads(row["participants"]):
+        require_visible(db, account)
+
+
+def bind_episode(store, data):
+    db = store.db
+    times, participants, refs, basis = [], set(), [], []
+    for sid in data["steps"]:
+        s = store.ref(sid)
+        if s["kind"] == "h01":
+            require(value(db, "SELECT kind FROM events WHERE id=?", (sid,))
+                    in ("observation.recorded", "prediction.resolved", "belief.revised",
+                        "soma.sampled", "relation.changed"), "episode_event")
+        else:
+            require(s["kind"] in DURABLE, "episode_step")
+        if s["kind"] == "message":
+            account = value(db, "SELECT account FROM messages WHERE step=?", (sid,))
+            require(account, "unattested")
+            require_visible(db, account)
+            participants.add(account)
+        times.append((s["seq"], s["ts"], sid))
+        refs.append(sid)
+    last = max(times)[0]
+    for goal in data.get("goals", []):
+        target = store.ref(goal)
+        require(target["kind"] in ("thought", "action", "goal", "memory") and target["seq"] <= last,
+                "goal_time")
+        refs.append(goal)
+    for aid in data.get("belief_refs", []):
+        h = db.execute("SELECT * FROM revisions WHERE atom=? AND seq<=? ORDER BY seq DESC LIMIT 1",
+                       (aid, last)).fetchone()
+        require(h, "future_belief")
+        basis.append({"atom": aid, "revision": h["revision_ref"],
+                      "then": json.loads(h["current"])["status"]})
+        refs.append(h["revision_ref"])
+    for link in data.get("links", []):
+        row = db.execute("SELECT * FROM episodes WHERE id=?", (link,)).fetchone()
+        require(row, "episode_link")
+        _accessible(db, row)
+        refs.append(link)
+    return dict(steps=[s[2] for s in sorted(times)], started=min(s[1] for s in times),
+                ended=max(s[1] for s in times), topics=data["topics"], participants=sorted(participants),
+                goals=data.get("goals", []), basis=basis, links=data.get("links", [])), refs
+
+
+def link(db, b, seq):
+    p = b["payload"]
+    db.execute("INSERT INTO episodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+               (b["event_id"], p["started"], p["ended"], canonical(p["steps"]),
+                canonical(p["topics"]), canonical(p["participants"]), canonical(p["goals"]),
+                canonical(p["basis"]), canonical(p["links"]), "model_proposal", seq, "identity"))
+    for ref in p["steps"]:
+        db.execute("INSERT INTO episode_steps VALUES(?,?)", (ref, b["event_id"]))
+
+
+def episodes(db, q, *, original=None):
+    fields(q, [], ["id", "topic", "step", "account", "original"])
+    require(not quarantined(db), "identity_quarantined")
+    if flag(q.get("original", False)):
+        require(original and ("id" in q or "step" in q), "explicit_original")
+    clauses, params = [], []
+    for k, condition, check in (
+        ("id", "id=?", uid),
+        ("topic", "? IN (SELECT value FROM json_each(topics))", text),
+        ("step", "id IN (SELECT episode FROM episode_steps WHERE step=?)", uid),
+        ("account", "? IN (SELECT value FROM json_each(participants))", name)):
+        if k in q:
+            clauses.append(condition)
+            params.append(check(q[k]))
+    results = rows(db, "SELECT * FROM episodes WHERE " + (" AND ".join(clauses) or "1") +
+                   " ORDER BY seq DESC LIMIT 32", params)
+    for e in results:
+        _accessible(db, e)
+        for k in ("steps", "topics", "participants", "basis", "goals", "linked"):
+            e[k] = json.loads(e[k])
+        e["later_links"] = [r[0] for r in db.execute(
+            "SELECT id FROM episodes WHERE ? IN (SELECT value FROM json_each(linked)) ORDER BY seq",
+            (e["id"],))]
+        for basis in e["basis"]:
+            basis["later"] = rows(db, """
+                SELECT revision_ref,ts,json_extract(current,'$.status') AS status FROM revisions
+                WHERE atom=? AND seq>(SELECT seq FROM revisions WHERE atom=? AND revision_ref=?)
+                ORDER BY seq""", (basis["atom"], basis["atom"], basis["revision"]))
+        if q.get("original"):
+            e["original"] = []
+            for sid in e["steps"]:
+                item = original(db, sid)
+                source = {k: item[k] for k in ("type", "step_id", "ts", "content", "source") if k in item}
+                if len(canonical(source).encode()) > 8192:
+                    source.pop("content", None)
+                    source["omitted"] = "size"
+                e["original"].append(public_data(source))
+    return results

@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""Read using stock traj. Append over a single-use native append capability."""
+import os
+import sys
+
+sys.path.insert(0, "/lab/client")
+from pisces_h01.channel import submit
+from pisces_h01.codec import Rejected, parse, require
+
+args = sys.argv[1:]
+if not args or args[0] != "append":
+    os.execv("/lab/read/traj", ["/lab/read/traj", *args])
+
+try:
+    args.pop(0)
+    if args and args[0] == os.environ["TRAJ_ID"]:
+        args.pop(0)
+    record = {}
+    if args:
+        while args:
+            require(len(args) >= 2 and args[0] == "--field", "append_usage")
+            k, sep, v = args[1].partition("=")
+            require(sep and k not in record, "field")
+            record[k] = v
+            args = args[2:]
+    else:
+        record = parse(sys.stdin.buffer.read(16385))
+    print(submit(record))
+except (Rejected, KeyError, OSError, ValueError):
+    print("traj: isolated append refused", file=sys.stderr)
+    sys.exit(2)

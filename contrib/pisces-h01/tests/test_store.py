@@ -152,3 +152,60 @@ with session(Control(sys.argv[1]),checkpoint=stop) as r:
             with self.assertRaises(Rejected):
                 r.propose("imagine", {"hypothesis": "x"}, [str(uuid.uuid4())])
         self.assertFalse(self.native.rows("message"))
+
+
+    def test_T02_derived_outbox_kill_before_after_publish_and_duplicate(self):
+        # A real process dies at each side of the append/commit gap.
+        script = """
+import os,sys
+from pisces_h01.config import Control
+from pisces_h01.runtime import session
+def stop(stage):
+    if stage == sys.argv[2]:
+        os._exit(47)
+with session(Control(sys.argv[1]),checkpoint=stop) as r:
+    r.drain()
+"""
+        for point in ["before_append", "after_append"]:
+            b = events.make(self.control, "observation.recorded", "observer",
+                            {"matcher": "event/v1", "object": point, "covered": True,
+                             "detail": {"topic": "fault", "value": "recorded"}},
+                            [self.root], self.clock())
+            self.native.call("traj", "append", data=canonical(b))
+            crash = subprocess.run([sys.executable, "-c", script, str(self.control.directory), point],
+                                   cwd=Path(__file__).resolve().parents[1], env={"PATH": os.defpath})
+            self.assertEqual(crash.returncode, 47)
+            with self.open() as r:
+                self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
+                self.assertEqual(describe(r.db)["unpublished"], 0)
+                changes = [s for s in self.native.rows("h01")
+                           if s["kind"] == "h01.belief.revised" and b["step_id"] in s["causal_refs"]]
+                self.assertEqual(len(changes), 1)
+                self.native.call("traj", "append", data=canonical(changes[0]))
+                r.drain()
+                self.assertEqual(value(r.db, "SELECT count(*) FROM revisions WHERE cause=?",
+                                       (b["step_id"],)), 1)
+                self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
+        self.assertFalse(any(self.native.capture.iterdir()))
+        self.assertFalse(self.native.rows("message") or self.native.rows("action"))
+
+    def test_T02_reject_version_and_io_fault_without_success(self):
+        from unittest.mock import patch
+        from pisces_h01 import adapter
+        with self.open() as r:
+            with patch.object(adapter.Adapter, "publish", side_effect=OSError("test I/O failure")):
+                with self.assertRaises(OSError):
+                    r.signal("sample", "object", "actual")
+            self.assertEqual(value(r.db, "SELECT count(*) FROM events"), 0)
+            with self.assertRaises(Rejected):
+                r.propose("imagine", {"hypothesis": "conflict"}, request_id=self.root)
+            self.assertFalse(self.native.rows("h01"))
+            with patch.object(events, "EVENT", "pisces.h01.event/999"):
+                versioned = events.make(self.control, "clock.advanced", "observer", {},
+                                        [self.root], self.clock())
+            self.native.call("traj", "append", data=canonical(versioned))
+            with self.assertRaisesRegex(Fault, "source_version"):
+                r.sync()
+            self.assertEqual(value(r.db, "SELECT count(*) FROM events"), 0)
+            with self.assertRaisesRegex(Fault, "source_version"):
+                replay(self.control)

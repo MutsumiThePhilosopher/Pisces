@@ -1,0 +1,9 @@
+#!/usr/bin/python3 -I
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01.admin import main
+from pisces_h01.cli import run
+
+sys.exit(run(main))

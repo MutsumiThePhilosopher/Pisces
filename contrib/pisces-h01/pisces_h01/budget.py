@@ -1,0 +1,113 @@
+"""Operator control plane for the isolated lab. Reserve a call before running an adapter."""
+from __future__ import annotations
+
+from contextlib import closing
+import os
+from pathlib import Path
+import sys
+import time
+
+from .codec import (Fault, Rejected, flag, millis, name, number, one, require, text)
+from .config import private
+from .store import connect, value
+
+BASE = Path(__file__).resolve().parents[1]
+GATE = BASE / "admin/headlong-h01-gate"
+FILENAME = "budget.sqlite"
+
+
+def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
+           weights=None, interpreter=None, authorized=False):
+    """Only trusted, offline adapters. Never accept model-selected commands or endpoints."""
+    d = private(Path(directory).resolve(strict=True), True)
+    mode = "offline"
+    name(model, 96)
+    number(max_calls, 1, 2000, integer=True)
+    number(max_output, 1, 16384, integer=True)
+    number(max_seconds, 1, 86400, integer=True)
+    number(seed, 0, 2**31-1, integer=True)
+    if weights is not None:
+        require(authorized is True and interpreter, "live_authorization_required")
+        mode = "gguf"
+        weights = Path(weights).resolve(strict=True)
+        require(weights.is_file() and weights.suffix == ".gguf", "model_file")
+        interpreter = Path(interpreter).absolute()
+        require(interpreter.is_file() and os.access(interpreter, os.X_OK), "interpreter")
+    else:
+        require(model == "offline-h01" and interpreter is None, "offline_only")
+    with closing(connect(d / FILENAME, create=True)) as db, db:
+        db.executescript("""
+            CREATE TABLE cap (model TEXT, mode TEXT, max_calls INTEGER, max_output INTEGER,
+                              started INTEGER, expires INTEGER, paused INTEGER, seed INTEGER,
+                              weights TEXT, interpreter TEXT, monotonic_end INTEGER);
+            CREATE TABLE reservations (n INTEGER PRIMARY KEY, ts INTEGER, run TEXT, prompt_bytes INTEGER,
+                                       max_output INTEGER);
+        """)
+        db.execute("INSERT INTO cap VALUES(?,?,?,?,?,?,0,?,?,?,?)",
+                   (model, mode, max_calls, max_output, millis(), millis()+max_seconds*1000,
+                    seed, str(weights or ""), str(interpreter or ""),
+                    time.monotonic_ns()//1000000+max_seconds*1000))
+
+
+def snapshot(directory):
+    path = Path(directory) / FILENAME
+    if not path.exists():
+        return None
+    with closing(connect(path, read_only=True)) as db, db:
+        db.execute("BEGIN")
+        c = dict(db.execute("SELECT * FROM cap").fetchone())
+        n = value(db, "SELECT count(*) FROM reservations")
+    return dict(model=c["model"], mode=c["mode"], calls_used=n, calls_limit=c["max_calls"],
+                calls_remaining=c["max_calls"]-n, max_output=c["max_output"], expires=c["expires"],
+                paused=bool(c["paused"]), expired=millis() >= c["expires"] or
+                time.monotonic_ns()//1000000 >= c["monotonic_end"])
+
+
+def pause(directory, state=True):
+    with closing(connect(Path(directory) / FILENAME)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE cap SET paused=?", (flag(state),))
+
+
+def reserve(directory, model, requested_output, prompt_bytes, run):
+    with closing(connect(Path(directory) / FILENAME)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        cap = dict(db.execute("SELECT * FROM cap").fetchone())
+        n = value(db, "SELECT count(*) FROM reservations")
+        require(cap["model"] == model, "model_mismatch")
+        require(not cap["paused"], "paused")
+        require(n < cap["max_calls"] and millis() < cap["expires"] and
+                time.monotonic_ns()//1000000 < cap["monotonic_end"], "budget_exhausted")
+        maximum = min(cap["max_output"], number(requested_output, 1, integer=True))
+        db.execute("INSERT INTO reservations VALUES(?,?,?,?,?)",
+                   (n+1, millis(), text(run, 128, empty=True), prompt_bytes, maximum))
+        return cap, maximum, n
+
+
+def adapter():
+    # The native adapter contract supplies a bounded file for stdin and
+    # a separate path for the system prompt. No arguments contain secrets.
+    args = sys.argv[1:]
+    require(len(args) >= 4 and args[0] == "--model" and args[2] == "--max-tokens", "adapter")
+    d = private(Path(os.environ["HEADLONG_H01_CONTROL"]).resolve(strict=True), True)
+    prompt_bytes = os.fstat(0).st_size
+    if "--system-prompt-file" in args:
+        prompt_bytes += os.stat(args[args.index("--system-prompt-file")+1]).st_size
+    require(0 < prompt_bytes <= 2*1024*1024, "input_limit")
+    run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
+    cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run)
+    args[3] = str(output)
+    safe = ("HOME", "TMPDIR", "LANG", "TZ", "LLM_RUN_ID", "LLM_USAGE_FILE")
+    env = {k: os.environ[k] for k in safe if k in os.environ}
+    env["PATH"] = "/usr/local/bin:/usr/bin:/bin"
+    if cap["mode"] == "offline":
+        for k, v in os.environ.items():
+            if k.startswith("OFFLINE_"):
+                env[k] = v
+        path = str(BASE / "tests/fake_provider.py")
+        os.execve(path, [path, *args], env)
+    require(cap["mode"] == "gguf", "adapter_mode")
+    # Local CPU only. The runner also wraps the trial in a network namespace.
+    env.update(HEADLONG_H01_WEIGHTS=cap["weights"], HEADLONG_H01_SEED=str((cap["seed"]+n) % 2**31))
+    python = cap["interpreter"]
+    os.execve(python, [python, "-I", str(BASE / "experiments/gguf.py"), *args], env)

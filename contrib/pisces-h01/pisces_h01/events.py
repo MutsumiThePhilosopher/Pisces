@@ -36,6 +36,7 @@ _BASE = ("schema", "kind", "event_id", "identity_id", "branch_id", "mode", "caus
 
 def request(operation, data, root, refs, request_id=None):
     """Unauthenticated proposals cannot become observations through replay."""
+    require(len(canonical(data).encode()) <= 16384, "proposal_size")
     return {"type": "h01.request", "source": "monolith", "schema": REQUEST,
             "step_id": uid(request_id) if request_id else str(uuid.uuid4()),
             "root": uid(root), "op": one(operation, PROPOSALS), "data": public_data(data),

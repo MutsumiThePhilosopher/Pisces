@@ -152,7 +152,8 @@ _PRIVATE = re.compile(
     r'\s*["\x27]?\s*[:=]\s*["\x27]?\S{5,}|-----BEGIN [\w ]*PRIVATE KEY|'
     r"gh[pousr]_[\w-]{15,}|github_pat_|(?:sk-|xox[a-z]-|hf_|glpat-|npm_|whsec_|"
     r"dckr_pat-|[sr]k_live_|SG\.|key-|AIza)[\w.=-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|"
-    r"eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|://[^/ @:]+:[^/ @]+@|<redacted:)"
+    r"eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{10,}|://[^/ @:]+:[^/ @]+@|<redacted:|"
+    r"SK[0-9a-f]{32}|aws_secret_access_key\s*[=:]|^\d{15,16}$)"
 )
 
 
