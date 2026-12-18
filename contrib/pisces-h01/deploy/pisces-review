@@ -38,6 +38,8 @@ def report(s):
         f'原生思考记录 {counts["thought"]} 条，行动记录 {counts["action"]} 条，'
         f'结束标记 {counts["final"]} 次。运行内空闲 {receipts["idle_within_run"]} 次，'
         f'其他空闲标记 {receipts["idle_other"]} 次，后者可能是系统兜底。',
+        f'按轮核对，有活动步骤或提案 {receipts["recorded_wakes"]} 轮，明确记录空闲 {receipts["explicit_idle_wakes"]} 轮，'
+        f'仅在结束后补记空闲 {receipts["post_final_idle_wakes"]} 轮，未归类 {receipts["unclassified_wakes"]} 轮。',
         f'公开快照 {receipts["web_snapshots"]} 份，最后一轮工作区合规文本 {receipts["note_files"]} 份。'
         '提供资料不代表已阅读。未启用外发。',
         f'时段结束后另行核对的本地对话 {receipts["dialogs"]} 次，计量 {receipts["dialog_calls"]} 次。'

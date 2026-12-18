@@ -72,6 +72,49 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     return len(rendered["candidates"])
 
 
+WAKE_CHOICES=("recorded_wakes","explicit_idle_wakes","post_final_idle_wakes","unclassified_wakes")
+
+
+def wake_choice(steps, state):
+    """Classify a completed single Monolith step by *event order*, never intent.
+
+    A tool can write a file without emitting a work step. A FINAL can contain
+    prose. Neither is sufficient to call a stock post-final marker a decision.
+    No untrusted text, file contents, command or model reasoning is inspected.
+    """
+    unknown="unclassified_wakes"
+    if state!="completed":
+        return unknown
+    headers=[(i,r.get("step_id")) for i,r in enumerate(steps) if r["type"]=="shellm-run"]
+    if len(headers)!=1 or not headers[0][1]:
+        return unknown
+    first,run=headers[0]
+    def positions(*kinds, monolith=False):
+        return [i for i,r in enumerate(steps) if r["type"] in kinds and r.get("run_id")==run
+                and (not monolith or r.get("source")=="monolith")]
+    blocks=positions("shell-output")
+    finals=positions("final")
+    if len(finals)!=1 or not blocks or not first<blocks[0]<=blocks[-1]<finals[0]:
+        return unknown
+    # In the isolated append path only the supervisor binds the run id.
+    # Proposals have their own enclosing run reference, not a content match.
+    work=positions("thought","action","observation",monolith=True)
+    idle=positions("idle",monolith=True)
+    requests=[i for i,r in enumerate(steps) if r["type"]=="h01.request"
+              and run in (r.get("refs") or ())]
+    if any(first<i<blocks[-1] for i in work+requests):
+        return "recorded_wakes"
+    if any(r["type"] in ("thought","action","observation","h01.request") for r in steps):
+        return unknown
+    if len(idle)!=1 or sum(r["type"]=="idle" for r in steps)!=1:
+        return unknown
+    if first<idle[0]<blocks[-1]:
+        return "explicit_idle_wakes"
+    if idle[0]>finals[0]:
+        return "post_final_idle_wakes"
+    return unknown
+
+
 def activity(steps, identity, totals):
     """Count observable effects without inspecting a command, reply or file contents."""
     # The stock Monolith can append a fallback idle *after* its final. An
@@ -135,6 +178,7 @@ def reconcile(folder, pulses):
                 require(actual["final"]>0 and not actual["error"] and rec.get("unmetered",0)==0,
                         "incomplete_native_step")
             activity(steps,identity,totals)
+            totals[wake_choice(steps,rec["state"])]+=1
             require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
                     and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
         codes=[s["exit"] for s in steps if s["type"]=="shell-output"]
@@ -162,7 +206,7 @@ def reconcile(folder, pulses):
 
 
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
-         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered")
+         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered",*WAKE_CHOICES)
 
 
 def inspect(slot, records):
@@ -205,7 +249,8 @@ def grant_integrity(folder, status, records):
     for x in records:
         i=x["index"]
         require(x["scheduled"] in plan and x["started"]<x["scheduled"]+interval.INTERVAL
-                and last_end<=x["started"]<=x["ended"] and x["started"]+interval.WINDOW<=status["until"],
+                and last_end<=x["started"]<=x["ended"]<=status["until"]
+                and x["started"]+interval.WINDOW<=status["until"],
                 "window")
         last_end=x["ended"]
         n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
@@ -251,6 +296,7 @@ def review(slot, audit=False):
         grant_integrity(folder,status,ready)
         more=continuations(base, status, result["closed"])
         result["reconciled"]=inspect(slot,ready+more)
+        require(sum(result["reconciled"][k] for k in WAKE_CHOICES)==len(ready),"activity_counts")
         result["verified"]=True
     return result
 
