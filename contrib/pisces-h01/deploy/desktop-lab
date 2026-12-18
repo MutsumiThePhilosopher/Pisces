@@ -1,0 +1,41 @@
+#!/bin/bash
+# Real AT-SPI and GTK controls in a networkless shell. No QQ, login data, chat or model.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+umask 077
+here=$(cd "$(dirname "$(realpath "$0")")"/.. && pwd -P)
+[[ $# == 0 && $EUID == 0 ]] || exit 2
+file=Atspi-2.0.typelib
+lib=/opt/pisces-h01/gateway/desktop-deps/usr/lib/x86_64-linux-gnu/girepository-1.0/$file
+hash=e0577f7eb3ce969032661d201eed028de5944dbab35ed2f8a799342a2fa3aa36
+printf '%s  %s\n' "$hash" "$lib" | sha256sum --strict --check --status
+# Only transient, synthetic account records are made visible. No host configuration.
+exec 3< <(printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' 'lab:x:65534:65534:lab:/tmp/lab:/bin/bash')
+exec 4< <(printf '%s\n' 'root:x:0:' 'lab:x:65534:')
+exec 5< <(printf '%s\n' '127.0.0.1 localhost h01-desktop-test')
+exec 6< <(printf '%s\n' '00000000000000000000000000000001')
+ulimit -c 0
+exec /usr/bin/env -i PATH=/usr/bin:/bin LANG=C.UTF-8 LC_ALL=C.UTF-8 HOME=/tmp/lab \
+    USER=lab XDG_RUNTIME_DIR=/tmp/lab/runtime GI_TYPELIB_PATH=/typelibs \
+    DBUS_FATAL_WARNINGS=0 NO_AT_BRIDGE=0 ACCESSIBILITY_ENABLED=1 \
+    /usr/bin/bwrap --die-with-parent --unshare-pid --unshare-uts --unshare-net --unshare-ipc \
+    --new-session --hostname h01-desktop-test --ro-bind /usr /usr \
+    --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+    --perms 0755 --dir /etc --perms 0755 --dir /typelibs \
+    --ro-bind /etc/alternatives /etc/alternatives --ro-bind /etc/fonts /etc/fonts \
+    --ro-bind /etc/ld.so.cache /etc/ld.so.cache --ro-bind "$lib" "/typelibs/$file" \
+    --perms 0444 --ro-bind-data 3 /etc/passwd --perms 0444 --ro-bind-data 4 /etc/group \
+    --perms 0444 --ro-bind-data 5 /etc/hosts --perms 0444 --ro-bind-data 6 /etc/machine-id \
+    --dev /dev --proc /proc --size 384000000 --perms 1777 --tmpfs /tmp \
+    --ro-bind "$here" /lab --chdir /tmp -- \
+    /usr/bin/setpriv --reuid=65534 --regid=65534 --clear-groups \
+    --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
+    /usr/bin/timeout -k 4 80 /bin/bash -ec '
+      test "$(id -u)" = 65534
+      grep -q "^CapEff:[[:space:]]*0*$" /proc/self/status
+      grep -q "^NoNewPrivs:[[:space:]]*1" /proc/self/status
+      mkdir -m 700 "$HOME" "$XDG_RUNTIME_DIR"
+      cd "$HOME"
+      exec xvfb-run -a --server-args="-screen 0 1280x900x24 -nolisten tcp" \
+        dbus-run-session -- /usr/bin/python3 -IB /lab/tests/desktop_session.py
+    ' </dev/null
