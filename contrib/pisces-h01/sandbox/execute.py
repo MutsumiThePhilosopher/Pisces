@@ -159,8 +159,16 @@ def block_mounts(c, repo, enabled, ns):
             "--ro-bind", "/usr/lib64", "/usr/lib64", "--ro-bind", "/usr/share", "/usr/share",
             "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
             "--symlink", "usr/lib64", "/lib64", "--dev", "/dev", "--proc", "/proc",
-            "--size", str(32*1024**2), "--perms", "1777", "--tmpfs", "/tmp", "--dir", "/home/lab",
-            "--ro-bind", str(repo / "bin/traj"), "/lab/read/traj",
+            "--size", str(32*1024**2), "--perms", "1777", "--tmpfs", "/tmp"]
+    # Older bwrap creates implicit parents with 0700. A separate mount
+    # owner must make traversable *empty* parents for the final uid.
+    parents = {"/home", "/home/lab", "/lab/read", "/lab/bin", "/lab/client",
+               "/etc", "/etc/alternatives", str(repo), str(c.identity)}
+    for path in (repo, c.identity):
+        parents.update(str(s) for s in path.parents if str(s) not in ("/", "/tmp"))
+    for path in sorted(parents, key=lambda x: (x.count("/"), x)):
+        args += ["--perms", "0755", "--dir", path]
+    args += ["--ro-bind", str(repo / "bin/traj"), "/lab/read/traj",
             "--ro-bind", str(BASE / "sandbox/traj"), "/lab/bin/traj",
             "--ro-bind", str(BASE / "pisces_h01"), "/lab/client/pisces_h01",
             "--ro-bind", str(c.trajectories), str(c.trajectories),
