@@ -6,6 +6,7 @@ transient UIDs. Secrets travel via systemd credentials, never through argv.
 The one-time code is printed ONLY by the official CLI on the operator's TTY.
 """
 import contextlib
+import fcntl
 import hashlib
 import ipaddress
 import json
@@ -27,7 +28,11 @@ CHECKSUM = "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316"
 CORE = Path("/usr/bin/verge-mihomo")
 NODE = Path("/etc/pisces-h01/login-node.json")
 STATE = Path("/var/lib/pisces-h01-codex")
+ATTEMPT = Path("/run/pisces-h01-login.state")
 SELF = Path(__file__).resolve()
+OUTCOMES = {0: "confirmed", 5: "interrupted", 6: "device_expired", 7: "connection_failed",
+            8: "exchange_failed", 9: "storage_failed", 10: "device_refused",
+            11: "authorization_failed", 12: "not_saved", 13: "already_running"}
 HELP = """headlong-h01-chatgpt status | test | login
 status: local only. test: request a fresh prompt, discard it before approval.
 login: use the official device flow from a private interactive SSH terminal.
@@ -159,6 +164,38 @@ def probe(env):
     return False
 
 
+def classify(error):
+    """Keep only an error category. The official client may include sensitive URL details."""
+    data = error.lower()
+    for code, patterns in (
+        (6, (b"timed out after 15 minutes", b"code expired")),
+        (9, (b"persist", b"failed to save", b"write auth", b"read-only file system",
+             b"permission denied", b"no space left")),
+        (8, (b"exchange failed", b"token exchange")),
+        (7, (b"connection", b"timed out", b"error sending", b"network", b"tls", b"dns")),
+        (10, (b"not enabled", b"403", b"429", b"denied", b"forbidden", b"not supported")),
+    ):
+        if any(s in data for s in patterns):
+            return code
+    return 11
+
+
+def interactive(env):
+    # The pinned official device client prints its URL and code to stdout.
+    # stdout is the private terminal. Only diagnostics on stderr are classified.
+    check(all(os.isatty(i) for i in range(3)))
+    print("请保持这个 SSH 窗口打开。在官方网页确认后，等待终端显示 chatgpt_authenticated 为 true。"
+          "\n设备码仅限自己使用，请不要分享。", flush=True)
+    with subprocess.Popen([CLI, "login", "--device-auth"], env=env, stderr=subprocess.PIPE) as p:
+        message = b""
+        while chunk := p.stderr.read(4096):
+            message = (message + chunk)[-65536:]
+        rc = p.wait()
+    if status(env):
+        return 0
+    return classify(message) if rc else 12
+
+
 def device(action, routed):
     home = Path(tempfile.mkdtemp()) if action == "test" else STATE
     # DynamicUser may expose StateDirectory via systemd's root-owned
@@ -184,10 +221,10 @@ def device(action, routed):
         return 0 if ok else 4
     logged = status(env)
     if action == "login" and not logged:
-        check(all(os.isatty(i) for i in range(3)))
-        # Handshake, callback, and storage are handled only by the official CLI.
-        subprocess.run([CLI, "login", "--device-auth"], env=env)
-        logged = status(env)
+        code = interactive(env)
+        print(json.dumps(dict(chatgpt_authenticated=code == 0, model_started=False,
+                              login_result=OUTCOMES[code])))
+        return code
     print(json.dumps(dict(chatgpt_authenticated=logged, model_started=False)))
     return 0 if logged else 3
 
@@ -243,6 +280,39 @@ def restricted_route():
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
 
 
+@contextlib.contextmanager
+def attempting():
+    # Keep one bounded, root-private **category**, never device codes, output
+    # or parameters. An interrupted attempt remains distinguishable from pending.
+    fd = os.open(ATTEMPT, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        root_owned(ATTEMPT, private=True)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        os.ftruncate(fd, 0)
+        os.write(fd, b"5")
+        result = [5]
+        try:
+            yield result
+        finally:
+            os.ftruncate(fd, 0)
+            os.pwrite(fd, str(result[0] if result[0] in OUTCOMES else 5).encode(), 0)
+    finally:
+        os.close(fd)
+
+
+def last_attempt():
+    if not os.path.lexists(ATTEMPT):
+        return "no_record"
+    root_owned(ATTEMPT, private=True)
+    with ATTEMPT.open("rb") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return "waiting"
+        raw = f.read(4).strip()
+        return OUTCOMES.get(int(raw), "unknown") if raw.isdigit() else "interrupted"
+
+
 def main(args):
     os.umask(0o077)
     if args in (["--help"], ["-h"]):
@@ -265,10 +335,24 @@ def main(args):
     root_owned(CLI)
     with CLI.open("rb") as f:
         check(hashlib.file_digest(f, "sha256").hexdigest() == CHECKSUM)
+    if action == "status":
+        rc = subprocess.run(service("ph01-codex", "device", "status"),
+                            stdout=subprocess.DEVNULL, stdin=subprocess.DEVNULL).returncode
+        check(rc in (0, 3))
+        print(json.dumps(dict(chatgpt_authenticated=rc == 0, model_started=False,
+                              last_login=last_attempt())))
+        return rc
     user = "ph01-ctest" if action == "test" else "ph01-codex"
-    use_route = action != "status" and os.path.lexists(NODE)
-    with restricted_route() if use_route else contextlib.nullcontext() as path:
-        return subprocess.run(service(user, "device", action, endpoint_file=path)).returncode
+    try:
+        with attempting() if action == "login" else contextlib.nullcontext() as record:
+            with restricted_route() if os.path.lexists(NODE) else contextlib.nullcontext() as path:
+                rc = subprocess.run(service(user, "device", action, endpoint_file=path)).returncode
+                if record is not None:
+                    record[0] = rc
+                return rc
+    except BlockingIOError:
+        print("Another login is waiting for approval.", file=sys.stderr)
+        return 13
 
 
 if __name__ == "__main__":

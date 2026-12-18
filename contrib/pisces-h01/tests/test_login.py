@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 import subprocess
 import unittest
+import tempfile
+from unittest.mock import patch
 import uuid
 
 from native import BASE
@@ -17,6 +19,30 @@ loader.exec_module(login)
 
 
 class Login(unittest.TestCase):
+    def test_error_categories_do_not_echo_oauth_details(self):
+        private_detail = str(uuid.uuid4()).encode()
+        for expected, line in ((6, b"timed out after 15 minutes"), (7, b"error sending request"),
+                               (8, b"code exchange failed"), (9, b"failed to save"),
+                               (10, b"403"), (11, b"failure")):
+            result = login.classify(line + b" " + private_detail)
+            self.assertEqual(result, expected)
+            self.assertNotIn(private_detail.decode(), login.OUTCOMES[result])
+
+    def test_login_lock_reports_only_pending_or_a_fixed_result(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(login, "ATTEMPT", Path(d)/"state"), \
+                patch.object(login, "root_owned"):
+            self.assertEqual(login.last_attempt(), "no_record")
+            with login.attempting() as state:
+                self.assertEqual(login.last_attempt(), "waiting")
+                with self.assertRaises(BlockingIOError), login.attempting():
+                    self.fail("concurrent attempts")
+                state[0] = 9
+            self.assertEqual(login.last_attempt(), "storage_failed")
+            self.assertEqual(login.ATTEMPT.read_bytes(), b"9")
+            with self.assertRaises(KeyboardInterrupt), login.attempting():
+                raise KeyboardInterrupt
+            self.assertEqual(login.last_attempt(), "interrupted")
+
     def test_device_login_refuses_a_log_or_pipe(self):
         p = subprocess.run([FILE, "login"], capture_output=True, stdin=subprocess.DEVNULL)
         self.assertEqual(p.returncode, 2)
