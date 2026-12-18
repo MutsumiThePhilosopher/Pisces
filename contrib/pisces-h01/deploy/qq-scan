@@ -100,9 +100,11 @@ def arguments(show, unit, sock, profile_test=None):
         # on machines where a previous official session has already logged in.
         props.append("TemporaryFileSystem="+str(ui.PROFILE)+":rw,nosuid,nodev,size=256M,mode=0700,"
                      f"uid={profile_test.pw_uid},gid={profile_test.pw_gid}")
-    if show or profile_test:
+    # ReadWritePaths on the same target takes precedence over tmpfs on
+    # some systemd versions. Never expose the persistent tree to this test.
+    if show:
         props.append("ReadWritePaths="+str(ui.PROFILE))
-    else:
+    elif not profile_test:
         props.append("InaccessiblePaths="+str(ui.PROFILE))
     args=["/usr/bin/systemd-run","--unit="+unit,"--collect","--quiet","--expand-environment=no"]
     for prop in props:
