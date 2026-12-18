@@ -6,6 +6,7 @@ import unittest
 from support import Case
 from experiments.design import GROUPS, SEEDS, SCENARIOS, generate, plan
 from experiments.runner import options, run
+from experiments.gguf import options as gguf_options
 from experiments.scenarios import response, _precision
 from pisces_h01.codec import Rejected, canonical, hashed, public_data
 from pisces_h01.config import write_private
@@ -13,6 +14,14 @@ from sandbox.execute import _local_message
 
 
 class Design(unittest.TestCase):
+    def test_native_provider_flags_accepted_without_altering_sampling(self):
+        fixed = ["--model", "offline-model", "--max-tokens", "832"]
+        for args in ([], ["--thinking"], ["--thinking", "low", "--no-stream"],
+                     ["--effort", "high", "--thinking", "--system-prompt-file", "/tmp/system"]):
+            settings = gguf_options(fixed + args)
+            self.assertEqual(settings.max_tokens, 832)
+            self.assertEqual(settings.model, "offline-model")
+
     def test_matched_conditions_generalization_and_holdouts(self):
         blocks = defaultdict(set)
         worlds = defaultdict(set)

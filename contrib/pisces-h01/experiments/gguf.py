@@ -9,13 +9,21 @@ import socket
 import sys
 
 
-def main():
+def options(argv):
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--model", required=True)
     parser.add_argument("--max-tokens", required=True, type=int)
     parser.add_argument("--system-prompt-file", type=Path)
     parser.add_argument("--no-stream", action="store_true")
-    args = parser.parse_args()
+    # shellm always supplies --effort and --thinking. These are provider
+    # hints, not extra model steps. GGUF uses the same sampling in every arm.
+    parser.add_argument("--effort")
+    parser.add_argument("--thinking", nargs="?", const="requested")
+    return parser.parse_args(argv)
+
+
+def main():
+    args = options(sys.argv[1:])
     if not (1 <= args.max_tokens <= 4096) or os.getenv("HOME") != "/trial/home":
         raise ValueError("trial configuration")
     if {n for _, n in socket.if_nameindex()} - {"lo"}:
@@ -40,7 +48,8 @@ def main():
     row = dict(in_tok=usage["prompt_tokens"], out_tok=usage["completion_tokens"],
                truncated=choice["finish_reason"] == "length",
                served_by="llama-cpp-python/"+llama_cpp.__version__, sampling_seed=seed)
-    Path(os.environ["LLM_USAGE_FILE"]).write_text(json.dumps(row)+"\n")
+    if os.environ.get("LLM_USAGE_FILE"):
+        Path(os.environ["LLM_USAGE_FILE"]).write_text(json.dumps(row)+"\n")
     print(content)
 
 

@@ -9,10 +9,13 @@ case "$1" in
     check) exit 0 ;;
     integration)
         export PYTHONPATH=tests H01_EVIDENCE=/tmp/receipts
+        export H01_TEST_OBSERVER_SCALE=4
+        echo "observer_scale=$H01_TEST_OBSERVER_SCALE native_deadlines=unchanged"
         mkdir "$H01_EVIDENCE"
         python3 tests/reap.py python3 -m unittest -v \
             test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention
         sha256sum /tmp/receipts/t08-provider-request.json
+        jq -c 'map({arm,seed,timing,brier})' /tmp/receipts/t08-comparison.json
         exit 0 ;;
     step) ;;
     *) exit 2 ;;

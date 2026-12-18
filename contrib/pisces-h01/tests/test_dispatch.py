@@ -51,16 +51,21 @@ def h01(n, kind):
 
 
 def act(n, content, *, integrated=True, wait_for=None):
+    # This affects only the test observer's patience inside a slow software
+    # VM. It never changes native deadlines, windows, budgets or assertions.
+    scale = int(os.environ.get("H01_TEST_OBSERVER_SCALE", "1"))
+    if not 1 <= scale <= 6:
+        raise ValueError("observer scale outside 1..6")
     n.start()
     start = time.monotonic()
     trigger = n.append("observation", source="lab", content=content)
     try:
-        until(lambda: n.requests(), 30, "native LLM request")
+        until(lambda: n.requests(), 30*scale, "native LLM request")
         request_time = time.monotonic() - start
         if wait_for:
-            until(wait_for, 40, "new reading")
+            until(wait_for, 40*scale, "new reading")
         until(lambda: h01(n, "attention.presented") if integrated else n.rows("final"),
-              45, "native prompt/run correlation")
+              45*scale, "native prompt/run correlation")
     except AssertionError as exc:
         # Bounded structural diagnostics only. No raw requests or session data.
         info = dict(counts=dict(Counter(row.get("kind", row["type"]) for row in n.rows())),
@@ -73,10 +78,11 @@ def act(n, content, *, integrated=True, wait_for=None):
     # Wait until the boundary has drained observations and armed the original
     # timer. A second native wake is allowed and counted, never manufactured.
     until(lambda: (n.run / "monolith.wake_at").exists()
-          or len(n.rows("shellm-run")) > 1, 25, "native wake timer")
+          or len(n.rows("shellm-run")) > 1, 25*scale, "native wake timer")
     elapsed = time.monotonic() - start
     n.stop()
-    return dict(trigger=trigger, request_s=round(request_time, 3), first_cycle_s=round(elapsed, 3))
+    return dict(trigger=trigger, request_s=round(request_time, 3), first_cycle_s=round(elapsed, 3),
+                observer_scale=scale)
 
 
 def paired(seed, arm, check):
