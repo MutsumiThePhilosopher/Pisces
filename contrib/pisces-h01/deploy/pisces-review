@@ -11,11 +11,44 @@ from pisces_h01.codec import canonical, parse, require
 from sandbox import night_review
 
 
+def report(s):
+    """Fixed labels and validated totals only. No raw fields or user-controlled identifiers."""
+    from datetime import datetime, timedelta, timezone
+    require(s["verified"], "unverified")
+    history = s["history"]
+    receipts, counts = s["reconciled"], s["native_totals"]
+    def display(secs):
+        return datetime.fromtimestamp(secs,timezone(timedelta(hours=8))).strftime("%m-%d %H:%M:%S")
+    first = display(history[0]["utc"])
+    last = display(history[-1]["utc"]+history[-1]["elapsed"])
+    gaps = [b["utc"]-a["utc"] for a,b in zip(history,history[1:])]
+    spacing = f'{min(gaps)} 至 {max(gaps)} 秒' if gaps else "只有一轮"
+    active = "已结束" if s["closed"] and not s["running"] else (
+             "运行中" if s["running"] else "未正常关闭")
+    if s["paused"] or s["stop_requested"]:
+        active += "，已撤销后续执行" if s["stop_requested"] else "，已暂停"
+    mode = "真实模型" if s["real"] else "离线模型"
+    return "\n".join((
+        f'已核对本时段的轨迹、用量和提示回执。{mode}，{active}。',
+        f'北京时间 {first} 至 {last}，截止 {display(s["until"])}，实际启动间隔 {spacing}。',
+        f'计划 {s["planned"]} 轮，已封存 {len(history)} 轮，其中完整 {s["completed"]} 轮，中断 {s["partial"]} 轮。',
+        f'实际提交 {s["submitted"]} 次。原生运行内计量 {receipts["run_metered"]} 次，'
+        f'其他计量 {receipts["other_metered"]} 次，未确认用量 {s["unmetered"]} 次。',
+        f'已计量输入 {s["in_tok"]} tokens，输出 {s["out_tok"]} tokens。金额未知。',
+        f'原生思考记录 {counts["thought"]} 条，行动记录 {counts["action"]} 条，'
+        f'结束标记 {counts["final"]} 次。运行内空闲 {receipts["idle_within_run"]} 次，'
+        f'其他空闲标记 {receipts["idle_other"]} 次，后者可能是系统兜底。',
+        f'公开快照 {receipts["web_snapshots"]} 份，最后一轮工作区合规文本 {receipts["note_files"]} 份。'
+        '提供资料不代表已阅读。未启用外发。',
+        f'时段结束后另行核对的本地对话 {receipts["dialogs"]} 次，计量 {receipts["dialog_calls"]} 次。'
+        '不计其他时段或失败启动的开销。'))
+
+
 def main(args):
     if args in ([],["--help"]):
-        print("deploy/pisces-review --timeline | --verify SLOT\n"
+        print("deploy/pisces-review --timeline | --verify | --brief SLOT\n"
               "Operator only. --timeline uses control receipts. --verify checks native trajectory, "
-              "ledger prefixes and presentations in a networkless reader between steps.\n"
+              "ledger prefixes and presentations in a networkless reader between steps. --brief gives a Chinese summary.\n"
               "No document, thought, command, argument, partner or message text in the result. "
               "Totals are for this slot only. Unconfirmed calls may have been billed.")
         return
@@ -26,8 +59,9 @@ def main(args):
         data=parse(sys.stdin.buffer.read(65537),65536)
         print(canonical(night_review.reconcile(Path.cwd(),data)))
         return
-    require(len(args)==2 and args[0] in ("--timeline","--verify"),"usage")
-    print(canonical(night_review.review(args[1],args[0]=="--verify")))
+    require(len(args)==2 and args[0] in ("--timeline","--verify","--brief"),"usage")
+    status=night_review.review(args[1],args[0]!="--timeline")
+    print(report(status) if args[0]=="--brief" else canonical(status))
 
 
 if __name__=="__main__":

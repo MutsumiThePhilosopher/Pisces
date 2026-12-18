@@ -58,6 +58,12 @@ class Review(unittest.TestCase):
             self.assertNotIn(b"MyNotes",p.stdout+p.stderr)
             self.assertEqual(save.read_bytes(),initial)
             self.assertNotIn(b"Local synthetic",p.stdout+p.stderr)
+            short=summary(slot,"--brief")
+            self.assertEqual(short.returncode,0)
+            self.assertNotIn(b"Local synthetic",short.stdout+short.stderr)
+            self.assertIn("离线模型，已结束".encode(),short.stdout)
+            self.assertIn("实际提交 0 次".encode(),short.stdout)
+            self.assertIn("原生运行内计量 2 次".encode(),short.stdout)
             # Keep the number of files constant but attribute one reservation
             # to the wrong generation. Totals alone cannot detect this.
             folder=slot.with_suffix(".interval")
@@ -65,6 +71,7 @@ class Review(unittest.TestCase):
             stray=folder/"turn-02-1"
             original.rename(stray)
             self.assertEqual(summary(slot,"--verify").returncode,4)
+            self.assertEqual(summary(slot,"--brief").returncode,4)
             stray.rename(original)
             self.assertEqual(summary(slot,"--verify").returncode,0)
             # Corrupt only this throwaway synthetic record. Do not repair or regenerate it.

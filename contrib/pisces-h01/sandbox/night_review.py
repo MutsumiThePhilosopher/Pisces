@@ -131,10 +131,15 @@ def reconcile(folder, pulses):
             day["dialogs"]+=1
         else:
             require(not actual["message"] and actual["shellm-run"]==1,"unexpected_chat")
+            if rec["state"]=="completed":
+                require(actual["final"]>0 and not actual["error"] and rec.get("unmetered",0)==0,
+                        "incomplete_native_step")
             activity(steps,identity,totals)
             require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
                     and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
         codes=[s["exit"] for s in steps if s["type"]=="shell-output"]
+        if rec["state"]=="completed":
+            require(codes and codes[-1]==0,"failed_native_step")
         if "shell_exits" in rec:
             require(rec["shell_exits"]==codes, "shell_receipt")
         totals["bad_shell_exits"]+=sum(x!=0 for x in codes)
@@ -196,11 +201,13 @@ def grant_integrity(folder, status, records):
             and (not status.get("allow_science") or status["allow_public"]), "changed_limits")
     sources=(3+int(status.get("allow_science",False))) if status["allow_public"] else 0
     expected=set()
+    last_end=status["start"]
     for x in records:
         i=x["index"]
         require(x["scheduled"] in plan and x["started"]<x["scheduled"]+interval.INTERVAL
-                and x["started"]<=x["ended"] and x["started"]+interval.WINDOW<=status["until"],
+                and last_end<=x["started"]<=x["ended"] and x["started"]+interval.WINDOW<=status["until"],
                 "window")
+        last_end=x["ended"]
         n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
         number(x["web_reads"],0,sources,integer=True)
         number(x.get("unmetered",0),0,int(x["state"]=="partial"),integer=True)
