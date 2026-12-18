@@ -90,7 +90,7 @@ class Client:
                     return answer["result"]
                 self.pending.append(answer)
 
-    def prepare(self, cwd):
+    def prepare(self, cwd, pin=None):
         self.call(1, "initialize",
                   clientInfo=dict(name="pisces_h01_diagnostic", title="Pisces H01", version="1.0.0"),
                   capabilities=dict(experimentalApi=False))
@@ -98,7 +98,9 @@ class Client:
         models = self.call(2, "model/list", limit=100)["data"]
         visible = {m["model"]: m for m in models if not m.get("hidden")
                    and re.fullmatch(r"gpt-[a-z0-9.-]{1,48}", m["model"])}
-        preferred = ["gpt-5.4-mini", "gpt-5.5"] + [k for k, v in visible.items() if v["isDefault"]]
+        self.terra = sorted(k for k in visible if k.endswith("-terra"))
+        preferred = [pin] if pin else ["gpt-5.4-mini", "gpt-5.5"] + [
+            k for k, v in visible.items() if v["isDefault"]]
         for model in preferred:
             if model in visible and any(x["reasoningEffort"] == "low"
                                         for x in visible[model]["supportedReasoningEfforts"]):
@@ -150,7 +152,7 @@ class Client:
         return dict(result=validate(parse(messages[0], 1024)), usage=counts)
 
 
-def provider(cli, env, block):
+def provider(cli, env, block, pin=None):
     # The dedicated login service owns CODEX_HOME, never the H01 agent. No
     # shell, workspace, durable thread, project config, MCP or arbitrary RPC.
     home = Path(env["CODEX_HOME"])
@@ -161,7 +163,7 @@ def provider(cli, env, block):
             rpc = Client(p)
             result = {}
             try:
-                result["model"] = rpc.prepare(d)
+                result["model"] = rpc.prepare(d, pin)
                 if block is not None:
                     result["reply"] = rpc.run(block)
                 result["ok"] = True
@@ -175,4 +177,5 @@ def provider(cli, env, block):
                     p.wait(timeout=4)
                 except subprocess.TimeoutExpired:
                     p.kill()
-            return dict(result, phase=rpc.phase, turns=rpc.started, client_retries=rpc.retries)
+            return dict(result, phase=rpc.phase, turns=rpc.started, client_retries=rpc.retries,
+                        terra=getattr(rpc, "terra", []))

@@ -20,11 +20,14 @@ sys.path.insert(0, str(BASE))
 from pisces_h01 import attention, codex_rpc, diagnostic
 from pisces_h01.codec import Rejected, canonical, parse, require
 
-HELP = """deploy/chatgpt-probe --offline | --catalog | --allow-one-turn
+MODEL = Path("/etc/pisces-h01/provider.json")
+HELP = """deploy/chatgpt-probe --offline | --catalog [MODEL] | --allow-one-turn [MODEL]
 --offline: exercise one native step with a simulated reply, no external traffic.
 --catalog: use the official client and temporary route, do not start a turn.
 --allow-one-turn: authorize ONE synthetic Codex turn via ChatGPT sign-in.
 No arbitrary input. Only the rendered test candidate is sent. No QQ or live identity.
+An optional exact model name overrides the operator's /etc/pisces-h01/provider.json.
+An unavailable pin fails closed. Only visible models with low effort are eligible.
 Requires a verified Linux release, bubblewrap, systemd, and a configured route
 for the two online modes. The official client may retry network transport.
 There is no provider-side hard token or currency cap in this diagnostic API."""
@@ -74,23 +77,33 @@ def namespace():
             "--native"]
 
 
+def exact(model):
+    require(model is None or type(model) is str and re.fullmatch(r"gpt-[a-z0-9.-]{1,48}", model),
+            "model_id")
+    return model
+
+
 def provider(action, auth):
     require(os.geteuid() != 0 and action in ("catalog", "turn"), "worker")
     env = auth["client_env"]("status", True)
     cli = auth["CLI"]
     require(auth["status"](env), "no_official_login")
-    block = None
+    data = parse(sys.stdin.buffer.readline(12288))
+    require(set(data) == {"pin", "block"}, "request")
+    block = data["block"]
     if action == "turn":
-        block = parse(sys.stdin.buffer.readline(12288))
         validate_block(block)
-    emit(codex_rpc.provider(cli, env, block))
+    else:
+        require(block is None, "no_inference")
+    emit(codex_rpc.provider(cli, env, block, exact(data["pin"])))
 
 
 def invoke(auth, block):
     action = "catalog" if block is None else "turn"
     with auth["restricted_route"](model=True) as endpoint:
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
-        p = subprocess.run(args, input=(canonical(block)+"\n").encode(), stdout=subprocess.PIPE,
+        payload = dict(pin=auth["pin"], block=block)
+        p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=105)
     require(p.returncode == 0, "client_refused")
     result = parse(p.stdout, 4096)
@@ -100,10 +113,13 @@ def invoke(auth, block):
                                        "configuration", "provider", "protocol", "client_io",
                                        "unexpected_capability", "unexpected_item", "no_eligible_model"),
             "classification")
-    require(re.fullmatch(r"gpt-[a-z0-9.-]{1,48}", result.get("model", "gpt-unknown")), "model")
+    model = exact(result.get("model"))
+    require(not result["ok"] or model and auth["pin"] in (None, model), "model")
     report = dict(phase=result["phase"], turns=int(result["turns"]), ok=result["ok"] is True,
-                  model=result.get("model"), category=result.get("category"), via_proxy=True,
+                  model=model, pin=auth["pin"], category=result.get("category"), via_proxy=True,
                   client_retries=int(result["client_retries"]))
+    if action == "catalog":
+        report["terra"] = [exact(i) for i in result["terra"] if i.endswith("-terra")]
     return report, result.get("reply")
 
 
@@ -182,6 +198,10 @@ def main(args):
     if args == ["--native"]:
         native()
         return 0
+    pin = None
+    if len(args) == 2 and args[0] in ("--catalog", "--allow-one-turn"):
+        pin = exact(args[1])
+        args = args[:1]
     if args not in (["--offline"], ["--catalog"], ["--allow-one-turn"],
                     ["--provider", "catalog"], ["--provider", "turn"]):
         return 2
@@ -192,6 +212,12 @@ def main(args):
             provider(args[1], auth)
             return 0
         check_release(auth)
+        if pin is None and os.path.lexists(MODEL):
+            auth["root_owned"](MODEL, private=True)
+            config = parse(MODEL.read_bytes(), 256)
+            require(set(config) == {"model"} and config["model"], "provider_config")
+            pin = exact(config["model"])
+        auth["pin"] = pin
     started = time.monotonic()
     report = dict(ok=False)
     try:

@@ -18,6 +18,26 @@ def client(*events):
 
 
 class Diagnostic(unittest.TestCase):
+    def test_explicit_model_requires_a_visible_offer_and_exact_response(self):
+        desired = "gpt-1.0-terra"
+        def fake(visible=True, response=desired):
+            entries = [dict(model=desired, hidden=not visible, isDefault=False,
+                            supportedReasoningEfforts=[{"reasoningEffort": "low"}]),
+                       dict(model="gpt-default", hidden=False, isDefault=True,
+                            supportedReasoningEfforts=[{"reasoningEffort": "low"}])]
+            return client(dict(id=1, result={}), dict(id=2, result=dict(data=entries)),
+                          dict(id=3, result=dict(modelProvider="openai", model=response,
+                               approvalPolicy="never", thread=dict(id="demo", ephemeral=True),
+                               sandbox=dict(type="readOnly", networkAccess=False))))
+        rpc = fake()
+        self.assertEqual(rpc.prepare("/tmp", desired), desired)
+        self.assertEqual(rpc.terra, [desired])
+        self.assertEqual(rpc.started, 0)
+        with self.assertRaisesRegex(codex_rpc.ProtocolError, "no_eligible_model"):
+            fake(False).prepare("/tmp", desired)
+        with self.assertRaisesRegex(Rejected, "policy"):
+            fake(response="gpt-default").prepare("/tmp", desired)
+
     def test_T12_closed_grammar_and_one_turn_gate(self):
         obj = "sample" + "0a"*10
         result = dict(object=obj, actual="yes", status="contradicted")
