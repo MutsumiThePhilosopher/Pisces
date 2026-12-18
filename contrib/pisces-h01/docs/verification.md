@@ -148,6 +148,7 @@ sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 | Ubuntu 6.8，上游原始 5948e8e | 122 / 122 | 0 | [原件记录](../evidence/native/ubuntu-native-h00-2.json) |
 | Ubuntu 6.8，公开同树根 1bec519 | 122 / 122 | 0 | [对照记录](../evidence/native/ubuntu-public-h00.json) |
 | Ubuntu 6.8，公开同树根 1bec519 第二次 | 122 / 122 | 0 | [新一轮对照](../evidence/native/ubuntu-public-h00-2.json) |
+| Ubuntu 6.8，公开同树根 1bec519 第三次 | 122 / 122 | 0 | [新一轮对照](../evidence/native/ubuntu-public-h00-3.json) |
 | Ubuntu 6.8，H01 34456ff | 122 / 122 | 0 | [第一次](../evidence/native/ubuntu-public-h01-1.json) |
 | Ubuntu 6.8，H01 4b812b5 | 122 / 122 | 0 | [第二次](../evidence/native/ubuntu-public-h01-2.json) |
 | Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json) |

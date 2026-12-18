@@ -471,7 +471,56 @@ def deployments():
     print("Source checks, isolated UID change and private desktop controls verified without account data.")
 
 
+def terminal():
+    d=EV/"terminal"
+    audit=load(d/"desktop.json")
+    gates=load(d/"gatesPhone.json")
+    q=audit["official_empty_profile"]
+    require(audit["commit"]==gates["release"] and audit["exit"]==gates["shell_rc"]==gates["leak_rc"]==0
+            and not gates["leaks"] and gates["core"]["code"]<=12500, "desktop source")
+    require(q["pinned"] and q["peer_count"]==1 and q["screen"]=="scannable"
+            and q["surface"]=="login_required" and not any(q[k] for k in
+                ("delivery","model_started","account_verified","active")), "login boundary")
+    require(len(audit["surfaces"])==5 and all(t["surface"]==t["expected"] and t["isolated"]
+            and not t["identifiers"] for t in audit["surfaces"]), "desktop layout")
+    require([(r["columns"],r["rows"],r["modules"]) for r in audit["terminal"]]
+            ==[(80,24,37),(80,32,41)], "VTE reference geometry")
+    for result in audit["terminal"]:
+        require(result["application"]=="xfce4-terminal" and result["isolated"] and not result["real_login"]
+                and min(result["width"],result["height"])>0 and result["cleared_before_exit"]
+                and result["scannable"] and result["restored"],"display and clear")
+    for name,count in (("controls",11),("suite",100)):
+        log=(d/(name+".txt")).read_text()
+        require(f"Ran {count} tests" in log and "\nOK\n" in log and "test_T12_wait_for_phone" in log
+                and sum(l.endswith("... ok") for l in log.splitlines())==count
+                and not any(s in log for s in ("ERROR","FAIL","skipped")),name)
+    print("Both isolated terminals decoded the synthetic pattern and cleared it before exit.")
+    report=load(d/"wake-outcomes.json")
+    r=report["history"]
+    require(report["real_model"] is False and len(r)==5 and [x["index"] for x in r]==list(range(1,6)),
+            "ordered history")
+    expected=((0,0,1,0),(0,1,1,0),(1,1,1,0),(2,1,1,0),(2,1,1,1))
+    keys=("recorded_wakes","explicit_idle_wakes","post_final_idle_wakes","unclassified_wakes")
+    for pos,(row,totals) in enumerate(zip(r,expected,strict=True)):
+        complete=pos<4
+        require(tuple(row["cumulative"][k] for k in keys)==totals and not row["counts"]["delivery"]
+                and row["state"]==("completed" if complete else "partial")
+                and row["shell"]==([0] if complete else []),"outcome history")
+    require(r[0]["counts"]["idle"]==r[1]["counts"]["idle"]==r[3]["counts"]["idle"]==1
+            and r[2]["counts"]["observation"]==r[3]["counts"]["h01.request"]==1
+            and not r[4]["counts"]["final"], "underlying activity")
+    v=report["verified"]
+    require(v["idle_other"]==2 and v["metered"]==4 and v["idle_within_run"]==1
+            and tuple(v[k] for k in keys)==expected[-1],"receipt counts")
+    doc=load(d/"gatesOutcomes.json")
+    require(doc["shell_rc"]==doc["leak_rc"]==0 and doc["core"]["code"]<=12500 and not doc["leaks"],
+            "review checks")
+    run=(d/"choices.txt").read_text()
+    require("Ran 5 tests" in run and "\nOK\n" in run and "FAIL" not in run,"review run")
+    print("Explicit idle, post-final markers, observations, proposals and network interruptions distinguished.")
+
+
 if __name__=="__main__":
     for check in (manifest,regressions,projections,mechanism,models,pilots,cadence,private_sessions,
-                  followups,long_duration,deployments):
+                  followups,long_duration,deployments,terminal):
         check()

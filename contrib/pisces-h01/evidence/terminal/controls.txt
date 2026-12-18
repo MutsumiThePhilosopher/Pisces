@@ -1,0 +1,17 @@
+test_T10_T12_application_chrome_is_not_a_transport (test_qq_status.Indicators.test_T10_T12_application_chrome_is_not_a_transport) ... ok
+test_T12_fixed_status_request_and_peer_credentials (test_qq_status.Indicators.test_T12_fixed_status_request_and_peer_credentials) ... ok
+test_T12_logout_missing_reordered_and_incomplete_controls (test_qq_status.Indicators.test_T12_logout_missing_reordered_and_incomplete_controls) ... ok
+test_T12_no_port_no_new_principal_and_bounded_directory (test_qq_status.Indicators.test_T12_no_port_no_new_principal_and_bounded_directory) ... ok
+test_T12_wait_for_phone_and_stop_on_conflicting_or_terminal_states (test_qq_status.Indicators.test_T12_wait_for_phone_and_stop_on_conflicting_or_terminal_states) ... ok
+test_profile_probe_and_post_scan_control_boundary (test_qr.LoginImage.test_profile_probe_and_post_scan_control_boundary) ... ok
+test_refuse_redirected_session_and_isolate_command (test_qr.LoginImage.test_refuse_redirected_session_and_isolate_command) ... ok
+test_reject_ambiguous_size_and_broken_timing (test_qr.LoginImage.test_reject_ambiguous_size_and_broken_timing) ... ok
+test_roundtrip_pixels_geometry_and_terminal_safety (test_qr.LoginImage.test_roundtrip_pixels_geometry_and_terminal_safety) ... ok
+test_terminal_uses_a_real_pty_and_restores_it (test_qr.LoginImage.test_terminal_uses_a_real_pty_and_restores_it) ... ok
+test_T02_T11_T12_private_input_cancel_and_revocation (test_operator_terminal.OperatorTerminal.test_T02_T11_T12_private_input_cancel_and_revocation) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 22.184s
+
+OK
+Reaped 29 adopted children

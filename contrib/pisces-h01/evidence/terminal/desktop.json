@@ -1,0 +1,84 @@
+{
+  "commit": "ea3c918d5b27b5a4d87fa6f1c825295aab7746e9",
+  "exit": 0,
+  "terminal": [
+    {
+      "application": "xfce4-terminal",
+      "cleared_before_exit": true,
+      "columns": 80,
+      "height": 350,
+      "isolated": true,
+      "modules": 37,
+      "real_login": false,
+      "restored": true,
+      "rows": 24,
+      "scannable": true,
+      "width": 368
+    },
+    {
+      "application": "xfce4-terminal",
+      "cleared_before_exit": true,
+      "columns": 80,
+      "height": 386,
+      "isolated": true,
+      "modules": 41,
+      "real_login": false,
+      "restored": true,
+      "rows": 32,
+      "scannable": true,
+      "width": 407
+    }
+  ],
+  "surfaces": [
+    {
+      "case": 1,
+      "client": "GTK3",
+      "expected": "signed_in_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "signed_in_surface"
+    },
+    {
+      "case": 2,
+      "client": "GTK3",
+      "expected": "login_required",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "login_required"
+    },
+    {
+      "case": 3,
+      "client": "GTK3",
+      "expected": "offline_notice",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "offline_notice"
+    },
+    {
+      "case": 4,
+      "client": "GTK3",
+      "expected": "unverified_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "unverified_surface"
+    },
+    {
+      "case": 5,
+      "client": "GTK3",
+      "expected": "unverified_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "unverified_surface"
+    }
+  ],
+  "official_empty_profile": {
+    "delivery": false,
+    "model_started": false,
+    "account_verified": false,
+    "active": false,
+    "pinned": true,
+    "screen": "scannable",
+    "surface": "login_required",
+    "peer_count": 1
+  }
+}

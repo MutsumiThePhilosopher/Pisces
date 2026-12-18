@@ -1,0 +1,11 @@
+test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable (test_wake_activity.WakeChoice.test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable) ... ok
+test_T12_disallow_misattributing_other_runs_and_metadata_as_actions (test_wake_activity.WakeChoice.test_T12_disallow_misattributing_other_runs_and_metadata_as_actions) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 59.596s
+
+OK
+Reaped 95 adopted children

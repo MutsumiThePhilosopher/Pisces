@@ -90,6 +90,14 @@ sudo env H01_VM_BACKEND=tcg ./deploy/kvm-lab "$QEMU_ROOT" uid
 
 **登录前界面**　执行 `sudo ./deploy/desktop-lab` 检查基础控件，执行 `sudo ./deploy/qq-scan --check-profile` 确认独立登录前环境。前者仅使用离线 GTK 3 控件，后者会连接官方登录服务但不使用任何已有配置档。五个合成窗口分别覆盖主界面、登录、离线、重复和缺失按钮。官方真实空界面返回 `scannable` 和 `login_required`。无会话时 `--verify-login` 以 2 拒绝。见[自检原始状态](../evidence/extended/screens.json)、[合成终端与控制](../evidence/extended/session-controls.txt)和[登录后边界](qq.md)。窗口状态不能证明账号登录或消息抵达。
 
+## 屏幕清除与活动归属
+
+[真实终端空屏自检](../evidence/terminal/desktop.json)运行 `deploy/desktop-lab --terminal`。网络关闭时，Xfce Terminal 在 80×24 和 80×32 两种几何下分别显示 37 和 41 模块的合成图案。ZBar 可识别渲染后的屏幕。先确认终端仍在运行，再验证图案已清除，最后检查程序退出并再次验证空屏。真实未登录的官方客户端单独通过 `--check-profile`，登录后身份与收发尚待验证。手机确认后只在前台重新取样。见[登录前操作及错误处理](qq.md)与[11 项合成测试](../evidence/terminal/controls.txt)。
+
+测试过程中，管理员私有临时包最初不允许测试用户读取两个合成文件。之后的虚拟挂载缺少仓库层级，客户端导入失败，终端连接超时。加深挂载后，父目录仍无法遍历。增加两个只存在于测试命名空间的可遍历父目录后，临时诊断重定向又触发三项终端描述符一致性检查。最终保留原检查，在真实 PTY 下用完整仓库相对路径运行。每个测试都有自己的空 HOME，外层专用目录维持私有。重复打包检查时，核验脚本的精简 PATH 不能找到 `runuser`，改用其系统绝对路径。`xfconfd` 在一次性会话退出时会报告丢失总线名，测试同时检查了真实子进程状态和清屏结果。
+
+[原生顺序对照](../evidence/terminal/wake-outcomes.json)与[五项检查输出](../evidence/terminal/choices.txt)取自 `PYTHONPATH=tests python3 tests/reap.py python3 -m unittest -v test_wake_activity test_night_review`，设置新的私有 `H01_EVIDENCE` 输出目录。第 1、2、4 次都出现了空闲标记。第 1 次没有活动步骤，第 2 次在原生命令结束前明确写入空闲，第 4 次已提交一项反事实提案。按标记总数统计会混淆三者。第 3 次实际写入观察。第 5 次模拟网络中断，计量和提案都不会补造。判定规则见[按时段核对](night.md)。
+
 ## 可核查的版本
 
 | 提交 | 命令和结果 |
@@ -97,5 +105,7 @@ sudo env H01_VM_BACKEND=tcg ./deploy/kvm-lab "$QEMU_ROOT" uid
 | `dfb02592` | [94 项输出](../evidence/extended/resource-suite.txt)和[源码检查](../evidence/extended/gatesProof.json) |
 | `946eb77f` | [98 项输出](../evidence/extended/login-suite.txt)和[源码检查](../evidence/extended/gatesUID.json) |
 | `faabdfa8` | [完整扩展回归](../evidence/extended/full-suite.txt)和[源码检查](../evidence/extended/gatesMonitor.json)。另见[就绪、失败与终端中断检查](../evidence/extended/brief.txt) |
+| `ea3c918d` | [扫码与终端版完整回归](../evidence/terminal/suite.txt)、[源码检查](../evidence/terminal/gatesPhone.json)与[登录前窗口](../evidence/terminal/desktop.json) |
+| `7db37c7d` | [时段归属代码检查](../evidence/terminal/gatesOutcomes.json)与[逐轮核验](../evidence/terminal/wake-outcomes.json) |
 
 源码检查使用上游的 `shellcheck -S warning`、`cloc` 和 `gitleaks`。常规扩展回归采用[统一命令](verification.md)，每轮独立的临时目录与干净的公开树。完整证据的散列清单位于 [SHA256SUMS](../evidence/SHA256SUMS)。不把回归通过数量解释为能力进度。
