@@ -20,7 +20,7 @@ from sandbox import sealed, slots
 from sandbox.native import Native
 
 MODES = ("error", "expected", "disabled", "no_error", "feedback", "confined", "feedback-control", "model-pipe")
-LOCAL = ("local-new", "local-resume", "wake-new", "wake-resume")
+LOCAL = sealed.LOCAL
 HELP = """deploy/sealed-lab error | expected | no_error | disabled | feedback | feedback-control | confined
 Use a verified release. Creates only disposable synthetic identities. No external
 provider, authorized user data, live identity, listening port or permanent service.
@@ -40,13 +40,17 @@ def bootstrap(home, mode):
 
 
 def run(home, mode, fds):
-    if mode.startswith("wake-"):
+    if mode in sealed.PERSONAL:
         from sandbox.wake import run_private
         with Native(home, resume=True, personal=True) as n:
             c = Control(home/"private")
             require(n.root == c.root and c.identity == n.id, "identity")
             slots.attach(n, fds)
-            report = run_private(n, c)
+            if mode == "private-dialog":
+                from sandbox.session import trial_report
+                report = trial_report(n, c, local=True)
+            else:
+                report = run_private(n, c)
             print(canonical(report), flush=True)
             if "result" not in report:
                 raise SystemExit(4)
@@ -140,11 +144,11 @@ def main(args):
         if args[0] == "--save":
             from sandbox.vault import save
             require(args[1] in LOCAL, "mode")
-            save(home, Path("/checkpoints"), personal=args[1].startswith("wake-"))
+            save(home, Path("/checkpoints"), personal=args[1] in sealed.PERSONAL)
         elif args[0] == "--init" and args[1] in LOCAL:
             from sandbox.vault import restore
             print(restore(home, Path("/checkpoints"), args[1].endswith("-new"),
-                          personal=args[1].startswith("wake-")))
+                          personal=args[1] in sealed.PERSONAL))
         elif args[0] == "--init":
             bootstrap(home, args[1])
         else:

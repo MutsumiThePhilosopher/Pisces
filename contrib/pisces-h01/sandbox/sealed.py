@@ -22,6 +22,8 @@ from .native import BASE
 from .slots import READY
 
 ROOT = BASE.parents[1]
+PERSONAL = ("wake-new", "wake-resume", "private-dialog")
+LOCAL = ("local-new", "local-resume", *PERSONAL)
 PROGRAM = Path("/repo/contrib/pisces-h01/deploy/sealed-lab")
 BASE_ENV = dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", TZ="UTC", SHELL="/bin/bash", USER="lab")
 NS = ["--unshare-uts", "--unshare-pid", "--unshare-net", "--unshare-ipc", "--unshare-cgroup-try"]
@@ -119,7 +121,7 @@ def trial(mode, count=4, *, stdio=False, slot=None):
     require(os.geteuid() or (os.getenv("INVOCATION_ID") and os.path.ismount("/tmp")
             and Path("/proc/thread-self/children").exists()), "transient_unit_required")
     os.umask(0o022)
-    require((mode in ("local-new", "local-resume", "wake-new", "wake-resume")) == (slot is not None),
+    require((mode in LOCAL) == (slot is not None),
             "slot_mode")
     with scratch(slot) as (home, checkpoints), ExitStack() as stack:
         if os.geteuid() == 0:
@@ -129,7 +131,7 @@ def trial(mode, count=4, *, stdio=False, slot=None):
         p = subprocess.run(controller(home, mode, checkpoints=checkpoints), env=env, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, timeout=30)
         require(not p.returncode and len(p.stdout) == 37, "scratch_initialization")
-        c = untrusted_mounts(home, p.stdout.decode().strip(), personal=mode.startswith("wake-"))
+        c = untrusted_mounts(home, p.stdout.decode().strip(), personal=mode in PERSONAL)
         channels = [start_slot(stack, c, None) for _ in range(count)]
         # Native thinkers uses 3, 4 and 5 for subscriptions. Bash also
         # allocates low descriptors while redirecting commands.

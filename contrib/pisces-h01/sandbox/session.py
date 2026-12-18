@@ -12,7 +12,7 @@ import sys
 import time
 
 from pisces_h01 import budget, native_model as provider
-from pisces_h01.codec import Fault, fields, parse, require
+from pisces_h01.codec import Fault, fields, number, parse, require
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest, value
 from .profile import install
@@ -99,8 +99,12 @@ def drain(n, c, bridge, wait, remaining, offset=0):
 
 def run_trial(n, c, state, *, local=False):
     limit = 8192 if local else 256
-    header = fields(parse(sys.stdin.buffer.readline(limit), limit), ["model", "calls", "seconds"],
+    private = local and n.name == "pisces"
+    required = ["model", "calls", "seconds"] + (["edition"] if private else [])
+    header = fields(parse(sys.stdin.buffer.readline(limit), limit), required,
                     ["message"] if local else ["overlap"])
+    if private:
+        edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
     msg = (vault.message(header.pop("message", None)) if local else
            "This is a local chat test. Can you acknowledge this message briefly?")
     sender = "local-operator" if local else "sim-reader"
@@ -122,6 +126,12 @@ def run_trial(n, c, state, *, local=False):
                  LLM_MAX_TIME="105", RESPONDER_MAX_TIME="105",
                  RESPONDER_PERSON_NOTES_SYNC="1")
     start = time.monotonic()
+    if private:
+        from pisces_h01 import library
+        n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0")
+        with session(c) as r:
+            r.drain()
+            library.offer(r, None, [], edition, dialog=True)
     if not local:
         prior, observed, current = changing_output(n, c)
     def new_rows(kind):

@@ -193,7 +193,8 @@ def block_mounts(c, repo, enabled, ns):
         if c.identity.name == "pisces":
             shelf = c.identity/"library"
             require(shelf.resolve(strict=True) == shelf and shelf.is_dir(), "library_mount")
-            args += ["--ro-bind", str(shelf), "/lab/library"]
+            args += ["--ro-bind", str(shelf), "/lab/library",
+                     "--bind", str(c.work), "/lab/notes"]
     return args
 
 

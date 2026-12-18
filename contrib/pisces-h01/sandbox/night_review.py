@@ -31,10 +31,23 @@ def entry(steps, kind):
     return found[0]
 
 
-def check_prompt(steps, index, root, prior):
+def check_prompt(steps, index, root, prior, *, dialog=False):
     offer=entry(steps,"library.offered")
-    selection=entry(steps,"attention.selected")
-    receipt=entry(steps,"attention.presented")
+    selected=[s for s in steps if s.get("kind")=="h01.attention.selected" and s["type"]=="h01"]
+    presented=[s for s in steps if s.get("kind")=="h01.attention.presented" and s["type"]=="h01"]
+    require(offer["payload"].get("dialog",False) is dialog and len(selected)==len(presented)
+            and 1<=len(selected)<=(6 if dialog else 1), "selection_count")
+    refs={s["step_id"] for s in selected}
+    require(len(refs)==len(selected) and {r["payload"]["selection"] for r in presented}==refs,
+            "presentation_pairs")
+    candidates=0
+    for selection in selected:
+        receipt=next(r for r in presented if r["payload"]["selection"]==selection["step_id"])
+        candidates+=check_presentation(steps, index, root, prior, offer, selection, receipt)
+    return offer, candidates
+
+
+def check_presentation(steps, index, root, prior, offer, selection, receipt):
     require(all(r["identity_id"]==r["branch_id"]==root and r["mode"]=="actual"
                 for r in (offer,selection,receipt)), "identity")
     p, s, r = offer["payload"], selection["payload"], receipt["payload"]
@@ -56,16 +69,19 @@ def check_prompt(steps, index, root, prior):
     library=rendered["library"]
     require(library["ref"]==offer["step_id"] and library["edition"]==index
             and ("untrusted_opening" in library) is (index==1), "different_edition")
-    return offer, len(rendered["candidates"])
+    return len(rendered["candidates"])
 
 
 def reconcile(folder, pulses):
     require(os.geteuid()>0, "unprivileged_reader")
-    require(1<=len(pulses)<=interval.MAX_WAKES, "checkpoints")
+    require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
     previous,prev_usage,previous_offer,root=b"",b"",None,None
-    totals=Counter()
+    night,day=Counter(),Counter()
     for i,rec in enumerate(pulses,1):
-        require(rec["checkpoint"]==i and rec["state"] in ("partial","completed"),"sequence")
+        dialog=rec["state"]=="dialog"
+        require(rec["checkpoint"]==i and (dialog and i>1 or
+                rec["state"] in ("partial","completed") and i<=interval.MAX_WAKES and not day),"sequence")
+        totals=day if dialog else night
         identity=folder/f"v{i}"/"ids/pisces"
         info=checked_file(identity/"info.txt",16384).decode()
         rid=uid(dict(line.split("=",1) for line in info.splitlines())["root_trajectory"])
@@ -79,16 +95,20 @@ def reconcile(folder, pulses):
         if i==1:
             # Exclude stock identity bootstrap records from autonomous counts.
             steps=steps[steps.index(entry(steps,"library.offered")):]
-        prior_offer,selected=check_prompt(steps,i,root,previous_offer)
+        prior_offer,selected=check_prompt(steps,i,root,previous_offer,dialog=dialog)
         previous_offer=prior_offer
         totals["candidates"]+=selected
         totals["steps"]+=len(steps)
         totals["web_snapshots"]+=len(prior_offer["payload"]["sources"])
         actual=Counter(s["type"] for s in steps)
-        require(not actual["message"] and not actual["delivery"] and actual["shellm-run"]==1,
-                "unexpected_chat")
-        require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
-                and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
+        require(not actual["delivery"], "unexpected_delivery")
+        if dialog:
+            check_dialog(steps,actual,rec)
+            day["dialogs"]+=1
+        else:
+            require(not actual["message"] and actual["shellm-run"]==1,"unexpected_chat")
+            require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
+                    and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
         codes=[s["exit"] for s in steps if s["type"]=="shell-output"]
         if "shell_exits" in rec:
             require(rec["shell_exits"]==codes, "shell_receipt")
@@ -102,10 +122,13 @@ def reconcile(folder, pulses):
         require(len(rows)+rec.get("unmetered",0)==rec["reserved"] and
                 all(sum(q[k] for q in rows)==rec[k] for k in ("in_tok","out_tok")), "ledger")
         totals["metered"]+=len(rows)
-    return {k:totals[k] for k in METRICS}
+    counts={k:night[k] for k in METRICS}
+    counts["dialog_calls"]=day["metered"]
+    counts["dialogs"]=day["dialogs"]
+    return counts
 
 
-METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates")
+METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls")
 
 
 def inspect(slot, records):
@@ -165,6 +188,63 @@ def review(slot, audit=False):
     if audit:
         require(ready and len(ready)==len(history) and sum(x["reserved"] for x in ready)==status["reserved"],
                 "incomplete_or_busy")
-        result["reconciled"]=inspect(slot,ready)
+        more=continuations(base, status, result["closed"])
+        result["reconciled"]=inspect(slot,ready+more)
         result["verified"]=True
     return result
+
+
+def authorize_dialog(slot, live, seq):
+    """No inheritance of an interval's consent. The caller must also hold the slot lock."""
+    s=review(slot, True)
+    require(s["closed"] and not s["running"] and not s["paused"] and not s["stop_requested"]
+            and s["real"] is live and s["verified"] and s["completed"]>0
+            and seq==s["checkpoints"]+s["reconciled"]["dialogs"], "dialog_not_authorized")
+
+
+def commit_dialog(base, seq, live, report):
+    r=report["result"]
+    require(report["provider_turns"]==(r["calls"] if live else 0), "turns")
+    # Keep manual grants distinct. Never overwrite an autonomous receipt and
+    # never include message text, a user identifier or prompt in this file.
+    item=dict(state="dialog", checkpoint=seq, real=live, reserved=r["calls"],
+              submitted=report["provider_turns"], decision=r["decision"],
+              presentations=r["presentations"], shell_exits=r["shell_exits"], **r["usage"])
+    vault.write_private(base/f"dialog-{seq:02}.json",canonical(item).encode())
+    vault.sync_dir(base)
+
+
+def continuations(base, status, closed):
+    paths=sorted(base.glob("dialog-*.json"))
+    require(not paths or (closed and not status["running"] and len(paths)+status["checkpoints"]
+                           <=vault.WAKE_CHECKPOINTS), "unclosed")
+    entries=[]
+    for i,path in enumerate(paths,status["checkpoints"]+1):
+        require(path.name==f"dialog-{i:02}.json","unexpected_dialog")
+        x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
+            "decision","presentations","shell_exits","in_tok","out_tok"))
+        require(x["state"]=="dialog" and x["real"] is status["real"] and x["checkpoint"]==i
+                and x["submitted"]==(x["reserved"] if status["real"] else 0)
+                and x["decision"] in ("replied","no-reply"), "bad_dialog")
+        number(x["reserved"],1,6,integer=True)
+        number(x["presentations"],1,6,integer=True)
+        entries.append(x)
+    return entries
+
+
+def check_dialog(steps,counts,rec):
+    messages=[s for s in steps if s["type"]=="message"]
+    require(len(messages)==1+int(rec["decision"]=="replied")
+            and counts["shellm-run"]==rec["presentations"]==sum(
+                s.get("kind")=="h01.attention.presented" for s in steps)
+            and not counts["error"],"dialog_events")
+    first=messages[0]
+    require(first["from"]=="local-operator" and first["to"]=="pisces", "sender")
+    decisions=[s["decision"] for s in steps if s["type"]=="observation"
+               and s.get("trigger_step")==first["step_id"] and s.get("source")=="responder"
+               and s.get("decision") in ("replied","no-reply","reply-failed")]
+    require(decisions==[rec["decision"]], "responder")
+    if len(messages)==2:
+        out=messages[1]
+        require(out["reply_to"]==first["step_id"] and out["from"]=="pisces"
+                and out["to"]=="local-operator","unbound_reply")

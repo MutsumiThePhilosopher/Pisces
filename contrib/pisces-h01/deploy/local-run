@@ -18,6 +18,9 @@ from sandbox import vault
 HELP = """deploy/local-run MODE SLOT
   --status                          read-only, no provider
   --offline-new | --offline-resume  local protocol fixture, synthetic input only
+  --offline-dialog | --allow-chatgpt-dialog
+    One message on the same personal identity AFTER its interval has closed
+    and passed verification. Cannot create, overlap, restart, or extend a grant.
   --allow-chatgpt-new | --allow-chatgpt-resume
     authorize ONE new operator-controlled interval via the official client.
     Sends this single user's message, native context and feedback to the provider.
@@ -36,15 +39,18 @@ def main(args):
         print(HELP)
         return 0
     if len(args) != 2 or args[0] not in ("--status", "--offline-new", "--offline-resume",
-                                         "--allow-chatgpt-new", "--allow-chatgpt-resume"):
+                                         "--allow-chatgpt-new", "--allow-chatgpt-resume",
+                                         "--offline-dialog", "--allow-chatgpt-dialog"):
         return 2
     mode, slot = args
+    dialog = mode.endswith("-dialog")
     if not os.geteuid():
         runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
     if mode == "--status":
         with vault.locked(slot, None) as (p, info):
             print(canonical(dict(ok=True, model=model.model(info["profile"]), algorithm=info["version"],
-                                 checkpoints=vault.generation(p/"checkpoints"), external_delivery=False,
+                                 checkpoints=vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS),
+                                 external_delivery=False,
                                  pending=(p/"incomplete").exists(), live_calls=0)))
         return 0
     live = mode.startswith("--allow-chatgpt-")
@@ -60,16 +66,32 @@ def main(args):
     auth = trial["authorized"](probe) if live else None
     pin = auth["pin"] if auth else model.SIMULATED
     report = dict(ok=False)
+    if new:
+        target = vault._path(slot, True)
+        require(not os.path.lexists(target.parent/(target.name+".interval")), "private_identity")
     with vault.locked(slot, pin, new) as (p, info):
-        seq = vault.generation(p/"checkpoints")
-        require(seq < vault.MAX_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
+        limit = vault.WAKE_CHECKPOINTS if dialog else vault.MAX_CHECKPOINTS
+        seq = vault.generation(p/"checkpoints", limit)
+        require(seq < limit and new == (seq == 0), "checkpoint_required")
+        interval = p.parent/(p.name+".interval")
+        if dialog:
+            from sandbox import night_review
+            night_review.authorize_dialog(slot, live, seq)
+        else:
+            require(not os.path.lexists(interval), "private_identity")
+        def permitted():
+            require(not (interval/"pause").exists() and not (interval/"stop").exists()
+                    and (interval/"closed").is_file(), "operator_stop")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
         vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
         vault.sync_dir(p)
         try:
-            trial["launch"](auth, probe, report, local=(slot, new, msg))
-            require(vault.generation(p/"checkpoints") == seq+1, "checkpoint_not_saved")
+            trial["launch"](auth, probe, report, local=(slot, new, msg),
+                            dialog=seq+1 if dialog else None, before_turn=permitted if dialog else None)
+            require(vault.generation(p/"checkpoints", limit) == seq+1, "checkpoint_not_saved")
+            if dialog:
+                night_review.commit_dialog(p, seq+1, live, report)
             guard.unlink()
             vault.sync_dir(p)
             report.update(ok=True, checkpoint=seq+1)

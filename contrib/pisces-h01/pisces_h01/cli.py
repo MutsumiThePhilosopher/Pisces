@@ -224,7 +224,7 @@ def main(args):
         require(isinstance(c, View) and SHELF.is_dir() and len(args) >= 2, "private_wake_only")
         with reading(c):
             if args[0] == "files":
-                return files(verb, args[2:], os.environ["SHELLM_WORKDIR"])
+                return files(verb, args[2:], Path("/lab/notes"))
             return library_command(verb, args[2:])
     if verb in OPS:
         require(len(args) == count, "usage")

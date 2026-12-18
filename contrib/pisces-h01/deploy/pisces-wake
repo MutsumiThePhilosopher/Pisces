@@ -53,6 +53,13 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None):
     pin = auth["pin"] if real else model.SIMULATED
     if real:
         require(pin == "gpt-6.1-terra", "operator_model")
+    # A standalone command must never advance a grant's generations between
+    # scheduled steps. Only the original holder can reserve those turns.
+    target = vault._path(slot, new)
+    grant = target.parent/(target.name+".interval")
+    require((authorize is None and before_turn is None and not os.path.lexists(grant))
+            or (authorize is not None and before_turn is not None and grant.is_dir()),
+            "interval_owned")
     if new:
         require(isinstance(content, str) and library.prepare(content.encode())[0] == content, "screen_draft")
     else:

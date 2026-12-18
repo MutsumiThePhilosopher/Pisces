@@ -100,8 +100,9 @@ def audited(result, pin, checks):
     return result
 
 
-def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None):
+def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None):
     require(not overlap or auth is None, "offline_only")
+    require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
     started = time.monotonic()
     report.update(model=pin, mode="authorized_synthetic" if auth else "offline",
@@ -118,6 +119,10 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         options = dict(message=vault.message(content))
         control = ["--local", "local-new" if new else "local-resume", location]
         report["mode"] = "authorized_local" if auth else "offline_local"
+        if dialog is not None:
+            control[1] = "private-dialog"
+            options["edition"] = dialog
+            report["mode"] = "authorized_dialog" if auth else "offline_dialog"
     if wake is not None:
         from sandbox import vault
         from sandbox.wake import audit, TURNS

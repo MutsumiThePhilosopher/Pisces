@@ -56,7 +56,7 @@ if test -f MyNotes.md; then
 else
     printf 'first\\n' | pisces-h01 files create MyNotes.md
 fi
-pisces-h01 files read MyNotes.md"""
+SHELLM_WORKDIR=/tmp pisces-h01 files read MyNotes.md || exit 83"""
                 else:
                     assert 'private_draft' in history[-1]["content"] and 'first' in history[-1]["content"]
                     code = """traj append --field type=thought --field source=monolith --field content='Read a page and checked my private notes.'

@@ -1,0 +1,86 @@
+"""A manual local message must neither spend nor restart the previous interval."""
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from native import BASE
+from pisces_h01 import budget
+from sandbox import interval, vault
+
+
+class Continuity(unittest.TestCase):
+    def invoke(self, name, op, slot, *args, data=b"", rc=0):
+        p=subprocess.run([BASE/"deploy"/name,op,slot,*args],input=data,capture_output=True,timeout=110)
+        self.assertEqual(p.returncode,rc,(p.stdout[:600],p.stderr[:120]))
+        self.assertNotIn(b"Sample private text",p.stdout+p.stderr)
+        self.assertNotIn(b"My draft",p.stdout+p.stderr)
+        return json.loads(p.stdout if p.stdout else p.stderr)
+
+    def test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            slot=Path(tmp)/"alone"
+            source=Path(tmp)/"alone.interval"
+            end=(datetime.now(timezone.utc)+timedelta(seconds=590)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            result=self.invoke("pisces-night","--offline",slot,end,data=b"My draft")
+            self.assertEqual(result["completed"],1)
+            versions=slot/"checkpoints"
+            original=next(versions.glob("v1/ids/pisces/trajectories/*/trajectory.jsonl"))
+            initial=original.read_bytes()
+            snapshots={p.name:p.read_bytes() for p in source.iterdir()}
+            review=self.invoke("pisces-review","--verify",slot)
+            self.assertEqual(review["reconciled"]["dialogs"],0)
+            msg=b'{"text":"Sample private text."}'
+            def reply(rc=0):
+                return self.invoke("local-run","--offline-dialog",slot,data=msg,rc=rc)
+            (source/"closed").rename(source/"not-closed")
+            self.assertFalse(reply(2)["ok"])
+            (source/"not-closed").rename(source/"closed")
+            interval.control(source,"pause")
+            self.assertFalse(reply(2)["ok"])
+            interval.control(source,"resume")
+            self.assertFalse(self.invoke("local-run","--offline-resume",slot,data=msg,rc=2)["ok"])
+            self.assertFalse(self.invoke("pisces-wake","--offline-resume",slot,rc=2)["ok"])
+            self.assertFalse((slot/"incomplete").exists())
+            response=reply()
+            self.assertEqual(response["mode"],"offline_dialog")
+            self.assertEqual(response["provider_turns"],0)
+            r=response["result"]
+            self.assertEqual(r["decision"],"replied")
+            self.assertTrue(r["reply_text"].startswith("Local receipt."))
+            self.assertTrue(r["replay_matches"] and r["ledger_matches"] and r["drained"])
+            self.assertTrue(r["stopped"] and r["paused"] and not r["sent_external"])
+            self.assertEqual(r["prior_steps"],len(initial.splitlines()))
+            newer=versions/"v2"
+            identity=newer/"ids/pisces"
+            log=next(identity.glob("trajectories/*/trajectory.jsonl"))
+            self.assertTrue(log.read_bytes().startswith(initial))
+            new_steps=[json.loads(line) for line in log.read_bytes()[len(initial):].splitlines()]
+            offers=[s for s in new_steps if s.get("kind")=="h01.library.offered"]
+            self.assertEqual(len(offers),1)
+            meta=offers[0]["payload"]
+            self.assertTrue(meta["dialog"] and not meta["first"])
+            self.assertEqual((meta["edition"],meta["sources"]),(2,[]))
+            self.assertEqual((identity/"workdir/MyNotes.md").read_text(),"first\nresumed\n")
+            self.assertTrue(list((identity/"memories").glob("*_person-local-operator.md")))
+            self.assertTrue((newer/"private/closed-1.sqlite").is_file())
+            self.assertTrue(budget.snapshot(newer/"private")["paused"])
+            self.assertEqual(original.read_bytes(),initial)
+            self.assertEqual({p.name:p.read_bytes() for p in source.iterdir()},snapshots)
+            post=self.invoke("pisces-review","--verify",slot)
+            self.assertTrue(post["verified"] and post["closed"])
+            self.assertEqual((post["reconciled"]["dialogs"],post["reconciled"]["dialog_calls"]),(1,r["calls"]))
+            self.assertEqual((post["completed"],post["reserved"],post["reconciled"]["metered"]),(1,2,2))
+            self.assertEqual(review["history"],post["history"])
+            self.assertEqual(vault.generation(versions),2)
+            receipt=slot/"dialog-02.json"
+            self.assertNotIn(msg,receipt.read_bytes())
+            receipt.rename(slot/"unaccounted")
+            self.assertFalse(self.invoke("pisces-review","--verify",slot,rc=4)["verified"])
+            (slot/"unaccounted").rename(receipt)
+            interval.control(source,"stop")
+            self.assertFalse(reply(2)["ok"])
+            self.assertFalse((slot/"incomplete").exists())
+            self.assertEqual(vault.generation(versions),2)
