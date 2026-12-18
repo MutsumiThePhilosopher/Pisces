@@ -115,6 +115,6 @@ printf '%s\n' '{"hypothesis":"The next report may be missing."}' | "$cli" imagin
 
 ## 限时个人槽与官方客户端
 
-[限时运行](night.md) 列出 `deploy/pisces-night`、`deploy/pisces-wake`、`deploy/pisces-review`、`deploy/local-run --offline-dialog` 的可执行命令、状态、退出码、停止方法和独立授权要求。模型端仅在个人工作区增加 `shelf`、`files` 和 `web read`，均以 `pisces-h01` 为前缀。`web read` 只取已获授权的定点快照，不能接受任意 URL 或发送正文。
+[限时运行](night.md) 列出 `deploy/pisces-night`、`deploy/pisces-wake`、`deploy/pisces-review`、`deploy/local-run --offline-dialog` 的可执行命令、状态、退出码、停止方法和独立授权要求。模型端仅在个人工作区增加 `shelf`、`files` 和 `web`，均以 `pisces-h01` 为前缀。`web read` 只取已获授权的定点快照，不能接受任意 URL 或发送正文。`web list` 列出本版可用来源，`web compare SOURCE [EDITION]` 对照相邻两版，`web find WORD` 只检查本地已取得的公开新闻摘要。三者不联网。
 
 [扫码工具](qq.md) 由管理员在私有前台终端调用。`--check-profile` 和 `--check` 只输出状态，不显示二维码。登录界面的 `transition` 不授予数字账号或外发权限。它与 `admin/headlong-h01-qq` 的签名网关检验分别工作。

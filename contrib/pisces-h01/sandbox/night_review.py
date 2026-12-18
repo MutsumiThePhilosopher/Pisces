@@ -139,6 +139,26 @@ def activity(steps, identity, totals):
     totals["note_bytes"]=sum(sizes)
 
 
+def check_comparisons(steps, prior, current):
+    """Only signed offer descriptors, times and observer links are needed, never the source text."""
+    from pisces_h01 import snapshots
+    expected=list(snapshots.transitions(prior,current))
+    actual=[]
+    for step in steps:
+        if step["type"]!="h01" or step.get("kind")!="h01.observation.recorded":
+            continue
+        p=step["payload"]
+        if p["matcher"]!="event/v1" or p["detail"].get("topic")!=snapshots.TOPIC:
+            continue
+        require(step["producer"]=="observer" and step["mode"]=="actual" and p["covered"] is True
+                and step["identity_id"]==step["branch_id"]==current["identity_id"] and prior
+                and step["causal_refs"]==[prior["step_id"],current["step_id"]]
+                and step["occurred_at"]<=step["observed_at"],"report_origin")
+        actual.append((p["object"],p["detail"]["value"],step["occurred_at"],p["detail"]["instance"]))
+    require(actual==expected,"report_comparison")
+    return len(actual)
+
+
 def reconcile(folder, pulses):
     require(os.geteuid()>0, "unprivileged_reader")
     require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
@@ -163,6 +183,7 @@ def reconcile(folder, pulses):
             # Exclude stock identity bootstrap records from autonomous counts.
             steps=steps[steps.index(entry(steps,"library.offered")):]
         prior_offer,selected=check_prompt(steps,i,root,previous_offer,dialog=dialog)
+        totals["web_comparisons"]+=check_comparisons(steps,previous_offer,prior_offer)
         previous_offer=prior_offer
         totals["candidates"]+=selected
         totals["steps"]+=len(steps)
@@ -206,7 +227,7 @@ def reconcile(folder, pulses):
 
 
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
-         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered",*WAKE_CHOICES)
+         "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES)
 
 
 def inspect(slot, records):

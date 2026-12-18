@@ -23,10 +23,12 @@ from .store import connect, lock, state_digest, value
 HELP = """Pisces H01 v1.0. UTF-8 JSON on stdin. All times are UTC milliseconds.
 Read: status | doctor | world query | belief explain UUID | predict list [STATE]
       episode query | relation query ACCOUNT | inspect context [SELECTION] | receipt REQUEST
-Private wake only: shelf list | shelf read PAGE | shelf find WORD | web read SOURCE [EDITION]
+Private wake only: shelf list | shelf read PAGE | shelf find WORD
+      web list | web read SOURCE [EDITION] | web compare SOURCE [EDITION] | web find WORD
       files list | files read NAME [PAGE] | files create NAME | files append NAME
       Files use .md .txt .json .csv in the working directory. Write UTF-8 text via stdin.
-      Public snapshots: geomagnetic, seismic, weather. No URL input, upload or live browser.
+      Public snapshots: geomagnetic, seismic, weather and opt-in science. No URL input or upload.
+      Comparisons refer to report data in adjacent editions. Search scans local science excerpts only.
 Model proposals: world propose | belief revise | predict register | predict cancel
       episode link | relation propose | imagine | attention respond
 Operator only: replay [NEW_FILENAME]. Never launches an identity or sends a message.
@@ -36,6 +38,8 @@ world propose: {"op":"entity","data":{"id":"a","kind":"object","label":"A"}}
                {"op":"claim","data":{"prop":{"predicate":"color","args":[{"entity":"a"},"red"]},"reason":"tentative"}}
 belief revise: {"op":"withdraw","data":{"withdraw":["EVIDENCE_UUID"],"reason":"outdated"}}
 predict register: {"target":{"matcher":"file/v1","object":"item.txt","test":"exists"},"outcomes":["yes","no"],"probabilities":[0.7,0.3],"horizon_ms":60000}
+Digital change target for predict register: {"matcher":"event/v1","topic":"web.snapshot.v1","object":"weather"}
+      Use outcomes ["changed","same"] and an explicit time window. Missing pairs give no observation.
 episode link: {"steps":["NATIVE_STEP_UUID"],"topics":["topic"]}
 episode query: {"topic":"topic"}
 imagine: {"hypothesis":"a possibility"}

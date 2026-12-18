@@ -84,11 +84,27 @@ deploy/pisces-night --stop "$slot"
 | `pisces-h01 shelf list` | 本版页数、版本、公开源的抓取时间与摘要。每页 1200 个 Unicode 字符 |
 | `pisces-h01 shelf read 1`、`pisces-h01 shelf find 星图` | 读指定页或查找至多 12 个片段。文本带不可信标记。稿件只读，跨版本核验内容散列 |
 | `pisces-h01 web read seismic`、`pisces-h01 web read weather 1` | 读本版或旧版固定快照。`--allow-public` 允许预取 USGS 地震目录、Open-Meteo 固定城市气象模型和 NOAA SWPC 行星 Kp。键分别为 `seismic`、`weather`、`geomagnetic` |
+| `pisces-h01 web list`、`pisces-h01 web compare weather 2` | 列出本版已取回的来源，或对照第 2 版与紧邻的第 1 版。省略序号则以最新版为准。首版、缺测、旧格式或采集时刻不递增均为 `unobserved` |
+| `pisces-h01 web find orbit` | 在已经获准取得的本地科学摘要中查找字面短语。最多 8 条去重标题与来源期次，不读取私人稿件和笔记，不将搜索词交给网络服务 |
 | `pisces-h01 web read science` | 仅在另外启用 `--allow-science` 时增加一条固定 NASA 公开源。最多三条带发布时间的标题和摘要。不访问条目链接 |
 | `pisces-h01 files list`、`pisces-h01 files read Notes.md 1` | 读取自己的工作区，单级文件名允许字母、数字、下划线、连字符和 `.md .txt .json .csv` 扩展名。文件列表上限 128 |
 | `printf '%s\n' '一则笔记' \| pisces-h01 files create Notes.md` | 新建。已有文件拒绝覆盖。向同名文件追加使用 `files append Notes.md`。每次最多 8192 字节，单个文件上限 65536 字节。拒绝符号链接、硬链接、越界和非文本输入 |
 
 [网络读取器](../pisces_h01/web.py) 在单独降权进程中运行。所有请求目的地、路径、标头固定。它没有身份参数，不发送用户询问、文件、Cookie 或身份凭据，不跟随重定向。模型只能选择读取快照，不能影响网络请求。新闻输入禁止外部实体、文档类型声明、可执行块和嵌入链接。文本仍可能含误导，模型工具和权限校验始终独立。公开快照仅代表来源的陈述，源不可用返回 `unobserved`，不得作为否定证据。抓取次数也不能证明模型读过。提供源包括 [NOAA](https://www.swpc.noaa.gov/)、[USGS](https://earthquake.usgs.gov/)、[Open-Meteo](https://open-meteo.com/) 的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 数据和 [NASA](https://www.nasa.gov/feed/)。
+
+## 对报告变化作出可验证的预测
+
+有两次相邻的授权抓取时，[观察器](../pisces_h01/snapshots.py)自动比较同源报告中的样本或摘要。它不额外访问网站。下面的例子预计下一个可比较的气象报告会在 20 分钟内变化。在有工具权限的隔离工作区内，须先登记，再由后续真实的抓取提供测量。
+
+```bash
+pisces-h01 web list
+printf '%s\n' '{"target":{"matcher":"event/v1","topic":"web.snapshot.v1","object":"weather"},"outcomes":["changed","same"],"probabilities":[0.7,0.3],"horizon_ms":1200000}' | pisces-h01 predict register
+# 等下一次正常授权的抓取。以下命令不会触发抓取
+pisces-h01 web compare weather
+pisces-h01 predict list
+```
+
+两次抓取间只改变抓取时间，测量为 `same`。天气样本自带的日期、估计值等内容更新，测量为 `changed`。这只表明报告改变。它不能证明当地的真实天气发生了变化。若缺一份，或没有新的比较，预测保持等待或到期未观测。此接口无法证明整段窗口的缺失。前一版快照允许在登记之前取得，**用于结算的本次抓取必须在预先约定的窗口内**。以 `web_comparisons` 核对完整对照的次数。不要将旧版本生成的快照补算成预测结果。
 
 ## 结果判读和故障处理
 
