@@ -1,0 +1,30 @@
+#!/bin/bash
+# Early userspace exclusively inside a RAM-only VM. No block device or guest agent.
+set -eu
+test "$$" = 1 && test "$EUID" = 0 && test -f /test-mode || exit 2
+export PATH=/usr/bin:/bin LANG=C.UTF-8 TZ=UTC SHELL=/bin/bash
+mount -t proc proc /proc
+mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+grep -q 'h01_in_memory=1' /proc/cmdline
+grep -q 'rdinit=/init' /proc/cmdline
+mount -t sysfs sysfs /sys
+mkdir -p /dev/pts /dev/shm
+mount -t devpts devpts /dev/pts
+mount -t tmpfs -o size=32m tmpfs /dev/shm
+mount -t tmpfs -o size=384m,mode=1777 tmpfs /tmp
+ln -s /proc/self/fd /dev/fd
+ln -s /proc/self/fd/0 /dev/stdin
+ln -s /proc/self/fd/1 /dev/stdout
+ln -s /proc/self/fd/2 /dev/stderr
+echo "H01_VM kernel=$(uname -r)"
+python3 -I -c 'import socket;assert {n for i,n in socket.if_nameindex()} <= {"lo"}'
+cd /repo/contrib/pisces-h01
+rc=0
+setpriv --reuid=65534 --regid=65534 --clear-groups --bounding-set=-all --inh-caps=-all \
+    --ambient-caps=-all --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin TZ=UTC LANG=C.UTF-8 \
+    HOME=/tmp/lab USER=lab TMPDIR=/tmp SHELL=/bin/bash \
+    /bin/bash deploy/guest-test "$(cat /test-mode)" </dev/null || rc=$?
+echo "H01_VM_RC=$rc"
+# Only PID 1 with a boot marker in this diskless kernel can reach this.
+python3 -I -c 'import ctypes;ctypes.CDLL(None).reboot(0x4321fedc)'

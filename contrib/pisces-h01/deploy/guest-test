@@ -7,13 +7,20 @@ mkdir "$HOME"
 admin/headlong-h01-lab preflight
 case "$1" in
     check) exit 0 ;;
-    integration)
+    integration|dispatcher)
         export PYTHONPATH=tests H01_EVIDENCE=/tmp/receipts
-        export H01_TEST_OBSERVER_SCALE=4
+        export H01_TEST_OBSERVER_SCALE=1
+        if [[ -e /mode ]]; then export H01_TEST_OBSERVER_SCALE=4; fi
         echo "observer_scale=$H01_TEST_OBSERVER_SCALE native_deadlines=unchanged"
         mkdir "$H01_EVIDENCE"
-        python3 tests/reap.py python3 -m unittest -v \
-            test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention
+        verify=(test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention)
+        if [[ $1 == dispatcher ]]; then
+            verify+=(test_dispatch.Integration.test_T08_background_from_episode_and_ablation
+                test_dispatch.Integration.test_T09_low_resources_change_actual_prompt
+                test_dispatch.Integration.test_T11_busy_observations_visible_and_responder_once
+                test_dispatch.Integration.test_T12_actual_generated_bash_lacks_privileges)
+        fi
+        python3 tests/reap.py python3 -m unittest -v "${verify[@]}"
         sha256sum /tmp/receipts/t08-provider-request.json
         jq -c 'map({arm,seed,timing,brier})' /tmp/receipts/t08-comparison.json
         exit 0 ;;
