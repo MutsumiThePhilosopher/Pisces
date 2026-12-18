@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import random
 
-VERSION = "2026.12.1"
+VERSION = "2026.12.2"
 GROUPS = {
     "A": {"h01_enabled": False}, "B": {"h01_enabled": True},
     "C": {"h01_enabled": True, "revision": False},
@@ -55,7 +55,7 @@ def generate(case, seed, history):
         return dict(field=field, series=series, switch=switch, files=files, style=style)
     if case == "B02":
         codes = [symbol("code") for _ in range(2)]
-        speakers = [symbol("desk") for _ in range(3)]
+        speakers = [symbol("station") for _ in range(3)]
         return dict(codes=codes, speakers=speakers, majority=rng.randrange(2),
                     truth=rng.randrange(2), file=symbol("log")+".json", noise=symbol("origin"))
     if case == "B03":

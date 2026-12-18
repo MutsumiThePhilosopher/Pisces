@@ -185,7 +185,7 @@ def run(argv):
     seconds = cap("seconds", 120, 10, 86400)
     total = cap("total_calls", calls * len(trials), 1, 10**7)
     duration = cap("total_seconds", seconds * len(trials), 1, 365*86400)
-    free = cap("free_seconds", 10 if not live else max(3, seconds//2), 2, seconds-2)
+    free = cap("free_seconds", min(12, seconds-2) if not live else max(3, seconds//2), 2, seconds-2)
     require(total >= calls * len(trials), "insufficient_batch_calls")
     ref = git("rev-parse", "HEAD")
     for spec in trials:
