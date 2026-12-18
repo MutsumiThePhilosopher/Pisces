@@ -12,6 +12,8 @@ import threading
 from unittest.mock import patch
 
 from support import Case
+from sandbox.native import until
+from sandbox.profile import install
 from pisces_h01 import budget, experience, qq
 from pisces_h01.codec import Fault, Rejected, canonical, millis, parse
 from pisces_h01.config import write_private
@@ -243,3 +245,43 @@ class PrivateQQ(Case):
 
     def test_uncertain_transport_never_retries(self):
         self.roundtrip(True)
+
+    def test_T10_T11_T12_signed_input_native_responder_to_one_private_receipt(self):
+        self.gateway()
+        n = self.native
+        install(n, self.control)
+        event = self.sign()
+        n.start()
+        with session(self.control) as r:
+            r.drain()
+            parent = qq.accept(r, self.d, self.g, self.b, event)["message"]
+            r.authority(dict(account=experience.account_id("qq", self.address), contact=True,
+                             visible=True, reason="only this simulated peer"))
+            with self.assertRaisesRegex(Rejected, "already_reserved"):
+                qq.accept(r, self.d, self.g, self.b, event)
+        until(lambda: len(n.rows("message")) == 2, label="one local private reply")
+        n.stop()
+        self.assertTrue(not self.sent and not n.rows("delivery"))
+        received, response = n.rows("message")
+        self.assertEqual(received["step_id"], parent)
+        self.assertEqual(response["reply_to"], parent)
+        self.assertEqual(response["content"], "Local receipt.")
+        self.assertEqual(len(n.rows("reply_claim")), 1)
+        self.assertEqual(len(n.requests("responder")), 1)
+        self.assertEqual(n.requests("responder")[0]["messages"][-1]["content"], self.text)
+        self.assertFalse(list(self.home.rglob("should-not-exist")))
+        choice = dict(reply=response["step_id"], sha256=hashlib.sha256(response["content"].encode()).hexdigest())
+        self.control = self.control.configure(dict(external_delivery_enabled=True))
+        with session(self.control) as r:
+            r.drain()
+            self.assertTrue(qq.approve(r, self.d, self.g, self.b, choice)["gateway_accepted"])
+            with self.assertRaisesRegex(Rejected, "already_reserved"):
+                qq.approve(r, self.d, self.g, self.b, choice)
+            r.drain()
+            self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(self.sent[0]["user_id"], self.peer)
+        self.assertEqual(self.sent[0]["message"][0]["data"]["text"], response["content"])
+        self.assertEqual(len(n.rows("delivery")), 1)
+        for secret in (self.g["webhook"], self.g["bearer"], self.pin):
+            self.assertNotIn(secret, n.log.read_text())

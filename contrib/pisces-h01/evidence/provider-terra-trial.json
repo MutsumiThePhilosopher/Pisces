@@ -1,0 +1,77 @@
+{
+  "release": "34456ff699a2c10d79b3bbf7bdce0f6b0325e0bf",
+  "start": "2026-12-18T12:10:14Z",
+  "end": "2026-12-18T12:11:35Z",
+  "input": "ephemeral synthetic only",
+  "command": "timeout --signal=TERM --kill-after=8 270 ./deploy/chatgpt-session --allow-synthetic-trial",
+  "exit": 4,
+  "status": "PARTIAL",
+  "mode": "authorized_synthetic",
+  "ok": false,
+  "failure": "controller_exit",
+  "model": "gpt-6.1-terra",
+  "simulated": false,
+  "provider_turns": 5,
+  "client_retries": 0,
+  "currency_cost": null,
+  "wall_cap": 270,
+  "calls_limit": 6,
+  "requests": [
+    {
+      "index": 0,
+      "sha256": "8b43f865a828eb468826bf38a510497fb5d781a8ec2232f7d4b1fc0a1360644b",
+      "usage": {
+        "in_tok": 12758,
+        "out_tok": 33,
+        "think_tok": 0
+      }
+    },
+    {
+      "index": 1,
+      "sha256": "0ca949e74633b817f6f2ea7e8efdb7d1532da7e1899b63d58f8851561d2bd1b7",
+      "usage": {
+        "in_tok": 5522,
+        "out_tok": 19,
+        "think_tok": 0
+      }
+    },
+    {
+      "index": 2,
+      "sha256": "1afcdb8dce9c4ecbb5de44921886fe5b58733b3a78d2d7502bf6e7b301ebec86",
+      "usage": {
+        "in_tok": 11844,
+        "out_tok": 41,
+        "think_tok": 0
+      }
+    },
+    {
+      "index": 3,
+      "sha256": "fada966b902c66d58add08ec5bdb125557dbcb955e540c459639f87e279fcd7c",
+      "usage": {
+        "in_tok": 4559,
+        "out_tok": 34,
+        "think_tok": 0
+      }
+    },
+    {
+      "index": 4,
+      "sha256": "419a86c0b4ee0876985f9a3a3b69663fe57c772a28f96996fed02b219ab389fd",
+      "usage": {
+        "in_tok": 12197,
+        "out_tok": 41,
+        "think_tok": 0
+      }
+    }
+  ],
+  "result": null,
+  "reported_usage": {
+    "in_tok": 46880,
+    "out_tok": 168,
+    "think_tok": 0
+  },
+  "after": {
+    "temporary_units": 0,
+    "proxy_active": false
+  },
+  "scope": "The official provider returned five usage receipts. No final dispatcher receipt is available. The stage and cause of the exit are unknown. This does not establish a successful action, reply or behavior result."
+}
