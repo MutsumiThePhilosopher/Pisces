@@ -56,7 +56,7 @@ class LoginImage(unittest.TestCase):
         self.assertEqual(json.loads(result.stderr)["category"],"private_interactive_terminal_required")
         cli=runpy.run_path(str(path))
         for mode in (False,True):
-            args=cli["arguments"](mode,"fixed-test.service","/run/dummy/view")
+            args=cli["arguments"](mode,"ph01-qq-login.service","/run/dummy/view")
             for item in ("StandardInput=null","StandardOutput=null","StandardError=null",
                          "PrivateTmp=yes","PrivateDevices=yes","ProtectSystem=strict","Restart=no",
                          "User="+ui.USER,"ProtectHome=tmpfs","LimitCORE=0"):
@@ -115,14 +115,14 @@ class LoginImage(unittest.TestCase):
         from pisces_h01 import desktop_login as ui
         cli = runpy.run_path(str(BASE/"deploy/qq-scan"))
         profile = SimpleNamespace(pw_uid=3701, pw_gid=3702)
-        args = cli["arguments"](False, "demo.service", "/run/dummy/view", profile)
+        args = cli["arguments"](False, "ph01-qq-check-1234567890ab.service", "/run/dummy/view", profile)
         self.assertNotIn("ReadWritePaths="+str(ui.PROFILE), args)
         self.assertNotIn("InaccessiblePaths="+str(ui.PROFILE), args)
         self.assertTrue(any(x.startswith("TemporaryFileSystem="+str(ui.PROFILE)+":")
                             and x.endswith("mode=0700,uid=3701,gid=3702") for x in args))
         self.assertEqual(args[-2], "test-profile")
         with self.assertRaises(qr.Unavailable):
-            cli["arguments"](True, "demo.service", "/run/dummy/view", profile)
+            cli["arguments"](True, "ph01-qq-login.service", "/run/dummy/view", profile)
         api = SimpleNamespace(StateType=SimpleNamespace(DEFUNCT=0, SHOWING=1),
                               CoordType=SimpleNamespace(SCREEN=0))
         data = SimpleNamespace(x=11, y=12, width=196, height=196)

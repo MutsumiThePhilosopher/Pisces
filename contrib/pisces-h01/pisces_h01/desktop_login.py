@@ -1,7 +1,8 @@
 """Private login view for a stock, unmodified Linux QQ client.
 
 Only the QR image control of a *new* profile on a private X server can
-be sampled. Never return pixels on stdout, inspect chat text, drive keys,
+be sampled. After a transition the operator may check the application chrome.
+Never return pixels on stdout, inspect chat text, drive keys,
 click buttons, present a recipient, accept a licence or authorize sending.
 """
 from __future__ import annotations
@@ -14,7 +15,7 @@ import socket
 import subprocess
 import time
 
-from . import qr
+from . import desktop_status, qr
 from .qr import check
 
 USER = "ph01-qq"
@@ -120,11 +121,11 @@ def worker(path, mode):
                         "--ozone-platform=x11"])
             processes.append(client)
             result=serve(tty,client,mode,Atspi,Gdk,GLib)
-            if result=="transition":
-                # Keep the manually launched official application open. There
-                # is no reader, relaunch, forwarding service or login retry.
+            if result=="transition" or (mode=="test-profile" and result=="scannable"):
+                # The operator may now request a fixed, read-only status check.
+                # No automatic messaging, account grant, login retry or relaunch.
                 tty.close()
-                client.wait()
+                desktop_status.serve_client(client, Atspi, GLib, os.environ["H01_QQ_UNIT"])
         finally:
             for proc in reversed(processes):
                 if proc.poll() is None:
@@ -170,7 +171,7 @@ def serve(tty, client, mode, api, gdk, glib):
                 qr.terminal(image,120,60)
                 if mode in ("probe","test-profile"):
                     tty.send(b"scannable")
-                    return
+                    return "scannable"
                 check(mode=="show","operation")
                 frame=b"Q"+bytes([len(image)])+b"".join(image)
                 check(tty.send(frame)==len(frame),"frame")
