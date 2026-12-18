@@ -80,3 +80,7 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 | [local-run](../deploy/local-run) 的 `--offline-dialog` | 先核验原槽已关闭，再恢复原生身份，用 `thinkers start`、`bin/chat send`、responder 和 `thinkers stop --drain-timeout` 处理一条消息。新授权独立，原授权和旧检查点保持不变 | [跨启动测试](../tests/test_continuity.py)、[只读核对](../sandbox/night_review.py) |
 | [资料](../pisces_h01/library.py)、[文件执行环境](../sandbox/execute.py) | 资料目录只读。笔记路径固定绑定既有工作区。可信控制器按事先确定的清单取公开快照，不把网络或控制描述符交给模型 | [近上限资料与文件](../tests/test_wake.py)、[科学阅读](../tests/test_science.py) |
 | [扫码显示](../deploy/qq-scan) | 独立私有终端和官方客户端，不侵入旧桌面或让模型驱动键盘。现有数字账号不替换成机器人应用身份 | [空界面自检](../evidence/night/login.json)、[合成 PTY](../tests/test_qr.py) |
+| [跨层整理](../sandbox/wake.py) 和 [私有对话](../sandbox/session.py) | 仅在有单步或单次对话硬限额时用上游 `bin/recap:59,664–669` 已有的 `ROLLUP_MAX_SEALS=1`，把额外封存留给后续。避免同次上下文跨层时挤占反馈机会 | [单步失败和复测](extended.md) |
+| [只读摘要](../sandbox/night_review.py) | 对照每个检查点的原生轨迹、提示和 `usage/llm.jsonl`，按运行 ID 区分 Monolith 和其他调用，不启动第二个写者 | [逐轮计量](../evidence/extended/long-run.jsonl) |
+| [登录状态](../pisces_h01/desktop_status.py) | 单独的官方客户端自检。固定窗口状态只供操作者检查，不能作为外发凭据或原生观察来源 | [真实空会话和合成按钮](../evidence/extended/screens.json) |
+| [内存虚拟机](../deploy/kvm-lab) | 为上游 `tests/test_deploy_update.sh` 的真 UID 分支提供隔离 Linux root、Git 和 sudo。未给模型或测试进程新增宿主权限 | [失败和成功](../evidence/extended/guest-uid.json) |

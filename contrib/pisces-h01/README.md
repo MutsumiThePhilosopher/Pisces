@@ -8,6 +8,8 @@ H01 研究一个可检验的问题。数字环境改变、一项事前预测失�
 
 [限时运行说明](docs/night.md) 提供 15 分钟固定间隔、私有阅读、公开数据快照、隔离文件和停止后的手动接续。已校验的发行版可运行 `examples/reading.py` 验证合成身份从自主步骤到对话的连续性，全程不使用外部模型。真实运行必须另行授权，每次授权结束自动退出。默认不发消息。[官方 QQ 扫码](docs/qq.md) 单独启用，在主机的私有终端生成新码，未核实登录账号及对端前不得投递。
 
+[追加验收](docs/extended.md)给出长会话的故障复现、独立核验、资源误差与数字账号归属如何改变下一步工具选择。要读某个时段已经核验的中文摘要，使用 `deploy/pisces-review --brief SLOT`。这条命令不会唤醒模型。
+
 ## 从干净副本开始
 
 以下命令使用 Linux 普通用户，在仓库根执行。需要 Git、Bash、Python 3.10+、含 JSON 功能的 SQLite 3.38+、jq、Perl、GNU coreutils、util-linux、Bubblewrap、libseccomp2 和 openssl。需可用的非特权用户及网络命名空间。若系统限制这些能力，请看[受限主机安装](docs/operations.md)，不要放宽系统安全策略。

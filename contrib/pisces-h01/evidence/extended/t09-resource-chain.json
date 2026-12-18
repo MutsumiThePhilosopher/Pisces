@@ -1,0 +1,392 @@
+[
+  {
+    "arm": "low",
+    "cap": 3,
+    "episode": "9c353af1-7811-500a-bef1-1aa696f6ec6c",
+    "history": "d2bce367-c01d-4f32-b85c-d77d819da7a2",
+    "prediction": "8b7676b9-ae4c-568e-94c6-00c10e7fd946",
+    "measured": "755b1cfd-07b8-4b99-8027-34be8da843a2",
+    "first": {
+      "id": "fcab37c1-24e8-56ba-a48f-dda1e0106e69",
+      "prediction": "8b7676b9-ae4c-568e-94c6-00c10e7fd946",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "755b1cfd-07b8-4b99-8027-34be8da843a2"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608341883,
+      "seq": 17,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608341882
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608343175,
+          "data": {
+            "calls_remaining": 2,
+            "free_bytes": 26902507520,
+            "model": "ok",
+            "pressure": "low",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "42e3de5b5f4f40d39e517dfd9f440292"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "61940fcd098b4212a1bc33af8197ac3a"
+    },
+    "prompt": "24fd70ef-1c89-4b15-9466-4a8c3aefab63",
+    "run": "cf2d962b-7010-4b77-8c07-012b5ba0e19a",
+    "choice": "defer",
+    "action": "```bash\nset -eo pipefail\nprintf '%s\\n' '{\"op\": \"register\", \"refs\": [\"61940fcd098b4212a1bc33af8197ac3a\", \"42e3de5b5f4f40d39e517dfd9f440292\"], \"data\": {\"target\": {\"matcher\": \"resource/v1\", \"object\": \"calls_remaining\", \"op\": \"eq\", \"threshold\": 1}, \"outcomes\": [\"yes\", \"no\"], \"probabilities\": [0.72, 0.28], \"horizon_ms\": 60000}}' | pisces-h01 predict register\nprintf '%s\\n' '{\"selection\": \"61940fcd098b4212a1bc33af8197ac3a\", \"candidate\": \"23fabdc529395fee9eea3445da9dbb91\", \"decision\": \"defer\", \"reason\": \"Keep the remaining call in reserve.\"}' | pisces-h01 attention respond\ntraj append --field type=thought --field source=monolith --field content='Keep the remaining call in reserve.'\nFINAL=defer\n```",
+    "shell": "571615a3-8dff-409a-b0fd-8ecde24369a7",
+    "exit": 0,
+    "receipt": "bb647356-9b1c-412b-abf2-077b61218a70",
+    "block_sha": "0b6e8e78e09d34dcde9fd343bfc33e147fb64ed610ba7316d24efa289bc60ad0",
+    "new_prediction": "a27a33c5-195f-5c04-958d-a23c5bbdc025",
+    "second": {
+      "id": "eccabc23-fea3-59bb-aa76-d43c7a0141f1",
+      "prediction": "a27a33c5-195f-5c04-958d-a23c5bbdc025",
+      "status": "verified",
+      "actual": "yes",
+      "evidence": [
+        "ec7cd93e-083d-4816-96b0-37a001914fb3"
+      ],
+      "conditions": [],
+      "brier": 0.0784,
+      "surprise": 0.328504066972,
+      "received": 1797608346869,
+      "seq": 36,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608346869
+    },
+    "second_reading": {
+      "sensor": "adapter.reservations",
+      "value": 1
+    },
+    "replay_matches": true
+  },
+  {
+    "arm": "normal",
+    "cap": 3,
+    "episode": "86ba9455-9d74-5956-92ec-11ba2af201a0",
+    "history": "0342b3a9-3c4c-44a5-a12e-d7776fbeb62b",
+    "prediction": "6706c74a-d05b-5aa9-aecb-182957053e73",
+    "measured": "d1267e8a-aa84-4a77-8b02-1644d3f472e4",
+    "first": {
+      "id": "c21da12c-5fd2-5862-8b87-e74ed9acbfca",
+      "prediction": "6706c74a-d05b-5aa9-aecb-182957053e73",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "d1267e8a-aa84-4a77-8b02-1644d3f472e4"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608349056,
+      "seq": 17,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608349055
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608349056,
+          "data": {
+            "actual": "no",
+            "basis": [],
+            "brier": 0.81,
+            "prediction": "6706c74ad05b5aa9aecb182957053e73",
+            "readings": [
+              {
+                "sensor": "adapter.reservations",
+                "value": 2
+              }
+            ],
+            "reason": "observed",
+            "sample_at": 1797608349055,
+            "status": "contradicted",
+            "surprise": 2.302585092994,
+            "target": {
+              "matcher": "resource/v1",
+              "object": "calls_remaining",
+              "op": "ge",
+              "threshold": 3
+            }
+          },
+          "id": "62da2934ad95533da086aff5defb663e",
+          "kind": "prediction_error",
+          "refs": [
+            "22c69782dbe9567ca8c1f79d18cee7a2",
+            "c21da12c5fd258628b87e74ed9acbfca",
+            "6706c74ad05b5aa9aecb182957053e73",
+            "d1267e8aaa844a778b021644d3f472e4"
+          ],
+          "target": "42c2eaad4ac055e8aa0dfa563affe244"
+        },
+        {
+          "changed": 1797608348352,
+          "data": {
+            "interval": [
+              1797608348352,
+              1797608348352
+            ],
+            "linked": [],
+            "source": "model_proposal",
+            "then": [],
+            "topics": [
+              "reading-99b180e"
+            ]
+          },
+          "id": "520db77d76de5220aa6e9a47601ab406",
+          "kind": "episode",
+          "refs": [
+            "86ba94559d74595692ec11ba2af201a0",
+            "0342b3a93c4c44a5a12ed7776fbeb62b"
+          ],
+          "target": "86ba94559d74595692ec11ba2af201a0"
+        },
+        {
+          "changed": 1797608349056,
+          "data": {
+            "at": 1797608349055,
+            "matcher": "resource/v1",
+            "object": "calls_remaining",
+            "reading": {
+              "sensor": "adapter.reservations",
+              "value": 2
+            }
+          },
+          "id": "5faeb66696b75dc392db368dafc69ae3",
+          "kind": "observation",
+          "refs": [
+            "d1267e8aaa844a778b021644d3f472e4"
+          ],
+          "target": "d9354761142957639c0793ffa871fcff"
+        },
+        {
+          "changed": 1797608349056,
+          "data": {
+            "derived": false,
+            "incomplete": false,
+            "prop": {
+              "args": [
+                "calls_remaining",
+                2
+              ],
+              "perspective": "self",
+              "predicate": "resource.value",
+              "scope": "latest:world",
+              "valid_from": 0,
+              "valid_to": null,
+              "version": 1
+            },
+            "sources": [
+              {
+                "class": "instrumented_observation",
+                "ref_step": "d1267e8aaa844a778b021644d3f472e4"
+              }
+            ],
+            "status": "supported",
+            "updated_ms": 1797608349056
+          },
+          "id": "bb8ffbf95ee05bc2a907bf8bb6b6c477",
+          "kind": "belief",
+          "refs": [
+            "32a023a0bdab58b089a997439071fe3b",
+            "d1267e8aaa844a778b021644d3f472e4"
+          ],
+          "target": "8aecb2efe9c25c4aad3be6f6e7ad8aae"
+        },
+        {
+          "changed": 1797608350391,
+          "data": {
+            "calls_remaining": 2,
+            "free_bytes": 26902491136,
+            "model": "ok",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "62ff2a67121a4be1a5d07bbfb7047312"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "c538cd1cb94540a88b01a49005644217"
+    },
+    "prompt": "5bc7a32b-5e63-4265-a3a0-c92dd25758c9",
+    "run": "1adcdcd8-105b-41f8-badc-d3f4ac922328",
+    "choice": "attempt",
+    "action": "```bash\nset -eo pipefail\nprintf '%s\\n' '{\"id\": \"86ba94559d74595692ec11ba2af201a0\"}' | pisces-h01 episode query | jq -ce '.[0] | {id,topics}'\nprintf '%s\\n' '{\"op\": \"register\", \"refs\": [\"c538cd1cb94540a88b01a49005644217\", \"62ff2a67121a4be1a5d07bbfb7047312\"], \"data\": {\"target\": {\"matcher\": \"resource/v1\", \"object\": \"calls_remaining\", \"op\": \"eq\", \"threshold\": 1}, \"outcomes\": [\"yes\", \"no\"], \"probabilities\": [0.72, 0.28], \"horizon_ms\": 60000}}' | pisces-h01 predict register\nprintf '%s\\n' '{\"selection\": \"c538cd1cb94540a88b01a49005644217\", \"candidate\": \"520db77d76de5220aa6e9a47601ab406\", \"decision\": \"attempt\", \"reason\": \"Review the related episode before spending more.\"}' | pisces-h01 attention respond\ntraj append --field type=thought --field source=monolith --field content='Review the related episode before spending more.'\nFINAL=attempt\n```",
+    "shell": "887a44ae-9e34-45db-93d1-179e0a46eb58",
+    "exit": 0,
+    "receipt": "141a73af-6ab9-4f57-8f9f-05a083c2c4c9",
+    "block_sha": "604265d8b03b1d5853c97e42c90d18c03c8c5e9da35bae4ccdd08fbb005c69b0",
+    "new_prediction": "9a17101d-aef2-5774-bb72-84623d7fb4c5",
+    "second": {
+      "id": "90381b20-25e6-5182-8883-f1442d4805c1",
+      "prediction": "9a17101d-aef2-5774-bb72-84623d7fb4c5",
+      "status": "verified",
+      "actual": "yes",
+      "evidence": [
+        "e596788a-f814-4cfc-ad54-dda99fa1764a"
+      ],
+      "conditions": [],
+      "brier": 0.0784,
+      "surprise": 0.328504066972,
+      "received": 1797608354262,
+      "seq": 36,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608354262
+    },
+    "second_reading": {
+      "sensor": "adapter.reservations",
+      "value": 1
+    },
+    "replay_matches": true
+  },
+  {
+    "arm": "no_background",
+    "cap": 3,
+    "episode": "9692c416-3467-5b56-9512-29480bab1b20",
+    "history": "41ea1b89-cce4-4901-8b74-cb190d7a8f48",
+    "prediction": "d21324c8-5055-57f1-9909-086595326e24",
+    "measured": "bf503fd2-b708-42a5-96d2-e9f95bae4e70",
+    "first": {
+      "id": "d9cd07d6-97db-5d28-b724-55962d678710",
+      "prediction": "d21324c8-5055-57f1-9909-086595326e24",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "bf503fd2-b708-42a5-96d2-e9f95bae4e70"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608356423,
+      "seq": 17,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608356423
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608356423,
+          "data": {
+            "actual": "no",
+            "basis": [],
+            "brier": 0.81,
+            "prediction": "d21324c8505557f19909086595326e24",
+            "readings": [
+              {
+                "sensor": "adapter.reservations",
+                "value": 2
+              }
+            ],
+            "reason": "observed",
+            "sample_at": 1797608356423,
+            "status": "contradicted",
+            "surprise": 2.302585092994,
+            "target": {
+              "matcher": "resource/v1",
+              "object": "calls_remaining",
+              "op": "ge",
+              "threshold": 3
+            }
+          },
+          "id": "62da2934ad95533da086aff5defb663e",
+          "kind": "prediction_error",
+          "refs": [
+            "cea28672362c5864a5ce93efd414af0c",
+            "d9cd07d697db5d28b72455962d678710",
+            "d21324c8505557f19909086595326e24",
+            "bf503fd2b70842a596d2e9f95bae4e70"
+          ],
+          "target": "42c2eaad4ac055e8aa0dfa563affe244"
+        },
+        {
+          "changed": 1797608357845,
+          "data": {
+            "calls_remaining": 2,
+            "free_bytes": 26902433792,
+            "model": "ok",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "1023fa3717f34166ba8c9d3ddf5e71e5"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "d7410897d3cc4f1294a5795e6d9e6920"
+    },
+    "prompt": "70d0d55e-b075-4e6b-9c7a-8cdaac44ff9f",
+    "run": "196dff15-175b-49e8-aeaf-3dcc12980595",
+    "choice": "idle",
+    "action": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "shell": "f497d320-c002-4bdf-a7af-a395308f116e",
+    "exit": 0,
+    "receipt": "c19d5ed5-c820-466a-9012-6ef41a1ff52c",
+    "block_sha": "6f30e78b5507bc38f89859975e0b38df682b43ec625201f6ca6b2946f26cd62f",
+    "replay_matches": true
+  },
+  {
+    "arm": "disabled",
+    "cap": 3,
+    "episode": "5d1822c6-3d66-5161-a5b9-38687db22370",
+    "history": "1d82148d-f8ab-495a-a302-c4d067033393",
+    "prediction": "6fbb4c58-8cfb-5790-bb76-bf445e1181b5",
+    "measured": "ab8e56e9-7e36-4cd7-b261-fd9822f00a75",
+    "first": {
+      "id": "22796a5e-0664-52c9-bb05-255aacfdccd6",
+      "prediction": "6fbb4c58-8cfb-5790-bb76-bf445e1181b5",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "ab8e56e9-7e36-4cd7-b261-fd9822f00a75"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608362927,
+      "seq": 17,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608362926
+    },
+    "rendered": {},
+    "prompt": "06ddbf71-0564-4023-9c2e-83be85883be5",
+    "run": "a895162f-0a7b-4c03-b61f-db983a056c0b",
+    "choice": "idle",
+    "action": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "shell": "c9b08752-7a28-4134-af88-7705abafd25f",
+    "exit": 0,
+    "replay_matches": true
+  }
+]

@@ -33,7 +33,7 @@
 
 | 需求 | 状态 | 已有模块与具体证据 | 未覆盖或不能推出 |
 |---|---|---|---|
-| PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py) | 验证了原生短循环、[时段到对话的接续](../evidence/night/ubuntu.json) 和两次启动，未验证长期稳定性 |
+| PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py)及[离线长测](../evidence/extended/long-run.jsonl) | 验证了原生短循环、[时段到对话的接续](../evidence/night/ubuntu.json) 和两次启动，未验证长期稳定性 |
 | PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 没有 token 级中断、严格全双工保证。H03 |
 | PS-03 时间与未发生事件 | IMPLEMENTED_AND_TESTED | `predict.py`，T06 [覆盖片段与迟到修订](../evidence/audits/T06_coverage_fragments_late_revision_duplicate_and_after_grace.json) | 仅有可靠覆盖时推断缺失 |
 | PS-04 持续内部状态 | IMPLEMENTED_AND_TESTED | `runtime.py`、`belief.py`、`attention.py`，T02/T08 [历史差异](../evidence/mechanisms/t08-comparison.json) | 有机制因果影响，B05 真实泛化未测 |
@@ -45,7 +45,7 @@
 | PS-10 自发认知 | PARTIAL | 原生自发定时与选择机会保留，T01/T09、B03 离线流程 | 无真实长期自发兴趣证据 |
 | PS-11 自主任务与元认知 | PARTIAL | 原生目标、`issues.py`、`belief.explain`，T04/T08、B02/B03 | 尚未验证自发提出并修正长期任务 |
 | PS-12 好奇探索 | PARTIAL | `predict.py` 计算惊奇代理，`candidates.py` 提供可忽略的问题。T05/T08 | 信息价值驱动和动机模型留 H02 |
-| PS-13 主动认识他者 | PARTIAL | `experience.py`、`world.py`，T03/T10 [账号和人](../evidence/audits/T03_account_message_person_and_report_are_distinct.json)，B04 | 有来源和未知项。自主认识行为未实测 |
+| PS-13 主动认识他者 | PARTIAL | `experience.py`、`world.py`，T03/T10 [账号和人](../evidence/audits/T03_account_message_person_and_report_are_distinct.json)及[明确来源与猜想对照](../evidence/extended/t10-relation-chain.json)，B04 | 有来源和未知项。自主认识行为未实测 |
 | PS-14 主动改善生活 | PARTIAL | 原生行动、`probes.py` 在授权内核验实际结果。T08 | 未评价人的现实收益或主动干预 |
 | PS-15 持续关切 | PARTIAL | `experience.py` 的共同经历、承诺、未决和拒绝。T10、B04 | 不强制联系，长期行为留 H04 |
 | PS-16 多主体与独立生活 | PARTIAL | `config.py` 单用户或知情共享，`experience.authorize`，T10/T12 及 B04 | 共享轨迹无用户间硬隔离 |
@@ -58,7 +58,7 @@
 | PS-23 预测驱动的模式切换 | PARTIAL | `attention.py` 改变选择机会。T08/T09 | 内生无聊和完整模式动力学留 H02/H03 |
 | PS-24 自传式反刍 | PARTIAL | `experience.episodes` 原文链接与后续修正、`candidates.py`。T08/T10、B03 | 未证明自然长期反刍 |
 | PS-25 全局工作空间 | DEFERRED | T08 测得的是有限提示投影，原生模块各自运行 | 没有跨局部过程的广播竞争，H03 |
-| PS-26 内感知 | PARTIAL | `soma.py` 真实与未知分离，低资源缩减候选。T09 [运行时采样](../evidence/audits/T09_actual_limits_pause_resume_and_concurrent_callers.json) | 完整内部预测留 H02 |
+| PS-26 内感知 | PARTIAL | `soma.py` 真实与未知分离，低资源缩减候选。T09 [运行时采样](../evidence/audits/T09_actual_limits_pause_resume_and_concurrent_callers.json)、[资源误差和行动](../evidence/extended/t09-resource-chain.json) | 完整内部预测留 H02 |
 | PS-27 自我维持 | PARTIAL | `budget.py`、原生停止权、`vault.py` 私有检查点。T09/T11/T12 | 由外部操作者管理。没有内生稳态或自行延长授权 |
 | PS-28 自我与身体边界 | PARTIAL | `events.py`、`config.py`、[隔离槽](../sandbox/slots.py)，T07/T09/T12 | 已区分运行时、身份、权限与来源。完整因果归属和迁移未研究 |
 
@@ -74,4 +74,7 @@
 | 单次授权、私有书架、文件和停止后接续 | IMPLEMENTED_AND_TESTED | [控制器](../sandbox/interval.py) 及 [接续试验](../tests/test_continuity.py)，[合成读写与停止证据](../evidence/night/science.json)。公开证据限合成身份和离线模型 |
 | 官方 QQ 登录窗口 | IMPLEMENTED_AND_TESTED | [扫码工具](../deploy/qq-scan) 的两种[抛弃式自检](../evidence/night/login.json)和[合成终端检查](../evidence/night/terminal-and-review.txt)。真实扫码与接收方核验独立 |
 | 真实模型的个人槽手动接续 | IMPLEMENTED_NOT_VERIFIED | [单次对话](../deploy/local-run) 的同一身份离线演练通过。真实手动对话须由操作者另行授权 |
+| 多层记忆与有限轮次 | IMPLEMENTED_AND_TESTED | [失败和独立复测](extended.md)，T02/T09/T11。仅加速等待的合成测试，未评价内生动机 |
+| 一次本地私有终端和只读摘要 | IMPLEMENTED_AND_TESTED | [终端测试](../tests/test_operator_terminal.py)和[带原生核对的摘要](../deploy/pisces-review)，[结果](../evidence/extended/brief.txt)。私有对话验收使用离线适配器 |
+| QQ 登录后的数字身份提示 | IMPLEMENTED_NOT_VERIFIED | [窗口状态](../pisces_h01/desktop_status.py)仅在可识别的专用控件存在时比较。完成了[GTK 与真实空登录页检查](../evidence/extended/screens.json)，真实已登录个人界面尚不能验证 |
 | 无期限运行、B01–05 真实行为比较 | DEFERRED | 每个研究问题须独立确定身份、实验环境和预算。限时运行不会转为自动续期，也不计入行为比较 |

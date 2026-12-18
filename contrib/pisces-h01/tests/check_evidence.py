@@ -323,6 +323,155 @@ def private_sessions():
     print("Fixed web sources and isolated login screen tested. No personal session or messaging evidence.")
 
 
+
+def native_prompt_for(path, evidence, sha):
+    request = load(path)
+    require(request["run"]==evidence["run"], "provider run")
+    text = request["messages"][0]["content"]
+    match, = attention.PATTERN.finditer(text)
+    block = text[match.start()-len(attention.INTRO)-1:match.end()]
+    require(json.loads(match.group(1))==evidence["rendered"]
+            and attention.sha(block)==sha, "provider request")
+    return request
+
+
+def followups():
+    folder=EV/"extended"
+    low, normal, limited, off = records = load(folder/"t09-resource-chain.json")
+    require([r["arm"] for r in records]==["low","normal","no_background","disabled"],
+            "resource arms")
+    for r in records:
+        observed=r["first"]
+        require(r["replay_matches"] and r["cap"]==3 and r["exit"]==0 and
+                observed["evidence"]==[r["measured"]] and observed["status"]=="contradicted"
+                and observed["brier"]==.81, "independent call")
+    for r in low,normal:
+        candidates=r["rendered"]["candidates"]
+        soma,=(i["data"] for i in candidates if i["kind"]=="soma")
+        require(not soma["simulated"] and soma["calls_remaining"]==2
+                and soma["pressure"]==r["arm"] and r["second"]["status"]=="verified"
+                and r["second"]["brier"]==.0784
+                and r["second_reading"]==dict(sensor="adapter.reservations",value=1), "resource follow-up")
+    require(len(low["rendered"]["candidates"])==1 and low["choice"]=="defer"
+            and normal["choice"]=="attempt" and "episode query" in normal["action"]
+            and limited["choice"]==off["choice"]=="idle" and not off["rendered"]
+            and all("second" not in o for o in (limited,off)), "resource controls")
+    request=native_prompt_for(folder/"t09-resource-request.json",normal,normal["block_sha"])
+    require(request["answer"]==normal["action"],"resource action")
+    explicit, hypothesis, no_bg, no_error = group = load(folder/"t10-relation-chain.json")
+    require([r["arm"] for r in group]==["explicit","hypothesis","no_background","no_error"]
+            and len({(r["signal"],r["seed"],r["text"],r["account"],r["old"],r["new"]) for r in group})==1,
+            "attribution controls")
+    for r in group:
+        require(not r["delivery"] and r["replay_matches"] and r["revoked"]
+                and len(set(r["utterances"]+r["attestations"]))==4
+                and r["outcome"]["evidence"]==[r["measurement"]]
+                and r["outcome"]["status"]=="contradicted" and r["outcome"]["brier"]==.81
+                and r["exits"]==[0]*len(r["commands"]) and r["withdrawn"]!=r["current"], "attribution")
+        candidates=r["rendered"]["candidates"]
+        referents=[x for x in candidates if x["kind"]=="relation"]
+        if r["arm"]=="no_background":
+            require(not referents,"no relation")
+        else:
+            rel,=referents
+            require(str(uuid.UUID(rel["target"]))==r["current"] and rel["data"]["account"]==r["account"]
+                    and rel["data"]["source"]==r["source"] and rel["data"]["value"]==r["new"]
+                    and not rel["data"]["grants_permission"],"relation attribution")
+        require(any(x["kind"]=="prediction_error" for x in candidates)==(r["arm"]!="no_error"),"error arm")
+    require(hypothesis["source"]=="hypothesis" and explicit["source"]=="explicit_statement"
+            and all(len(r["commands"])==1 and "type=idle" in r["commands"][0]
+                    and "outcome2" not in r for r in group[1:]),"attribution ablation")
+    request=native_prompt_for(folder/"t10-relation-request-1.json",explicit,explicit["block_hash"])
+    second=load(folder/"t10-relation-request-2.json")
+    require(second["run"]==request["run"] and explicit["commands"]==[request["answer"],second["answer"]]
+            and "relation query" in request["answer"] and "predict register" in second["answer"]
+            and explicit["readback"] in second["messages"][-1]["content"]
+            and json.loads(explicit["readback"])==dict(contact=0,external_delivery=False,
+                shared_episodes=[explicit["episode"]],active=[dict(id=explicit["current"],value=explicit["new"])])
+            and explicit["outcome2"]["status"]=="verified" and explicit["outcome2"]["brier"]==.0625
+            and explicit["reading"]["exists"] and explicit["reading"]["sha256"]==
+            hashlib.sha256(b"field report").hexdigest(),"attribution and measurement")
+    print("Resource and attribution changes reached the provider. Queries, controls and measurements matched.")
+
+
+def long_duration():
+    d=EV/"extended"
+    summary=load(d/"comparison.json")
+    a,b,c,f,g=summary["attempts"]
+    require([a["exit"],b["exit"],c["exit"],f["exit"],g["exit"]]==[1,1,0,0,0]
+            and a["checkout"]==b["checkout"] and a["last_ok"]["index"]==b["last_ok"]["index"]==34,
+            "prior failures")
+    prior=lines(d/"prior-failure.jsonl")
+    require(prior[-1]["probe"]==35 and prior[-1]["hints"]==["recap","recap","monolith"]
+            and prior[-1]["counts"]["error"] and not prior[-1]["complete"], "prior summary pressure")
+    run=lines(d/"long-run.jsonl")
+    receipt=summary["independent"]
+    require(receipt["exit"]==0 and receipt["sha"]==g["checkout"] and receipt["end"]>receipt["start"]
+            and len(run)==49 and run[-1]==g["summary"] and run[-1]["verified"]
+            and g["program_sha256"]==f["program_sha256"], "long run")
+    for path, meta in (("prior-failure.jsonl",b),("long-run.jsonl",g)):
+        require(hashlib.sha256((d/path).read_bytes()).hexdigest()==meta["stdout_sha256"],"run digest")
+    steps=rollups=0
+    for i, record in enumerate(run[:-1],1):
+        require(record["ok"] and record["index"]==i and record["steps"]>steps,"checkpoint")
+        steps=record["steps"]
+        if i<=44:
+            rollups+=record["recap"]
+            require(record["cumulative_rollups"]==rollups and record["recap"] in (0,1)
+                    and record["calls"]==2+record["recap"] and record["scheduled_gap"]==(0 if i==1 else 900),
+                    "bounded memory")
+        else:
+            require(record["dialog"] and 1<=record["calls"]<=6,"follow-on dialogue")
+    s=run[-1]
+    result=s["reconciled"]
+    require(s["committed"]==44 and s["identity_limit"]==48 and s["offline"] and s["accelerated_wait"]
+            and not s["web"] and s["submitted"]==0 and s["tiers"]==["t1","t2"]
+            and s["old_history_unchanged"] and s["rejected_next"]
+            and result["other_metered"]==s["rollups"]==rollups>0
+            and result["run_metered"]==s["monolith"]==88
+            and result["metered"]==s["simulated_turns"]==88+rollups<=132
+            and result["dialogs"]==4 and result["dialog_calls"]==sum(s["dialog_calls"])
+            and s["dialog_calls"]==[x["calls"] for x in run[44:-1]]
+            and not s["native_counts"]["delivery"] and not result["bad_shell_exits"], "closed interval")
+    print("Original tier collision retained. Limited interval, both tiers, later dialogs and refusal verified.")
+
+
+def deployments():
+    d=EV/"extended"
+    for record,total in (("brief",6),("resource-suite",94),("session-controls",9),("login-suite",98),
+                         ("full-suite",99)):
+        data=(d/(record+".txt")).read_text()
+        require(f"Ran {total} tests" in data and "\nOK\n" in data
+                and sum(l.endswith("... ok") for l in data.splitlines())==total
+                and all(term not in data for term in ("ERROR","FAIL","skipped")),record)
+    for name in ("gatesUID","gatesProof","gatesMonitor"):
+        q=load(d/(name+".json"))
+        require(not q["leaks"] and q["shell_rc"]==q["leak_rc"]==0 and q["core"]["code"]<=12500,
+                "source gates")
+    record=load(d/"guest-uid.json")
+    require(hashlib.sha256((BASE.parents[1]/record["file"]).read_bytes()).hexdigest()==record["sha256"],
+            "stock test digest")
+    earlier=record["history"][:-2]
+    require(all(x["exit"] for x in earlier)
+            and all(any("failed=6" in s for s in x["results"]) for x in earlier[-2:]), "PAM failure")
+    for check in record["history"][-2:]:
+        data=check["results"]
+        require(not check["exit"] and "H01_VM guest_drop=ok" in data and "H01_VM_RC=0" in data
+                and "53 passed, 0 failed" in data and sum("actually runs with shellm UID" in s for s in data)==4
+                and sum("unreadable configuration" in s for s in data)==2, "guest UID")
+    record=load(d/"screens.json")
+    require([v["surface"] for v in record["gtk"]]==["signed_in_surface","login_required","offline_notice",
+            "unverified_surface","unverified_surface"] and all(r["isolated"] and not r["identifiers"]
+            and r["surface"]==r["expected"] for r in record["gtk"]), "GTK indicators")
+    screen=record["check_profile"]
+    require(record["desktop_lab_rc"]==record["check_profile_rc"]==0 and screen["screen"]=="scannable"
+            and screen["surface"]=="login_required" and not screen["account_verified"]
+            and not screen["delivery"] and not record["status"]["active"] and record["verify_rc"]==2
+            and record["verify_when_stopped"]["category"]=="no_active_session","desktop preflight")
+    print("Source checks, isolated UID change and private desktop controls verified without account data.")
+
+
 if __name__=="__main__":
-    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence,private_sessions):
+    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence,private_sessions,
+                  followups,long_duration,deployments):
         check()

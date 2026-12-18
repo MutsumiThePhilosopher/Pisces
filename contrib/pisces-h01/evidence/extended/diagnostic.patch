@@ -1,0 +1,14 @@
+--- a/contrib/pisces-h01/tests/long_session.py
++++ b/contrib/pisces-h01/tests/long_session.py
+@@ -65,6 +65,11 @@
+                                      failure=report.get("failure"))), flush=True)
+                 return report
+             r = report["result"]
++            home = path/"checkpoints"/("v"+str(i))/"ids/pisces"
++            seals = list(home.glob("trajectories/*/rollups/t*/*.json"))
++            print(canonical(dict(probe=i, hints=[x["hint"] for x in report["requests"]],
++                complete=r["complete"], exits=r["shell_exits"], native=r["native_exit"],
++                counts=r["counts"], tiers={k:sum(f.parent.name==k for f in seals) for k in ("t1","t2")})),flush=True)
+             require(report["simulated"] and report["provider_turns"] == 0
+                     and report["checkpoint"] == i and r["complete"]
+                     and r["draft_opening"] is (i == 1) and r["ledger_matches"] and r["replay_matches"]

@@ -1,0 +1,153 @@
+{
+  "guest": "RAM only",
+  "file": "tests/test_deploy_update.sh",
+  "sha256": "46ff4d7aaa4f60aa5e986642a4c481fd315bdcee8659bb7e038cffa2b313b24a",
+  "command": "H01_VM_BACKEND=tcg deploy/kvm-lab <extracted-root> uid",
+  "history": [
+    {
+      "stage": "path",
+      "sha": "946eb77f64b8af13d755f23e347639514ae35b2f",
+      "exit": 1,
+      "results": [
+        "2026-12-18T15:22:14Z",
+        "2026-12-18T15:22:14Z",
+        "test-command-return=1"
+      ]
+    },
+    {
+      "stage": "mount",
+      "sha": "946eb77f64b8af13d755f23e347639514ae35b2f",
+      "exit": 1,
+      "results": [
+        "2026-12-18T15:22:45Z",
+        "H01_VM outer=unprivileged nested_network=none backend=tcg",
+        "2026-12-18T15:22:45Z",
+        "test-command-return=1",
+        "PermissionError: [Errno 13] Permission denied: '/usr/libexec/sudo/libsudo_util.so.0'"
+      ]
+    },
+    {
+      "stage": "account",
+      "sha": "27d6a5fd87aa2957c407e3950ebd955931870257",
+      "exit": 1,
+      "results": [
+        "2026-12-18T15:23:46Z",
+        "H01_VM outer=unprivileged nested_network=none backend=tcg",
+        "H01_VM kernel=6.12.117+deb13-cloud-amd64",
+        "tests/test_deploy_update.sh: OK",
+        "ok   login: modified check-deploy.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "FAIL login: modified check-deploy.sh actually runs with shellm UID",
+        "ok   status: modified check-deploy.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "FAIL status: modified check-deploy.sh actually runs with shellm UID",
+        "ok   login: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "FAIL login: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   status: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "FAIL status: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "FAIL login: unreadable configuration reports failure without exposing values",
+        "FAIL status: unreadable configuration reports failure without exposing values",
+        "47 passed, 6 failed",
+        "H01_VM_UID uid=1001 exec_checks=0 unreadable=0 passed=47 failed=6 test_rc=1",
+        "H01_VM_RC=1",
+        "2026-12-18T15:24:44Z",
+        "test-command-return=1"
+      ]
+    },
+    {
+      "stage": "account_probe",
+      "sha": "1dd3e2b33554aa09d5187ce064299c88c16bd920",
+      "exit": 1,
+      "results": [
+        "2026-12-18T15:26:10Z",
+        "H01_VM outer=unprivileged nested_network=none backend=tcg",
+        "H01_VM kernel=6.12.117+deb13-cloud-amd64",
+        "tests/test_deploy_update.sh: OK",
+        "sudo: PAM account management error: Authentication service cannot retrieve authentication info",
+        "H01_VM guest_drop=failed",
+        "ok   login: modified check-deploy.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "FAIL login: modified check-deploy.sh actually runs with shellm UID",
+        "ok   status: modified check-deploy.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "FAIL status: modified check-deploy.sh actually runs with shellm UID",
+        "ok   login: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "FAIL login: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   status: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "FAIL status: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "FAIL login: unreadable configuration reports failure without exposing values",
+        "FAIL status: unreadable configuration reports failure without exposing values",
+        "47 passed, 6 failed",
+        "H01_VM_UID uid=1001 exec_checks=0 unreadable=0 passed=47 failed=6 test_rc=1",
+        "H01_VM_RC=1",
+        "2026-12-18T15:27:10Z",
+        "test-command-return=1"
+      ]
+    },
+    {
+      "stage": "corrected",
+      "sha": "5f82c7fef0d13fb73ee9617e2bfeb8891ad0c4b9",
+      "exit": 0,
+      "results": [
+        "2026-12-18T15:27:02Z",
+        "H01_VM outer=unprivileged nested_network=none backend=tcg",
+        "H01_VM kernel=6.12.117+deb13-cloud-amd64",
+        "tests/test_deploy_update.sh: OK",
+        "H01_VM guest_drop=ok",
+        "ok   login: modified check-deploy.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "ok   login: modified check-deploy.sh actually runs with shellm UID",
+        "ok   status: modified check-deploy.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "ok   status: modified check-deploy.sh actually runs with shellm UID",
+        "ok   login: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "ok   login: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   status: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "ok   status: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   login: unreadable configuration reports failure without exposing values",
+        "ok   status: unreadable configuration reports failure without exposing values",
+        "53 passed, 0 failed",
+        "H01_VM_UID uid=1001 exec_checks=4 unreadable=2 passed=53 failed=0 test_rc=0",
+        "H01_VM_RC=0",
+        "2026-12-18T15:28:02Z",
+        "test-command-return=0"
+      ]
+    },
+    {
+      "stage": "independent",
+      "sha": "5f82c7fef0d13fb73ee9617e2bfeb8891ad0c4b9",
+      "exit": 0,
+      "results": [
+        "2026-12-18T15:28:57Z",
+        "H01_VM outer=unprivileged nested_network=none backend=tcg",
+        "H01_VM kernel=6.12.117+deb13-cloud-amd64",
+        "tests/test_deploy_update.sh: OK",
+        "H01_VM guest_drop=ok",
+        "ok   login: modified check-deploy.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "ok   login: modified check-deploy.sh actually runs with shellm UID",
+        "ok   status: modified check-deploy.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "ok   status: modified check-deploy.sh actually runs with shellm UID",
+        "ok   login: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   login: denied privilege drop never falls back to checkout execution",
+        "ok   login: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   status: modified thinkers-sandbox.sh runs through sudo as shellm",
+        "ok   status: denied privilege drop never falls back to checkout execution",
+        "ok   status: modified thinkers-sandbox.sh actually runs with shellm UID",
+        "ok   login: unreadable configuration reports failure without exposing values",
+        "ok   status: unreadable configuration reports failure without exposing values",
+        "53 passed, 0 failed",
+        "H01_VM_UID uid=1001 exec_checks=4 unreadable=2 passed=53 failed=0 test_rc=0",
+        "H01_VM_RC=0",
+        "2026-12-18T15:29:58Z"
+      ]
+    }
+  ]
+}

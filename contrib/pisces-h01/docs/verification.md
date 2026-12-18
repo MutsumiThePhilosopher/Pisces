@@ -4,6 +4,8 @@
 
 **结论**　H01 已在原生 Headlong 的调度、提示、Bash、回执和重放路径上闭环。确定性模型服务在收到预测误差后主动查询新状态，并依据工具结果登记下一项预测。移除误差候选后，同样输入不再引出这项操作。这个实验检验信息能否改变下一次选择。**真实 Terra 多轮合成会话为 PARTIAL，B01–B05 真实行为比较为 DEFERRED。** 不能据此推断长期人格、对话可靠性或相对原版的智能提升。
 
+[追加验收](extended.md)提供资源与关系两条新链、长测跨层冲突的失败与修复、真实 UID 隔离和官方登录页实测。
+
 ## 限时运行、接续与登录自检
 
 公开材料仅含合成身份、无凭据的公开来源统计、空客户端和独立许可的诊断记录。不刊登个人运行的轨迹、文档、账号或用量。各版本用量不能合并成真实行为实验。
@@ -134,6 +136,9 @@ sha256sum ../base.bundle ../change.bundle
 
 ```bash
 test -n "$driver" && test -n "$sha"
+test "$(stat -c %a .)" = 700
+# 独立私有父目录中的两个公开代码包，挂进沙箱后 UID 65534 须能读取
+chmod 0644 base.bundle change.bundle
 sudo "$driver" base.bundle result-h00
 sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 ```
@@ -142,19 +147,22 @@ sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 |---|---:|---:|---|
 | Ubuntu 6.8，上游原始 5948e8e | 122 / 122 | 0 | [原件记录](../evidence/native/ubuntu-native-h00-2.json) |
 | Ubuntu 6.8，公开同树根 1bec519 | 122 / 122 | 0 | [对照记录](../evidence/native/ubuntu-public-h00.json) |
+| Ubuntu 6.8，公开同树根 1bec519 第二次 | 122 / 122 | 0 | [新一轮对照](../evidence/native/ubuntu-public-h00-2.json) |
 | Ubuntu 6.8，H01 34456ff | 122 / 122 | 0 | [第一次](../evidence/native/ubuntu-public-h01-1.json) |
 | Ubuntu 6.8，H01 4b812b5 | 122 / 122 | 0 | [第二次](../evidence/native/ubuntu-public-h01-2.json) |
-| Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json)。此后只变更扩展内的运行配置、测试、证据及文档，原版代码路径相同 |
+| Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json) |
+| Ubuntu 6.8，H01 79c1abad | 122 / 122 | 0 | [第四次](../evidence/native/ubuntu-public-h01-4.json)，紧随公开同树根第二次运行 |
 | Linux 6.18.64，原始 5948e8e | 119 / 122 | 1 | [首轮隔离副本](../evidence/native/cloud-h00-full.json) 和 [缩减系统挂载后](../evidence/native/cloud-finalnative-h00.json) 均有两项终止失败及一项队列顺序失败 |
 | Linux 6.18.64，H01 实施版 7c60256 | 120 / 122 | 1 | [首轮](../evidence/native/cloud-h01-full.json)。两项终止失败 |
 | Linux 6.18.64，H01 4b812b5 | 120 / 122 | 1 | [缩减系统挂载后重跑](../evidence/native/cloud-finalnative-h01.json)。仍有两项终止失败 |
 
 **异常和跳过记录**
 
+- 第二组公开同树包首次在启动测试前返回 Git 128。目录为管理员独有，两个公开 bundle 继承了 0600，降权的 Git 无法读取。核对来源及摘要后将这两个公开包改为 0644，外层专用目录维持 0700。之后两组测试各自返回 0。未改动测试、私有数据或系统权限策略。
 - [初期运行](../evidence/native/initial-environments.json) 的 H00 直接运行、增加进程回收、首版命名空间分别为 115、117、117 个脚本成功。最后一轮外层收集曾报 127，缺少独立 rc 记录。早期出现过进程未回收、临时目录、权限、状态、静默告警和卸载测试差异。后续用完整独立克隆、系统目录和独立 PID 空间重测。早期 Ubuntu 一次已输出 122 项通过但退出状态没有写入，改用独立标准输入后完整重测。
 - `test_exec_termination.sh` 及 `test_oversized_argv_records.sh` 中，取消后仍观察到后代继续写入。Linux 6.18.64 这台测试机有 `/proc/PID/task`，缺少 `/proc/thread-self/children`。原版 `bin/shellm` 的 `_kill_exec_tree` 依赖此接口。未修改其逻辑或减少超时断言。相同两脚本在 [UML 6.12.113 独立内核](../evidence/native/targeted-repeats.json) 下两侧都通过 2 和 18 个检查，Ubuntu 也通过。遇到此条件，禁止在该机器运行真实模型。新 GGUF 入口在访问权重之前拒绝，工作进程再次检查。
 - `test_thinkers_pending.sh` 在原版完整回归两次观察到 A、C、B，单独复测 19 项通过。`bin/thinkers:906–946,1253–1278` 的排队只发生在忙碌时，排队重放按 tick 处理。释放与新事件之间存在时序窗口，不能凭日志确定唯一原因。H01 按轨迹顺序和事务水位消费，不能据此承诺所有原生思考都严格 FIFO。原版 message/action 每类最多排 16 个，其他信号可合并。生产负载下的背压仍需实测。
-- 每个非特权 Linux 回归在 `test_deploy_update.sh:320` 明确跳过实际 sudo 变更 UID 的子检查。其余离线模拟检查仍运行。没有为补测创建宿主账号或放宽权限。Web 两项使用 `improve/generations/gen-001/identities` 的用例因上游未含旧样本而跳过。最早受限的 Web 测试曾超时或被终止，退出 124/143，隔离重跑如下。
+- 每个非特权 Linux 回归在 `test_deploy_update.sh:320` 明确跳过实际 sudo 变更 UID 的子检查。其余离线模拟检查仍运行。另用[一次性虚拟机](extended.md)完整跑过所有实际降权检查，没有为补测创建宿主账号或放宽权限。Web 两项使用 `improve/generations/gen-001/identities` 的用例因上游未含旧样本而跳过。最早受限的 Web 测试曾超时或被终止，退出 124/143，隔离重跑如下。
 
 **其他上游检查。** 见 [安装、三组 Python、前端与 TUI 的日志摘要](../evidence/ci/bridges-install-viewer-tui.json) 与[源代码检查](../evidence/ci/source.json)。模块未被改动。前端与 TUI 的 H01 快照为 `6873165`，公开等价为 `43cdf3d`。以下是项目 CI 的等效命令。安装依赖需使用受信包源或离线缓存，实际运行时使用单独的临时目录、已同步的锁定依赖和无生产凭据的环境。
 

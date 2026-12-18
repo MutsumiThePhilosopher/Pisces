@@ -1,0 +1,101 @@
+# 追加验收与故障复现
+
+这里的身份、资料、账号、外部消息和场景都是合成的。涉及 Linux QQ 的两类实测分别是官方客户端的空登录页和 GTK 3 合成界面。所有认知链、长测和 A–E 复测使用离线适配器。没有引入真实个人材料、QQ 账号或服务商凭据。先看[主验收](verification.md)了解原版基线及此前的失败。
+
+## 从实际送达的请求验证两条新链
+
+两组实验都使用原版 `chat` 或 `llm` 入口、原生 `thinkers step monolith`、真实沙箱及真实投影。受控模型只能从收到的提示与工具反馈选择命令。预测、修正、回执、账本、文件测量与重放由实际模块完成。两组实验都保存了模型适配器收到的请求。只替换临时目录和主机名，保留认知块原始字节。可通过 `tests/check_evidence.py` 在不启动任何模型的情况下核对。
+
+**T05、T08、T09、T10　剩余用量与选择。** [测试代码](../tests/test_resource_chain.py)先在 3 次限制下登记“剩余请求数不少于 3”，赋予概率 0.9。独立的原生 `bin/llm` 调用真实消耗一次预留。观测为 2，判为 contradicted，Brier 为 0.81。资源压力阈值取 2 或 1，两侧的硬上限、事件及成本模型完全相同。
+
+| 处理 | 送达的背景 | 实际后续选择 | 事前登记后的新证据 |
+|---|---|---|---|
+| 低余量告警 | 只保留真实 Soma 读数 | 延后查阅 | 实测剩余 1，Brier 为 0.0784 |
+| 正常 | 认识误差、旧经历及资源 | 查找旧经历并取回对应编号 | 实测剩余 1，Brier 为 0.0784 |
+| 关闭背景 | 缺少旧经历 | 原生 idle | 没有登记新预测 |
+| 关闭注意力 | 没有附加选择块 | 原生 idle | 没有登记新预测 |
+
+[完整四组回执](../evidence/extended/t09-resource-chain.json) · [实际正常组请求](../evidence/extended/t09-resource-request.json)
+
+**T03、T04、T05、T08、T10、T12　本人陈述、共同经历与撤回。** [测试代码](../tests/test_relation_chain.py)建立一个新数字账号，用原生 `chat send` 写入两条本地测试消息，逐条由操作者核实数字来源。第一次陈述关联到旧经历。已探测的本地文件发生真实改名，原文件仍存在的预测失配，Brier 为 0.81。随后同一账号撤回旧偏好，使用相同的第二条消息分别创建有明确出处的新记录和模型猜想。记录拒绝联系，保留可见权限供本次本地查证。
+
+- 存在明确陈述和误差时，[第一轮请求](../evidence/extended/t10-relation-request-1.json)产生实际 `relation query`。输出列出仍然有效的偏好、共同经历及外发关闭状态。[第二轮请求](../evidence/extended/t10-relation-request-2.json)收到了这条真实反馈，据此登记新文件存在的预测。新读数的 SHA-256 匹配文件，Brier 为 0.0625。
+- 只有模型推测、关闭背景、关闭误差三组均未走到新文件的预测。四组都没有外发。最后撤销可见权，查询被拒绝，重放摘要仍然一致。具体事件编号、选择、回执、工具退出码及读数见[四组记录](../evidence/extended/t10-relation-chain.json)。
+- 此处为保证同时呈现历史、观测、关系和误差，四组使用相同的 12 个候选和 3400 估算 token 上限。默认值仍为 6 和 1200。资源实验和主验收沿用默认值。测试只能验证条件与行为之间有实际通路，不证明语言模型在开放环境里会做同样选择。
+
+## 在长历史下复现跨层冲突
+
+直接运行 [long_session.py](../tests/long_session.py)。传入合成文本 1572589 字节，测试使用真实单步进程和受限 Bash。时段之间跳过等待，步骤的运行时间仍计入时钟。此结果不用于估算一整晚的可靠性。
+
+| 版本 | 测到的结果 |
+|---|---|
+| `79c1abad` 和 `4959fe09` 的初版试验程序 | 第 35 轮同时生成第一层和第二层摘要。原生命令退出 0，但有错误事件且无 final，缺少工具反馈，验证器退出 1。增加只读记录后原样复现。见[未通过的运行](../evidence/extended/prior-failure.jsonl)与[仅增加诊断的差分](../evidence/extended/diagnostic.patch) |
+| `3a8a98a0` | 限制每次原生上下文最多封存一个摘要。每轮最多 3 次请求的硬上限不变，两个摘要层级均得到实际使用 |
+| `dfb02592` 与 `3e49048c` | 44 轮内 Monolith 88 次，记忆整理 13 次，合计模拟调用 101 次，外部提交 0 次。随后同一身份另行完成 4 条本地对话，使用 19 次模拟调用。第 49 个版本被拒绝。旧轨迹和用量前缀未变化 |
+
+[所有尝试的版本、散列和退出码](../evidence/extended/comparison.json) · [逐轮结果](../evidence/extended/long-run.jsonl)。早期两次成功长测的外部命令包装层返回异常，内部测试程序各自记录了 0。表中成功结果另用独立的 Python 子进程收集器复验，程序与外部收集都退出 0。核验器按调用预留文件逐个检查轮次和序号。将一个预留挪到另一轮，即使总数不变也拒绝。
+
+以下命令从有完整 Git 历史的干净 Linux checkout 执行。使用普通用户、隔离的工作目录与[前置依赖](operations.md)。不要指向个人槽。
+
+```bash
+set -euo pipefail
+umask 077
+cd contrib/pisces-h01
+out=$(mktemp -d)
+mkdir "$out/receipts"
+export TMPDIR="$out"
+H01_EVIDENCE="$out/receipts" PYTHONPATH=tests python3 -B tests/reap.py \
+    python3 -B -m unittest -v test_resource_chain test_relation_chain
+python3 -B tests/reap.py python3 -B tests/long_session.py --offline \
+    > "$out/long-run.jsonl"
+tail -1 "$out/long-run.jsonl"
+python3 -B tests/check_evidence.py
+```
+
+若要复现早期失败，在公开仓库根执行下列独立副本命令。失败判据仍然是 `real_step`。不要在现用分支覆盖任何文件。
+
+```bash
+set -euo pipefail
+out=$(mktemp -d)
+git clone --no-local -q . "$out/old"
+cp contrib/pisces-h01/evidence/extended/diagnostic.patch "$out/"
+cd "$out/old"
+git checkout -q --detach 79c1abad522a53d9045e7355d9b9d833f5b8460c
+f=contrib/pisces-h01/tests/long_session.py
+git show "4959fe096779a414215ebe70f8cc46b51e630a10:$f" > "$f"
+git apply "$out/diagnostic.patch"
+sha256sum "$f"
+cd contrib/pisces-h01
+rc=0
+python3 -B tests/reap.py python3 -B tests/long_session.py --offline \
+  > "$out/old.jsonl" 2> "$out/old.stderr" || rc=$?
+printf 'old test exit %s\n' "$rc"
+tail -1 "$out/old.jsonl"
+grep 'Rejected: real_step' "$out/old.stderr"
+test "$rc" = 1
+```
+
+## 补测操作系统边界
+
+**实际切换用户**　Ubuntu 上的常规回归以 UID 65534 执行，保留上游的 UID 检查跳过标记。另行在纯内存虚拟机中使用 [kvm-lab](../deploy/kvm-lab) 的 `uid` 模式运行同一份未修改测试。测试、夹具和它使用的部署脚本在两棵树中逐字节相同。宿主仅提供只读签名系统程序与公开发行内容，模拟器在无权限、无外网的隔离层内执行。客体使用锁定的合成账号，不导入宿主的用户数据库或配置。客体内 `sudo` 为 0755，调用方是内存虚拟机的初始 root，只能降到测试服务账号。部署后审计仍须使用实际授权策略。
+
+```bash
+# Ubuntu 24.04 x86_64，已安装并核验的发行副本和受信 QEMU 解包目录
+sudo env H01_VM_BACKEND=tcg ./deploy/kvm-lab "$QEMU_ROOT" uid
+```
+
+手动准备可选依赖时，核对[启动器](../deploy/kvm-lab)中固定的 Debian 云内核路径及 SHA-256。`QEMU_ROOT` 直接包含 `usr/bin/qemu-system-x86_64`、相应模块、系统库、QEMU 数据文件和 SeaBIOS。运行主机还需要 `cpio`、Git、sudo、PAM、Bubblewrap 与 systemd。该附加验收不随正常安装自动运行。
+
+[按阶段保留的结果](../evidence/extended/guest-uid.json)包括初次模拟器路径错误、虚拟挂载父目录不可遍历、PAM 在缺少客体账号记录时 6 项失败、补齐锁定账号记录后的两次通过。原脚本每次 53 项通过，实际切换 UID 4 次，不可读配置检查 2 次。最后一次直接捕获 SSH 和客体的退出码，均为 0。原非特权测试中的跳过没有改写。
+
+**登录前界面**　执行 `sudo ./deploy/desktop-lab` 检查基础控件，执行 `sudo ./deploy/qq-scan --check-profile` 确认独立登录前环境。前者仅使用离线 GTK 3 控件，后者会连接官方登录服务但不使用任何已有配置档。五个合成窗口分别覆盖主界面、登录、离线、重复和缺失按钮。官方真实空界面返回 `scannable` 和 `login_required`。无会话时 `--verify-login` 以 2 拒绝。见[自检原始状态](../evidence/extended/screens.json)、[合成终端与控制](../evidence/extended/session-controls.txt)和[登录后边界](qq.md)。窗口状态不能证明账号登录或消息抵达。
+
+## 可核查的版本
+
+| 提交 | 命令和结果 |
+|---|---|
+| `dfb02592` | [94 项输出](../evidence/extended/resource-suite.txt)和[源码检查](../evidence/extended/gatesProof.json) |
+| `946eb77f` | [98 项输出](../evidence/extended/login-suite.txt)和[源码检查](../evidence/extended/gatesUID.json) |
+| `faabdfa8` | [完整扩展回归](../evidence/extended/full-suite.txt)和[源码检查](../evidence/extended/gatesMonitor.json)。另见[就绪、失败与终端中断检查](../evidence/extended/brief.txt) |
+
+源码检查使用上游的 `shellcheck -S warning`、`cloc` 和 `gitleaks`。常规扩展回归采用[统一命令](verification.md)，每轮独立的临时目录与干净的公开树。完整证据的散列清单位于 [SHA256SUMS](../evidence/SHA256SUMS)。不把回归通过数量解释为能力进度。

@@ -26,6 +26,7 @@ end=$(date -u -d '+10 minutes' +%Y-%m-%dT%H:%M:%SZ)
 deploy/pisces-night --offline "$slot" "$end" < "$parent/book"
 deploy/pisces-review --timeline "$slot"
 deploy/pisces-review --verify "$slot"
+deploy/pisces-review --brief "$slot"
 printf '%s\n' '{"text":"A synthetic message after the interval."}' | deploy/local-run --offline-dialog "$slot"
 deploy/pisces-review --verify "$slot"
 deploy/pisces-night --stop "$slot"
@@ -44,11 +45,22 @@ deploy/pisces-night --stop "$slot"
 | `--stop SLOT` | 撤销剩余时段。不能通过 `--resume` 恢复。紧急情况同时中断前台进程或停止当次所用的临时单元。不要清除停止或未完成标志 |
 | `deploy/pisces-review --timeline SLOT` | 只读各次 UTC 起止、计数、失败和暂停状态，不据此宣称已独立验证 |
 | `deploy/pisces-review --verify SLOT` | 在两次唤醒之间或结束后执行，逐代核对已提交的原生轨迹、用量账本、呈现回执、身份与因果关系。读者无网络、无写权限，输出不含正文、文件名、命令、联系人或认证信息 |
+| `deploy/pisces-review --brief SLOT` | 与 `--verify` 使用同一校验。以北京时间列出间隔、结束和暂停、原生记录和计量，核验失败退出 4。范围仅为指定时段 |
 | `deploy/local-run --offline-dialog SLOT` | 仅在该授权正常关停、有完成记录、再次核验成功且没有暂停或停止标记时接受一条本地输入。原生 dispatcher、responder 和 Monolith 使用同一身份。每条消息需单独授权，最多 6 个回合、270 秒。不会延长旧时段或自动发送 QQ |
 
 真实模型选项仅供获得明确授权的操作者使用。按 [官方客户端接入](operations.md) 完成登录与隔离检查后，把相应的 `--offline` 前缀改为 `--allow-chatgpt`。例如 `deploy/pisces-night --allow-chatgpt SLOT END_UTC`。模型固定为策略中的 `gpt-6.1-terra`。真实槽与模拟槽不能互换。后续本地对话需另行选择 `--allow-chatgpt-dialog`。此前的时段授权不包含后续对话。默认没有自动重启、周期任务或跨日续期。
 
 [时段控制](../sandbox/interval.py) 以墙钟和单调时钟的较早截止为准。每个提供方请求先写独立的预留标志，暂停、停止、剩余时间不足都能拒绝新的提交。不会因漏跑而在短时间内密集补发。每次 270 秒属于控制器运行上限，额外时间用于校验、公共读取和收尾。服务商端可能存在重传，已经开始的计费不能由本地撤回。金额字段为 `null` 表示无法核算。控制器不承诺订阅剩余额度、底层重传数或费用硬上限。不得以此替代有金额硬约束的 B01–B05 对照试验。
+
+### 避免长历史占满当前轮
+
+原生 `bin/recap` 的上下文整理也要调用模型。两层记忆同时需要封存时，原来的每轮 3 次额度可能只剩 1 次，工具执行后收不到下一次反馈。[长测](../evidence/extended/prior-failure.jsonl) 第 35 轮正好复现此问题。私有步骤和私有对话将上游已有的 `ROLLUP_MAX_SEALS` 设成 1，每次上下文请求最多封存一块，保留其余待整理的历史。`library.bash_turns_remaining` 提示当前可用上限，最多 3，最终额度仍由外部闸门控制。原生压缩层、上下文和原始记录均可用。其他研究配置与 H00 不变。滚动积压可能增加后续提示成本，见[复验](extended.md)。
+
+### 时段结束后，当面输入一句话
+
+在自己控制的 UTF-8 终端运行 `deploy/local-run --offline-dialog SLOT --terminal`。它先核验原槽，再显示 `operator>`。输入不回显，按回车提交一条，空行取消。最多 4000 个 UTF-8 字节，120 秒内完成。输入阶段按 Ctrl+C 会关闭命令并恢复回显。输出只在该终端可见，避免终端录制和自动转发。通过 SSH 时要分配 PTY。禁止把用户原文写进命令行。
+
+已经另外批准一次真实模型对话的操作者可换用 `--allow-chatgpt-dialog`。这会把本次输入、已有上下文及工具反馈交给登录的提供方。只有时段正常关闭、授权仍有效、历史核验成功时才会受理。中途断线可能留下未完成标志。不得删除它或自动重发。真实对话路径是 IMPLEMENTED_NOT_VERIFIED，仅[合成终端实验](../tests/test_operator_terminal.py)和本地接续已验证。
 
 ## 资料、网络与文件
 
@@ -69,6 +81,7 @@ deploy/pisces-night --stop "$slot"
 
 - `completed` 要求本轮原生结束、停止、账本及重放一致。`partial` 保留已经发生的操作或中断，没有虚构模型回答。下一次只能等待原有时间表。`failed`、异常退出或 `pending` 原地停止，保留已经消耗的预留和最后完整检查点。先核对时间线、授权和最后版本，禁止把失败请求当作零消耗或自动重发。
 - `verified=true` 表示 [只读核对器](../sandbox/night_review.py) 确认当前已封存的前缀。运行时必须再看 `closed`、`running` 和 `started`。`in_tok/out_tok` 只统计有账本的调用。`unmetered` 表示有提交可能产生费用却没有已确认计量。`failed` 汇总也包含 `partial`，两项不应相加。
+- `run_metered` 统计原生账本中具有本轮 shellm 运行 ID 的调用，`other_metered` 是剩余有计量的调用。记忆整理可能属于后者。不能把所有其他调用都归为整理。核对器检查每一轮的预留标志集合，能发现总数不变但轮次错配的情况。
 - `idle_within_run` 统计同一运行的 shell 输出之前写入的 idle，`idle_other` 包含原生结束后的兜底标记。`note_files/note_bytes` 仅统计最后一个自主检查点的合规文件元数据。`dialogs/dialog_calls` 单独统计后续手动对话，不改变原时段的用量。均不能据此推断理解或内在动机。
 - 退出码 0 表示命令按约定完成，2 常见于输入、范围、权限和参数拒绝，4 表示检查中、未完成、执行中断或核验失败。控制命令返回 0 仍要检查状态字段。独立诊断禁止通过重放补发消息、补跑模型或修复历史。
 - 槽按 [检查点规则](../sandbox/vault.py) 保留最多 48 个版本，包括后续对话，每份最多 64 MiB 和 8192 个条目。恢复会先验证停止和旧预算暂停，以原始轨迹重建投影。每代都有私有内容，禁止上传。关闭扩展及回滚保留版本目录、模型设置和原始身份。不要把已升级的检查点交给不能识别其事件的旧程序。

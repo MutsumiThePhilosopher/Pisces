@@ -1,0 +1,240 @@
+{
+  "attempts": [
+    {
+      "run": "first",
+      "checkout": "79c1abad522a53d9045e7355d9b9d833f5b8460c",
+      "program_sha256": "77047537aedbaf55590be7984f294da83abc8995f69e0a3086791a9b3523e195",
+      "exit": 1,
+      "stdout_sha256": "6ff6d64dfdd71b97846c1139a510fa3b071cb96b9f77b05f816ba1036463cc48",
+      "error": [
+        "pisces_h01.codec.Rejected: real_step"
+      ],
+      "program_source": "4959fe096779a414215ebe70f8cc46b51e630a10",
+      "extra_diagnostics_only": false,
+      "last_ok": {
+        "calls": 2,
+        "index": 34,
+        "native_s": 8.23,
+        "ok": true,
+        "scheduled_gap": 900,
+        "steps": 453
+      }
+    },
+    {
+      "run": "instrumented",
+      "checkout": "79c1abad522a53d9045e7355d9b9d833f5b8460c",
+      "program_sha256": "1f130dce5979e52d1389f86a7455dcae2032fe0cc0429456aef3d10e90242640",
+      "exit": 1,
+      "stdout_sha256": "0d59b89bd48b16ec8658c3f691caf106cb201bb52a6b202ee979427e4b77a7a5",
+      "error": [
+        "pisces_h01.codec.Rejected: real_step"
+      ],
+      "program_source": "4959fe096779a414215ebe70f8cc46b51e630a10",
+      "extra_diagnostics_only": true,
+      "last_ok": {
+        "calls": 2,
+        "index": 34,
+        "native_s": 9.09,
+        "ok": true,
+        "scheduled_gap": 900,
+        "steps": 453
+      }
+    },
+    {
+      "run": "bounded",
+      "checkout": "3a8a98a03aa2878c9929371b25ab48303994b3b8",
+      "program_sha256": "89505ba922e1a8d053bce1538ce3f3e888f1493a1ab873126aa96f1c5a57287c",
+      "exit": 0,
+      "stdout_sha256": "6afada7ab7f9c1210cb803c2dcaec8272d3117cf883b7c634fa211fd9c944cda",
+      "error": [],
+      "summary": {
+        "accelerated_wait": true,
+        "committed": 44,
+        "dialog_calls": [
+          5,
+          5,
+          4,
+          5
+        ],
+        "document_bytes": 1572589,
+        "identity_limit": 48,
+        "monolith": 88,
+        "native_counts": {
+          "action": 0,
+          "delivery": 0,
+          "error": 0,
+          "final": 44,
+          "h01.request": 0,
+          "idle": 0,
+          "message": 0,
+          "shell-output": 88,
+          "thought": 44
+        },
+        "offline": true,
+        "old_history_unchanged": true,
+        "reconciled": {
+          "bad_shell_exits": 0,
+          "candidates": 44,
+          "dialog_calls": 19,
+          "dialogs": 4,
+          "idle_other": 0,
+          "idle_within_run": 0,
+          "metered": 101,
+          "note_bytes": 350,
+          "note_files": 1,
+          "shell_blocks": 88,
+          "steps": 572,
+          "web_snapshots": 0
+        },
+        "rejected_next": true,
+        "rollups": 13,
+        "simulated_turns": 101,
+        "submitted": 0,
+        "tiers": [
+          "t1",
+          "t2"
+        ],
+        "verified": true,
+        "wall_s": 425.229,
+        "web": false
+      }
+    },
+    {
+      "run": "audited",
+      "checkout": "dfb025920092ff3bfc99d77fb970baf703d8d6d4",
+      "program_sha256": "77b1bd9f5f1301dc8861dcf78441e70d101e518bdfd2eaebb16e5b872e8d6527",
+      "exit": 0,
+      "stdout_sha256": "2fed6c12ca3c55d1efbe156d098936b29620e3f29bd267ee1efbdc5cc2d542b9",
+      "error": [],
+      "summary": {
+        "accelerated_wait": true,
+        "committed": 44,
+        "dialog_calls": [
+          5,
+          5,
+          4,
+          5
+        ],
+        "document_bytes": 1572589,
+        "identity_limit": 48,
+        "monolith": 88,
+        "native_counts": {
+          "action": 0,
+          "delivery": 0,
+          "error": 0,
+          "final": 44,
+          "h01.request": 0,
+          "idle": 0,
+          "message": 0,
+          "shell-output": 88,
+          "thought": 44
+        },
+        "offline": true,
+        "old_history_unchanged": true,
+        "reconciled": {
+          "bad_shell_exits": 0,
+          "candidates": 44,
+          "dialog_calls": 19,
+          "dialogs": 4,
+          "idle_other": 0,
+          "idle_within_run": 0,
+          "metered": 101,
+          "note_bytes": 350,
+          "note_files": 1,
+          "other_metered": 13,
+          "run_metered": 88,
+          "shell_blocks": 88,
+          "steps": 572,
+          "web_snapshots": 0
+        },
+        "rejected_next": true,
+        "rollups": 13,
+        "simulated_turns": 101,
+        "submitted": 0,
+        "tiers": [
+          "t1",
+          "t2"
+        ],
+        "verified": true,
+        "wall_s": 447.837,
+        "web": false
+      }
+    },
+    {
+      "run": "retest",
+      "checkout": "3e49048c58d54bad827d3e5036b531ea562ce10c",
+      "program_sha256": "77b1bd9f5f1301dc8861dcf78441e70d101e518bdfd2eaebb16e5b872e8d6527",
+      "exit": 0,
+      "stdout_sha256": "30c5a1f901569594ac1ff857a9fc750d17829f7c4fe1a98c135a0fb819ed4096",
+      "error": [],
+      "summary": {
+        "accelerated_wait": true,
+        "committed": 44,
+        "dialog_calls": [
+          5,
+          5,
+          4,
+          5
+        ],
+        "document_bytes": 1572589,
+        "identity_limit": 48,
+        "monolith": 88,
+        "native_counts": {
+          "action": 0,
+          "delivery": 0,
+          "error": 0,
+          "final": 44,
+          "h01.request": 0,
+          "idle": 0,
+          "message": 0,
+          "shell-output": 88,
+          "thought": 44
+        },
+        "offline": true,
+        "old_history_unchanged": true,
+        "reconciled": {
+          "bad_shell_exits": 0,
+          "candidates": 44,
+          "dialog_calls": 19,
+          "dialogs": 4,
+          "idle_other": 0,
+          "idle_within_run": 0,
+          "metered": 101,
+          "note_bytes": 350,
+          "note_files": 1,
+          "other_metered": 13,
+          "run_metered": 88,
+          "shell_blocks": 88,
+          "steps": 572,
+          "web_snapshots": 0
+        },
+        "rejected_next": true,
+        "rollups": 13,
+        "simulated_turns": 101,
+        "submitted": 0,
+        "tiers": [
+          "t1",
+          "t2"
+        ],
+        "verified": true,
+        "wall_s": 450.509,
+        "web": false
+      }
+    }
+  ],
+  "independent": {
+    "command": [
+      "python3",
+      "-B",
+      "tests/reap.py",
+      "python3",
+      "-B",
+      "tests/long_session.py",
+      "--offline"
+    ],
+    "sha": "3e49048c58d54bad827d3e5036b531ea562ce10c",
+    "start": 1797607189.303787,
+    "end": 1797607640.076126,
+    "exit": 0
+  }
+}

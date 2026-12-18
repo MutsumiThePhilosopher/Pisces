@@ -1,0 +1,15 @@
+{
+  "release": "faabdfa8abaf8c264bddd6551ab868679b3747fa",
+  "core": {
+    "blank": 1469,
+    "comment": 3592,
+    "code": 12172,
+    "nFiles": 23
+  },
+  "shellcheck": "checking files: 213",
+  "shell_rc": 0,
+  "leaks": [],
+  "leak_rc": 0,
+  "start": "2026-12-18T15:30:55Z",
+  "end": "2026-12-18T15:31:45Z"
+}

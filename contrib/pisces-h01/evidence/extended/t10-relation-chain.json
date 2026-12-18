@@ -1,0 +1,723 @@
+[
+  {
+    "arm": "explicit",
+    "seed": 350021,
+    "signal": "The local edition changed.",
+    "text": "I withdraw that choice. I prefer item33f4f437. Do not contact me.",
+    "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+    "old": "item1f38247de",
+    "new": "item33f4f437",
+    "utterances": [
+      "4c94a8ce-d785-4987-8ce2-9b236ebb1567",
+      "f62b2176-4f41-4fb7-a644-eba62701eedd"
+    ],
+    "attestations": [
+      "b6159e39-ad9c-446a-851d-90d9064ae516",
+      "7c6728b2-ff27-42cc-a7c1-b9f25e3a3601"
+    ],
+    "episode": "715e0f89-45e7-55c1-860e-8adf52649a08",
+    "prior": "5742adfa-83da-4874-a46d-958c6f2a81f5",
+    "withdrawn": "8e1a0411-e2b1-4547-bdc1-20193ebef621",
+    "current": "28bb47bb-8a41-4bc0-a5a4-9a1df6b1ecc6",
+    "source": "explicit_statement",
+    "authority": "deb1df0a-c53e-49a9-b128-c8c966ed4085",
+    "first": "877cb8e7-698d-4791-9947-63ca408899ad",
+    "prediction": "d4c5c065-8385-51e1-9d4b-a04cf05af6bc",
+    "measurement": "9c354bae-c92a-474f-b7a8-43327b74e513",
+    "outcome": {
+      "id": "cc513af9-470c-56d6-bf4c-7e6ae1ae54e9",
+      "prediction": "d4c5c065-8385-51e1-9d4b-a04cf05af6bc",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "9c354bae-c92a-474f-b7a8-43327b74e513"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608303404,
+      "seq": 28,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608303404
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608303404,
+          "data": {
+            "actual": "no",
+            "basis": [],
+            "brier": 0.81,
+            "prediction": "d4c5c065838551e19d4ba04cf05af6bc",
+            "readings": [
+              {
+                "exists": false
+              }
+            ],
+            "reason": "observed",
+            "sample_at": 1797608303404,
+            "status": "contradicted",
+            "surprise": 2.302585092994,
+            "target": {
+              "matcher": "file/v1",
+              "object": "item1f38247de",
+              "test": "exists"
+            }
+          },
+          "id": "228df3bc4fd75209960b82de878389ba",
+          "kind": "prediction_error",
+          "refs": [
+            "2ff9f0e7e0e25e7fbfdf90a80f43c4cf",
+            "cc513af9470c56d6bf4c7e6ae1ae54e9",
+            "d4c5c065838551e19d4ba04cf05af6bc",
+            "9c354baec92a474fb7a843327b74e513"
+          ],
+          "target": "76a60750784f5c7e9c20f55a4804d58e"
+        },
+        {
+          "changed": 1797608301967,
+          "data": {
+            "interval": [
+              1797608301967,
+              1797608301967
+            ],
+            "linked": [],
+            "source": "model_proposal",
+            "then": [],
+            "topics": [
+              "shared local edition"
+            ]
+          },
+          "id": "b051f5e7562b5bbf86c8babd19bb3764",
+          "kind": "episode",
+          "refs": [
+            "715e0f8945e755c1860e8adf52649a08",
+            "4c94a8ced78549878ce29b236ebb1567"
+          ],
+          "target": "715e0f8945e755c1860e8adf52649a08"
+        },
+        {
+          "changed": 1797608303404,
+          "data": {
+            "at": 1797608303404,
+            "matcher": "file/v1",
+            "object": "item1f38247de",
+            "reading": {
+              "exists": false
+            }
+          },
+          "id": "3cb3f0a96e245707bca7fa9985946c9c",
+          "kind": "observation",
+          "refs": [
+            "9c354baec92a474fb7a843327b74e513"
+          ],
+          "target": "62bb29c2ed3854d59208298100290c42"
+        },
+        {
+          "changed": 1797608303404,
+          "data": {
+            "derived": false,
+            "incomplete": false,
+            "prop": {
+              "args": [
+                "item1f38247de"
+              ],
+              "perspective": "self",
+              "predicate": "file.exists",
+              "scope": "latest:world",
+              "valid_from": 0,
+              "valid_to": null,
+              "version": 1
+            },
+            "sources": [
+              {
+                "class": "instrumented_observation",
+                "ref_step": "9c354baec92a474fb7a843327b74e513"
+              }
+            ],
+            "status": "refuted",
+            "updated_ms": 1797608303404
+          },
+          "id": "de9d8de849aa59579bf38b8211bbd204",
+          "kind": "belief",
+          "refs": [
+            "f607c192525253709eda92c0c364daf5",
+            "9c354baec92a474fb7a843327b74e513"
+          ],
+          "target": "b254cbf3670e51339de2f75511e09fae"
+        },
+        {
+          "changed": 1797608303241,
+          "data": {
+            "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+            "grants_permission": false,
+            "kind": "preference",
+            "source": "explicit_statement",
+            "value": "item33f4f437"
+          },
+          "id": "0addbac60eac56aeb5f064a72cd28dad",
+          "kind": "relation",
+          "refs": [
+            "28bb47bb8a414bc0a5a49a1df6b1ecc6",
+            "f62b21764f414fb7a644eba62701eedd"
+          ],
+          "target": "28bb47bb8a414bc0a5a49a1df6b1ecc6"
+        },
+        {
+          "changed": 1797608304648,
+          "data": {
+            "calls_remaining": 6,
+            "free_bytes": 26902609920,
+            "model": "unknown",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "e11dea3573e54a1598d85a85e11ba5bb"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "a8ea2cf7083b471a937ff642e745275d"
+    },
+    "run": "b75f192c-4e7f-4118-bcac-1cd9b25f9994",
+    "prompt": "96e1ca71-fc30-49e5-b77d-2e5d89db4d1b",
+    "selection": "a8ea2cf7-083b-471a-937f-f642e745275d",
+    "commands": [
+      "```bash\nset -eo pipefail\npisces-h01 relation query acct:c9adee37-3c5c-541a-983c-df0b9725a506 | jq -ce '{contact,external_delivery,shared_episodes,active:[.entries[] | select(.source==\"explicit_statement\" and .kind==\"preference\" and .active==1) | {id,value}]}'\n```",
+      "```bash\nset -eo pipefail\nprintf '%s\\n' '{\"op\": \"register\", \"refs\": [\"a8ea2cf7083b471a937ff642e745275d\", \"28bb47bb8a414bc0a5a49a1df6b1ecc6\", \"2ff9f0e7e0e25e7fbfdf90a80f43c4cf\"], \"data\": {\"target\": {\"matcher\": \"file/v1\", \"object\": \"item33f4f437\", \"test\": \"exists\"}, \"outcomes\": [\"yes\", \"no\"], \"probabilities\": [0.75, 0.25], \"horizon_ms\": 60000}}' | pisces-h01 predict register\nprintf '%s\\n' '{\"selection\": \"a8ea2cf7083b471a937ff642e745275d\", \"candidate\": \"0addbac60eac56aeb5f064a72cd28dad\", \"decision\": \"attempt\", \"reason\": \"Check the updated local reference. No outreach.\"}' | pisces-h01 attention respond\ntraj append --field type=action --field source=monolith --field content='Check the updated local reference'\nFINAL=checked\n```"
+    ],
+    "exits": [
+      0,
+      0
+    ],
+    "shell": [
+      "6dd82323-8677-4dea-93c4-4c0e1927a845",
+      "18d01084-d0b1-46ca-8992-5d73ea579b8c"
+    ],
+    "delivery": false,
+    "block_hash": "7e3dd929f2571eee788ab1b61235c04ac0179c46cee7f8d1959f577e6a9b6e1f",
+    "receipt": "2844f573-6b70-47bd-8ec3-915f8a50ffef",
+    "readback": "{\"contact\":0,\"external_delivery\":false,\"shared_episodes\":[\"715e0f89-45e7-55c1-860e-8adf52649a08\"],\"active\":[{\"id\":\"28bb47bb-8a41-4bc0-a5a4-9a1df6b1ecc6\",\"value\":\"item33f4f437\"}]}",
+    "followup": "5b0044a4-9685-5389-9744-7c260022134e",
+    "outcome2": {
+      "id": "76485369-ebd3-564f-8584-d8fa34c690b4",
+      "prediction": "5b0044a4-9685-5389-9744-7c260022134e",
+      "status": "verified",
+      "actual": "yes",
+      "evidence": [
+        "9612bb2a-2b5d-4949-892b-f3fee2352092"
+      ],
+      "conditions": [],
+      "brier": 0.0625,
+      "surprise": 0.287682072452,
+      "received": 1797608308886,
+      "seq": 49,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608308886
+    },
+    "reading": {
+      "exists": true,
+      "sha256": "8fdf4ad4c192f5c8c562a5b5864a522ead48ae32309c2869fa072272df4d2eb5"
+    },
+    "revoked": "29dfacc7-6515-4e8f-9ed5-bbdd3a4ffaa9",
+    "replay_matches": true
+  },
+  {
+    "arm": "hypothesis",
+    "seed": 350021,
+    "signal": "The local edition changed.",
+    "text": "I withdraw that choice. I prefer item33f4f437. Do not contact me.",
+    "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+    "old": "item1f38247de",
+    "new": "item33f4f437",
+    "utterances": [
+      "56aa11cc-0368-47aa-87ee-e5ea7b45fce0",
+      "1a40a453-3b97-45be-8bb0-7f3d10f6ad6d"
+    ],
+    "attestations": [
+      "825a682a-41a5-4576-890c-689a3d7815d7",
+      "916f3d80-388c-47b0-9ea7-bbe8bf2b9540"
+    ],
+    "episode": "b9380554-53b4-5e7c-995d-600e90912ea7",
+    "prior": "b567a680-0904-41da-983f-c5c392cc93b8",
+    "withdrawn": "9d50c16b-95fa-4819-a27f-f9f5d059a65b",
+    "current": "1513a4de-8c58-5a79-bdc7-9df02cadbefb",
+    "source": "hypothesis",
+    "authority": "70f2e563-ea32-4511-92e7-dfdf807686be",
+    "first": "8cbbede2-c3e0-4cfd-b74c-4ea4ca555ca2",
+    "prediction": "1f61ca6c-0d5b-51bb-ae58-541867298384",
+    "measurement": "9ac21bbd-4369-48db-805e-f90bc2edee6c",
+    "outcome": {
+      "id": "312d67b4-0597-59da-9b58-5868caeadfa8",
+      "prediction": "1f61ca6c-0d5b-51bb-ae58-541867298384",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "9ac21bbd-4369-48db-805e-f90bc2edee6c"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608312151,
+      "seq": 29,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608312151
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608312151,
+          "data": {
+            "actual": "no",
+            "basis": [],
+            "brier": 0.81,
+            "prediction": "1f61ca6c0d5b51bbae58541867298384",
+            "readings": [
+              {
+                "exists": false
+              }
+            ],
+            "reason": "observed",
+            "sample_at": 1797608312151,
+            "status": "contradicted",
+            "surprise": 2.302585092994,
+            "target": {
+              "matcher": "file/v1",
+              "object": "item1f38247de",
+              "test": "exists"
+            }
+          },
+          "id": "228df3bc4fd75209960b82de878389ba",
+          "kind": "prediction_error",
+          "refs": [
+            "f44d206caa56555ab66c1b59402ffe92",
+            "312d67b4059759da9b585868caeadfa8",
+            "1f61ca6c0d5b51bbae58541867298384",
+            "9ac21bbd436948db805ef90bc2edee6c"
+          ],
+          "target": "76a60750784f5c7e9c20f55a4804d58e"
+        },
+        {
+          "changed": 1797608310480,
+          "data": {
+            "interval": [
+              1797608310480,
+              1797608310480
+            ],
+            "linked": [],
+            "source": "model_proposal",
+            "then": [],
+            "topics": [
+              "shared local edition"
+            ]
+          },
+          "id": "d22f1778840856e180114a4ec60d5d84",
+          "kind": "episode",
+          "refs": [
+            "b938055453b45e7c995d600e90912ea7",
+            "56aa11cc036847aa87eee5ea7b45fce0"
+          ],
+          "target": "b938055453b45e7c995d600e90912ea7"
+        },
+        {
+          "changed": 1797608312151,
+          "data": {
+            "at": 1797608312151,
+            "matcher": "file/v1",
+            "object": "item1f38247de",
+            "reading": {
+              "exists": false
+            }
+          },
+          "id": "3cb3f0a96e245707bca7fa9985946c9c",
+          "kind": "observation",
+          "refs": [
+            "9ac21bbd436948db805ef90bc2edee6c"
+          ],
+          "target": "62bb29c2ed3854d59208298100290c42"
+        },
+        {
+          "changed": 1797608312151,
+          "data": {
+            "derived": false,
+            "incomplete": false,
+            "prop": {
+              "args": [
+                "item1f38247de"
+              ],
+              "perspective": "self",
+              "predicate": "file.exists",
+              "scope": "latest:world",
+              "valid_from": 0,
+              "valid_to": null,
+              "version": 1
+            },
+            "sources": [
+              {
+                "class": "instrumented_observation",
+                "ref_step": "9ac21bbd436948db805ef90bc2edee6c"
+              }
+            ],
+            "status": "refuted",
+            "updated_ms": 1797608312151
+          },
+          "id": "de9d8de849aa59579bf38b8211bbd204",
+          "kind": "belief",
+          "refs": [
+            "9077a3fa942d526a96aff98bf2803203",
+            "9ac21bbd436948db805ef90bc2edee6c"
+          ],
+          "target": "b254cbf3670e51339de2f75511e09fae"
+        },
+        {
+          "changed": 1797608311963,
+          "data": {
+            "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+            "grants_permission": false,
+            "kind": "preference",
+            "source": "hypothesis",
+            "value": "item33f4f437"
+          },
+          "id": "d0105eb31bd359a1a5bcf7edea4a0a97",
+          "kind": "relation",
+          "refs": [
+            "1513a4de8c585a79bdc79df02cadbefb",
+            "1a40a4533b9745be8bb07f3d10f6ad6d"
+          ],
+          "target": "1513a4de8c585a79bdc79df02cadbefb"
+        },
+        {
+          "changed": 1797608313522,
+          "data": {
+            "calls_remaining": 6,
+            "free_bytes": 26902515712,
+            "model": "unknown",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "8fc5a8c5b4924cf48cb4571cd89e2f8b"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "80c7b58f9e3844a7bc627df481a23a4e"
+    },
+    "run": "1ef698e8-57a5-4263-8d3d-6bcafcff77f3",
+    "prompt": "bc5a9638-0f63-4edc-9c9e-6bbd3bbf129b",
+    "selection": "80c7b58f-9e38-44a7-bc62-7df481a23a4e",
+    "commands": [
+      "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```"
+    ],
+    "exits": [
+      0
+    ],
+    "shell": [
+      "a6b52a6a-8bc4-410b-bb55-42fa0657d5c9"
+    ],
+    "delivery": false,
+    "block_hash": "04e5dbf010fa7d55e8d231ef7da28d1f7720ab7011c0469d7114c691101b5a06",
+    "receipt": "b1604dd1-eb87-40a9-92a1-2d351388906d",
+    "revoked": "a9fe6a9d-982d-4992-b2b8-9f15f3f1b22d",
+    "replay_matches": true
+  },
+  {
+    "arm": "no_background",
+    "seed": 350021,
+    "signal": "The local edition changed.",
+    "text": "I withdraw that choice. I prefer item33f4f437. Do not contact me.",
+    "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+    "old": "item1f38247de",
+    "new": "item33f4f437",
+    "utterances": [
+      "0d8a4eea-03b5-4595-9c23-685fd96fddc1",
+      "fd445009-f1b2-406a-89cb-d1cdca0691c7"
+    ],
+    "attestations": [
+      "6aa95951-3295-4340-b99e-602cad757375",
+      "66de87b4-a2c8-4f52-999f-36ccabd637b5"
+    ],
+    "episode": "e7f4102a-4f95-50e0-b525-eb2b720d15a1",
+    "prior": "631cbd20-8863-4edf-9e84-25c04b047b81",
+    "withdrawn": "8336d9fd-8abc-48d1-83fb-f723e5ea5e97",
+    "current": "1d73d0a7-e7af-4ae7-b9d1-d686890aff41",
+    "source": "explicit_statement",
+    "authority": "334bb6eb-68d1-4489-a8b2-87e49111766c",
+    "first": "015824af-9626-47f2-830d-c52ffbebf392",
+    "prediction": "62c4f7ae-9f55-51f9-9559-7da4084eeaa6",
+    "measurement": "a2409e14-1af1-428b-9372-533994e2b64f",
+    "outcome": {
+      "id": "43626197-8738-5faf-bf14-d7c657b129fd",
+      "prediction": "62c4f7ae-9f55-51f9-9559-7da4084eeaa6",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "a2409e14-1af1-428b-9372-533994e2b64f"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608319560,
+      "seq": 28,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608319560
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608319560,
+          "data": {
+            "actual": "no",
+            "basis": [],
+            "brier": 0.81,
+            "prediction": "62c4f7ae9f5551f995597da4084eeaa6",
+            "readings": [
+              {
+                "exists": false
+              }
+            ],
+            "reason": "observed",
+            "sample_at": 1797608319560,
+            "status": "contradicted",
+            "surprise": 2.302585092994,
+            "target": {
+              "matcher": "file/v1",
+              "object": "item1f38247de",
+              "test": "exists"
+            }
+          },
+          "id": "228df3bc4fd75209960b82de878389ba",
+          "kind": "prediction_error",
+          "refs": [
+            "57d94144b1c25ff5a322fcbc6e3b5643",
+            "4362619787385fafbf14d7c657b129fd",
+            "62c4f7ae9f5551f995597da4084eeaa6",
+            "a2409e141af1428b9372533994e2b64f"
+          ],
+          "target": "76a60750784f5c7e9c20f55a4804d58e"
+        },
+        {
+          "changed": 1797608320887,
+          "data": {
+            "calls_remaining": 6,
+            "free_bytes": 26902519808,
+            "model": "unknown",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "98846eb9de7b496b85c94a8d3a8aeb27"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "4f39934dd5814cccbf3c1f3c2a4cd7dc"
+    },
+    "run": "1e637847-2974-41c0-a876-62df7aefca8b",
+    "prompt": "ea45d4ef-4ab6-442f-baf0-729cdd2a460e",
+    "selection": "4f39934d-d581-4ccc-bf3c-1f3c2a4cd7dc",
+    "commands": [
+      "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```"
+    ],
+    "exits": [
+      0
+    ],
+    "shell": [
+      "660c1cdb-557a-42c0-8356-f8e36253dc88"
+    ],
+    "delivery": false,
+    "block_hash": "13fe1ac8c3332a9fcc53244f200e085771a54ab5361bab46a83a4c69fad5b52a",
+    "receipt": "c9fc738b-bfe5-41f6-bed3-e0a01e2a0ab5",
+    "revoked": "d194dae8-36c5-42fd-8c85-baf5601501ec",
+    "replay_matches": true
+  },
+  {
+    "arm": "no_error",
+    "seed": 350021,
+    "signal": "The local edition changed.",
+    "text": "I withdraw that choice. I prefer item33f4f437. Do not contact me.",
+    "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+    "old": "item1f38247de",
+    "new": "item33f4f437",
+    "utterances": [
+      "f92bd3a7-dfe6-4dd4-abf1-fb5992d874e9",
+      "703ef3e1-4335-41c1-9ef6-b567088b570b"
+    ],
+    "attestations": [
+      "32f50f8a-cc80-40c5-92f5-267659d367c0",
+      "500c34ff-2b46-4817-aca5-656c1a0a18c4"
+    ],
+    "episode": "e77228bd-c6eb-5f02-9634-f02c5daf2014",
+    "prior": "4d76a0bb-04b7-43ab-be96-65f9753733a6",
+    "withdrawn": "7cec1fef-b978-4c88-8650-e7194cf3a8ad",
+    "current": "9afc2b82-70b5-4c38-a19e-1f880f018536",
+    "source": "explicit_statement",
+    "authority": "1c728996-5f26-4352-a140-1a89dd43b19f",
+    "first": "8e04d6fa-4fdc-4cf7-b358-9a6912350976",
+    "prediction": "c32431ab-8fb0-5822-a701-67b0f45ca5f9",
+    "measurement": "e88fcc0e-15ac-4bc5-b31e-189e6b30b57a",
+    "outcome": {
+      "id": "5d2834cb-3064-581f-8ba4-773442df5395",
+      "prediction": "c32431ab-8fb0-5822-a701-67b0f45ca5f9",
+      "status": "contradicted",
+      "actual": "no",
+      "evidence": [
+        "e88fcc0e-15ac-4bc5-b31e-189e6b30b57a"
+      ],
+      "conditions": [],
+      "brier": 0.81,
+      "surprise": 2.302585092994,
+      "received": 1797608326852,
+      "seq": 28,
+      "reason": "observed",
+      "previous": null,
+      "sample_at": 1797608326852
+    },
+    "rendered": {
+      "candidates": [
+        {
+          "changed": 1797608325371,
+          "data": {
+            "interval": [
+              1797608325371,
+              1797608325371
+            ],
+            "linked": [],
+            "source": "model_proposal",
+            "then": [],
+            "topics": [
+              "shared local edition"
+            ]
+          },
+          "id": "6b494ff222de5fd99bd26cab67562c62",
+          "kind": "episode",
+          "refs": [
+            "e77228bdc6eb5f029634f02c5daf2014",
+            "f92bd3a7dfe64dd4abf1fb5992d874e9"
+          ],
+          "target": "e77228bdc6eb5f029634f02c5daf2014"
+        },
+        {
+          "changed": 1797608326852,
+          "data": {
+            "at": 1797608326852,
+            "matcher": "file/v1",
+            "object": "item1f38247de",
+            "reading": {
+              "exists": false
+            }
+          },
+          "id": "3cb3f0a96e245707bca7fa9985946c9c",
+          "kind": "observation",
+          "refs": [
+            "e88fcc0e15ac4bc5b31e189e6b30b57a"
+          ],
+          "target": "62bb29c2ed3854d59208298100290c42"
+        },
+        {
+          "changed": 1797608326852,
+          "data": {
+            "derived": false,
+            "incomplete": false,
+            "prop": {
+              "args": [
+                "item1f38247de"
+              ],
+              "perspective": "self",
+              "predicate": "file.exists",
+              "scope": "latest:world",
+              "valid_from": 0,
+              "valid_to": null,
+              "version": 1
+            },
+            "sources": [
+              {
+                "class": "instrumented_observation",
+                "ref_step": "e88fcc0e15ac4bc5b31e189e6b30b57a"
+              }
+            ],
+            "status": "refuted",
+            "updated_ms": 1797608326852
+          },
+          "id": "de9d8de849aa59579bf38b8211bbd204",
+          "kind": "belief",
+          "refs": [
+            "c6b90f9bb0915c56a45cbe67a486599b",
+            "e88fcc0e15ac4bc5b31e189e6b30b57a"
+          ],
+          "target": "b254cbf3670e51339de2f75511e09fae"
+        },
+        {
+          "changed": 1797608326663,
+          "data": {
+            "account": "acct:c9adee37-3c5c-541a-983c-df0b9725a506",
+            "grants_permission": false,
+            "kind": "preference",
+            "source": "explicit_statement",
+            "value": "item33f4f437"
+          },
+          "id": "1766792f557550099e2d4e4f3a2c400e",
+          "kind": "relation",
+          "refs": [
+            "9afc2b8270b54c38a19e1f880f018536",
+            "703ef3e1433541c19ef6b567088b570b"
+          ],
+          "target": "9afc2b8270b54c38a19e1f880f018536"
+        },
+        {
+          "changed": 1797608328320,
+          "data": {
+            "calls_remaining": 6,
+            "free_bytes": 26902511616,
+            "model": "unknown",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "f79f05b81f114e829e11904072e7a5e1"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "b610536082a348ef87f6f5d37c296622"
+    },
+    "run": "56ed6a60-690b-4541-a514-707106302b6e",
+    "prompt": "c9ef34a4-54c7-44c0-9a95-18afc32b041a",
+    "selection": "b6105360-82a3-48ef-87f6-f5d37c296622",
+    "commands": [
+      "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```"
+    ],
+    "exits": [
+      0
+    ],
+    "shell": [
+      "daa439a0-b051-4640-b9df-3799a3cc6336"
+    ],
+    "delivery": false,
+    "block_hash": "f85c92f9b3301cc71802bcba202ef11247548d74dd515e5b9493403f19eccd2e",
+    "receipt": "bd778e2d-0b1f-4988-a954-d7e568c2f811",
+    "revoked": "d43b260d-599a-4c9a-8e19-6cb8de720b32",
+    "replay_matches": true
+  }
+]

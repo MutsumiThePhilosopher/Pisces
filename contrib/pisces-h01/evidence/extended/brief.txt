@@ -1,0 +1,12 @@
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant (test_continuity.Continuity.test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant) ... ok
+test_T02_T09_T11_failed_model_call_is_not_an_answer_or_a_retry (test_outage.NetworkLoss.test_T02_T09_T11_failed_model_call_is_not_an_answer_or_a_retry) ... ok
+test_T02_T11_T12_private_input_cancel_and_revocation (test_operator_terminal.OperatorTerminal.test_T02_T11_T12_private_input_cancel_and_revocation) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 91.418s
+
+OK
+Reaped 129 adopted children

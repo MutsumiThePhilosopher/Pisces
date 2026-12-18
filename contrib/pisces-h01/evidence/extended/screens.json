@@ -1,0 +1,74 @@
+{
+  "release": "faabdfa8abaf8c264bddd6551ab868679b3747fa",
+  "gtk": [
+    {
+      "case": 1,
+      "client": "GTK3",
+      "expected": "signed_in_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "signed_in_surface"
+    },
+    {
+      "case": 2,
+      "client": "GTK3",
+      "expected": "login_required",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "login_required"
+    },
+    {
+      "case": 3,
+      "client": "GTK3",
+      "expected": "offline_notice",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "offline_notice"
+    },
+    {
+      "case": 4,
+      "client": "GTK3",
+      "expected": "unverified_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "unverified_surface"
+    },
+    {
+      "case": 5,
+      "client": "GTK3",
+      "expected": "unverified_surface",
+      "identifiers": false,
+      "isolated": true,
+      "surface": "unverified_surface"
+    }
+  ],
+  "check_profile": {
+    "account_verified": false,
+    "active": false,
+    "delivery": false,
+    "model_started": false,
+    "owner_indicator": "not_visible",
+    "peer_count": 1,
+    "peer_profile_indicator": "not_checked",
+    "peer_verified": false,
+    "pinned": true,
+    "screen": "scannable",
+    "surface": "login_required"
+  },
+  "status": {
+    "account_verified": false,
+    "active": false,
+    "delivery": false,
+    "model_started": false,
+    "peer_count": 1,
+    "pinned": true
+  },
+  "verify_when_stopped": {
+    "category": "no_active_session",
+    "delivery": false,
+    "ok": false
+  },
+  "verify_rc": 2,
+  "check_profile_rc": 0,
+  "desktop_lab_rc": 0
+}

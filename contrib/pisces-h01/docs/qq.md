@@ -10,6 +10,8 @@
 sudo /opt/pisces-h01/bin/qq-scan --status
 sudo /opt/pisces-h01/bin/qq-scan --check-profile
 sudo /opt/pisces-h01/bin/qq-scan
+# 手机确认后，可随时在这个会话有效期内复查
+sudo /opt/pisces-h01/bin/qq-scan --verify-login
 ```
 
 | 命令或状态 | 含义 |
@@ -20,6 +22,7 @@ sudo /opt/pisces-h01/bin/qq-scan
 | 无参数或 `--scan` | 为当前操作创建专用的新客户端目录，生成新码，在前台终端临时显示最多 70 秒。必须用所指定的账号扫码，并在手机上确认。可能替换其他设备的桌面登录 |
 | `transition` | 原登录控件消失或失去可见性。只保留已手动启动的官方客户端，最多 12 小时。不能依此推断登录成功。没有后台收件、自动重连或自动发送 |
 | `expired` | 到达显示期限。程序清屏并停止本次未确认的客户端。按需重新启动以获取新码 |
+| `--verify-login` | 在专用会话中两次检查固定的可见控件。专用程序不可用或服务已关闭时拒绝。不会搜索好友、点击、读取消息或启动新登录 |
 | `--stop` | 停止本命令创建的临时服务 `ph01-qq-login.service`，保留私有数据。退出不等于注销账号。原桌面服务不受影响 |
 
 命令执行成功返回 0，输入、终端、权限、校验或启动失败返回 2，二维码超时返回 4。`already_active` 表示本工具已经有独立会话，不会直接挤掉它。先检查手机设备列表和 `--status`。如果确认该窗口已放弃，可用 `--stop` 后重开。若出现 `private_interactive_terminal_required`，应检查 SSH 的 `-t` 和前台终端，禁止把输出交给管道。已扫描但手机没确认时，不得把窗口切换当作成功。
@@ -38,7 +41,23 @@ sudo /opt/pisces-h01/bin/qq-scan
 | `girepository-1.0/Atspi-2.0.typelib` | `e0577f7eb3ce969032661d201eed028de5944dbab35ed2f8a799342a2fa3aa36` |
 | `libzbar.so.0.3.0` | `921bb949f3e8745ada79aaa0056a055ef51b003e3b230e1a37bc082e58b9c175` |
 
-[界面代码](../pisces_h01/desktop_login.py) 仅在新登录窗中定位扫码提示和唯一图像控件。显示后只检查原控件的可见状态，不遍历新的聊天窗口。[几何代码](../pisces_h01/qr.py) 在内存中定位并复检可扫描性，不把登录链接解出供程序使用。真实终端前台、相同的三个终端描述符、临时 Unix 套接字的对方 UID/GID 和 systemd 单元必须匹配。默认不开放 TCP 端口。测试只用合成矩阵检查终端输出与清屏，真实窗口自检只报告状态。
+[界面代码](../pisces_h01/desktop_login.py) 仅在新登录窗中定位扫码提示和唯一图像控件。显示期间只检查原控件的可见状态。切换后交给下述状态检查。[几何代码](../pisces_h01/qr.py) 在内存中定位并复检可扫描性，不把登录链接解出供程序使用。真实终端前台、相同的三个终端描述符、临时 Unix 套接字的对方 UID/GID 和 systemd 单元必须匹配。默认不开放 TCP 端口。测试只用合成矩阵检查终端输出与清屏，真实窗口自检只报告状态。
+
+## 手机确认后读哪些字段
+
+显示二维码的终端收到 `transition` 后会发起一次状态核对。若当时手机还没有确认，请完成手机操作后执行 `--verify-login`。不必重新扫码。复查不会把屏幕内容送给模型。
+
+| 字段 | 说明 |
+|---|---|
+| `surface=login_required` | 仍能看到登录控件。空会话自检应该返回此值 |
+| `mobile_confirmation` / `transition` | 看见手机确认提示或两次采样不一致。等窗口稳定后再复查 |
+| `signed_in_surface` | 同一受控客户端进程出现三项主界面导航。仅证明可见界面 |
+| `offline_notice` / `client_exited` / `unverified_surface` | 离线提示、已退出或控件不足以判定。保持关闭 |
+| `owner_indicator` / `peer_profile_indicator` | 可独立定位的数字栏可见时，在本机比较整段号码。仅报告 `matches`、`different`、`not_visible`、`not_checked`。可见资料卡未必属于当前会话。两者同时匹配也不签发外发权限 |
+
+[窗口状态](../pisces_h01/desktop_status.py)只在同一个手动打开的临时单元内应答固定的只读查询。使用仅限专用用户的运行目录、Unix 套接字和双向进程凭据检查，拒绝身份变化或长度错误的请求。两次读数必须一致，名单、消息列表、编辑器和输入框不作为号码来源。仅核对候选资料控件和固定导航，用每次独立的随机挑战生成摘要，不在查询链路上传递号码原文。摘要不充当平台证明。
+
+[公开的 Linux 辅助功能实践](https://github.com/Theflowyears/MoonbridgeQQ) 提供判断导航角色和甄别资料卡的参考。未安装此第三方网关。真实 QQ 的已登录界面、数字栏、掉线和手机提示均需在真实登录后复验。缺少可访问控件时保持未知。已跑的 [GTK 3 与官方空界面记录](../evidence/extended/screens.json) 只验证检测机制及登录前的可用性。各次核验均不读取旧客户端或触发外发。
 
 ## 为什么扫码之后还有验证
 
