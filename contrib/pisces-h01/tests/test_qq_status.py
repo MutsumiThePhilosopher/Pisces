@@ -112,6 +112,39 @@ class Indicators(unittest.TestCase):
                 with self.assertRaises(Unavailable):
                     ds.decode(frame,key,POLICY)
 
+    def test_T12_wait_for_phone_and_stop_on_conflicting_or_terminal_states(self):
+        cli=runpy.run_path(str(BASE/"deploy/qq-scan"))
+        state=ds.decode(ds.encode(("login_required",None,None),bytes(32)),bytes(32),POLICY)
+        steps=[dict(state,surface=x) for x in ("transition","login_required","mobile_confirmation",
+                                                "signed_in_surface","client_exited")]
+        now=[0.0]
+        def delay(dt):
+            now[0]+=dt
+        shown=cli["observe_confirmation"](lambda:steps.pop(0),lambda:now[0],delay)
+        self.assertEqual(shown["surface"],"signed_in_surface")
+        self.assertEqual((len(steps),now[0]),(1,6))
+        self.assertFalse(any(shown[k] for k in ("account_verified","delivery","peer_verified")))
+        new=dict(shown,screen="transition")
+        self.assertIn("仍关闭",cli["guidance"](new))
+        self.assertIn("--stop",cli["guidance"](dict(new,owner_indicator="different")))
+        for value in ("offline_notice","client_exited"):
+            recent=cli["observe_confirmation"](lambda:dict(state,surface=value),lambda:now[0],delay)
+            self.assertEqual(now[0],6)
+            self.assertIn("--status",cli["guidance"](dict(recent,screen="transition")))
+        now[0]=0
+        pending=cli["observe_confirmation"](lambda:state,lambda:now[0],delay)
+        self.assertEqual(now[0],44)
+        self.assertIn("--verify-login",cli["guidance"](dict(pending,screen="transition")))
+        self.assertIn("重新运行",cli["guidance"](dict(screen="expired")))
+        with self.assertRaises(Unavailable):
+            cli["observe_confirmation"](lambda:dict(state,delivery=True),lambda:now[0],delay)
+        with self.assertRaises(Unavailable):
+            cli["observe_confirmation"](lambda:dict(state,surface="unknown"),lambda:now[0],delay)
+        with self.assertRaisesRegex(Unavailable,"application_changed"):
+            def gone():
+                raise Unavailable("application_changed")
+            cli["observe_confirmation"](gone,lambda:now[0],delay)
+
     def test_T12_no_port_no_new_principal_and_bounded_directory(self):
         cli=runpy.run_path(str(BASE/"deploy/qq-scan"))
         unit="ph01-qq-login.service"

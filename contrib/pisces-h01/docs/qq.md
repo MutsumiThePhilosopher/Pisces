@@ -43,9 +43,15 @@ sudo /opt/pisces-h01/bin/qq-scan --verify-login
 
 [界面代码](../pisces_h01/desktop_login.py) 仅在新登录窗中定位扫码提示和唯一图像控件。显示期间只检查原控件的可见状态。切换后交给下述状态检查。[几何代码](../pisces_h01/qr.py) 在内存中定位并复检可扫描性，不把登录链接解出供程序使用。真实终端前台、相同的三个终端描述符、临时 Unix 套接字的对方 UID/GID 和 systemd 单元必须匹配。默认不开放 TCP 端口。测试只用合成矩阵检查终端输出与清屏，真实窗口自检只报告状态。
 
+## 不用登录码就能复测终端
+
+配置了上述依赖和 `xfce4-terminal` 的 Ubuntu 主机可以执行 `sudo ./deploy/desktop-lab --terminal`。它在断网的空白 Xvfb 中打开两次实际终端，向扫码程序的终端接收函数交付无链接的合成参考图案，用 ZBar 验证画面可识别，并在终端仍打开时确认画面已清除。没有真实登录或文字消息。普通回归另用 PTY 检查取消和错误。终端使用等宽字体，若手机无法识别，先检查终端列数、行距、颜色与缩放。
+
+可在装有 `libqrencode.so.4` 的普通用户环境执行 `/usr/bin/python3 -IB tests/terminal_screen.py --generate-synthetic | cmp tests/terminal-patterns.txt -` 复核两组[合成图案](../tests/terminal-patterns.txt)。[测试程序](../tests/terminal_screen.py)内有唯一固定的校准文本，不接受任意输入。部署时无需安装生成库。
+
 ## 手机确认后读哪些字段
 
-显示二维码的终端收到 `transition` 后会发起一次状态核对。若当时手机还没有确认，请完成手机操作后执行 `--verify-login`。不必重新扫码。复查不会把屏幕内容送给模型。
+二维码消失，终端收到 `transition` 后会在前台等待手机确认，每次检查间隔 2 秒，最长 45 秒内发起最后一次查询，已在执行的只读查询可能稍后返回。检测到主界面、离线或程序退出时提前结束。窗口和进程必须始终一致，任何异常都不签发消息权限。若当时手机还没有确认，请完成手机操作后执行 `--verify-login`。不必重新扫码。复查不会把屏幕内容送给模型。
 
 | 字段 | 说明 |
 |---|---|

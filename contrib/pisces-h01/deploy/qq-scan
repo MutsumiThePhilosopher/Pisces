@@ -30,6 +30,7 @@ from pisces_h01.qr import check, Unavailable
 HELP="""qq-scan [--scan] | --check | --check-profile | --status | --verify-login | --stop | --pair
   --scan     Private operator terminal only. Launch an isolated, unmodified
              official Linux QQ client, show its fresh QR for up to 70 seconds.
+             On screen change, recheck status for 45 seconds in the foreground.
   --check    Disposable login-screen probe. No QR leaves the virtual display.
   --check-profile  Also check the scan profile path on a disposable private tmpfs.
   --status   Check policy, pinned binaries and application state. No model.
@@ -187,6 +188,43 @@ def indicators(account,unit,entry,expected=None):
         return result
 
 
+def observe_confirmation(read, clock=time.monotonic, delay=time.sleep):
+    """Wait in the *operator's foreground* for the phone, without any UI input.
+
+    Do not reopen the client, try another account or grant transport rights.
+    A final query that was already started can finish after the poll window.
+    """
+    deadline=clock()+45
+    for _ in range(24):
+        state=read()
+        check(state.get("surface") in desktop_status.PHASES
+              and all(state.get(key) is False for key in ("account_verified","peer_verified","delivery")),
+              "invalid_indicator")
+        if state["surface"] in ("signed_in_surface","client_exited","offline_notice"):
+            break
+        if clock()+2>=deadline:
+            break
+        delay(2)
+        if clock()>=deadline:
+            break
+    return state
+
+
+def guidance(result):
+    if result["screen"]=="expired":
+        return "显示期限已到，本次窗口将关闭。需要新码时请重新运行 qq-scan。"
+    phase=result["surface"]
+    if phase=="signed_in_surface":
+        if result["owner_indicator"]=="different":
+            return "登录账号提示与预先指定的账号不符。请用 qq-scan --stop 停止窗口，并在手机上检查已登录设备。"
+        return ("已看见 QQ 主界面。请在手机上核对已登录设备，不要重复扫码。"
+                "界面不能证明账号与联系人绑定，消息收发仍关闭。")
+    if phase in ("offline_notice","client_exited"):
+        return "客户端离线或已经退出。请在手机上检查设备，并用 qq-scan --status 查看窗口状态。"
+    return ("还不能确认已进入 QQ 主界面。请先完成手机确认，再用 qq-scan --verify-login 复查。"
+            "消息收发仍关闭。")
+
+
 def view(account,show,entry,profile_test=False):
     if show:
         console()
@@ -215,8 +253,10 @@ def view(account,show,entry,profile_test=False):
             result=dict(screen=state)
             if keep or profile_test:
                 if keep:
-                    print("原登录控件已消失。请在手机上确认，正在检查官方窗口状态。",flush=True)
-                result.update(indicators(account,unit,entry,pid))
+                    print("已关闭二维码显示。请在手机上确认，接下来约 45 秒内会自动复查主界面。",flush=True)
+                    result.update(observe_confirmation(lambda:indicators(account,unit,entry,pid)))
+                else:
+                    result.update(indicators(account,unit,entry,pid))
                 if profile_test:
                     check(result["surface"]=="login_required","login_indicator")
             return result
@@ -262,8 +302,7 @@ def main(argv):
             print("仅用指定 QQ 扫码。可能替换已有的桌面登录。请勿转发或录屏。",flush=True)
         result.update(view(account,show,entry,argv==["--check-profile"]))
         if show:
-            print("用 qq-scan --verify-login 复查登录界面。账号尚未核实，外发仍关闭。"
-                  if result["screen"]=="transition" else "已到显示期限。未确认登录，可重新运行。")
+            print(guidance(result))
     if argv==["--verify-login"]:
         result.update(indicators(account,ui.UNIT,entry))
     result["active"]=service(ui.UNIT,"is-active")
