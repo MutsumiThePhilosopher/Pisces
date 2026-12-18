@@ -84,7 +84,7 @@ def endpoint():
     return e["port"], "login:" + e["nonce"]
 
 
-def route():
+def route(model=False):
     # The route process has a private /tmp, no access to the CLI's StateDirectory
     # and no subscription URL. The listener requires a one-use random password.
     port, auth = endpoint()
@@ -92,7 +92,8 @@ def route():
     cfg = {"port": port, "bind-address": "127.0.0.1", "allow-lan": False,
            "mode": "rule", "log-level": "silent", "geo-auto-update": False, "ipv6": False,
            "authentication": [auth], "proxies": [node],
-           "rules": ["DOMAIN,auth.openai.com,Login", "MATCH,REJECT"]}
+           "rules": ["DOMAIN,auth.openai.com,Login"] +
+                    (["DOMAIN,chatgpt.com,Login"] if model else []) + ["MATCH,REJECT"]}
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "route.json"
         path.write_text(json.dumps(cfg))
@@ -196,7 +197,7 @@ def interactive(env):
     return classify(message) if rc else 12
 
 
-def device(action, routed):
+def client_env(action, routed):
     home = Path(tempfile.mkdtemp()) if action == "test" else STATE
     # DynamicUser may expose StateDirectory via systemd's root-owned
     # /var/lib/private symlink. Never follow a user-selected .codex link.
@@ -214,6 +215,11 @@ def device(action, routed):
         port, auth = endpoint()
         proxy = "http://" + auth + "@127.0.0.1:" + str(port)
         env.update(HTTPS_PROXY=proxy, HTTP_PROXY=proxy, ALL_PROXY=proxy, NO_PROXY="localhost,127.0.0.1")
+    return env
+
+
+def device(action, routed):
+    env = client_env(action, routed)
     if action == "test":
         ok = probe(env)
         print(json.dumps(dict(device_prompt=ok, routed=routed, model_started=False,
@@ -237,7 +243,8 @@ def service(user, mode, action, *, endpoint_file=None, unit=None):
     props = ["DynamicUser=yes", "User=" + user, "PrivateTmp=yes", "ProtectHome=yes",
              "ProtectSystem=strict", "PrivateDevices=yes", "UMask=0077", "TasksMax=64",
              "NoNewPrivileges=yes", "LimitCORE=0", "RestrictSUIDSGID=yes",
-             "MemoryMax=640M", "RuntimeMaxSec=960", "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"]
+             "MemoryMax=640M", "RuntimeMaxSec=100" if action in ("catalog", "turn", "model-route")
+             else "RuntimeMaxSec=960", "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"]
     if endpoint_file:
         props.append("LoadCredential=endpoint:" + str(endpoint_file))
     if mode == "route":
@@ -250,14 +257,22 @@ def service(user, mode, action, *, endpoint_file=None, unit=None):
             props.append("IPAddressDeny=any")
             if action != "status":
                 props.append("IPAddressAllow=localhost")
+    if mode == "provider":
+        check(action in ("catalog", "turn") and endpoint_file and user == "ph01-codex")
+        props += ["ProtectProc=invisible", "ProtectKernelTunables=yes", "ProtectControlGroups=yes",
+                  "ProtectKernelModules=yes", "LockPersonality=yes", "PrivateIPC=yes",
+                  "CapabilityBoundingSet=", "SystemCallArchitectures=native", "CPUQuota=100%"]
     for item in props:
         args.extend(["-p", item])
+    if mode == "provider":
+        return args + ["/usr/bin/python3", "-I", str(SELF.parents[1] / "deploy/chatgpt-probe"),
+                       "--provider", action]
     return args + ["/usr/bin/python3", "-I", str(SELF), "--worker", mode, action,
                    "routed" if endpoint_file else "direct"]
 
 
 @contextlib.contextmanager
-def restricted_route():
+def restricted_route(*, model=False):
     root_owned(NODE, private=True)
     root_owned(CORE.resolve())
     unit = "ph01-auth-route-" + secrets.token_hex(8) + ".service"
@@ -266,7 +281,8 @@ def restricted_route():
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             path.write_text(json.dumps({"port": sock.getsockname()[1], "nonce": secrets.token_hex(24)}))
-        cmd = service("ph01-net", "route", "route", endpoint_file=path, unit=unit)
+        cmd = service("ph01-net", "route", "model-route" if model else "route",
+                      endpoint_file=path, unit=unit)
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
             try:
                 with selectors.DefaultSelector() as sel:
@@ -319,6 +335,9 @@ def main(args):
         print(HELP)
         return 0
     if len(args) == 4 and args[0] == "--worker":
+        if args[1:] == ["route", "model-route", "routed"]:
+            check(os.geteuid() != 0)
+            return route(True)
         check(os.geteuid() != 0 and args[2] in ("route", "login", "status", "test"))
         if args[1:3] == ["route", "route"]:
             return route()

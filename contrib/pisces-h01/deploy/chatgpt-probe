@@ -1,0 +1,216 @@
+#!/usr/bin/python3 -I
+"""Operator-only. No live identity input, reusable server, or direct API-key path."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import selectors
+import socket
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+REPO = BASE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import attention, codex_rpc, diagnostic
+from pisces_h01.codec import Rejected, canonical, parse, require
+
+HELP = """deploy/chatgpt-probe --offline | --catalog | --allow-one-turn
+--offline: exercise one native step with a simulated reply, no external traffic.
+--catalog: use the official client and temporary route, do not start a turn.
+--allow-one-turn: authorize ONE synthetic Codex turn via ChatGPT sign-in.
+No arbitrary input. Only the rendered test candidate is sent. No QQ or live identity.
+Requires a verified Linux release, bubblewrap, systemd, and a configured route
+for the two online modes. The official client may retry network transport.
+There is no provider-side hard token or currency cap in this diagnostic API."""
+
+
+def emit(data):
+    print(canonical(data), flush=True)
+
+
+def validate_block(text):
+    return diagnostic.selected(attention.BEGIN+"\n"+text+"\n"+attention.END)[1]
+
+
+def native():
+    require(os.geteuid() and Path.cwd() == Path("/tmp") and socket.gethostname() == "h01-check"
+            and not Path("/tmp/check").exists() and {n for i, n in socket.if_nameindex()} <= {"lo"},
+            "isolation")
+    def send(data):
+        emit(data)
+        return parse(sys.stdin.buffer.readline(2048), 2048)
+    emit(diagnostic.trial(Path("/tmp/check"), send))
+
+
+def namespace():
+    prefix, drop = [], []
+    ns = ["--unshare-pid", "--unshare-uts", "--unshare-ipc", "--unshare-net"]
+    if os.geteuid() == 0:
+        prefix = ["/usr/bin/systemd-run", "--quiet", "--collect", "--wait", "--pipe",
+                  "--expand-environment=no", "-p", "MemoryMax=512M", "-p", "TasksMax=192",
+                  "-p", "CPUQuota=150%", "-p", "LimitCORE=0", "-p", "RuntimeMaxSec=160", "--"]
+        drop = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
+                "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs"]
+    else:
+        ns.extend(["--unshare-user", "--disable-userns", "--cap-drop", "ALL"])
+    mounts = []
+    for name in ("bin", "lib", "lib64", "share"):
+        mounts.extend(["--ro-bind", "/usr/"+name, "/usr/"+name])
+    return [*prefix, "/usr/bin/env", "-i", "PATH=/usr/bin:/bin", "LANG=C.UTF-8", "HOME=/tmp",
+            "/usr/bin/bwrap", "--new-session", "--die-with-parent", *ns, "--hostname", "h01-check",
+            "--perms", "0755", "--dir", "/usr", *mounts, "--symlink", "usr/bin", "/bin",
+            "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+            "--ro-bind", "/etc/alternatives", "/etc/alternatives",
+            "--ro-bind", str(REPO), "/repo", "--proc", "/proc", "--dev", "/dev",
+            "--size", "134217728", "--perms", "1777", "--tmpfs", "/tmp", "--chdir", "/tmp",
+            "--", *drop, "/usr/bin/python3", "-I", "/repo/contrib/pisces-h01/deploy/chatgpt-probe",
+            "--native"]
+
+
+def provider(action, auth):
+    require(os.geteuid() != 0 and action in ("catalog", "turn"), "worker")
+    env = auth["client_env"]("status", True)
+    cli = auth["CLI"]
+    require(auth["status"](env), "no_official_login")
+    block = None
+    if action == "turn":
+        block = parse(sys.stdin.buffer.readline(12288))
+        validate_block(block)
+    emit(codex_rpc.provider(cli, env, block))
+
+
+def invoke(auth, block):
+    action = "catalog" if block is None else "turn"
+    with auth["restricted_route"](model=True) as endpoint:
+        args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
+        p = subprocess.run(args, input=(canonical(block)+"\n").encode(), stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=105)
+    require(p.returncode == 0, "client_refused")
+    result = parse(p.stdout, 4096)
+    require(result["phase"] in ("initialize", "initialized", "model/list", "thread/start",
+                                "turn/start", "response", "decode"), "protocol")
+    require(result.get("category") in (None, "auth", "access", "quota", "model", "schema", "network",
+                                       "configuration", "provider", "protocol", "client_io",
+                                       "unexpected_capability", "unexpected_item", "no_eligible_model"),
+            "classification")
+    require(re.fullmatch(r"gpt-[a-z0-9.-]{1,48}", result.get("model", "gpt-unknown")), "model")
+    report = dict(phase=result["phase"], turns=int(result["turns"]), ok=result["ok"] is True,
+                  model=result.get("model"), category=result.get("category"), via_proxy=True,
+                  client_retries=int(result["client_retries"]))
+    return report, result.get("reply")
+
+
+def receive(process, timeout=27):
+    with selectors.DefaultSelector() as sel:
+        sel.register(process.stdout, selectors.EVENT_READ)
+        require(sel.select(timeout), "native_timeout")
+        obj = parse(process.stdout.readline(131072), 131072)
+        require(type(obj) is dict, "malformed")
+        if "failure" in obj:
+            require(False, "native_failed")
+        return obj
+
+
+def check_release(auth):
+    require(os.geteuid() == 0, "operator_only")
+    for path in (HERE, auth["SELF"], auth["CLI"], REPO / "H01-RELEASE.json"):
+        auth["root_owned"](path)
+    with auth["CLI"].open("rb") as f:
+        require(hashlib.file_digest(f, "sha256").hexdigest() == auth["CHECKSUM"], "client_digest")
+    require(re.fullmatch(r"[a-f0-9]{40}", REPO.name), "release_path")
+    # The operator installs an immutable, verified, root-owned release.
+    for f in REPO.rglob("*"):
+        st = f.lstat()
+        require(st.st_uid == 0 and (f.is_symlink() or not st.st_mode & 0o022), "unsafe_release")
+    subprocess.run(["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
+                    "--no-new-privs", str(HERE.parent/"install"), "--verify", str(REPO),
+                    "--commit", REPO.name], check=True, stdout=subprocess.DEVNULL, timeout=12)
+
+
+def check_one(auth, report):
+    with subprocess.Popen(namespace(), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL) as p:
+        try:
+            request = receive(p)
+            block = request["block"]
+            expected = validate_block(block)
+            for k in ("messages_sha256", "system_sha256"):
+                require(re.fullmatch(r"[0-9a-f]{64}", request[k]), "missing_digest")
+                report[k] = request[k]
+            report.update(block_sha256=diagnostic.digest(block.encode()), block_bytes=len(block.encode()),
+                          synthetic=True, via_proxy=False, turns=0, simulated=auth is None)
+            if auth:
+                status, result = invoke(auth, block)
+                report.update(status)
+                report["ok"] = False
+                require(status["ok"] and status["turns"] == 1, "provider_failure")
+            else:
+                result = dict(result=expected, usage={})
+            require(diagnostic.validate(result["result"]) == expected, "answer_mismatch")
+            report["usage"] = diagnostic.usage(result["usage"])
+            p.stdin.write((canonical(result)+"\n").encode())
+            p.stdin.flush()
+            checked = receive(p)
+            require(p.wait(timeout=12) == 0 and type(checked.get("ok")) is bool, "native_exit")
+            for key in ("native_rc", "shell_exits", "budget_reservations", "ledger_matches",
+                        "context_receipt", "final_matches", "replay_matches", "dispatcher_started",
+                        "sent_chat", "answer_sha256"):
+                report[key] = checked[key]
+            report["ok"] = (checked["ok"] and not checked["dispatcher_started"] and
+                            not checked["sent_chat"] and checked["ledger_matches"] is not False)
+        finally:
+            p.stdin.close()
+            if p.poll() is None:
+                try:
+                    p.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    p.kill()
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([], ["-h"], ["--help"]):
+        print(HELP)
+        return 0
+    if args == ["--native"]:
+        native()
+        return 0
+    if args not in (["--offline"], ["--catalog"], ["--allow-one-turn"],
+                    ["--provider", "catalog"], ["--provider", "turn"]):
+        return 2
+    auth = None
+    if args[0] != "--offline":
+        auth = runpy.run_path(str(BASE / "admin/headlong-h01-chatgpt"))
+        if args[0] == "--provider":
+            provider(args[1], auth)
+            return 0
+        check_release(auth)
+    started = time.monotonic()
+    report = dict(ok=False)
+    try:
+        if args == ["--catalog"]:
+            report, _ = invoke(auth, None)
+        else:
+            check_one(auth, report)
+    except Rejected as e:
+        report.update(ok=False, failure=str(e))
+    except subprocess.TimeoutExpired:
+        report.update(ok=False, failure="timeout")
+    except Exception:
+        report.update(ok=False, failure="setup_or_transport")
+    emit(dict(report, seconds=round(time.monotonic()-started, 3)))
+    return 0 if report["ok"] else 4
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Exception, KeyboardInterrupt):
+        emit(dict(ok=False, failure="precondition"))
+        sys.exit(4)

@@ -17,8 +17,8 @@ FILENAME = "budget.sqlite"
 
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
-           weights=None, interpreter=None, authorized=False):
-    """Only trusted, offline adapters. Never accept model-selected commands or endpoints."""
+           weights=None, interpreter=None, authorized=False, challenge=False):
+    """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
     name(model, 96)
@@ -26,7 +26,12 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     number(max_output, 1, 16384, integer=True)
     number(max_seconds, 1, 86400, integer=True)
     number(seed, 0, 2**31-1, integer=True)
-    if weights is not None:
+    if challenge:
+        require(authorized is True and model == "h01-diagnostic" and weights is None
+                and interpreter is None and max_calls == 1 and max_seconds <= 150
+                and max_output <= 256, "diagnostic_cap")
+        mode = "challenge"
+    elif weights is not None:
         require(authorized is True and interpreter, "live_authorization_required")
         mode = "gguf"
         weights = Path(weights).resolve(strict=True)
@@ -97,6 +102,12 @@ def adapter():
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
     cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run)
     args[3] = str(output)
+    if cap["mode"] == "challenge":
+        from .diagnostic import exchange
+        require(n == 0 and cap["max_calls"] == 1 and output >= 64 and
+                cap["model"] == "h01-diagnostic", "diagnostic_cap")
+        exchange(d, args)
+        sys.exit(0)
     safe = ("HOME", "TMPDIR", "LANG", "TZ", "LLM_RUN_ID", "LLM_USAGE_FILE")
     env = {k: os.environ[k] for k in safe if k in os.environ}
     env["PATH"] = "/usr/local/bin:/usr/bin:/bin"
