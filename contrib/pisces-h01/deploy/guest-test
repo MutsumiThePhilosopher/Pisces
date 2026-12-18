@@ -19,15 +19,15 @@ case "$1" in
 esac
 d=/tmp/lab/trial
 export HEADLONG_H01_CONTROL=$d/private
-admin/headlong-h01-lab init "$d" | jq '{enabled,started,provider}'
+admin/headlong-h01-lab init "$d" | jq -M '{enabled,started,provider}'
 echo '{"max_calls":5,"max_seconds":450,"max_output":1024}' | admin/headlong-h01-control offline-budget >/dev/null
 admin/headlong-h01-control enable >/dev/null
 admin/headlong-h01-control sync >/dev/null
 echo '{"target":{"matcher":"file/v1","object":"demo.note","test":"exists"},"outcomes":["yes","no"],"probabilities":[0.15,0.85],"horizon_ms":200000}' | bin/pisces-h01 predict register
 printf 'payload\n' >"$d/ids/testfish/workdir/h01/demo.note"
 echo '{"path":"demo.note"}' | admin/headlong-h01-control probe
-bin/pisces-h01 predict list | jq -e '.counts | select(.contradicted==1)'
+bin/pisces-h01 predict list | jq -M -e '.counts | select(.contradicted==1)'
 admin/headlong-h01-lab step "$d"
-bin/pisces-h01 doctor | jq -e 'select(.ok and .runtime_ready) | {checks,lab,runtime_ready}'
-admin/headlong-h01-control pause | jq -e '.budget.paused'
-admin/headlong-h01-control disable | jq -e 'select(.enabled|not) | {enabled}'
+bin/pisces-h01 doctor | jq -M -e 'select(.ok and .runtime_ready) | {checks,lab,runtime_ready}'
+admin/headlong-h01-control pause | jq -M -e '.budget.paused'
+admin/headlong-h01-control disable | jq -M -e 'select(.enabled|not) | {enabled}'

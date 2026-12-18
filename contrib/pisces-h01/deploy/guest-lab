@@ -36,6 +36,7 @@ exec "${prefix[@]}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/scratch TMPDIR=/scr
     LANG=C.UTF-8 TZ=UTC /usr/bin/timeout --kill-after=10 1750 \
     /usr/bin/bwrap --new-session --die-with-parent "${ns[@]}" \
     --size 939524096 --perms 1777 --tmpfs /scratch --size 33554432 --perms 1777 --tmpfs /guest \
+    --perms 0755 --dir /guest/usr --perms 0755 --dir /usr \
     "${ro[@]}" --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
     --symlink usr/lib /guest/lib --symlink usr/lib64 /guest/lib64 \
     --symlink usr/bin /guest/bin --symlink usr/sbin /guest/sbin \

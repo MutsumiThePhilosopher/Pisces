@@ -7,6 +7,11 @@ export PATH=/usr/bin:/bin
 umask 077
 [[ $EUID == 0 && ( $# == 2 || $# == 4 ) ]] || exit 2
 original=5948e8eb9f56a50a0db58ffb427a06090552fd47
+snapshot=1bec519005db0d7c61d1dd8efb9ce545e79df8eb
+tree=3912e83fb625f68e16b09b8b9a82ebc61504fdec
+base=$(git bundle list-heads "$1" refs/heads/pisces/h00 | cut -d' ' -f1)
+[[ "$base" == "$original" || "$base" == "$snapshot" ]] || exit 2
+original=$base
 expected=$original
 input=$(realpath -e "$1")
 extra=()
@@ -53,6 +58,7 @@ systemd-run --expand-environment=no --wait --collect --quiet --pipe \
         git clone -q --branch pisces/h00 /h00.bundle /tmp/tree
         cd /tmp/tree
         test "$(git rev-parse HEAD)" = "$1"
+        test "$(git rev-parse HEAD^{tree})" = "$3"
         if test -f /h01.bundle; then
             git fetch --quiet /h01.bundle refs/heads/pisces/h01
             git checkout --quiet --detach FETCH_HEAD
@@ -62,7 +68,7 @@ systemd-run --expand-environment=no --wait --collect --quiet --pipe \
         echo "kernel=$(uname -r) children=yes network=loopback-only uid=$(id -u)"
         git rev-parse HEAD
         exec tests/run-all.sh
-    ' test "$original" "$expected" </dev/null > harness 2>&1 || rc=$?
+    ' test "$original" "$expected" "$tree" </dev/null > harness 2>&1 || rc=$?
 date -u +%FT%TZ >end
 printf '%s\n' "$rc" >rc
 head -2 harness
