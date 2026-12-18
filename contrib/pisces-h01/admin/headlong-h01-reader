@@ -1,0 +1,14 @@
+#!/usr/bin/python3 -IS
+"""Trusted static public-data fetch. No user-controlled request body or destination."""
+import os
+from pathlib import Path
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01.codec import canonical
+from pisces_h01.web import collect
+
+if sys.argv[1:] != ["--allow-public"]:
+    print("Use --allow-public to request three fixed JSON sources. No input or authentication.")
+    raise SystemExit(2)
+print(canonical(collect()))

@@ -23,6 +23,10 @@ from .store import connect, lock, state_digest, value
 HELP = """Pisces H01 v1.0. UTF-8 JSON on stdin. All times are UTC milliseconds.
 Read: status | doctor | world query | belief explain UUID | predict list [STATE]
       episode query | relation query ACCOUNT | inspect context [SELECTION] | receipt REQUEST
+Private wake only: shelf list | shelf read PAGE | shelf find WORD | web read SOURCE [EDITION]
+      files list | files read NAME [PAGE] | files create NAME | files append NAME
+      Files use .md .txt .json .csv in the working directory. Write UTF-8 text via stdin.
+      Public snapshots: geomagnetic, seismic, weather. No URL input, upload or live browser.
 Model proposals: world propose | belief revise | predict register | predict cancel
       episode link | relation propose | imagine | attention respond
 Operator only: replay [NEW_FILENAME]. Never launches an identity or sends a message.
@@ -215,6 +219,13 @@ def main(args):
         return doctor(c)
     count = 1 if args[0] in ("receipt", "imagine") else 2
     verb = " ".join(args[:count])
+    if args[0] in ("shelf", "web", "files"):
+        from .library import files, library_command, SHELF
+        require(isinstance(c, View) and SHELF.is_dir() and len(args) >= 2, "private_wake_only")
+        with reading(c):
+            if args[0] == "files":
+                return files(verb, args[2:], os.environ["SHELLM_WORKDIR"])
+            return library_command(verb, args[2:])
     if verb in OPS:
         require(len(args) == count, "usage")
         return submit(c, verb, stdin())

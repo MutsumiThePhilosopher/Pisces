@@ -42,6 +42,25 @@ for line in sys.stdin:
         if "Choose ONE function for this wakeup" in req:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
+            if '"library":{' in req and "pisces-h01 shelf read PAGE" in req:
+                # Exercise the actual read-only mount and writable workspace.
+                # Only test data is supplied to this offline process.
+                if len(history)==1:
+                    code = """pisces-h01 shelf list
+pisces-h01 shelf read 1
+pisces-h01 web read geomagnetic
+if echo x >> /lab/library/draft.md 2>/dev/null; then exit 81; fi
+if printf bad | pisces-h01 files create ../out.md; then exit 82; fi
+if test -f MyNotes.md; then
+    printf 'resumed\\n' | pisces-h01 files append MyNotes.md
+else
+    printf 'first\\n' | pisces-h01 files create MyNotes.md
+fi
+pisces-h01 files read MyNotes.md"""
+                else:
+                    assert 'private_draft' in history[-1]["content"] and 'first' in history[-1]["content"]
+                    code = """traj append --field type=thought --field source=monolith --field content='Read a page and checked my private notes.'
+FINAL='Read a page. May continue later.'"""
             fence = chr(96)*3
             body = fence + "bash\n" + code + "\n" + fence
         elif "Check before you answer:" in instructions:

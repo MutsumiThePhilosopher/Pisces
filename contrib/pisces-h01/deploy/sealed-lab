@@ -20,7 +20,7 @@ from sandbox import sealed, slots
 from sandbox.native import Native
 
 MODES = ("error", "expected", "disabled", "no_error", "feedback", "confined", "feedback-control", "model-pipe")
-LOCAL = ("local-new", "local-resume")
+LOCAL = ("local-new", "local-resume", "wake-new", "wake-resume")
 HELP = """deploy/sealed-lab error | expected | no_error | disabled | feedback | feedback-control | confined
 Use a verified release. Creates only disposable synthetic identities. No external
 provider, authorized user data, live identity, listening port or permanent service.
@@ -40,6 +40,17 @@ def bootstrap(home, mode):
 
 
 def run(home, mode, fds):
+    if mode.startswith("wake-"):
+        from sandbox.wake import run_private
+        with Native(home, resume=True, personal=True) as n:
+            c = Control(home/"private")
+            require(n.root == c.root and c.identity == n.id, "identity")
+            slots.attach(n, fds)
+            report = run_private(n, c)
+            print(canonical(report), flush=True)
+            if "result" not in report:
+                raise SystemExit(4)
+        return
     # All imports of the actual test driver occur as an unprivileged user
     # in the private control namespace. This is the same dispatcher test.
     import unittest
@@ -129,10 +140,11 @@ def main(args):
         if args[0] == "--save":
             from sandbox.vault import save
             require(args[1] in LOCAL, "mode")
-            save(home, Path("/checkpoints"))
+            save(home, Path("/checkpoints"), personal=args[1].startswith("wake-"))
         elif args[0] == "--init" and args[1] in LOCAL:
             from sandbox.vault import restore
-            print(restore(home, Path("/checkpoints"), args[1] == "local-new"))
+            print(restore(home, Path("/checkpoints"), args[1].endswith("-new"),
+                          personal=args[1].startswith("wake-")))
         elif args[0] == "--init":
             bootstrap(home, args[1])
         else:

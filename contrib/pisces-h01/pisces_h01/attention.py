@@ -50,8 +50,11 @@ def compact(ref):
     return ref if CARD.search(h) else h
 
 
-def render(sid, items):
-    data = canonical({"selection": compact(sid), "candidates": items})
+def render(sid, items, reading=None):
+    obj = {"selection": compact(sid), "candidates": items}
+    if reading:
+        obj["library"] = reading
+    data = canonical(obj)
     data = data.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
     return "\n".join((INTRO, BEGIN, data, END))
 
@@ -111,6 +114,19 @@ def prepare(r, trigger=""):
         return ""
     ranked = candidates.rank(r, source, pressure)
     items, refs = [], [source]
+    reading = None
+    if r.control.identity.name == "pisces":
+        from .library import context
+        reading = context(r)
+        if reading:
+            while reading.get("untrusted_opening") and tokens(render(sid, [], reading)) > budget//2:
+                reading["untrusted_opening"] = reading["untrusted_opening"][:-16]
+            if not reading.get("untrusted_opening") or CARD.search(canonical(reading)):
+                reading.pop("untrusted_opening", None)
+            if tokens(render(sid, [], reading)) > budget or CARD.search(canonical(reading)):
+                reading = None
+        if reading:
+            refs.append(reading["ref"])
     for c in ranked:
         data = c.pop("_data")
         if c["reason"] == "cooldown":
@@ -123,19 +139,21 @@ def prepare(r, trigger=""):
         if CARD.search(canonical(item)):
             c["reason"] = "sensitive"
             continue
-        if tokens(render(sid, items + [item])) > budget:
+        if tokens(render(sid, items + [item], reading)) > budget:
             c["reason"] = "byte_budget"
             continue
         items.append(item)
         refs.extend(c["refs"])
         c["reason"] = "selected_age" if c["reason"] == "age" else "selected"
-    block = render(sid, items)
+    block = render(sid, items, reading)
     if tokens(block) > budget:
         return ""
     payload = dict(watermark=watermark, scorer=candidates.SCORER, weights=candidates.WEIGHTS,
                    trigger=source, ranked=ranked, selected=[str(uuid.UUID(i["id"])) for i in items],
                    block_hash=sha(block), estimated_tokens=tokens(block), budget=budget, cap=cap,
                    pressure=pressure, cooldown=cfg["issue_cooldown_seconds"] * 1000)
+    if reading:
+        payload.update(library_ref=reading["ref"], draft_opening="untrusted_opening" in reading)
     r.record("attention.selected", "selector", payload, refs, eid=sid)
     return block
 

@@ -1,0 +1,132 @@
+"""A single bounded, private Monolith wake. No chat stimulus, detached process or new agent."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+from collections import Counter
+
+from pisces_h01 import budget, library, native_model as provider
+from pisces_h01.codec import (Fault, canonical, fields, number, parse, require, uid)
+from pisces_h01.runtime import describe, replay, session
+from pisces_h01.store import rows, state_digest
+from .profile import install
+from .session import ledger_count
+
+LIMIT = 3 * 1024**2
+TURNS = 3
+ACTIVITY = ("action", "observation", "thought", "idle", "final", "error", "shell-output",
+            "h01.request", "shellm-run", "message", "delivery")
+
+
+def run_private(n, c):
+    state = {"phase": "bootstrap"}
+    try:
+        return {"result": step(n, c, state)}
+    except Exception as e:
+        info = dict.fromkeys(provider.COUNTS, -1)
+        try:
+            cap = budget.snapshot(c.directory)
+            if cap:
+                budget.pause(c.directory)
+                info.update(reserved=cap["calls_used"], paused=1)
+            info.update(ledger=ledger_count(n), errors=len(n.rows("error")),
+                        shell_blocks=len(n.rows("shell-output")), presentations=sum(
+                            r["kind"] == "h01.attention.presented" for r in n.rows("h01")))
+        except Exception:
+            pass
+        category = str(e) if isinstance(e, (ValueError, Fault)) else type(e).__name__
+        info.update(phase=state["phase"], category=category if category in provider.FAILURES
+                    else "controller_error")
+        return {"failure": provider.failure_report(info)}
+
+
+def step(n, c, state):
+    header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
+                    ("model", "calls", "seconds", "edition", "draft", "feeds"))
+    pin = provider.model(header["model"])
+    require(header["calls"] == TURNS and header["seconds"] == provider.SECONDS and
+            n.name == "pisces" and c.cfg["h01_enabled"] and not c.cfg["external_delivery_enabled"]
+            and c.cfg["identity_scope"] == "single_user", "limits")
+    require(pin == provider.SIMULATED or Path("/proc/thread-self/children").is_file(), "termination_required")
+    require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists(), "not_stopped")
+    prior = len(n.rows())
+    offset = ledger_count(n)
+    budget.create(c.directory, pin, max_calls=TURNS, max_output=provider.OUTPUT, max_seconds=provider.SECONDS,
+                  native_trial=True, authorized=True)
+    install(n, c)
+    n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
+                 LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="105",
+                 SHELLM_MAX_ITERATIONS=str(TURNS), MONOLITH_SHARE_HINT_EVERY="0")
+    edition = number(header["edition"], 1, 48, integer=True)
+    with session(c) as r:
+        r.drain()
+        ref = library.offer(r, header["draft"], header["feeds"], edition)
+    del header
+    state["phase"] = "dispatch"
+    try:
+        with provider.Relay(n, c, pin) as bridge:
+            # One operator interval uses the stock foreground step. A concurrent
+            # dispatcher would arm its own timer and exceed the interval grant.
+            command = n.call("setsid", "--wait", "thinkers", "step", "monolith", timeout=255, check=False)
+            require(not bridge.failure, "provider_failed")
+    finally:
+        budget.pause(c.directory)
+    state["phase"] = "accounting"
+    cap = budget.snapshot(c.directory)
+    ledger = [parse(l) for l in (n.id/"usage/llm.jsonl").read_bytes().splitlines()[offset:]]
+    usage = {k:sum(l[k] for l in ledger) for k in ("in_tok","out_tok")}
+    require(1 <= len(ledger) == len(bridge.requests) == cap["calls_used"] <= TURNS
+            and Counter((l["in_tok"],l["out_tok"]) for l in ledger) ==
+            Counter((l["usage"]["in_tok"],l["usage"]["out_tok"]) for l in bridge.requests), "ledger")
+    state["phase"] = "projection"
+    with session(c) as r:
+        r.drain()
+        require(state_digest(r.db) == replay(c)["digest"] and not describe(r.db)["faults"], "projection")
+        selected = rows(r.db, "SELECT decision,run,prompt,receipt FROM selections WHERE seq>?", (prior,))
+        require(len(selected) == 1 and all(selected[0][q] for q in ("run","prompt","receipt")),
+                "missing_receipt")
+        meta = json.loads(selected[0]["decision"])
+        require(meta.get("library_ref") == ref and (edition > 1 or meta.get("draft_opening")),
+                "missing_receipt")
+    new = n.rows()[prior:]
+    counts = {k:sum(i["type"] == k for i in new) for k in ACTIVITY}
+    require(counts["shellm-run"] == 1 and not counts["message"] and not counts["delivery"], "chat_boundary")
+    require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
+            and cap["paused"], "not_stopped")
+    exits = [i["exit"] for i in new if i["type"] == "shell-output"]
+    return dict(model=pin, root=n.root, prior_steps=prior, steps=len(n.rows()), edition=edition,
+                draft_opening=meta["draft_opening"], presented=True, ledger_matches=True,
+                replay_matches=True, paused=True, stopped=True, sent_external=False,
+                calls=len(ledger), usage=usage, counts=counts, shell_exits=exits,
+                request_hashes=[s["sha256"] for s in bridge.requests],
+                native_exit=command.returncode, complete=(command.returncode == 0 and
+                counts["final"] > 0 and counts["error"] == 0 and bool(exits) and exits[-1] == 0))
+
+
+def audit(data, pin, requests, edition):
+    """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
+    fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
+                  "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
+                  "usage","counts","shell_exits","request_hashes","native_exit","complete"])
+    uid(data["root"])
+    require(number(data["steps"], 1, integer=True) > number(data["prior_steps"], integer=True)
+            and data["edition"] == edition and data["draft_opening"] is (edition == 1), "continuity")
+    require(all(data[k] is True for k in ("presented","ledger_matches","replay_matches","paused","stopped"))
+            and data["sent_external"] is False, "permissions")
+    require(data["model"] == pin and number(data["calls"], 1, TURNS, integer=True) == len(requests)
+            and data["request_hashes"] == [x["sha256"] for x in requests] and
+            data["usage"] == {k:sum(x["usage"][k] for x in requests) for k in ("in_tok","out_tok")},
+            "usage_mismatch")
+    counts = fields(data["counts"], ACTIVITY)
+    for n in counts.values():
+        number(n, 0, 256, integer=True)
+    require(not counts["delivery"] and not counts["message"] and counts["shellm-run"] == 1, "scope")
+    codes = data["shell_exits"]
+    require(type(codes) is list and len(codes) == counts["shell-output"] <= TURNS, "execution")
+    for code in codes:
+        number(code, 0, 255, integer=True)
+    code = number(data["native_exit"], -255, 255, integer=True)
+    require(data["complete"] is (code == 0 and counts["final"] > 0 and counts["error"] == 0
+                                 and bool(codes) and codes[-1] == 0), "completion")
+    return data

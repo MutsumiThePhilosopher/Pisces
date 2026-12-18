@@ -98,7 +98,7 @@ def audited(result, pin, checks):
     return result
 
 
-def launch(auth, probe, report, *, overlap=False, local=None):
+def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None):
     require(not overlap or auth is None, "offline_only")
     pin = auth["pin"] if auth else model.SIMULATED
     started = time.monotonic()
@@ -108,6 +108,7 @@ def launch(auth, probe, report, *, overlap=False, local=None):
                   currency_cost=None, requests=[], overlap=overlap)
     options = dict(overlap=overlap)
     control = ["model-pipe"]
+    limit = model.CALLS
     if local is not None:
         from sandbox import vault
         location, new, content = local
@@ -115,6 +116,15 @@ def launch(auth, probe, report, *, overlap=False, local=None):
         options = dict(message=vault.message(content))
         control = ["--local", "local-new" if new else "local-resume", location]
         report["mode"] = "authorized_local" if auth else "offline_local"
+    if wake is not None:
+        from sandbox import vault
+        from sandbox.wake import audit, TURNS
+        require(local is None and not overlap, "private_mode")
+        location, edition, draft, feeds = wake
+        control = ["--local", "wake-new" if edition == 1 else "wake-resume", location]
+        options = dict(edition=edition, draft=draft, feeds=feeds)
+        limit = TURNS
+        report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit)
     cmd = [str(HERE.parent/"sealed-lab"), *control]
     # A unique, bounded unit. Only the stdio pipes reach the operator. No
     # authority to start a model service is visible inside either sandbox.
@@ -125,7 +135,7 @@ def launch(auth, probe, report, *, overlap=False, local=None):
         lab["verify"]()
         unit = "ph01-sealed-" + secrets.token_hex(8) + ".service"
         prefix = lab["unit"]()
-        if local is None:
+        if local is None and wake is None:
             control.insert(0, "--supervise")
         else:
             parent, _ = vault.layout(location)
@@ -139,7 +149,7 @@ def launch(auth, probe, report, *, overlap=False, local=None):
                 p.stdin.write((canonical(obj)+"\n").encode())
                 p.stdin.flush()
 
-            send(dict(model=pin, calls=model.CALLS, seconds=model.SECONDS, **options))
+            send(dict(model=pin, calls=limit, seconds=model.SECONDS, **options))
             while True:
                 left = model.SECONDS - (time.monotonic()-started)
                 require(left > 0 and select.select([p.stdout], [], [], min(left, 120))[0], "trial_timeout")
@@ -156,7 +166,9 @@ def launch(auth, probe, report, *, overlap=False, local=None):
                     fields(obj, ("result",))
                     require(p.wait(timeout=min(25, max(1, model.SECONDS-(time.monotonic()-started)))) == 0,
                             "controller_status")
-                    if local is not None:
+                    if wake is not None:
+                        report["result"] = audit(obj["result"], pin, report["requests"], edition)
+                    elif local is not None:
                         res = vault.result(obj["result"], pin, report["requests"])
                         require(res["incoming_hash"] == vault.digest(content), "input_mismatch")
                         report["result"] = res
@@ -165,6 +177,7 @@ def launch(auth, probe, report, *, overlap=False, local=None):
                     break
                 query = fields(obj, ("turn",))["turn"]
                 index = model.validate_request(query, pin, seen)
+                require(index < limit and len(seen) < limit, "turn_denied")
                 require(time.monotonic()-started + (120 if auth else 16) < model.SECONDS,
                         "remaining_budget")
                 seen.add(index)
@@ -172,6 +185,8 @@ def launch(auth, probe, report, *, overlap=False, local=None):
                            hint=model.task_hint(query["prompt"]))
                 report["requests"].append(req)
                 before = time.monotonic()
+                if before_turn:
+                    before_turn()
                 if auth:
                     report["provider_turns"] += 1
                 elif overlap:

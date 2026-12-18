@@ -22,7 +22,7 @@ OBSERVERS = {"observation.recorded", "soma.sampled", "clock.advanced"}
 OPERATIONS = {
     "branch.bound", "branch.indexed", "authority.changed", "rule.changed",
     "entity.mapped", "evidence.changed", "relation.changed", "predicate.proposed",
-    "prediction.cancelled", "request.refused",
+    "prediction.cancelled", "request.refused", "library.offered",
 }
 EFFECTS = {"belief.revised", "prediction.resolved", "issue.changed"}
 ATTENTION = {"attention.selected", "attention.presented", "attention.wake"}

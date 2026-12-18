@@ -1,0 +1,121 @@
+#!/usr/bin/python3 -IS
+"""An operator-granted foreground Monolith step on a dedicated single-user identity."""
+from pathlib import Path
+import os
+import runpy
+import signal
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import library, native_model as model, web
+from pisces_h01.codec import Fault, Rejected, canonical, parse, require
+from sandbox import vault
+from sandbox.wake import TURNS
+
+HELP = """deploy/pisces-wake MODE SLOT [--allow-public]
+--status         Report only checkpoint counts. No model or source access.
+--offline-new | --offline-resume  Isolated offline protocol. Use synthetic text only.
+--allow-chatgpt-new | --allow-chatgpt-resume
+    Authorize one real native Monolith step (up to 3 turns, 270s).
+    The official model receives the native prompt, a draft excerpt and any requested tool feedback.
+    Operator permission required. No QQ, external delivery, automatic restart or billing guarantee.
+--allow-public   Independently fetch three fixed, credential-free public JSON feeds.
+New slots take pre-screened UTF-8 material on stdin. Resume takes no input.
+Use admin/headlong-h01-prepare on the source device before transferring a private document."""
+
+
+def public_read():
+    cmd = [str(BASE/"admin/headlong-h01-reader"), "--allow-public"]
+    if not os.geteuid():
+        cmd = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
+               "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs", *cmd]
+    try:
+        p = subprocess.run(cmd, env=dict(PATH="/usr/bin:/bin", HOME="/nonexistent", LANG="C.UTF-8"),
+                           cwd="/", stdin=subprocess.DEVNULL, capture_output=True, timeout=14)
+        require(not p.returncode, "reader_failed")
+        return web.validated(parse(p.stdout, 24576))
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+
+
+def wake(slot, new, real, content, public, *, authorize=None, before_turn=None):
+    if not os.geteuid():
+        runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
+    require(not real or not os.geteuid(), "verified_operator_host_required")
+    trial = runpy.run_path(str(HERE.parent/"chatgpt-session"))
+    probe = runpy.run_path(str(HERE.parent/"chatgpt-probe"))
+    auth = trial["authorized"](probe) if real else None
+    pin = auth["pin"] if real else model.SIMULATED
+    if real:
+        require(pin == "gpt-6.1-terra", "operator_model")
+    if new:
+        require(isinstance(content, str) and library.prepare(content.encode())[0] == content, "screen_draft")
+    else:
+        require(content is None, "immutable_draft")
+    if authorize:
+        authorize()
+    feeds = public_read() if public else []
+    report = dict(ok=False, public_sources=[o["source"] for o in feeds])
+    with vault.locked(slot, pin, new) as (p, info):
+        seq = vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS)
+        require(seq < vault.WAKE_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
+        guard = p/"incomplete"
+        require(not guard.exists(), "inspect_interruption")
+        vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
+        vault.sync_dir(p)
+        try:
+            trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn)
+            require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
+                    "checkpoint_not_saved")
+            guard.unlink()
+            vault.sync_dir(p)
+            report.update(ok=True, checkpoint=seq+1)
+        except (Fault, Rejected) as exc:
+            report["failure"] = str(exc)
+        except (Exception, KeyboardInterrupt) as exc:
+            report["failure"] = type(exc).__name__
+        if not report["ok"]:
+            report.pop("result", None)
+    return report
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([], ["-h"], ["--help"]):
+        print(HELP)
+        return 0
+    require(len(args) in (2,3) and args[0] in ("--status","--offline-new","--offline-resume",
+            "--allow-chatgpt-new","--allow-chatgpt-resume") and
+            (len(args)==2 or args[2]=="--allow-public"), "usage")
+    mode, slot = args[:2]
+    if mode == "--status":
+        with vault.locked(slot, None) as (p, info):
+            print(canonical(dict(ok=True,model=model.model(info["profile"]),
+                  checkpoints=vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS),
+                  pending=(p/"incomplete").exists(), external_delivery=False, live_calls=0)))
+        return 0
+    new = mode.endswith("-new")
+    text = sys.stdin.buffer.read(library.MAX_DRAFT+1).decode() if new else None
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, interrupt)
+    report = wake(slot, new, mode.startswith("--allow-chatgpt-"), text, len(args)==3)
+    print(canonical(report))
+    return 0 if report["ok"] and report["result"]["complete"] else 4
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Rejected, Fault) as exc:
+        print(canonical(dict(ok=False, failure=str(exc))))
+        sys.exit(2)
+    except (Exception, KeyboardInterrupt) as exc:
+        print(canonical(dict(ok=False, failure=type(exc).__name__)))
+        sys.exit(4)

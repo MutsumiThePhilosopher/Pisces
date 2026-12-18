@@ -1,0 +1,74 @@
+#!/usr/bin/python3 -IS
+"""Single foreground, time-bounded private session. No scheduler installation or restart policy."""
+import os
+from pathlib import Path
+import runpy
+import signal
+import sys
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+sys.path.insert(0,str(BASE))
+from pisces_h01.codec import Fault, Rejected, canonical, require
+from pisces_h01 import library
+from sandbox import interval, vault
+
+HELP = """deploy/pisces-night --allow-chatgpt SLOT END_UTC [--allow-public]
+deploy/pisces-night --offline SLOT END_UTC [--allow-public]
+deploy/pisces-night --status | --stop | --pause | --resume SLOT
+Use an unused slot and a UTC end time YYYY-MM-DDTHH:MM:SSZ (at most eleven hours).
+Reads a screened UTF-8 draft on stdin once. Model, private library and files persist
+only within this new identity. No external messages. A grant permits at most 44
+native steps, one every 15 minutes, 3 provider turns each. Client retries and
+monetary cost are not capped by the ChatGPT interface. No automatic restart."""
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([],["-h"],["--help"]):
+        print(HELP)
+        return 0
+    require(len(args) >= 2, "usage")
+    op, slot = args[:2]
+    control = op in ("--status","--pause","--stop","--resume")
+    require((control and len(args)==2) or (op in ("--offline","--allow-chatgpt")
+        and len(args) in (3,4) and (len(args)==3 or args[3]=="--allow-public")), "usage")
+    root = vault._path(slot, not control)
+    folder = root.parent/(root.name+".interval")
+    if control:
+        print(canonical(interval.control(folder, op[2:])))
+        return 0
+    live = op == "--allow-chatgpt"
+    require(not live or os.geteuid()==0, "operator_only")
+    require(not root.exists() and not root.is_symlink() and not folder.exists(), "new_slot")
+    if not os.geteuid():
+        runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
+    content = sys.stdin.buffer.read(library.MAX_DRAFT+1)
+    body = library.prepare(content)[0]
+    require(body.encode() == content, "screen_draft")
+    public = len(args) == 4
+    command = runpy.run_path(str(HERE.parent/"pisces-wake"))
+    end = interval.cutoff(args[2])
+    plan = interval.create(folder, end, live, public)
+    def step(i, grant):
+        return command["wake"](slot,i==1,live,body if i==1 else None,public,
+                               authorize=lambda:grant.authorize(285),before_turn=grant.reserve)
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM,signal.SIGHUP):
+        signal.signal(sig,interrupt)
+    output = interval.Grant(folder).run(plan,step)
+    print(canonical(output))
+    return 0 if output["completed"] and not output["failed"] else 4
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Fault, Rejected) as exc:
+        print(canonical(dict(ok=False, failure=str(exc))))
+        sys.exit(2)
+    except (Exception, KeyboardInterrupt) as exc:
+        print(canonical(dict(ok=False, failure=type(exc).__name__)))
+        sys.exit(4)

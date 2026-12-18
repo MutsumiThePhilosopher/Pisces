@@ -48,8 +48,8 @@ def controller(home, mode, fds=None, *, checkpoints=None, save=False):
             phase, mode, *[str(n) for n in fds or ()]]
 
 
-def untrusted_mounts(home, root):
-    identity = home / "ids/testfish"
+def untrusted_mounts(home, root, *, personal=False):
+    identity = home / ("ids/pisces" if personal else "ids/testfish")
     # This scratch tree was created by a fixed, non-root initialization
     # program. No model or input event can run until every mount is sealed.
     c = SimpleNamespace(identity=identity, root=uid(root), work=identity/"workdir",
@@ -119,7 +119,8 @@ def trial(mode, count=4, *, stdio=False, slot=None):
     require(os.geteuid() or (os.getenv("INVOCATION_ID") and os.path.ismount("/tmp")
             and Path("/proc/thread-self/children").exists()), "transient_unit_required")
     os.umask(0o022)
-    require((mode in ("local-new", "local-resume")) == (slot is not None), "slot_mode")
+    require((mode in ("local-new", "local-resume", "wake-new", "wake-resume")) == (slot is not None),
+            "slot_mode")
     with scratch(slot) as (home, checkpoints), ExitStack() as stack:
         if os.geteuid() == 0:
             os.chown(home, 65534, 65534)
@@ -128,7 +129,7 @@ def trial(mode, count=4, *, stdio=False, slot=None):
         p = subprocess.run(controller(home, mode, checkpoints=checkpoints), env=env, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, timeout=30)
         require(not p.returncode and len(p.stdout) == 37, "scratch_initialization")
-        c = untrusted_mounts(home, p.stdout.decode().strip())
+        c = untrusted_mounts(home, p.stdout.decode().strip(), personal=mode.startswith("wake-"))
         channels = [start_slot(stack, c, None) for _ in range(count)]
         # Native thinkers uses 3, 4 and 5 for subscriptions. Bash also
         # allocates low descriptors while redirecting commands.

@@ -1,0 +1,23 @@
+#!/usr/bin/python3 -IS
+"""Redact a private UTF-8 draft locally on the source device. Use only a protected pipe or file."""
+import os
+from pathlib import Path
+import stat
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01.library import prepare, MAX_DRAFT
+
+if sys.argv[1:] or sys.stdout.isatty():
+    raise SystemExit("Read draft on stdin. Direct stdout to a private, empty regular file or pipe.")
+st = os.fstat(1)
+if not (stat.S_ISFIFO(st.st_mode) or stat.S_ISREG(st.st_mode) and not st.st_size
+        and not st.st_mode & 0o077 and st.st_uid == os.geteuid() and st.st_nlink == 1):
+    raise SystemExit("Use a new private file (umask 077) or a pipe.")
+try:
+    result, count = prepare(sys.stdin.buffer.read(MAX_DRAFT+1))
+except Exception:
+    raise SystemExit("Draft unavailable or invalid")
+sys.stdout.buffer.write(result.encode())
+print("prepared UTF-8, affected lines="+str(count), file=sys.stderr)

@@ -38,6 +38,10 @@ class Projection:
                            (p["detail"]["instance"], b["event_id"]))
             predict.observe(db, b, seq)
             changed = world.measure(db, b, seq)
+        elif kind == "library.offered":
+            from .library import validate_meta
+            validate_meta(b["payload"])
+            require(b["branch_id"] == b["identity_id"] and b["producer"] == "operator", "library_scope")
         elif kind == "prediction.registered":
             predict.register(db, b, seq)
         elif kind == "prediction.cancelled":

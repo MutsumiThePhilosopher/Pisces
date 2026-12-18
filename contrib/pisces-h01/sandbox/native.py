@@ -22,10 +22,10 @@ def until(check, timeout=30, label="condition"):
 class Native:
     """An empty native identity in a new directory, never derived from a live HOME."""
 
-    def __init__(self, path, repo=None, *, resume=False):
+    def __init__(self, path, repo=None, *, resume=False, personal=False):
         self.home = Path(path).resolve()
         self.repo = Path(repo or BASE.parents[1]).resolve()
-        self.name = "testfish"
+        self.name = "pisces" if personal else "testfish"
         self.id = self.home / "ids" / self.name
         self.work = self.id / "workdir"
         self.capture = self.home / "requests"

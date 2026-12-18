@@ -26,6 +26,7 @@ NAME = re.compile("[a-z][a-z0-9-]{0,30}")
 MAX_BYTES = 64 * 1024 * 1024
 MAX_FILES = 8192
 MAX_CHECKPOINTS = 16
+WAKE_CHECKPOINTS = 48
 
 
 def message(s):
@@ -87,16 +88,17 @@ def locked(slot, profile, create=False):
         yield p, info
 
 
-def generation(data):
+def generation(data, limit=MAX_CHECKPOINTS):
     entries = {p.name for p in data.iterdir()}
-    require(len(entries) <= MAX_CHECKPOINTS and
+    require(len(entries) <= limit and
             entries == {f"v{i}" for i in range(1, len(entries)+1)}, "incomplete_checkpoint")
     return len(entries)
 
 
-def _copy(source, dest):
+def _copy(source, dest, *, personal=False):
     """Only during isolated import or export. No shell, archive extraction or payload symlinks."""
     total = files = 0
+    identity = "pisces" if personal else "testfish"
 
     def walk(rel):
         nonlocal total, files
@@ -108,20 +110,25 @@ def _copy(source, dest):
             st = p.lstat()
             if stat.S_ISDIR(st.st_mode):
                 new.mkdir(mode=0o700)
-                if str(r) in ("tmp", "requests", "private/view", "ids/testfish/run/logs"):
+                if str(r) in ("tmp", "requests", "private/view", f"ids/{identity}/run/logs"):
                     continue
                 walk(r)
             elif stat.S_ISLNK(st.st_mode):
                 # Native identity new installs precisely these two classes
                 # of links. Never follow, evaluate or rebase a user link.
                 target = p.readlink()
-                require((str(r) == "ids/default" and str(target) == "testfish") or
-                        (str(r.parent) in ("ids/testfish/skills", "ids/testfish/kernel")
+                require((str(r) == "ids/default" and str(target) == identity) or
+                        (str(r.parent) in (f"ids/{identity}/skills", f"ids/{identity}/kernel")
                          and target == Path("/repo/skills")/p.name
                          and target.is_dir() and target.resolve() == target), "checkpoint_link")
                 new.symlink_to(target)
             else:
                 require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "checkpoint_type")
+                # Reservation markers describe consumed FDs in an already dead
+                # process. New workers have distinct per-launch FD capabilities.
+                if r.parent == Path("private") and re.fullmatch(r"slot\.[0-9]+", p.name):
+                    require(st.st_size == 0, "transport_marker")
+                    continue
                 total += st.st_size
                 require(total <= MAX_BYTES, "checkpoint_size")
                 fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -144,18 +151,22 @@ def sync_dir(path):
         os.close(fd)
 
 
-def restore(home, data, creating):
+def restore(home, data, creating, *, personal=False):
     require(os.geteuid() and not any(home.iterdir()), "scratch_required")
-    seq = generation(data)
-    require((seq == 0) == creating and seq < MAX_CHECKPOINTS, "checkpoint_required")
+    limit = WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
+    seq = generation(data, limit)
+    require((seq == 0) == creating and seq < limit, "checkpoint_required")
     if creating:
-        n = Native(home)
+        n = Native(home, personal=personal)
+        if personal:
+            (n.id/"library").mkdir(mode=0o700)
         c = Control.create(home/"private", n.id, n.root, dict(h01_enabled=True))
         (n.work/c.cfg["probe_dir"]).mkdir(mode=0o700)
     else:
-        _copy(private(data/f"v{seq}", True), home)
+        _copy(private(data/f"v{seq}", True), home, personal=personal)
         c = Control(home/"private")
-        n = Native(home, resume=True)
+        require(c.identity.name == ("pisces" if personal else "testfish"), "identity_role")
+        n = Native(home, resume=True, personal=personal)
         require(budget.snapshot(c.directory)["paused"] and not (n.run/"dispatcher.token").exists()
                 and not (n.run/"step_pids").exists(), "not_stopped")
         # A previous cap stays paused. The next grant is operator-only and
@@ -175,17 +186,19 @@ def restore(home, data, creating):
     return n.root
 
 
-def save(home, data):
+def save(home, data, *, personal=False):
     require(os.geteuid(), "nonroot_checkpoint")
-    seq = generation(data)
+    limit = WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
+    seq = generation(data, limit)
     c = Control(home/"private")
+    require(c.identity.name == ("pisces" if personal else "testfish"), "identity_role")
     require(budget.snapshot(c.directory)["paused"] and
             not (c.identity/"run/dispatcher.token").exists() and
-            not (c.identity/"run/step_pids").exists() and seq < MAX_CHECKPOINTS, "not_stopped")
+            not (c.identity/"run/step_pids").exists() and seq < limit, "not_stopped")
     # The controller and every worker namespace have already exited.
     pending = data/("writing-"+secrets.token_hex(10))
     pending.mkdir(mode=0o700)
-    _copy(home, pending)
+    _copy(home, pending, personal=personal)
     sync_dir(pending)
     pending.rename(data/f"v{seq+1}")
     sync_dir(data)

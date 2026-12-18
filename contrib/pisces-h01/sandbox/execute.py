@@ -190,6 +190,10 @@ def block_mounts(c, repo, enabled, ns):
     if enabled and c.view.is_file():
         args += ["--ro-bind", str(BASE / "bin"), "/lab/client/bin",
                  "--ro-bind", str(c.view.parent), "/lab/view"]
+        if c.identity.name == "pisces":
+            shelf = c.identity/"library"
+            require(shelf.resolve(strict=True) == shelf and shelf.is_dir(), "library_mount")
+            args += ["--ro-bind", str(shelf), "/lab/library"]
     return args
 
 
