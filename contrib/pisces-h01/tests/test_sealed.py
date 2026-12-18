@@ -34,6 +34,9 @@ class Sealed(unittest.TestCase):
         self.assertTrue(checked["next_observation"] and checked["next_prediction"])
         self.assertIsNone(control["next_observation"])
         for arm in (checked, control):
+            self.assertEqual(arm["types"]["shellm-run"], 1)
+            self.assertIn(arm["timings"]["timer"], ("monolith.wake_at", "claimed/monolith",
+                                                    "sent/monolith", "dispatched"))
             self.assertTrue(arm["monolith_requests"] <= arm["calls"] <= 12)
             self.assertEqual(arm["extra_timer_requests"], 0)
             self.assertNotIn("message", arm["types"])

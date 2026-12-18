@@ -79,14 +79,22 @@ def act(n, content, *, integrated=True, wait_for=None):
                     delivered=[bool(delivered("\n".join(m["content"] for m in r["messages"])))
                                for r in n.requests()[:3]])
         raise AssertionError(str(exc) + " " + json.dumps(info)) from exc
-    # Wait until the boundary has drained observations and armed the original
-    # timer. A second native wake is allowed and counted, never manufactured.
-    until(lambda: (n.run / "monolith.wake_at").exists()
-          or len(n.rows("shellm-run")) > 1, 25*scale, "native wake timer")
+    # A reactive wake arms a zero-delay timer. The dispatcher can atomically
+    # move it from wake_at through claimed/ and sent/ between two polls.
+    # Observe the actual receipt instead of waiting for a second model call.
+    def timer():
+        for stage in ("monolith.wake_at", "claimed/monolith", "sent/monolith"):
+            if (n.run / stage).is_file():
+                return stage
+        log = n.run / "logs/dispatcher.log"
+        if log.is_file() and b"scheduled wake -> monolith (due " in log.read_bytes():
+            return "dispatched"
+        return None
+    stage = until(timer, 25*scale, "native wake timer")
     elapsed = time.monotonic() - start
     n.stop()
     return dict(trigger=trigger, request_s=round(request_time, 3), first_cycle_s=round(elapsed, 3),
-                observer_scale=scale)
+                observer_scale=scale, timer=stage)
 
 
 def paired(seed, arm, check, *, feedback=False, sealed=None):

@@ -7,7 +7,8 @@ root=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd -P)
 d="$root/contrib/pisces-h01/deploy"
 accel=${H01_VM_BACKEND:-tcg}
 [[ "$accel" = tcg || "$accel" = kvm ]] || exit 2
-if [[ $# != 2 || ! "$2" =~ ^(check|step|integration|feedback|dispatcher)$ ]]; then
+mode_pattern='^(check|step|integration|feedback|dispatcher)$'
+if [[ $# != 2 || ! "$2" =~ $mode_pattern ]]; then
     echo "Usage: kvm-lab /verified/path/to/extracted/qemu check|step|integration|feedback|dispatcher" >&2
     exit 2
 fi
