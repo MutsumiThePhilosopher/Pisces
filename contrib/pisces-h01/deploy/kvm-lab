@@ -5,26 +5,34 @@ set -euo pipefail
 export PATH=/usr/bin:/bin
 root=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd -P)
 d="$root/contrib/pisces-h01/deploy"
+accel=${H01_VM_BACKEND:-tcg}
+[[ "$accel" = tcg || "$accel" = kvm ]] || exit 2
 if [[ $# != 2 || ! "$2" =~ ^(check|step|integration|dispatcher)$ ]]; then
     echo "Usage: kvm-lab /verified/path/to/extracted/qemu check|step|integration|dispatcher" >&2
     exit 2
 fi
 if [[ $1 == --bootstrap ]]; then
-    test "$EUID" = 0 && test -c /dev/kvm
+    test "$EUID" = 0
     test "$KVM_ROOT" = "$(realpath -e "$KVM_ROOT")"
-    group=$(stat -c %g /dev/kvm)
-    [[ "$group" =~ ^[1-9][0-9]*$ ]]
+    group=65534
+    device=()
+    if [[ "$accel" = kvm ]]; then
+        test -c /dev/kvm
+        group=$(stat -c %g /dev/kvm)
+        [[ "$group" =~ ^[1-9][0-9]*$ ]]
+        device=(--dev-bind /dev/kvm /dev/kvm)
+    fi
     # Only the current distribution kernel. File is copied to the private
     # mount so no runtime process needs privileges to access /boot.
     exec 3<"/boot/vmlinuz-$(uname -r)"
-    exec env -i PATH=/usr/bin:/bin HOME=/scratch TZ=UTC LANG=C.UTF-8 \
+    exec env -i PATH=/usr/bin:/bin HOME=/scratch TZ=UTC LANG=C.UTF-8 H01_VM_BACKEND="$accel" \
         /usr/bin/bwrap --unshare-uts --unshare-net --unshare-pid --unshare-ipc \
         --new-session --die-with-parent --hostname h01-virtual \
         --perms 0755 --dir /usr --ro-bind /usr/bin /usr/bin --ro-bind /usr/lib /usr/lib \
         --ro-bind /usr/lib64 /usr/lib64 --symlink usr/bin /bin \
         --symlink usr/lib /lib --symlink usr/lib64 /lib64 --perms 0755 --dir /etc \
         --ro-bind /etc/alternatives /etc/alternatives --ro-bind /etc/ld.so.cache /etc/ld.so.cache \
-        --dev /dev --dev-bind /dev/kvm /dev/kvm --proc /proc \
+        --dev /dev "${device[@]}" --proc /proc \
         --size 402653184 --perms 1777 --tmpfs /scratch --perms 1777 --tmpfs /tmp \
         --perms 0444 --ro-bind-data 3 /image --ro-bind "$root" /repo \
         --ro-bind "$KVM_ROOT" /emulator --chdir /scratch -- \
@@ -35,20 +43,24 @@ fi
 if [[ $1 == --boot ]]; then
     test "$EUID" = 65534 && test "$PWD" = /scratch && test -r /image
     grep -q '^CapEff:[[:space:]]*0*$' /proc/self/status
-    test -r /dev/kvm && test -w /dev/kvm
+    backend=(-accel tcg,thread=multi -cpu max -smp 2)
+    if [[ "$accel" = kvm ]]; then
+        test -r /dev/kvm && test -w /dev/kvm
+        backend=(-accel kvm,kernel-irqchip=off -cpu qemu64 -smp 1)
+    fi
     python3 -I -c 'import socket;assert {n for i,n in socket.if_nameindex()} <= {"lo"}'
-    echo "H01_VM outer=unprivileged nested_network=none"
+    echo "H01_VM outer=unprivileged nested_network=none backend=$accel"
     python3 -I "$d/kvm-build.py" "$2"
     export LD_LIBRARY_PATH=/emulator/usr/lib/x86_64-linux-gnu
     exec /usr/bin/timeout -k 8 660 /emulator/usr/bin/qemu-system-x86_64 \
-        -nodefaults -no-user-config -no-reboot -machine pc,accel=kvm,usb=off \
-        -cpu host -m 896M -smp 2 -display none -monitor none -serial stdio -nic none \
+        -nodefaults -no-user-config -no-reboot -machine pc,usb=off "${backend[@]}" \
+        -m 896M -display none -monitor none -serial stdio -nic none \
         -L /emulator/usr/share/qemu -bios /emulator/usr/share/seabios/bios-256k.bin \
         -sandbox on,obsolete=deny,elevateprivileges=deny,spawn=deny,resourcecontrol=deny \
         -kernel /image -initrd /scratch/guest.cpio \
         -append 'console=ttyS0,115200 rdinit=/init h01_in_memory=1 quiet panic=2 oops=panic'
 fi
-test "$EUID" = 0 && test "$(uname -m)" = x86_64 && test -c /dev/kvm
+test "$EUID" = 0 && test "$(uname -m)" = x86_64
 emulator=$(realpath -e "$1")
 test -x "$emulator/usr/bin/qemu-system-x86_64"
 for folder in "$emulator" "$root"; do
@@ -60,5 +72,6 @@ done
 systemd-run --quiet --wait --collect --pipe --expand-environment=no \
     -p MemoryMax=1664M -p TasksMax=128 -p RuntimeMaxSec=740 -p CPUQuota=200% \
     -p LimitCORE=0 -p IPAddressDeny=any -p ProtectHome=yes -p PrivateTmp=yes \
-    --setenv=KVM_ROOT="$emulator" -- "$d/kvm-lab" --bootstrap "$2" </dev/null |
-    tr -d '\r' | awk '{print; fflush()} /^H01_VM_RC=0$/ {ok=1} END{exit !ok}'
+    --setenv=KVM_ROOT="$emulator" --setenv=H01_VM_BACKEND="$accel" \
+    -- "$d/kvm-lab" --bootstrap "$2" </dev/null |
+    awk '{gsub(/\r/,""); print; fflush()} /^H01_VM_RC=0$/ {ok=1} END{exit !ok}'
