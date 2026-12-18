@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 import subprocess
 
-from pisces_h01 import adapter, attention
+from pisces_h01 import adapter, attention, library
 from pisces_h01.codec import (canonical, fields, number, parse, require, uid)
 from . import interval, sealed, vault
 from .wake import ACTIVITY
@@ -72,6 +72,30 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     return len(rendered["candidates"])
 
 
+def activity(steps, identity, totals):
+    """Count observable effects without inspecting a command, reply or file contents."""
+    # The stock Monolith can append a fallback idle *after* its final. An
+    # idle already present before that block returns is a separate signal.
+    finished=set()
+    for s in reversed(steps):
+        run=s.get("run_id")
+        if s["type"]=="shell-output" and run:
+            finished.add(run)
+        if s["type"]=="idle":
+            totals["idle_within_run" if run in finished else "idle_other"]+=1
+    work=identity/"workdir"
+    require(work==work.resolve(strict=True) and work.is_dir(), "work_location")
+    sizes=[]
+    with os.scandir(work) as entries:
+        for item in entries:
+            if library.NOTE.fullmatch(item.name) and item.is_file(follow_symlinks=False):
+                sizes.append(item.stat(follow_symlinks=False).st_size)
+    # This is a point-in-time directory count, not the number of write
+    # calls, a document-access claim, or a measure of cognitive activity.
+    totals["note_files"]=len(sizes)
+    totals["note_bytes"]=sum(sizes)
+
+
 def reconcile(folder, pulses):
     require(os.geteuid()>0, "unprivileged_reader")
     require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
@@ -107,6 +131,7 @@ def reconcile(folder, pulses):
             day["dialogs"]+=1
         else:
             require(not actual["message"] and actual["shellm-run"]==1,"unexpected_chat")
+            activity(steps,identity,totals)
             require(rec["counts"]=={k:actual[k] for k in ACTIVITY}
                     and rec["web_reads"]==len(prior_offer["payload"]["sources"]),"counts")
         codes=[s["exit"] for s in steps if s["type"]=="shell-output"]
@@ -128,7 +153,8 @@ def reconcile(folder, pulses):
     return counts
 
 
-METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls")
+METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
+         "idle_within_run","idle_other","note_files","note_bytes")
 
 
 def inspect(slot, records):

@@ -1,3 +1,4 @@
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
@@ -16,6 +17,21 @@ def summary(slot, mode):
 
 
 class Review(unittest.TestCase):
+    def test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            place=Path(tmp)/"workdir"
+            place.mkdir()
+            (place/"title.md").write_bytes(b"Example")
+            (place/"outside.md").symlink_to("/nonexistent")
+            (place/"folder.md").mkdir()
+            (place/"page.log").write_bytes(b"Ignore")
+            counts=Counter()
+            night_review.activity([
+                {"type":"idle","run_id":"a"}, {"type":"shell-output","run_id":"a"},
+                {"type":"final","run_id":"a"}, {"type":"idle","run_id":"a"},
+                {"type":"shell-output","run_id":"b"}], Path(tmp), counts)
+            self.assertEqual(dict(counts), dict(idle_within_run=1,idle_other=1,note_files=1,note_bytes=7))
+
     def test_T02_T09_T11_interval_command_and_read_only_history_reconciliation(self):
         with tempfile.TemporaryDirectory() as tmp:
             slot=Path(tmp)/"fresh"
@@ -38,6 +54,8 @@ class Review(unittest.TestCase):
             self.assertEqual(p.returncode,0,p.stderr[:120])
             self.assertTrue(json.loads(p.stdout)["verified"])
             self.assertEqual(json.loads(p.stdout)["reconciled"]["metered"],2)
+            self.assertEqual(json.loads(p.stdout)["reconciled"]["note_files"],1)
+            self.assertNotIn(b"MyNotes",p.stdout+p.stderr)
             self.assertEqual(save.read_bytes(),initial)
             self.assertNotIn(b"Local synthetic",p.stdout+p.stderr)
             # Corrupt only this throwaway synthetic record. Do not repair or regenerate it.

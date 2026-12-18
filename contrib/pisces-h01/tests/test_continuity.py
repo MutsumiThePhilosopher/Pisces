@@ -74,6 +74,8 @@ class Continuity(unittest.TestCase):
             self.assertEqual((post["reconciled"]["dialogs"],post["reconciled"]["dialog_calls"]),(1,r["calls"]))
             self.assertEqual((post["completed"],post["reserved"],post["reconciled"]["metered"]),(1,2,2))
             self.assertEqual(review["history"],post["history"])
+            self.assertEqual(post["reconciled"]["note_bytes"],len(b"first\n"))
+            self.assertEqual(review["reconciled"]["note_bytes"],post["reconciled"]["note_bytes"])
             self.assertEqual(vault.generation(versions),2)
             receipt=slot/"dialog-02.json"
             self.assertNotIn(msg,receipt.read_bytes())
