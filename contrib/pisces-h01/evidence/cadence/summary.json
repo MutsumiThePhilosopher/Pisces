@@ -1,0 +1,67 @@
+{
+  "mode": "offline",
+  "behavior_experiment": "not_run",
+  "planned": 10,
+  "attempted": 10,
+  "completed": 10,
+  "failures": [],
+  "groups": {
+    "B03-A": 2,
+    "B03-B": 2,
+    "B03-C": 2,
+    "B03-D": 2,
+    "B03-E": 2
+  },
+  "paired_costs": [
+    {
+      "original": "B03-13-1-A",
+      "treatment": "B03-13-1-E",
+      "elapsed_delta_s": 0.152,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-1-A",
+      "treatment": "B03-13-1-B",
+      "elapsed_delta_s": 0.251,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-1-A",
+      "treatment": "B03-13-1-D",
+      "elapsed_delta_s": 0.212,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-1-A",
+      "treatment": "B03-13-1-C",
+      "elapsed_delta_s": 0.998,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-0-A",
+      "treatment": "B03-13-0-C",
+      "elapsed_delta_s": 0.887,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-0-A",
+      "treatment": "B03-13-0-E",
+      "elapsed_delta_s": 0.194,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-0-A",
+      "treatment": "B03-13-0-B",
+      "elapsed_delta_s": 0.329,
+      "calls_delta": -1
+    },
+    {
+      "original": "B03-13-0-A",
+      "treatment": "B03-13-0-D",
+      "elapsed_delta_s": 0.086,
+      "calls_delta": -1
+    }
+  ],
+  "paired_histories": [],
+  "ended": 1797600401950
+}

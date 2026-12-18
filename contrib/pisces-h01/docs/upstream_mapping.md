@@ -59,6 +59,7 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 | 私有检查点与输入筛查 | `4b812b54bb9f32eceeae5bfed367652abcc3ef6e` | 接续、拒绝外来秘密、双环境原生回归 |
 | 加强真实模型本地入口 | `6bc37f1b8e721d82853f67d493c0b49c548614ca` | 先验证终止能力与隔离，再允许本地加载 |
 | 本版机制验收 | `6c6f35ec4721e3e201f7faa376cbc341ee0200e5` | 对应实施提交 `887d7dc143286b1243d999c0d6892e2063645f4b`。含原生定时器回执、Bash 兼容修订和专项重放 |
+| 固定空闲间隔 | `b9e13a41b76c643ce68fa1caf5752f170992df0d` | 实施提交 `747d22a9b60218e2dc26f26f9406128091637102`，运行时设置已覆盖原会话内的 30 秒参数 |
 
 ## 集成决定与合同差异
 
@@ -67,3 +68,4 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 3. **模型的 Bash 保持原生。** 保留原版 `shellm` 和 Docker broker。研究配置在其本地执行边界外增加独立命名空间和受限追加通道，只有专门的实验启动器会使用。普通本地 shell 本身不受信。受限主机用预建隔离槽，模型无法决定挂载或取得控制凭据。模拟和受限实际客户端均经 `bin/llm` 的 adapter 协议。真实行为比较另用本地 GGUF，避免把个人登录当通用实验凭据。
 4. **时限和资源是实验边界。** 受信采样在决策边界进行，无法保证每个短暂变化都被采到。无覆盖就保持未观测。预算按调用预留、输出上限和墙钟执行，无法替外部服务保证金额硬上限。上下文预算按 UTF-8 字节估算，实际 tokenizer 和账本另计。保留上游真实的消息优先、有界排队、合并和背压限制。
 5. **默认不开正式身份。** 本版没有旧数据自动迁移，持久接续只验证了离线合成槽。普通检验使用新单用户身份，社交实验使用合成参与者。多人隐私、正式外发、长期运行和完整行为比较的限制见[部署](operations.md)与[矩阵](tracking.md)。
+6. **操作者追加要求优先于原版退避约定。** [启动配置](../sandbox/profile.py) 在集成且启用时设置 `MONOLITH_BACKOFF_BASE=5`、`MONOLITH_BACKOFF_FACTOR=1`、`MONOLITH_BACKOFF_HOLD=1`、`MONOLITH_BACKOFF_CAP=5` 与 `MONOLITH_THOUGHT_CAP=5`。既有高档位在重新计算后也只等待 5 秒。单步诊断没有常驻 dispatcher。H00 与关闭 H01 时不修改上游阶梯，核心源文件未因这项需求改变。

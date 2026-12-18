@@ -4,9 +4,17 @@
 
 **结论**　H01 已在原生 Headlong 的调度、提示、Bash、回执和重放路径上闭环。确定性模型服务在收到预测误差后主动查询新状态，并依据工具结果登记下一项预测。移除误差候选后，同样输入不再引出这项操作。这个实验检验信息能否改变下一次选择。**真实 Terra 多轮合成会话为 PARTIAL，B01–B05 真实行为比较为 DEFERRED。** 不能据此推断长期人格、对话可靠性或相对原版的智能提升。
 
+## 固定空闲间隔的独立复验
+
+最新调度实现为 [b9e13a4](https://github.com/MutsumiThePhilosopher/Pisces/commit/b9e13a41b76c643ce68fa1caf5752f170992df0d)。此前的机制原始记录和 175 次比较保留在各自提交上。变更使用原生参数，没有改写对照或调高预算。以下检查仅使用合成身份。
+
+- **IMPLEMENTED_AND_TESTED**　[test_cadence.py](../tests/test_cadence.py) 从原生 dispatcher 的实际文件时间和目标时刻读到[连续三次 5 秒等待](../evidence/cadence/t09-fixed-cadence.json)。没有额外唤醒。关闭扩展及不集成的对照不会覆盖原版定时设置。下方全量命令复测 [75 项全部通过](../evidence/cadence/results.txt)，退出 0，432.832 秒，无跳过。
+- **IMPLEMENTED_AND_TESTED**　执行 `experiments/run --smoke --cases B03 --seeds 13 --out "$out/fixed"`，退出 0。[第二批离线结果](../evidence/cadence/summary.json) 10/10，两个历史各五组。[逐试次](../evidence/cadence/trials.json)显示在短窗口内两次原版分别有三次调用，八次处理组各两次，选择都是空闲。原版初始两次可以立即再想，固定间隔从首次空闲即等待。不能从短窗推断长期开销或模型动机。
+- **IMPLEMENTED_AND_TESTED**　受限 Ubuntu 主机依次执行 `deploy/sealed-lab` 的 `confined error feedback expected no_error disabled feedback-control` 七个独立模式以及 `deploy/chatgpt-session --offline-overlap`，均退出 0。[逐模式及并发会话](../evidence/cadence/sealed.json)保留回执、工具退出码、停止、重放和模拟用量。实际模型调用及外发均为零。
+
 ## 如何复核
 
-从[安装说明](operations.md)获取完整 Git 副本。参考版本为 [6c6f35ec4721e3e201f7faa376cbc341ee0200e5](https://github.com/MutsumiThePhilosopher/Pisces/commit/6c6f35ec4721e3e201f7faa376cbc341ee0200e5)。以下命令在 `contrib/pisces-h01` 目录、可创建用户命名空间的 Linux 普通用户下执行。已发布的证据复核器只读文件，不执行文件中的代码。校验表由 Git 保护，不能独立证明记录来自哪台机器。
+从[安装说明](operations.md)获取完整 Git 副本。原机制记录的参考版本为 [6c6f35ec4721e3e201f7faa376cbc341ee0200e5](https://github.com/MutsumiThePhilosopher/Pisces/commit/6c6f35ec4721e3e201f7faa376cbc341ee0200e5)。以下命令在 `contrib/pisces-h01` 目录、可创建用户命名空间的 Linux 普通用户下执行。已发布的证据复核器只读文件，不执行文件中的代码。校验表由 Git 保护，不能独立证明记录来自哪台机器。
 
 ```bash
 set -euo pipefail
@@ -23,7 +31,7 @@ examples/offline.sh "$out/trial"
 experiments/run --plan > "$out/plan.json"
 ```
 
-- 扩展全量测试退出码 0，73 项，425.128 秒。[逐条输出](../evidence/mechanisms/results.txt)含测试方法名，无跳过。使用 [reap.py](../tests/reap.py) 回收原生 dispatcher 分出的子进程。测试没有调用线上服务。T01 在公开树从已核验的原版快照创建对照，本地原谱系也可用 `HEADLONG_H00` 指向干净的 H00 checkout。
+- 调度调整前的扩展全量测试退出码 0，73 项，425.128 秒。[逐条输出](../evidence/mechanisms/results.txt)含测试方法名，无跳过。使用 [reap.py](../tests/reap.py) 回收原生 dispatcher 分出的子进程。测试没有调用线上服务。T01 在公开树从已核验的原版快照创建对照，本地原谱系也可用 `HEADLONG_H00` 指向干净的 H00 checkout。
 - [独立审计](../tests/audit_cases.py) 重跑 17 个原测试方法，退出码 0，耗时 67.552 秒。[输出](../evidence/audits/results.txt)和[分项 JSON](../evidence/audits)保存读出与重放用时、主投影和独立投影摘要、事件前因及有限字段。不导出控制密钥和被撤销的内容。使用显式假时钟，真实文件和 SQLite。审计未向原生日志追加步骤。
 - [离线入门记录](../evidence/example-offline.txt) 与 [命令行手册的执行记录](../evidence/example-cli.txt) 均退出 0。后者由按顺序抽出 [cli.md](cli.md) 中所有 Bash 代码块、在同一个新进程执行得到。未使用已存在的身份。目录和主机标识用占位符脱敏。
 - 原始证据范围及每个版本见[正式基线](upstream_mapping.md)和 [SHA256SUMS](../evidence/SHA256SUMS)。时间、UUID、路径、采样与散列会随试次变化，应比较语义和同一试次内的因果引用，不跨试次比较随机 ID。验收主机含 Debian 13、Linux 6.18.64、CPython 3.13，以及 Ubuntu 24.04、Linux 6.8、CPython 3.12。真实模型例外另列。
@@ -118,9 +126,10 @@ sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 | Ubuntu 6.8，公开同树根 1bec519 | 122 / 122 | 0 | [对照记录](../evidence/native/ubuntu-public-h00.json) |
 | Ubuntu 6.8，H01 34456ff | 122 / 122 | 0 | [第一次](../evidence/native/ubuntu-public-h01-1.json) |
 | Ubuntu 6.8，H01 4b812b5 | 122 / 122 | 0 | [第二次](../evidence/native/ubuntu-public-h01-2.json) |
-| Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json)。此后只变更扩展内的辅助脚本、证据及文档，原生路径相同 |
+| Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json)。此后只变更扩展内的运行配置、测试、证据及文档，原版代码路径相同 |
 | Linux 6.18.64，原始 5948e8e | 119 / 122 | 1 | [首轮隔离副本](../evidence/native/cloud-h00-full.json) 和 [缩减系统挂载后](../evidence/native/cloud-finalnative-h00.json) 均有两项终止失败及一项队列顺序失败 |
 | Linux 6.18.64，H01 实施版 7c60256 | 120 / 122 | 1 | [首轮](../evidence/native/cloud-h01-full.json)。两项终止失败 |
+| Linux 6.18.64，H01 4b812b5 | 120 / 122 | 1 | [缩减系统挂载后重跑](../evidence/native/cloud-finalnative-h01.json)。仍有两项终止失败 |
 
 **异常和跳过记录**
 

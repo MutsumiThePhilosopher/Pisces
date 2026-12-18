@@ -1,0 +1,362 @@
+{
+  "release": "b9e13a41b76c643ce68fa1caf5752f170992df0d",
+  "command": "deploy/sealed-lab MODE",
+  "exit": 0,
+  "tests": [
+    {
+      "arm": null,
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0
+        }
+      ],
+      "extra_timer_requests": null,
+      "measurement": null,
+      "mode": "confined",
+      "monolith_requests": 1,
+      "native_run": null,
+      "new_belief_revision": null,
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": null,
+      "prompt": null,
+      "provider": "offline-h01",
+      "raw_request_sha256": null,
+      "replay": true,
+      "seconds": 5.868,
+      "seed": null,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 4.301,
+        "observer_scale": 1,
+        "request_s": 1.588,
+        "timer": "monolith.wake_at",
+        "trigger": "f79e0cf0-ceef-427a-a999-ce64565209ce"
+      },
+      "types": null
+    },
+    {
+      "arm": "error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "97298f15-a376-45e8-9a9d-ca87255027b8",
+      "mode": "error",
+      "monolith_requests": 1,
+      "native_run": "9bb3a8ee-8573-4159-b197-cc9489d458bb",
+      "new_belief_revision": "5fbd0761-2b30-5afc-9e31-0948a382516a",
+      "next_observation": "82cb1436-d271-4c54-8886-5ecd51372c58",
+      "next_prediction": "a95019a1-324b-552d-808a-9fafabdca19e",
+      "ok": true,
+      "prior_prediction": "a2311f4c-33eb-5f8c-8397-f9ac70491571",
+      "prompt": "204da0e3-5317-4fb5-ba64-a3dd9069f8f9",
+      "provider": "offline-h01",
+      "raw_request_sha256": "b82207235565437973697cc47a2f2641c9125c817213a6ad731aa33361ccd185",
+      "replay": true,
+      "seconds": 7.486,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 4.813,
+        "observer_scale": 1,
+        "request_s": 1.787,
+        "timer": "monolith.wake_at",
+        "trigger": "a0ddb04a-e73c-4bb6-a126-40ce5c059b90"
+      },
+      "types": {
+        "action": 1,
+        "final": 1,
+        "h01": 18,
+        "h01.request": 4,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "error",
+      "calls": 2,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        },
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "a255d755-9844-4694-af7a-ce438095147d",
+      "mode": "feedback",
+      "monolith_requests": 2,
+      "native_run": "13f0a904-88fa-45a2-8b10-5dcf7825d3b7",
+      "new_belief_revision": "d2c96abb-c665-52f0-a830-89d504d29899",
+      "next_observation": "d2c398fa-7f92-443a-8621-12499fd0c8f2",
+      "next_prediction": "dc5e3eac-feac-5a49-a988-0ea9564f6714",
+      "ok": true,
+      "prior_prediction": "0185f7f4-9251-50bb-a0c1-362e3a84199a",
+      "prompt": "5f7ccba5-875b-4402-b259-61e3a45841ec",
+      "provider": "offline-h01",
+      "raw_request_sha256": "57008630c2a734e47c4bcb585de3ae856b97fd9ff7216adddb1f2de9eb4e2f7d",
+      "replay": true,
+      "seconds": 8.039,
+      "seed": 911,
+      "slots_used": 2,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 5.426,
+        "observer_scale": 1,
+        "request_s": 1.796,
+        "timer": "monolith.wake_at",
+        "trigger": "96d7a849-f4b6-4046-9deb-8182ab5c7758"
+      },
+      "types": {
+        "action": 1,
+        "final": 1,
+        "h01": 18,
+        "h01.request": 4,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 2,
+        "shell-output": 2,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "expected",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "54b41d73-ee6e-401d-9054-7e18d300d490",
+      "mode": "expected",
+      "monolith_requests": 1,
+      "native_run": "19efdf56-b93a-44fa-b690-ac4aa077f849",
+      "new_belief_revision": "abf78ff8-dc39-5753-9ac1-78982f13e2a8",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "4a1a85ce-1a62-5505-8e7e-6f156ca9ed40",
+      "prompt": "cbebce8f-dcea-4b5f-be3d-d7104546fe10",
+      "provider": "offline-h01",
+      "raw_request_sha256": "45877bb9ac316df3b581e26872205e0cd7f29e909785f7bebb9f2c128025b2eb",
+      "replay": true,
+      "seconds": 6.396,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.899,
+        "observer_scale": 1,
+        "request_s": 1.783,
+        "timer": "monolith.wake_at",
+        "trigger": "8c789200-399c-41d9-b6d5-d85e86047f71"
+      },
+      "types": {
+        "final": 1,
+        "h01": 12,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "no_error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 0
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "3d8ed2d3-db4c-46ed-89ef-3f43cc39b53c",
+      "mode": "no_error",
+      "monolith_requests": 1,
+      "native_run": "bc85682d-82a4-4a52-b421-ec13130c629f",
+      "new_belief_revision": "7b6f9953-691b-571f-90ac-c4ccd57101cf",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "85b970e0-0418-5376-8ea9-c7ff45a7fcef",
+      "prompt": "27e7acc1-29ba-438d-a1a5-86ae33e85bf6",
+      "provider": "offline-h01",
+      "raw_request_sha256": "55ae183189c76dd105e68f9268569ccdf634e85779a4c607159473d811ff8b35",
+      "replay": true,
+      "seconds": 6.476,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.906,
+        "observer_scale": 1,
+        "request_s": 1.789,
+        "timer": "monolith.wake_at",
+        "trigger": "0b498622-3a62-42e3-9ffc-980f08b3621b"
+      },
+      "types": {
+        "final": 1,
+        "h01": 13,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "disabled",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "68bdaff9-9ba4-48bd-a613-b1498f549d14",
+      "mode": "disabled",
+      "monolith_requests": 1,
+      "native_run": "bac18422-d76a-473d-b523-549d18d926a5",
+      "new_belief_revision": "b575d94e-1f5d-5d35-92c3-918c15f20565",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "605e9325-5c42-5437-b977-225a5053b02c",
+      "prompt": "462ed5e8-c6b8-4c90-9252-8be25e7e2635",
+      "provider": "offline-h01",
+      "raw_request_sha256": "e2cafe8e3e9e7a3f353a02ad7bc38da41f2c5ae9ef2d7d9ea99345f22f810312",
+      "replay": true,
+      "seconds": 6.252,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.592,
+        "observer_scale": 1,
+        "request_s": 1.482,
+        "timer": "monolith.wake_at",
+        "trigger": "830d4245-dec0-4003-9a06-baa9171912cd"
+      },
+      "types": {
+        "final": 1,
+        "h01": 11,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "no_error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 0
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "a8be2c1f-2421-4627-b5ee-fa3041351341",
+      "mode": "feedback-control",
+      "monolith_requests": 1,
+      "native_run": "36c533ac-b9de-41fa-bbeb-5192a05c1dca",
+      "new_belief_revision": "34b06609-da37-5650-aec9-2f61b28119f9",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "798bf51b-dcfa-59a8-b994-7aed5c457b16",
+      "prompt": "016eda91-588f-4a73-aad5-b2f5287f2a45",
+      "provider": "offline-h01",
+      "raw_request_sha256": "921a17272f754752dad783f7134dbcff7f1e7970b040b649309e43a10800fd84",
+      "replay": true,
+      "seconds": 6.504,
+      "seed": 911,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.903,
+        "observer_scale": 1,
+        "request_s": 1.787,
+        "timer": "monolith.wake_at",
+        "trigger": "f16a5d93-d63e-4442-b8ba-34a33b1aaa6f"
+      },
+      "types": {
+        "final": 1,
+        "h01": 13,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    }
+  ],
+  "session": {
+    "command": "deploy/chatgpt-session --offline-overlap",
+    "exit": 0,
+    "simulated": true,
+    "provider_turns": 0,
+    "wall_cap": 270,
+    "ok": true,
+    "result": {
+      "ledger_matches": true,
+      "paused": true,
+      "stopped": true,
+      "sent_external": false,
+      "reply_s": 4.708,
+      "seconds": 24.816,
+      "synthetic": true,
+      "usage_simulated": true,
+      "replay_matches": true,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "subsequent": {
+        "id": "47dcd5a9-da1b-5c34-911f-64cf2c2d5dd0",
+        "status": "verified"
+      }
+    }
+  }
+}

@@ -19,7 +19,7 @@
 
 | 编号 | 状态 | 已接入及可核验结果 | 证据 |
 |---|---|---|---|
-| H01-A 基础连续性 | IMPLEMENTED_AND_TESTED | `thinkers/monolith/step` 的可选前后钩子，原生 `thinkers start`、`responder`、`chat`、`mem` 保留。关闭时固定脚本与原版一致。短会话能在私有槽恢复相同根轨迹 | T01/T02/T11，[固定输入](../evidence/mechanisms/t01-fixed.json)、[接续](../evidence/model/checkpoints.json) |
+| H01-A 基础连续性 | IMPLEMENTED_AND_TESTED | `thinkers/monolith/step` 的可选前后钩子，原生 `thinkers start`、`responder`、`chat`、`mem` 保留。按操作者后续要求，启用时取消指数退避。关闭时固定脚本与原版一致。短会话能在私有槽恢复相同根轨迹 | T01/T02/T11，[固定输入](../evidence/mechanisms/t01-fixed.json)、[接续](../evidence/model/checkpoints.json) |
 | H01-B 开放世界 | IMPLEMENTED_AND_TESTED | `world.py` 声明新实体、歧义别名和谓词，`belief.query` 区分主体、区间、版本及未知 | T03/T04，[世界测试](../tests/test_world.py) |
 | H01-C 可撤销信念 | IMPLEMENTED_AND_TESTED | `logic.py` 的有根证明和 `belief.py` 修正历史。撤回一条支持不会抹去另一条，消失的根不能靠循环自持 | T04，[支持与依赖](../evidence/audits/T04_independent_chains_cycle_contraction_and_model_dependency.json) |
 | H01-D 预测与误差 | IMPLEMENTED_AND_TESTED | `predict.py` 固定承诺，`probes.py` 测量，`issues.py` 留下冲突和误差原因。测试中配置变化改变旧结论，登记新预测后又取得真实文件证据 | T05–T08，[因果链](../evidence/mechanisms/t08-517-error.json) |
@@ -37,7 +37,7 @@
 | PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 没有 token 级中断、严格全双工保证。H03 |
 | PS-03 时间与未发生事件 | IMPLEMENTED_AND_TESTED | `predict.py`，T06 [覆盖片段与迟到修订](../evidence/audits/T06_coverage_fragments_late_revision_duplicate_and_after_grace.json) | 仅有可靠覆盖时推断缺失 |
 | PS-04 持续内部状态 | IMPLEMENTED_AND_TESTED | `runtime.py`、`belief.py`、`attention.py`，T02/T08 [历史差异](../evidence/mechanisms/t08-comparison.json) | 有机制因果影响，B05 真实泛化未测 |
-| PS-05 异构与多时间尺度 | PARTIAL | 原生退避、`boundary.py` 的处理限额、到期窗口，T09/T11 | 动态异构过程管理留 H03 |
+| PS-05 异构与多时间尺度 | PARTIAL | [固定间隔与原生定时器](../evidence/cadence/t09-fixed-cadence.json)、`boundary.py` 的处理限额、到期窗口，T09/T11 | 动态异构过程管理留 H03 |
 | PS-06 非明文认知 | DEFERRED | T08 仅验证显式符号背景和语言模型配合 | 未执行原潜空间或非明文实验，H05 |
 | PS-07 多种记忆 | IMPLEMENTED_AND_TESTED | 保留 `bin/mem` 与 `bin/recap`，新增 `belief.explain` 与 `experience.episodes`。T04/T10、原生记忆脚本 | 没有以摘要替代原始证据 |
 | PS-08 非明文印象 | DEFERRED | T08 [背景消融](../evidence/mechanisms/t08-background.json) 和 B05 设计只检验功能影响 | 显式投影不满足禁止明文的原实验 |

@@ -218,6 +218,49 @@ def pilots():
     print(f"Matched offline trials {s['completed']}/{len(trials)}. Real B01–B05 not run.")
 
 
+def cadence():
+    d = EV/"cadence"
+    output = (d/"results.txt").read_text()
+    require("Ran 75 tests" in output and "\nOK\n" in output and "FAIL" not in output
+            and "ERROR" not in output and output.count("... ok") == 75
+            and "test_T09_fixed_native_idle_deadlines" in output, "cadence suite")
+    timers = load(d/"t09-fixed-cadence.json")
+    require(timers["wakes"] == ["reactive/observation:lab"] + ["spontaneous/timer"]*3
+            and timers["idle_steps"] == 4 and timers["extra_wakes"] == 0, "timer sequence")
+    targets = [a["target"] for a in timers["samples"]]
+    require(targets == sorted(set(targets)) and len(targets) == 3, "missing timer")
+    for a in timers["samples"]:
+        require(a["target"]-int(a["written"]) == a["delay"] in (4, 5)
+                and a["level"] == 1 and a["ticks"] == 0, "fixed native deadline")
+    sealed = load(d/"sealed.json")
+    check = sealed["session"]
+    r = check["result"]
+    require(not sealed["exit"] and len(sealed["tests"]) == 7
+            and all(a["ok"] and a["replay"] and a["stopped"] and a["provider"] == "offline-h01"
+                    for a in sealed["tests"]), "sealed timers")
+    require(not check["exit"] and check["simulated"] and check["ok"] and not check["provider_turns"]
+            and r["paused"] and r["stopped"] and r["ledger_matches"] and r["replay_matches"]
+            and not r["sent_external"] and not any(r["shell_exits"]), "session timers")
+    m, s = load(d/"manifest.json"), load(d/"summary.json")
+    trials = load(d/"trials.json")
+    require(m["h01"] == sealed["release"] and s["behavior_experiment"] == "not_run"
+            and s["planned"] == s["completed"] == s["attempted"] == len(trials) == 10
+            and not s["failures"], "new B03 scope")
+    require({(a["arm"],a["history"]) for a in trials} == {(k,h) for k in "ABCDE" for h in (0,1)},
+            "B03 treatment groups")
+    for spec, a in zip(m["trials"], trials, strict=True):
+        require(spec["tag"] == a["tag"] and a["world_hash"] == spec["world_hash"]
+                == hashed(generate("B03",13,a["history"])) and a["ok"] and a["mode"] == "offline"
+                and not a["behavior_evidence"] and a["calls"] <= m["calls"]
+                and not a["exit"] and not any(x["rc"] for x in a["executions"]), "B03 records")
+        if a["arm"] == "A":
+            require(a["replay"] is None and not any(k.startswith("h01") for k in a["event_types"]),
+                    "B03 baseline")
+        else:
+            require(a["replay"] and a["extra_wakes"] == 0, "B03 H01 replay")
+    print("Fixed H01 timer verified. Three native waits, sealed controls and ten offline B03 trials.")
+
+
 if __name__=="__main__":
-    for check in (manifest,regressions,projections,mechanism,models,pilots):
+    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence):
         check()

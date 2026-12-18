@@ -1,0 +1,33 @@
+{
+  "samples": [
+    {
+      "target": 1797600225,
+      "written": 1797600220.2499483,
+      "delay": 5,
+      "level": 1,
+      "ticks": 0
+    },
+    {
+      "target": 1797600234,
+      "written": 1797600229.5135438,
+      "delay": 5,
+      "level": 1,
+      "ticks": 0
+    },
+    {
+      "target": 1797600243,
+      "written": 1797600238.2851608,
+      "delay": 5,
+      "level": 1,
+      "ticks": 0
+    }
+  ],
+  "wakes": [
+    "reactive/observation:lab",
+    "spontaneous/timer",
+    "spontaneous/timer",
+    "spontaneous/timer"
+  ],
+  "extra_wakes": 0,
+  "idle_steps": 4
+}
