@@ -232,7 +232,7 @@ def _gate(r, d, g, b, outgoing):
 
 
 def _reserve(r, topic, handle, instance, rate_ms, refs=()):
-    require(not value(r.db, "SELECT id FROM observations WHERE json_extract(detail,'$.instance')=?",
+    require(not value(r.db, "SELECT observation FROM observed_instances WHERE instance=?",
                       (instance,)), "already_reserved")
     last = value(r.db, """SELECT max(occurred) FROM observations WHERE object=?
         AND json_extract(detail,'$.topic')=?""", (handle, topic))

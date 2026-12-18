@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS predictions (
   start INTEGER, deadline INTEGER, coverage TEXT, grace INTEGER, epsilon REAL,
   digest TEXT, owner TEXT);
 CREATE INDEX IF NOT EXISTS prediction_due ON predictions(deadline);
-CREATE INDEX IF NOT EXISTS prediction_target ON predictions(matcher,object);
+CREATE INDEX IF NOT EXISTS prediction_target ON predictions(matcher,object,branch,deadline);
 CREATE TABLE IF NOT EXISTS decisions (
   prediction TEXT PRIMARY KEY, status TEXT, last_ref TEXT, sample_at INTEGER);
 CREATE INDEX IF NOT EXISTS decisions_by_status ON decisions(status);
@@ -114,8 +114,7 @@ def bind(store, op, p, now, owner="model"):
     require(now < start < deadline <= now + MAX_MS and deadline + locked["grace"] < world.END,
             "not_prospective")
     if "instance" in t:
-        require(not value(db, "SELECT 1 FROM observations WHERE matcher='event/v1' AND object=? "
-                          "AND json_extract(detail,'$.instance')=?", (t["object"], t["instance"])),
+        require(not value(db, "SELECT 1 FROM observed_instances WHERE instance=?", (t["instance"],)),
                 "result_already_observed")
     locked.update(start=start, deadline=deadline, outcomes=p["outcomes"],
                   probabilities=p["probabilities"])
@@ -224,7 +223,11 @@ def _event_result(p, target, detail):
     if "instance" in target and detail.get("instance") != target["instance"]:
         return None
     if "value" in target:
-        return "yes" if target["value"] == detail["value"] else None
+        if target["value"] == detail["value"]:
+            return "yes"
+        # A known, unique outcome cannot recur. An unrelated occurrence
+        # in a repeating stream cannot establish absence over the whole window.
+        return "no" if "instance" in target else None
     if detail["value"] == "absent":
         return None
     return detail["value"]
@@ -252,8 +255,11 @@ def _settle(db, event, seq, p):
     labels = json.loads(p["outcomes"])
     candidates = db.execute("""
         SELECT * FROM observations WHERE matcher=? AND object=? AND branch=? AND seq>?
-        AND observed<=? AND covered ORDER BY occurred,seq,id""",
-        (p["matcher"], p["object"], p["branch"], p["seq"], deadline + p["grace"]))
+        AND observed<=? AND covered AND occurred>=?
+        AND (occurred<=? OR json_extract(detail,'$.interval_start')<=?)
+        ORDER BY occurred,seq,id""",
+        (p["matcher"], p["object"], p["branch"], p["seq"], deadline + p["grace"],
+         p["start"], deadline, deadline))
     for obs in candidates:
         detail = json.loads(obs["detail"])
         at = obs["occurred"]
@@ -266,12 +272,6 @@ def _settle(db, event, seq, p):
         else:
             actual = probes.classify(t, detail)
         if actual is None:
-            continue
-        if at <= p["created"] and "instance" in t:
-            return _decide(db, event, seq, p, "invalid", "event_predates_registration",
-                           evidence=[obs["id"]], sample_at=at)
-        if not p["start"] <= at <= deadline:
-            _exclude(db, p, obs, "outside_window")
             continue
         cond, checks, links = _applicable(db, p, at, obs["seq"])
         if cond != "true":
@@ -317,9 +317,37 @@ def observe(db, event, seq):
         sql += " AND d.status='pending' AND p.deadline<=?"
         params.append(now)
     else:
-        sql += " AND p.matcher=? AND p.object=?"
-        params.extend([data["matcher"], data["object"]])
+        # A fresh reading is irrelevant to a long-settled window. For
+        # coverage use its *start*, since a fragment can straddle the deadline.
+        earliest = data["detail"].get("interval_start", event["occurred_at"])
+        sql += """ AND p.matcher=? AND p.object=? AND p.deadline>=?"""
+        params.extend([data["matcher"], data["object"], earliest])
+        # Also close due pending windows, without manufacturing an exclusion
+        # for every later, unrelated observation.
+        sql += """ UNION ALL SELECT p.*,d.* FROM decisions d JOIN predictions p ON p.id=d.prediction
+                   WHERE d.status='pending' AND p.branch=? AND p.matcher=? AND p.object=?
+                   AND p.deadline<?"""
+        params.extend([event["branch_id"], data["matcher"], data["object"], earliest])
     for p in rows(db, sql + " ORDER BY p.seq", params):
+        if data.get("matcher") and p["deadline"] < earliest:
+            _settle(db, event, seq, p)
+            continue
+        if data.get("matcher") == "event/v1":
+            detail, target = data["detail"], json.loads(p["target"])
+            if detail["topic"] != target["topic"]:
+                continue
+            if "instance" in target and "interval_start" not in detail:
+                if target["instance"] != detail.get("instance"):
+                    continue
+                if event["occurred_at"] <= p["created"]:
+                    # Invalidate even a previously scored absence. The grace
+                    # boundary must never legitimize a post-hoc commitment.
+                    _decide(db, event, seq, p, "invalid", "event_predates_registration",
+                            evidence=[event["event_id"]], sample_at=event["occurred_at"])
+                    continue
+        if data.get("matcher") and event["occurred_at"] < p["start"]:
+            _exclude(db, p, {"id": event["event_id"]}, "outside_window")
+            continue
         if now > p["deadline"] + p["grace"] and data.get("matcher"):
             _exclude(db, p, {"id": event["event_id"]}, "after_grace")
             if p["status"] != "pending":

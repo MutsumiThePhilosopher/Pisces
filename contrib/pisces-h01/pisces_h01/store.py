@@ -162,6 +162,12 @@ class Store:
         self.control = adapter.control
         self.db = db
         self.project = project
+        # Refuse an older projection before attempting any schema additions.
+        if value(db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='metadata'"):
+            for k, expected in (("algorithm", ALGORITHM), ("identity", self.control.root)):
+                found = value(db, "SELECT v FROM metadata WHERE k=?", (k,))
+                if found is not None and found != expected:
+                    raise Fault("projection_version_or_identity")
         db.executescript(SCHEMA + project.schema)
         with db:
             for k, v in (("algorithm", ALGORITHM), ("identity", self.control.root)):

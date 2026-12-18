@@ -38,6 +38,35 @@ def result(r, pid):
 
 
 class Predict(Case):
+    def test_T05_T06_late_disproof_of_precommit_and_unique_opposite_result(self):
+        with self.open() as r:
+            start = self.clock()
+            name, other = (str(uuid.uuid4()) for _ in range(2))
+            target = event(value="yes", instance=name)
+            invalid = forecast(r, target, .05)
+            failed = forecast(r, event(value="yes", instance=other))
+            general = forecast(r, event(value="yes"))
+            self.clock.advance(80)
+            opposite = r.signal("result", "job", "not_delivered", instance=other)
+            self.assertEqual(result(r, failed)["actual"], "no")
+            self.assertEqual(result(r, failed)["evidence"], [opposite])
+            self.assertEqual(item(r, general)["status"], "pending")
+            self.clock.advance(930)
+            ref = self.native.append("observation", source="collector", content="coverage")
+            r.coverage("result", "job", start+1, start+1000, [ref])
+            self.assertEqual(result(r, invalid)["status"], "verified")
+            self.clock.advance(34000)
+            before = r.signal("result", "job", "other", occurred_at=start-1, instance=name)
+            self.assertEqual([x["status"] for x in item(r, invalid)["history"]], ["verified", "invalid"])
+            self.assertEqual(result(r, invalid)["evidence"], [before])
+            self.assertIsNone(result(r, invalid)["brier"])
+            self.assertEqual(predict.report(r.db)["metrics"]["event/v1/binary"]["n"], 2)
+            prior = value(r.db, "SELECT count(*) FROM excluded")
+            for i in range(4):
+                r.signal("result", "job", "yes")
+            self.assertEqual(value(r.db, "SELECT count(*) FROM excluded"), prior)
+            self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
+
     def setUp(self):
         super().setUp()
         self.area = self.native.work / self.control.cfg["probe_dir"]

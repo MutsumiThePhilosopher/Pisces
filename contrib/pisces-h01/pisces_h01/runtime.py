@@ -19,6 +19,8 @@ class Projection:
       id TEXT PRIMARY KEY, matcher TEXT, object TEXT, detail TEXT, covered INTEGER,
       occurred INTEGER, observed INTEGER, seq INTEGER, branch TEXT);
     CREATE INDEX IF NOT EXISTS observation_target ON observations(matcher,object,occurred);
+    CREATE TABLE IF NOT EXISTS observed_instances (
+      instance TEXT PRIMARY KEY, observation TEXT UNIQUE NOT NULL);
     """ + (world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA + predict.SCHEMA
            + experience.SCHEMA + soma.SCHEMA + attention.SCHEMA)
 
@@ -31,6 +33,9 @@ class Projection:
             store.db.execute("INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?)",
                              (b["event_id"], p["matcher"], p["object"], canonical(p["detail"]),
                               p["covered"], b["occurred_at"], b["observed_at"], seq, b["branch_id"]))
+            if p["matcher"] == "event/v1" and "instance" in p["detail"]:
+                db.execute("INSERT INTO observed_instances VALUES(?,?)",
+                           (p["detail"]["instance"], b["event_id"]))
             predict.observe(db, b, seq)
             changed = world.measure(db, b, seq)
         elif kind == "prediction.registered":
@@ -320,8 +325,8 @@ class Runtime:
             self.drain()
             detail["instance"] = uid(instance)
             existing = self.db.execute("""
-                SELECT id,object,detail,occurred,branch FROM observations WHERE matcher='event/v1'
-                AND json_extract(detail,'$.instance')=?""", (instance,)).fetchone()
+                SELECT id,object,detail,occurred,branch FROM observations o
+                JOIN observed_instances i ON o.id=i.observation WHERE instance=?""", (instance,)).fetchone()
             if existing:
                 require(existing["detail"] == canonical(detail) and existing["object"] == obj and
                         existing["branch"] == (branch or self.control.root) and
