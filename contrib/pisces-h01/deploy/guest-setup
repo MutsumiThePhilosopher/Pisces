@@ -7,10 +7,6 @@ python3 -I -c 'import socket;assert {n for i,n in socket.if_nameindex()} <= {"lo
 cd /guest
 umask 022
 mkdir -p proc sys dev run tmp root etc/alternatives home var/tmp
-ln -s usr/lib lib
-ln -s usr/lib64 lib64
-ln -s usr/bin bin
-ln -s usr/sbin sbin
 ln -s /usr/bin/mawk etc/alternatives/awk
 printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' 'lab:x:65534:65534:lab:/tmp/lab:/bin/bash' >etc/passwd
 printf '%s\n' 'root:x:0:' 'lab:x:65534:' >etc/group

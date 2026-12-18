@@ -37,6 +37,8 @@ exec "${prefix[@]}" /usr/bin/env -i PATH=/usr/bin:/bin HOME=/scratch TMPDIR=/scr
     /usr/bin/bwrap --new-session --die-with-parent "${ns[@]}" \
     --size 939524096 --perms 1777 --tmpfs /scratch --size 33554432 --perms 1777 --tmpfs /guest \
     "${ro[@]}" --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+    --symlink usr/lib /guest/lib --symlink usr/lib64 /guest/lib64 \
+    --symlink usr/bin /guest/bin --symlink usr/sbin /guest/sbin \
     --ro-bind "$kernel" /linux.uml --ro-bind "$root" /guest/repo --dev /dev --proc /proc \
     --chdir /scratch -- "${privileges[@]}" /bin/bash /guest/repo/contrib/pisces-h01/deploy/guest-setup "$2" \
     </dev/null
