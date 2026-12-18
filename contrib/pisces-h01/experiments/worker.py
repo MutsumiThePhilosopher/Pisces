@@ -85,8 +85,12 @@ def _capture(n, c, trial):
                                     redacted=any("<redacted:" in b for b in blocks)))
             if snap["faults"] or not matches:
                 trial.failures.append(dict(reason="projection_integrity"))
-            if not any(item["receipt"] for item in sels):
+            if not sels or not all(item["receipt"] for item in sels):
                 trial.failures.append(dict(reason="no_render_receipt"))
+            if len(sels) != len(run_steps):
+                trial.failures.append(dict(reason="unaccounted_run"))
+            if snap["cursor"] != len(steps) or len(n.rows()) != len(steps):
+                trial.failures.append(dict(reason="unstable_snapshot"))
             h01 = dict(projection=snap, replay_equivalent=matches, selections=sels, prompts=prompts,
                        revisions=value(r.db, "SELECT count(*) FROM revisions"),
                        extra_wake_requests=value(r.db, "SELECT count(*) FROM advances"),

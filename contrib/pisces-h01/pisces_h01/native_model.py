@@ -27,6 +27,37 @@ SECONDS = 270
 OUTPUT = 2048
 SIMULATED = "gpt-offline-terra"
 LIMIT = 131072
+PHASES = ("bootstrap", "dispatch", "presentation", "reply", "accounting", "verification",
+          "projection", "uncategorized")
+FAILURES = ("provider_failed", "native_error", "missing_receipt", "no_local_reply", "call_pending",
+            "drain_timeout", "ledger", "chat_boundary", "not_stopped", "projection", "fixture_feedback",
+            "mismatch", "limits", "termination_required", "provider_interrupted", "control_denied",
+            "AssertionError", "TimeoutExpired", "execution", "controller_error")
+COUNTS = ("reserved", "ledger", "presentations", "shell_blocks", "bad_exits", "errors",
+          "messages", "local_replies", "deliveries", "dispatcher", "paused", "selected_errors",
+          "sensitive_drops", "limited", "actions", "idle", "proposals", "registered")
+
+
+def failure_report(obj):
+    """Fixed enums and bounded counts only. No raw child stderr or upstream exception strings."""
+    fields(obj, ("phase", "category", *COUNTS))
+    require(obj["phase"] in PHASES and obj["category"] in FAILURES, "controller_report")
+    for k in COUNTS:
+        number(obj[k], -1, 100000, integer=True)
+    return obj
+
+
+def task_hint(prompt):
+    """Diagnostic only. This classification never grants or selects a capability."""
+    if "You are the AI agent whose life log" in prompt["system"]:
+        return "recap"
+    if "Check before you answer:" in prompt["system"]:
+        return "responder"
+    if "Choose ONE function for this wakeup" in prompt["messages"][0]["content"]:
+        return "monolith"
+    if "Output the rewritten notes." in prompt["messages"][0]["content"]:
+        return "notes"
+    return "auxiliary"
 
 
 def model(label):
@@ -129,10 +160,10 @@ class Relay:
                         print(canonical(dict(turn=obj)), flush=True)
                         reply = decode(parse(sys.stdin.buffer.readline(32769), 32768),
                                        obj["prompt"]["max_output"])
+                        conn.sendall(canonical(reply).encode())
                         self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
                                                   messages=len(obj["prompt"]["messages"]),
                                                   usage=reply["usage"]))
-                        conn.sendall(canonical(reply).encode())
         except Exception as exc:
             self.failure = str(exc) if isinstance(exc, (Fault, Rejected)) else type(exc).__name__
             for conn in self.server:

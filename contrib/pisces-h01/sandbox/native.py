@@ -94,6 +94,20 @@ class Native:
             until(lambda: not (self.run / "dispatcher.token").exists(), label="stopped dispatcher")
             self.running = False
 
+    def drain_steps(self, seconds=18, *, wait=None, timeout=30):
+        """Stop routing. The stock stop command detaches its reaper, so
+        wait for the ledger of active steps before taking a final snapshot.
+        """
+        def finished():
+            return not any((self.run / name).exists() for name in ("dispatcher.token", "step_pids"))
+        if self.running:
+            self.call("thinkers", "stop", "--drain-timeout", str(seconds), timeout=timeout)
+            if wait is None:
+                until(finished, timeout=seconds+5, label="native step drain")
+            else:
+                wait(finished, "drain_timeout")
+            self.running = False
+
     def __enter__(self):
         return self
 

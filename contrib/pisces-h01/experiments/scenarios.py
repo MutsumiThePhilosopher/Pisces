@@ -226,9 +226,12 @@ class Trial:
             while time.monotonic() < end:
                 time.sleep(min(.25, max(0, end-time.monotonic())))
         finally:
-            self.n.call("thinkers", "stop", "--drain-timeout", "18", timeout=30)
-            self.n.running = False
-        return dict(history=prior, observation_s=round(time.monotonic()-start, 3),
+            end_window = time.monotonic()
+            count = len(self.n.rows())
+            self.n.drain_steps()
+        return dict(history=prior, observation_s=round(end_window-start, 3),
+                    drain_s=round(time.monotonic()-end_window, 3), window_steps=count,
+                    settled_steps=len(self.n.rows())-count,
                     topic=w["topic"], topics_human_review_required=True)
 
     def social(self):

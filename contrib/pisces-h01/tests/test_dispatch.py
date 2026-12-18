@@ -287,6 +287,27 @@ class Integration(unittest.TestCase):
                                       timing=timing, exit=output["exit"], result=output["stdout"]))
         save("t08-background.json", decisions)
 
+    def test_T11_drain_waits_for_in_flight_step_before_replay(self):
+        with tempfile.TemporaryDirectory() as home, Native(home) as n:
+            c = prepare(n, "busy")
+            n.start()
+            n.append("observation", source="lab", content="Start a local reading")
+            until(lambda: any(t.get("content") == "started" for t in n.rows("thought")),
+                  label="active native step")
+            self.assertFalse(n.rows("shell-output"))
+            n.drain_steps()
+            self.assertFalse((n.run/"dispatcher.token").exists() or (n.run/"step_pids").exists())
+            self.assertEqual(len(n.rows("shellm-run")), 1)
+            self.assertEqual([x["exit"] for x in n.rows("shell-output")], [0])
+            self.assertEqual([x["content"] for x in n.rows("final")], ["finished"])
+            self.assertEqual(len(h01(n, "attention.presented")), 1)
+            steps = len(n.rows())
+            with session(c) as r:
+                r.drain()
+                self.assertEqual(steps, describe(r.db)["cursor"])
+                self.assertEqual(state_digest(r.db), replay(c)["digest"])
+            self.assertEqual(len(n.rows()), steps)
+
     def test_T11_busy_observations_visible_and_responder_once(self):
         with tempfile.TemporaryDirectory() as home, Native(home) as n:
             c = prepare(n, "busy", calls=20)

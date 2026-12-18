@@ -61,6 +61,7 @@ class NativeModel(unittest.TestCase):
         self.assertTrue(r["usage_simulated"] and r["synthetic"] and r["ledger_matches"])
         self.assertEqual(r["model"], native_model.SIMULATED)
         self.assertTrue(r["stopped"] and r["paused"] and r["replay_matches"])
+        self.assertTrue(r["drained"])
         self.assertEqual(r["local_replies"], 1)
         self.assertFalse(r["sent_external"])
         self.assertGreaterEqual(r["calls"], 3)
@@ -71,3 +72,36 @@ class NativeModel(unittest.TestCase):
         for text in ("sim-reader", "Local receipt.", "Choose ONE function for this wakeup", "/private",
                      "code_verifier", "Authorization"):
             self.assertNotIn(text, p.stdout + p.stderr)
+
+    def test_T09_T11_delayed_concurrent_reply_drains_to_ledger(self):
+        p = subprocess.run([ENTRY, "--offline-overlap"], text=True, timeout=115, capture_output=True)
+        self.assertEqual(p.returncode, 0, (p.stdout[:450], p.stderr[-250:]))
+        data = json.loads(p.stdout)
+        r = data["result"]
+        self.assertTrue(data["overlap"] and data["simulated"] and r["drained"] and r["ledger_matches"])
+        self.assertEqual(data["provider_turns"], 0)
+        self.assertEqual(r["local_replies"], 1)
+        self.assertTrue(r["stopped"] and r["paused"] and not r["sent_external"])
+        self.assertTrue(4 <= r["calls"] == len(data["requests"]) <= 6)
+        hints = [q["hint"] for q in data["requests"]]
+        self.assertEqual(hints.count("responder"), 1)
+        self.assertEqual(hints.count("notes"), 1)
+        self.assertGreaterEqual(hints.count("monolith"), 2)
+        self.assertTrue(all(q["rtt_s"] >= 3 for q in data["requests"]))
+        self.assertEqual(r["subsequent"]["status"], "verified")
+
+    def test_T12_closed_failure_telemetry(self):
+        good = dict(phase="accounting", category="ledger", **dict.fromkeys(native_model.COUNTS, 0))
+        self.assertEqual(native_model.failure_report(good), good)
+        for change in [dict(phase="invalid"), dict(category="untrusted content"),
+                       dict(errors=True), dict(reserved="sample"), dict(text="untrusted content")]:
+            with self.assertRaises(Rejected):
+                native_model.failure_report(dict(good, **change))
+        p = subprocess.run([BASE / "deploy/sealed-lab", "model-pipe"], text=True,
+                           input='{"model":"untrusted content","calls":6,"seconds":270}\n',
+                           capture_output=True, timeout=35)
+        self.assertEqual(p.returncode, 0)
+        self.assertNotIn("untrusted content", p.stdout+p.stderr)
+        state = native_model.failure_report(json.loads(p.stdout)["failure"])
+        self.assertEqual(state["phase"], "bootstrap")
+        self.assertEqual((state["deliveries"], state["ledger"], state["reserved"]), (0, 0, -1))

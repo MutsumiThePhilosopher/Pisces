@@ -17,11 +17,12 @@ HERE = Path(__file__).resolve()
 BASE = HERE.parents[1]
 sys.path.insert(0, str(BASE))
 from pisces_h01 import codex_rpc, native_model as model
-from pisces_h01.codec import Fault, Rejected, canonical, fields, hashed, parse, require
+from pisces_h01.codec import Fault, Rejected, array, canonical, fields, hashed, number, one, parse, require, uid
 
-HELP = """deploy/chatgpt-session --offline | --allow-synthetic-trial
+HELP = """deploy/chatgpt-session --offline | --offline-overlap | --allow-synthetic-trial
 --offline exercises the full native dispatcher, Codex stdio ABI, feedback and
 local reply with an offline test provider. No credentials or external calls.
+--offline-overlap also delays replies and triggers a concurrent local observation.
 --allow-synthetic-trial authorizes a fresh isolated session using the exact
 model set by the operator. Sends complete synthetic Headlong requests to
 the official client. Maximum 6 submitted turns, 270 seconds and 6 separately
@@ -59,26 +60,52 @@ def turn(auth, probe, prompt):
 
 def audited(result, pin, checks):
     """Output hashes, bounded numeric telemetry and synthetic IDs, no text or prompts."""
-    require(result["synthetic"] and result["simulation"] == (pin == model.SIMULATED)
-            and result["model"] == pin and result["stopped"] and result["paused"]
-            and result["local_replies"] == 1 and not result["sent_external"]
-            and result["ledger_matches"] and result["replay_matches"]
-            and 1 <= result["calls"] == len(checks) <= model.CALLS, "trial_incomplete")
-    require({item["index"]: item["sha256"] for item in result["provider_inputs"]}
-            == {item["index"]: item["sha256"] for item in checks}, "request_mismatch")
-    for item in result["provider_inputs"]:
-        require(item["usage"] == next(r["usage"] for r in checks if r["index"] == item["index"]),
-                "usage_mismatch")
+    from pisces_h01.predict import STATES
+    import re
+    flags = ("synthetic", "stopped", "paused", "drained", "ledger_matches", "replay_matches")
+    times = ("first_cycle_s", "reply_s", "seconds")
+    fields(result, (*flags, *times, "model", "simulation", "usage_simulated", "sent_external",
+                    "calls", "usage", "provider_inputs", "selections", "prior", "observation",
+                    "subsequent", "shell_exits", "local_replies"))
+    require(all(result[k] is True for k in flags) and result["sent_external"] is False
+            and result["simulation"] is result["usage_simulated"] is (pin == model.SIMULATED)
+            and result["model"] == pin and number(result["local_replies"], 1, 1, integer=True)
+            and number(result["calls"], 1, model.CALLS, integer=True) == len(checks), "trial_incomplete")
+    for k in times:
+        number(result[k], 0, model.SECONDS)
+    for k in ("prior", "observation"):
+        uid(result[k])
+    require(result["usage"] == {k: sum(q["usage"][k] for q in checks) for k in ("in_tok", "out_tok")},
+            "usage_mismatch")
+    for i, item in enumerate(array(result["provider_inputs"], len(checks), len(checks))):
+        fields(item, ("index", "sha256", "messages", "usage"))
+        number(item["messages"], 1, 128, integer=True)
+        require(all(item[k] == checks[i][k] for k in ("index", "sha256", "usage")), "request_mismatch")
+    for item in array(result["selections"], model.CALLS+1, 1):
+        fields(item, ("id", "block_hash", "prompt", "receipt", "run"))
+        uid(item["id"])
+        require(re.fullmatch("[0-9a-f]{64}", item["block_hash"]), "block_hash")
+        for k in ("prompt", "receipt", "run"):
+            if item[k] is not None:
+                uid(item[k])
+    require(any(s["receipt"] for s in result["selections"]), "missing_receipt")
+    if result["subsequent"] is not None:
+        follow = fields(result["subsequent"], ("id", "status"))
+        uid(follow["id"])
+        one(follow["status"], STATES)
+    for code in array(result["shell_exits"], model.CALLS, 1):
+        number(code, 0, 0, integer=True)
     return result
 
 
-def launch(auth, probe, report):
+def launch(auth, probe, report, *, overlap=False):
+    require(not overlap or auth is None, "offline_only")
     pin = auth["pin"] if auth else model.SIMULATED
     started = time.monotonic()
     report.update(model=pin, mode="authorized_synthetic" if auth else "offline",
                   wall_cap=model.SECONDS, calls_limit=model.CALLS,
                   provider_turns=0, client_retries=0, simulated=auth is None,
-                  currency_cost=None, requests=[])
+                  currency_cost=None, requests=[], overlap=overlap)
     cmd = [str(HERE.parent/"sealed-lab"), "model-pipe"]
     # A unique, bounded unit. Only the stdio pipes reach the operator. No
     # authority to start a model service is visible inside either sandbox.
@@ -98,14 +125,19 @@ def launch(auth, probe, report):
                 p.stdin.write((canonical(obj)+"\n").encode())
                 p.stdin.flush()
 
-            send(dict(model=pin, calls=model.CALLS, seconds=model.SECONDS))
+            send(dict(model=pin, calls=model.CALLS, seconds=model.SECONDS, overlap=overlap))
             while True:
                 left = model.SECONDS - (time.monotonic()-started)
                 require(left > 0 and select.select([p.stdout], [], [], min(left, 120))[0], "trial_timeout")
                 raw = p.stdout.readline(model.LIMIT+1024)
                 if not raw:
+                    report["controller_rc"] = p.wait(timeout=5)
                     raise Fault("controller_exit")
                 obj = parse(raw, model.LIMIT+1024)
+                if "failure" in obj:
+                    report["controller"] = model.failure_report(fields(obj, ("failure",))["failure"])
+                    report["controller_rc"] = p.wait(timeout=10)
+                    raise Fault("trial_failed")
                 if "result" in obj:
                     fields(obj, ("result",))
                     require(p.wait(timeout=10) == 0, "controller_status")
@@ -116,11 +148,16 @@ def launch(auth, probe, report):
                 require(time.monotonic()-started + (120 if auth else 16) < model.SECONDS,
                         "remaining_budget")
                 seen.add(index)
-                req = dict(index=index, sha256=hashed(query["prompt"]))
+                req = dict(index=index, sha256=hashed(query["prompt"]),
+                           hint=model.task_hint(query["prompt"]))
                 report["requests"].append(req)
+                before = time.monotonic()
                 if auth:
                     report["provider_turns"] += 1
+                elif overlap:
+                    time.sleep(3)
                 retries, reply = turn(auth, probe, query["prompt"])
+                req["rtt_s"] = round(time.monotonic()-before, 3)
                 report["client_retries"] += retries
                 req["usage"] = reply["usage"]
                 send(reply)
@@ -145,7 +182,7 @@ def main(args):
     if args == ["--simulate-turn"]:
         simulated()
         return 0
-    if args not in (["--offline"], ["--allow-synthetic-trial"]):
+    if args not in (["--offline"], ["--offline-overlap"], ["--allow-synthetic-trial"]):
         return 2
     def interrupt(*_):
         raise KeyboardInterrupt
@@ -165,7 +202,7 @@ def main(args):
               file=sys.stderr)
     report = dict(ok=False)
     try:
-        launch(auth, probe, report)
+        launch(auth, probe, report, overlap=args == ["--offline-overlap"])
         report["ok"] = True
     except (Fault, Rejected) as exc:
         report["failure"] = str(exc)

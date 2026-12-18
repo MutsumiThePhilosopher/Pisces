@@ -53,8 +53,8 @@ def run(home, mode, fds):
         require(n.root == c.root and c.identity == n.id, "identity")
         slots.attach(n, fds)
         if mode == "model-pipe":
-            from sandbox.session import run_trial
-            print(canonical(dict(result=run_trial(n, c))), flush=True)
+            from sandbox.session import trial_report
+            print(canonical(trial_report(n, c)), flush=True)
             return
         t.protect(n, c, calls=12)
         install(n, c)
