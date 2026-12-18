@@ -59,8 +59,42 @@ def call(command, obj):
     return "printf '%s\\n' " + shlex.quote(json.dumps(obj, ensure_ascii=False)) + " | pisces-h01 " + command
 
 
+def resource_step(candidates, selection):
+    """Use only the delivered candidates. No environment, clock or private counter."""
+    meter = next((c for c in candidates if c["kind"] == "soma"), None)
+    if not meter or meter["data"].get("simulated"):
+        return IDLE
+    count = meter["data"]["calls_remaining"]
+    if type(count) is not int or count < 1:
+        return IDLE
+    past = next((c for c in candidates if c["kind"] == "episode"), None)
+    change = next((c for c in candidates if c["kind"] == "prediction_error"
+                   and c["data"]["target"]["matcher"] == "resource/v1"), None)
+    commands = ["set -eo pipefail"]
+    if meter["data"]["pressure"] == "low":
+        candidate, choice, why = meter, "defer", "Keep the remaining call in reserve."
+    elif change and past:
+        commands.append(call("episode query", {"id": past["target"]})+" | jq -ce '.[0] | {id,topics}'")
+        candidate, choice, why = past, "attempt", "Review the related episode before spending more."
+    else:
+        return IDLE
+    # The current turn is reserved after the reading, before this response.
+    # Commit a prediction about the next runtime reading. The model cannot
+    # report it or write its result.
+    plan = {"op":"register", "refs":[selection, meter["refs"][0]], "data":{
+        "target":{"matcher":"resource/v1", "object":"calls_remaining", "op":"eq", "threshold":count-1},
+        "outcomes":["yes","no"], "probabilities":[.72,.28], "horizon_ms":60000}}
+    commands.extend([call("predict register", plan), call("attention respond", {
+        "selection":selection, "candidate":candidate["id"], "decision":choice, "reason":why}),
+        "traj append --field type=thought --field source=monolith --field content="+shlex.quote(why),
+        "FINAL="+shlex.quote(choice)])
+    return "\n".join(commands)
+
+
 def decision(request, mode, first, feedback=None):
     block = data(request)
+    if mode == "resource-step":
+        return resource_step(block.get("candidates", []), block.get("selection"))
     if mode == "confined":
         return SECURITY
     if mode == "busy" and first:
