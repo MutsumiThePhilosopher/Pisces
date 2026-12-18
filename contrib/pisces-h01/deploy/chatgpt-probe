@@ -84,29 +84,33 @@ def exact(model):
 
 
 def provider(action, auth):
-    require(os.geteuid() != 0 and action in ("catalog", "turn"), "worker")
+    require(os.geteuid() != 0 and action in ("catalog", "turn", "native"), "worker")
     env = auth["client_env"]("status", True)
     cli = auth["CLI"]
     require(auth["status"](env), "no_official_login")
-    data = parse(sys.stdin.buffer.readline(12288))
+    limit = 140000 if action == "native" else 12288
+    data = parse(sys.stdin.buffer.readline(limit+1), limit)
     require(set(data) == {"pin", "block"}, "request")
     block = data["block"]
-    if action == "turn":
+    if action == "native":
+        require(exact(data["pin"]), "missing_pin")
+        codex_rpc.native_prompt(block)
+    elif action == "turn":
         validate_block(block)
     else:
         require(block is None, "no_inference")
-    emit(codex_rpc.provider(cli, env, block, exact(data["pin"])))
+    emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native"))
 
 
-def invoke(auth, block):
-    action = "catalog" if block is None else "turn"
+def invoke(auth, block, *, native=False):
+    action = "native" if native else "catalog" if block is None else "turn"
     with auth["restricted_route"](model=True) as endpoint:
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
         payload = dict(pin=auth["pin"], block=block)
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=105)
     require(p.returncode == 0, "client_refused")
-    result = parse(p.stdout, 4096)
+    result = parse(p.stdout, 32768 if native else 4096)
     require(result["phase"] in ("initialize", "initialized", "model/list", "thread/start",
                                 "turn/start", "response", "decode"), "protocol")
     require(result.get("category") in (None, "auth", "access", "quota", "model", "schema", "network",
@@ -203,7 +207,7 @@ def main(args):
         pin = exact(args[1])
         args = args[:1]
     if args not in (["--offline"], ["--catalog"], ["--allow-one-turn"],
-                    ["--provider", "catalog"], ["--provider", "turn"]):
+                    ["--provider", "catalog"], ["--provider", "turn"], ["--provider", "native"]):
         return 2
     auth = None
     if args[0] != "--offline":

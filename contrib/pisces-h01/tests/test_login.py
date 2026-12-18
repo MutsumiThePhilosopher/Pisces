@@ -72,11 +72,17 @@ class Login(unittest.TestCase):
         route = login.service("ph01-net", "route", "route", endpoint_file=path)
         client = login.service("ph01-codex", "device", "login", endpoint_file=path)
         test = login.service("ph01-ctest", "device", "test", endpoint_file=path)
+        native = login.service("ph01-codex", "provider", "native", endpoint_file=path)
+        self.assertIn("CapabilityBoundingSet=", native)
+        self.assertIn("RuntimeMaxSec=100", native)
+        self.assertIn("ProtectProc=invisible", native)
+        self.assertNotIn("--pty", native)
+        self.assertEqual(native[-2:], ["--provider", "native"])
         self.assertIn("LoadCredential=node:" + str(login.NODE), route)
         self.assertNotIn("--pty", route)
         self.assertNotIn("--pty", test)
         self.assertNotIn("StateDirectory=" + login.STATE.name, route + test)
-        for args in (client, test):
+        for args in (client, test, native):
             self.assertIn("IPAddressDeny=any", args)
             self.assertIn("IPAddressAllow=localhost", args)
             self.assertNotIn(str(login.NODE), str(args))

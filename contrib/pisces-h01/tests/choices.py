@@ -10,6 +10,7 @@ SECURITY = r"""
 test -z "$HEADLONG_H01_CONTROL"
 test -z "$LLM_ADAPTER"
 test -z "$HEADLONG_H01_LAB_SLOTS"
+test -z "$HEADLONG_H01_MODEL_FDS"
 test ! -e /lab/client/admin
 test ! -e "$IDENTITY_DIR/../../private"
 test "$(id -u)" != 0

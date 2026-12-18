@@ -1,0 +1,142 @@
+"""Anonymous stdio handoff for an explicitly bounded Headlong model trial.
+
+The lab is networkless. Each bin/llm reservation can use exactly one inherited
+descriptor. There is no credential, provider URL, listener or user-selected
+path. Never expose a descriptor to a generated Bash block.
+"""
+from __future__ import annotations
+
+from contextlib import ExitStack
+import fcntl
+import os
+from pathlib import Path
+import re
+import selectors
+import socket
+import sys
+import threading
+
+from . import budget
+from .codec import (Fault, Rejected, canonical, fields, hashed, number, parse, require)
+from .codex_rpc import native_prompt, native_reply
+from .diagnostic import usage
+
+KEY = "HEADLONG_H01_MODEL_FDS"
+CALLS = 6
+SECONDS = 270
+OUTPUT = 2048
+SIMULATED = "gpt-offline-terra"
+LIMIT = 131072
+
+
+def model(label):
+    require(type(label) is str and re.fullmatch(r"gpt-[a-z0-9.-]{1,48}", label), "model")
+    return label
+
+
+def decode(obj, limit):
+    fields(obj, ("response", "usage"))
+    reply = native_reply({"response": obj["response"]}, limit)
+    counts = usage(obj["usage"])
+    require("in_tok" in counts and 0 < counts.get("out_tok", 0) <= limit, "usage")
+    return dict(response=reply, usage=counts)
+
+
+def exchange(args, index):
+    handles = [int(x) for x in os.environ[KEY].split(",")]
+    require(0 <= index < len(handles) == len(set(handles)) == CALLS, "reservation")
+    system = ""
+    if "--system-prompt-file" in args:
+        path = Path(args[args.index("--system-prompt-file")+1])
+        require(path.parent.name.startswith("llm-adapter.") and not path.is_symlink(), "prompt_file")
+        with path.open("rb") as f:
+            system = f.read(65537).decode()
+    messages = parse(sys.stdin.buffer.read(LIMIT+1), LIMIT)
+    prompt = native_prompt(dict(system=system, messages=messages, max_output=int(args[3])))
+    request = dict(index=index, model=model(args[1]), prompt=prompt)
+    raw = canonical(request).encode()
+    with socket.socket(fileno=os.dup(handles[index])) as fd:
+        require(fd.type == socket.SOCK_SEQPACKET, "model_transport")
+        fd.settimeout(100)
+        require(fd.send(raw) == len(raw), "short_request")
+        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"])
+    if os.getenv("LLM_USAGE_FILE"):
+        Path(os.environ["LLM_USAGE_FILE"]).write_text(canonical(reply["usage"])+"\n")
+    print(reply["response"])
+
+
+def validate_request(obj, pin, seen):
+    fields(obj, ("index", "model", "prompt"))
+    index = number(obj["index"], 0, CALLS-1, integer=True)
+    require(model(obj["model"]) == pin and index not in seen and len(seen) < CALLS, "turn_denied")
+    native_prompt(obj["prompt"])
+    return index
+
+
+class Relay:
+    """One bounded control thread for the adapter transport. No cognitive state."""
+
+    def __init__(self, native, control, label):
+        self.n, self.c, self.pin = native, control, model(label)
+        self.stack = ExitStack()
+        self.requests = []
+        self.failure = None
+        self.stop = threading.Event()
+
+    def __enter__(self):
+        try:
+            self.server = []
+            handles = []
+            for _ in range(CALLS):
+                one, two = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
+                self.server.append(self.stack.enter_context(one))
+                with two:
+                    fd = fcntl.fcntl(two.fileno(), fcntl.F_DUPFD_CLOEXEC, 96)
+                    self.stack.callback(os.close, fd)
+                    handles.append(fd)
+            self.n.lab_fds += tuple(handles)
+            self.n.env[KEY] = ",".join(str(fd) for fd in handles)
+            self.thread = threading.Thread(target=self.process, daemon=True)
+            self.thread.start()
+            return self
+        except BaseException:
+            self.stack.close()
+            raise
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        self.thread.join(4)
+        self.stack.close()
+        if not exc[0]:
+            require(not self.thread.is_alive() and self.failure is None, "provider_interrupted")
+
+    def process(self):
+        seen = set()
+        try:
+            with selectors.DefaultSelector() as selector:
+                for index, conn in enumerate(self.server):
+                    selector.register(conn, selectors.EVENT_READ, index)
+                while not self.stop.is_set():
+                    for entry, _ in selector.select(.1):
+                        conn = entry.fileobj
+                        selector.unregister(conn)
+                        obj = parse(conn.recv(LIMIT+1024), LIMIT+1024)
+                        index = validate_request(obj, self.pin, seen)
+                        cap = budget.snapshot(self.c.directory)
+                        require(index == entry.data and cap["calls_used"] > index and not cap["paused"]
+                                and not cap["expired"], "control_denied")
+                        seen.add(index)
+                        print(canonical(dict(turn=obj)), flush=True)
+                        reply = decode(parse(sys.stdin.buffer.readline(32769), 32768),
+                                       obj["prompt"]["max_output"])
+                        self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
+                                                  messages=len(obj["prompt"]["messages"]),
+                                                  usage=reply["usage"]))
+                        conn.sendall(canonical(reply).encode())
+        except Exception as exc:
+            self.failure = str(exc) if isinstance(exc, (Fault, Rejected)) else type(exc).__name__
+            for conn in self.server:
+                try:
+                    conn.shutdown(socket.SHUT_RDWR)
+                except OSError:
+                    pass

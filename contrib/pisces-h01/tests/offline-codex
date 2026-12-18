@@ -1,0 +1,61 @@
+#!/usr/bin/python3 -IS
+"""Offline stdio fixture. Only the model and its wire-format server are simulated."""
+import json
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from choices import decision
+
+MODEL = "gpt-offline-terra"
+assert sys.argv[1:3] == ["app-server", "--stdio"]
+assert "--strict-config" in sys.argv and "shell_tool" in sys.argv and "unified_exec" in sys.argv
+
+
+def offer(**data):
+    print(json.dumps(data), flush=True)
+
+
+for line in sys.stdin:
+    obj = json.loads(line)
+    call, params = obj["method"], obj["params"]
+    if call == "initialize":
+        offer(id=obj["id"], result={})
+    elif call == "initialized":
+        continue
+    elif call == "model/list":
+        offer(id=obj["id"], result=dict(data=[dict(model=MODEL, isDefault=True, hidden=False,
+                                                   supportedReasoningEfforts=[dict(reasoningEffort="low")])]))
+    elif call == "thread/start":
+        assert params["ephemeral"] and params["model"] == MODEL and params["sandbox"] == "read-only"
+        assert params["approvalPolicy"] == "never"
+        instructions = params["baseInstructions"]
+        offer(id=obj["id"], result=dict(modelProvider="openai", model=MODEL, approvalPolicy="never",
+                                        sandbox=dict(type="readOnly", networkAccess=False),
+                                        thread=dict(id="demo", ephemeral=True)))
+    elif call == "turn/start":
+        assert params["threadId"] == "demo" and params["outputSchema"]["required"] == ["response"]
+        history = json.loads(params["input"][0]["text"])
+        req = "\n".join(m["content"] for m in history)
+        if "Choose ONE function for this wakeup" in req:
+            code = decision(req, "feedback", len(history)==1,
+                            feedback=history[-1]["content"] if len(history)>1 else None)
+            fence = chr(96)*3
+            body = fence + "bash\n" + code + "\n" + fence
+        elif "Check before you answer:" in instructions:
+            body = "Local receipt."
+        elif "AI agent whose life log" in instructions:
+            body = '{"summary":"Offline trial","themes":[],"step_ids":[]}'
+        else:
+            body = "Offline note."
+        offer(id=obj["id"], result=dict(turn=dict(id="t")))
+        common = dict(threadId="demo", turnId="t")
+        # Fixed, explicitly simulated usage for ABI and ledger checks only.
+        offer(method="thread/tokenUsage/updated", params=dict(**common,
+              tokenUsage=dict(total=dict(inputTokens=13, outputTokens=7, reasoningOutputTokens=0))))
+        offer(method="item/completed", params=dict(**common, item=dict(
+              type="agentMessage", text=json.dumps(dict(response=body)))))
+        offer(method="turn/completed", params=dict(**common, turn=dict(id="t", status="completed")))
+    else:
+        raise ValueError("unexpected method")

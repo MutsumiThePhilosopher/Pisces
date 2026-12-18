@@ -19,7 +19,7 @@ from pisces_h01.config import Control
 from sandbox import sealed, slots
 from sandbox.native import Native
 
-MODES = ("error", "expected", "disabled", "no_error", "feedback", "confined", "feedback-control")
+MODES = ("error", "expected", "disabled", "no_error", "feedback", "confined", "feedback-control", "model-pipe")
 HELP = """deploy/sealed-lab error | expected | no_error | disabled | feedback | feedback-control | confined
 Use a verified release. Creates only disposable synthetic identities. No external
 provider, authorized user data, live identity, listening port or permanent service.
@@ -52,6 +52,10 @@ def run(home, mode, fds):
         c = Control(home / "private")
         require(n.root == c.root and c.identity == n.id, "identity")
         slots.attach(n, fds)
+        if mode == "model-pipe":
+            from sandbox.session import run_trial
+            print(canonical(dict(result=run_trial(n, c))), flush=True)
+            return
         t.protect(n, c, calls=12)
         install(n, c)
         evidence = home / "scratch-evidence"
@@ -127,11 +131,13 @@ def main(args):
     if os.geteuid() == 0:
         verify()
         if len(args) == 1:
-            return subprocess.call([*unit(), "--supervise", args[0]], stdin=subprocess.DEVNULL)
+            return subprocess.call([*unit(), "--supervise", args[0]],
+                                   stdin=None if args[0] == "model-pipe" else subprocess.DEVNULL)
         require(args == ["--supervise", args[1]], "usage")
     else:
         require(len(args) == 1, "usage")
-    return sealed.trial(args[-1])
+    return sealed.trial(args[-1], count=6 if args[-1] == "model-pipe" else 4,
+                        stdio=args[-1] == "model-pipe")
 
 
 if __name__ == "__main__":

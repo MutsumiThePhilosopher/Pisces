@@ -17,7 +17,7 @@ FILENAME = "budget.sqlite"
 
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
-           weights=None, interpreter=None, authorized=False, challenge=False):
+           weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False):
     """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
@@ -26,7 +26,12 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     number(max_output, 1, 16384, integer=True)
     number(max_seconds, 1, 86400, integer=True)
     number(seed, 0, 2**31-1, integer=True)
-    if challenge:
+    if native_trial:
+        require(authorized is True and not challenge and model.startswith("gpt-") and weights is None
+                and interpreter is None and max_calls <= 6 and max_seconds <= 300 and max_output <= 2048,
+                "native_trial_cap")
+        mode = "native_trial"
+    elif challenge:
         require(authorized is True and model == "h01-diagnostic" and weights is None
                 and interpreter is None and max_calls == 1 and max_seconds <= 150
                 and max_output <= 256, "diagnostic_cap")
@@ -102,6 +107,11 @@ def adapter():
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
     cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run)
     args[3] = str(output)
+    if cap["mode"] == "native_trial":
+        from .native_model import exchange
+        require(0 <= n < cap["max_calls"] <= 6 and output <= 2048, "trial_limit")
+        exchange(args, n)
+        sys.exit(0)
     if cap["mode"] == "challenge":
         from .diagnostic import exchange
         require(n == 0 and cap["max_calls"] == 1 and output >= 64 and

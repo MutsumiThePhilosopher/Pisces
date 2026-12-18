@@ -243,7 +243,7 @@ def service(user, mode, action, *, endpoint_file=None, unit=None):
     props = ["DynamicUser=yes", "User=" + user, "PrivateTmp=yes", "ProtectHome=yes",
              "ProtectSystem=strict", "PrivateDevices=yes", "UMask=0077", "TasksMax=64",
              "NoNewPrivileges=yes", "LimitCORE=0", "RestrictSUIDSGID=yes",
-             "MemoryMax=640M", "RuntimeMaxSec=100" if action in ("catalog", "turn", "model-route")
+             "MemoryMax=640M", "RuntimeMaxSec=100" if action in ("catalog", "turn", "native", "model-route")
              else "RuntimeMaxSec=960", "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"]
     if endpoint_file:
         props.append("LoadCredential=endpoint:" + str(endpoint_file))
@@ -258,7 +258,7 @@ def service(user, mode, action, *, endpoint_file=None, unit=None):
             if action != "status":
                 props.append("IPAddressAllow=localhost")
     if mode == "provider":
-        check(action in ("catalog", "turn") and endpoint_file and user == "ph01-codex")
+        check(action in ("catalog", "turn", "native") and endpoint_file and user == "ph01-codex")
         props += ["ProtectProc=invisible", "ProtectKernelTunables=yes", "ProtectControlGroups=yes",
                   "ProtectKernelModules=yes", "LockPersonality=yes", "PrivateIPC=yes",
                   "CapabilityBoundingSet=", "SystemCallArchitectures=native", "CPUQuota=100%"]

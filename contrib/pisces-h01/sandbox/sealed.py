@@ -89,7 +89,7 @@ def stop(proc):
         proc.wait(timeout=2)
 
 
-def trial(mode, count=4, *, transport=None):
+def trial(mode, count=4, *, stdio=False):
     """Only newly allocated storage. The coordinator handles no generated script."""
     require(os.uname().machine in ("x86_64", "aarch64") and 1 <= count <= 16, "architecture_or_cap")
     require(os.geteuid() or (os.getenv("INVOCATION_ID") and os.path.ismount("/tmp")
@@ -112,11 +112,7 @@ def trial(mode, count=4, *, transport=None):
         for fd in fds:
             stack.callback(os.close, fd)
         ctl = controller(home, mode, fds)
-        pipes = {} if transport else dict(stdin=subprocess.DEVNULL)
-        if transport:
-            pipes = dict(stdin=subprocess.PIPE, stdout=subprocess.PIPE)
-        proc = subprocess.Popen(ctl, env=env, pass_fds=fds, **pipes)
+        proc = subprocess.Popen(ctl, env=env, pass_fds=fds,
+                                stdin=None if stdio else subprocess.DEVNULL)
         stack.callback(stop, proc)
-        if transport:
-            transport(proc)
         return proc.wait(timeout=320)

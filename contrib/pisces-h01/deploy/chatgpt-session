@@ -1,0 +1,183 @@
+#!/usr/bin/python3 -IS
+"""An operator can authorize one temporary synthetic Headlong trial. No live chat or persistent identity."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import runpy
+import select
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import codex_rpc, native_model as model
+from pisces_h01.codec import Fault, Rejected, canonical, fields, hashed, parse, require
+
+HELP = """deploy/chatgpt-session --offline | --allow-synthetic-trial
+--offline exercises the full native dispatcher, Codex stdio ABI, feedback and
+local reply with an offline test provider. No credentials or external calls.
+--allow-synthetic-trial authorizes a fresh isolated session using the exact
+model set by the operator. Sends complete synthetic Headlong requests to
+the official client. Maximum 6 submitted turns, 270 seconds and 6 separately
+isolated shell blocks. No real messages, history, custom input or persistent service.
+Output limit is checked on receipt only. No provider-side token, retry or currency
+cap is available. Interrupt the foreground operator command to stop the trial."""
+
+
+def simulated():
+    import socket
+    require(os.geteuid() and Path.cwd() == Path("/tmp") and socket.gethostname() == "h01-check"
+            and {n for i, n in socket.if_nameindex()} <= {"lo"}, "isolated_fixture")
+    request = codex_rpc.native_prompt(parse(sys.stdin.buffer.readline(model.LIMIT+1), model.LIMIT))
+    with tempfile.TemporaryDirectory() as home:
+        env = dict(PATH="/usr/bin:/bin", HOME=home, CODEX_HOME=home, TZ="UTC", LANG="C.UTF-8")
+        answer = codex_rpc.provider(BASE / "tests/offline-codex", env, request, model.SIMULATED, native=True)
+        print(canonical(answer), flush=True)
+
+
+def turn(auth, probe, prompt):
+    if auth is None:
+        cmd = probe["namespace"]()
+        cmd[-2:] = ["/repo/contrib/pisces-h01/deploy/chatgpt-session", "--simulate-turn"]
+        proc = subprocess.run(cmd, input=canonical(prompt).encode(), capture_output=True, timeout=16)
+        require(proc.returncode == 0, "offline_fixture")
+        result = parse(proc.stdout, 32768)
+        report = {k: result[k] for k in ("ok", "phase", "turns", "model", "client_retries")}
+        reply = result.get("reply")
+    else:
+        report, reply = probe["invoke"](auth, prompt, native=True)
+    require(report["ok"] and report["turns"] == 1 and report["model"] ==
+            (auth["pin"] if auth else model.SIMULATED), "provider_output")
+    return report["client_retries"], model.decode(reply, prompt["max_output"])
+
+
+def audited(result, pin, checks):
+    """Output hashes, bounded numeric telemetry and synthetic IDs, no text or prompts."""
+    require(result["synthetic"] and result["simulation"] == (pin == model.SIMULATED)
+            and result["model"] == pin and result["stopped"] and result["paused"]
+            and result["local_replies"] == 1 and not result["sent_external"]
+            and result["ledger_matches"] and result["replay_matches"]
+            and 1 <= result["calls"] == len(checks) <= model.CALLS, "trial_incomplete")
+    require({item["index"]: item["sha256"] for item in result["provider_inputs"]}
+            == {item["index"]: item["sha256"] for item in checks}, "request_mismatch")
+    for item in result["provider_inputs"]:
+        require(item["usage"] == next(r["usage"] for r in checks if r["index"] == item["index"]),
+                "usage_mismatch")
+    return result
+
+
+def launch(auth, probe, report):
+    pin = auth["pin"] if auth else model.SIMULATED
+    started = time.monotonic()
+    report.update(model=pin, mode="authorized_synthetic" if auth else "offline",
+                  wall_cap=model.SECONDS, calls_limit=model.CALLS,
+                  provider_turns=0, client_retries=0, simulated=auth is None,
+                  currency_cost=None, requests=[])
+    cmd = [str(HERE.parent/"sealed-lab"), "model-pipe"]
+    # A unique, bounded unit. Only the stdio pipes reach the operator. No
+    # authority to start a model service is visible inside either sandbox.
+    unit = None
+    if not os.geteuid():
+        import secrets
+        lab = runpy.run_path(str(HERE.parent/"sealed-lab"))
+        lab["verify"]()
+        unit = "ph01-sealed-" + secrets.token_hex(8) + ".service"
+        prefix = lab["unit"]()
+        cmd = [*prefix[:1], "--unit="+unit, *prefix[1:], "--supervise", "model-pipe"]
+    seen = set()
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          env=dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", TZ="UTC")) as p:
+        try:
+            def send(obj):
+                p.stdin.write((canonical(obj)+"\n").encode())
+                p.stdin.flush()
+
+            send(dict(model=pin, calls=model.CALLS, seconds=model.SECONDS))
+            while True:
+                left = model.SECONDS - (time.monotonic()-started)
+                require(left > 0 and select.select([p.stdout], [], [], min(left, 120))[0], "trial_timeout")
+                raw = p.stdout.readline(model.LIMIT+1024)
+                if not raw:
+                    raise Fault("controller_exit")
+                obj = parse(raw, model.LIMIT+1024)
+                if "result" in obj:
+                    fields(obj, ("result",))
+                    require(p.wait(timeout=10) == 0, "controller_status")
+                    report["result"] = audited(obj["result"], pin, report["requests"])
+                    break
+                query = fields(obj, ("turn",))["turn"]
+                index = model.validate_request(query, pin, seen)
+                require(time.monotonic()-started + (120 if auth else 16) < model.SECONDS,
+                        "remaining_budget")
+                seen.add(index)
+                req = dict(index=index, sha256=hashed(query["prompt"]))
+                report["requests"].append(req)
+                if auth:
+                    report["provider_turns"] += 1
+                retries, reply = turn(auth, probe, query["prompt"])
+                report["client_retries"] += retries
+                req["usage"] = reply["usage"]
+                send(reply)
+        finally:
+            p.stdin.close()
+            if p.poll() is None:
+                if unit:
+                    subprocess.run(["/usr/bin/systemctl", "stop", unit], capture_output=True, timeout=12)
+                if p.poll() is None:
+                    p.terminate()
+                    try:
+                        p.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        p.kill()
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([], ["-h"], ["--help"]):
+        print(HELP)
+        return 0
+    if args == ["--simulate-turn"]:
+        simulated()
+        return 0
+    if args not in (["--offline"], ["--allow-synthetic-trial"]):
+        return 2
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, interrupt)
+    probe = runpy.run_path(str(HERE.parent/"chatgpt-probe"))
+    auth = None
+    if args == ["--allow-synthetic-trial"]:
+        auth = runpy.run_path(str(BASE/"admin/headlong-h01-chatgpt"))
+        probe["check_release"](auth)
+        policy = probe["MODEL"]
+        auth["root_owned"](policy, private=True)
+        pin = model.model(fields(parse(policy.read_bytes(), 256), ["model"])["model"])
+        require(pin != model.SIMULATED, "model")
+        auth["pin"] = pin
+        print("Headlong sealed trial: official ChatGPT client via private route, model="+pin,
+              file=sys.stderr)
+    report = dict(ok=False)
+    try:
+        launch(auth, probe, report)
+        report["ok"] = True
+    except (Fault, Rejected) as exc:
+        report["failure"] = str(exc)
+    except (Exception, KeyboardInterrupt) as exc:
+        report["failure"] = type(exc).__name__
+    print(canonical(report))
+    return 0 if report["ok"] else 4
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception:
+        print(canonical(dict(ok=False, failure="precondition")))
+        sys.exit(4)
