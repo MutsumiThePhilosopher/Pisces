@@ -290,7 +290,7 @@ def measure(db, b, seq):
     """A probe supports a dated reading and a revocable 'latest' conclusion."""
     p = b["payload"]
     detail = p["detail"]
-    if not p["covered"]:
+    if not p["covered"] or "interval_start" in detail:
         return set()
     obj, kind = p["object"], p["matcher"]
     if kind == "event/v1":

@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 import stat
 
-from .codec import Fault, canonical, fields, flag, hashed, number, one, parse, require, uid
+from .codec import Fault, canonical, fields, flag, hashed, name, number, one, parse, require, uid
 
 DEFAULTS = {
     "h01_enabled": False, "context_max_candidates": 6, "context_token_budget": 1200,
@@ -15,7 +15,7 @@ DEFAULTS = {
     "budget_policy": "operator_required_for_live_model", "attention": True,
     "revision": True, "error_candidates": True, "background": True,
     "disk_floor_bytes": 64 * 1024**2, "low_calls": 2, "sample_interval_seconds": 60,
-    "identity_scope": "single_user", "max_probe_bytes": 1024 * 1024,
+    "identity_scope": "single_user", "max_probe_bytes": 1024 * 1024, "probe_dir": "h01",
 }
 _BOUNDS = {
     "context_max_candidates": (0, 16), "context_token_budget": (0, 8192),
@@ -37,6 +37,7 @@ def policy(settings):
             flag(v)
     number(result["epsilon"], 1e-12, 0.1)
     one(result["identity_scope"], ("single_user", "informed_test"))
+    name(result["probe_dir"], 64)
     require(result["budget_policy"] == DEFAULTS["budget_policy"], "budget_policy")
     require(not result["external_delivery_enabled"] and not result["model_extraction_enabled"],
             "unsupported_policy")

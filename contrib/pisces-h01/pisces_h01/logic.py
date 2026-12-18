@@ -60,7 +60,7 @@ def validate(db, rule):
                 fields(arg, ["var"])
                 var = name(arg["var"], 32)
                 require(i < len(body) or var in types, "unbound_head")
-                if var in types:
+                if var in types and types[var] != "any":
                     require(t == "any" or t == types[var], "variable_type")
                 else:
                     types[var] = t
@@ -188,6 +188,14 @@ class Closure:
         if index == len(body):
             lit = rule["head"]
             args = [bindings[p["var"]] if isinstance(p, dict) and "var" in p else p for p in lit["args"]]
+            # A typed head narrows a JSON scalar ("any") from the body.
+            # Non-matching values do not instantiate this rule.
+            signature, _ = world.signature(self.db, lit["predicate"], lit.get("version", 1))
+            for arg, expected in zip(args, signature):
+                try:
+                    world.arg(arg, expected)
+                except Rejected:
+                    return
             first = self.atoms[node[0]]
             info = dict(predicate=lit["predicate"], args=args, version=lit.get("version", 1),
                         scope=first["scope"], perspective=first["perspective"],

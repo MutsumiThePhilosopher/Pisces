@@ -1,0 +1,12 @@
+test_T05_precommit_lock_scope_cancellation_and_forgery (test_prediction.Predict.test_T05_precommit_lock_scope_cancellation_and_forgery) ... ok
+test_T05_real_file_change_and_versioned_derived_path (test_prediction.Predict.test_T05_real_file_change_and_versioned_derived_path) ... ok
+test_T05_real_resource_unknown_and_unscored_qualitative (test_prediction.Predict.test_T05_real_resource_unknown_and_unscored_qualitative) ... ok
+test_T06_coverage_fragments_late_revision_duplicate_and_after_grace (test_prediction.Predict.test_T06_coverage_fragments_late_revision_duplicate_and_after_grace) ... ok
+test_T06_observation_order_conditions_and_multi_category (test_prediction.Predict.test_T06_observation_order_conditions_and_multi_category) ... ok
+test_T07_hypothesis_and_actual_child_not_root_measurements (test_prediction.Predict.test_T07_hypothesis_and_actual_child_not_root_measurements) ... ok
+test_T12_sandbox_exclusions_and_unknown_coverage (test_prediction.Predict.test_T12_sandbox_exclusions_and_unknown_coverage) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 18.082s
+
+OK

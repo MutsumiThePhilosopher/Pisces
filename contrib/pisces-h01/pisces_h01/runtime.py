@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from . import belief, events, issues, logic, world
+from . import belief, events, issues, logic, predict, probes, world
 from .adapter import Adapter
 from .codec import (Fault, Rejected, canonical, fields, hashed, key, millis, name,
                     flag, number, one, public_data, require, text, timestamp, uid, unique_ids)
@@ -19,7 +19,7 @@ class Projection:
       id TEXT PRIMARY KEY, matcher TEXT, object TEXT, detail TEXT, covered INTEGER,
       occurred INTEGER, observed INTEGER, seq INTEGER, branch TEXT);
     CREATE INDEX IF NOT EXISTS observation_target ON observations(matcher,object,occurred);
-    """ + world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA
+    """ + world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA + predict.SCHEMA
 
     @staticmethod
     def apply(store, b, seq):
@@ -30,7 +30,14 @@ class Projection:
             store.db.execute("INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?)",
                              (b["event_id"], p["matcher"], p["object"], canonical(p["detail"]),
                               p["covered"], b["occurred_at"], b["observed_at"], seq, b["branch_id"]))
+            predict.observe(db, b, seq)
             changed = world.measure(db, b, seq)
+        elif kind == "prediction.registered":
+            predict.register(db, b, seq)
+        elif kind == "prediction.cancelled":
+            predict.cancel(db, b, seq)
+        elif kind == "clock.advanced":
+            predict.observe(db, b, seq)
         elif kind in ("entity.proposed", "entity.mapped", "predicate.proposed"):
             world.declarations(db, b)
         elif kind in ("belief.proposed", "evidence.changed"):
@@ -50,6 +57,8 @@ def proposal(op, data):
     require(type(data) is dict, "object")
     if op in WORLD_OPS:
         world.validate(op, data)
+    elif op in ("register", "cancel"):
+        predict.validate(op, data)
     elif op == "imagine":
         fields(data, ["hypothesis"], ["branch"])
         text(data["hypothesis"])
@@ -125,6 +134,9 @@ class Runtime:
                 for aid in data.get("grounds", []):
                     refs.append(value(self.db, "SELECT revision_ref FROM beliefs WHERE atom=?", (aid,)))
                 refs.extend(self._withdraw_refs(data.get("withdraw", [])))
+            if op in ("register", "cancel"):
+                data, basis = predict.bind(self.store, op, data, now)
+                refs.extend(basis)
             if op == "imagine":
                 branch = data.get("branch", key(request_id, "simulation"))
                 if "branch" in data:
@@ -249,8 +261,45 @@ class Runtime:
             for k in ("source", "target")]
         return self.record("entity.mapped", "operator", p, [*refs, *origins])
 
-    def signal(self, topic, obj, outcome, refs=(), *, occurred_at=None, branch=None):
+    def signal(self, topic, obj, outcome, refs=(), *, occurred_at=None, branch=None, instance=None):
         detail = dict(topic=name(topic), value=name(outcome))
+        require(outcome != "absent", "reserved_absence")
+        if instance is not None:
+            self.drain()
+            detail["instance"] = uid(instance)
+            existing = self.db.execute("""
+                SELECT id,object,detail,occurred,branch FROM observations WHERE matcher='event/v1'
+                AND json_extract(detail,'$.instance')=?""", (instance,)).fetchone()
+            if existing:
+                require(existing["detail"] == canonical(detail) and existing["object"] == obj and
+                        existing["branch"] == (branch or self.control.root) and
+                        (occurred_at is None or existing["occurred"] == occurred_at), "instance_reused")
+                return existing["id"]
         return self.record("observation.recorded", "observer",
                            dict(matcher="event/v1", object=name(obj), detail=detail, covered=True),
                            refs, occurred_at=occurred_at, branch=branch or self.control.root)
+
+    def coverage(self, topic, obj, start, end, refs):
+        require(timestamp(start) <= timestamp(end) <= self.now(), "interval")
+        return self.record("observation.recorded", "observer",
+                           dict(matcher="event/v1", object=name(obj), covered=True,
+                                detail=dict(topic=name(topic), interval_start=start)),
+                           unique_ids(list(refs), minimum=1), occurred_at=end)
+
+    def probe(self, path, field=None, refs=()):
+        if not self.sync():
+            raise Fault("backlog")
+        reading = probes.file(self.control, path, field)
+        return self.record("observation.recorded", "observer", reading, refs, occurred_at=self.now())
+
+    def resource(self, metric, refs=()):
+        detail = probes.resource(self.control, metric)
+        return self.record("observation.recorded", "observer",
+                           dict(matcher="resource/v1", object=metric, detail=detail,
+                                covered="value" in detail), refs, occurred_at=self.now())
+
+    def tick(self):
+        if not self.sync():
+            raise Fault("backlog")
+        if predict.due(self.db, self.now()):
+            return self.record("clock.advanced", "observer", {})
