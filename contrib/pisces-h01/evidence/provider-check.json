@@ -1,0 +1,75 @@
+{
+  "version": "codex-stdio-v2",
+  "release": "5b0d6806a22f731618f591120056a021d59c0e9a",
+  "time_utc": "2026-12-18T11:18:19Z",
+  "input": "single synthetic H01 selection only (no account content)",
+  "command": "deploy/chatgpt-probe --allow-one-turn",
+  "route": "temporary loopback-only domain whitelist",
+  "client": "0.179.0",
+  "health_only": true,
+  "api_key": false,
+  "monetary_cost": null,
+  "exit_code": 0,
+  "result": {
+    "answer_sha256": "27fd16a0bbe058cb69f244147084e3ed5f2573f26fcc9cffdce2760ba458d1db",
+    "block_bytes": 656,
+    "block_sha256": "9009b2f9f0e428c5f5ee10c7f670b2ab67956175497b4add03afbb5ef703beae",
+    "budget_reservations": 1,
+    "category": null,
+    "client_retries": 0,
+    "context_receipt": true,
+    "dispatcher_started": false,
+    "final_matches": true,
+    "ledger_matches": true,
+    "messages_sha256": "2a2a1d62381bc0eb604723eca2f4e0f5fbe44ca35d3d062e5b7d9e4b931aadaa",
+    "model": "gpt-6.3-astra",
+    "native_rc": 0,
+    "ok": true,
+    "phase": "decode",
+    "replay_matches": true,
+    "seconds": 11.667,
+    "sent_chat": false,
+    "shell_exits": [
+      0
+    ],
+    "simulated": false,
+    "synthetic": true,
+    "system_sha256": "2a2892bfcdd10ff869ce721809dba7bd8977bb3c08f140991fc8847a59173d95",
+    "turns": 1,
+    "usage": {
+      "in_tok": 4638,
+      "out_tok": 38,
+      "think_tok": 0
+    },
+    "via_proxy": true
+  },
+  "offline_control": {
+    "answer_sha256": "70ba9fe349d7a859660dce1d14720aa2d54bf67c0ab0f1ca9cf16be9caf36aad",
+    "block_bytes": 656,
+    "block_sha256": "be50c61dedd04f166dac9a327cddbb4b4363cfe8507fffe9a65ecf8d0457d6b5",
+    "budget_reservations": 1,
+    "context_receipt": true,
+    "dispatcher_started": false,
+    "final_matches": true,
+    "ledger_matches": null,
+    "messages_sha256": "b9e03f2fd8a39a91cae9ba096bd0bd3fd0e46536058ca4bbbf59909c2a82d24f",
+    "native_rc": 0,
+    "ok": true,
+    "replay_matches": true,
+    "seconds": 5.224,
+    "sent_chat": false,
+    "shell_exits": [
+      0
+    ],
+    "simulated": true,
+    "synthetic": true,
+    "system_sha256": "4ef323d06dbf0f7f748c4632566016211da415be3332101148e7dbf8fa9dfd95",
+    "turns": 0,
+    "usage": {},
+    "via_proxy": false
+  },
+  "after": {
+    "temporary_routes": 0,
+    "proxy_active": false
+  }
+}
