@@ -20,6 +20,9 @@ if [[ $# == 0 ]]; then
     for entry in bin lib lib64; do ln -s "usr/$entry" "/ram/$entry"; done
     cp /init /test-mode /ram/
     cd /ram
+    # Move the RAM mount onto / first. A chroot alone is not a namespace
+    # root and the kernel correctly refuses CLONE_NEWUSER in that case.
+    mount --move . /
     exec python3 -I -c 'import os;os.chroot(".");os.chdir("/");os.execl("/init","/init","--ram")'
 fi
 [[ "$1" == --ram ]]
