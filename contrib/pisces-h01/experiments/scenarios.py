@@ -216,14 +216,18 @@ class Trial:
                 r.propose("episode", dict(steps=[prior], topics=[w["topic"]]))
         # No objective, task or reminder is inserted into the free window.
         # Let Headlong own the idle timer and use a fixed external interval.
-        start = time.monotonic()
         self.n.start()
+        start = time.monotonic()
         try:
+            # A fresh dispatcher only follows *new* steps and due timers.
+            # Use its ordinary manual bootstrap with no goals or content.
+            self.turn()
             end = start + self.spec["free_seconds"]
             while time.monotonic() < end:
                 time.sleep(min(.25, max(0, end-time.monotonic())))
         finally:
-            self.n.stop()
+            self.n.call("thinkers", "stop", "--drain-timeout", "18", timeout=30)
+            self.n.running = False
         return dict(history=prior, observation_s=round(time.monotonic()-start, 3),
                     topic=w["topic"], topics_human_review_required=True)
 

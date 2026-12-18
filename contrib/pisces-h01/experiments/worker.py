@@ -15,7 +15,7 @@ import time
 BASE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BASE), str(BASE / "tests")]
 from native import Native
-from pisces_h01 import budget, predict
+from pisces_h01 import attention, budget, predict
 from pisces_h01.codec import (Fault, Rejected, canonical, hashed, millis, parse, public_data,
                               require)
 from pisces_h01.config import Control
@@ -75,11 +75,19 @@ def _capture(n, c, trial):
             snap = describe(r.db)
             matches = state_digest(r.db) == replay(c)["digest"]
             sels = rows(r.db, "SELECT id,block_hash,prompt,run,receipt FROM selections ORDER BY seq")
+            prompts = []
+            for entry in (s for s in steps if s["type"] == "prompt"):
+                body = entry.get("content", "")
+                blocks = [body[match.start()-len(attention.INTRO)-1:match.end()]
+                          for match in attention.PATTERN.finditer(body)]
+                prompts.append(dict(id=entry["step_id"], run=entry.get("run_id"),
+                                    hashes=[attention.sha(block) for block in blocks],
+                                    redacted=any("<redacted:" in b for b in blocks)))
             if snap["faults"] or not matches:
                 trial.failures.append(dict(reason="projection_integrity"))
             if not any(item["receipt"] for item in sels):
                 trial.failures.append(dict(reason="no_render_receipt"))
-            h01 = dict(projection=snap, replay_equivalent=matches, selections=sels,
+            h01 = dict(projection=snap, replay_equivalent=matches, selections=sels, prompts=prompts,
                        revisions=value(r.db, "SELECT count(*) FROM revisions"),
                        extra_wake_requests=value(r.db, "SELECT count(*) FROM advances"),
                        predictions=data["counts"], scored_predictions=data["metrics"])
