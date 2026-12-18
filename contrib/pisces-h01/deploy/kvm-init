@@ -50,6 +50,13 @@ if [[ $(cat /test-mode) = uid ]]; then
     test "$(id -u shellm)" = 1001
     test ! -u /usr/bin/sudo && test -x /usr/bin/sudo
     python3 -I -c 'import socket; socket.sethostname("h01-guest")'
+    # Check the minimal RAM user's real execution before running upstream.
+    if /usr/bin/sudo -n -u shellm -- /bin/bash -c 'test "$EUID" = 1001' </dev/null; then
+        echo 'H01_VM guest_drop=ok'
+    else
+        echo 'H01_VM guest_drop=failed'
+        rc=1
+    fi
     /usr/bin/env -i PATH=/usr/bin:/bin TZ=UTC LANG=C.UTF-8 HOME=/root USER=root \
         TMPDIR=/tmp SHELL=/bin/bash /bin/bash tests/test_deploy_update.sh \
         </dev/null >/tmp/guest.log 2>&1 || rc=$?
