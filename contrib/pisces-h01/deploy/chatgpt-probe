@@ -66,6 +66,7 @@ def namespace():
             "/usr/bin/bwrap", "--new-session", "--die-with-parent", *ns, "--hostname", "h01-check",
             "--perms", "0755", "--dir", "/usr", *mounts, "--symlink", "usr/bin", "/bin",
             "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+            "--perms", "0755", "--dir", "/etc",
             "--ro-bind", "/etc/alternatives", "/etc/alternatives",
             "--ro-bind", str(REPO), "/repo", "--proc", "/proc", "--dev", "/dev",
             "--size", "134217728", "--perms", "1777", "--tmpfs", "/tmp", "--chdir", "/tmp",
