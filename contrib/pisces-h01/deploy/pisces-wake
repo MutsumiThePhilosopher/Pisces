@@ -17,7 +17,7 @@ from pisces_h01.codec import Fault, Rejected, canonical, parse, require
 from sandbox import vault
 from sandbox.wake import TURNS
 
-HELP = """deploy/pisces-wake MODE SLOT [--allow-public]
+HELP = """deploy/pisces-wake MODE SLOT [--allow-public [--allow-science]]
 --status         Report only checkpoint counts. No model or source access.
 --offline-new | --offline-resume  Isolated offline protocol. Use synthetic text only.
 --allow-chatgpt-new | --allow-chatgpt-resume
@@ -25,12 +25,15 @@ HELP = """deploy/pisces-wake MODE SLOT [--allow-public]
     The official model receives the native prompt, a draft excerpt and any requested tool feedback.
     Operator permission required. No QQ, external delivery, automatic restart or billing guarantee.
 --allow-public   Independently fetch three fixed, credential-free public JSON feeds.
+--allow-science Also fetch one fixed NASA news feed. No articles are included by default.
 New slots take pre-screened UTF-8 material on stdin. Resume takes no input.
 Use admin/headlong-h01-prepare on the source device before transferring a private document."""
 
 
-def public_read():
+def public_read(articles=False):
     cmd = [str(BASE/"admin/headlong-h01-reader"), "--allow-public"]
+    if articles:
+        cmd.append("--allow-science")
     if not os.geteuid():
         cmd = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
                "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs", *cmd]
@@ -38,12 +41,15 @@ def public_read():
         p = subprocess.run(cmd, env=dict(PATH="/usr/bin:/bin", HOME="/nonexistent", LANG="C.UTF-8"),
                            cwd="/", stdin=subprocess.DEVNULL, capture_output=True, timeout=14)
         require(not p.returncode, "reader_failed")
-        return web.validated(parse(p.stdout, 24576))
+        feeds = web.validated(parse(p.stdout, 24576))
+        require(articles or all(x["source"] != "science" for x in feeds), "unexpected_source")
+        return feeds
     except (OSError, ValueError, subprocess.SubprocessError):
         return []
 
 
-def wake(slot, new, real, content, public, *, authorize=None, before_turn=None):
+def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, articles=False):
+    require(public or not articles, "science_flag")
     if not os.geteuid():
         runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
     require(not real or not os.geteuid(), "verified_operator_host_required")
@@ -66,7 +72,7 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None):
         require(content is None, "immutable_draft")
     if authorize:
         authorize()
-    feeds = public_read() if public else []
+    feeds = public_read(articles) if public else []
     report = dict(ok=False, public_sources=[o["source"] for o in feeds])
     with vault.locked(slot, pin, new) as (p, info):
         seq = vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS)
@@ -96,9 +102,10 @@ def main(args):
     if args in ([], ["-h"], ["--help"]):
         print(HELP)
         return 0
-    require(len(args) in (2,3) and args[0] in ("--status","--offline-new","--offline-resume",
+    require(len(args) >= 2 and args[0] in ("--status","--offline-new","--offline-resume",
             "--allow-chatgpt-new","--allow-chatgpt-resume") and
-            (len(args)==2 or args[2]=="--allow-public"), "usage")
+            args[2:] in ([],["--allow-public"],["--allow-public","--allow-science"])
+            and (args[0]!="--status" or len(args)==2), "usage")
     mode, slot = args[:2]
     if mode == "--status":
         with vault.locked(slot, None) as (p, info):
@@ -112,7 +119,8 @@ def main(args):
         raise KeyboardInterrupt
     for sig in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(sig, interrupt)
-    report = wake(slot, new, mode.startswith("--allow-chatgpt-"), text, len(args)==3)
+    report = wake(slot, new, mode.startswith("--allow-chatgpt-"), text, len(args)>=3,
+                  articles=len(args)==4)
     print(canonical(report))
     return 0 if report["ok"] and report["result"]["complete"] else 4
 

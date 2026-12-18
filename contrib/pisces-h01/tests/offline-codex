@@ -49,6 +49,7 @@ for line in sys.stdin:
                     code = """pisces-h01 shelf list
 pisces-h01 shelf read 1
 pisces-h01 web read geomagnetic
+pisces-h01 web read science
 if echo x >> /lab/library/draft.md 2>/dev/null; then exit 81; fi
 if printf bad | pisces-h01 files create ../out.md; then exit 82; fi
 if test -f MyNotes.md; then

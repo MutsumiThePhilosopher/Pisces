@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pisces_h01.codec import canonical
 from pisces_h01.web import collect
 
-if sys.argv[1:] != ["--allow-public"]:
-    print("Use --allow-public to request three fixed JSON sources. No input or authentication.")
+if sys.argv[1:] not in (["--allow-public"], ["--allow-public", "--allow-science"]):
+    print("Use --allow-public for fixed public data. Optional --allow-science adds NASA excerpts.")
     raise SystemExit(2)
-print(canonical(collect()))
+print(canonical(collect(articles="--allow-science" in sys.argv[1:])))

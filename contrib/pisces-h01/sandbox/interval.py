@@ -29,13 +29,14 @@ def slots(start, end):
     return list(range(start, end-WINDOW+1, INTERVAL))[:MAX_WAKES]
 
 
-def create(folder, end, live, public, *, start=None):
+def create(folder, end, live, public, *, start=None, articles=False):
+    require(type(articles) is bool and (public or not articles), "science_flag")
     now = int(time.time()) if start is None else start
     plan = slots(now, end)
     require(folder.resolve() == folder and not folder.exists(), "new_grant")
     folder.mkdir(mode=0o700)
     write_private(folder/"grant", canonical(dict(start=now, until=end, model_calls=MAX_CALLS,
-        per_wake=PER_WAKE, every=INTERVAL, real=live, allow_public=public, planned=len(plan))).encode())
+        per_wake=PER_WAKE, every=INTERVAL, real=live, allow_public=public, allow_science=articles, planned=len(plan))).encode())
     sync_dir(folder)
     return plan
 

@@ -27,8 +27,8 @@ def main(args):
     os.chdir(base)
     release = base.parents[1]
     manifest = release/"H01-RELEASE.json"
-    if args not in ([], ["--allow-public"]) or not __debug__ or not manifest.is_file():
-        sys.exit("Run examples/reading.py [--allow-public] from a verified export. Network off by default.")
+    if args not in ([], ["--allow-public"], ["--allow-public", "--allow-science"]) or not __debug__ or not manifest.is_file():
+        sys.exit("Run examples/reading.py [--allow-public [--allow-science]] from a verified export. Network off by default.")
     version = json.loads(manifest.read_bytes())["commit"]
     subprocess.run(["deploy/install", "--verify", str(release), "--commit", version], check=True,
                    stdout=subprocess.DEVNULL)

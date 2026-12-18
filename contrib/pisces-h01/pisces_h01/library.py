@@ -20,7 +20,7 @@ from .store import value
 MAX_DRAFT = 2 * 1024**2
 PAGE = 1200
 MAX_NOTE = 65536
-KEYS = ("geomagnetic", "seismic", "weather")
+KEYS = ("geomagnetic", "seismic", "weather", "science")
 SHELF = Path("/lab/library")
 # Field labels and links are removed before material leaves the operator's device.
 SENSITIVE = re.compile(

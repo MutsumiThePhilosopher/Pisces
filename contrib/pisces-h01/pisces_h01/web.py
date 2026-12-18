@@ -6,16 +6,19 @@ import os
 import re
 import ssl
 
-from .codec import (array, canonical, fields, millis, number, one, parse, require, timestamp)
+from . import science
+from .codec import (array, fields, millis, number, one, parse, require, timestamp)
 
 # Only public data from fixed sites. Weather is an arbitrary city, never a user's location.
 SOURCES = {
+    "science": ("www.nasa.gov", "/feed/"),
     "geomagnetic": ("services.swpc.noaa.gov", "/products/noaa-planetary-k-index.json"),
     "seismic": ("earthquake.usgs.gov", "/earthquakes/feed/v1.0/summary/2.5_day.geojson"),
     "weather": ("api.open-meteo.com",
                 "/v1/forecast?latitude=64.15&longitude=-21.94&current=temperature_2m,wind_speed_10m"),
 }
 DESCRIPTIONS = {
+    "science": "NASA news feed. Up to three untrusted excerpts. Publication times are UTC ms.",
     "geomagnetic": "NOAA SWPC. UTC ms, planetary Kp, contributing station count.",
     "seismic": "USGS catalog. Up to 12 reported earthquakes. UTC ms, magnitude, latitude, longitude, depth km.",
     "weather": "Open-Meteo (CC BY 4.0). Reykjavik model estimate. UTC ms, degrees C, wind km/h.",
@@ -40,12 +43,17 @@ def utc(s):
 def validated(items):
     seen = set()
     for obj in array(items, len(SOURCES)):
-        fields(obj, ("source", "url", "description", "fetched_ms", "samples"))
-        k = one(obj["source"], SOURCES)
+        require(isinstance(obj, dict), "source")
+        k = one(obj.get("source"), SOURCES)
+        label = "articles" if k == "science" else "samples"
+        fields(obj, ("source", "url", "description", "fetched_ms", label))
         require(k not in seen and obj["url"] == endpoint(k) and obj["description"] == DESCRIPTIONS[k],
                 "source")
         seen.add(k)
         fetched = timestamp(obj["fetched_ms"])
+        if k == "science":
+            science.validate(obj["articles"], fetched)
+            continue
         for row in array(obj["samples"], 1 if k == "weather" else 12, 1):
             require(type(row) is list and len(row) == len(BOUNDS[k])+1, "columns")
             number(row[0], 0, fetched+3600000, integer=True)
@@ -99,24 +107,34 @@ def fetch(key):
     host, path = SOURCES[one(key, SOURCES)]
     c = http.client.HTTPSConnection(host, timeout=7, context=ssl.create_default_context())
     try:
-        c.request("GET", path, headers={"Accept": "application/json", "Accept-Encoding": "identity",
+        accept = "application/rss+xml" if key == "science" else "application/json"
+        c.request("GET", path, headers={"Accept": accept, "Accept-Encoding": "identity",
                                         "User-Agent": "Pisces-Public-Reader/1.0"})
         res = c.getresponse()
-        require(res.status == 200 and res.getheader("Content-Encoding","identity") == "identity"
-                and res.getheader("Content-Type","").partition(";")[0].strip().lower() in
-                ("application/json", "application/geo+json"), "response")
+        require(res.status == 200 and res.getheader("Content-Encoding","identity") == "identity",
+                "response")
+        mime = res.getheader("Content-Type","").partition(";")[0].strip().lower()
+        if key == "science":
+            require(mime in ("application/rss+xml", "application/xml", "text/xml"), "content_type")
+            raw = res.read(science.MAX_BODY+1)
+            now = millis()
+            item = dict(source=key, description=DESCRIPTIONS[key], url=endpoint(key),
+                        fetched_ms=now, articles=science.summaries(raw, now))
+            return validated([item])[0]
+        require(mime in ("application/json", "application/geo+json"), "content_type")
         doc = parse(res.read(524289), 524288)
         return normalize(key, doc, millis())
     finally:
         c.close()
 
 
-def collect():
+def collect(*, articles=False):
     """Unprivileged isolated process. Omitted sources are unavailable, never negative observations."""
     require(os.geteuid() and os.environ.get("HOME") == "/nonexistent", "reader_account")
     result = []
-    with concurrent.futures.ThreadPoolExecutor(3) as pool:
-        for future in [pool.submit(fetch, k) for k in SOURCES]:
+    keys = [k for k in SOURCES if articles or k != "science"]
+    with concurrent.futures.ThreadPoolExecutor(len(keys)) as pool:
+        for future in [pool.submit(fetch, k) for k in keys]:
             try:
                 result.append(future.result())
             except Exception:

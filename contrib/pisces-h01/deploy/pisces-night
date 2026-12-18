@@ -17,6 +17,7 @@ from sandbox import interval, vault
 HELP = """deploy/pisces-night --allow-chatgpt SLOT END_UTC [--allow-public]
 deploy/pisces-night --offline SLOT END_UTC [--allow-public]
 deploy/pisces-night --status | --stop | --pause | --resume SLOT
+Append --allow-science after --allow-public to also offer NASA news excerpts.
 Use an unused slot and a UTC end time YYYY-MM-DDTHH:MM:SSZ (at most eleven hours).
 Reads a screened UTF-8 draft on stdin once. Model, private library and files persist
 only within this new identity. No external messages. A grant permits at most 44
@@ -33,7 +34,7 @@ def main(args):
     op, slot = args[:2]
     control = op in ("--status","--pause","--stop","--resume")
     require((control and len(args)==2) or (op in ("--offline","--allow-chatgpt")
-        and len(args) in (3,4) and (len(args)==3 or args[3]=="--allow-public")), "usage")
+        and len(args)>=3 and args[3:] in ([],["--allow-public"],["--allow-public","--allow-science"])), "usage")
     root = vault._path(slot, not control)
     folder = root.parent/(root.name+".interval")
     if control:
@@ -47,13 +48,14 @@ def main(args):
     content = sys.stdin.buffer.read(library.MAX_DRAFT+1)
     body = library.prepare(content)[0]
     require(body.encode() == content, "screen_draft")
-    public = len(args) == 4
+    public = len(args) >= 4
+    articles = len(args) == 5
     command = runpy.run_path(str(HERE.parent/"pisces-wake"))
     end = interval.cutoff(args[2])
-    plan = interval.create(folder, end, live, public)
+    plan = interval.create(folder, end, live, public, articles=articles)
     def step(i, grant):
         return command["wake"](slot,i==1,live,body if i==1 else None,public,
-                               authorize=lambda:grant.authorize(285),before_turn=grant.reserve)
+                               authorize=lambda:grant.authorize(285),before_turn=grant.reserve,articles=articles)
     def interrupt(*_):
         raise KeyboardInterrupt
     for sig in (signal.SIGTERM,signal.SIGHUP):
