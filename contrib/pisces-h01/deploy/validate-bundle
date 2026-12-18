@@ -1,0 +1,70 @@
+#!/bin/bash
+# Optional kernel comparison, run by the deployment operator on Ubuntu 24.04.
+# Arguments: verified upstream bundle, new result directory, optional incremental
+# H01 bundle and its exact expected commit. No production state is visible inside.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+umask 077
+[[ $EUID == 0 && ( $# == 2 || $# == 4 ) ]] || exit 2
+original=5948e8eb9f56a50a0db58ffb427a06090552fd47
+expected=$original
+input=$(realpath -e "$1")
+extra=()
+if [[ $# == 4 ]]; then
+    [[ "$4" =~ ^[0-9a-f]{40}$ ]] || exit 2
+    expected=$4
+    extra=(--ro-bind "$(realpath -e "$3")" /h01.bundle)
+fi
+mkdir -m 0700 "$2"
+cd "$2"
+mkdir sys
+printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' 'lab:x:65534:65534:lab:/tmp/home:/bin/bash' > sys/passwd
+printf '%s\n' 'root:x:0:' 'lab:x:65534:' > sys/group
+printf '%s\n' '127.0.0.1 localhost' > sys/hosts
+chmod 0644 sys/passwd sys/group sys/hosts
+printf '%s\n' "$expected" >sha
+date -u +%FT%TZ >start
+rc=0
+# A private mount, PID and network namespace, no SSH, existing HOME, login
+# session, identity, services, writable host directories or ambient privilege.
+# systemd is only the test resource limiter. No persistent unit is installed.
+systemd-run --expand-environment=no --wait --collect --quiet --pipe \
+    -p CPUQuota=125% -p MemoryMax=1536M -p TasksMax=512 -p RuntimeMaxSec=3600 \
+    -- /usr/bin/env -i PATH=/usr/bin:/bin USER=lab LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    TZ=UTC HOME=/tmp/home SHELL=/bin/bash SHELLM_ENV=local \
+    /usr/bin/bwrap --die-with-parent --unshare-pid --unshare-uts --unshare-net \
+    --unshare-ipc --new-session --ro-bind /usr /usr --symlink usr/bin /bin \
+    --symlink usr/lib /lib --symlink usr/lib64 /lib64 --dir /etc \
+    --ro-bind "$PWD/sys/passwd" /etc/passwd --ro-bind "$PWD/sys/group" /etc/group \
+    --ro-bind "$PWD/sys/hosts" /etc/hosts --ro-bind /etc/alternatives /etc/alternatives \
+    --ro-bind /etc/ld.so.cache /etc/ld.so.cache --dev /dev --proc /proc \
+    --size 805306368 --perms 1777 --tmpfs /tmp --chdir /tmp \
+    --ro-bind "$input" /h00.bundle "${extra[@]}" -- \
+    /usr/bin/setpriv --reuid=65534 --regid=65534 --clear-groups \
+    --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
+    /bin/bash -ec '
+        umask 022
+        test "$(id -u)" -eq 65534
+        grep -q "^CapEff:[[:space:]]*0*$" /proc/self/status
+        grep -q "^NoNewPrivs:[[:space:]]*1" /proc/self/status
+        test -r /proc/thread-self/children
+        python3 -I -c "import socket;assert {n for i,n in socket.if_nameindex()} <= {\"lo\"}"
+        mkdir "$HOME"
+        git clone -q --branch pisces/h00 /h00.bundle /tmp/tree
+        cd /tmp/tree
+        test "$(git rev-parse HEAD)" = "$1"
+        if test -f /h01.bundle; then
+            git fetch --quiet /h01.bundle refs/heads/pisces/h01
+            git checkout --quiet --detach FETCH_HEAD
+        fi
+        test "$(git rev-parse HEAD)" = "$2"
+        test -z "$(git status --porcelain)"
+        echo "kernel=$(uname -r) children=yes network=loopback-only uid=$(id -u)"
+        git rev-parse HEAD
+        exec tests/run-all.sh
+    ' test "$original" "$expected" </dev/null > harness 2>&1 || rc=$?
+date -u +%FT%TZ >end
+printf '%s\n' "$rc" >rc
+head -2 harness
+grep -E '^(===== summary|failed:|passed:|  FAIL)' harness | tail -9 || :
+exit "$rc"
