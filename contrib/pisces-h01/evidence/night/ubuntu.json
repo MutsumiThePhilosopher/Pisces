@@ -1,0 +1,58 @@
+{
+  "blocked_after_stop": true,
+  "dialog": {
+    "calls": 4,
+    "decision": "replied",
+    "drained": true,
+    "ledger_matches": true,
+    "paused": true,
+    "presentations": 1,
+    "replay_matches": true,
+    "sent_external": false,
+    "shell_exits": [
+      0,
+      0
+    ],
+    "stopped": true,
+    "usage": {
+      "in_tok": 52,
+      "out_tok": 28
+    }
+  },
+  "interval": {
+    "completed": 1,
+    "failed": 0,
+    "native_totals": {
+      "action": 0,
+      "delivery": 0,
+      "error": 0,
+      "final": 1,
+      "h01.request": 0,
+      "idle": 0,
+      "message": 0,
+      "shell-output": 2,
+      "thought": 1
+    },
+    "planned": 1,
+    "reserved": 2,
+    "running": false,
+    "started": 1,
+    "submitted": 0,
+    "web_reads": 3
+  },
+  "offline": true,
+  "prior_ledger_preserved": true,
+  "public_controls": true,
+  "reconciled": {
+    "bad_shell_exits": 0,
+    "candidates": 1,
+    "dialog_calls": 4,
+    "dialogs": 1,
+    "metered": 2,
+    "shell_blocks": 2,
+    "steps": 13,
+    "web_snapshots": 3
+  },
+  "verified": true,
+  "version": "cef69b4fc3722b505c80f9dae7d1328ecc7dbf89"
+}

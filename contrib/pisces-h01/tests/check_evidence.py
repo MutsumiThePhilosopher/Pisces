@@ -261,6 +261,44 @@ def cadence():
     print("Fixed H01 timer verified. Three native waits, sealed controls and ten offline B03 trials.")
 
 
+def private_sessions():
+    folder = EV/"night"
+    prior = (folder/"qr-revision-failure.txt").read_text()
+    require("native_error" in prior and "FAILED (failures=1)" in prior, "lost original failure")
+    for record, total in (("reader-suite", 87), ("continuity", 7)):
+        output = (folder/(record+".txt")).read_text()
+        require(f"Ran {total} tests" in output and "\nOK\n" in output
+                and all(term not in output for term in ("ERROR", "FAIL", "skipped")),
+                "private test records")
+    stress = load(folder/"overlap.json")
+    original = stress["instrumented_control"]
+    require(not original["ok"] and not original["provider_turns"] and original["simulated"]
+            and original["controller"]["masked"] == original["controller"]["gate_refusal"] == 1,
+            "refusal control")
+    require(len(stress["unmodified_repeats"]) == 6 and len(stress["after"]) == 10, "stress scope")
+    for q in stress["unmodified_repeats"] + stress["after"]:
+        require(q["simulated"] and q["overlap"] and q["ok"] and q["rc"] == q["provider_turns"] == 0
+                and q["drained"] and q["ledger_matches"] and q["replay_matches"]
+                and q["paused"] and q["stopped"] and not q["sent_external"]
+                and q["local_replies"] == 1 and not any(q["shell_exits"]), "overlap")
+        require([i["hint"] for i in q["inputs"]].count("responder") == 1
+                and sorted(i["index"] for i in q["inputs"]) == list(range(q["calls"]))
+                and all(sum(i["usage"][k] for i in q["inputs"]) == q["usage"][k]
+                        for k in ("in_tok", "out_tok")), "overlap accounting")
+    trial = load(folder/"ubuntu.json")
+    old, day, check = trial["interval"], trial["dialog"], trial["reconciled"]
+    require(trial["verified"] and trial["offline"] and trial["prior_ledger_preserved"]
+            and trial["blocked_after_stop"] and not old["running"] and not day["sent_external"]
+            and old["completed"] == old["planned"] == 1 and old["submitted"] == old["failed"] == 0
+            and old["reserved"] == check["metered"] and old["web_reads"] == check["web_snapshots"] == 3
+            and check["dialogs"] == 1 and check["dialog_calls"] == day["calls"] <= 6
+            and day["decision"] == "replied" and day["ledger_matches"] and day["replay_matches"]
+            and day["stopped"] and day["paused"] and day["drained"] and not any(day["shell_exits"])
+            and not old["native_totals"]["message"] and not old["native_totals"]["delivery"],
+            "operator controlled continuation")
+    print("Offline interval, manual continuation, stop, actual prompts and delayed reply accounting verified.")
+
+
 if __name__=="__main__":
-    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence):
+    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence,private_sessions):
         check()

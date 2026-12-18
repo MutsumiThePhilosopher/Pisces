@@ -1,0 +1,13 @@
+test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant (test_continuity.Continuity.test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant) ... ok
+test_T05_T12_numeric_reports_only (test_wake.Reading.test_T05_T12_numeric_reports_only) ... ok
+test_T08_T11_T12_private_read_file_write_and_checkpoint (test_wake.Reading.test_T08_T11_T12_private_read_file_write_and_checkpoint) ... ok
+test_T09_fixed_intervals_and_unspendable_stop (test_wake.Reading.test_T09_fixed_intervals_and_unspendable_stop) ... ok
+test_T12_local_screening_pagination_and_paths (test_wake.Reading.test_T12_local_screening_pagination_and_paths) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 59.742s
+
+OK
+Reaped 90 adopted children

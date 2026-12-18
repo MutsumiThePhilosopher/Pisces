@@ -1,0 +1,1252 @@
+{
+  "after": [
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "371571faec5e82cf3b15955c4847aade16d00dfb52b6558f4094cc2550cac64b",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "0a3ed78bea7e9c1018d5473b0a84f9729d9a41119f463859215dd4285cdf97b3",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "b46c0978614e9ea9c145d9e824fd327b35b5ac59ff4cc649e7bb22afed0ff8bc",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "7f6eb1ffaeb43c714855e8762e9751db34710e110c9e556c0b256ff137fb0084",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "5f68d6417b8b201419136d912ea1226519a2c3c4fa623f0ee2728605f80c9554",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "702ae78653a5555ec445dd99b7de775e858975bd9fa6ac36dde290549447e985",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "204550a97d0ee47da379e6b1f8f72b5e56c794c4ba7a5e6e650d282ea963d8dc",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "1101ec001b840c6363598cec3c6f9e1ae4b412e56dd346c38c07c87f04b662f6",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "4d4e7e26ceaa1f97702a03c8a42f0dee83daf3a7832ca057798a1fb3999d2ffc",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "e80fb7a877b1678eb7e115bf12003680e4bc5a166037ed98e123b8afc4e90005",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "246877590ab560d2ffae4349eade4118f4a5a13b70217887f8ccf54692ae6028",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "8a3488e12748288b95685efb9094bdf60168c2625fd9e6edc3952437832281ec",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "f104667b4c7765deac1ee607631a2c2bf0f09a933ee67d2e93fc7cb286b6e667",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "56d66d01ab283af1bc695f8548cc42214f9240ca6493c18c9da9008ed33972e6",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "e80fb7a877b1678eb7e115bf12003680e4bc5a166037ed98e123b8afc4e90005",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "2b8da5505f8596a8a24f9f9c38192adc75f2ef87c4c357d778a3f42fd13c2f5e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "094f0ba40d8d98102f4ecfb25e330172a652c5b12f5fc77b01711b70d9d92b90",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "6b5229df8a1d94b494c14e38572e861cc3250cbff5a7053435d6ab02cf3423b0",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "d251bc07d84c8da7e2d3afe03e9c5b51735a55acb76cd7f1a483d494ab4bd0d5",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "3803fa35102240b82e38672ff12d3b55d5bebc8ec60e0f13f55ac608fc085591",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "e6f0782442043b1271c0a01c98ea76a3f97fe32057a97a78d93272bdf0d912a3",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "455a3e775cdbb224d3aeb17e91b8cad5d6562148f6f4218af17d12194243fd1e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "56c2502b7ef2bdf5f751d5feb70e5fbf484ab53f38eaa91909cc538731994313",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "7958e4ac957ec8eb429005305380245f54ef5f4be0520f4964c22521a92a8cf9",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "3803fa35102240b82e38672ff12d3b55d5bebc8ec60e0f13f55ac608fc085591",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "736d84aa3a91665a0cf9f48f72cc10b70a86741007a3595bbad9b16dc3355d24",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "2e8b8eb26fba18a3c3edafb8a16d667e311bbd9c0ce82cdb9473e756835fdc7c",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "308d284627a80ddb3aca4a1f660d85f196b89949cd904d7ec382f44b09bc3ce7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "2f328d19fe27f10b5d11f00381621cba0afb2b751802f119ef760b0d9c66f481",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "91fb4c48fb907f6d1d740d1e87facd35a97bc9db16f25f1c886cc2facb92a52e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "1e36d07a03ba2204b9272369f27fd821a3c7c29265259432b4e9b445e433f4a0",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "a02ab4c27145bac5bc3d89448fcccc64fe1af30fb4c04f332366043997f7a558",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "1ba5dbdfe6512050fb7659fc7daac11af56454439588ac4fc81849bea754bdca",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "df3b4a63e501e462f9b5866a77e806040d4c668ce1d32381d8cc573eb6971cbc",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "91fb4c48fb907f6d1d740d1e87facd35a97bc9db16f25f1c886cc2facb92a52e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "66d9674c71120a7c35d7145aa3dd37e996b24d11cf563536af3689750a728258",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "480b76fd50d7a91cbb6d10cd219c687cc020062f1dd9215e56ac9ed748e79317",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "07ad56417fb5462d2f29027d25bfdf297114132dd11dde5fb89426de92ee8e3a",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "dd6b23b5b3e6dfceb24584cc39e17980453af4209cca433763f144942d1e617a",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "7e27612a2f2121f613dd9018510bd99f9edbb286ac1b835401f71e55720588c0",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "4d68ab39b673dfcbafda392003ed2178b865b75513424b4c9276f3a1d9ed67b5",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "076afc47c44dea6fca7d8a8afe583083042f0ceb0671463263187be4109b6e41",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "4e92490a93e584778c27a47c7bdbc54f4de71df2bc66b7aa3732fbfa4760dfdf",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "90cad6f9a2e53d368c09b508641eec2ee79a42d2615233863e97d0a080f7f857",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "7e27612a2f2121f613dd9018510bd99f9edbb286ac1b835401f71e55720588c0",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "c74ecf6cb8079bf12a3f06abbf0941fa6dc13e86eb46309f65a2daee4c88637c",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "3aaabbfa812a3544a833f2690e8081a49ec2f75ceac2ed8ca5ae7c47bbee56bc",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "e28a966390d2a22e9ee91c6f98aab0300f36e276bdbd5a5d1a6a7ae4acfb28bf",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "fa83c0e88de7ac49859e7672fc9523bc913f8387c2ac50e44212f852ff772322",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "7716cbb9c5b28776586de3dc501d8452af15b6aa1d1c11ffd9c8ccad134ff0b5",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    }
+  ],
+  "instrumented_control": {
+    "controller": {
+      "actions": 1,
+      "bad_exits": 0,
+      "category": "native_error",
+      "deliveries": 0,
+      "dispatcher": 0,
+      "errors": 1,
+      "gate_refusal": 1,
+      "idle": 0,
+      "ledger": 3,
+      "limited": 0,
+      "local_replies": 1,
+      "masked": 1,
+      "messages": 2,
+      "paused": 1,
+      "phase": "reply",
+      "presentations": 2,
+      "proposals": 3,
+      "registered": 2,
+      "reserved": 4,
+      "selected_errors": 1,
+      "sensitive_drops": 0,
+      "shell_blocks": 2
+    },
+    "failure": "trial_failed",
+    "ok": false,
+    "provider_turns": 0,
+    "simulated": true
+  },
+  "unmodified_repeats": [
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "87d44c2c1a69abd57d9b3811f2aa900fc4746b395cdf64a3de0a4c84a198216e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "d52e07a7ae9daf71dee0bef7cac0d4a1186c2d52fbee0ab38a4270576cb9e84d",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "20c5294f473ec5f066cb142ccb801d2f3ad07fc2dac1f692f559c9965df33165",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "3a407eaad711ab0f484499396c51e7925fe84657f8780880fbcb14085183940a",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "1268dcefbf86afcdc11a47d52e55d1278639c661f9b17ded2a50dac158b5789e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "30a1621a8f9f507fcc388c4e6e9752134774f9df54fbdc9d73f2dd60abcbdab7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "129656f1e3d1aa8856c5118916739a2a4f5706334afb6c6114b3d5a72816e919",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "ab7513fba2d54804cec33537731e7e30ba4bb197ff8378951add2fec02101406",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "181fcd2820f20176e93d44283af0b42239ec6cc5cff707221a8be332a7397bdf",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "f939d1bc8b89b229fcb8a21789764d70f8a02bae71e12305d4cb67da9122b8d7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "a5430ac69cdff942fa54d96b67b256313229b3d0e40db785ee6e0d2676491108",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "dee1b0312e70c3e2713fcf00c54f86aa527966bc95b08e9f688327c4cac9c4c4",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "3e333e8805c57a2871b19cad28636083196f4aeb7eab57e99cf58e5f3d681030",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "8f70126bf22a97f6c69e011d1640e4808738015ed96642024716e036fd3cefe3",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "67bab5623d6c220f7e93aa4aa498a92840d6c81c1dc807c38bf20c027205a16b",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "e470c8d2936afeb6f758fde805d074210a58fc1888a35962574aef4f1a0bdaf6",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "e6f2562ec9591a64ef7d637b8e77c9d26be986ad8ca4fd6312d3976ffb86d3c4",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "d48768e5c09dec4e4f742cb6857311c52f7b409838ca588869607cd877a884da",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "1fa64faad7bd7c85551bcf0860b00f6e98508099e6520f0cc5069b19b1896a34",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "6784b709733211a73379fe299060d1961d84b23d5655d888937670a51a541ce7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "b119b82bb0539544fcf75718b348e0c0f001e359da53854d48cd3e457b280242",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "c06a06da8e2861e46aaa663d8b7c7e25b67dfa9d91833e967c468c0c967332be",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "c889a229dd13c55674d94e242f0b24eaeef78e3b4886580438825b3cc71ff000",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "825294e6c5acafe331bf8056404cd555faac16b0ff1c661845aa6a82e1b89ccd",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "c4aa1273ac5f61b92c23f6a4717f4bc8ed36a57eae3c56176f37d10b097991a7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    },
+    {
+      "calls": 5,
+      "drained": true,
+      "inputs": [
+        {
+          "hint": "monolith",
+          "index": 0,
+          "sha256": "e82a1992ae3e6c8e7366a21b4f6edef7555cbead2bc177cb3ec3ed3d1fa00908",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 1,
+          "sha256": "5415e7af1d64daf45b54bdf1e7f5cd09e80e5e8f2a20331a742071e11b9a2833",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "responder",
+          "index": 2,
+          "sha256": "c941b0b9672303fefd33830d4b559895609f41f140f41f3e6373b9263ab7694e",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "monolith",
+          "index": 3,
+          "sha256": "0a6eff4ae3c702f6651e01661f6d916944d20c6d0f6e0aa486c36924330d8cac",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "hint": "notes",
+          "index": 4,
+          "sha256": "c4aa1273ac5f61b92c23f6a4717f4bc8ed36a57eae3c56176f37d10b097991a7",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "ledger_matches": true,
+      "local_replies": 1,
+      "ok": true,
+      "overlap": true,
+      "paused": true,
+      "provider_turns": 0,
+      "rc": 0,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulated": true,
+      "stopped": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      }
+    }
+  ]
+}
