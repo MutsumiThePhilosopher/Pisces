@@ -51,7 +51,12 @@ def uid_policy():
     with (ROOT/"etc/group").open("a") as out:
         out.write("shellm:x:1001:\n")
     (ROOT/"etc/hosts").write_text("127.0.0.1 localhost h01-guest\n")
-    (ROOT/"etc/nsswitch.conf").write_text("passwd: files\ngroup: files\nhosts: files\n")
+    (ROOT/"etc/nsswitch.conf").write_text("passwd: files\ngroup: files\nshadow: files\nhosts: files\n")
+    # system passwd uses 'x' for root. pam_unix must find an account record
+    # even when the guest has no password login or interactive console.
+    shadow = ROOT/"etc/shadow"
+    shadow.write_text("root:!:1:0:99999:7:::\nshellm:!:1:0:99999:7:::\nlab:!:1:0:99999:7:::\n")
+    shadow.chmod(0o600)
     (ROOT/"etc/pam.d").mkdir()
     (ROOT/"etc/pam.d/sudo").write_text("auth required pam_rootok.so\n"
         "account required pam_unix.so\nsession required pam_unix.so\npassword required pam_deny.so\n")
