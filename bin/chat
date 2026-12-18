@@ -1,0 +1,1181 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# chat — Send and receive messages on an activated identity's trajectory
+# Reads TRAJ_DIR + TRAJ_ID from environment (set by `identity shell`).
+# Always appends to the root trajectory (ROOT_TRAJ_ID), even when called
+# from a forked sub-trajectory (e.g. inside an actor step).
+#
+# Config file: $CHATRC (default: ./.chatrc)
+#   default_send_from=<name>   Default --from for `chat send`
+
+die() { printf 'chat: error: %s\n' "$*" >&2; exit 1; }
+
+# ---------------------------------------------------------------------------
+# Config file (.chatrc)
+# ---------------------------------------------------------------------------
+
+CHATRC="${CHATRC:-./.chatrc}"
+
+# Read a key from the chatrc file. Returns empty string if not found.
+# Surrounding whitespace is trimmed to match the web server's parsing
+# (_chatrc_default_from in web/src/headlong_web/server.py).
+_chatrc_get() {
+    local key="$1" value
+    [[ -f "$CHATRC" ]] || return 0
+    value="$(grep "^${key}=" "$CHATRC" 2>/dev/null | head -1 | cut -d= -f2- || true)"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+# Append to the root trajectory, not the current (possibly forked) one
+_chat_append() {
+    traj append "${ROOT_TRAJ_ID:-$TRAJ_ID}" >/dev/null
+}
+
+# Slack target grammar. This string is a copy of NAME_RE_TEXT in
+# slack/src/headlong_slack/naming.py and slack/tests/test_naming.py asserts the
+# two are identical, so chat cannot accept a name the bridge would drop (the
+# bridge dropped 23 of Audel's 74 sends in one week with no error, 2026-09-09;
+# design/outbound_delivery.md). Edit both or CI fails.
+_SLACK_NAME_RE='^slack-([UW][A-Z0-9]+|[CGD][A-Z0-9]+|[A-Za-z0-9]+-[A-Za-z0-9]+(-[0-9.]+)?)$'
+
+# _check_target <name>: a name that claims to be Slack must be one the bridge
+# can deliver. Other transports' names pass through untouched.
+_check_target() {
+    local name="$1"
+    [[ "$name" == slack-* ]] || return 0
+    [[ "$name" =~ $_SLACK_NAME_RE ]] && return 0
+    die "cannot deliver to '$name': not a Slack address the bridge understands.
+Accepted forms:
+  slack-<user>-<channel>-<thread ts>   reply in a channel thread (copy the sender's name verbatim)
+  slack-<user>-<channel>               a DM, or a channel top-level
+  slack-C<id>                          post top-level in a channel (e.g. slack-C0BMVH6LM4K)
+  slack-U<id>                          DM a person (e.g. slack-U0BFD9NDVE3)
+Slack ids are uppercase: users start with U, channels with C."
+}
+
+# Handle --help before env var check
+case "${1:-}" in -h|--help|help) ;; *)
+    [[ -n "${TRAJ_DIR:-}" ]] || die "TRAJ_DIR not set. Run: identity shell <name>"
+    [[ -n "${TRAJ_ID:-}" ]] || die "TRAJ_ID not set. Run: identity shell <name>"
+    ;; esac
+
+# ---------------------------------------------------------------------------
+# Commands
+# ---------------------------------------------------------------------------
+
+# Default --from from .chatrc; require --to (pre-filled from IDENTITY_NAME).
+# Reads/writes the caller's `from` and `to` locals via dynamic scoping.
+_resolve_from_to() {
+    if [[ -z "$from" ]]; then
+        from=$(_chatrc_get "default_send_from")
+        if [[ -z "$from" ]]; then
+            die "No --from specified and no default_send_from in $CHATRC.
+Create a .chatrc file with:
+  mkdir -p \$(dirname $CHATRC) && echo 'default_send_from=your-name' > $CHATRC"
+        fi
+    fi
+    if [[ -z "$to" ]]; then
+        die "No --to specified and IDENTITY_NAME not set."
+    fi
+}
+
+# _refuse_json_body <message>: die if the body is a structured action object
+# rather than words for a person. On 2026-09-20/21 the responder's model
+# returned {"action":"no_reply","message":""} padded with whitespace to its
+# token cap; the object could not be salvaged and the text path sent it as
+# the reply anyway, and six of those reached one Slack thread. The transport
+# is the last line: a body that is an action object is never a message to a
+# person. `--force` overrides it.
+_refuse_json_body() {
+    # die if the body is a structured action object rather than words for a person.
+    # JSON-GUARD-FENCE-FIX: strip markdown code fence markers and blank lines before
+    # the shape check, and look for the action key across the first lines, so a fenced
+    # or pretty-printed action object cannot slip past a line check.
+    local msg first
+    if [ $# -gt 0 ] && [ -n "$1" ]; then msg=$1; else msg=$(cat); fi
+    # JSON-GUARD-BREAK2-FIX: also drop a UTF-8 BOM and CR, accept a
+    # single-quoted action key, and scan 40 lines instead of 8 so a long
+    # pretty-printed object cannot hide its action key past the window.
+    msg=$(printf '%s\n' "$msg" | sed -e '1s/^\xef\xbb\xbf//' -e 's/\r$//' -e '/^[[:space:]]*```[A-Za-z]*[[:space:]]*$/d' -e '/^[[:space:]]*~~~[A-Za-z]*[[:space:]]*$/d' -e '/^[[:space:]]*$/d')
+    first=${msg%%$'\n'*}
+    [[ "$first" =~ ^[[:space:]]*\{ ]] || return 0
+    # Feed head without a pipe writer, and let grep drain all 40 lines.
+    # Early pipe closure otherwise either aborts chat or hides a matched key.
+    head -40 <<< "$msg" | grep -E '["'"'"'\'']action["'"'"'\''][[:space:]]*:' >/dev/null || return 0
+    die "refusing to send: this message is a structured action object, not words for a person.
+A reply body must be plain text. If this really is meant literally, add --force."
+}
+
+
+cmd_send() {
+    local message="" from="" to="${IDENTITY_NAME:-}" source_url="" force=0 key=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --from) from="${2:?--from requires a name}"; shift 2 ;;
+            --to)   to="${2:?--to requires a name}"; shift 2 ;;
+            --source-url) source_url="${2:?--source-url requires a URL}"; shift 2 ;;
+            --force) force=1; shift ;;
+            --key)  key="${2:?--key requires a key}"; shift 2 ;;
+            *)      message="${message:+$message }$1"; shift ;;
+        esac
+    done
+
+    # Read from stdin if no args and stdin is piped
+    if [[ -z "$message" && ! -t 0 ]]; then
+        message=$(cat)
+    fi
+    [[ -z "$message" ]] && die "No message provided. Usage: chat send [--from <name>] [--to <name>] <message>"
+    _resolve_from_to
+    # People can send literal JSON into the identity; only guard our output.
+    if [[ "$force" -ne 1 ]] && ! _inbound_from "$from"; then
+        _refuse_json_body "$message"
+    fi
+    _check_target "$to"
+
+    # A self-addressed message re-triggers the identity's own message
+    # subscriptions, which can loop it into replying to itself forever.
+    # `chat send` with no --to targets the identity, so an agent using it to
+    # 'send' ends up messaging itself — the correct tool is `chat reply`.
+    [[ "$from" == "$to" ]] && die "refusing to send a message from '$from' to itself.
+To message someone else: chat reply <their-name> <message>
+To keep a note for yourself, append a thought step instead of a message."
+
+    [[ "$force" -eq 1 || -z "$key" ]] || _refuse_key "$key"
+    # The repeat check guards the identity's OWN sends. A message a person
+    # sends in (a bridge delivering "great" for the second time today) is
+    # never a repeat to refuse: on 2026-09-21 the check ran on inbound
+    # deliveries too, 22 of Andy's messages came back 409 and never reached
+    # the mind, and the two bridges posted each other's error text in a loop.
+    if [[ "$force" -ne 1 ]] && ! _inbound_from "$from"; then
+        _refuse_repeat "$from" "$to" "$message"
+    fi
+
+    # source_url records where a bridged message came from. It is optional
+    # metadata for operators and never affects routing or model context.
+    printf '%s' "$message" \
+        | jq -Rsc \
+        --arg from "$from" \
+        --arg to "$to" \
+        --arg source_url "$source_url" --arg key "$key" \
+        '{type:"message", content:., from:$from, to:$to, source:"chat"}
+         + (if $source_url == "" then {} else {source_url:$source_url} end)
+         + (if $key == "" then {} else {key:$key} end)' \
+        | _chat_append
+
+    printf 'Message sent.\n' >&2
+}
+
+cmd_reply() {
+    local reply_to="" follow_up=0 force=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --reply-to) reply_to="${2:?--reply-to requires a step id}"; shift 2 ;;
+            # A deliberate second reply to a message we already answered: the
+            # responder said "let me look into that", the mind did the work,
+            # and this delivers the result. Stamps reply_to like any reply
+            # but skips the answered guard below, which exists for races,
+            # not for follow-ups (design/conversation_memory.md, part 5).
+            --follow-up) follow_up=1; shift ;;
+            --force) force=1; shift ;;
+            *) break ;;
+        esac
+    done
+    local to_name="${1:-}"
+    [[ -z "$to_name" ]] && die "Usage: chat reply [--reply-to <step_id>] <to_name> [message]"
+    shift
+    _check_target "$to_name"
+
+    local message=""
+    while [[ $# -gt 0 ]]; do
+        message="${message:+$message }$1"; shift
+    done
+    if [[ -z "$message" && ! -t 0 ]]; then
+        message=$(cat)
+    fi
+    [[ -z "$message" ]] && die "No message provided. Usage: chat reply <to_name> <message>"
+    [[ "$force" -eq 1 ]] || _refuse_json_body "$message"
+
+    local from="${IDENTITY_NAME:-}"
+    [[ -z "$from" ]] && die "IDENTITY_NAME not set. Run: identity shell <name>"
+
+    # Replying to yourself loops your own message subscriptions (see cmd_send).
+    [[ "$to_name" == "$from" ]] && die "refusing to reply to yourself ('$from').
+Use the name of the person you mean to reach: chat reply <their-name> <message>"
+
+    # A reply answers something. When the caller doesn't say what (--reply-to),
+    # infer it: the latest message FROM the recipient TO us that no stamped
+    # reply has answered yet. Stamping here, at the transport, keeps "has this
+    # message been answered" a fact in the log no matter which path (or model)
+    # sent the reply. A reply that answers nothing (every inbound already
+    # answered) stays unstamped.
+    if [[ -z "$reply_to" ]]; then
+        reply_to=$(timeout 10 traj cat "${ROOT_TRAJ_ID:-$TRAJ_ID}" --raw 2>/dev/null \
+            | timeout 10 jq -Rrn --arg me "$from" --arg them "$to_name" '
+                [inputs | fromjson? // empty] as $steps
+                | [$steps[] | select(.type == "message" and .from == $me
+                                     and (.reply_to // "") != "") | .reply_to] as $answered
+                | [$steps[]
+                   | select(.type == "message" and .from == $them and .to == $me)
+                   | .step_id // "" | select(. != "")
+                   | select(. as $id | $answered | index($id) | not)]
+                | last // ""' 2>/dev/null) || reply_to=""
+    fi
+
+    # A reply that answers nothing (no inbound to stamp) is a proactive send
+    # into the conversation, and gets the same repeat check as `chat send`.
+    # A reply stamped to a specific inbound is an answer, and two people (or
+    # one person twice) may deserve the same answer, so those are exempt.
+    # A stamped reply stays exempt from the 24h exact-text check (two people,
+    # or one person twice, may deserve the same answer) but not from a short
+    # one: on 2026-09-21 concurrent wakes posted the same line to one thread
+    # three times in 100 seconds, each answering a different inbound, so the
+    # per-inbound answered guard never fired. Same text to the same person
+    # inside CHAT_REPLY_REPEAT_WINDOW (default 10m) is one answer; --force
+    # still sends a deliberate second.
+    if [[ "$force" -eq 0 ]]; then
+        if [[ -z "$reply_to" ]]; then
+            _refuse_repeat "$from" "$to_name" "$message"
+        else
+            _refuse_repeat "$from" "$to_name" "$message" "${CHAT_REPLY_REPEAT_WINDOW:-10m}"
+        fi
+    fi
+
+    # Answered guard: if a reply from us stamped to this step is already in
+    # the log, don't send another. Several thinkers subscribe to message
+    # steps, so concurrent wakes for one inbound can each try to answer it
+    # (2026-08-17: one "you there?" got three replies). First send wins;
+    # bounded to the recent log — duplicates happen within seconds.
+    if [[ -n "$reply_to" && "$follow_up" -eq 0 ]]; then
+        local _guard_tf _dup
+        _guard_tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || _guard_tf=""
+        if [[ -n "$_guard_tf" && -f "$_guard_tf" ]]; then
+            _dup=$(tail -n 2000 -- "$_guard_tf" 2>/dev/null \
+                | jq -Rr --arg me "$from" --arg rt "$reply_to" \
+                    'fromjson? // empty
+                     | select(.type == "message" and .from == $me
+                              and (.reply_to // "") == $rt)
+                     | .step_id // "answered"' 2>/dev/null | head -1) || _dup=""
+            if [[ -n "$_dup" ]]; then
+                printf 'chat: step %s already has a reply from %s — skipping duplicate send.\n' \
+                    "$reply_to" "$from" >&2
+                return 0
+            fi
+        fi
+    fi
+
+    # reply_to stamps which message step this reply answers, making "has this
+    # message been answered" a fact in the log rather than an ordering
+    # heuristic. Additive — readers that don't know it ignore it.
+    printf '%s' "$message" \
+        | jq -Rsc \
+        --arg from "$from" \
+        --arg to "$to_name" \
+        --arg reply_to "$reply_to" \
+        --argjson follow_up "$follow_up" \
+        '{type:"message", content:., from:$from, to:$to, source:"chat"}
+         + (if $reply_to == "" then {} else {reply_to:$reply_to} end)
+         + (if $follow_up == 1 then {follow_up:true} else {} end)' \
+        | _chat_append
+
+    printf 'Reply sent.\n' >&2
+}
+
+cmd_send_file() {
+    local from="" to="${IDENTITY_NAME:-}" filepath=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --from) from="${2:?--from requires a name}"; shift 2 ;;
+            --to)   to="${2:?--to requires a name}"; shift 2 ;;
+            *)      filepath="$1"; shift ;;
+        esac
+    done
+    [[ -z "$filepath" ]] && die "Usage: chat send-file [--from <name>] [--to <name>] <filename>"
+    [[ -f "$filepath" ]] || die "File not found: $filepath"
+    _check_target "$to"
+
+    local size max
+    size=$(stat -c%s "$filepath" 2>/dev/null || wc -c < "$filepath")
+    size=${size//[[:space:]]/}
+    max="${CHAT_SEND_FILE_MAX_BYTES:-10485760}"
+    [[ "$max" =~ ^[0-9]+$ ]] || die "CHAT_SEND_FILE_MAX_BYTES must be an integer"
+    if (( size == 0 )); then
+        die "empty file: $filepath"
+    fi
+    if (( size > max )); then
+        die "file too large: $filepath ($size bytes; max $max)"
+    fi
+
+    _resolve_from_to
+
+    local filename
+    filename=$(basename "$filepath")
+    # Binary-safe: JSON cannot hold raw bytes, so stamp standard base64
+    # via a temp file (never argv). Text files also keep their body in
+    # `content` so Slack and web chat still deliver the file text; binary
+    # files use a short marker because `content` cannot hold raw bytes.
+    local b64tmp
+    b64tmp=$(mktemp) || die "mktemp failed"
+    if ! base64 -w 0 < "$filepath" | tr -d '\n' > "$b64tmp"; then
+        rm -f "$b64tmp"
+        die "failed to encode $filepath"
+    fi
+
+    local jq_rc=0
+    if _chat_is_text_file "$filepath"; then
+        jq -nc \
+            --arg filename "$filename" \
+            --arg from "$from" \
+            --arg to "$to" \
+            --rawfile content "$filepath" \
+            --rawfile content_b64 "$b64tmp" \
+            '{type:"message", content:($content | sub("\n+$";"")), filename:$filename, content_b64:$content_b64, from:$from, to:$to, source:"chat"}' \
+            | _chat_append || jq_rc=$?
+    else
+        jq -nc \
+            --arg filename "$filename" \
+            --arg content "[file: $filename]" \
+            --arg from "$from" \
+            --arg to "$to" \
+            --rawfile content_b64 "$b64tmp" \
+            '{type:"message", content:$content, filename:$filename, content_b64:$content_b64, from:$from, to:$to, source:"chat"}' \
+            | _chat_append || jq_rc=$?
+    fi
+    rm -f "$b64tmp"
+    [[ "$jq_rc" -eq 0 ]] || die "failed to encode/append $filepath"
+
+    printf 'File sent: %s\n' "$filename" >&2
+}
+
+cmd_react() {
+    local from="${IDENTITY_NAME:-}" to="" reply_to="" source_url="" emoji=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --from) from="${2:?--from requires a name}"; shift 2 ;;
+            --to)   to="${2:?--to requires a name}"; shift 2 ;;
+            --reply-to) reply_to="${2:?--reply-to requires a step id}"; shift 2 ;;
+            --source-url) source_url="${2:?--source-url requires a URL}"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+    if [[ -z "$to" && $# -gt 0 ]]; then
+        to="$1"; shift
+    fi
+    [[ -z "$to" ]] && die "Usage: chat react [--reply-to <step_id>] [--source-url <url>] <to_name> <emoji>"
+    _check_target "$to"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --from) from="${2:?--from requires a name}"; shift 2 ;;
+            --to)   to="${2:?--to requires a name}"; shift 2 ;;
+            --reply-to) reply_to="${2:?--reply-to requires a step id}"; shift 2 ;;
+            --source-url) source_url="${2:?--source-url requires a URL}"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+    emoji="${1:-}"
+    [[ -z "$emoji" ]] && die "Usage: chat react [--reply-to <step_id>] [--source-url <url>] <to_name> <emoji>"
+    shift
+    [[ $# -eq 0 ]] || die "unexpected extra arguments"
+
+    # Slack reactions.add wants the short name (thumbsup), not :thumbsup: or 👍.
+    emoji="${emoji#:}"
+    emoji="${emoji%:}"
+    [[ "$emoji" =~ ^[-a-z0-9_+:]{1,64}$ ]] || die "invalid Slack emoji name: $emoji"
+
+    _resolve_from_to
+
+    if [[ -z "$source_url" && -n "$reply_to" ]]; then
+        source_url=$(
+            traj show --traj_dir "$TRAJ_DIR" "$reply_to" --field source_url 2>/dev/null \
+                | tr -d '\n'
+        ) || true
+    fi
+
+    jq -nc \
+        --arg from "$from" \
+        --arg to "$to" \
+        --arg reaction "$emoji" \
+        --arg reply_to "$reply_to" \
+        --arg source_url "$source_url" \
+        '{type:"message", content:(":" + $reaction + ":"), reaction:$reaction, from:$from, to:$to, source:"chat"}
+         + (if $reply_to == "" then {} else {reply_to:$reply_to} end)
+         + (if $source_url == "" then {} else {source_url:$source_url} end)' \
+        | _chat_append
+
+    printf 'Reaction sent: :%s:\n' "$emoji" >&2
+}
+
+# UTF-8, no NUL: the historical `content=$(cat ...)` shape Slack/web still read.
+# JSON strings cannot hold NUL; jq --rawfile requires UTF-8.
+_chat_is_text_file() {
+    local f="$1" n stripped
+    n=$(wc -c < "$f")
+    n=${n//[[:space:]]/}
+    stripped=$(tr -d '\0' < "$f" | wc -c)
+    stripped=${stripped//[[:space:]]/}
+    [[ "$n" -eq "$stripped" ]] || return 1
+    if command -v iconv >/dev/null 2>&1; then
+        iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 || return 1
+    fi
+    return 0
+}
+
+# ---------------------------------------------------------------------------
+# Person keys (design/conversation_memory.md, part 2)
+# ---------------------------------------------------------------------------
+# The chat `from` name is a ROUTING name: a bridge packs everything it needs
+# to deliver the reply into it, so one human is many names (a Slack user is a
+# new name in every channel thread). The person key is what stays stable:
+#   slack-U07AB-C09XYZ-1722400000.123456  ->  slack:U07AB
+#   slack-U07AB-D09XYZ                    ->  slack:U07AB
+#   telegram-8525624593-8525624593        ->  telegram:8525624593
+#   pwa-andy                              ->  pwa:andy
+#   Andy                                  ->  Andy
+# The same rule lives in jq below (_PERSON_KEY_JQ) so the index filter can
+# apply it per line; keep the two in step.
+# The thread key is the other axis: which conversation a message sits in,
+# whoever sent it. Only Slack channel threads have one (channel + thread ts);
+# a DM, the phone chat, and Telegram are one person deep, so they get none.
+#   slack-U07AB-C09XYZ-1722400000.123456  ->  slack-thread:C09XYZ-1722400000.123456
+_PERSON_KEY_JQ='def person_key:
+    if test("^slack-[A-Za-z0-9]+-[A-Za-z0-9]+(-[0-9.]+)?$") then "slack:" + (split("-")[1])
+    elif test("^telegram-[0-9]+-[0-9]+$") then "telegram:" + (split("-")[1])
+    elif test("^pwa-.") then "pwa:" + .[4:]
+    else . end;
+  def thread_key:
+    if test("^slack-[A-Za-z0-9]+-[A-Za-z0-9]+-[0-9.]+$") then "slack-thread:" + (split("-")[2:] | join("-"))
+    else "" end;'
+
+_person_key() {
+    printf '%s' "$1" | jq -Rr "$_PERSON_KEY_JQ person_key"
+}
+_thread_key() {
+    printf '%s' "$1" | jq -Rr "$_PERSON_KEY_JQ thread_key"
+}
+
+# All keys that mean the same person: the key itself plus any `aliases` listed
+# in a `type: person` memory whose `person_key` matches (or whose own key is
+# listed as an alias). Reads $MEM_DIR; silent when unset. One key per line.
+_person_aliases() {
+    local key="$1" f ftype fkey aliases
+    printf '%s\n' "$key"
+    [[ -n "${MEM_DIR:-}" && -d "$MEM_DIR" ]] || return 0
+    for f in "$MEM_DIR"/*.md; do
+        [[ -f "$f" ]] || continue
+        ftype=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit} f && /^type:/{sub(/^type:[[:space:]]*/, ""); print; exit}' "$f")
+        [[ "$ftype" == person ]] || continue
+        fkey=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit} f && /^person_key:/{sub(/^person_key:[[:space:]]*/, ""); print; exit}' "$f")
+        # aliases: [a, b]  or  aliases:\n  - a\n  - b
+        aliases=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit}
+            f && /^aliases:[[:space:]]*\[/ {s=$0; sub(/^aliases:[[:space:]]*\[/, "", s); sub(/\].*$/, "", s); gsub(/,/, "\n", s); print s; next}
+            f && /^aliases:[[:space:]]*$/ {a=1; next}
+            f && a && /^[[:space:]]*-[[:space:]]*/ {sub(/^[[:space:]]*-[[:space:]]*/, ""); print; next}
+            f && a {a=0}' "$f" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/^"//;s/"$//' | sed '/^$/d')
+        if [[ "$fkey" == "$key" ]] || printf '%s\n' "$aliases" | grep -qx -- "$key"; then
+            [[ -n "$fkey" ]] && printf '%s\n' "$fkey"
+            [[ -n "$aliases" ]] && printf '%s\n' "$aliases"
+        fi
+    done | sort -u
+    return 0
+}
+
+# ---------------------------------------------------------------------------
+# Message index (design/conversation_memory.md, part 1)
+# ---------------------------------------------------------------------------
+# messages.jsonl next to the trajectory holds every message step, one slim
+# line each. It is DERIVED: the trajectory stays the only truth, and the index
+# is rebuilt from it whenever it is missing or does not match. It maintains
+# itself on read: each call appends the message lines from the bytes the
+# trajectory gained since the recorded offset (usually a few MB), so nothing
+# that writes messages has to know it exists, and a busy identity does not pay
+# a whole-file scan on every reply (a 5,000 line tail was 1.3s and could not
+# see past ~a day; the full file is over 1GB on Audel).
+#
+# deferrals.jsonl beside it is built in the same pass and shares the offset
+# file: the responder's deferral `action` steps (source responder, with a
+# trigger_step, person, request) and every observation that carries
+# `resolves=<trigger>`. `chat pending` reads it so the mind sees every
+# unresolved request however old, not just the ones still inside its
+# recent-stream window (design/conversation_memory.md, part 5: on 2026-09-02
+# a request was masked by a newer one, then aged out of the window unseen).
+_INDEX_CONTENT_CAP=8000
+
+_deferrals_path() { printf '%s/deferrals.jsonl' "$(dirname "$1")"; }
+# deliveries.jsonl, also built in the same pass: every `delivery` step a
+# bridge wrote back for one of our outbound messages (design/outbound_delivery.md).
+# `chat sent` joins it to messages.jsonl by trigger_step to show whether a send
+# was delivered, failed, or is still unconfirmed.
+_deliveries_path() { printf '%s/deliveries.jsonl' "$(dirname "$1")"; }
+
+# _index_update <trajectory file> <index file>
+# Brings the index up to date. Only complete lines are consumed: a line still
+# being appended is left for the next call, so a message is never skipped.
+# The offset file records where the last update stopped: byte offset, the
+# trajectory's header id, and (since 2026-09-15) the file's inode and size at
+# that moment. The index is only as good as the assumption that the bytes
+# before the offset are the bytes it already read. A trajectory rewritten in
+# place breaks that: on 2026-09-12 a `grep -v > tmp && mv` kept the header
+# but shrank the file, so the offset pointed past the end, the index stalled
+# silently, then resumed at a stale byte position once the file had regrown,
+# and every message and deferral appended in between fell into a gap. Two
+# days later a header-changing rewrite forced the first full rebuild, the
+# gap surfaced all at once as OVERDUE pending requests, and the mind
+# delivered month-old replayed work into an August thread. Now a changed
+# inode (mv over the file) or a size below the offset (truncate and rewrite)
+# rebuilds the index from byte zero: one scan instead of a silent gap.
+# The header id is the first JSON value in the file, which is normally line 1.
+# On 2026-09-14 an identity rewrote its header as a pretty-printed object over
+# six lines; `head -n 1` then parsed nothing, the offset record got an empty
+# header field, `read` shifted the inode into its place, and every call saw
+# "trajectory header changed" and rebuilt the whole index. So: parse the first
+# value however many lines it spans, and never record an empty field ("-").
+_traj_header_id() {
+    local id
+    id=$(head -c 65536 -- "$1" 2>/dev/null | jq -rn 'first(inputs) | .step_id // .traj_id // ""' 2>/dev/null) || id=""
+    printf '%s' "${id:--}"
+}
+
+_file_ino() { stat -c %i -- "$1" 2>/dev/null || stat -f %i -- "$1" 2>/dev/null || echo ""; }
+
+# The index lock is the directory <index>.lock. The holder records itself in
+# <lock>/owner as "pid pid-namespace start-time". A reader killed with SIGKILL
+# (the step watchdog does this) cannot release the lock, and until 2026-10-06
+# that left the index stuck until an operator reset it. Now the next caller
+# takes the lock over when the recorded process is gone. The start time guards
+# against a reused pid, and a holder in another pid namespace (a container) is
+# never judged, because its pid means nothing here. A lock with no owner file
+# is taken over only after _INDEX_LOCK_GRACE seconds: the gap between mkdir and
+# the owner write is far shorter than that. Taking over is safe because
+# _index_update_locked first cuts the index files back to the sizes of the
+# last completed update (see _index_trim).
+_INDEX_LOCK_GRACE=60
+_file_mtime() { stat -c %Y -- "$1" 2>/dev/null || stat -f %m -- "$1" 2>/dev/null || echo 0; }
+_proc_start() { LC_ALL=C TZ=UTC ps -o lstart= -p "$1" 2>/dev/null | tr -s ' ' '_' | sed 's/^_//;s/_$//'; }
+_pid_ns() { local ns; ns=$(readlink /proc/self/ns/pid 2>/dev/null) || ns=""; printf '%s' "${ns:--}"; }
+
+_index_lock_claim() {
+    printf '%s %s %s\n' "$$" "$(_pid_ns)" "$(_proc_start "$$")" > "$1/owner.$$" 2>/dev/null \
+        && mv -f "$1/owner.$$" "$1/owner" 2>/dev/null || true
+}
+
+# 0: the holder is gone and the lock can be taken over. 1: leave it alone.
+_index_lock_abandoned() {
+    local lock="$1" opid="" ons="" ostart="" mine
+    [[ -d "$lock" && ! -L "$lock" ]] || return 1
+    mine=$(_proc_start "$$")
+    [[ -n "$mine" ]] || return 1    # cannot see even this process: judge nobody
+    if [[ -f "$lock/owner" ]]; then read -r opid ons ostart < "$lock/owner" || true; fi
+    if [[ ! "$opid" =~ ^[0-9]+$ ]]; then
+        (( $(date +%s) - $(_file_mtime "$lock") >= _INDEX_LOCK_GRACE ))
+        return
+    fi
+    [[ "$ons" == "$(_pid_ns)" ]] || return 1
+    [[ "$(_proc_start "$opid")" != "$ostart" ]]
+}
+
+_index_lock() {
+    local lock="$1" got=1
+    if mkdir "$lock" 2>/dev/null; then _index_lock_claim "$lock"; return 0; fi
+    _index_lock_abandoned "$lock" || return 1
+    # One caller at a time decides a takeover, and decides it again once it
+    # is alone: the lock may have been released or taken over in between.
+    if ! mkdir "$lock.steal" 2>/dev/null; then
+        if (( $(date +%s) - $(_file_mtime "$lock.steal") >= _INDEX_LOCK_GRACE )); then
+            rmdir "$lock.steal" 2>/dev/null || true
+        fi
+        return 1
+    fi
+    if mkdir "$lock" 2>/dev/null || _index_lock_abandoned "$lock"; then
+        _index_lock_claim "$lock"; got=0
+        printf 'chat: took over the message index lock from a process that is gone\n' >&2
+    fi
+    rmdir "$lock.steal" 2>/dev/null || true
+    return "$got"
+}
+
+_index_unlock() {
+    local lock="$1" opid=""
+    if [[ -f "$lock/owner" ]]; then read -r opid _ < "$lock/owner" || true; fi
+    [[ -z "$opid" || "$opid" == "$$" ]] || return 0   # taken over: not ours to release
+    rm -f "$lock/owner" 2>/dev/null || true
+    rmdir "$lock" 2>/dev/null || true
+}
+
+_index_update() {
+    local tf="$1" idx="$2" lock="$2.lock" rc
+    # Lock before reading the offset or deciding to rebuild. Otherwise two
+    # readers can snapshot the same offset and the later lock holder can
+    # append the range that the earlier one already indexed. A caller that
+    # does not get the lock just uses what is there.
+    _index_lock "$lock" || return 0
+    if _index_update_locked "$tf" "$idx"; then rc=0; else rc=$?; fi
+    _index_unlock "$lock"
+    return "$rc"
+}
+
+# The offset record ends with the byte sizes of the three index files at the
+# last completed update. An updater killed part way has appended rows the
+# record does not cover, and the next update would append them again. So cut
+# each file back to its recorded size first. A file shorter than recorded was
+# emptied or replaced by something else; report that (1) so the caller
+# rebuilds. $1 = file, $2 = recorded size.
+_index_trim() {
+    local f="$1" want="$2" have
+    have=$(wc -c < "$f" 2>/dev/null | tr -d ' ') || have=0
+    (( have >= want )) || return 1
+    (( have == want )) && return 0
+    printf 'chat: dropping %s bytes an interrupted index update left in %s\n' "$((have - want))" "${f##*/}" >&2
+    head -c "$want" -- "$f" > "$f.trim" && mv -f "$f.trim" "$f"
+}
+
+_index_record() {
+    local idx="$1" off="$2" n="$3" header="$4" tf="$5" size="$6" f sizes=""
+    for f in "$idx" "$(_deferrals_path "$idx")" "$(_deliveries_path "$idx")"; do
+        sizes+=" $(wc -c < "$f" 2>/dev/null | tr -d ' ' || echo 0)"
+    done
+    printf '%s %s %s %s%s\n' "$n" "$header" "$(_file_ino "$tf")" "$size" "$sizes" > "$off.new" \
+        && mv -f "$off.new" "$off"
+}
+
+_index_update_locked() {
+    local tf="$1" idx="$2" off="$2.offset"
+    local header have_off have_header have_ino size ino why=""
+    local have_isz have_dsz have_vsz
+    header=$(_traj_header_id "$tf")
+    have_off=0; have_header=""; have_ino=""; have_isz=""; have_dsz=""; have_vsz=""
+    if [[ -f "$off" ]]; then
+        read -r have_off have_header have_ino _ have_isz have_dsz have_vsz _ < "$off" || true
+        [[ "$have_off" =~ ^[0-9]+$ ]] || have_off=0
+    fi
+    size=$(wc -c < "$tf" | tr -d ' ')
+    ino=$(_file_ino "$tf")
+    local dfr dlv; dfr=$(_deferrals_path "$idx"); dlv=$(_deliveries_path "$idx")
+    if [[ ! -f "$idx" || ! -f "$dfr" || ! -f "$dlv" ]]; then
+        why="no index yet"
+    elif [[ "$have_header" != "$header" ]]; then
+        why="trajectory header changed"
+    elif [[ -n "$have_ino" && -n "$ino" && "$have_ino" != "$ino" ]]; then
+        why="trajectory file replaced (inode $have_ino -> $ino)"
+    elif (( have_off > 0 && size < have_off )); then
+        why="trajectory shrank below the index offset ($size < $have_off)"
+    elif [[ "$have_isz" =~ ^[0-9]+$ && "$have_dsz" =~ ^[0-9]+$ && "$have_vsz" =~ ^[0-9]+$ ]]; then
+        _index_trim "$idx" "$have_isz" && _index_trim "$dfr" "$have_dsz" && _index_trim "$dlv" "$have_vsz" \
+            || why="an index file is shorter than the last update recorded"
+    fi
+    if [[ -n "$why" ]]; then
+        [[ "$why" != "no index yet" ]] && printf 'chat: rebuilding the message index from the start: %s\n' "$why" >&2
+        have_off=0
+        # Record the restart before emptying anything, so an update killed
+        # from here on resumes as a rebuild from byte zero, never as an
+        # append at the old offset onto emptied files.
+        printf '0 %s %s 0 0 0 0\n' "$header" "${ino:--}" > "$off.new" && mv -f "$off.new" "$off" || return 1
+        : > "$idx.rebuild" || return 1
+        mv -f "$idx.rebuild" "$idx"
+        : > "$dfr.rebuild" || return 1
+        mv -f "$dfr.rebuild" "$dfr"
+        : > "$dlv.rebuild" || return 1
+        mv -f "$dlv.rebuild" "$dlv"
+    fi
+    if (( size <= have_off )); then
+        # Nothing new. Upgrade an older offset record (no inode, or no index
+        # sizes) in passing so the next replacement or interrupted update is
+        # caught.
+        if [[ ( -z "$have_ino" && -n "$ino" ) || -z "$have_vsz" ]]; then
+            _index_record "$idx" "$off" "$have_off" "$header" "$tf" "$size" 2>/dev/null || true
+        fi
+        return 0
+    fi
+    _index_apply "$tf" "$idx" "$off" "$header" "$have_off"
+}
+
+# The locked part of _index_update: read the new bytes, index the complete
+# message lines among them, advance the offset. The new bytes are read straight
+# from the trajectory as a fixed byte range, never copied to a temp file: a
+# full rebuild on a 1.6 GB trajectory used to need 1.6 GB free in /tmp, and on
+# 2026-09-17 a nearly full disk left all three indexes empty. The trajectory is
+# append-only, so the same range reads the same bytes on every pass.
+_index_apply() {
+    local tf="$1" idx="$2" off="$3" header="$4" have_off="$5"
+    local size new_bytes partial probe len
+    size=$(wc -c < "$tf" | tr -d ' ')
+    new_bytes=$((size - have_off))
+    (( new_bytes > 0 )) || return 0
+    # Length of a trailing line that is still being appended: look at the end
+    # of the range only. No newline in the probe at all means one very long
+    # unfinished line; leave it for the next call.
+    probe=$(( new_bytes < 4194304 ? new_bytes : 4194304 ))
+    partial=0
+    if [[ "$(tail -c +"$((size - probe + 1))" -- "$tf" | head -c "$probe" | tail -c 1 | wc -l | tr -d ' ')" -eq 0 ]]; then
+        if [[ "$(tail -c +"$((size - probe + 1))" -- "$tf" | head -c "$probe" | wc -l | tr -d ' ')" -eq 0 ]]; then
+            (( probe == new_bytes )) || return 0
+            partial=$new_bytes
+        else
+            partial=$(tail -c +"$((size - probe + 1))" -- "$tf" | head -c "$probe" | tail -n 1 | wc -c | tr -d ' ')
+        fi
+    fi
+    len=$((new_bytes - partial))
+    _index_range() { tail -c +"$((have_off + 1))" -- "$tf" 2>/dev/null | head -c "$len"; }
+    if (( len > 0 )); then
+        _index_range \
+            | grep -F '"type":"message"' \
+            | jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
+                | select(.type == "message" and (.from // "") != "" and (.to // "") != "")
+                | {step_id, ts, from, to, reply_to, filename, key,
+                   content: ((.content // "") | tostring
+                             | if length > $cap then .[0:$cap] + "…[truncated]" else . end)}
+                | with_entries(select(.value != null))' -R >> "$idx" 2>/dev/null || true
+        _index_range \
+            | grep -F -e '"trigger_step"' -e '"resolves":' \
+            | jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
+                | if .type == "action" and .source == "responder" and (.trigger_step // "") != "" then
+                    {kind: "request", step_id, ts, trigger_step, person,
+                     request: ((.request // .content // "") | tostring
+                               | if length > $cap then .[0:$cap] + "…[truncated]" else . end)}
+                  elif .type == "observation" and (.resolves // "") != "" then
+                    {kind: "resolve", step_id, ts, resolves}
+                  else empty end
+                | with_entries(select(.value != null))' -R >> "$(_deferrals_path "$idx")" 2>/dev/null || true
+        _index_range \
+            | grep -F '"type":"delivery"' \
+            | jq -c 'fromjson? // empty
+                | select(.type == "delivery" and (.trigger_step // "") != "")
+                | {step_id, ts, trigger_step, status, transport, reason, permalink, channel, message_ts}
+                | with_entries(select(.value != null))' -R >> "$(_deliveries_path "$idx")" 2>/dev/null || true
+    fi
+    # Record the inode and the size the offset refers to (see _index_update),
+    # and the index sizes this update leaves behind (see _index_trim). The
+    # record is replaced in one rename, so a kill never leaves half of it.
+    _index_record "$idx" "$off" "$((have_off + len))" "$header" "$tf" "$size"
+}
+
+# Operator recovery after every chat caller has stopped. The index can have
+# partial writes after SIGKILL, so discard all derived files, not just the lock.
+cmd_index_reset() {
+    [[ $# -eq 1 && "$1" == --offline ]] || die "index-reset requires --offline: stop all chat callers before resetting the index (see docs/chat-index-recovery.md)"
+    local tf idx lock contents
+    tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || tf=""
+    [[ -n "$tf" && -f "$tf" ]] || die "index-reset: cannot resolve the root trajectory file"
+    idx="$(dirname "$tf")/messages.jsonl"
+    lock="$idx.lock"
+    [[ ! -L "$lock" ]] || die "index-reset: refusing a symlinked lock"
+    mkdir "$lock" 2>/dev/null || [[ -d "$lock" ]] || die "index-reset: cannot create lock"
+    # Unknown contents are not ours to remove. Never recursively delete a lock.
+    # The owner record is ours; a holder that is still running is not offline.
+    contents=$(ls -A "$lock") || die "index-reset: cannot inspect lock directory"
+    if [[ "$contents" == owner ]]; then
+        _index_lock_abandoned "$lock" || die "index-reset: the lock holder is still running (see $lock/owner)"
+        rm -f "$lock/owner" || die "index-reset: cannot remove the owner record"
+        contents=""
+    fi
+    [[ -z "$contents" ]] || die "index-reset: lock directory is not empty"
+    rm -f "$idx.offset" "$idx" "$(_deferrals_path "$idx")" "$(_deliveries_path "$idx")" \
+        || die "index-reset: could not remove derived indexes; lock retained"
+    rm -f "$idx.offset.new" "$idx.trim" 2>/dev/null || true
+    rmdir "$lock.steal" 2>/dev/null || true
+    rmdir "$lock" || die "index-reset: could not remove lock"
+    printf 'Chat indexes reset. The next history, pending, or sent read will rebuild them.\n'
+}
+
+# Parse "7d" / "36h" / "90m" / "3600" (seconds) into seconds.
+_duration_s() {
+    case "$1" in
+        *d) printf '%s' "$(( ${1%d} * 86400 ))" ;;
+        *h) printf '%s' "$(( ${1%h} * 3600 ))" ;;
+        *m) printf '%s' "$(( ${1%m} * 60 ))" ;;
+        *s) printf '%s' "${1%s}" ;;
+        *)  printf '%s' "$1" ;;
+    esac
+}
+
+cmd_history() {
+    local n=20 with="" thread="" since="" as_json=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --with)  with="${2:?--with requires a name or person key}"; shift 2 ;;
+            --thread) thread="${2:?--thread requires a routing name or thread key}"; shift 2 ;;
+            --since) since="${2:?--since requires a duration like 7d}"; shift 2 ;;
+            -n)      n="${2:?-n requires a count}"; shift 2 ;;
+            --json)  as_json=1; shift ;;
+            *)       n="$1"; shift ;;
+        esac
+    done
+    [[ "$n" =~ ^[0-9]+$ ]] || die "history: count must be a number, got '$n'"
+
+    local identity_name="${IDENTITY_NAME:-agent}"
+
+    if [[ -n "$with" || -n "$thread" ]]; then
+        # Indexed path. --with: this person's conversation with us, grouped by
+        # person key across every routing name they have used. --thread: every
+        # message in one Slack thread, whoever sent it (their messages to us
+        # and our replies to anyone there). Both: the union. Newest last.
+        local tf idx key keys_json tkey since_s
+        tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || tf=""
+        [[ -n "$tf" && -f "$tf" ]] || die "history: cannot resolve the root trajectory file"
+        idx="$(dirname "$tf")/messages.jsonl"
+        _index_update "$tf" "$idx" || true
+        [[ -f "$idx" ]] || { [[ $as_json -eq 1 ]] && printf '[]\n'; return 0; }
+        keys_json='[]'
+        if [[ -n "$with" ]]; then
+            key=$(_person_key "$with")
+            keys_json=$(_person_aliases "$key" | jq -Rn '[inputs | select(length > 0)]')
+        fi
+        tkey=""
+        if [[ -n "$thread" ]]; then
+            case "$thread" in
+                slack-thread:*) tkey="$thread" ;;
+                *) tkey=$(_thread_key "$thread") ;;
+            esac
+            if [[ -z "$tkey" && -z "$with" ]]; then
+                [[ $as_json -eq 1 ]] && printf '[]\n'
+                return 0   # not a threaded conversation: nothing to add
+            fi
+        fi
+        since_s=0
+        [[ -n "$since" ]] && since_s=$(_duration_s "$since")
+        jq -cn --arg me "$identity_name" --argjson keys "$keys_json" --arg tkey "$tkey" \
+               --argjson since "$since_s" --argjson n "$n" --argjson json "$as_json" "$_PERSON_KEY_JQ"'
+            def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
+            def with_person:
+                (.from == $me and ((.to | person_key) as $k | $keys | index($k)) != null)
+                or (.to == $me and ((.from | person_key) as $k | $keys | index($k)) != null);
+            def in_thread:
+                $tkey != "" and ((.from | thread_key) == $tkey or (.to | thread_key) == $tkey);
+            [inputs | fromjson? // empty]
+            | unique_by(.step_id)
+            | map(select((with_person or in_thread)
+                         and ($since == 0 or (secs >= (now - $since)))))
+            | sort_by(.ts // "")
+            | .[-$n:]
+            | if $json == 1 then . else
+                .[] | "\(.ts // "?") \(.from) → \(.to): \(.content)"
+              end' -R < "$idx"
+        return 0
+    fi
+
+    # Support both new "message" type and legacy "human-msg"/"agent-msg" types
+    traj cat "${ROOT_TRAJ_ID:-$TRAJ_ID}" --filter type=message,human-msg,agent-msg --raw 2>/dev/null \
+    | tail -n "$n" \
+    | while IFS= read -r line; do
+        local step_type content msg_from msg_to
+        step_type=$(printf '%s' "$line" | jq -r '.type // empty' 2>/dev/null)
+        content=$(printf '%s' "$line" | jq -r '.content // empty' 2>/dev/null)
+        [[ -z "$content" ]] && continue
+        case "$step_type" in
+            message)
+                msg_from=$(printf '%s' "$line" | jq -r '.from // "unknown"' 2>/dev/null)
+                msg_to=$(printf '%s' "$line" | jq -r '.to // empty' 2>/dev/null)
+                printf '%s → %s: %s\n' "$msg_from" "${msg_to:-?}" "$content"
+                ;;
+            human-msg)
+                msg_from=$(printf '%s' "$line" | jq -r '.from // empty' 2>/dev/null)
+                printf '%s: %s\n' "${msg_from:-you}" "$content"
+                ;;
+            agent-msg)
+                printf '%s: %s\n' "$identity_name" "$content"
+                ;;
+        esac
+    done
+}
+
+# chat pending [--max-age 14d] [--json]
+# Every deferral the responder handed the mind that no observation has
+# resolved yet, oldest first. Text lines by default; --json is an array of
+# {trigger_step, person, request, ts, age_s}. --max-age drops requests older
+# than that (default: none), so a request never resolved does not nag forever.
+cmd_pending() {
+    local max_age="" as_json=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --max-age) max_age="${2:?--max-age requires a duration like 14d}"; shift 2 ;;
+            --json)    as_json=1; shift ;;
+            *)         die "pending: unknown argument '$1'" ;;
+        esac
+    done
+    local tf idx dfr max_s
+    tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || tf=""
+    [[ -n "$tf" && -f "$tf" ]] || die "pending: cannot resolve the root trajectory file"
+    idx="$(dirname "$tf")/messages.jsonl"
+    _index_update "$tf" "$idx" || true
+    dfr=$(_deferrals_path "$idx")
+    [[ -f "$dfr" ]] || { [[ $as_json -eq 1 ]] && printf '[]\n'; return 0; }
+    max_s=0
+    [[ -n "$max_age" ]] && max_s=$(_duration_s "$max_age")
+    jq -rcn --argjson max "$max_s" --argjson json "$as_json" '
+        def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
+        def age_text: if . < 3600 then "\(. / 60 | floor)m"
+                      elif . < 86400 then "\(. / 3600 | floor)h"
+                      else "\(. / 86400 | floor)d" end;
+        [inputs | fromjson? // empty] as $all
+        | ($all | map(select(.kind == "resolve") | .resolves)) as $done
+        | $all
+        | map(select(.kind == "request" and (.trigger_step as $t | $done | index($t) | not)))
+        | unique_by(.trigger_step)
+        | map(. + {age_s: ((now - secs) | floor)})
+        | map(select($max == 0 or .age_s <= $max))
+        | sort_by(.ts // "")
+        | if $json == 1 then map({trigger_step, person, request, ts, age_s})
+          else .[] | "\(.ts // "?") \(.person // "someone"): \(.request) (pending \(.age_s | age_text), trigger \(.trigger_step))"
+          end' -R < "$dfr"
+}
+
+# chat sent [--since 24h] [-n N] [--json]
+# The identity's outbound messages, newest first, each with what the bridge
+# reported back: delivered, failed (with the reason), skipped, pending (a
+# transport that confirms deliveries has not yet), or unconfirmed (a transport
+# with no delivery notices, e.g. the phone chat). This is the sent folder the
+# mind checks before sending again (design/outbound_delivery.md, part 5).
+# Transports whose bridge writes delivery notices on a production box. The
+# Telegram bridge can (same code) but runs as a user with read-only access to
+# the trajectory, so on Audel's box its sends would sit "pending" forever and
+# read as a bridge outage; they are "unconfirmed" until that changes.
+_SENT_CONFIRMING_RE='^(slack)-'
+cmd_sent() {
+    local since="" n=50 as_json=0
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --since) since="${2:?--since requires a duration like 24h}"; shift 2 ;;
+            -n)      n="${2:?-n requires a count}"; shift 2 ;;
+            --json)  as_json=1; shift ;;
+            *)       die "sent: unknown argument '$1'" ;;
+        esac
+    done
+    [[ "$n" =~ ^[0-9]+$ ]] || die "sent: count must be a number, got '$n'"
+    local me="${IDENTITY_NAME:-agent}" tf idx dlv since_s
+    tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || tf=""
+    [[ -n "$tf" && -f "$tf" ]] || die "sent: cannot resolve the root trajectory file"
+    idx="$(dirname "$tf")/messages.jsonl"
+    _index_update "$tf" "$idx" || true
+    dlv=$(_deliveries_path "$idx")
+    [[ -f "$idx" ]] || { [[ $as_json -eq 1 ]] && printf '[]\n'; return 0; }
+    [[ -f "$dlv" ]] || : > "$dlv"
+    since_s=0
+    [[ -n "$since" ]] && since_s=$(_duration_s "$since")
+    jq -rcn --arg me "$me" --argjson since "$since_s" --argjson n "$n" --argjson json "$as_json" \
+           --arg confirming "$_SENT_CONFIRMING_RE" --slurpfile dlv "$dlv" '
+        def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
+        def age_text: if . < 3600 then "\(. / 60 | floor)m"
+                      elif . < 86400 then "\(. / 3600 | floor)h"
+                      else "\(. / 86400 | floor)d" end;
+        # the newest notice per message wins (a replayed step may write two)
+        ($dlv | map(select((.trigger_step // "") != ""))
+              | group_by(.trigger_step)
+              | map({key: .[0].trigger_step, value: (sort_by(.ts // "") | last)})
+              | from_entries) as $d
+        | [inputs | fromjson? // empty]
+        | unique_by(.step_id)
+        | map(select(.from == $me and ($since == 0 or secs >= (now - $since))))
+        | sort_by(.ts // "") | reverse | .[:$n]
+        | map(. as $m | ($d[$m.step_id] // {}) as $n
+              | $m + {age_s: ((now - ($m | secs)) | floor),
+                      state: ($n.status // (if ($m.to | test($confirming)) then "pending" else "unconfirmed" end)),
+                      reason: $n.reason, permalink: $n.permalink, transport: $n.transport}
+              | with_entries(select(.value != null)))
+        | if $json == 1 then map({step_id, ts, to, content, state, reason, permalink, transport, age_s, reply_to, filename, key})
+          else .[] | "\(.ts // "?") \(.to)  \(.state)"
+                     + (if .state == "pending" then " \(.age_s | age_text)" else "" end)
+                     + (if .reason then " (\(.reason))" else "" end)
+                     + (if .key then " [\(.key)]" else "" end)
+                     + "  " + ((.filename // .content // "") | gsub("\n"; " ") | if length > 80 then .[0:80] + "…" else . end)
+          end' -R < "$idx"
+}
+
+# _refuse_key <key>: die if a send with this key already went out and did not
+# fail. A key names the one duty a send fulfils (a scheduled window, say), so
+# the check holds however the text is reworded and has no time window: on
+# 2026-09-18 the same papers post went out five times in three hours, reworded
+# each time, past the exact-text check below (design/scheduled_goals.md).
+_refuse_key() {
+    local hit
+    hit=$(cmd_sent --json -n 1000000 2>/dev/null | jq -r --arg k "$1" '
+        [.[] | select((.key // "") == $k and .state != "failed" and .state != "skipped")]
+        | last // empty | "\(.ts) to \(.to) (\(.state), step \(.step_id))"' 2>/dev/null) || hit=""
+    [[ -z "$hit" ]] && return 0
+    die "refusing to send: '$1' was already sent at $hit. That duty is done; do not send it again.
+\`chat sent\` shows recent sends. If a second send is deliberate, add --force."
+}
+
+# _inbound_from <from>: true when the sender is someone other than the
+# identity itself, i.e. a person's message being delivered in. With no
+# IDENTITY_NAME (hand use outside an identity) every send counts as outbound.
+_inbound_from() {
+    [[ -n "${IDENTITY_NAME:-}" && "$1" != "$IDENTITY_NAME" ]]
+}
+
+# _refuse_repeat <from> <to> <message>: die if this exact message already went
+# to this destination inside CHAT_REPEAT_WINDOW (default 24h). The check the
+# mind failed to make on 2026-09-08 (four sends of the same two papers) now
+# lives in the tool; `--force` overrides it (design/outbound_delivery.md, part 6).
+_refuse_repeat() {
+    local from="$1" to="$2" message="$3" win="${4:-}" tf idx window_s hit
+    tf=$(traj path "${ROOT_TRAJ_ID:-$TRAJ_ID}" 2>/dev/null) || return 0
+    [[ -n "$tf" && -f "$tf" ]] || return 0
+    idx="$(dirname "$tf")/messages.jsonl"
+    _index_update "$tf" "$idx" || true
+    [[ -f "$idx" ]] || return 0
+    window_s=$(_duration_s "${win:-${CHAT_REPEAT_WINDOW:-24h}}")
+    [[ "$window_s" =~ ^[0-9]+$ && "$window_s" -gt 0 ]] || return 0
+    local msg_file; msg_file=$(mktemp) || return 0
+    printf '%s' "$message" > "$msg_file"
+    hit=$(jq -rn --arg me "$from" --arg to "$to" --argjson w "$window_s" --argjson cap "$_INDEX_CONTENT_CAP" \
+              --rawfile msg "$msg_file" '
+        def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
+        ($msg | if length > $cap then .[0:$cap] + "…[truncated]" else . end) as $want
+        | [inputs | fromjson? // empty
+           | select(.from == $me and .to == $to and (.content // "") == $want and secs >= (now - $w))]
+        | sort_by(.ts // "") | last // empty
+        | if ($msg | length) > $cap then "truncated"
+          else "\(.ts) \(.step_id)" end' -R < "$idx" 2>/dev/null) || hit=""
+    # A matching truncated prefix is only a candidate, not an exact repeat.
+    # Consult full content only on this uncommon path; ordinary replies keep
+    # the index-only check. Consider every matching send, since the newest
+    # prefix match may differ while an older one is an exact repeat.
+    if [[ "$hit" == truncated ]]; then
+        hit=$(jq -rn --arg me "$from" --arg to "$to" --argjson w "$window_s" \
+                  --rawfile msg "$msg_file" '
+            def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
+            [inputs | fromjson? // empty
+             | select(.type == "message" and .from == $me and .to == $to
+                      and (.content // "") == $msg and secs >= (now - $w))
+             | {ts, step_id}]
+            | sort_by(.ts // "") | last // empty
+            | "\(.ts) \(.step_id)"' -R < "$tf" 2>/dev/null) || hit=""
+    fi
+    rm -f "$msg_file"
+    [[ -z "$hit" ]] && return 0
+    die "refusing to send: this exact message already went to '$to' at ${hit% *} (step ${hit#* }).
+\`chat sent\` shows recent sends and whether each was delivered. If the repeat is deliberate, add --force."
+}
+
+cmd_person_key() {
+    [[ -n "${1:-}" ]] || die "Usage: chat person-key <name>"
+    _person_key "$1"; echo
+}
+cmd_thread_key() {
+    [[ -n "${1:-}" ]] || die "Usage: chat thread-key <name>"
+    _thread_key "$1"; echo
+}
+
+cmd_repl() {
+    # Prefer the renamed TUI binary; fall back to a pre-rename build.
+    if command -v headlong-tui >/dev/null 2>&1; then
+        exec headlong-tui "$@"
+    fi
+    exec shellm-tui "$@"
+}
+
+usage() {
+    cat <<'EOF'
+chat — Messaging for an activated identity
+
+Usage:
+  chat send [--from <name>] [--to <name>] [--source-url <url>] [--key <key>] [--force] <message>
+                             Send a message (from defaults to .chatrc
+                             default_send_from, to defaults to $IDENTITY_NAME).
+                             Refuses a message identical to one sent to the
+                             same destination in the last 24h
+                             (CHAT_REPEAT_WINDOW) unless --force. Only the
+                             identity's own sends are checked; a person's
+                             message delivered in is never refused.
+                             --key names the one duty this send fulfils;
+                             a second send with the same key is refused.
+                             A slack-* destination must be a form the bridge
+                             delivers: slack-<user>-<channel>[-<ts>],
+                             slack-C<id> (channel), or slack-U<id> (DM)
+  chat send-file [--from <name>] [--to <name>] <file>
+                             Send a file's contents as a message
+  chat react [--reply-to <step_id>] [--source-url <url>] <to_name> <emoji>
+                             Add a Slack emoji reaction (name, not unicode).
+                             Stamps reaction on a chat-sourced message step.
+  chat reply [--reply-to <step_id>] [--follow-up] [--force] <to_name> <message>
+                             Agent sends a reply (from is $IDENTITY_NAME).
+                             Stamps reply_to with the step it answers —
+                             inferred (latest unanswered message from
+                             <to_name>) unless --reply-to overrides.
+                             --follow-up: a deliberate second reply to an
+                             already answered message (delivering work the
+                             first reply promised); skips the duplicate
+                             guard and marks the step follow_up:true.
+                             --force: send even if the same text already
+                             went to <to_name> in the last 24h (only a
+                             reply that answers no specific inbound is
+                             checked; answers are exempt).
+  chat sent [--since 24h] [-n N] [--json]
+                             Outbound messages, newest first, with what the
+                             bridge reported back: delivered, failed (with
+                             the reason), skipped, pending (no confirmation
+                             yet from a bridge that sends them), or
+                             unconfirmed (a transport that never does).
+                             From deliveries.jsonl beside messages.jsonl
+  chat history [N]           Show last N messages (default 20)
+  chat history --with <name> [--since 7d] [-n N] [--json]
+                             This person's conversation with the identity,
+                             grouped by person key across all their routing
+                             names, from the messages.jsonl index next to the
+                             trajectory (derived, self-maintaining; the
+                             trajectory stays the source of truth)
+  chat history --thread <name> [--since 1d] [-n N] [--json]
+                             Every message in that Slack thread, whoever
+                             sent it (combine with --with for the union)
+  chat pending [--max-age 14d] [--json]
+                             Requests the responder deferred to the mind
+                             (DEFER) that no observation has resolved yet,
+                             oldest first, from the deferrals.jsonl index
+                             beside messages.jsonl. The mind delivers one
+                             with `chat reply --follow-up --reply-to
+                             <trigger> <person>` and closes it with an
+                             observation carrying resolves=<trigger>
+  chat index-reset --offline
+                             Reset derived indexes after stopping ALL chat callers.
+                             See docs/chat-index-recovery.md before use.
+  chat person-key <name>     Print the stable person key for a routing name
+                             (slack-U..-C..-ts -> slack:U..; pwa-x -> pwa:x)
+  chat thread-key <name>     Print the thread key (Slack channel threads
+                             only; empty for DMs, phone chat, Telegram)
+  chat repl                  Interactive chat (shows agent replies inline)
+
+Config file ($CHATRC, default ./.chatrc):
+  default_send_from=<name>   Default --from for `chat send`
+
+Environment:
+  CHATRC          Path to config file (default: ./.chatrc)
+  CHAT_REPEAT_WINDOW  How far back `send`/`reply` look for an identical
+                  message to the same destination (default 24h; 0 disables)
+  CHAT_REPLY_REPEAT_WINDOW
+                  How far back a stamped `reply` looks for the same answer
+                  to the same person (default 10m; 0 disables)
+  TRAJ_DIR        Trajectory directory (set by `identity shell`)
+  TRAJ_ID         Trajectory ID (set by `identity shell`)
+  IDENTITY_NAME   Identity name (for reply attribution and --to default)
+  IDENTITY_DIR    Identity directory (for repl history)
+  MEM_DIR         Memories dir; `type: person` memories with `person_key`
+                  and `aliases` merge several keys into one person for
+                  history --with
+  CHAT_SEND_FILE_MAX_BYTES
+                  Max file size for `chat send-file` (default 10485760)
+EOF
+    exit 0
+}
+
+# Dispatch
+case "${1:-}" in
+    send)      shift; cmd_send "$@" ;;
+    send-file) shift; cmd_send_file "$@" ;;
+    react)     shift; cmd_react "$@" ;;
+    reply)     shift; cmd_reply "$@" ;;
+    history) shift; cmd_history "$@" ;;
+    index-reset) shift; cmd_index_reset "$@" ;;
+    pending)   shift; cmd_pending "$@" ;;
+    sent)       shift; cmd_sent "$@" ;;
+    person-key) shift; cmd_person_key "$@" ;;
+    thread-key) shift; cmd_thread_key "$@" ;;
+    repl)    shift; cmd_repl "$@" ;;
+    -h|--help|help) usage ;;
+    "")     usage ;;
+    *)      die "Unknown command: $1 (try chat --help)" ;;
+esac

@@ -1,0 +1,846 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# mem — CLI memory store
+# Stores memories as individual markdown files with YAML frontmatter.
+# Uses shellm for semantic search. No databases — just files.
+
+# ---------------------------------------------------------------------------
+# Config & defaults
+# ---------------------------------------------------------------------------
+
+MEM_VERSION="0.1.0"
+MEM_DIR="${MEM_DIR:-./.memories}"
+VERBOSE=0
+MEM_TYPE="memory"
+MEM_UNTIL=""
+MEM_SCHEDULE=""
+MEM_TZ=""
+
+# Terminal colors (disabled when not a tty)
+if [[ -t 1 ]]; then
+    _c_id=$'\033[1;33m'     # bold yellow for hex id
+    _c_type=$'\033[36m'     # cyan for type tag
+    _c_dim=$'\033[2m'       # dim for path
+    _c_reset=$'\033[0m'
+else
+    _c_id="" _c_type="" _c_dim="" _c_reset=""
+fi
+
+# Source per-repo rc file (flags > env vars > rc file)
+if [[ -f ".memrc" ]]; then
+    _pre_env=$(env | grep '^MEM_') || true
+    source .memrc
+    while IFS='=' read -r k v; do
+        [[ -n "$k" ]] && export "$k=$v"
+    done <<< "$_pre_env"
+fi
+
+# ---------------------------------------------------------------------------
+# Utility functions
+# ---------------------------------------------------------------------------
+
+die() { echo "mem: error: $*" >&2; exit 1; }
+
+# Stdin intentionally accepts dash-leading text. Warn without rejecting it.
+warn_flag_summary() {
+    # The caller passes the stored summary, already clipped to 80 characters.
+    local word="$1"
+    word="${word#"${word%%[![:space:]]*}"}"
+    word=${word%%[[:space:]]*}
+    case "$word" in
+        --[A-Za-z]*|-[A-Za-z]*)
+            printf 'mem: warning: the first line looks like a command flag (%s); storing the text anyway\n' "$word" >&2 ;;
+    esac
+}
+
+debug() {
+    if [[ "$VERBOSE" -eq 1 ]]; then
+        printf '[mem debug] %s\n' "$*" >&2
+    fi
+}
+
+slugify() {
+    local text="$1"
+    printf '%s' "$text" \
+        | tr '[:upper:]' '[:lower:]' \
+        | tr -cs 'a-z0-9' '-' \
+        | sed 's/^-//; s/-$//' \
+        | cut -c1-80
+}
+
+# Extract a field from YAML frontmatter.
+# Usage: frontmatter_field <file> <field>
+frontmatter_field() {
+    local file="$1" field="$2"
+    sed -n '/^---$/,/^---$/p' "$file" \
+        | grep "^${field}:" \
+        | head -1 \
+        | sed "s/^${field}:[[:space:]]*//" \
+        | sed "s/^[\"']\(.*\)[\"']$/\1/" || true
+}
+
+# Resolve a name/prefix/id to a memory file path.
+# Matches hex id, exact filename, then prefix/substring on slug portion.
+find_memory() {
+    local id="$1"
+
+    # Hex id match (4-8 char hex prefix in filename)
+    if [[ "$id" =~ ^[0-9a-f]{4,8}$ ]]; then
+        local id_match
+        local _f _b
+        id_match=$(for _f in "$MEM_DIR"/*.md; do
+            [[ -e "$_f" ]] || continue
+            _b=$(basename "$_f" .md)
+            [[ "$_b" == *"_${id}"* ]] && printf '%s\n' "$_b"
+        done | head -2) || true
+        local id_count
+        id_count=$(printf '%s' "$id_match" | grep -c . 2>/dev/null) || id_count=0
+        [[ "$id_count" -eq 1 ]] && { echo "$MEM_DIR/${id_match}.md"; return; }
+        [[ "$id_count" -gt 1 ]] && die "Ambiguous: '$id' matches multiple memories"
+    fi
+
+    # Exact filename match
+    [[ -f "$MEM_DIR/${id}.md" ]] && { echo "$MEM_DIR/${id}.md"; return; }
+
+    die "Memory not found: $id (use hex ID prefix from 'mem list')"
+}
+
+# Parse filename into components: timestamp, hex id, slug
+# Filename format: YYYY-MM-DD-HH-MM-SS_HEXID_slug
+parse_filename() {
+    local base="$1"
+    # Check for new format with hex id
+    if [[ "$base" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{2})_([0-9a-f]{8})_(.+)$ ]]; then
+        _pf_ts="${BASH_REMATCH[1]}"
+        _pf_id="${BASH_REMATCH[2]}"
+        _pf_slug="${BASH_REMATCH[3]}"
+    else
+        # Legacy format: YYYY-MM-DD-HH-MM-SS_slug (no hex id)
+        _pf_ts="${base%%_*}"
+        _pf_id=""
+        _pf_slug="${base#*_}"
+    fi
+}
+
+# ---------------------------------------------------------------------------
+# Actions
+# ---------------------------------------------------------------------------
+
+# Redact credentials at the memory write point. A memory body is written whole
+# into a file that lives for months and is quoted into wake prompts and search
+# results, so a pasted token must not land in it at all. Shape rules cover
+# credential formats whatever their origin, value rules cover the tokens this
+# machine holds in its environment.
+mem_redact() {
+    local rest="$1" s="" v n header footer payload
+    local begin='-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----'
+    # Replace only the delimited block, preserving text on its boundary lines.
+    # An incomplete or nested block is ambiguous: refuse the write, not the
+    # rest of the memory. Do this before value masking can hide a delimiter.
+    while [[ "$rest" =~ $begin ]]; do
+        header="${BASH_REMATCH[0]}"
+        footer="${header/BEGIN/END}"
+        s+="${rest%%"$header"*}<redacted:private-key>"
+        rest="${rest#*"$header"}"
+        [[ "$rest" == *"$footer"* ]] || { die "Incomplete private-key block; memory not written"; }
+        payload="${rest%%"$footer"*}"
+        [[ "$payload" != *'-----BEGIN '* ]] || { die "Nested private-key block; memory not written"; }
+        rest="${rest#*"$footer"}"
+    done
+    s+="$rest"
+    for n in GITHUB_TOKEN GH_TOKEN HOMEBREW_GITHUB_API_TOKEN GITHUB_PAT \
+             ANTHROPIC_API_KEY LLM_API_KEY OPENAI_API_KEY OPENROUTER_API_KEY \
+             GEMINI_API_KEY GOOGLE_API_KEY OPENCODE_API_KEY SLACK_BOT_TOKEN \
+             SLACK_APP_TOKEN SLACK_USER_TOKEN SLACK_TOKEN TELEGRAM_BOT_TOKEN \
+             HF_TOKEN HUGGING_FACE_HUB_TOKEN AWS_SECRET_ACCESS_KEY \
+             AWS_SESSION_TOKEN AWS_ACCESS_KEY_ID STRIPE_SECRET_KEY \
+             SENDGRID_API_KEY TWILIO_AUTH_TOKEN DATABASE_URL REDIS_URL \
+             LINEAR_API_KEY; do
+        v="${!n:-}"
+        [[ -n "$v" && ${#v} -ge 8 ]] && s="${s//"$v"/<redacted:value>}"
+    done
+    printf '%s' "$s" | LC_ALL=C sed -E \
+        -e 's/gh[pousr]_[A-Za-z0-9]{20,}/<redacted:github-token>/g' \
+        -e 's/github_pat_[A-Za-z0-9_]{20,}/<redacted:github-token>/g' \
+        -e 's/xox[a-z]-[A-Za-z0-9_.-]{10,}/<redacted:slack-token>/g' \
+        -e 's/(^|[^A-Za-z0-9])sk-[A-Za-z0-9_.=-]{20,}/\1<redacted:api-key>/g' \
+        -e 's/hf_[A-Za-z0-9]{20,}/<redacted:hf-token>/g' \
+        -e 's/AIza[A-Za-z0-9_-]{30,}/<redacted:google-key>/g' \
+        -e 's/(AKIA|ASIA)[A-Z0-9]{16}/<redacted:aws-key>/g' \
+        -e 's/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/<redacted:jwt>/g' \
+        -e 's#://[^/@[:space:]]+:[^/@[:space:]]+@#://<redacted:basic-auth>@#g' \
+        -e 's#"auth"[[:space:]]*:[[:space:]]*"[A-Za-z0-9+/=]{16,}"#"auth": "<redacted:docker-auth>"#g' \
+        -e 's/(^|[^A-Za-z0-9])((sk|rk)_live_[A-Za-z0-9]{8,})/\1<redacted:stripe-key>/g' \
+        -e 's/(^|[^A-Za-z0-9])(whsec_[A-Za-z0-9]{8,})/\1<redacted:stripe-hook>/g' \
+        -e 's/(^|[^A-Za-z0-9])(npm_[A-Za-z0-9]{20,})/\1<redacted:npm-token>/g' \
+        -e 's/(^|[^A-Za-z0-9])(glpat-[A-Za-z0-9_-]{10,})/\1<redacted:gitlab-token>/g' \
+        -e 's/(^|[^A-Za-z0-9])(dckr_pat-[A-Za-z0-9_.-]{10,})/\1<redacted:docker-token>/g' \
+        -e 's/(^|[^A-Za-z0-9])(SG\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/\1<redacted:sendgrid-key>/g' \
+        -e 's/(^|[^A-Za-z0-9])(SK[0-9a-f]{32})/\1<redacted:twilio-key>/g' \
+        -e 's/(^|[^A-Za-z0-9])(key-[A-Za-z0-9]{20,})/\1<redacted:mailgun-key>/g' \
+        -e 's/(((aws|AWS)_secret_access_key)[[:space:]]*[=:][[:space:]]*)[^[:space:]]+/\1<redacted:aws-secret>/g' | mem_redact_cards
+}
+
+# Length alone also matches dates, year lists and timestamps. Recognize common
+# PAN layouts only with an issuer prefix and a valid Luhn checksum. This is a
+# heuristic, not a guarantee that every possible card or secret is recognized.
+mem_redact_cards() {
+    LC_ALL=C awk '
+        function card(s,    n, i, d, sum, twice, prefix) {
+            gsub(/[ -]/, "", s); n = length(s); prefix = substr(s, 1, 4) + 0
+            if (!((s ~ /^4/ && (n == 13 || n == 16 || n == 19)) ||
+                  (s ~ /^3[47]/ && n == 15) ||
+                  (n == 16 && (s ~ /^5[1-5]/ || (prefix >= 2221 && prefix <= 2720))) ||
+                  ((n == 16 || n == 19) && (s ~ /^(6011|65|64[4-9])/ ||
+                    (prefix >= 3528 && prefix <= 3589))))) return 0
+            for (i = n; i > 0; i--) {
+                d = substr(s, i, 1) + 0
+                if (twice) { d *= 2; if (d > 9) d -= 9 }
+                sum += d; twice = !twice
+            }
+            return sum % 10 == 0
+        }
+        {
+            rest = $0; out = ""
+            while (match(rest, /[0-9]{4}([ -][0-9]{4}){3}([ -][0-9]{3})?|[0-9]{4}[ -][0-9]{6}[ -][0-9]{5}|[0-9]{13,19}/)) {
+                before = substr(rest, 1, RSTART - 1)
+                candidate = substr(rest, RSTART, RLENGTH)
+                rest = substr(rest, RSTART + RLENGTH)
+                # A following three-digit code (or next card) is not part of
+                # a valid 16-digit PAN just because it shares a separator.
+                if (length(candidate) == 23 && (!card(candidate) || rest ~ /^[0-9]/)) {
+                    rest = substr(candidate, 20) rest
+                    candidate = substr(candidate, 1, 19)
+                }
+                if ((out before) !~ /[[:alnum:]_]$/ && rest !~ /^[[:alnum:]_]/ && card(candidate))
+                    candidate = "<redacted:card>"
+                out = out before candidate
+            }
+            print out rest
+        }'
+}
+
+action_add() {
+    # A flag mem add does not know (Audel wrote `--content` twice on
+    # 2026-09-05; a `-h` slip stored a literal `-h` memory on 2026-09-22)
+    # must not become the memory's first word, however many dashes it
+    # carries. Text that truly starts with a dash goes in on stdin.
+    if [[ "${1:-}" == -* ]]; then
+        die "add: unknown option '$1'. mem add takes only --type, --until, --schedule and --tz, then the text:
+  mem add [--type TYPE] [--until YYYY-MM-DD] [--schedule \"HH:MM ...\" [--tz ZONE]] <text>      (or the text on stdin)"
+    fi
+    local text="$*"
+
+    # Test for content without copying every whitespace match (slow on bash 3.2).
+    if [[ "$text" != *[![:space:]]* ]]; then
+        text=$(cat)
+        [[ "$text" != *[![:space:]]* ]] && die "No text provided"
+    fi
+
+    text=$(mem_redact "$text") || die "Redaction failed; memory not written"
+
+    mkdir -p "$MEM_DIR"
+
+    local timestamp hex slug filename summary created
+    timestamp=$(date +%Y-%m-%d-%H-%M-%S)
+    hex=$(head -c4 /dev/urandom | od -An -tx1 | tr -d ' \n')
+    slug=$(slugify "$text")
+    filename="${timestamp}_${hex}_${slug}"
+    # Drain the body so upstream writers cannot fail with SIGPIPE.
+    summary=$(printf '%s' "$text" | sed '/^[[:space:]]*$/d' | sed -n '1p' | cut -c1-80)
+    warn_flag_summary "$summary"
+    created=$(date +"%Y-%m-%d %H:%M:%S")
+
+    cat > "$MEM_DIR/${filename}.md" << EOF
+---
+id: $hex
+summary: $summary
+type: $MEM_TYPE
+created: $created${MEM_UNTIL:+
+until: $MEM_UNTIL}${MEM_SCHEDULE:+
+schedule: $MEM_SCHEDULE}${MEM_TZ:+
+tz: $MEM_TZ}
+---
+
+$text
+EOF
+
+    debug "Created: $MEM_DIR/${filename}.md"
+    printf '%s\n' "$filename"
+}
+
+# Stage 1 of a search: a local keyword score picks the candidates the model
+# reads. Terms are the query's words of three or more characters, minus a few
+# stopwords. A file scores BM25: per matched term, an IDF weight (rare terms
+# count for more) times a term frequency that saturates (k1 = 1.2) and is
+# discounted for files longer than average (b = 0.75). The earlier score,
+# IDF times log(count) with no length term, ranked the same three long
+# architecture notes first for every query on Audel (trial, 2026-09-04): a
+# long file matches more terms by being long. Prints the top N paths, best
+# first; nothing when no term matches any file.
+mem_prefilter() {
+    local query="$1" top="$2" terms
+    terms=$(printf '%s' "$query" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9_#@.-' '\n' \
+        | awk 'length($0) >= 3' | grep -vxE 'the|and|for|not|from|with|that|this|are|was|what|when|how|about|into|has|have|had|its|but|all|any|can|out|one|two|then|than|they|them|will|were|been|being|also|just|only|some|such|there|their|which|while|would|could|should' \
+        | sort -u | tr '\n' ' ')
+    [[ -n "${terms// /}" ]] || return 0
+    # The tail cuts with awk, not `head -n`: head exits once it has $top
+    # lines while sort is still writing, and under pipefail the writer's
+    # SIGPIPE becomes the function's exit 2, "sort: write failed: Broken
+    # pipe". That fired live twice on 2026-10-02 against a healthy 250-file
+    # store, and a 3000-file store kills every trial. awk drains the sort,
+    # so the writer fails only on its own terms.
+    LC_ALL=C awk -v terms="$terms" '
+        BEGIN { n = split(terms, T, " "); for (i = 1; i <= n; i++) gsub(/[.]/, "[.]", T[i]) }
+        FNR == 1 { nf++; files[nf] = FILENAME }
+        { line = tolower($0); len[nf] += length($0) + 1
+          for (i = 1; i <= n; i++) { c = gsub(T[i], "&", line); if (c > 0) cnt[nf, i] += c } }
+        END {
+          avg = 1; for (f = 1; f <= nf; f++) avg += len[f]; avg /= (nf ? nf : 1)
+          for (i = 1; i <= n; i++) {
+              df = 0; for (f = 1; f <= nf; f++) if (cnt[f, i] > 0) df++
+              idf[i] = log(1 + (nf - df + 0.5) / (df + 0.5)) }
+          for (f = 1; f <= nf; f++) {
+              s = 0
+              for (i = 1; i <= n; i++) if (cnt[f, i] > 0) {
+                  tf = cnt[f, i]
+                  s += idf[i] * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * len[f] / avg)) }
+              if (s > 0) printf "%f\t%s\n", s, files[f] }
+        }' "$MEM_DIR"/*.md | sort -t "$(printf '\t')" -k1,1 -gr | awk -v n="$top" 'NR <= n' | cut -f2-
+}
+
+# `mem prefilter <query> [--top N]`: the candidate paths stage 1 would hand
+# the model, best first, no model call. The wake prompt's related-memories
+# section is built on it (thinkers/_lib/common.sh _related_memories).
+action_prefilter() {
+    local top="${MEM_SEARCH_TOP:-40}" query=""
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --top) top="${2:?--top requires N}"; shift 2 ;;
+            *) query="${query:+$query }$1"; shift ;;
+        esac
+    done
+    [[ -n "$query" ]] || die "Usage: mem prefilter <query> [--top N]"
+    ls -1 "$MEM_DIR"/*.md >/dev/null 2>&1 || return 0
+    mem_prefilter "$query" "$top"
+}
+
+action_search() {
+    # Callers signal this public PID. Give the worker and its descendants a
+    # separate process group so cancellation also stops the model and heartbeat.
+    local worker="" rc=0 _bound_pid="" _bound_dir="" _bound_mark=""
+    # MEM_SEARCH_TIMEOUT_S: seconds (default 300; slowest first token seen
+    # on the box was 31s), 0 waits forever, junk falls back to 300.
+    local t="${MEM_SEARCH_TIMEOUT_S:-300}"
+    [[ "$t" =~ ^[0-9]+$ ]] || t=300
+    if [[ "$t" != 0 ]]; then
+        # A predictable marker in shared /tmp could follow an attacker's
+        # symlink. mktemp creates a private directory before any child starts.
+        _bound_dir=$(mktemp -d "${TMPDIR:-/tmp}/mem-search-bound.XXXXXX") || return 1
+        _bound_mark="$_bound_dir/deadline"
+    fi
+    _stop_search_bound() {
+        if [[ -n "$_bound_pid" ]]; then
+            kill -KILL -- "-$_bound_pid" 2>/dev/null || true
+            wait "$_bound_pid" 2>/dev/null || true
+        fi
+    }
+    _remove_search_bound() {
+        if [[ -n "$_bound_dir" ]]; then
+            rm -f "$_bound_mark"
+            rmdir "$_bound_dir"
+        fi
+    }
+    _cancel_search() {
+        trap '' TERM INT
+        _stop_search_bound
+        if [[ -n "$worker" ]]; then
+            kill -KILL -- "-$worker" 2>/dev/null || true
+            wait "$worker" 2>/dev/null || true
+        fi
+        _remove_search_bound
+        exit "$1"
+    }
+    trap '_cancel_search 143' TERM
+    trap '_cancel_search 130' INT
+    set -m
+    _search_worker "$@" & worker=$!
+    set +m
+    # Bound (issue 119): the heartbeat feeds the host's inactivity watchdog,
+    # so a wedged model needs an independent deadline. A sibling watchdog
+    # kills the worker group, without regrouping the model as timeout(1)
+    # would. Force cancellation: TERM alone lets an ignoring model survive
+    # its worker and keep the caller's pipes open indefinitely.
+    if [[ "$t" != 0 ]]; then
+        set -m
+        (
+            sleep "$t"
+            kill -0 -- "-$worker" 2>/dev/null || exit 0
+            : > "$_bound_mark"
+            kill -KILL -- "-$worker" 2>/dev/null || true
+        ) >/dev/null 2>&1 </dev/null & _bound_pid=$!
+        set +m
+    fi
+    # Unlike a foreground function call, wait is interrupted by trapped signals.
+    wait "$worker" || rc=$?
+    _stop_search_bound
+    if [[ -n "$_bound_mark" && -f "$_bound_mark" ]]; then
+        # The leader can exit between the mark and the signal. Stopping the
+        # watchdog must not skip cancellation of surviving group members.
+        kill -KILL -- "-$worker" 2>/dev/null || true
+        # A mark with rc 0 can race a successful completion.
+        if [[ "$rc" -ne 0 ]]; then
+            rc=124
+            printf 'mem search: no reply from the model within %ss (MEM_SEARCH_TIMEOUT_S); giving up on this query.\n' "$t" >&2
+        fi
+    fi
+    _remove_search_bound
+    trap - TERM INT
+    return "$rc"
+}
+
+_search_worker() (
+    local query="$1"
+
+    local count
+    count=$(ls -1 "$MEM_DIR"/*.md 2>/dev/null | wc -l | tr -d ' ') || count=0
+    [[ "$count" -eq 0 ]] && { echo "No memories stored." >&2; return 0; }
+
+    # Two stages. Sending every memory to the model was 700KB for a mature
+    # identity (about 200K tokens): 44 cents a search on the mind's model,
+    # slower than shellm's inactivity limit (billed, then killed), and a
+    # cheap model given that haystack returns the first files it saw. The
+    # local prefilter sends the model a few kilobytes instead; with no term
+    # overlap at all, the newest files are the best guess (2026-09-03).
+    local top="${MEM_SEARCH_TOP:-40}" candidates
+    candidates=$(mem_prefilter "$query" "$top")
+    [[ -n "$candidates" ]] || candidates=$(ls -1 "$MEM_DIR"/*.md | tail -n "$top")
+
+    local memories="" f
+    while IFS= read -r f; do
+        [[ -f "$f" ]] || continue
+        memories+="=== $(basename "$f") ===
+$(cat "$f")
+
+"
+    done <<< "$candidates"
+
+    # Stage 2: the model ranks the candidates. Utility call: use the cheap
+    # model class when one is configured. A reasoning model spends output
+    # tokens thinking before it answers, so the output cap stays far above
+    # what the answer needs (MEM_SEARCH_MAX_TOKENS), or the reply comes back
+    # empty. The corpus rides stdin, not argv (ARG_MAX).
+    # A heartbeat on stderr while the model works: shellm kills a command that
+    # is silent for 30 seconds, and a reasoning model can think that long
+    # before its first visible token (glm 5.3 flash: 31s on the box,
+    # 2026-09-03). MEM_SEARCH_HEARTBEAT_S=0 disables it.
+    local hb="${MEM_SEARCH_HEARTBEAT_S:-10}" _hb_pid=""
+    local search_pid="${BASHPID:-$$}"
+    # Run the search in a subshell so the traps below stay local to this call
+    # and do not leak to the caller, and clean up on model failure or
+    # cancellation. The heartbeat must never own the search result pipe: a
+    # failed or signalled llm used to leave it alive forever, keeping
+    # `mem search | head` open (issue #119).
+    trap 'if [[ -n "$_hb_pid" ]]; then kill "$_hb_pid" 2>/dev/null || true; wait "$_hb_pid" 2>/dev/null || true; fi' EXIT
+    trap 'exit 143' TERM
+    trap 'exit 130' INT
+    if [[ "$hb" != 0 ]]; then
+        (
+            sleeper=""
+            trap 'if [[ -n "$sleeper" ]]; then kill "$sleeper" 2>/dev/null || true; wait "$sleeper" 2>/dev/null || true; fi; exit 0' TERM INT
+            while kill -0 "$search_pid" 2>/dev/null; do
+                sleep "$hb" & sleeper=$!
+                wait "$sleeper" || exit 0
+                kill -0 "$search_pid" 2>/dev/null || exit 0
+                printf 'mem search: waiting for the model...\n' >&2
+            done
+        ) >/dev/null &
+        _hb_pid=$!
+    fi
+    local rc=0
+    # Keep the real llm adapter in our worker group. Otherwise llm's own
+    # deadline regroups it, and cancelling search kills its supervisor but
+    # leaves the adapter alive holding our caller's output pipes.
+    # This also applies with the search deadline disabled: public TERM/INT
+    # must still cancel the whole tree. llm retains its own shorter bound.
+    # shellcheck disable=SC2086
+    printf 'Search these memories for: %s\n\n%s' "$query" "$memories" | \
+        _LLM_SHARED_PROCESS_GROUP=1 llm ${SHELLM_FAST_MODEL:+-m "$SHELLM_FAST_MODEL"} -t "${MEM_SEARCH_MAX_TOKENS:-16000}" \
+            -s "You are a semantic search engine for memory files. Each memory has a filename header (=== filename ===), YAML frontmatter (summary, type), and a body. Return ONLY the filenames and summaries of semantically matching memories, one per line. If nothing matches, say 'No matches found.'" || rc=$?
+    # The EXIT trap owns heartbeat cleanup; a second wait here would print
+    # "not a child" once the trap has already reaped it.
+    return "$rc"
+)
+
+action_list() {
+    local limit=0 short=0 filter_type="" filter_before="" filter_after=""
+
+    # Parse list-specific flags
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -s|--short)  short=1; shift ;;
+            --type)      filter_type="${2:?--type requires a value}"; shift 2 ;;
+            --before)    filter_before="${2:?--before requires a date (YYYY-MM-DD)}"; shift 2 ;;
+            --after)     filter_after="${2:?--after requires a date (YYYY-MM-DD)}"; shift 2 ;;
+            [0-9]*)      limit="$1"; shift ;;
+            *)           die "Unknown list option: $1" ;;
+        esac
+    done
+
+    local count
+    count=$(ls -1 "$MEM_DIR"/*.md 2>/dev/null | wc -l | tr -d ' ') || count=0
+    [[ "$count" -eq 0 ]] && { echo "No memories stored." >&2; return 0; }
+
+    local files
+    files=$(ls -1 "$MEM_DIR"/*.md)
+    if [[ "$limit" -gt 0 ]]; then
+        files=$(printf '%s' "$files" | tail -n "$limit")
+    fi
+
+    local f base
+    while IFS= read -r f; do
+        base=$(basename "$f" .md)
+        parse_filename "$base"
+
+        # Read type from frontmatter
+        local mtype
+        mtype=$(frontmatter_field "$f" "type") || true
+        [[ -z "$mtype" ]] && mtype="memory"
+
+        # Apply filters
+        if [[ -n "$filter_type" && "$mtype" != "$filter_type" ]]; then continue; fi
+
+        local file_date="${_pf_ts:0:10}"  # YYYY-MM-DD
+        if [[ -n "$filter_before" && "$file_date" > "$filter_before" && "$file_date" != "$filter_before" ]]; then continue; fi
+        if [[ -n "$filter_after" && "$file_date" < "$filter_after" && "$file_date" != "$filter_after" ]]; then continue; fi
+
+        # Format timestamp: YYYY-MM-DD HH:MM
+        local display_ts="${_pf_ts:0:10} ${_pf_ts:11:2}:${_pf_ts:14:2}"
+
+        if [[ "$short" -eq 1 ]]; then
+            # Concise: one line per memory
+            local short_id="${_pf_id:---------}"
+            local summary
+            summary=$(frontmatter_field "$f" "summary") || true
+            [[ -z "$summary" ]] && summary="$_pf_slug"
+            printf '%s  %s  %-12s %s\n' "$display_ts" "$short_id" "[$mtype]" "$summary"
+        else
+            # Verbose (default): multi-line with id, slug, summary, path
+            local id_display
+            if [[ -n "$_pf_id" ]]; then
+                id_display="${_c_id}${_pf_id}${_c_reset}"
+            else
+                id_display="${_c_dim}--------${_c_reset}"
+            fi
+
+            printf '%b  %s  %b[%s]%b\n' "$id_display" "$display_ts" "$_c_type" "$mtype" "$_c_reset"
+
+            local summary
+            summary=$(frontmatter_field "$f" "summary") || true
+            if [[ -n "$summary" ]]; then
+                printf '    %s\n' "$summary"
+            fi
+
+            printf '    %b%s%b\n' "$_c_dim" "$f" "$_c_reset"
+        fi
+    done <<< "$files"
+}
+
+action_types() {
+    ls -1 "$MEM_DIR"/*.md 2>/dev/null | while IFS= read -r f; do
+        frontmatter_field "$f" "type"
+    done | sort | uniq -c | sort -rn | while read -r count type; do
+        printf '%4d  %s\n' "$count" "$type"
+    done
+}
+
+action_show() {
+    local name="$1"
+    local file
+    file=$(find_memory "$name")
+    cat "$file"
+}
+
+action_forget() {
+    local name="$1"
+    local file
+    file=$(find_memory "$name")
+
+    debug "Deleting: $file"
+    rm "$file"
+    echo "Forgotten: $(basename "$file" .md)" >&2
+}
+
+action_edit() {
+    local name="$1"; shift
+    local file
+    file=$(find_memory "$name")
+
+    local slug=""
+    # Parse --slug flag
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --slug) slug="${2:?--slug requires TEXT}"; shift 2 ;;
+            *) break ;;
+        esac
+    done
+
+    # A flag mem edit does not know must not become the body: three times
+    # (2026-09-24 19:39Z, 2026-09-25 15:41Z, 2026-09-26 00:04Z) a body meant
+    # to follow --apply ran as `mem edit <id> --apply <body>` and the bare
+    # --apply token silently became the whole memory, exit 0. Same guard as
+    # mem add (PR 134): text that truly starts with a dash goes on stdin.
+    if [[ "${1:-}" == -* ]]; then
+        die "edit: unknown option '$1'. mem edit takes only --slug, then the text:
+  mem edit <id> [--slug SLUG] <text>      (or the text on stdin)"
+    fi
+
+    local text="$*"
+    if [[ "$text" != *[![:space:]]* ]]; then
+        text=$(cat)
+        [[ "$text" != *[![:space:]]* ]] && die "No text provided"
+    fi
+
+    text=$(mem_redact "$text") || die "Redaction failed; memory not written"
+
+    if [[ -n "$slug" ]]; then
+        slug=$(mem_redact "$slug") || die "Slug redaction failed; memory not written"
+    fi
+
+    local now
+    now=$(date +"%Y-%m-%d %H:%M:%S")
+
+    # Extract frontmatter fields. `until:` (mem add --until) rides through an
+    # edit: a todo shortlist that is appended to during the day must still
+    # expire that night. So do `schedule:` and `tz:` (design/scheduled_goals.md).
+    local summary type created id until _k _v
+    # Drain the body so upstream writers cannot fail with SIGPIPE.
+    summary=$(printf '%s' "$text" | sed '/^[[:space:]]*$/d' | sed -n '1p' | cut -c1-80)
+    warn_flag_summary "$summary"
+    type=$(frontmatter_field "$file" "type")
+    created=$(frontmatter_field "$file" "created")
+    id=$(frontmatter_field "$file" "id")
+    until=$(frontmatter_field "$file" "until")
+
+    # Build updated: field — collect existing entries and append new one
+    local updated_block=""
+    local existing_updated
+    existing_updated=$(sed -n '/^---$/,/^---$/p' "$file" | grep "^updated:" | sed 's/^updated:[[:space:]]*//' || true)
+    local existing_list
+    existing_list=$(sed -n '/^---$/,/^---$/p' "$file" | grep "^  - " || true)
+
+    if [[ -n "$existing_list" ]]; then
+        # Already a list — append
+        updated_block=$(printf 'updated:\n%s\n  - %s' "$existing_list" "$now")
+    elif [[ -n "$existing_updated" ]]; then
+        # Single value — convert to list
+        updated_block=$(printf 'updated:\n  - %s\n  - %s' "$existing_updated" "$now")
+    else
+        # No updated field yet
+        updated_block=$(printf 'updated: %s' "$now")
+    fi
+
+    # Reconstruct the file (preserve id and until if present)
+    local id_line="" until_line=""
+    [[ -n "$id" ]] && id_line="id: $id
+"
+    [[ -n "$until" ]] && until_line="until: $until
+"
+    for _k in schedule tz; do
+        _v=$(frontmatter_field "$file" "$_k")
+        [[ -n "$_v" ]] && until_line="${until_line}$_k: $_v
+"
+    done
+
+    cat > "$file" << EOF
+---
+${id_line}summary: $summary
+type: $type
+created: $created
+${until_line}$updated_block
+---
+
+$text
+EOF
+
+    # Auto-update slug in filename. Always sanitize through slugify: sed is
+    # line-oriented and lets embedded newlines through into the filename, and
+    # a raw --slug could carry newlines or even path separators.
+    local base
+    base=$(basename "$file" .md)
+    parse_filename "$base"
+    local new_slug
+    if [[ -n "$slug" ]]; then
+        new_slug=$(slugify "$slug")
+    else
+        new_slug=$(slugify "$text")
+    fi
+    if [[ -n "$new_slug" && "$new_slug" != "$_pf_slug" ]]; then
+        local new_file="$MEM_DIR/${_pf_ts}_${_pf_id}_${new_slug}.md"
+        mv "$file" "$new_file"
+        file="$new_file"
+    fi
+
+    debug "Updated: $file"
+    echo "Updated: $(basename "$file" .md)" >&2
+}
+
+# ---------------------------------------------------------------------------
+# Usage
+# ---------------------------------------------------------------------------
+
+usage() {
+    cat <<'EOF'
+mem — CLI memory store
+
+Usage:
+  mem add [--type TYPE] [--until YYYY-MM-DD] [--schedule "HH:MM ..." [--tz ZONE]] <text>
+                                 Add a memory (or pipe text via stdin); --until
+                                 dates a todo, and the wake prompt drops it after
+  mem prefilter <query> [--top N] The candidate files a search would read, best
+                                 first, no model call
+  mem search <query>             Semantic search: a local keyword score picks
+                                 the top MEM_SEARCH_TOP memories, the model ranks them
+  mem list [options] [N]         List memories (last N if given)
+  mem types                      List memory types with counts
+  mem show <id>                  Show a memory's full contents
+  mem forget <id>                Delete a memory by hex ID
+  mem edit <id> [--slug SLUG] <text>  Update body (or pipe via stdin)
+
+Storage:
+  Add/edit redact known credential values and formats, private-key blocks, and
+  common card numbers with valid checksums before saving. Summaries and filenames
+  (including --slug) use redacted text. Incomplete private-key blocks fail without
+  changing the memory. Detection is best effort; do not use mem as a secret store.
+  Pipe sensitive or large bodies via stdin so they do not appear in process argv.
+
+List options:
+  -s, --short        Concise one-line-per-memory view
+  --type TYPE        Filter by type (e.g. --type fact)
+  --before DATE      Show memories on or before DATE (YYYY-MM-DD)
+  --after DATE       Show memories on or after DATE (YYYY-MM-DD)
+
+Types:
+  todo, objective, value, belief, fact, preference, note (default: memory)
+
+Options:
+  --dir DIR          Override memory directory (default: ./.memories)
+  -v, --verbose      Verbose/debug mode
+  -h, --help         Show help
+  --version          Show version
+
+Environment:
+  MEM_DIR   Override memory directory (default: ./.memories)
+  MEM_SEARCH_TOP         Candidates the keyword prefilter sends the model (40)
+  MEM_SEARCH_MAX_TOKENS  Output cap for the search call (16000; a reasoning
+                         model thinks against it, so keep it roomy)
+  MEM_SEARCH_HEARTBEAT_S Seconds between "waiting" lines on stderr while the
+                         model works (10; 0 disables)
+  MEM_SEARCH_TIMEOUT_S    Total seconds stage 2 may run before giving up (300;
+                         0 waits forever; junk falls back to 300). A timed-out
+                         search prints one line to stderr and exits 124.
+  SHELLM_FAST_MODEL      Cheap model class for the search call
+EOF
+    exit 0
+}
+
+# ---------------------------------------------------------------------------
+# Argument parsing & dispatch
+# ---------------------------------------------------------------------------
+
+main() {
+    # Parse global flags
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -h|--help)
+                usage
+                ;;
+            --version)
+                echo "mem $MEM_VERSION"
+                exit 0
+                ;;
+            -v|--verbose)
+                VERBOSE=1
+                shift
+                ;;
+            --dir)
+                MEM_DIR="${2:?--dir requires a path}"
+                shift 2
+                ;;
+            *)
+                # Could be --type inside add, so break and let subcommand handle
+                break
+                ;;
+        esac
+    done
+
+    local cmd="${1:-}"
+    [[ -n "$cmd" ]] && shift
+
+    case "$cmd" in
+        add)
+            # Parse --type flag
+            while [[ $# -gt 0 ]]; do
+                case "$1" in
+                    --type)
+                        MEM_TYPE="${2:?--type requires a value}"
+                        shift 2
+                        ;;
+                    --until)
+                        MEM_UNTIL="${2:?--until requires YYYY-MM-DD}"
+                        [[ "$MEM_UNTIL" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die "--until takes a date, YYYY-MM-DD"
+                        shift 2
+                        ;;
+                    --schedule)
+                        MEM_SCHEDULE="${2:?--schedule requires local times, e.g. \"09:00 17:00\"}"
+                        [[ "$MEM_SCHEDULE" =~ ^([0-2][0-9]:[0-5][0-9]\ ?)+$ ]] || die "--schedule takes 24h times, e.g. \"09:00 17:00\""
+                        shift 2
+                        ;;
+                    --tz)
+                        MEM_TZ="${2:?--tz requires a zone, e.g. America/Los_Angeles}"
+                        shift 2
+                        ;;
+                    *)
+                        break
+                        ;;
+                esac
+            done
+            action_add "$@"
+            ;;
+        search)
+            [[ $# -lt 1 ]] && die "Usage: mem search <query>"
+            action_search "$*"
+            ;;
+        prefilter)
+            action_prefilter "$@"
+            ;;
+        list)
+            action_list "$@"
+            ;;
+        types)
+            action_types
+            ;;
+        show)
+            [[ $# -lt 1 ]] && die "Usage: mem show <id>"
+            action_show "$1"
+            ;;
+        forget)
+            [[ $# -lt 1 ]] && die "Usage: mem forget <id>"
+            action_forget "$1"
+            ;;
+        edit)
+            [[ $# -lt 1 ]] && die "Usage: mem edit <id> [--slug SLUG] [text]"
+            local name="$1"; shift
+            action_edit "$name" "$@"
+            ;;
+        "")
+            usage
+            ;;
+        *)
+            die "Unknown command: $cmd (try mem --help)"
+            ;;
+    esac
+}
+
+main "$@"

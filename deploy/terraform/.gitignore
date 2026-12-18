@@ -1,0 +1,10 @@
+.envrc
+.envrc.*
+env.sh
+.terraform/
+terraform.tfstate
+terraform.tfstate.*
+terraform.tfvars
+terraform.tfvars.*
+*.auto.tfvars
+crash.log
