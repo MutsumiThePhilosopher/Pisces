@@ -6,10 +6,10 @@ import json
 from pathlib import Path
 import sqlite3
 
-from . import events
+from . import belief, events, issues, logic, world
 from .adapter import Adapter
 from .codec import (Fault, Rejected, canonical, fields, hashed, key, millis, name,
-                    number, one, public_data, require, text, timestamp, uid)
+                    flag, number, one, public_data, require, text, timestamp, uid, unique_ids)
 from .store import Store, connect, lock, state_digest, value
 
 
@@ -19,23 +19,38 @@ class Projection:
       id TEXT PRIMARY KEY, matcher TEXT, object TEXT, detail TEXT, covered INTEGER,
       occurred INTEGER, observed INTEGER, seq INTEGER, branch TEXT);
     CREATE INDEX IF NOT EXISTS observation_target ON observations(matcher,object,occurred);
-    """
+    """ + world.SCHEMA + logic.SCHEMA + belief.SCHEMA + issues.SCHEMA
 
     @staticmethod
     def apply(store, b, seq):
-        if b["kind"] == "h01.observation.recorded":
+        db, kind = store.db, b["kind"][4:]
+        changed = set()
+        if kind == "observation.recorded":
             p = b["payload"]
             store.db.execute("INSERT INTO observations VALUES(?,?,?,?,?,?,?,?,?)",
                              (b["event_id"], p["matcher"], p["object"], canonical(p["detail"]),
                               p["covered"], b["occurred_at"], b["observed_at"], seq, b["branch_id"]))
+            changed = world.measure(db, b, seq)
+        elif kind in ("entity.proposed", "entity.mapped", "predicate.proposed"):
+            world.declarations(db, b)
+        elif kind in ("belief.proposed", "evidence.changed"):
+            changed = world.revise(db, b)
+        elif kind == "rule.changed":
+            changed = logic.change_rule(db, b)
         else:
             raise Fault("unknown_event")
+        belief.maintain(db, b, seq, changed)
+
+
+WORLD_OPS = {"entity", "alias", "predicate", "claim", "withdraw", "revise"}
 
 
 def proposal(op, data):
     """Syntactic checks are repeated by the trusted runtime, independent of the client."""
     require(type(data) is dict, "object")
-    if op == "imagine":
+    if op in WORLD_OPS:
+        world.validate(op, data)
+    elif op == "imagine":
         fields(data, ["hypothesis"], ["branch"])
         text(data["hypothesis"])
         if "branch" in data:
@@ -105,6 +120,11 @@ class Runtime:
             proposal(op, data)
             for ref in req["refs"]:
                 self.store.ref(ref, actual=op != "imagine")
+            if op in WORLD_OPS:
+                world.validate(op, data, self.db)
+                for aid in data.get("grounds", []):
+                    refs.append(value(self.db, "SELECT revision_ref FROM beliefs WHERE atom=?", (aid,)))
+                refs.extend(self._withdraw_refs(data.get("withdraw", [])))
             if op == "imagine":
                 branch = data.get("branch", key(request_id, "simulation"))
                 if "branch" in data:
@@ -191,6 +211,43 @@ class Runtime:
             raise Fault("backlog")
         kind, payload = self.store.prepare_branch(fork, mode)
         return self.record(kind, "operator", payload, [fork])
+
+    def _withdraw_refs(self, ids, owner=None):
+        refs = []
+        for eid in unique_ids(ids, 16):
+            e = self.db.execute("SELECT * FROM evidence WHERE id=? AND active", (eid,)).fetchone()
+            require(e and (not owner or e["owner"] == owner), "inactive_or_protected")
+            refs.append(e["created_ref"])
+        return refs
+
+    def report(self, prop, ref, source_id, reason, *, polarity=True,
+               source_class="external_report", withdraw=()):
+        self.drain()
+        p = {"prop": world.atom(prop, self.db), "polarity": flag(polarity),
+             "source_id": name(source_id), "reason": text(reason, 320),
+             "class": one(source_class, ("external_report", "document_claim")),
+             "withdraw": list(withdraw)}
+        return self.record("evidence.changed", "operator", p,
+                           [uid(ref), *self._withdraw_refs(p["withdraw"], "operator")])
+
+    def contract(self, ids, reason):
+        self.drain()
+        p = {"withdraw": unique_ids(ids, 16, 1), "reason": text(reason, 320)}
+        return self.record("evidence.changed", "operator", p, self._withdraw_refs(ids, "operator"))
+
+    def rule(self, p, refs=()):
+        self.drain()
+        logic.validate(self.db, p)
+        previous = value(self.db, "SELECT created_ref FROM rules WHERE id=? AND active", (p["id"],))
+        return self.record("rule.changed", "operator", p, [*refs, *([previous] if previous else [])])
+
+    def mapping(self, p, refs=()):
+        self.drain()
+        world.validate_map(self.db, p)
+        origins = [p["undo"]] if "undo" in p else [
+            value(self.db, "SELECT created_ref FROM entities WHERE id=?", (p[k],))
+            for k in ("source", "target")]
+        return self.record("entity.mapped", "operator", p, [*refs, *origins])
 
     def signal(self, topic, obj, outcome, refs=(), *, occurred_at=None, branch=None):
         detail = dict(topic=name(topic), value=name(outcome))

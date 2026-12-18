@@ -135,7 +135,8 @@ def _effect_received(db, body):
     expected = json.loads(row[0])
     actual = dict(kind=body["kind"][4:], producer=body["producer"], eid=eid,
                   payload=body["payload"], refs=body["causal_refs"],
-                  observed_at=body["observed_at"], config_hash=body["config_hash"])
+                  observed_at=body["observed_at"], config_hash=body["config_hash"],
+                  limits=body["limits"])
     if hashed(expected) != hashed(actual):
         raise Fault("derived_event_mismatch")
     db.execute("UPDATE effects SET spec=NULL,published=1 WHERE id=?", (eid,))

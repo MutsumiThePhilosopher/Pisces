@@ -1,0 +1,10 @@
+test_T04_bounded_incomplete_and_replay_under_changed_settings (test_world.Limited.test_T04_bounded_incomplete_and_replay_under_changed_settings) ... ok
+test_T03_nary_version_alias_reversible_mapping_and_hypotheses (test_world.World.test_T03_nary_version_alias_reversible_mapping_and_hypotheses) ... ok
+test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative (test_world.World.test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative) ... ok
+test_T04_independent_chains_cycle_contraction_and_model_dependency (test_world.World.test_T04_independent_chains_cycle_contraction_and_model_dependency) ... ok
+test_T04_temporal_rule_intersection_and_unsafe_rule (test_world.World.test_T04_temporal_rule_intersection_and_unsafe_rule) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 15.412s
+
+OK

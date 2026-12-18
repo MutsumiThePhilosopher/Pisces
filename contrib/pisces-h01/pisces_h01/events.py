@@ -6,7 +6,7 @@ import hmac
 import uuid
 
 from . import ALGORITHM, EVENT, REQUEST
-from .codec import (Rejected, canonical, fields, key, name, one, public_data,
+from .codec import (Rejected, canonical, fields, flag, key, name, number, one, public_data,
                     require, timestamp, uid, unique_ids)
 
 # No control op, raw observation, budget or timestamp in the model vocabulary.
@@ -31,7 +31,7 @@ KINDS = {
     "engine": EFFECTS, "selector": ATTENTION,
 }
 _BASE = ("schema", "kind", "event_id", "identity_id", "branch_id", "mode", "causal_refs",
-         "occurred_at", "observed_at", "producer", "algorithm", "config_hash", "payload")
+         "occurred_at", "observed_at", "producer", "algorithm", "config_hash", "limits", "payload")
 
 
 def request(operation, data, root, refs, request_id=None):
@@ -60,13 +60,14 @@ def _signature(secret, body):
 
 
 def make(control, kind, producer, payload, refs, observed_at, *, occurred_at=None,
-         branch=None, simulation=False, eid=None, config_hash=None):
+         branch=None, simulation=False, eid=None, config_hash=None, limits=None):
     body = dict(schema=EVENT, algorithm=ALGORITHM, kind="h01." + kind, producer=producer,
                 identity_id=control.root, branch_id=branch or control.root,
                 mode="simulation" if simulation else "actual", causal_refs=list(dict.fromkeys(refs)),
                 occurred_at=observed_at if occurred_at is None else occurred_at,
                 observed_at=observed_at, event_id=eid or str(uuid.uuid4()), payload=payload,
-                config_hash=config_hash or control.hash)
+                config_hash=config_hash or control.hash,
+                limits=limits or {k: control.cfg[k] for k in ("revision", "rule_work_limit")})
     _validate(control, body)
     public_data(body)
     return dict(body, type="h01", source="pisces-h01", step_id=body["event_id"],
@@ -91,6 +92,9 @@ def _validate(control, body):
             "circular_reference")
     require(timestamp(body["occurred_at"]) <= timestamp(body["observed_at"]), "future_event")
     require(len(name(body["config_hash"])) == 64, "config_hash")
+    limits = fields(body["limits"], ["revision", "rule_work_limit"])
+    flag(limits["revision"])
+    number(limits["rule_work_limit"], 1, 50000, integer=True)
     require(type(body["payload"]) is dict and len(canonical(body).encode()) < 128 * 1024,
             "event_size")
 
@@ -115,4 +119,5 @@ def effect(parent, category, payload, refs=()):
     eid = event_id(parent["identity_id"], category, source, payload)
     return {"kind": category, "producer": "engine", "eid": eid,
             "payload": payload, "refs": list(dict.fromkeys([source, *refs])),
-            "observed_at": parent["observed_at"], "config_hash": parent["config_hash"]}
+            "observed_at": parent["observed_at"], "config_hash": parent["config_hash"],
+            "limits": parent["limits"]}
