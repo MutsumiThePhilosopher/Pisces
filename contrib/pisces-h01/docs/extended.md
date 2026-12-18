@@ -114,6 +114,14 @@ python3 -B tests/check_evidence.py
 sudo /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 /usr/bin/python3 -IS tests/public_comparison.py --allow-public
 ```
 
+### 重复采集与独立重算
+
+`b228ad33` 修订了[核对器](../sandbox/report_review.py)。在新建的空白测试身份中重复上面的固定源试验，直接用 Python 子进程检查 SSH 退出码。两者均退出 0。测试用例、资源和模型与前一批相同，观测从网络重新取得。[新批次](../evidence/reports/live-scored.json)的 `observed` 保存来源、时刻、原始摘要和数据摘要，`responses` 保存命令选择和请求摘要，`independent` 保存隔离核对结果。
+
+三轮共九份公开读数，六次相邻比较全部为相同。首个预测给变化 0.9，第二轮收到实际的失配候选，原生 Bash 执行对照查询。离线策略根据返回值将变化概率调为 0.2，随后新一轮观测也相同。两次测量的二元 Brier 分别为 0.81 和 0.04。独立读取器按预先登记的窗口、证据引用和承诺重算，一次符合、一次失配、未评分 0，平均得分 0.425。仅含两个样本，不能说明自然校准或真实模型行为。第三轮明确选择了空闲。
+
+`PYTHONPATH=tests python3 tests/reap.py python3 -m unittest -v test_snapshot test_night_review test_wake_activity` 的[八项检查](../evidence/reports/score-checks.txt)退出 0。篡改承诺、观测时间、来源、分数、判定引用和重放顺序均拒绝。没有评分时保持空值。不会为核验发起网络请求。
+
 ## 可核查的版本
 
 | 提交 | 命令和结果 |
@@ -123,6 +131,7 @@ sudo /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 /usr/bin/
 | `faabdfa8` | [完整扩展回归](../evidence/extended/full-suite.txt)和[源码检查](../evidence/extended/gatesMonitor.json)。另见[就绪、失败与终端中断检查](../evidence/extended/brief.txt) |
 | `ea3c918d` | [扫码与终端版完整回归](../evidence/terminal/suite.txt)、[源码检查](../evidence/terminal/gatesPhone.json)与[登录前窗口](../evidence/terminal/desktop.json) |
 | `7db37c7d` | [102 项回归](../evidence/terminal/suite-outcomes.txt)、[时段归属代码检查](../evidence/terminal/gatesOutcomes.json)与[逐轮核验](../evidence/terminal/wake-outcomes.json) |
-| `1f02ddc4` | [公开报告比较和固定读取](../evidence/reports/live-public.json)、[源码检查](../evidence/reports/gatesReports.json) |
+| `1f02ddc4` | [105 项完整回归](../evidence/reports/suite-reports.txt)、[公开报告比较和固定读取](../evidence/reports/live-public.json)、[源码检查](../evidence/reports/gatesReports.json) |
+| `b228ad33` | [第二批采集和复算](../evidence/reports/live-scored.json)、[源码检查](../evidence/reports/gatesScore.json) |
 
 源码检查使用上游的 `shellcheck -S warning`、`cloc` 和 `gitleaks`。常规扩展回归采用[统一命令](verification.md)，每轮独立的临时目录与干净的公开树。完整证据的散列清单位于 [SHA256SUMS](../evidence/SHA256SUMS)。不把回归通过数量解释为能力进度。

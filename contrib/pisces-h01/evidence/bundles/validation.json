@@ -1,0 +1,24 @@
+[
+  {
+    "file": "Pisces-H01-fixed-offline-trials.zip",
+    "sha256": "069d595df8494aae9e629ab1c56bcdc958455fe32b2d405e147e0d099d92fcb0",
+    "batch": "fixed",
+    "valid": true,
+    "refused": [
+      "bit",
+      "append",
+      "truncated"
+    ]
+  },
+  {
+    "file": "Pisces-H01-offline-trials.zip",
+    "sha256": "0ab086e970e5560705df90dab83088366ebf36e1bfad53d14c478b48d2c2a79f",
+    "batch": "experiments",
+    "valid": true,
+    "refused": [
+      "bit",
+      "append",
+      "truncated"
+    ]
+  }
+]

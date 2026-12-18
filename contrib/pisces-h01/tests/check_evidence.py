@@ -602,13 +602,14 @@ def reports():
     live=load(d/"live-public.json")
     require(gates["release"]==live["release"] and live["telemetry"]=="public_https"
             and before["telemetry"]==other["telemetry"]=="simulated","feed provenance")
-    for a in (before,other,live):
+    scored=load(d/"live-scored.json")
+    for a in (before,other,live,scored):
         require(a["model"]=="offline" and a["real_calls"]==0 and len(a["pulses"])==3,"offline proof")
         data=a["observed"]
         require([i["edition"] for i in data]==[1,2,3],"order")
         pairs=0
         for first,second in zip(data,data[1:]):
-            if a is live:
+            if a is live or a is scored:
                 for edition in (first,second):
                     require([r["source"] for r in edition["sources"]]==["geomagnetic","seismic","weather"],
                             "numeric reports")
@@ -659,9 +660,96 @@ def reports():
                 and result["brier"]==round(prob[0]**2,12)==[.81,.04][i]
                 and result["surprise"]==round(-log(prob[1]),12),"independent scoring")
     print("Nine public readings, six digital comparisons and synthetic scoring controls verified.")
+    gates=load(d/"gatesScore.json")
+    require(gates["shell_rc"]==gates["leak_rc"]==0 and gates["core"]["code"]<=12500
+            and not gates["leaks"] and gates["release"]==scored["release"]
+            and scored["telemetry"]=="public_https","score revision")
+    for record,count in (("suite-reports",105),("score-checks",8)):
+        log=(d/(record+".txt")).read_text()
+        require(f"Ran {count} tests" in log and "\nOK\n" in log and "test_T05_T06_T08_T11_real_web" in log
+                and sum(l.endswith("... ok") for l in log.splitlines())==count
+                and not any(s in log for s in ("ERROR","FAIL","skipped")),record)
+    votes=scored["independent"]
+    require(votes["report_registered"]==votes["recorded_wakes"]==2
+            and votes["report_contradicted"]==votes["report_verified"]==votes["explicit_idle_wakes"]==1
+            and not votes["report_unscored"] and votes["stdout_wakes"]==3 and not votes["stderr_wakes"]
+            and votes["report_mean_brier_micro"]==round(1e6*(.9**2+.2**2)/2),"real data, offline policy")
+    require(scored["observed"][0]["sources"][0]["fetched_ms"]>
+            live["observed"][-1]["sources"][0]["fetched_ms"],"separate public runs")
+    print("Nine more HTTPS readings. Independent offline score and public report controls verified.")
+
+
+def archive(path):
+    """Match the attached synthetic archive to the committed index. Extract nothing."""
+    from collections import Counter
+    from io import BytesIO
+    from zipfile import ZipFile
+    from pisces_h01.adapter import plain_file
+    old = EV/"experiments"
+    fixed = EV/"fixed"
+    sources = [(old, load(old/"batches.json")[-1]["offline_archive"], "pilotDrain.jsonl"),
+               (fixed, load(fixed/"totals.json"), "trials.jsonl")]
+    # Verify the bounded original bytes before parsing the ZIP directory.
+    with plain_file(path) as file:
+        data = file.read(max(s["bytes"] for _,s,_ in sources)+1)
+    digest = hashlib.sha256(data).hexdigest()
+    matched = [(d,table) for d,s,table in sources if s["sha256"] == digest and s["bytes"] == len(data)]
+    require(len(matched)==1, "archive length or SHA-256 differs from both released batches")
+    directory,table = matched[0]
+    plan = load(directory/"manifest.json")
+    records,steps = lines(directory/table),lines(directory/"steps.jsonl")
+    with ZipFile(BytesIO(data)) as package:
+        members = {"manifest.json", "summary.json"} | {q["tag"]+".json" for q in plan["trials"]}
+        require(len(package.namelist()) == len(members) == 177 and set(package.namelist()) == members
+                and all(a.file_size <= 2**20 for a in package.infolist()), "archive roster")
+        for form in ("manifest.json", "summary.json"):
+            require(package.read(form)==(directory/form).read_bytes(), "protocol or result mismatch")
+        for spec,record,index in zip(plan["trials"],records,steps,strict=True):
+            tag = spec["tag"]
+            raw = package.read(tag+".json")
+            require(hashlib.sha256(raw).hexdigest()==record["source_sha256"],"trial digest")
+            r = json.loads(raw)
+            require(all(r[k]==spec[k] for k in ("tag","case","seed","history","arm","world_hash"))
+                    and r["mode"]=="offline" and r["model"]==plan["model"] and not r["behavior_evidence"]
+                    and r["ok"] and not r["failures"] and not r["exit"] and not r["api_invoice_usd"],
+                    "trial parameters")
+            keys=("id","type","ts","run","refs")
+            # The compact index keeps the detailed kind of extension events.
+            # The native histogram only sees their common type. A proposal
+            # remains a native h01.request until accepted.
+            def native(label):
+                return "h01" if label.startswith("h01.") and label!="h01.request" else label
+            require(index==dict(tag=tag,rows=[[x[k] for k in keys] for x in r["index"]])
+                    and r["event_types"]==dict(Counter(native(x["type"]) for x in r["index"])), "event stream")
+            require([(x["id"],x["run"]) for x in r["executions"]]
+                    ==[(x["id"],x["run"]) for x in r["index"] if x["type"]=="shell-output"],
+                    "execution links")
+            count = len(r["calls"])
+            require([c["n"] for c in r["calls"]]==list(range(1,count+1))
+                    and count==r["budget"]["calls_used"]<=plan["calls"]==r["budget"]["calls_limit"]
+                    and count+r["budget"]["calls_remaining"]==plan["calls"], "reservations")
+            h=r["h01"] or {}
+            expected=dict(tag=tag,root=r["root"],source_sha256=hashlib.sha256(raw).hexdigest(),
+                          ok=True,exit=0,calls=count,expenses=r["usage"],events=len(r["index"]),
+                          recorded_actions=r["recorded_actions"],errors=r["event_types"].get("error",0),
+                          executions=[x["rc"] for x in r["executions"]],prompts=r["event_types"].get("prompt",0),
+                          receipts=sum(bool(q["receipt"]) for q in h.get("selections",[])),
+                          extra_wakes=h.get("extra_wake_requests",0),replay=h.get("replay_equivalent"),
+                          wall_s=r["observer_elapsed"],cpu_s=r["cpu_seconds"])
+            if directory==fixed:
+                expected["prompt_bytes"]=sum(c["prompt_bytes"] for c in r["calls"])
+            require(record==expected, "trial totals")
+    return directory.name
 
 
 if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description="Check published synthetic evidence without replaying commands.")
+    parser.add_argument("--archive", type=Path, action="append", default=[],
+                        help="Also verify a released offline trial ZIP. Repeat for both batches.")
+    options=parser.parse_args()
     for check in (manifest,regressions,projections,mechanism,models,pilots,fixed_comparison,cadence,private_sessions,
                   followups,long_duration,deployments,terminal,reports):
         check()
+    for path in options.archive:
+        print(f"Verified the {archive(path)} archive against all 175 event and cost indices.")

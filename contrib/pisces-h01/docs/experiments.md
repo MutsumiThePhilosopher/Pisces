@@ -41,6 +41,18 @@ jq '{mode,behavior_experiment,planned,attempted,completed,failures}' "$out/compl
 
 `python3 -B tests/check_evidence.py` 可从[逐试次原始记录索引](../evidence/fixed/trials.jsonl)与[事件索引](../evidence/fixed/steps.jsonl)重算[汇总](../evidence/fixed/totals.json)。随附 ZIP 的 SHA-256 在汇总中给出。此前失败记录和旧批次保持独立。
 
+#### 比对随附原始记录
+
+在公开发行版的 `contrib/pisces-h01` 目录，用交付文件夹的完整路径设置 `evidence_dir`。也可以只指定一份。缺少外部 ZIP 时仍可运行无参数的常规核验，常规核验只覆盖仓库内的精简记录。
+
+```bash
+python3 -B tests/check_evidence.py \
+  --archive "${evidence_dir:?}/Pisces-H01-offline-trials.zip" \
+  --archive "$evidence_dir/Pisces-H01-fixed-offline-trials.zip"
+```
+
+[归档核验器](../tests/check_evidence.py)对照公开长度和 SHA-256 后才解析内存中的文件，不展开到磁盘。每份检查 175 条完整试次记录、计划、结果与相应的原生步骤、调用预留、执行和开销索引。两份原件均通过，[分别翻转一个比特、追加或截断的副本](../evidence/bundles/validation.json)被拒绝。最初的核验将细分事件名直接与原生 `h01` 总数比较，因而拒绝了合法记录。修正时保留逐项类型和 ID 的精确比较，按原生类型聚合后再独立核对频次。归档和索引没有修改。
+
 ## 预先规定的比较
 
 [design.py](../experiments/design.py) 的场景版为 `2026.12.2`。默认 5 个种子，每个种子有 7 组环境与历史，每组有 A–E 共 5 个处理，合计 175 次。组顺序和每组内处理顺序按种子打乱。除 B03、B05 的历史变量外，同组生成世界、输入和预算一致。运行前保存每个世界的 SHA-256。各组用独立的新身份、同一基础提示与初始记忆。随机 UUID、真实时钟、系统负载、并发顺序和底层采样可能变化。

@@ -1,0 +1,14 @@
+test_T03_T05_T06_T12_distinct_report_and_request_clocks_no_search_upload (test_snapshot.Snapshot.test_T03_T05_T06_T12_distinct_report_and_request_clocks_no_search_upload) ... ok
+test_T05_T06_T08_T11_real_web_comparison_command_after_simulated_measurement (test_snapshot.Snapshot.test_T05_T06_T08_T11_real_web_comparison_command_after_simulated_measurement) ... ok
+test_T05_T08_changed_report_does_not_prompt_the_error_followup (test_snapshot.Snapshot.test_T05_T08_changed_report_does_not_prompt_the_error_followup) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable (test_wake_activity.WakeChoice.test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable) ... ok
+test_T12_disallow_misattributing_other_runs_and_metadata_as_actions (test_wake_activity.WakeChoice.test_T12_disallow_misattributing_other_runs_and_metadata_as_actions) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 95.727s
+
+OK
+Reaped 151 adopted children
