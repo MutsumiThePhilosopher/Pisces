@@ -30,6 +30,44 @@ def copy(source, dest=None):
     return target
 
 
+def uid_files():
+    """Only guest binaries and a synthetic locked account. No host configuration."""
+    # The test runs from UID 0 inside the guest, sudo is ordinary mode 0755.
+    # Host /etc, a shadow database and installed PAM rules are never imported.
+    modules = [Path("/usr/lib")/ARCH/"security"/f"{name}.so"
+               for name in ("pam_rootok", "pam_unix", "pam_deny")]
+    modules += [Path("/usr/libexec/sudo")/name for name in ("libsudo_util.so.0","sudoers.so")]
+    for item in modules:
+        copy(item)
+    return modules
+
+
+def uid_policy():
+    # Build these files exclusively in the unprivileged mount namespace.
+    if ROOT != Path("/scratch/root") or os.geteuid() in (0, 1001):
+        raise RuntimeError("private builder required")
+    with (ROOT/"etc/passwd").open("a") as out:
+        out.write("shellm:!:1001:1001:Guest service:/home/shellm:/bin/bash\n")
+    with (ROOT/"etc/group").open("a") as out:
+        out.write("shellm:x:1001:\n")
+    (ROOT/"etc/hosts").write_text("127.0.0.1 localhost h01-guest\n")
+    (ROOT/"etc/nsswitch.conf").write_text("passwd: files\ngroup: files\nhosts: files\n")
+    (ROOT/"etc/pam.d").mkdir()
+    (ROOT/"etc/pam.d/sudo").write_text("auth required pam_rootok.so\n"
+        "account required pam_unix.so\nsession required pam_unix.so\npassword required pam_deny.so\n")
+    policy = ROOT/"etc/sudoers"
+    policy.write_text("Defaults env_reset\nroot ALL=(shellm) NOPASSWD: /bin/bash\n")
+    policy.chmod(0o440)
+    (ROOT/"home/shellm").mkdir()
+    (ROOT/"usr/lib/git-core").mkdir()
+    for name in ("upload-pack","receive-pack","upload-archive"):
+        for folder in ("usr/lib/git-core", "usr/bin"):
+            (ROOT/folder/("git-"+name)).symlink_to("/usr/bin/git")
+    # Actual executable and dependencies must all have no special mode bits.
+    if stat.S_IMODE((ROOT/"usr/bin/sudo").stat().st_mode) != 0o755:
+        raise RuntimeError("unexpected guest mode")
+
+
 def pack(mode):
     if (os.geteuid() == 0 or Path.cwd() != Path("/scratch") or
             not Path("/emulator/usr/bin/qemu-system-x86_64").is_file() or ROOT.exists()):
@@ -43,7 +81,8 @@ def pack(mode):
         (ROOT / folder).symlink_to("usr/"+folder)
     for link, dest in (("sh", "dash"), ("awk", "mawk"), ("python3", Path(sys.executable).resolve().name)):
         (ROOT / "usr/bin" / link).symlink_to(dest)
-    for name in sorted(set(TOOLS)):
+    extra = ["sudo", "git", "install", "who", "tty"] if mode == "uid" else []
+    for name in sorted(set(TOOLS+extra)):
         path = Path("/usr/bin") / name
         if not path.is_file() and name in OPTIONAL:
             continue
@@ -58,6 +97,8 @@ def pack(mode):
                 and not {"dist-packages", "site-packages", "__pycache__"}.intersection(path.parts)):
             copy(path)
     libs = [Path("/usr/lib") / ARCH / "libseccomp.so.2"]
+    if mode == "uid":
+        libs += uid_files()
     files = [p for p in (ROOT / "usr/bin").glob("*") if not p.is_symlink()]
     files += list((ROOT / "usr/lib").rglob("*.so"))
     names = [str(Path("/") / p.relative_to(ROOT)) for p in files] + [str(p) for p in libs]
@@ -76,6 +117,8 @@ def pack(mode):
     (ROOT / "etc/passwd").write_text("root:x:0:0:root:/root:/bin/bash\nlab:x:65534:65534:lab:/tmp/lab:/bin/bash\n")
     (ROOT / "etc/group").write_text("root:x:0:\nlab:x:65534:\n")
     (ROOT / "etc/hosts").write_text("127.0.0.1 localhost\n")
+    if mode == "uid":
+        uid_policy()
     (ROOT / "test-mode").write_text(mode+"\n")
     shutil.copytree("/repo", ROOT / "repo", symlinks=True, ignore=shutil.ignore_patterns(".git", "__pycache__"))
     copy("/repo/contrib/pisces-h01/deploy/kvm-init", "init")

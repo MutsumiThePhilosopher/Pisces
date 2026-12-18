@@ -7,9 +7,9 @@ root=$(cd "$(dirname "$(realpath "$0")")/../../.." && pwd -P)
 d="$root/contrib/pisces-h01/deploy"
 accel=${H01_VM_BACKEND:-tcg}
 [[ "$accel" = tcg || "$accel" = kvm ]] || exit 2
-mode_pattern='^(check|step|integration|feedback|dispatcher)$'
+mode_pattern='^(check|step|integration|feedback|dispatcher|uid)$'
 if [[ $# != 2 || ! "$2" =~ $mode_pattern ]]; then
-    echo "Usage: kvm-lab /verified/path/to/extracted/qemu check|step|integration|feedback|dispatcher" >&2
+    echo "Usage: kvm-lab /verified/path/to/extracted/qemu check|step|integration|feedback|dispatcher|uid" >&2
     exit 2
 fi
 if [[ $1 == --bootstrap ]]; then
@@ -23,6 +23,10 @@ if [[ $1 == --bootstrap ]]; then
         [[ "$group" =~ ^[1-9][0-9]*$ ]]
         device=(--dev-bind /dev/kvm /dev/kvm)
     fi
+    dependencies=()
+    if [[ $2 == uid ]]; then
+        dependencies=(--ro-bind /usr/libexec/sudo /usr/libexec/sudo)
+    fi
     # A Debian guest independent of the host's AppArmor policy and kernel.
     # No host boot files are mounted in either direction.
     kernel=/opt/pisces-h01/tools/qemu-linux-1/boot/vmlinuz-6.12.117+deb13-cloud-amd64
@@ -33,7 +37,7 @@ if [[ $1 == --bootstrap ]]; then
         /usr/bin/bwrap --unshare-uts --unshare-net --unshare-pid --unshare-ipc \
         --new-session --die-with-parent --hostname h01-virtual \
         --perms 0755 --dir /usr --ro-bind /usr/bin /usr/bin --ro-bind /usr/lib /usr/lib \
-        --ro-bind /usr/lib64 /usr/lib64 --symlink usr/bin /bin \
+        --ro-bind /usr/lib64 /usr/lib64 "${dependencies[@]}" --symlink usr/bin /bin \
         --symlink usr/lib /lib --symlink usr/lib64 /lib64 --perms 0755 --dir /etc \
         --ro-bind /etc/alternatives /etc/alternatives --ro-bind /etc/ld.so.cache /etc/ld.so.cache \
         --dev /dev "${device[@]}" --proc /proc \

@@ -41,10 +41,33 @@ echo "H01_VM kernel=$(uname -r)"
 python3 -I -c 'import socket;assert {n for i,n in socket.if_nameindex()} <= {"lo"}'
 cd /repo/contrib/pisces-h01
 rc=0
-setpriv --reuid=65534 --regid=65534 --clear-groups --bounding-set=-all --inh-caps=-all \
-    --ambient-caps=-all --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin TZ=UTC LANG=C.UTF-8 \
-    HOME=/tmp/lab USER=lab TMPDIR=/tmp SHELL=/bin/bash \
-    /bin/bash deploy/guest-test "$(cat /test-mode)" </dev/null || rc=$?
+if [[ $(cat /test-mode) = uid ]]; then
+    # This branch runs exactly one pinned upstream test in disposable guest RAM.
+    # Its original fixtures and scripts are identical in the two checkouts.
+    cd /repo
+    digest=46ff4d7aaa4f60aa5e986642a4c481fd315bdcee8659bb7e038cffa2b313b24a
+    printf '%s  %s\n' "$digest" tests/test_deploy_update.sh | sha256sum --check
+    test "$(id -u shellm)" = 1001
+    test ! -u /usr/bin/sudo && test -x /usr/bin/sudo
+    python3 -I -c 'import socket; socket.sethostname("h01-guest")'
+    /usr/bin/env -i PATH=/usr/bin:/bin TZ=UTC LANG=C.UTF-8 HOME=/root USER=root \
+        TMPDIR=/tmp SHELL=/bin/bash /bin/bash tests/test_deploy_update.sh \
+        </dev/null >/tmp/guest.log 2>&1 || rc=$?
+    grep -E '^((ok  |FAIL) (login:|status:)|SKIP actual UID|[0-9]+ (passed|checks))' /tmp/guest.log || :
+    matches=$(grep -c '^ok   .* actually runs with shellm UID$' /tmp/guest.log || :)
+    hidden=$(grep -c '^ok   .* unreadable configuration reports failure without exposing values$' /tmp/guest.log || :)
+    passed=$(grep -c '^ok   ' /tmp/guest.log || :)
+    failed=$(grep -c '^FAIL ' /tmp/guest.log || :)
+    echo "H01_VM_UID uid=1001 exec_checks=$matches unreadable=$hidden passed=$passed failed=$failed test_rc=$rc"
+    if [[ "$matches" != 4 || "$hidden" != 2 || "$failed" != 0 ]] || grep -q '^SKIP' /tmp/guest.log; then
+        rc=1
+    fi
+else
+    setpriv --reuid=65534 --regid=65534 --clear-groups --bounding-set=-all --inh-caps=-all \
+        --ambient-caps=-all --no-new-privs /usr/bin/env -i PATH=/usr/bin:/bin TZ=UTC LANG=C.UTF-8 \
+        HOME=/tmp/lab USER=lab TMPDIR=/tmp SHELL=/bin/bash \
+        /bin/bash deploy/guest-test "$(cat /test-mode)" </dev/null || rc=$?
+fi
 echo "H01_VM_RC=$rc"
 # Only PID 1 with a boot marker in this diskless kernel can reach this.
 python3 -I -c 'import ctypes;ctypes.CDLL(None).reboot(0x4321fedc)'
