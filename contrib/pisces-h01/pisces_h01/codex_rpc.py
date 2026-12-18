@@ -49,6 +49,7 @@ def _body(s, maximum):
 def native_prompt(obj):
     fields(obj, ("system", "messages", "max_output"))
     _body(obj["system"], 65536)
+    public_data(obj["system"])
     history = obj["messages"]
     require(type(history) is list and 1 <= len(history) <= 128 and
             len(canonical(obj).encode()) <= 131072, "history")
@@ -56,9 +57,17 @@ def native_prompt(obj):
         fields(msg, ("role", "content"))
         require(msg["role"] in ("user", "assistant"), "message_role")
         _body(msg["content"], 100000)
+        # The stock prompt_redact also masks random numeric UUID segments.
+        # Only that exact, empty native card placeholder in incoming user
+        # context is inert. Preserve the bytes sent to the model. Scan all
+        # surrounding text, including credential assignments, as before.
+        value = msg["content"]
+        if msg["role"] == "user":
+            value = value.replace("<redacted:card>", "[MASKED_CARD]")
+        public_data(value)
     require(history[-1]["role"] == "user", "message_order")
     number(obj["max_output"], 1, 2048, integer=True)
-    return public_data(obj)
+    return obj
 
 
 def native_reply(obj, maximum):

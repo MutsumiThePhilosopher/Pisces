@@ -12,6 +12,21 @@ ENTRY = BASE / "deploy/chatgpt-session"
 
 
 class NativeModel(unittest.TestCase):
+    def test_T11_T12_masked_header_is_inert_only_in_native_input(self):
+        body="Earlier event abcdef01-<redacted:card>-abcdef123456"
+        def request(content,role="user",system="instruction"):
+            return dict(system=system,messages=[dict(role=role,content=content),
+                                                 dict(role="user",content="follow-up")],max_output=256)
+        self.assertEqual(codex_rpc.native_prompt(request(body)),request(body))
+        for value in (request(body,role="assistant"),request("x",system=body),
+                      request(body+" Bearer "+"x"*20),request(body+" api_key="+"w"*21),
+                      request("prefix <redacted:card> <redacted:value>"),
+                      request("<redacted:card-contents>"), request("password=<redacted:card>")):
+            with self.assertRaisesRegex(Rejected,"sensitive"):
+                codex_rpc.native_prompt(value)
+        with self.assertRaises(Rejected):
+            codex_rpc.native_reply({"response":body},256)
+
     def test_T12_closed_prompt_reply_and_compulsory_ledger(self):
         pin = native_model.SIMULATED
         prompt = dict(system="two\nlines", messages=[dict(role="user", content="Hello\n")], max_output=512)

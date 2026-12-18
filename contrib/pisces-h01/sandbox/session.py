@@ -154,7 +154,10 @@ def run_trial(n, c, state, *, local=False):
             require(source["content"] == msg and source["to"] == n.name, "chat_boundary")
             incoming = source["step_id"]
             if overlap:
-                n.append("observation", source="lab", content="Another local interval just ended.")
+                # Exercise the native privacy filter during the offline race.
+                # A valid UUID can contain a run of three numeric groups.
+                ref = secrets.token_hex(4)+"-1234-4556-8789-"+secrets.token_hex(6)
+                n.append("observation", source="lab", content="Another local interval just ended. Ref "+ref)
             if local:
                 with session(c) as r:
                     r.drain()
@@ -216,6 +219,9 @@ def run_trial(n, c, state, *, local=False):
         follow = r.db.execute("""SELECT p.id,d.status FROM predictions p JOIN decisions d
                              ON p.id=d.prediction WHERE p.object=?""", (current,)).fetchone()
         if fake:
+            if overlap:
+                require(any("<redacted:card>" in item.get("content","") and ref not in item["content"]
+                            for item in new_rows("prompt")), "fixture_feedback")
             require(follow and follow["status"] == "verified" and len(exits) >= 2
                     and all(code == 0 for code in exits)
                     and any(item["messages"] > 1 for item in bridge.requests), "fixture_feedback")

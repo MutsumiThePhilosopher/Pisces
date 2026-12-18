@@ -9,6 +9,7 @@ import re
 import stat
 import sys
 import unicodedata
+import uuid
 
 from .adapter import plain_file
 from .codec import (Rejected, _PRIVATE, canonical, fields, number, one, parse, public_data,
@@ -131,7 +132,15 @@ def offer(r, content, feeds, edition):
     meta = dict(edition=edition, first=edition == 1, draft=info, sources=sources)
     validate_meta(meta)
     write_private(directory/f"{edition}.json", canonical(meta).encode())
-    return r.record("library.offered", "operator", meta, [prior] if prior else [])
+    # This runtime-generated ID is also printed as a full UUID in a
+    # subsequent native prompt. Pick the ID before committing the event.
+    # Never transform text from a supplied document or public source.
+    from .attention import CARD
+    for _ in range(8):
+        ref=str(uuid.uuid4())
+        if not CARD.search(ref):
+            return r.record("library.offered", "operator", meta, [prior] if prior else [], eid=ref)
+    raise Rejected("identifier_unavailable")
 
 
 def context(r):
