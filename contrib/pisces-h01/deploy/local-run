@@ -1,0 +1,94 @@
+#!/usr/bin/python3 -IS
+"""One native chat input and a bounded period of native cognition. No automatic startup."""
+from pathlib import Path
+import os
+import runpy
+import signal
+import sys
+import time
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import native_model as model
+from pisces_h01.codec import Fault, Rejected, canonical, fields, parse, require
+from sandbox import vault
+
+HELP = """deploy/local-run MODE SLOT
+  --status                          read-only, no provider
+  --offline-new | --offline-resume  local protocol fixture, synthetic input only
+  --allow-chatgpt-new | --allow-chatgpt-resume
+    authorize ONE new operator-controlled interval via the official client.
+    Sends this single user's message, native context and feedback to the provider.
+    Max 6 submitted turns per command and 270s. No provider-side cost guarantee.
+    Use only with separate permission. Never submit secrets or other people's data.
+On Ubuntu as root, SLOT is a short non-personal label under the dedicated private
+state root. Non-root tests use an absolute new path within a private directory.
+Each non-status command reads one JSON object with a text field from stdin.
+The response in stdout is private. No chat bridge, daemon or automatic retries.
+The operator can interrupt at any point. Interrupted work is never replayed as a new call."""
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([], ["-h"], ["--help"]):
+        print(HELP)
+        return 0
+    if len(args) != 2 or args[0] not in ("--status", "--offline-new", "--offline-resume",
+                                         "--allow-chatgpt-new", "--allow-chatgpt-resume"):
+        return 2
+    mode, slot = args
+    if not os.geteuid():
+        runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
+    if mode == "--status":
+        with vault.locked(slot, None) as (p, info):
+            print(canonical(dict(ok=True, model=model.model(info["profile"]), algorithm=info["version"],
+                                 checkpoints=vault.generation(p/"checkpoints"), external_delivery=False,
+                                 pending=(p/"incomplete").exists(), live_calls=0)))
+        return 0
+    live = mode.startswith("--allow-chatgpt-")
+    new = mode.endswith("-new")
+    require(not live or not os.geteuid(), "verified_operator_host_required")
+    msg = vault.message(fields(parse(sys.stdin.buffer.read(8193), 8192), ["text"])["text"])
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, interrupt)
+    trial = runpy.run_path(str(HERE.parent/"chatgpt-session"))
+    probe = runpy.run_path(str(HERE.parent/"chatgpt-probe"))
+    auth = trial["authorized"](probe) if live else None
+    pin = auth["pin"] if auth else model.SIMULATED
+    report = dict(ok=False)
+    with vault.locked(slot, pin, new) as (p, info):
+        seq = vault.generation(p/"checkpoints")
+        require(seq < vault.MAX_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
+        guard = p/"incomplete"
+        require(not guard.exists(), "inspect_interruption")
+        vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
+        vault.sync_dir(p)
+        try:
+            trial["launch"](auth, probe, report, local=(slot, new, msg))
+            require(vault.generation(p/"checkpoints") == seq+1, "checkpoint_not_saved")
+            guard.unlink()
+            vault.sync_dir(p)
+            report.update(ok=True, checkpoint=seq+1)
+        except (Fault, Rejected) as exc:
+            report["failure"] = str(exc)
+        except (Exception, KeyboardInterrupt) as exc:
+            report["failure"] = type(exc).__name__
+        if not report["ok"]:
+            report.pop("result", None)
+    print(canonical(report))
+    return 0 if report["ok"] else 4
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Rejected, Fault) as exc:
+        print(canonical(dict(ok=False, failure=str(exc))))
+        sys.exit(2)
+    except (Exception, KeyboardInterrupt) as exc:
+        print(canonical(dict(ok=False, failure=type(exc).__name__)))
+        sys.exit(4)

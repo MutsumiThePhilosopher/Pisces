@@ -1,5 +1,6 @@
 #!/usr/bin/python3 -IS
 """Offline stdio fixture. Only the model and its wire-format server are simulated."""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -44,7 +45,9 @@ for line in sys.stdin:
             fence = chr(96)*3
             body = fence + "bash\n" + code + "\n" + fence
         elif "Check before you answer:" in instructions:
-            body = "Local receipt."
+            # Give different incoming messages distinct acknowledgements.
+            # The stock chat repeat guard must remain active across resumes.
+            body = "Local receipt. " + hashlib.sha256(history[-1]["content"].encode()).hexdigest()[:12]
         elif "AI agent whose life log" in instructions:
             body = '{"summary":"Offline trial","themes":[],"step_ids":[]}'
         else:

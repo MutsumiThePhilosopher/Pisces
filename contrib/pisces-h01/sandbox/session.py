@@ -1,7 +1,8 @@
-"""A short, synthetic observation and local chat on the original dispatcher.
+"""Bounded trials on the original dispatcher.
 
-No user text, real gateway or pre-existing identity. The same code runs for
-the offline protocol fixture and a separately authorized live trial.
+The synthetic trial accepts no user text or history. The separate local
+operator command uses a private, version-bound slot and one stdin message.
+Neither mode can deliver an external message or import a production identity.
 """
 import json
 from collections import Counter
@@ -15,6 +16,7 @@ from pisces_h01.codec import Fault, fields, parse, require
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest, value
 from .profile import install
+from . import vault
 
 
 def changing_output(n, c):
@@ -38,10 +40,10 @@ def changing_output(n, c):
     return pid, measurement, current
 
 
-def trial_report(n, c):
+def trial_report(n, c, *, local=False):
     state = {"phase": "bootstrap"}
     try:
-        return dict(result=run_trial(n, c, state))
+        return dict(result=run_trial(n, c, state, local=local))
     except Exception as exc:
         # Preserve evidence even when a temporary controller dies, without
         # handing any exceptions, personal data or model text to its caller.
@@ -82,7 +84,7 @@ def ledger_count(n):
     return path.read_bytes().count(b"\n") if path.exists() else 0
 
 
-def drain(n, c, bridge, wait, remaining):
+def drain(n, c, bridge, wait, remaining, offset=0):
     """Deactivate routing before waiting for native step and LLM accounting.
 
     A reply on a socket is not a usage receipt. The llm adapter still has to
@@ -91,12 +93,19 @@ def drain(n, c, bridge, wait, remaining):
     """
     require(remaining > 6, "drain_timeout")
     n.drain_steps(max(1, min(105, int(remaining)-6)), wait=wait, timeout=min(20, remaining-1))
-    wait(lambda: ledger_count(n) == len(bridge.requests) == budget.snapshot(c.directory)["calls_used"],
+    wait(lambda: ledger_count(n)-offset == len(bridge.requests) == budget.snapshot(c.directory)["calls_used"],
          "call_pending")
 
 
-def run_trial(n, c, state):
-    header = fields(parse(sys.stdin.buffer.readline(256), 256), ["model", "calls", "seconds"], ["overlap"])
+def run_trial(n, c, state, *, local=False):
+    limit = 8192 if local else 256
+    header = fields(parse(sys.stdin.buffer.readline(limit), limit), ["model", "calls", "seconds"],
+                    ["message"] if local else ["overlap"])
+    msg = (vault.message(header.pop("message", None)) if local else
+           "This is a local chat test. Can you acknowledge this message briefly?")
+    sender = "local-operator" if local else "sim-reader"
+    prior_steps = len(n.rows())
+    offset = ledger_count(n)
     label = provider.model(header["model"])
     fake = label == provider.SIMULATED
     overlap = header.pop("overlap", False)
@@ -113,7 +122,14 @@ def run_trial(n, c, state):
                  MONOLITH_BACKOFF_HOLD="1", LLM_MAX_TIME="105", RESPONDER_MAX_TIME="105",
                  RESPONDER_PERSON_NOTES_SYNC="1")
     start = time.monotonic()
-    prior, observed, current = changing_output(n, c)
+    if not local:
+        prior, observed, current = changing_output(n, c)
+    def new_rows(kind):
+        return [s for s in n.rows()[prior_steps:] if s["type"] == kind]
+
+    def presented():
+        return any(s.get("kind") == "h01.attention.presented" for s in new_rows("h01"))
+
     with provider.Relay(n, c, label) as bridge:
         def wait(predicate, phase):
             while time.monotonic() - start < provider.SECONDS - 6:
@@ -121,42 +137,58 @@ def run_trial(n, c, state):
                     raise Fault("provider_failed")
                 if predicate():
                     return round(time.monotonic()-start, 3)
-                if n.rows("error"):
+                if new_rows("error"):
                     raise Fault("native_error")
                 time.sleep(.15)
             raise Fault(phase)
         try:
             state["phase"] = "dispatch"
             n.start()
-            n.append("observation", source="lab", content="A new local output cycle just finished.")
-            state["phase"] = "presentation"
-            first = wait(lambda: any(row.get("kind") == "h01.attention.presented"
-                         for row in n.rows("h01")), "missing_receipt")
+            if not local:
+                n.append("observation", source="lab", content="A new local output cycle just finished.")
+                state["phase"] = "presentation"
+                first = wait(presented, "missing_receipt")
             state["phase"] = "reply"
-            n.call("chat", "send", "--from", "sim-reader", "--to", n.name,
-                   data="This is a local chat test. Can you acknowledge this message briefly?")
-            incoming = next(row["step_id"] for row in n.rows("message") if row["from"] == "sim-reader")
+            n.call("chat", "send", "--from", sender, "--to", n.name, data=msg)
+            source = next(row for row in new_rows("message") if row["from"] == sender)
+            require(source["content"] == msg and source["to"] == n.name, "chat_boundary")
+            incoming = source["step_id"]
             if overlap:
                 n.append("observation", source="lab", content="Another local interval just ended.")
-            second = wait(lambda: any(row.get("reply_to") == incoming for row in n.rows("message")),
-                          "no_local_reply")
+            if local:
+                with session(c) as r:
+                    r.drain()
+                    r.attest(incoming, "local", sender)
+                def decisions():
+                    return [s["decision"] for s in new_rows("observation")
+                            if s.get("trigger_step") == incoming and s.get("source") == "responder"
+                            and s.get("decision") in ("replied", "no-reply", "reply-failed")]
+                wait(decisions, "no_local_reply")
+                require(decisions() != ["reply-failed"], "chat_boundary")
+                state["phase"] = "presentation"
+                wait(presented, "missing_receipt")
+            else:
+                second = wait(lambda: any(row.get("reply_to") == incoming for row in new_rows("message")),
+                              "no_local_reply")
             state["phase"] = "accounting"
-            drain(n, c, bridge, wait, provider.SECONDS-(time.monotonic()-start)-6)
+            drain(n, c, bridge, wait, provider.SECONDS-(time.monotonic()-start)-6, offset)
         finally:
             budget.pause(c.directory)
             n.stop()
     state["phase"] = "verification"
-    ledger = [parse(line) for line in (n.id / "usage/llm.jsonl").read_bytes().splitlines()]
+    ledger = [parse(line) for line in (n.id / "usage/llm.jsonl").read_bytes().splitlines()[offset:]]
     used = budget.snapshot(c.directory)["calls_used"]
     totals = {k: sum(q[k] for q in ledger) for k in ("in_tok", "out_tok")}
     require(used == len(ledger) == len(bridge.requests) and
             Counter((q["in_tok"], q["out_tok"]) for q in ledger) ==
             Counter((r["usage"]["in_tok"], r["usage"]["out_tok"]) for r in bridge.requests),
             "ledger")
-    responses = [row for row in n.rows("message") if row.get("reply_to") == incoming]
-    require(len(responses) == 1 and responses[0]["to"] == "sim-reader"
-            and responses[0]["from"] == n.name and len(n.rows("message")) == 2
-            and not n.rows("delivery") and not n.rows("error"), "chat_boundary")
+    responses = [row for row in new_rows("message") if row.get("reply_to") == incoming]
+    decision = "no-reply" if local and decisions() == ["no-reply"] else "replied"
+    require((not local or decisions() == [decision]) and len(responses) == int(decision == "replied")
+            and all(s["to"] == sender and s["from"] == n.name for s in responses)
+            and len(new_rows("message")) == 1+len(responses)
+            and not n.rows("delivery") and not new_rows("error"), "chat_boundary")
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
             and budget.snapshot(c.directory)["paused"],
             "not_stopped")
@@ -164,13 +196,25 @@ def run_trial(n, c, state):
     with session(c) as r:
         r.drain()
         match = state_digest(r.db) == replay(c)["digest"]
-        selection = rows(r.db, "SELECT id,run,prompt,receipt,block_hash FROM selections ORDER BY seq")
-        follow = r.db.execute("""SELECT p.id,d.status FROM predictions p JOIN decisions d
-                             ON p.id=d.prediction WHERE p.object=?""", (current,)).fetchone()
+        selection = rows(r.db, "SELECT id,run,prompt,receipt,block_hash FROM selections WHERE seq>? ORDER BY seq",
+                         (prior_steps,))
         require(match and describe(r.db)["faults"] == 0 and
                 any(q["receipt"] for q in selection), "projection")
-        exits = [row["exit"] for row in n.rows("shell-output")]
+        exits = [row["exit"] for row in new_rows("shell-output")]
         require(exits and all(code == 0 for code in exits), "execution")
+        if local:
+            require(len(selection) == len(new_rows("shellm-run")) and all(q["receipt"] for q in selection),
+                    "missing_receipt")
+            return dict(stopped=True, paused=True, drained=True, model=label, root=c.root,
+                        incoming=incoming, incoming_hash=vault.digest(msg), decision=decision,
+                        reply=responses[0]["step_id"] if responses else None,
+                        reply_text=vault.message(responses[0]["content"]) if responses else None,
+                        calls=used, usage=totals, ledger_matches=True,
+                        request_hashes=[q["sha256"] for q in bridge.requests],
+                        prior_steps=prior_steps, steps=len(n.rows()), replay_matches=match,
+                        presentations=len(selection), shell_exits=exits, sent_external=False)
+        follow = r.db.execute("""SELECT p.id,d.status FROM predictions p JOIN decisions d
+                             ON p.id=d.prediction WHERE p.object=?""", (current,)).fetchone()
         if fake:
             require(follow and follow["status"] == "verified" and len(exits) >= 2
                     and all(code == 0 for code in exits)

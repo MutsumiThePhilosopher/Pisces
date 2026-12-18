@@ -6,12 +6,13 @@ supervisor's process, files, network, authorization data or provider channel.
 """
 from __future__ import annotations
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 import fcntl
 import os
 from pathlib import Path
 import socket
 import subprocess
+import shutil
 import tempfile
 from types import SimpleNamespace
 
@@ -28,19 +29,23 @@ DROP = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
         "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs"]
 
 
-def controller(home, mode, fds=None):
+def controller(home, mode, fds=None, *, checkpoints=None, save=False):
     cmd = ["/usr/bin/bwrap", *(NS if not os.geteuid() else NAMESPACES),
            "--new-session", "--die-with-parent", "--hostname", "sealed-lab",
            "--perms", "0755", "--dir", "/usr", "--perms", "0755", "--dir", "/etc"]
     for entry in ("bin", "lib", "lib64", "share"):
         cmd += ["--ro-bind", "/usr/"+entry, "/usr/"+entry]
+    if checkpoints is not None:
+        require(fds is None, "no_state_in_session")
+        cmd += ["--bind" if save else "--ro-bind", str(checkpoints), "/checkpoints"]
+    phase = "--save" if save else ("--init" if fds is None else "--run")
     return [*cmd, "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
             "--symlink", "usr/lib64", "/lib64", "--ro-bind", "/etc/alternatives", "/etc/alternatives",
             "--dev", "/dev", "--proc", "/proc", "--ro-bind", str(ROOT), "/repo",
             "--size", "67108864", "--perms", "1777", "--tmpfs", "/tmp",
             "--bind", str(home), str(home), "--chdir", str(home),
             "--", *(DROP if not os.geteuid() else []), "/usr/bin/python3", "-IS", str(PROGRAM),
-            "--init" if fds is None else "--run", mode, *[str(n) for n in fds or ()]]
+            phase, mode, *[str(n) for n in fds or ()]]
 
 
 def untrusted_mounts(home, root):
@@ -89,19 +94,38 @@ def stop(proc):
         proc.wait(timeout=2)
 
 
-def trial(mode, count=4, *, stdio=False):
+@contextmanager
+def scratch(slot):
+    if slot is None:
+        with tempfile.TemporaryDirectory(prefix="h01-", dir="/tmp") as tmp:
+            yield Path(tmp), None
+        return
+    from .vault import layout
+    parent, guard = layout(slot)
+    home = Path("/tmp") / ("h01-"+guard["instance"])
+    # Absolute native state paths must survive a resume. A pre-existing
+    # directory means a live session or an interrupted run. Never reuse it.
+    home.mkdir(mode=0o700)
+    try:
+        yield home, parent/"checkpoints"
+    finally:
+        require(shutil.rmtree.avoids_symlink_attacks, "secure_cleanup")
+        shutil.rmtree(home)
+
+
+def trial(mode, count=4, *, stdio=False, slot=None):
     """Only newly allocated storage. The coordinator handles no generated script."""
     require(os.uname().machine in ("x86_64", "aarch64") and 1 <= count <= 16, "architecture_or_cap")
     require(os.geteuid() or (os.getenv("INVOCATION_ID") and os.path.ismount("/tmp")
             and Path("/proc/thread-self/children").exists()), "transient_unit_required")
     os.umask(0o022)
-    with tempfile.TemporaryDirectory(prefix="h01-", dir="/tmp") as tmp, ExitStack() as stack:
-        home = Path(tmp)
+    require((mode in ("local-new", "local-resume")) == (slot is not None), "slot_mode")
+    with scratch(slot) as (home, checkpoints), ExitStack() as stack:
         if os.geteuid() == 0:
             os.chown(home, 65534, 65534)
-        env = dict(BASE_ENV, HOME=tmp, TMPDIR="/tmp")
+        env = dict(BASE_ENV, HOME=str(home), TMPDIR="/tmp")
         # No privileged code ever receives paths from the controller.
-        p = subprocess.run(controller(home, mode), env=env, stdin=subprocess.DEVNULL,
+        p = subprocess.run(controller(home, mode, checkpoints=checkpoints), env=env, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, timeout=30)
         require(not p.returncode and len(p.stdout) == 37, "scratch_initialization")
         c = untrusted_mounts(home, p.stdout.decode().strip())
@@ -115,4 +139,9 @@ def trial(mode, count=4, *, stdio=False):
         proc = subprocess.Popen(ctl, env=env, pass_fds=fds,
                                 stdin=None if stdio else subprocess.DEVNULL)
         stack.callback(stop, proc)
-        return proc.wait(timeout=320)
+        rc = proc.wait(timeout=320)
+        stack.close()
+        if checkpoints is not None and not rc:
+            rc = subprocess.call(controller(home, mode, checkpoints=checkpoints, save=True),
+                                 env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=20)
+        return rc
