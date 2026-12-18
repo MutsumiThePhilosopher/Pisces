@@ -1,0 +1,97 @@
+{
+  "start": "2026-12-18T13:10:27Z",
+  "end": "2026-12-18T13:11:14Z",
+  "sha": "6c6f35ec4721e3e201f7faa376cbc341ee0200e5",
+  "cloc_version": "2.06",
+  "sum": {
+    "blank": 1469,
+    "comment": 3592,
+    "code": 12172,
+    "nFiles": 23
+  },
+  "limit": 12500,
+  "gitleaks_version": "8.30.1",
+  "gitleaks_rc": 0,
+  "log": [
+    "1:10PM INF 49 commits scanned.",
+    "1:10PM INF scanned ~5835559 bytes (5.84 MB) in 655ms",
+    "1:10PM INF no leaks found"
+  ],
+  "shellcheck_rc": 0,
+  "shellcheck": [
+    "ShellCheck - shell script analysis tool",
+    "version: 0.10.0",
+    "license: GNU General Public License, version 3",
+    "website: https://www.shellcheck.net",
+    "grep: deploy/terraform-harris/lambda: Is a directory",
+    "checking files: 212"
+  ],
+  "gnu_legacy": {
+    "parseH00": {
+      "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+      "bash": "GNU bash, version 3.2.0(1)-release (x86_64-unknown-linux-gnu)",
+      "files": 163,
+      "parse_rc": 1,
+      "failed": [
+        "bin/llm",
+        "bin/mem",
+        "bin/shellm",
+        "bin/skills",
+        "bin/thinkers",
+        "bin/traj",
+        "tests/run-all.sh",
+        "tools/persona",
+        "tools/shellm-explore"
+      ],
+      "bash4_lint": null,
+      "lint_rc": null
+    },
+    "parseH01": {
+      "sha": "6bc37f1b8e721d82853f67d493c0b49c548614ca",
+      "bash": "GNU bash, version 3.2.0(1)-release (x86_64-unknown-linux-gnu)",
+      "files": 174,
+      "parse_rc": 1,
+      "failed": [
+        "bin/llm",
+        "bin/mem",
+        "bin/shellm",
+        "bin/skills",
+        "bin/thinkers",
+        "bin/traj",
+        "contrib/pisces-h01/deploy/guest-lab",
+        "contrib/pisces-h01/deploy/kvm-lab",
+        "tests/run-all.sh",
+        "tools/persona",
+        "tools/shellm-explore"
+      ],
+      "bash4_lint": null,
+      "lint_rc": null
+    },
+    "lint57H00": {
+      "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+      "bash": "GNU bash, version 3.2.57(1)-release (x86_64-unknown-linux-gnu)",
+      "files": 163,
+      "parse_rc": 0,
+      "failed": [],
+      "bash4_lint": "clean",
+      "lint_rc": 0
+    },
+    "lint57H01": {
+      "sha": "6c6f35ec4721e3e201f7faa376cbc341ee0200e5",
+      "bash": "GNU bash, version 3.2.57(1)-release (x86_64-unknown-linux-gnu)",
+      "files": 174,
+      "parse_rc": 0,
+      "failed": [],
+      "bash4_lint": "clean",
+      "lint_rc": 0
+    }
+  },
+  "gnu_src_sha256": {
+    "bash-3.2.tar.gz": "26c99025b59e30779300b68adb764f824974d267a4d7cc1b347d14a2393f9fb4",
+    "bash-3.2.57.tar.gz": "3fa9daf85ebf35068f090ce51283ddeeb3c75eb5bc70b1a4a7cb05868bfe06a4"
+  },
+  "gnu_signatures": [
+    "[GNUPG:] VALIDSIG 7C0135FB088AAF6C66C650B9BB5869F064EA74AB 2006-10-10 1160489833 0 3 0 17 2 00 7C0135FB088AAF6C66C650B9BB5869F064EA74AB",
+    "[GNUPG:] VALIDSIG 7C0135FB088AAF6C66C650B9BB5869F064EA74AB 2014-11-07 1415368693 0 4 0 17 2 00 7C0135FB088AAF6C66C650B9BB5869F064EA74AB"
+  ]
+}

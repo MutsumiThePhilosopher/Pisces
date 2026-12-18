@@ -1,0 +1,110 @@
+[
+  {
+    "calls": 10,
+    "context": {
+      "candidates": [
+        {
+          "changed": 1797599263817,
+          "data": {
+            "at": 1797599263817,
+            "matcher": "event/v1",
+            "object": "c",
+            "reading": {
+              "topic": "result",
+              "value": "pending"
+            }
+          },
+          "id": "78df7c95bf365983b16ba979414108f1",
+          "kind": "observation",
+          "refs": [
+            "90b6f6f894644abb91a04ac5b313658f"
+          ],
+          "target": "46f41f2e63f45aff8e92d117308dd7d6"
+        },
+        {
+          "changed": 1797599263612,
+          "data": {
+            "at": 1797599263612,
+            "matcher": "event/v1",
+            "object": "b",
+            "reading": {
+              "topic": "result",
+              "value": "pending"
+            }
+          },
+          "id": "17f20310e12454df9a5931c6fd3e34b7",
+          "kind": "observation",
+          "refs": [
+            "645b74c13c964a688f1afb01533d501d"
+          ],
+          "target": "f69a6027e1765e24a7c27bdbc7f51597"
+        },
+        {
+          "changed": 1797599263417,
+          "data": {
+            "at": 1797599263417,
+            "matcher": "event/v1",
+            "object": "a",
+            "reading": {
+              "topic": "result",
+              "value": "pending"
+            }
+          },
+          "id": "0ac898adc0c352378b29c76d63725f02",
+          "kind": "observation",
+          "refs": [
+            "c4b8df29b92f44779ae90337f8809162"
+          ],
+          "target": "7f8f92364a7656d8ba7489bc46fa6d13"
+        },
+        {
+          "changed": 1797599265004,
+          "data": {
+            "calls_remaining": 10,
+            "free_bytes": 27680784384,
+            "model": "unknown",
+            "pressure": "normal",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "3a64adf5997d41468a506b8fae9e3f06"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "416c58d148f54519a32ce8a1d135e252"
+    },
+    "pressure": "normal"
+  },
+  {
+    "calls": 2,
+    "context": {
+      "candidates": [
+        {
+          "changed": 1797599271503,
+          "data": {
+            "calls_remaining": 2,
+            "free_bytes": 27680706560,
+            "model": "unknown",
+            "pressure": "low",
+            "queue_depth": "unknown",
+            "running": "unknown",
+            "simulated": false
+          },
+          "id": "23fabdc529395fee9eea3445da9dbb91",
+          "kind": "soma",
+          "refs": [
+            "5d32f2e4d8a14201afde788440eecd6f"
+          ],
+          "target": "internal"
+        }
+      ],
+      "selection": "6a8180357cf64568a4fd5b3cae7bf5f5"
+    },
+    "pressure": "low"
+  }
+]

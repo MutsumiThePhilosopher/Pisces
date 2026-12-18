@@ -1,0 +1,19 @@
+{"binary":true,"isolated_blocks":true,"kernel_children":false,"live_ready":false,"namespaces":true,"nonroot":true,"ok":true,"seccomp":true}
+{"root":"35b52b33-7bac-4880-9fb1-238b6713a773","started":false,"enabled":false}
+{"version":"1.0","enabled":false,"projection":"absent"}
+{"cursor":11,"events":0,"faults":0,"offset":1649,"pending":0,"ready":0,"unpublished":0,"waiting":0}
+{"id":"6f4a0a23-8773-574c-9be5-0943d8cc3199","operation":"entity","request":"54dd53d4-a0ca-42e3-89be-0e08d93afa77","status":"accepted"}
+{"id":"4b9649f1-d166-5ed2-86f1-81d40e087121","operation":"predicate","request":"cef484cd-3c64-4f56-b10d-7aa2a8fa5383","status":"accepted"}
+{"status":"unknown","atom":"ce81af0a-b60a-5203-95d9-1ed0c564bbdc"}
+{"id":"24f6aa27-1f3b-562a-81e4-9612941ab66b","operation":"withdraw","request":"bd34aa41-1d45-4d0b-a8ae-eecdd655b14f","status":"accepted"}
+{"id":"8b9834c3-4c87-56a3-82f2-a74a53ab1b1a","operation":"register","request":"192b6e59-8d4e-4357-ab59-0623a2704ef3","status":"accepted"}
+{"id":"f6b8ef71-13b9-4183-986f-0a0cfd56f5dc"}
+{"counts":{"cancelled":0,"contradicted":1,"expired_unobserved":0,"inapplicable":0,"invalid":0,"pending":0,"qualitative":0,"verified":0},"metrics":{"file/v1/binary":{"brier":0.7225,"calibration":[{"decile":8,"label":"no","mean_p":0.85,"n":1,"observed":0.0},{"decile":1,"label":"yes","mean_p":0.15,"n":1,"observed":1.0}],"coverage":1.0,"eligible":1,"n":1,"surprise":1.897119984886}}}
+{"budget":{"calls_limit":8,"calls_remaining":7,"calls_used":1,"expired":false,"expires":1797598152622,"max_output":1024,"mode":"offline","model":"offline-h01","paused":false},"context_receipts":["e2871ae4-468d-477c-b57c-0601952fe86e"],"native_rc":0,"ok":true,"provider":"offline-h01","runs":["5fd4e293-40cd-4820-9a2d-c2996aaf5994"],"shell_exits":[0],"started_dispatcher":false}
+{"id":"647af2ef-44b8-42b3-aa9c-5a99d4e0db3c","prompt":"a199fca7-494d-4452-a264-2d99ef660bf0","receipt":"e2871ae4-468d-477c-b57c-0601952fe86e","run":"5fd4e293-40cd-4820-9a2d-c2996aaf5994","selected":["b5a6334a-2a47-588e-9165-24e5e9b9964a","c9204ba2-b000-5589-9ca8-7488a334c3a0","c1cbadb1-d066-56fd-a551-09ca778e3f93","bff1d525-a977-54d3-81c1-e0e58ea16c99","23fabdc5-2939-5fee-9eea-3445da9dbb91"]}
+{"episodes":0}
+{"cursor":37,"digest":"8cbf6dfae242c8ce5162402657ae46be6afd49c0cf00e9c594aee1ca41f4b854","events":15,"faults":0,"offset":43241,"pending":0,"ready":0,"unpublished":0,"waiting":0}
+{"paused":true}
+{"enabled":false}
+{"ok":true,"enabled":false,"runtime_ready":false,"checks":{"bwrap":true,"clean":true,"dependencies":true,"integrity":true,"json_sql":true,"log_current":true,"native_traj":true,"no_duplicate_effects":true,"provider_gate":true,"python":true,"replay_matches":true,"single_identity":true}}
+Reaped 7 adopted children

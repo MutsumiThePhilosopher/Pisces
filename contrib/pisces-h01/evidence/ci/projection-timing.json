@@ -1,0 +1,32 @@
+{
+  "command": "python3 tests/measure_projection.py N",
+  "before_optimization": {
+    "n": 180,
+    "unit": "CPU ms per synthetic reading",
+    "algorithm": "h01/2",
+    "start_median": 1.7959999999999998,
+    "last_median": 64.85849999999999,
+    "total": 5458.15,
+    "peak": 100.774
+  },
+  "after_optimization": [
+    {
+      "n": 180,
+      "unit": "CPU ms per synthetic reading",
+      "algorithm": "h01/2",
+      "start_median": 0.744,
+      "last_median": 0.7545,
+      "total": 156.26,
+      "peak": 2.931
+    },
+    {
+      "n": 2000,
+      "unit": "CPU ms per synthetic reading",
+      "algorithm": "h01/2",
+      "start_median": 0.7955,
+      "last_median": 0.715,
+      "total": 1675.19,
+      "peak": 13.711
+    }
+  ]
+}

@@ -1,0 +1,323 @@
+{
+  "arm": "disabled",
+  "seed": 517,
+  "model": "offline-h01",
+  "profile": "isolated",
+  "input": "A new local output cycle just finished.",
+  "initial": "b945b768-41cd-4755-bf19-543412abe87b",
+  "prior_prediction": "4f673752-7ffb-565f-8581-6fc990295e1c",
+  "measurement": "c72f2043-1aaa-4fc8-b6de-c40290048ad2",
+  "new_belief_revision": "02ee970a-96bf-556a-9791-aa2b54deade6",
+  "outcome": {
+    "id": "731cc174-e9de-5021-aa3c-04aca67aa294",
+    "prediction": "4f673752-7ffb-565f-8581-6fc990295e1c",
+    "status": "contradicted",
+    "actual": "no",
+    "evidence": [
+      "c72f2043-1aaa-4fc8-b6de-c40290048ad2"
+    ],
+    "conditions": [],
+    "brier": 0.81,
+    "surprise": 2.302585092994,
+    "received": 1797599244406,
+    "seq": 19,
+    "reason": "observed",
+    "previous": null,
+    "sample_at": 1797599244405
+  },
+  "raw_request_sha256": "2138ae368324f1339894c3800d764cd681a78b57e93b2bf2837a1fdb819e9f3a",
+  "rendered": {},
+  "native_run": "77abaea0-2860-430d-a195-6af9fb761fc4",
+  "prompt": "3f1e227e-0117-4436-bfc9-dcfebb5a9240",
+  "decision": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+  "shell_exit": 0,
+  "stdout": "87372893-8a48-4bfb-b1c5-d742304de499",
+  "selection": null,
+  "timings": {
+    "trigger": "f1bc2395-14bc-4093-917e-7da26770b297",
+    "request_s": 2.609,
+    "first_cycle_s": 4.921,
+    "observer_scale": 1,
+    "timer": "monolith.wake_at"
+  },
+  "gate": {
+    "model": "offline-h01",
+    "mode": "offline",
+    "calls_used": 1,
+    "calls_limit": 12,
+    "calls_remaining": 11,
+    "max_output": 512,
+    "expires": 1797599543549,
+    "paused": false,
+    "expired": false
+  },
+  "types": {
+    "trajectory": 1,
+    "thought": 10,
+    "h01.request": 2,
+    "h01": 11,
+    "observation": 1,
+    "shellm-run": 1,
+    "prompt": 1,
+    "idle": 1,
+    "reasoning": 1,
+    "shell-output": 1,
+    "final": 1
+  },
+  "extra_timer_requests": 0,
+  "executions": [
+    {
+      "exit": 0,
+      "seconds": 1
+    }
+  ],
+  "index": [
+    {
+      "id": "e34ded0a-fde8-419b-b59c-87be731300cc",
+      "type": "trajectory",
+      "ts": "2026-12-18T13:07:22.471Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "e1130aa1-a202-4b3c-bfe7-cb81b298848f",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:22.694Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "db41d7a2-1a4c-4e34-951c-bbb757bcff8d",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:22.785Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "3e5ccfb5-5d36-453c-b4ad-9afc367b2023",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:22.878Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "568d9907-95c3-4577-83c2-a5bc058025e5",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:22.958Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "05d6b8bd-ce2c-4501-be2a-b8d1a45701c3",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.039Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "75e82d26-44b0-4f9d-a11f-a30e3a785e2c",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.119Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "cc417b1e-2dd0-4759-8f0c-d02f5e31485d",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.199Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "f7c7607b-0d3f-4e6b-b0f3-de7a0f3b613b",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.290Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "aa09e63e-5265-44a4-b728-f5b4d7a9fb3d",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.383Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "1f10078d-c36b-48e0-9805-cd5374bae786",
+      "type": "thought",
+      "ts": "2026-12-18T13:07:23.470Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "da754beb-f62f-43e5-9ef5-2725f631eb64",
+      "type": "h01.request",
+      "ts": "2026-12-18T13:07:23.731Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "093a46f8-a6b9-5067-a5e0-fd060400bbca",
+      "type": "h01.predicate.proposed",
+      "ts": "2026-12-18T13:07:23.842Z",
+      "refs": [
+        "da754beb-f62f-43e5-9ef5-2725f631eb64",
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    },
+    {
+      "id": "ef5b3767-1aef-4651-a5f4-3de0233b4de5",
+      "type": "h01.rule.changed",
+      "ts": "2026-12-18T13:07:23.944Z",
+      "refs": [
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    },
+    {
+      "id": "b945b768-41cd-4755-bf19-543412abe87b",
+      "type": "h01.observation.recorded",
+      "ts": "2026-12-18T13:07:24.042Z",
+      "refs": [
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    },
+    {
+      "id": "3b5f0627-1fe0-533b-8a1c-f9111cfdcae1",
+      "type": "h01.belief.revised",
+      "ts": "2026-12-18T13:07:24.146Z",
+      "refs": [
+        "b945b768-41cd-4755-bf19-543412abe87b"
+      ],
+      "run": null
+    },
+    {
+      "id": "bf9e5652-9bfe-488b-9798-02175e9f066a",
+      "type": "h01.request",
+      "ts": "2026-12-18T13:07:24.246Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "4f673752-7ffb-565f-8581-6fc990295e1c",
+      "type": "h01.prediction.registered",
+      "ts": "2026-12-18T13:07:24.338Z",
+      "refs": [
+        "bf9e5652-9bfe-488b-9798-02175e9f066a",
+        "e34ded0a-fde8-419b-b59c-87be731300cc",
+        "3b5f0627-1fe0-533b-8a1c-f9111cfdcae1"
+      ],
+      "run": null
+    },
+    {
+      "id": "c72f2043-1aaa-4fc8-b6de-c40290048ad2",
+      "type": "h01.observation.recorded",
+      "ts": "2026-12-18T13:07:24.442Z",
+      "refs": [
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    },
+    {
+      "id": "731cc174-e9de-5021-aa3c-04aca67aa294",
+      "type": "h01.prediction.resolved",
+      "ts": "2026-12-18T13:07:24.541Z",
+      "refs": [
+        "c72f2043-1aaa-4fc8-b6de-c40290048ad2",
+        "4f673752-7ffb-565f-8581-6fc990295e1c",
+        "3b5f0627-1fe0-533b-8a1c-f9111cfdcae1"
+      ],
+      "run": null
+    },
+    {
+      "id": "83d0c9b9-3694-59d0-8ef3-7d960698761f",
+      "type": "h01.issue.changed",
+      "ts": "2026-12-18T13:07:24.641Z",
+      "refs": [
+        "c72f2043-1aaa-4fc8-b6de-c40290048ad2",
+        "731cc174-e9de-5021-aa3c-04aca67aa294",
+        "4f673752-7ffb-565f-8581-6fc990295e1c",
+        "3b5f0627-1fe0-533b-8a1c-f9111cfdcae1"
+      ],
+      "run": null
+    },
+    {
+      "id": "02ee970a-96bf-556a-9791-aa2b54deade6",
+      "type": "h01.belief.revised",
+      "ts": "2026-12-18T13:07:24.743Z",
+      "refs": [
+        "c72f2043-1aaa-4fc8-b6de-c40290048ad2"
+      ],
+      "run": null
+    },
+    {
+      "id": "f1bc2395-14bc-4093-917e-7da26770b297",
+      "type": "observation",
+      "ts": "2026-12-18T13:07:26.165Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "a8647e10-3f0e-4d88-aab4-8428256f8984",
+      "type": "h01.soma.sampled",
+      "ts": "2026-12-18T13:07:27.968Z",
+      "refs": [
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    },
+    {
+      "id": "77abaea0-2860-430d-a195-6af9fb761fc4",
+      "type": "shellm-run",
+      "ts": "2026-12-18T13:07:28.406Z",
+      "refs": null,
+      "run": null
+    },
+    {
+      "id": "3f1e227e-0117-4436-bfc9-dcfebb5a9240",
+      "type": "prompt",
+      "ts": "2026-12-18T13:07:28.506Z",
+      "refs": null,
+      "run": "77abaea0-2860-430d-a195-6af9fb761fc4"
+    },
+    {
+      "id": "87372893-8a48-4bfb-b1c5-d742304de499",
+      "type": "idle",
+      "ts": "2026-12-18T13:07:29.031Z",
+      "refs": null,
+      "run": "77abaea0-2860-430d-a195-6af9fb761fc4"
+    },
+    {
+      "id": "fb2d7eb2-8637-4546-9c6b-626cb62b99c8",
+      "type": "reasoning",
+      "ts": "2026-12-18T13:07:29.323Z",
+      "refs": null,
+      "run": "77abaea0-2860-430d-a195-6af9fb761fc4"
+    },
+    {
+      "id": "6b9cd9ed-c0fb-40b5-87d2-51d6ed462e6e",
+      "type": "shell-output",
+      "ts": "2026-12-18T13:07:29.420Z",
+      "refs": null,
+      "run": "77abaea0-2860-430d-a195-6af9fb761fc4"
+    },
+    {
+      "id": "461729dd-a9b0-401e-8909-a321169044f1",
+      "type": "final",
+      "ts": "2026-12-18T13:07:29.524Z",
+      "refs": null,
+      "run": "77abaea0-2860-430d-a195-6af9fb761fc4"
+    },
+    {
+      "id": "0e055c97-ebdd-4fdd-a10a-52380755ca71",
+      "type": "h01.soma.sampled",
+      "ts": "2026-12-18T13:07:30.856Z",
+      "refs": [
+        "e34ded0a-fde8-419b-b59c-87be731300cc"
+      ],
+      "run": null
+    }
+  ]
+}

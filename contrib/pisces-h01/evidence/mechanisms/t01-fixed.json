@@ -1,0 +1,388 @@
+{
+  "original": {
+    "sha": "1bec519005db0d7c61d1dd8efb9ce545e79df8eb",
+    "model": "offline-h01",
+    "reply_s": 2.001,
+    "elapsed_s": 18.58,
+    "steps": 39,
+    "types": {
+      "trajectory": 1,
+      "thought": 10,
+      "message": 2,
+      "reply_claim": 1,
+      "observation": 1,
+      "shellm-run": 4,
+      "prompt": 4,
+      "idle": 4,
+      "reasoning": 4,
+      "shell-output": 4,
+      "final": 4
+    },
+    "calls": {
+      "monolith": 4,
+      "responder": 1,
+      "auxiliary": 1
+    },
+    "wakes": [
+      "reactive/observation:responder",
+      "spontaneous/timer",
+      "spontaneous/timer",
+      "spontaneous/timer"
+    ],
+    "decision": [
+      "replied"
+    ],
+    "index": [
+      {
+        "id": "5740db80-5c90-41a8-944e-95f02496313f",
+        "type": "trajectory"
+      },
+      {
+        "id": "32e5207f-bd02-4a7a-8733-7bf737e08e46",
+        "type": "thought"
+      },
+      {
+        "id": "6e83f7db-db23-4534-9edf-b1cafb1ce232",
+        "type": "thought"
+      },
+      {
+        "id": "0cca7415-6736-48dc-9f50-46e27bf9fbfe",
+        "type": "thought"
+      },
+      {
+        "id": "aa11251a-a994-46a3-b98d-ac932605c034",
+        "type": "thought"
+      },
+      {
+        "id": "e73f0357-1160-48c5-ab09-0dcbedec0901",
+        "type": "thought"
+      },
+      {
+        "id": "aabb2f56-a877-4869-a518-6736939ceaee",
+        "type": "thought"
+      },
+      {
+        "id": "e3a89d29-cf35-4d52-a8d1-542653f98929",
+        "type": "thought"
+      },
+      {
+        "id": "9f1c8c01-485b-4b32-a69f-a3eafc2d9460",
+        "type": "thought"
+      },
+      {
+        "id": "dbbafde0-b214-4f1c-b6ce-0274b06fa1c8",
+        "type": "thought"
+      },
+      {
+        "id": "51a287c4-fb5a-4254-883b-1cc037884d75",
+        "type": "thought"
+      },
+      {
+        "id": "415276b6-9030-49b9-b2c3-10fd0f220bc7",
+        "type": "message"
+      },
+      {
+        "id": "f5d77d22-623f-4530-a1f7-92a1b66c977d",
+        "type": "reply_claim"
+      },
+      {
+        "id": "d62aa868-0253-46bb-bc2d-8e667af96f5f",
+        "type": "message"
+      },
+      {
+        "id": "e61541aa-848f-4a04-8c8e-2da70dccc327",
+        "type": "observation"
+      },
+      {
+        "id": "d5defbc2-ef8b-4610-a196-c9895662fe4b",
+        "type": "shellm-run"
+      },
+      {
+        "id": "22d70885-c9cd-4835-a4d9-3ac7cbf544d7",
+        "type": "prompt"
+      },
+      {
+        "id": "3b548bd9-30bf-450d-8578-03e5c13ed88b",
+        "type": "idle"
+      },
+      {
+        "id": "5522ba3d-8127-4e7b-8732-a3bc1c48946d",
+        "type": "reasoning"
+      },
+      {
+        "id": "689ca494-6d3a-4f81-9497-8239e7944805",
+        "type": "shell-output"
+      },
+      {
+        "id": "b65c84f5-1e5f-4468-b551-c4e4ab06cdf6",
+        "type": "final"
+      },
+      {
+        "id": "6053acf9-f1d1-46fe-a1f0-fe96da90ae9b",
+        "type": "shellm-run"
+      },
+      {
+        "id": "8a78aee8-0487-4057-9066-df8c5dbe2581",
+        "type": "prompt"
+      },
+      {
+        "id": "14880f49-a52c-4e1c-9b47-ae6d39157cfc",
+        "type": "idle"
+      },
+      {
+        "id": "fcbd2bb4-a9eb-48ae-8969-000b5f9dd15a",
+        "type": "reasoning"
+      },
+      {
+        "id": "1d2025fb-94e7-4d64-8398-75ee4016f3e4",
+        "type": "shell-output"
+      },
+      {
+        "id": "179458e9-4045-40d8-9ab9-103d90cbcc15",
+        "type": "final"
+      },
+      {
+        "id": "027fe355-6f56-417f-b094-2589db80f96a",
+        "type": "shellm-run"
+      },
+      {
+        "id": "495995be-bab8-4e04-b7cd-517aed180f0d",
+        "type": "prompt"
+      },
+      {
+        "id": "15c02400-785e-438b-ad0b-30a420b10298",
+        "type": "idle"
+      },
+      {
+        "id": "6dc92518-9400-4731-818a-8ac5b504757e",
+        "type": "reasoning"
+      },
+      {
+        "id": "d3ea2162-ae2a-48dc-8206-998eb578316a",
+        "type": "shell-output"
+      },
+      {
+        "id": "950d5e8d-028a-4cbe-a764-d8e7940877e4",
+        "type": "final"
+      },
+      {
+        "id": "e5cdbad8-9c37-4939-88e7-7c03990c3f12",
+        "type": "shellm-run"
+      },
+      {
+        "id": "43a1c172-db2d-4b56-a625-20ecfd0a95eb",
+        "type": "prompt"
+      },
+      {
+        "id": "bf73c9f1-b585-4f6a-9064-d590701cc112",
+        "type": "idle"
+      },
+      {
+        "id": "6567174f-1aba-4412-9215-d11b2b465ef1",
+        "type": "reasoning"
+      },
+      {
+        "id": "9a343b46-ef74-451d-b9b9-47ff63ee9c00",
+        "type": "shell-output"
+      },
+      {
+        "id": "4d9d17e0-169e-41e7-8817-4b3017723587",
+        "type": "final"
+      }
+    ]
+  },
+  "disabled": {
+    "sha": "6c6f35ec4721e3e201f7faa376cbc341ee0200e5",
+    "model": "offline-h01",
+    "reply_s": 1.826,
+    "elapsed_s": 18.503,
+    "steps": 39,
+    "types": {
+      "trajectory": 1,
+      "thought": 10,
+      "message": 2,
+      "reply_claim": 1,
+      "observation": 1,
+      "shellm-run": 4,
+      "prompt": 4,
+      "idle": 4,
+      "reasoning": 4,
+      "shell-output": 4,
+      "final": 4
+    },
+    "calls": {
+      "auxiliary": 1,
+      "monolith": 4,
+      "responder": 1
+    },
+    "wakes": [
+      "reactive/observation:responder",
+      "spontaneous/timer",
+      "spontaneous/timer",
+      "spontaneous/timer"
+    ],
+    "decision": [
+      "replied"
+    ],
+    "index": [
+      {
+        "id": "5f6b08be-92c5-4a00-b6d4-c9aee7d1baf5",
+        "type": "trajectory"
+      },
+      {
+        "id": "ace46562-d18a-42f9-9044-db196ead5215",
+        "type": "thought"
+      },
+      {
+        "id": "de7691a4-c99a-4062-a01d-e46e0094fc95",
+        "type": "thought"
+      },
+      {
+        "id": "b00a88b8-9544-4134-ac59-629304459fd6",
+        "type": "thought"
+      },
+      {
+        "id": "2a48e1a9-02d5-4f91-a1b5-4882eae9ec74",
+        "type": "thought"
+      },
+      {
+        "id": "509da95a-6069-407b-9aa9-2d823ded59af",
+        "type": "thought"
+      },
+      {
+        "id": "c65b49d6-158f-42ff-b7be-840f40f2c058",
+        "type": "thought"
+      },
+      {
+        "id": "59c1a5e0-dd48-457f-9be8-2b1c34d7fee6",
+        "type": "thought"
+      },
+      {
+        "id": "b549db1c-1b0e-41fe-9155-d28e4233dd32",
+        "type": "thought"
+      },
+      {
+        "id": "28577794-7c31-4d90-8b77-e2eeafcad0bd",
+        "type": "thought"
+      },
+      {
+        "id": "bb052d5d-e503-405f-a691-c4b4505294e4",
+        "type": "thought"
+      },
+      {
+        "id": "1c8d87b0-edde-4252-92cd-b881531a98d8",
+        "type": "message"
+      },
+      {
+        "id": "5a4c9b2d-5150-4281-9e65-097efba0aa7a",
+        "type": "reply_claim"
+      },
+      {
+        "id": "036a5dc7-3396-4dae-9269-e314cad496c5",
+        "type": "message"
+      },
+      {
+        "id": "f4bacd5f-7150-4680-9a13-243f4af3bc52",
+        "type": "observation"
+      },
+      {
+        "id": "00c38821-3e09-42da-b740-afbffcc2e4c8",
+        "type": "shellm-run"
+      },
+      {
+        "id": "050adb7d-2f89-4858-835b-5da4752400f5",
+        "type": "prompt"
+      },
+      {
+        "id": "0b503e80-8e10-4bcd-b02f-847fee0727a2",
+        "type": "idle"
+      },
+      {
+        "id": "7e1ac44c-f09b-4916-9288-8b1e8780a2d1",
+        "type": "reasoning"
+      },
+      {
+        "id": "0879e9fe-398b-4e29-9daf-27036964fe2a",
+        "type": "shell-output"
+      },
+      {
+        "id": "729a785b-f920-46d3-8d29-a4d417b15a04",
+        "type": "final"
+      },
+      {
+        "id": "70b57678-2d2f-42b8-a1b8-76f6827800c4",
+        "type": "shellm-run"
+      },
+      {
+        "id": "dc03db54-1237-4abc-a6f0-9ed2c6891261",
+        "type": "prompt"
+      },
+      {
+        "id": "6d255f17-a3cd-48a3-a380-cd7961bdd6b2",
+        "type": "idle"
+      },
+      {
+        "id": "1eed8f77-d419-45a0-9ab2-0e1ee0e7a87d",
+        "type": "reasoning"
+      },
+      {
+        "id": "af36490c-02b0-4984-b2e9-f8b2beee318e",
+        "type": "shell-output"
+      },
+      {
+        "id": "88c9a69d-d5a0-456f-b9cc-b82173dfd3a2",
+        "type": "final"
+      },
+      {
+        "id": "0b89a0f1-155a-46ad-bca5-2972fe3cd3d2",
+        "type": "shellm-run"
+      },
+      {
+        "id": "83538003-271f-469d-af41-43ea75df88ec",
+        "type": "prompt"
+      },
+      {
+        "id": "544af965-2d3a-41bb-9966-7a93003082a6",
+        "type": "idle"
+      },
+      {
+        "id": "6dcccb90-f247-4f76-8f87-f6dac128d762",
+        "type": "reasoning"
+      },
+      {
+        "id": "6207cf23-0e3d-498f-ae66-f0be1f9caaa9",
+        "type": "shell-output"
+      },
+      {
+        "id": "a0183be5-b095-4d2c-8147-37d5d2d8de6e",
+        "type": "final"
+      },
+      {
+        "id": "a66c2d28-64e2-45ca-8c7c-4d5f480e5e31",
+        "type": "shellm-run"
+      },
+      {
+        "id": "cf36153e-1d66-4d32-9fc7-5c60c73009c3",
+        "type": "prompt"
+      },
+      {
+        "id": "659fce52-6b72-4412-bec5-5fb093b67ccd",
+        "type": "idle"
+      },
+      {
+        "id": "f4dee38a-a7d1-438a-91c1-f713cfe5da20",
+        "type": "reasoning"
+      },
+      {
+        "id": "51982f80-c6c0-4eb4-83b0-0dd168f96377",
+        "type": "shell-output"
+      },
+      {
+        "id": "6e29cde7-f521-47ea-aeae-6972ca273c55",
+        "type": "final"
+      }
+    ]
+  },
+  "upstream": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+  "baseline_tree": "3912e83fb625f68e16b09b8b9a82ebc61504fdec"
+}

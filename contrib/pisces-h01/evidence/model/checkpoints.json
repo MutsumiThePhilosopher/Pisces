@@ -1,0 +1,91 @@
+{
+  "release": "4b812b54bb9f32eceeae5bfed367652abcc3ef6e",
+  "command": "deploy/local-run",
+  "flags": [
+    "--offline-new",
+    "--offline-resume",
+    "--status"
+  ],
+  "start": "2026-12-18T12:41:21Z",
+  "end": "2026-12-18T12:41:40Z",
+  "runs": [
+    {
+      "ok": true,
+      "simulated": true,
+      "provider_turns": 0,
+      "mode": "offline_local",
+      "checkpoint": 1,
+      "controller": null,
+      "failure": null,
+      "tasks": [
+        "responder",
+        "notes",
+        "monolith"
+      ],
+      "result": {
+        "ledger_matches": true,
+        "replay_matches": true,
+        "shell_exits": [
+          0
+        ],
+        "prior_steps": 11,
+        "steps": 27,
+        "root": "9362b041-7bb1-400b-ac60-4e276af4cc32",
+        "decision": "replied",
+        "calls": 3,
+        "stopped": true,
+        "paused": true,
+        "sent_external": false,
+        "request_hashes": [
+          "03d83dfda710a4c595cdea76361e56d2d97c34f12989cedbea792d58b688aa05",
+          "91ab0424b17ac06b88367528d6e118b6bde243ad908bc515b380fa53bf72360a",
+          "c1943180f27d876a740b5174ab77d9607f8740c786b27ef6a4be599354815372"
+        ]
+      }
+    },
+    {
+      "ok": true,
+      "simulated": true,
+      "provider_turns": 0,
+      "mode": "offline_local",
+      "checkpoint": 2,
+      "controller": null,
+      "failure": null,
+      "tasks": [
+        "responder",
+        "notes",
+        "monolith"
+      ],
+      "result": {
+        "ledger_matches": true,
+        "replay_matches": true,
+        "shell_exits": [
+          0
+        ],
+        "prior_steps": 27,
+        "steps": 43,
+        "root": "9362b041-7bb1-400b-ac60-4e276af4cc32",
+        "decision": "replied",
+        "calls": 3,
+        "stopped": true,
+        "paused": true,
+        "sent_external": false,
+        "request_hashes": [
+          "9173cbb2a0e3eeb230a80b7092687f926187daf6715993c66d9c6f0289121719",
+          "a95f584b1ffc64e9b655d336521fa20d3060aa9249dd995542449c0d63411359",
+          "70f8b8007cdae45b2f05edaedecc0aee0be402d8e879b1942123f857b0309ac3"
+        ]
+      }
+    }
+  ],
+  "state": {
+    "algorithm": "h01/2",
+    "checkpoints": 2,
+    "external_delivery": false,
+    "live_calls": 0,
+    "model": "gpt-offline-terra",
+    "ok": true,
+    "pending": false
+  },
+  "exit": 0
+}

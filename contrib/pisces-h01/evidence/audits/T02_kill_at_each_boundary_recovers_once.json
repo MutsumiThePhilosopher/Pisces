@@ -1,0 +1,104 @@
+{
+  "test": "test_T02_kill_at_each_boundary_recovers_once",
+  "algorithm": "h01/2",
+  "clock": "explicit test clock",
+  "source_sha256": "b40f5b038f521ab394682a282a795f22e63ed0af10d4571e6600782ac3c9bbff",
+  "read_ms": 2.277,
+  "replay_ms": 7.785,
+  "stored": {
+    "cursor": 19,
+    "offset": 6093,
+    "events": 4,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "1141738113d319de3116024217d65eab6e4f29dde13de23cf18c00a4562aa2e8"
+  },
+  "rebuilt": {
+    "cursor": 19,
+    "offset": 6093,
+    "events": 4,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "1141738113d319de3116024217d65eab6e4f29dde13de23cf18c00a4562aa2e8"
+  },
+  "projection": {
+    "events": [
+      {
+        "id": "a4f28827-312d-5b26-8438-5e110ecc559f",
+        "kind": "counterfactual.proposed",
+        "branch": "7e389e36-d9bf-51ac-957d-0e118aab6160",
+        "mode": "simulation",
+        "occurred": 1800000000000,
+        "observed": 1800000000000,
+        "producer": "model",
+        "refs": "[\"364bed7b-60a1-4ffb-897c-567aba398af1\",\"87a5cfdf-3750-43f1-a4c6-cf4174a68216\"]",
+        "seq": 13
+      },
+      {
+        "id": "c4a568e2-247e-50ec-8147-7c753cf385b8",
+        "kind": "counterfactual.proposed",
+        "branch": "b51fb52a-2753-5d07-b08c-8b0819ca5d5a",
+        "mode": "simulation",
+        "occurred": 1800000000000,
+        "observed": 1800000000000,
+        "producer": "model",
+        "refs": "[\"b2480c7c-b9b7-48a7-999d-a146e9943668\",\"87a5cfdf-3750-43f1-a4c6-cf4174a68216\"]",
+        "seq": 15
+      },
+      {
+        "id": "59ded194-ec2d-509e-947e-81edffa1df46",
+        "kind": "counterfactual.proposed",
+        "branch": "4b8752ad-1867-51f2-aad9-25d706702eff",
+        "mode": "simulation",
+        "occurred": 1800000000000,
+        "observed": 1800000000000,
+        "producer": "model",
+        "refs": "[\"85b96524-d296-43e1-9463-ba41a6ab6711\",\"87a5cfdf-3750-43f1-a4c6-cf4174a68216\"]",
+        "seq": 17
+      },
+      {
+        "id": "de6c1030-2d30-5921-a7c5-0da4a89086d2",
+        "kind": "counterfactual.proposed",
+        "branch": "d857602f-02f1-5a3a-8770-159598f11989",
+        "mode": "simulation",
+        "occurred": 1797598716602,
+        "observed": 1797598716602,
+        "producer": "model",
+        "refs": "[\"28ad1ddf-f874-4370-a5a3-1f961592b0de\",\"87a5cfdf-3750-43f1-a4c6-cf4174a68216\"]",
+        "seq": 19
+      }
+    ],
+    "requests": [
+      {
+        "id": "364bed7b-60a1-4ffb-897c-567aba398af1",
+        "receipt": "a4f28827-312d-5b26-8438-5e110ecc559f",
+        "status": "accepted",
+        "seq": 12
+      },
+      {
+        "id": "b2480c7c-b9b7-48a7-999d-a146e9943668",
+        "receipt": "c4a568e2-247e-50ec-8147-7c753cf385b8",
+        "status": "accepted",
+        "seq": 14
+      },
+      {
+        "id": "85b96524-d296-43e1-9463-ba41a6ab6711",
+        "receipt": "59ded194-ec2d-509e-947e-81edffa1df46",
+        "status": "accepted",
+        "seq": 16
+      },
+      {
+        "id": "28ad1ddf-f874-4370-a5a3-1f961592b0de",
+        "receipt": "de6c1030-2d30-5921-a7c5-0da4a89086d2",
+        "status": "accepted",
+        "seq": 18
+      }
+    ]
+  }
+}

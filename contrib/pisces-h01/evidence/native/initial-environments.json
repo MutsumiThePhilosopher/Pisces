@@ -1,0 +1,74 @@
+[
+  {
+    "start": "2026-12-18T08:34:31Z",
+    "end": "2026-12-18T08:52:53Z",
+    "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+    "driver": "h00-log",
+    "stock_command": "tests/run-all.sh",
+    "rc": 1,
+    "kernel": "6.18.64",
+    "children": false,
+    "harness_sha256": "030fbfe4ffe046bbb7d03d15423b9c0854b3cad67bfa3f128999194dfec3708f",
+    "passed": 115,
+    "failed": 7,
+    "failed_scripts": [
+      "test_dispatcher_single_owner.sh",
+      "test_exec_termination.sh",
+      "test_oversized_argv_records.sh",
+      "test_thinkers_drain.sh",
+      "test_thinkers_pending.sh",
+      "test_thinkers_tmp_reaper.sh",
+      "test_workspace_runtime.sh"
+    ],
+    "skips": [
+      "SKIP actual UID checks (requires Linux root, sudo and a shellm account)"
+    ]
+  },
+  {
+    "start": "2026-12-18T08:39:34Z",
+    "end": "2026-12-18T08:56:05Z",
+    "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+    "driver": "h00-init-log",
+    "stock_command": "tests/run-all.sh",
+    "rc": 1,
+    "kernel": "6.18.64",
+    "children": false,
+    "harness_sha256": "75b4e238ecbab16fa3573602163aab098dcd5f2a8b3af8cf97c4e09454b9e004",
+    "passed": 117,
+    "failed": 5,
+    "failed_scripts": [
+      "test_exec_termination.sh",
+      "test_oversized_argv_records.sh",
+      "test_thinkers_pending.sh",
+      "test_thinkers_tmp_reaper.sh",
+      "test_workspace_runtime.sh"
+    ],
+    "skips": [
+      "SKIP actual UID checks (requires Linux root, sudo and a shellm account)"
+    ]
+  },
+  {
+    "start": "2026-12-18T08:41:52Z",
+    "end": null,
+    "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+    "driver": "h00-linux",
+    "stock_command": "tests/run-all.sh",
+    "rc": null,
+    "kernel": "6.18.64",
+    "children": false,
+    "harness_sha256": "79c0ce0d0af81912a2d1f9713c70fb1b2c5710be832b6369cc2c9a92149a4da7",
+    "passed": 117,
+    "failed": 5,
+    "failed_scripts": [
+      "test_exec_termination.sh",
+      "test_oversized_argv_records.sh",
+      "test_status.sh",
+      "test_thinkers_silence_alert.sh",
+      "test_uninstall.sh"
+    ],
+    "skips": [
+      "SKIP actual UID checks (requires Linux root, sudo and a shellm account)"
+    ],
+    "wrapper_exit": 127
+  }
+]

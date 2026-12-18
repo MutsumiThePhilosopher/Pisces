@@ -1,0 +1,43 @@
+{
+  "test": "test_T10_withdrawal_contact_and_revocation",
+  "algorithm": "h01/2",
+  "clock": "explicit test clock",
+  "source_sha256": "b25128c520ddfa5e9ad02346d3ae166d9f7bcdb86f216e7bacb32cbf764a23b4",
+  "read_ms": 2.157,
+  "replay_ms": 11.943,
+  "stored": {
+    "cursor": 34,
+    "offset": 19139,
+    "events": 16,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "1bd25158f4f9e8ea42d73da5ad9af01e6f2e952cb53cafe80bd167e343c22cd6"
+  },
+  "rebuilt": {
+    "cursor": 34,
+    "offset": 19139,
+    "events": 16,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "1bd25158f4f9e8ea42d73da5ad9af01e6f2e952cb53cafe80bd167e343c22cd6"
+  },
+  "projection": {
+    "hidden": [
+      {
+        "accounts": 1,
+        "contact": 0
+      }
+    ],
+    "active_scoped": [
+      {
+        "active": 0
+      }
+    ]
+  }
+}

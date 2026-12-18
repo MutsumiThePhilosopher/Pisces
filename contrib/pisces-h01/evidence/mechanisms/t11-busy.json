@@ -1,0 +1,105 @@
+{
+  "observation": "bd68e5c1-fae0-440b-91e4-836c15e4c79b",
+  "first": {
+    "candidates": [
+      {
+        "changed": 1797599279631,
+        "data": {
+          "calls_remaining": 20,
+          "free_bytes": 27678674944,
+          "model": "unknown",
+          "pressure": "normal",
+          "queue_depth": 0,
+          "running": 1,
+          "simulated": false
+        },
+        "id": "23fabdc529395fee9eea3445da9dbb91",
+        "kind": "soma",
+        "refs": [
+          "f3795c3336984d2d9670af06cb656697"
+        ],
+        "target": "internal"
+      }
+    ],
+    "selection": "c5259218f92448bbac2ecb2a36dd52db"
+  },
+  "next": {
+    "candidates": [
+      {
+        "changed": 1797599281018,
+        "data": {
+          "at": 1797599281018,
+          "matcher": "event/v1",
+          "object": "in_flight",
+          "reading": {
+            "topic": "sample",
+            "value": "changed"
+          }
+        },
+        "id": "e988b79d431e5ebea8cf550b7c1af85c",
+        "kind": "observation",
+        "refs": [
+          "bd68e5c1fae0440b91e4836c15e4c79b"
+        ],
+        "target": "a5814d14d0e85093a5573ab31427817a"
+      },
+      {
+        "changed": 1797599286858,
+        "data": {
+          "calls_remaining": 17,
+          "free_bytes": 27676770304,
+          "model": "ok",
+          "pressure": "normal",
+          "queue_depth": 1,
+          "running": 1,
+          "simulated": false
+        },
+        "id": "23fabdc529395fee9eea3445da9dbb91",
+        "kind": "soma",
+        "refs": [
+          "0be8a74372464ea0a24616e2c1ff1fa6"
+        ],
+        "target": "internal"
+      }
+    ],
+    "selection": "5a089d6d8f5c4711b810daf81046ded3"
+  },
+  "incoming": "ce18ad24-131d-441e-9089-c0f5b907b7f6",
+  "reply_to": "ce18ad24-131d-441e-9089-c0f5b907b7f6",
+  "replies": 1,
+  "types": {
+    "trajectory": 1,
+    "thought": 11,
+    "observation": 3,
+    "h01": 16,
+    "shellm-run": 3,
+    "prompt": 3,
+    "message": 2,
+    "reply_claim": 1,
+    "reasoning": 3,
+    "shell-output": 3,
+    "final": 3,
+    "idle": 2,
+    "h01.request": 3
+  },
+  "runs_before_derived": 3,
+  "runs_after_derived": 3,
+  "calls": {
+    "model": "offline-h01",
+    "mode": "offline",
+    "calls_used": 6,
+    "calls_limit": 20,
+    "calls_remaining": 14,
+    "max_output": 512,
+    "expires": 1797599576255,
+    "paused": false,
+    "expired": false
+  },
+  "extra_wakes": 0,
+  "provider_roles": {
+    "responder": 1,
+    "auxiliary": 1,
+    "monolith": 3,
+    "recap": 1
+  }
+}

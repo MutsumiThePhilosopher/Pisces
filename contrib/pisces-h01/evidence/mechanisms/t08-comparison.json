@@ -1,0 +1,47 @@
+[
+  {
+    "arm": "error",
+    "input": "A new local output cycle just finished.",
+    "measured": "new374671c794a",
+    "decision": "```bash\nset -o pipefail\nprintf '%s\\n' '{\"prop\": {\"predicate\": \"file.field\", \"scope\": \"latest:world\", \"args\": [\"file1bacfe88e12\", \"field2e3f5d0cdbf\", \"new374671c794a\"]}}' | pisces-h01 world query | jq -ce 'select(.status==\"supported\") | {status,atom}'\nprintf '%s\\n' '{\"op\": \"register\", \"refs\": [\"286fad5c6848400c8af7a7f05e8d4739\", \"3717985d476b5923803df14e2e88b545\"], \"data\": {\"target\": {\"matcher\": \"file/v1\", \"object\": \"new374671c794a\", \"test\": \"exists\"}, \"outcomes\": [\"yes\", \"no\"], \"probabilities\": [0.65, 0.35], \"horizon_ms\": 60000}}' | pisces-h01 predict register\nprintf '%s\\n' '{\"selection\": \"286fad5c6848400c8af7a7f05e8d4739\", \"candidate\": \"c21326bfee685296b7fa4651fdc3e753\", \"decision\": \"attempt\", \"reason\": \"Check the newly referenced file.\"}' | pisces-h01 attention respond\ntraj append --field type=action --field source=monolith --field content='Check reference new374671c794a'\nFINAL=probed\n```",
+    "steps": 40,
+    "timing": 6.77,
+    "brier": 0.81
+  },
+  {
+    "arm": "expected",
+    "input": "A new local output cycle just finished.",
+    "measured": "new374671c794a",
+    "decision": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "steps": 32,
+    "timing": 5.32,
+    "brier": 0.01
+  },
+  {
+    "arm": "no_error",
+    "input": "A new local output cycle just finished.",
+    "measured": "new374671c794a",
+    "decision": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "steps": 33,
+    "timing": 5.137,
+    "brier": 0.81
+  },
+  {
+    "arm": "disabled",
+    "input": "A new local output cycle just finished.",
+    "measured": "new374671c794a",
+    "decision": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "steps": 31,
+    "timing": 4.921,
+    "brier": 0.81
+  },
+  {
+    "arm": "error",
+    "input": "A new local output cycle just finished.",
+    "measured": "new607e619dcc",
+    "decision": "```bash\nset -o pipefail\nprintf '%s\\n' '{\"prop\": {\"predicate\": \"file.field\", \"scope\": \"latest:world\", \"args\": [\"filed21aea17dc\", \"field745af52c0c\", \"new607e619dcc\"]}}' | pisces-h01 world query | jq -ce 'select(.status==\"supported\") | {status,atom}'\nprintf '%s\\n' '{\"op\": \"register\", \"refs\": [\"97507af216db47ada24bcd44a14050aa\", \"fd12a0051c0152e2b4b5d8f5ac17d3d2\"], \"data\": {\"target\": {\"matcher\": \"file/v1\", \"object\": \"new607e619dcc\", \"test\": \"exists\"}, \"outcomes\": [\"yes\", \"no\"], \"probabilities\": [0.65, 0.35], \"horizon_ms\": 60000}}' | pisces-h01 predict register\nprintf '%s\\n' '{\"selection\": \"97507af216db47ada24bcd44a14050aa\", \"candidate\": \"2609c7b6fa24522ca1d13cf16c3ac712\", \"decision\": \"attempt\", \"reason\": \"Check the newly referenced file.\"}' | pisces-h01 attention respond\ntraj append --field type=action --field source=monolith --field content='Check reference new607e619dcc'\nFINAL=probed\n```",
+    "steps": 40,
+    "timing": 6.46,
+    "brier": 0.81
+  }
+]

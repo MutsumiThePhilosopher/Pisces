@@ -1,12 +1,74 @@
-# 实施追踪
+# 实施追踪矩阵
 
-基线、变更、原生回归、强制机制、开放行为分开判定。状态以证据为准，运行输出在 ../evidence/，命令在 verification.md。
+**判读方式**　日期为 2026-12-18 UTC。结论只适用于列出的版本和执行边界。`IMPLEMENTED_AND_TESTED` 表示有真实实现和所列验收证据。`IMPLEMENTED_NOT_VERIFIED` 表示代码可检查但该路径尚未实测。`PARTIAL` 表示已有可用部分和明确缺口。`BLOCKED` 表示当前外部条件不满足。`DEFERRED` 表示按研究阶段或授权范围保留。
 
-| 合同 | 实施入口 | 验证目标 | 建档状态 |
+本页中的文件名相对于 [pisces_h01](../pisces_h01)，原生路径相对于 [Headlong 根](../../..)。每个 T 号对应[具体命令、方法名和结果](verification.md)。可同时对照[完整运行输出](../evidence/mechanisms/results.txt)、[独立重放快照](../evidence/audits)和[原生回归](../evidence/native)。B 号见[独立实验协议](experiments.md)，其离线结果仅验证流程。
+
+## 实施闸门
+
+| 闸门 | 状态 | 实际入口、测试和证据 | 范围 |
 |---|---|---|---|
-| G0 §2,12 | upstream_mapping.md、tests/native.py、tests/regress.sh | T01 | PARTIAL |
-| G1 §3,4 | adapter、events、store | T02,T07,T11,T12 | DEFERRED |
-| G2 §5,6 | world、belief | T03,T04 | DEFERRED |
-| G3 §7 | predict、观测器 | T05,T06,T07 | DEFERRED |
-| G4 §8,9,10,11 | attention、soma、relations、cli、Monolith | T08,T09,T10,T11,T12 | DEFERRED |
-| G5 §13–16 | tests、experiments、docs | T01–12、B01–05 | DEFERRED |
+| G0 | IMPLEMENTED_AND_TESTED | [源码核验](upstream_mapping.md)，[基线](../evidence/h00-fixed.json)，T01 | 固定上游、独立工作树、同树公开基线。记录内核和调度差异 |
+| G1 | IMPLEMENTED_AND_TESTED | [events](../pisces_h01/events.py)、[store](../pisces_h01/store.py)、[runtime](../pisces_h01/runtime.py)，T02/T07/T12 | 单轨迹、来源、幂等、分支、故障恢复、独立重放 |
+| G2 | IMPLEMENTED_AND_TESTED | [world](../pisces_h01/world.py)、[logic](../pisces_h01/logic.py)、[belief](../pisces_h01/belief.py)，T03/T04/T10 | 有限类型语言、时态、四态、依赖修正。不主张自然语言完备性 |
+| G3 | IMPLEMENTED_AND_TESTED | [predict](../pisces_h01/predict.py)、[probes](../pisces_h01/probes.py)、[issues](../pisces_h01/issues.py)，T05–T09 | 事前承诺、客观匹配、时间与覆盖、评分、误差问题和反事实 |
+| G4 | IMPLEMENTED_AND_TESTED | [原生入口](../../../thinkers/monolith/step)、[boundary](../pisces_h01/boundary.py)、[CLI](cli.md)，T08–T12 | 隔离单用户的原生 dispatcher、实际提示与工具、资源、经历、关系。未验证常驻服务 |
+| G5 | PARTIAL | [回归与差异](verification.md)、[对照](../experiments)、[安装回滚](operations.md) | 有机制验收、离线全组对照和发行流程。真实行为数据缺失，开发机原生回归有失败，未执行完整 macOS CI。真实模型多轮会话未通过 |
+
+## H01 最小合同
+
+| 编号 | 状态 | 已接入及可核验结果 | 证据 |
+|---|---|---|---|
+| H01-A 基础连续性 | IMPLEMENTED_AND_TESTED | `thinkers/monolith/step` 的可选前后钩子，原生 `thinkers start`、`responder`、`chat`、`mem` 保留。关闭时固定脚本与原版一致。短会话能在私有槽恢复相同根轨迹 | T01/T02/T11，[固定输入](../evidence/mechanisms/t01-fixed.json)、[接续](../evidence/model/checkpoints.json) |
+| H01-B 开放世界 | IMPLEMENTED_AND_TESTED | `world.py` 声明新实体、歧义别名和谓词，`belief.query` 区分主体、区间、版本及未知 | T03/T04，[世界测试](../tests/test_world.py) |
+| H01-C 可撤销信念 | IMPLEMENTED_AND_TESTED | `logic.py` 的有根证明和 `belief.py` 修正历史。撤回一条支持不会抹去另一条，消失的根不能靠循环自持 | T04，[支持与依赖](../evidence/audits/T04_independent_chains_cycle_contraction_and_model_dependency.json) |
+| H01-D 预测与误差 | IMPLEMENTED_AND_TESTED | `predict.py` 固定承诺，`probes.py` 测量，`issues.py` 留下冲突和误差原因。测试中配置变化改变旧结论，登记新预测后又取得真实文件证据 | T05–T08，[因果链](../evidence/mechanisms/t08-517-error.json) |
+| H01-E 认知整合 | IMPLEMENTED_AND_TESTED | `attention.py` 选取、回执、拒绝及冷却，`boundary.py` 只在原循环边界运行。原生模型输入差异实际引起不同工具选择 | T08/T09/T11，[请求](../evidence/mechanisms/t08-provider-request.json)、[对照](../evidence/mechanisms/t08-comparison.json) |
+| H01-F 自身与他者 | IMPLEMENTED_AND_TESTED | `soma.py` 采样与 `budget.py` 闸门，`experience.py` 分离账号、消息、可能指称对象和认识。撤销可见权阻止访问 | T03/T09/T10/T12，[关系](../tests/test_experience.py)、[资源](../evidence/mechanisms/t09-pressure.json) |
+| H01-G 可审计与对照 | IMPLEMENTED_AND_TESTED | `runtime.replay`、[audit_cases.py](../tests/audit_cases.py)、[runner.py](../experiments/runner.py) 和 [隔离执行](../sandbox/execute.py)。可复核相同条件下的基线、消融及故障 | T01/T02/T08/T12，[离线批次](../evidence/experiments/batches.json)。真实效果不在本行结论内 |
+
+## PS-01 至 PS-28
+
+原始 PS 目标和 H01 功能子集分列判断。一个接口、一次回忆、一次正确选择不能验证长期动机或主观性质。
+
+| 需求 | 状态 | 已有模块与具体证据 | 未覆盖或不能推出 |
+|---|---|---|---|
+| PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py) | 验证了原生短循环及两次启动，未验证正式长期稳定性 |
+| PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 没有 token 级中断、严格全双工保证。H03 |
+| PS-03 时间与未发生事件 | IMPLEMENTED_AND_TESTED | `predict.py`，T06 [覆盖片段与迟到修订](../evidence/audits/T06_coverage_fragments_late_revision_duplicate_and_after_grace.json) | 仅有可靠覆盖时推断缺失 |
+| PS-04 持续内部状态 | IMPLEMENTED_AND_TESTED | `runtime.py`、`belief.py`、`attention.py`，T02/T08 [历史差异](../evidence/mechanisms/t08-comparison.json) | 有机制因果影响，B05 真实泛化未测 |
+| PS-05 异构与多时间尺度 | PARTIAL | 原生退避、`boundary.py` 的处理限额、到期窗口，T09/T11 | 动态异构过程管理留 H03 |
+| PS-06 非明文认知 | DEFERRED | T08 仅验证显式符号背景和语言模型配合 | 未执行原潜空间或非明文实验，H05 |
+| PS-07 多种记忆 | IMPLEMENTED_AND_TESTED | 保留 `bin/mem` 与 `bin/recap`，新增 `belief.explain` 与 `experience.episodes`。T04/T10、原生记忆脚本 | 没有以摘要替代原始证据 |
+| PS-08 非明文印象 | DEFERRED | T08 [背景消融](../evidence/mechanisms/t08-background.json) 和 B05 设计只检验功能影响 | 显式投影不满足禁止明文的原实验 |
+| PS-09 经验学习与可塑性 | PARTIAL | `belief.py` 更新结论，`predict.report` 统计校准。T04/T05 | 神经表征更新、迁移实验 DEFERRED，H05 |
+| PS-10 自发认知 | PARTIAL | 原生自发定时与选择机会保留，T01/T09、B03 离线流程 | 无真实长期自发兴趣证据 |
+| PS-11 自主任务与元认知 | PARTIAL | 原生目标、`issues.py`、`belief.explain`，T04/T08、B02/B03 | 尚未验证自发提出并修正长期任务 |
+| PS-12 好奇探索 | PARTIAL | `predict.py` 计算惊奇代理，`candidates.py` 提供可忽略的问题。T05/T08 | 信息价值驱动和动机模型留 H02 |
+| PS-13 主动认识他者 | PARTIAL | `experience.py`、`world.py`，T03/T10 [账号和人](../evidence/audits/T03_account_message_person_and_report_are_distinct.json)，B04 | 有来源和未知项。自主认识行为未实测 |
+| PS-14 主动改善生活 | PARTIAL | 原生行动、`probes.py` 在授权内核验实际结果。T08 | 未评价人的现实收益或主动干预 |
+| PS-15 持续关切 | PARTIAL | `experience.py` 的共同经历、承诺、未决和拒绝。T10、B04 | 不强制联系，长期行为留 H04 |
+| PS-16 多主体与独立生活 | PARTIAL | `config.py` 单用户或知情共享，`experience.authorize`，T10/T12 及 B04 | 共享轨迹无用户间硬隔离 |
+| PS-17 主体间性与处境 | PARTIAL | `world.py` 的主体视角、`soma.py` 的可观测资源，T04/T09/T10 | 功能区分不能证明主体性 |
+| PS-18 减少依附 | DEFERRED | 可移植的固定发行树与[回滚](operations.md)仅为工程前提 | 经济和制度自主超出本阶段 |
+| PS-19 有限算力运行 | IMPLEMENTED_AND_TESTED | `budget.reserve`、`attention.prepare/advance`，T09/T11、[并发配额](../tests/test_soma.py) | 在受测有限窗口内成立。无无限期资源保证 |
+| PS-20 可重复行为验证 | PARTIAL | [design.py](../experiments/design.py)、`worker.py`、T01/T02/T08、B01–05 离线 | 本地真实 GGUF 路径 IMPLEMENTED_NOT_VERIFIED，真实比较 DEFERRED |
+| PS-21 生成式世界模型和主动推断 | PARTIAL | `world.py`、`predict.py`、反事实分支，T05/T07/T08 | 没有完整可生成动力学或自由能实现 |
+| PS-22 世界模型自省与惊奇 | IMPLEMENTED_AND_TESTED | `belief.explain`、`issues.py`、`predict.report`，T04/T05/T08 | 限于可计算冲突、误差与问题，不推断体验 |
+| PS-23 预测驱动的模式切换 | PARTIAL | `attention.py` 改变选择机会。T08/T09 | 内生无聊和完整模式动力学留 H02/H03 |
+| PS-24 自传式反刍 | PARTIAL | `experience.episodes` 原文链接与后续修正、`candidates.py`。T08/T10、B03 | 未证明自然长期反刍 |
+| PS-25 全局工作空间 | DEFERRED | T08 测得的是有限提示投影，原生模块各自运行 | 没有跨局部过程的广播竞争，H03 |
+| PS-26 内感知 | PARTIAL | `soma.py` 真实与未知分离，低资源缩减候选。T09 [运行时采样](../evidence/audits/T09_actual_limits_pause_resume_and_concurrent_callers.json) | 完整内部预测留 H02 |
+| PS-27 自我维持 | PARTIAL | `budget.py`、原生停止权、`vault.py` 私有检查点。T09/T11/T12 | 由外部操作者管理。没有内生稳态或自行延长授权 |
+| PS-28 自我与身体边界 | PARTIAL | `events.py`、`config.py`、[隔离槽](../sandbox/slots.py)，T07/T09/T12 | 已区分运行时、身份、权限与来源。完整因果归属和迁移未研究 |
+
+## 附加接入
+
+| 路径 | 状态 | 核验与限制 |
+|---|---|---|
+| 官方客户端单次受限诊断 | IMPLEMENTED_AND_TESTED | [一次受限请求](../evidence/provider-terra.json)，不包含完整原生系统提示与工具反馈 |
+| 官方客户端完整合成会话 | PARTIAL | [原始失败回执](../evidence/provider-terra-trial.json)，完整真实会话未成功。修订后[并发测试](../evidence/model/overlap.json)使用离线协议替身 |
+| 单用户本地跨次对话 | IMPLEMENTED_AND_TESTED | 仅限离线两次启动，[test_vault.py](../tests/test_vault.py)。真实模型接续为 IMPLEMENTED_NOT_VERIFIED |
+| QQ 受限中继组件 | IMPLEMENTED_AND_TESTED | [test_qq.py](../tests/test_qq.py) 使用合成端点，真实 TLS 校验、原生收件、回复、授权与防重复。没有连接真实社交平台 |
+| 真实 QQ 自动收发 | BLOCKED | 缺少可核验登录账号和对端的合规收发接口，当前工具只接受逐条人工批准 |
+| 正式身份、长期运行、B01–05 真实行为比较 | DEFERRED | 需另行确定身份范围、实验环境和预算并获独立授权。本次不启动 |

@@ -1,0 +1,23 @@
+test_T02_roundtrip_pending_duplicate_and_replay (__main__.AuditPersistence.test_T02_roundtrip_pending_duplicate_and_replay) ... ok
+test_T02_kill_at_each_boundary_recovers_once (__main__.AuditPersistence.test_T02_kill_at_each_boundary_recovers_once) ... ok
+test_T02_derived_outbox_kill_before_after_publish_and_duplicate (__main__.AuditPersistence.test_T02_derived_outbox_kill_before_after_publish_and_duplicate) ... ok
+test_T07_real_child_merge_and_simulation (__main__.AuditPersistence.test_T07_real_child_merge_and_simulation) ... ok
+test_T03_account_message_person_and_report_are_distinct (__main__.AuditExperience.test_T03_account_message_person_and_report_are_distinct) ... ok
+test_T10_original_links_belief_then_and_later (__main__.AuditExperience.test_T10_original_links_belief_then_and_later) ... ok
+test_T10_withdrawal_contact_and_revocation (__main__.AuditExperience.test_T10_withdrawal_contact_and_revocation) ... ok
+test_T03_nary_version_alias_reversible_mapping_and_hypotheses (__main__.AuditWorld.test_T03_nary_version_alias_reversible_mapping_and_hypotheses) ... ok
+test_T04_independent_chains_cycle_contraction_and_model_dependency (__main__.AuditWorld.test_T04_independent_chains_cycle_contraction_and_model_dependency) ... ok
+test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative (__main__.AuditWorld.test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative) ... ok
+test_T04_bounded_incomplete_and_replay_under_changed_settings (__main__.AuditLimited.test_T04_bounded_incomplete_and_replay_under_changed_settings) ... ok
+test_T05_real_file_change_and_versioned_derived_path (__main__.AuditPredict.test_T05_real_file_change_and_versioned_derived_path) ... ok
+test_T05_T06_late_disproof_of_precommit_and_unique_opposite_result (__main__.AuditPredict.test_T05_T06_late_disproof_of_precommit_and_unique_opposite_result) ... ok
+test_T06_coverage_fragments_late_revision_duplicate_and_after_grace (__main__.AuditPredict.test_T06_coverage_fragments_late_revision_duplicate_and_after_grace) ... ok
+test_T06_observation_order_conditions_and_multi_category (__main__.AuditPredict.test_T06_observation_order_conditions_and_multi_category) ... ok
+test_T07_hypothesis_and_actual_child_not_root_measurements (__main__.AuditPredict.test_T07_hypothesis_and_actual_child_not_root_measurements) ... ok
+test_T09_actual_limits_pause_resume_and_concurrent_callers (__main__.AuditSoma.test_T09_actual_limits_pause_resume_and_concurrent_callers) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 67.552s
+
+OK
+Reaped 7 adopted children

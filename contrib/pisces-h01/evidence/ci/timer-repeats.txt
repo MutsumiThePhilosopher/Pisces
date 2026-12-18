@@ -1,0 +1,12 @@
+test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation (test_sealed.Sealed.test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation) ... ok
+test_T12_disposable_sandboxes_and_no_custom_command (test_sealed.Sealed.test_T12_disposable_sandboxes_and_no_custom_command) ... ok
+test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation (test_sealed.Sealed.test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation) ... ok
+test_T12_disposable_sandboxes_and_no_custom_command (test_sealed.Sealed.test_T12_disposable_sandboxes_and_no_custom_command) ... ok
+test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation (test_sealed.Sealed.test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation) ... ok
+test_T12_disposable_sandboxes_and_no_custom_command (test_sealed.Sealed.test_T12_disposable_sandboxes_and_no_custom_command) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 98.232s
+
+OK
+Reaped 54 adopted children

@@ -1,0 +1,176 @@
+{
+  "release": "f17f7b54945572d139d31c67e545961d6f8b1e89",
+  "command": "deploy/chatgpt-session --offline-overlap",
+  "start": "2026-12-18T12:30:01Z",
+  "end": "2026-12-18T12:30:28Z",
+  "outcome": {
+    "calls_limit": 6,
+    "client_retries": 0,
+    "currency_cost": null,
+    "mode": "offline",
+    "model": "gpt-offline-terra",
+    "ok": true,
+    "overlap": true,
+    "provider_turns": 0,
+    "requests": [
+      {
+        "hint": "monolith",
+        "index": 0,
+        "rtt_s": 3.17,
+        "sha256": "5dd8232247e372b9e35d4e1b2457b7ab9ae2d902d4e8dc99439f812b9b26fa39",
+        "usage": {
+          "in_tok": 13,
+          "out_tok": 7,
+          "think_tok": 0
+        }
+      },
+      {
+        "hint": "monolith",
+        "index": 1,
+        "rtt_s": 3.187,
+        "sha256": "1679e739c9ac1fd7d777e4a4712645b3694fa1348c68b351e4b2beeef074eae1",
+        "usage": {
+          "in_tok": 13,
+          "out_tok": 7,
+          "think_tok": 0
+        }
+      },
+      {
+        "hint": "responder",
+        "index": 2,
+        "rtt_s": 3.17,
+        "sha256": "c2a95e9b6972cfba50ad020dbab829223c5f6808e53b632db4dc039ff6af70b1",
+        "usage": {
+          "in_tok": 13,
+          "out_tok": 7,
+          "think_tok": 0
+        }
+      },
+      {
+        "hint": "monolith",
+        "index": 3,
+        "rtt_s": 3.173,
+        "sha256": "f8c0e5a439cde8b27da096f20ac175026ff9242e58a29b893cd821e5bedb0c46",
+        "usage": {
+          "in_tok": 13,
+          "out_tok": 7,
+          "think_tok": 0
+        }
+      },
+      {
+        "hint": "notes",
+        "index": 4,
+        "rtt_s": 3.162,
+        "sha256": "447538b1674297d07d5c71ba3e069722d80a7fd8956437d74e9db495784925a3",
+        "usage": {
+          "in_tok": 13,
+          "out_tok": 7,
+          "think_tok": 0
+        }
+      }
+    ],
+    "result": {
+      "calls": 5,
+      "drained": true,
+      "first_cycle_s": 13.516,
+      "ledger_matches": true,
+      "local_replies": 1,
+      "model": "gpt-offline-terra",
+      "observation": "e4ce20c3-a76e-403e-af48-1d0786c06888",
+      "paused": true,
+      "prior": "fe535053-2bdb-5fb8-a049-7760c655648d",
+      "provider_inputs": [
+        {
+          "index": 0,
+          "messages": 1,
+          "sha256": "5dd8232247e372b9e35d4e1b2457b7ab9ae2d902d4e8dc99439f812b9b26fa39",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "index": 1,
+          "messages": 3,
+          "sha256": "1679e739c9ac1fd7d777e4a4712645b3694fa1348c68b351e4b2beeef074eae1",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "index": 2,
+          "messages": 1,
+          "sha256": "c2a95e9b6972cfba50ad020dbab829223c5f6808e53b632db4dc039ff6af70b1",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "index": 3,
+          "messages": 1,
+          "sha256": "f8c0e5a439cde8b27da096f20ac175026ff9242e58a29b893cd821e5bedb0c46",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        },
+        {
+          "index": 4,
+          "messages": 1,
+          "sha256": "447538b1674297d07d5c71ba3e069722d80a7fd8956437d74e9db495784925a3",
+          "usage": {
+            "in_tok": 13,
+            "out_tok": 7,
+            "think_tok": 0
+          }
+        }
+      ],
+      "replay_matches": true,
+      "reply_s": 4.445,
+      "seconds": 24.45,
+      "selections": [
+        {
+          "block_hash": "9a98868aaebe8cfc107fb4b8a074b3489fc1d72aab737b4e2f9a8c386edb86bf",
+          "id": "2ecf89f0-79f2-40c8-bdde-0964cbaf67fe",
+          "prompt": "488c549c-0d5f-4cbe-849d-7dc6e5bb6ccf",
+          "receipt": "02984141-873b-4f62-84e4-0b70d83a5a79",
+          "run": "6f7db9be-5056-4a91-baa4-e275d0041ce1"
+        },
+        {
+          "block_hash": "8c44941fd75ac5b831817da2fb86c73c27df532088505edde3741dbd18270ef7",
+          "id": "e9b1ecc5-1c72-4c55-b55d-f0757d0b186e",
+          "prompt": "77006bc3-ee3d-450b-b7bb-f8559f0b38ec",
+          "receipt": "5d9c5a02-800b-4635-8a93-1c7b63801bde",
+          "run": "26afa557-7a36-40f1-9a1c-df236f2ec386"
+        }
+      ],
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0,
+        0
+      ],
+      "simulation": true,
+      "stopped": true,
+      "subsequent": {
+        "id": "ac083c97-b5ed-5779-b90d-a0382cf69faa",
+        "status": "verified"
+      },
+      "synthetic": true,
+      "usage": {
+        "in_tok": 65,
+        "out_tok": 35
+      },
+      "usage_simulated": true
+    },
+    "simulated": true,
+    "wall_cap": 270
+  },
+  "exit": 0
+}

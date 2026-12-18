@@ -35,3 +35,35 @@
 ## 基线复现
 
 运行 `python3 contrib/pisces-h01/tests/native.py /path/to/clean-H00`。测试通过原版 `identity new`、`thinkers start`、`chat send` 注入一条本地消息，等原生退避到第一档再 `thinkers stop --force`，只操作临时身份。初始索引在 [h00-fixed.json](../evidence/h00-fixed.json)。完整原生回归使用 tests/run-all.sh，另有 tests/smoke_install.sh 和 CI 的三组 pytest。所有命令与最终差异见 [验收报告](verification.md)。
+
+## 分支与可发布的来源
+
+初次直接推送完整上游谱系时，GitHub 的 GH013 检测在上游旧提交 `531a18fc3516808475e84075051fc9cdd6db44c7` 中命中敏感模式。没有绕过保护、展示匹配内容、重写上游或强推。完整谱系仅保留在原本的本地工作树。公开根提交 [1bec519005db0d7c61d1dd8efb9ce545e79df8eb](https://github.com/MutsumiThePhilosopher/Pisces/commit/1bec519005db0d7c61d1dd8efb9ce545e79df8eb) 不含旧祖先，与上游 [5948e8e](https://github.com/laude-institute/headlong/commit/5948e8eb9f56a50a0db58ffb427a06090552fd47) 的 Git 树均为 `3912e83fb625f68e16b09b8b9a82ebc61504fdec`。每次导出都逐提交核验树相同，保留原许可证、上游测试和 CI。公开提交消息的 `Implementation-Commit` 记录内部 SHA，公开 GitHub 分支是 `pisces/h01`，未合入默认分支。
+
+在公开分支根目录可复核下列不变量。不要为运行对照重新上传旧上游历史。
+
+```bash
+set -eu
+base=1bec519005db0d7c61d1dd8efb9ce545e79df8eb
+test "$(git rev-parse "$base^{tree}")" = 3912e83fb625f68e16b09b8b9a82ebc61504fdec
+git merge-base --is-ancestor "$base" HEAD
+git diff --name-only "$base" HEAD | grep -v '^contrib/pisces-h01/'
+git diff "$base" HEAD -- thinkers/monolith/step
+git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools tests
+```
+
+| 比较点 | 公开 SHA | 适用范围 |
+|---|---|---|
+| 未改动原版 | `1bec519005db0d7c61d1dd8efb9ce545e79df8eb` | [baseline.py](../sandbox/baseline.py) 只承认两个固定 SHA 及同一棵树 |
+| 收敛后的 175 次离线对照 | `f17f7b54945572d139d31c67e545961d6f8b1e89` | 修复候选引用的脱敏误伤和异步停止造成的快照竞态 |
+| 私有检查点与输入筛查 | `4b812b54bb9f32eceeae5bfed367652abcc3ef6e` | 接续、拒绝外来秘密、双环境原生回归 |
+| 加强真实模型本地入口 | `6bc37f1b8e721d82853f67d493c0b49c548614ca` | 先验证终止能力与隔离，再允许本地加载 |
+| 本版机制验收 | `6c6f35ec4721e3e201f7faa376cbc341ee0200e5` | 对应实施提交 `887d7dc143286b1243d999c0d6892e2063645f4b`。含原生定时器回执、Bash 兼容修订和专项重放 |
+
+## 集成决定与合同差异
+
+1. **只改一个核心文件。** `thinkers/monolith/step:29,332–352,608–610,654–658`。钩子必须是受信环境中的绝对可执行路径。未设时不调用扩展。前置步骤仅附加有限块，后置步骤匹配已经生成的 prompt/run，并仅在有依据且原生运行成功时缩短已有正延时。每次调用受 `timeout -k 2 12` 保护，慢或失败则本轮不采用结果。没有添加订阅、后台思考进程或新回复器。原生层在 cloc 2.06 下从 12154 到 12172 行，增量 18，未调整 12500 的上限。
+2. **事件名采用封装。** 原生类型 `h01.request` 和 `h01`，后者含 `kind=h01.*`。提案与受信的签收分开。专用控制目录不进入身份或模型挂载。授权、预算、路由和认证属于控制面，不能通过重放补发。SQLite 为本地可重建投影。[schema.md](schema.md) 说明事件、算法、时间、覆盖和修正的精确定义。
+3. **模型的 Bash 保持原生。** 保留原版 `shellm` 和 Docker broker。研究配置在其本地执行边界外增加独立命名空间和受限追加通道，只有专门的实验启动器会使用。普通本地 shell 本身不受信。受限主机用预建隔离槽，模型无法决定挂载或取得控制凭据。模拟和受限实际客户端均经 `bin/llm` 的 adapter 协议。真实行为比较另用本地 GGUF，避免把个人登录当通用实验凭据。
+4. **时限和资源是实验边界。** 受信采样在决策边界进行，无法保证每个短暂变化都被采到。无覆盖就保持未观测。预算按调用预留、输出上限和墙钟执行，无法替外部服务保证金额硬上限。上下文预算按 UTF-8 字节估算，实际 tokenizer 和账本另计。保留上游真实的消息优先、有界排队、合并和背压限制。
+5. **默认不开正式身份。** 本版没有旧数据自动迁移，持久接续只验证了离线合成槽。普通检验使用新单用户身份，社交实验使用合成参与者。多人隐私、正式外发、长期运行和完整行为比较的限制见[部署](operations.md)与[矩阵](tracking.md)。

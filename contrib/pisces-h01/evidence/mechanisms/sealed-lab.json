@@ -1,0 +1,343 @@
+{
+  "release": "6c6f35ec4721e3e201f7faa376cbc341ee0200e5",
+  "executable": "deploy/sealed-lab",
+  "start_times": [
+    "2026-12-18T13:06:04Z",
+    "2026-12-18T13:06:12Z",
+    "2026-12-18T13:06:21Z",
+    "2026-12-18T13:06:32Z",
+    "2026-12-18T13:06:40Z",
+    "2026-12-18T13:06:49Z",
+    "2026-12-18T13:06:57Z"
+  ],
+  "runs": [
+    {
+      "arm": null,
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0
+        }
+      ],
+      "extra_timer_requests": null,
+      "measurement": null,
+      "mode": "confined",
+      "monolith_requests": 1,
+      "native_run": null,
+      "new_belief_revision": null,
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": null,
+      "prompt": null,
+      "provider": "offline-h01",
+      "raw_request_sha256": null,
+      "replay": true,
+      "seconds": 5.859,
+      "seed": null,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 4.299,
+        "observer_scale": 1,
+        "request_s": 1.686,
+        "timer": "monolith.wake_at",
+        "trigger": "9bace522-8d68-4e05-84fe-9d008450c6ad"
+      },
+      "types": null
+    },
+    {
+      "arm": "error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "0e51c5ef-424d-438b-96ca-4e496f230713",
+      "mode": "error",
+      "monolith_requests": 1,
+      "native_run": "a1dcb378-5973-413a-b7d4-761a195f1508",
+      "new_belief_revision": "22a46284-5774-5e88-9da1-f22a6d42b8b0",
+      "next_observation": "4cf2f523-60a1-4109-9c28-69222f5d7659",
+      "next_prediction": "2c8f7afd-588f-5655-8b44-5310f468190e",
+      "ok": true,
+      "prior_prediction": "c950db51-59c0-50bc-a435-75caa03d22e4",
+      "prompt": "b32f215e-ffed-45cb-8a8c-571f0edeee13",
+      "provider": "offline-h01",
+      "raw_request_sha256": "cb5ae44d6ab085efe6cf6e0204bb09175d6171ceda8db829d947a6221d35815e",
+      "replay": true,
+      "seconds": 7.426,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 4.819,
+        "observer_scale": 1,
+        "request_s": 1.688,
+        "timer": "monolith.wake_at",
+        "trigger": "dc72c49c-0415-45ee-bdee-cef09c647445"
+      },
+      "types": {
+        "action": 1,
+        "final": 1,
+        "h01": 18,
+        "h01.request": 4,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "error",
+      "calls": 2,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        },
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "f027a474-e14e-4df7-99e7-a16986675c96",
+      "mode": "feedback",
+      "monolith_requests": 2,
+      "native_run": "61499943-c23d-4fe1-b939-0b58c4c3f35d",
+      "new_belief_revision": "373ec0d2-0e84-557f-a442-2a7cf5781e46",
+      "next_observation": "824408eb-eb8f-404d-88f8-65a30945ad07",
+      "next_prediction": "46dc348c-627d-569e-a087-ef5a694c5453",
+      "ok": true,
+      "prior_prediction": "9802ee7a-1a04-5103-a208-dd672b5992bd",
+      "prompt": "94199f9e-7276-40a7-9404-7ce6d123422d",
+      "provider": "offline-h01",
+      "raw_request_sha256": "fc659d37444735bd3e8548fbfd96c5d432c3996a6c9aaf6704e103bfed7ceba8",
+      "replay": true,
+      "seconds": 8.041,
+      "seed": 911,
+      "slots_used": 2,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 5.415,
+        "observer_scale": 1,
+        "request_s": 1.786,
+        "timer": "monolith.wake_at",
+        "trigger": "954c8e7b-5e5c-44e9-90e0-7638d961de2f"
+      },
+      "types": {
+        "action": 1,
+        "final": 1,
+        "h01": 18,
+        "h01.request": 4,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 2,
+        "shell-output": 2,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "expected",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "8faeae2f-0ba0-4805-a405-80040b226f4e",
+      "mode": "expected",
+      "monolith_requests": 1,
+      "native_run": "64eb47f2-d556-4b63-bd99-5295bf0d60cf",
+      "new_belief_revision": "7fcd8825-0805-59ff-abab-96e0a42de0f6",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "369d9256-9103-5d72-a334-64846f2e051c",
+      "prompt": "ae65dcf9-b459-4ce3-b418-0181bedc0be8",
+      "provider": "offline-h01",
+      "raw_request_sha256": "f4f0a12c2e5187931b4a8af9259028aa761f276c215af6d63fa2a9e9ec0b4171",
+      "replay": true,
+      "seconds": 6.416,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.905,
+        "observer_scale": 1,
+        "request_s": 1.789,
+        "timer": "monolith.wake_at",
+        "trigger": "1f6b578a-f0b1-42b9-a65f-64cebf6c2252"
+      },
+      "types": {
+        "final": 1,
+        "h01": 12,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "no_error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "132970ac-ce71-4ec7-ac67-61e013406059",
+      "mode": "no_error",
+      "monolith_requests": 1,
+      "native_run": "60637bbf-8b77-4e9c-8366-dd54b4947cc8",
+      "new_belief_revision": "26e5ca73-c5c0-5cd1-a67d-21f41b70221b",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "9f72bbdf-6449-5874-9031-1c5c78201187",
+      "prompt": "2573358c-5f7b-4529-a38e-8c95d8987a5e",
+      "provider": "offline-h01",
+      "raw_request_sha256": "a33f8bbfbfe0a1c29b7857245ff103fb3048f86cc93f19f205f2f62062a3ae72",
+      "replay": true,
+      "seconds": 6.536,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.91,
+        "observer_scale": 1,
+        "request_s": 1.794,
+        "timer": "monolith.wake_at",
+        "trigger": "7d5b1080-1333-4375-8585-1ee3c00bb00c"
+      },
+      "types": {
+        "final": 1,
+        "h01": 13,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "disabled",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 0
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "8a85c1cf-95f0-4b0f-a1aa-cc94fef760c2",
+      "mode": "disabled",
+      "monolith_requests": 1,
+      "native_run": "38fc073f-151f-4684-b4b6-1a3022491c0a",
+      "new_belief_revision": "53c1b678-8ac3-553f-8436-9f45fe9573fc",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "debcbf9a-c801-5f15-aaa5-cd2a5602a09b",
+      "prompt": "cd81df9b-0ad5-40f3-b50e-6b2f7672ce1b",
+      "provider": "offline-h01",
+      "raw_request_sha256": "f4d79a481671b39af7a27b8a69d21bdea730cb992f0d18945099933fe6283987",
+      "replay": true,
+      "seconds": 6.176,
+      "seed": 517,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.589,
+        "observer_scale": 1,
+        "request_s": 1.579,
+        "timer": "monolith.wake_at",
+        "trigger": "9f7cc764-0676-4685-ab25-6320432d6faf"
+      },
+      "types": {
+        "final": 1,
+        "h01": 11,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    },
+    {
+      "arm": "no_error",
+      "calls": 1,
+      "executions": [
+        {
+          "exit": 0,
+          "seconds": 1
+        }
+      ],
+      "extra_timer_requests": 0,
+      "measurement": "8457f579-de6e-4f18-ab53-136c3ec2605e",
+      "mode": "feedback-control",
+      "monolith_requests": 1,
+      "native_run": "69926699-f840-474f-8313-224922f56dd8",
+      "new_belief_revision": "c8a150da-2a0c-5fb0-b66f-b21ee9068bb2",
+      "next_observation": null,
+      "next_prediction": null,
+      "ok": true,
+      "prior_prediction": "e20d0f56-982e-5f7b-8196-2e90b17fc1df",
+      "prompt": "ae49d6f4-f9dc-48f0-8c11-8bbaa4828bb8",
+      "provider": "offline-h01",
+      "raw_request_sha256": "b37133ba1ef5163f39711eb5ddb57d180efecbddebfeb14944134a536545ce89",
+      "replay": true,
+      "seconds": 6.52,
+      "seed": 911,
+      "slots_used": 1,
+      "stopped": true,
+      "timings": {
+        "first_cycle_s": 3.904,
+        "observer_scale": 1,
+        "request_s": 1.788,
+        "timer": "monolith.wake_at",
+        "trigger": "20f1e543-ed60-4cbe-ac72-0274e354877a"
+      },
+      "types": {
+        "final": 1,
+        "h01": 13,
+        "h01.request": 2,
+        "idle": 1,
+        "observation": 1,
+        "prompt": 1,
+        "reasoning": 1,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 10,
+        "trajectory": 1
+      }
+    }
+  ],
+  "exit": 0
+}

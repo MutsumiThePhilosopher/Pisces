@@ -1,0 +1,20 @@
+[
+  {
+    "arm": "error",
+    "input": "A new local output cycle just finished.",
+    "measured": "new3d321fc244d",
+    "decision": "```bash\nset -o pipefail\nprintf '%s\\n' '{\"prop\": {\"predicate\": \"file.field\", \"scope\": \"latest:world\", \"args\": [\"file18f750fcab7\", \"field2dce964c2e8\", \"new3d321fc244d\"]}}' | pisces-h01 world query | jq -ce '{verified_status:.status,atom}'\nprintf '%s\\n' '{\"selection\": \"3f38bb02f3e447ed9cab0c48a8b3fea7\", \"candidate\": \"3ce8284b8174528b8364ebc970ab3cff\", \"decision\": \"attempt\", \"reason\": \"Check the newly referenced file.\"}' | pisces-h01 attention respond\n```",
+    "steps": 42,
+    "timing": 7.473,
+    "brier": 0.81
+  },
+  {
+    "arm": "no_error",
+    "input": "A new local output cycle just finished.",
+    "measured": "new3d321fc244d",
+    "decision": "```bash\ntraj append --field type=idle --field source=monolith --field content=idle\nFINAL=rest\n```",
+    "steps": 33,
+    "timing": 5.443,
+    "brier": 0.81
+  }
+]

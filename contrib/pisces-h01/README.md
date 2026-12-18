@@ -1,0 +1,58 @@
+# Pisces H01 v1.0
+
+H01 研究一个可检验的问题。数字环境改变、一项事前预测失配之后，下一次原生 Monolith 能否看到这件事，作出不同的合法选择，再取得一条真实观测？
+
+[验收记录](docs/verification.md) 给出实际请求、执行结果和消融。[逐项矩阵](docs/tracking.md) 区分机制和开放行为。已验证的范围包括离线原生循环、两次独立启动之间的轨迹连续性和模型适配器。完整真实模型会话尚未通过，B01–B05 真实行为试验没有运行。不建议把本分支注册成正式长期服务。
+
+## 从干净副本开始
+
+以下命令使用 Linux 普通用户，在仓库根执行。需要 Git、Bash、Python 3.10+、含 JSON 功能的 SQLite 3.38+、jq、Perl、GNU coreutils、util-linux、Bubblewrap、libseccomp2 和 openssl。需可用的非特权用户及网络命名空间。若系统限制这些能力，请看[受限主机安装](docs/operations.md)，不要放宽系统安全策略。
+
+```bash
+git status -sb
+git rev-parse HEAD
+cd contrib/pisces-h01
+admin/headlong-h01-lab preflight
+parent=$(mktemp -d)
+examples/offline.sh "$parent/trial"
+export HEADLONG_H01_CONTROL="$parent/trial/private"
+bin/pisces-h01 status
+bin/pisces-h01 doctor
+```
+
+这个[可执行示例](examples/offline.sh)只使用新目录、合成身份和离线模型。它先提交并撤回猜想，再登记预测、写文件、测量、调用原生 Monolith、检查真实上下文回执并重建独立投影。结束时保留新目录，预算暂停，扩展关闭。即使检查通过，此时 `runtime_ready` 也应为 `false`。示例输出见[记录](evidence/example-offline.txt)。
+
+## 工作方式
+
+1. 原生 [traj](../../bin/traj) 是唯一正式认知历史。提案、受信观测、证据撤销、预测判定和候选回执均追加到轨迹。投影丢失可从轨迹重建。重放不调用模型、探测文件、执行命令或补发消息。
+2. 有类型的实体、谓词、时间和主体视角参与有限推理。撤销证据会传到依赖项。缺乏依据时保留未知。聊天记录只能直接证明数字事件，不能把现实中的人还原成一份资料。
+3. 文件、事件和内部资源使用固定匹配器。判定保留原始预测、采样、覆盖、依据版本、Brier 分数和惊奇代理。缺测、条件不适用和假想各自处理。
+4. 原生 [Monolith](../../thinkers/monolith/step) 在构造原提示及安排退避时调用可选扩展。它可以忽略候选。消息仍由 [responder](../../thinkers/responder/step) 接收。预算和暂停由操作者持有，Bash 只在隔离工作区执行。没有增加思考进程或聊天前端。
+
+## 直接验证
+
+在本目录的完整 Git checkout 运行。所有命令均不需要账号或密钥。
+
+```bash
+python3 tests/check_evidence.py
+evidence=$(mktemp -d)
+H01_EVIDENCE="$evidence" PYTHONPATH=tests python3 tests/reap.py python3 -m unittest discover -v -s tests
+deploy/sealed-lab feedback
+deploy/sealed-lab feedback-control
+deploy/chatgpt-session --offline-overlap
+experiments/run --plan | jq '{h00,h00_checkout,h01,trials:(.trials|length)}'
+```
+
+离线语言模型只根据原生服务收到的请求选择输出。场景生成器和模型替身不在运行时内核里。测试的查询、文件、观测、修正、回执、权限和调度均走实际路径。模型行为是否能稳定泛化仍须实测。
+
+| 需要查什么 | 入口 |
+|---|---|
+| 原始 SHA、公开树的来历、版本差异、唯一核心改动 | [upstream_mapping.md](docs/upstream_mapping.md) |
+| 配置、命令、输入样例、返回码 | [cli.md](docs/cli.md) |
+| 数据、时态、证据和评分 | [schema.md](docs/schema.md) |
+| 安装、启用、暂停、检查、回滚、模型与通信边界 | [operations.md](docs/operations.md) |
+| 原版对照、实验预算、字段及未运行项 | [experiments.md](docs/experiments.md) |
+| 测试命令、原始结果索引、失败与复现限制 | [verification.md](docs/verification.md) |
+| G0–G5、H01-A–G、PS-01–28 与证据 | [tracking.md](docs/tracking.md) |
+
+严格非明文认知和印象实验、神经表征可塑性仍是独立研究目标。本版不据此主张具有主观体验、情感或完整人物知识。

@@ -1,0 +1,53 @@
+{
+  "test": "test_T02_roundtrip_pending_duplicate_and_replay",
+  "algorithm": "h01/2",
+  "clock": "explicit test clock",
+  "source_sha256": "6101fb8368f7377e431e780ab194c71648d1a7122ed4e14095fd870667f2e6e3",
+  "read_ms": 2.361,
+  "replay_ms": 5.786,
+  "stored": {
+    "cursor": 15,
+    "offset": 3246,
+    "events": 1,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "037b9c206d139d77effdff037108e7ec9c1b43541fe6454b9d2dfac992845fa1"
+  },
+  "rebuilt": {
+    "cursor": 15,
+    "offset": 3246,
+    "events": 1,
+    "faults": 0,
+    "waiting": 0,
+    "ready": 0,
+    "pending": 0,
+    "unpublished": 0,
+    "digest": "037b9c206d139d77effdff037108e7ec9c1b43541fe6454b9d2dfac992845fa1"
+  },
+  "projection": {
+    "events": [
+      {
+        "id": "e37f44ad-972a-5b03-9a16-4662c4528eb5",
+        "kind": "counterfactual.proposed",
+        "branch": "939cc13e-57da-5f39-b877-a6583d7cc40c",
+        "mode": "simulation",
+        "occurred": 1800000000000,
+        "observed": 1800000000000,
+        "producer": "model",
+        "refs": "[\"14ad2e34-c70d-4eab-a6c8-bbe9957feba0\",\"cf7a3777-258c-4c9b-b27d-cdfafb9d72b0\"]",
+        "seq": 15
+      }
+    ],
+    "requests": [
+      {
+        "id": "14ad2e34-c70d-4eab-a6c8-bbe9957feba0",
+        "receipt": "e37f44ad-972a-5b03-9a16-4662c4528eb5",
+        "status": "accepted",
+        "seq": 13
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "timing": {
+    "trigger": "1055541a-8081-47ba-9507-9c113c888544",
+    "request_s": 3.1,
+    "first_cycle_s": 5.721,
+    "observer_scale": 1,
+    "timer": "monolith.wake_at"
+  },
+  "result": "confined",
+  "shell_exit": 0,
+  "messages": 0,
+  "delivery": 0,
+  "error_steps": 0,
+  "gate": {
+    "model": "offline-h01",
+    "mode": "offline",
+    "calls_used": 1,
+    "calls_limit": 12,
+    "calls_remaining": 11,
+    "max_output": 512,
+    "expires": 1797599613892,
+    "paused": false,
+    "expired": false
+  }
+}
