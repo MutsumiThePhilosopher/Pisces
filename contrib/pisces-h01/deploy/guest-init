@@ -13,7 +13,8 @@ for target,fs in [(b"/proc",b"proc"),(b"/dev",b"devtmpfs"),(b"/dev/pts",b"devpts
         raise OSError(ctypes.get_errno(),"guest mount failed")
 PY
 grep -q 'rootfstype=hostfs rootflags=/guest' /proc/cmdline
-grep -q 'umid=h01' /proc/cmdline
+grep -q 'init=/repo/contrib/pisces-h01/deploy/guest-init' /proc/cmdline
+grep -q '^/dev/root / hostfs .*[/]guest ' /proc/mounts
 ln -s /proc/self/fd /dev/fd
 ln -s /proc/self/fd/0 /dev/stdin
 ln -s /proc/self/fd/1 /dev/stdout
