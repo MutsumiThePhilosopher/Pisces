@@ -1,54 +1,279 @@
-#!/bin/bash
-# Linux operator terminal only. Reuse the official CLI login flow without
-# exposing a bearer token, browser cookie, password or user code to Headlong.
-set -euo pipefail
-export PATH=/usr/bin:/bin
-umask 077
-cli=/opt/pisces-h01/providers/codex-0.179.0/codex
-expected=edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316
-case "$*" in
-    --help|-h)
-        echo "Usage: headlong-h01-chatgpt status | login"
-        echo "Operator only. 'login' uses the official device flow from an interactive SSH terminal."
-        exit 0 ;;
-    status|login) ;;
-    *) echo "Use status or login." >&2; exit 2 ;;
-esac
-[[ $# == 1 && $EUID == 0 ]] || { echo "Operator privilege required." >&2; exit 2; }
-if [[ "$1" == login && ( ! -t 0 || ! -t 1 || ! -t 2 ) ]]; then
-    echo "Use a private interactive terminal. Never paste device codes into a chat or log." >&2
-    exit 2
-fi
-[[ -f "$cli" && -x "$cli" && ! -L "$cli" && $(stat -c '%u:%a' "$cli") == 0:755 ]] || exit 3
-printf '%s  %s\n' "$expected" "$cli" | sha256sum --check --status || exit 3
-state=/var/lib/pisces-h01-codex
-io=--pipe
-if [[ "$1" == login ]]; then io=--pty; fi
-# Use a transient, private DynamicUser. The dedicated StateDirectory is
-# preserved across invocations and never mounted in a generated Bash block.
-exec systemd-run --quiet --wait "$io" --collect \
-    -p DynamicUser=yes -p User=ph01-codex -p StateDirectory=pisces-h01-codex \
-    -p StateDirectoryMode=0700 -p PrivateTmp=yes -p ProtectHome=yes -p PrivateDevices=yes \
-    -p ProtectSystem=strict -p NoNewPrivileges=yes -p UMask=0077 -p MemoryMax=640M \
-    -p TasksMax=64 -p RuntimeMaxSec=960 -p WorkingDirectory="$state" \
-    -- /usr/bin/env -i HOME="$state" CODEX_HOME="$state/.codex" PATH=/usr/bin:/bin \
-    LANG=C.UTF-8 TERM=xterm /bin/bash --noprofile --norc -c '
-        set -eu
-        mkdir -p -m 0700 "$CODEX_HOME"
-        test ! -L "$CODEX_HOME" && test -O "$CODEX_HOME" || exit 3
-        if status=$("$1" login status 2>&1); then
-            case "$status" in
-                *ChatGPT*) printf "%s\n" "{\"chatgpt_authenticated\":true,\"model_started\":false}"; exit 0 ;;
-                *) echo "A different credential already exists. Refusing to replace it." >&2; exit 3 ;;
-            esac
-        fi
-        case "$status" in
-            *"Not logged in"*|*"not logged in"*) ;;
-            *) echo "Cannot confirm login state." >&2; exit 3 ;;
-        esac
-        if test "$2" = status; then
-            printf "%s\n" "{\"chatgpt_authenticated\":false,\"model_started\":false}"
-            exit 3
-        fi
-        exec "$1" login --device-auth
-    ' auth "$cli" "$1"
+#!/usr/bin/python3 -I
+"""Operator-only official device login. Never used as a model adapter.
+
+The optional, single-node login route and the official CLI run under distinct
+transient UIDs. Secrets travel via systemd credentials, never through argv.
+The one-time code is printed ONLY by the official CLI on the operator's TTY.
+"""
+import contextlib
+import hashlib
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import selectors
+import socket
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
+
+CLI = Path("/opt/pisces-h01/providers/codex-0.179.0/codex")
+CHECKSUM = "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316"
+CORE = Path("/usr/bin/verge-mihomo")
+NODE = Path("/etc/pisces-h01/login-node.json")
+STATE = Path("/var/lib/pisces-h01-codex")
+SELF = Path(__file__).resolve()
+HELP = """headlong-h01-chatgpt status | test | login
+status: local only. test: request a fresh prompt, discard it before approval.
+login: use the official device flow from a private interactive SSH terminal.
+An optional operator-provisioned VMess WS node routes only auth.openai.com.
+No command starts an identity or calls a model."""
+
+
+def check(ok):
+    if not ok:
+        raise ValueError()
+
+
+def root_owned(file, private=False):
+    check(file.resolve(strict=True) == file)
+    for path in (file, *file.parents):
+        st = path.lstat()
+        check(st.st_uid == 0 and not st.st_mode & 0o022)
+    check(stat.S_ISREG(file.stat().st_mode))
+    if private:
+        check(stat.S_IMODE(file.stat().st_mode) == 0o600 and file.stat().st_nlink == 1)
+
+
+def node_config(n):
+    # Rebuild a narrow dialer. A subscription may never provide arbitrary YAML
+    # options such as listeners, external providers, scripts, TUN or local files.
+    host = ipaddress.IPv4Address(n["server"])
+    port = n["port"]
+    check(host.is_global and not host.is_multicast and type(port) is int and 1 <= port <= 65535)
+    check(n["type"] == "vmess" and n["network"] == "ws" and n["cipher"] == "auto"
+          and n["alterId"] == 0 and not n.get("tls"))
+    user = str(uuid.UUID(n["uuid"]))
+    path = n["ws-opts"]["path"]
+    header = n["ws-opts"]["headers"]["Host"]
+    check(re.fullmatch(r"/[!-~]{0,2047}", path)
+          and re.fullmatch(r"[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?", header))
+    return {"name": "Login", "server": str(host), "port": port, "uuid": user, "type": "vmess",
+            "cipher": "auto", "alterId": 0, "network": "ws",
+            "ws-opts": {"headers": {"Host": header}, "path": path}}
+
+
+def read_credential(name):
+    with (Path(os.environ["CREDENTIALS_DIRECTORY"]) / name).open("rb") as f:
+        return json.loads(f.read(8193))
+
+
+def endpoint():
+    e = read_credential("endpoint")
+    check(1024 <= e["port"] <= 65535 and re.fullmatch(r"[a-z0-9]{48}", e["nonce"]))
+    return e["port"], "login:" + e["nonce"]
+
+
+def route():
+    # The route process has a private /tmp, no access to the CLI's StateDirectory
+    # and no subscription URL. The listener requires a one-use random password.
+    port, auth = endpoint()
+    node = node_config(read_credential("node"))
+    cfg = {"port": port, "bind-address": "127.0.0.1", "allow-lan": False,
+           "mode": "rule", "log-level": "silent", "geo-auto-update": False, "ipv6": False,
+           "authentication": [auth], "proxies": [node],
+           "rules": ["DOMAIN,auth.openai.com,Login", "MATCH,REJECT"]}
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "route.json"
+        path.write_text(json.dumps(cfg))
+        with subprocess.Popen([CORE, "-d", d, "-f", path], stdin=subprocess.DEVNULL,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                              env={"HOME": d, "PATH": "/usr/bin:/bin", "GOMAXPROCS": "2",
+                                   "GOMEMLIMIT": "144MiB"}) as child:
+            try:
+                for _ in range(100):
+                    check(child.poll() is None)
+                    try:
+                        with socket.create_connection(("127.0.0.1", port), timeout=.5) as conn:
+                            conn.sendall(b"CONNECT auth.openai.com:443 HTTP/1.1\r\n"
+                                         b"Host: auth.openai.com:443\r\n\r\n")
+                            check(b" 407 " in conn.recv(96).split(b"\r\n")[0])
+                        break
+                    except OSError:
+                        time.sleep(.08)
+                else:
+                    return 4
+                print("READY", flush=True)
+                # The controlling root process holds the other end of this pipe.
+                # EOF also stops us if it is killed during the SSH session.
+                sys.stdin.buffer.read(1)
+            finally:
+                child.terminate()
+                try:
+                    child.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+    return 0
+
+
+def status(env):
+    p = subprocess.run([CLI, "login", "status"], env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+    out = p.stdout.lower()
+    if p.returncode == 0:
+        check(b"chatgpt" in out)
+        return True
+    check(b"not logged in" in out)
+    return False
+
+
+def probe(env):
+    """Stop as soon as the official CLI offers its device flow. Never relay codes."""
+    with subprocess.Popen([CLI, "login", "--device-auth"], env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT) as proc:
+        data = b""
+        try:
+            end = time.monotonic() + 40
+            with selectors.DefaultSelector() as sel:
+                sel.register(proc.stdout, selectors.EVENT_READ)
+                while time.monotonic() < end and len(data) < 131072:
+                    if not sel.select(.5):
+                        continue
+                    chunk = os.read(proc.stdout.fileno(), 4096)
+                    if not chunk:
+                        break
+                    data += chunk.lower()
+                    if b"auth.openai.com/codex/device" in data:
+                        return True
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    return False
+
+
+def device(action, routed):
+    home = Path(tempfile.mkdtemp()) if action == "test" else STATE
+    # DynamicUser may expose StateDirectory via systemd's root-owned
+    # /var/lib/private symlink. Never follow a user-selected .codex link.
+    if action != "test":
+        check(home.resolve(strict=True) in (STATE, STATE.parent / "private" / STATE.name))
+    home = home.resolve(strict=True)
+    check(home.stat().st_uid == os.geteuid() and not home.stat().st_mode & 0o077)
+    folder = home / ".codex"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    check(folder.resolve() == folder and folder.stat().st_uid == os.geteuid()
+          and not folder.stat().st_mode & 0o077)
+    env = dict(PATH="/usr/bin:/bin", HOME=str(home), CODEX_HOME=str(folder),
+               LANG="C.UTF-8", TERM="xterm", RUST_LOG="off")
+    if routed:
+        port, auth = endpoint()
+        proxy = "http://" + auth + "@127.0.0.1:" + str(port)
+        env.update(HTTPS_PROXY=proxy, HTTP_PROXY=proxy, ALL_PROXY=proxy, NO_PROXY="localhost,127.0.0.1")
+    if action == "test":
+        ok = probe(env)
+        print(json.dumps(dict(device_prompt=ok, routed=routed, model_started=False,
+                              credentials_persisted=False)))
+        return 0 if ok else 4
+    logged = status(env)
+    if action == "login" and not logged:
+        check(all(os.isatty(i) for i in range(3)))
+        # Handshake, callback, and storage are handled only by the official CLI.
+        subprocess.run([CLI, "login", "--device-auth"], env=env)
+        logged = status(env)
+    print(json.dumps(dict(chatgpt_authenticated=logged, model_started=False)))
+    return 0 if logged else 3
+
+
+def service(user, mode, action, *, endpoint_file=None, unit=None):
+    args = ["/usr/bin/systemd-run", "--quiet", "--wait", "--collect", "--expand-environment=no",
+            "--pty" if action == "login" else "--pipe"]
+    if unit:
+        args.append("--unit=" + unit)
+    props = ["DynamicUser=yes", "User=" + user, "PrivateTmp=yes", "ProtectHome=yes",
+             "ProtectSystem=strict", "PrivateDevices=yes", "UMask=0077", "TasksMax=64",
+             "NoNewPrivileges=yes", "LimitCORE=0", "RestrictSUIDSGID=yes",
+             "MemoryMax=640M", "RuntimeMaxSec=960", "RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6"]
+    if endpoint_file:
+        props.append("LoadCredential=endpoint:" + str(endpoint_file))
+    if mode == "route":
+        props += ["LoadCredential=node:" + str(NODE), "InaccessiblePaths=-" + str(STATE)]
+    else:
+        if action != "test":
+            props += ["StateDirectory=" + STATE.name, "StateDirectoryMode=0700",
+                      "WorkingDirectory=" + str(STATE)]
+        if endpoint_file or action == "status":
+            props.append("IPAddressDeny=any")
+            if action != "status":
+                props.append("IPAddressAllow=localhost")
+    for item in props:
+        args.extend(["-p", item])
+    return args + ["/usr/bin/python3", "-I", str(SELF), "--worker", mode, action,
+                   "routed" if endpoint_file else "direct"]
+
+
+@contextlib.contextmanager
+def restricted_route():
+    root_owned(NODE, private=True)
+    root_owned(CORE.resolve())
+    unit = "ph01-auth-route-" + secrets.token_hex(8) + ".service"
+    with tempfile.TemporaryDirectory(dir="/run", prefix="h01-auth-") as d:
+        path = Path(d) / "endpoint"
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            path.write_text(json.dumps({"port": sock.getsockname()[1], "nonce": secrets.token_hex(24)}))
+        cmd = service("ph01-net", "route", "route", endpoint_file=path, unit=unit)
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
+            try:
+                with selectors.DefaultSelector() as sel:
+                    sel.register(p.stdout, selectors.EVENT_READ)
+                    check(sel.select(20) and p.stdout.readline(32).strip() == b"READY" and p.poll() is None)
+                yield path
+            finally:
+                p.stdin.close()
+                if p.poll() is None:
+                    subprocess.run(["/usr/bin/systemctl", "stop", unit], check=False,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+
+
+def main(args):
+    os.umask(0o077)
+    if args in (["--help"], ["-h"]):
+        print(HELP)
+        return 0
+    if len(args) == 4 and args[0] == "--worker":
+        check(os.geteuid() != 0 and args[2] in ("route", "login", "status", "test"))
+        if args[1:3] == ["route", "route"]:
+            return route()
+        check(args[1] == "device" and args[2] != "route")
+        return device(args[2], args[3] == "routed")
+    if os.geteuid() != 0 or len(args) != 1 or args[0] not in ("status", "login", "test"):
+        print(HELP, file=sys.stderr)
+        return 2
+    action = args[0]
+    if action == "login" and not all(os.isatty(i) for i in range(3)):
+        print("Use a private interactive SSH terminal. Never share device codes.", file=sys.stderr)
+        return 2
+    root_owned(SELF)
+    root_owned(CLI)
+    with CLI.open("rb") as f:
+        check(hashlib.file_digest(f, "sha256").hexdigest() == CHECKSUM)
+    user = "ph01-ctest" if action == "test" else "ph01-codex"
+    use_route = action != "status" and os.path.lexists(NODE)
+    with restricted_route() if use_route else contextlib.nullcontext() as path:
+        return subprocess.run(service(user, "device", action, endpoint_file=path)).returncode
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Exception, KeyboardInterrupt):
+        print("Login helper stopped. Check the client, route and service permissions.", file=sys.stderr)
+        sys.exit(4)
