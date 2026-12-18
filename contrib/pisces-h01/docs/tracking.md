@@ -52,7 +52,7 @@
 | PS-17 主体间性与处境 | PARTIAL | `world.py` 的主体视角、`soma.py` 的可观测资源，T04/T09/T10 | 功能区分不能证明主体性 |
 | PS-18 减少依附 | DEFERRED | 可移植的固定发行树与[回滚](operations.md)仅为工程前提 | 经济和制度自主超出本阶段 |
 | PS-19 有限算力运行 | IMPLEMENTED_AND_TESTED | `budget.reserve`、`attention.prepare/advance`，T09/T11、[并发配额](../tests/test_soma.py) | 在受测有限窗口内成立。无无限期资源保证 |
-| PS-20 可重复行为验证 | PARTIAL | [design.py](../experiments/design.py)、`worker.py`、T01/T02/T08、B01–05 离线 | 本地真实 GGUF 路径 IMPLEMENTED_NOT_VERIFIED，真实比较 DEFERRED |
+| PS-20 可重复行为验证 | PARTIAL | [design.py](../experiments/design.py)、`worker.py`、T01/T02/T08、[B01–05 两次完整离线对照](experiments.md#修订后的完整重复) | 本地真实 GGUF 路径 IMPLEMENTED_NOT_VERIFIED，真实比较 DEFERRED |
 | PS-21 生成式世界模型和主动推断 | PARTIAL | `world.py`、`predict.py`、反事实分支，T05/T07/T08 | 没有完整可生成动力学或自由能实现 |
 | PS-22 世界模型自省与惊奇 | IMPLEMENTED_AND_TESTED | `belief.explain`、`issues.py`、`predict.report`，T04/T05/T08 | 限于可计算冲突、误差与问题，不推断体验 |
 | PS-23 预测驱动的模式切换 | PARTIAL | `attention.py` 改变选择机会。T08/T09 | 内生无聊和完整模式动力学留 H02/H03 |
@@ -75,6 +75,7 @@
 | 官方 QQ 登录窗口 | IMPLEMENTED_AND_TESTED | [扫码工具](../deploy/qq-scan) 的两种[抛弃式自检](../evidence/night/login.json)和[合成终端检查](../evidence/night/terminal-and-review.txt)。真实扫码与接收方核验独立 |
 | 真实模型的个人槽手动接续 | IMPLEMENTED_NOT_VERIFIED | [单次对话](../deploy/local-run) 的同一身份离线演练通过。真实手动对话须由操作者另行授权 |
 | 多层记忆与有限轮次 | IMPLEMENTED_AND_TESTED | [失败和独立复测](extended.md)，T02/T09/T11。仅加速等待的合成测试，未评价内生动机 |
+| 公开报告比较与反馈 | IMPLEMENTED_AND_TESTED | [比较器](../pisces_h01/snapshots.py)、[T03/T05/T06/T08/T11/T12](../tests/test_snapshot.py)、[三轮 HTTPS 数据与合成对照](extended.md#同一份公开报告的两次观测)。模型离线，报告所指的物理状态不在结论内 |
 | 一次本地私有终端和只读摘要 | IMPLEMENTED_AND_TESTED | [终端测试](../tests/test_operator_terminal.py)和[带原生核对的摘要](../deploy/pisces-review)，[结果](../evidence/extended/brief.txt)。私有对话验收使用离线适配器 |
 | QQ 登录后的数字身份提示 | IMPLEMENTED_NOT_VERIFIED | [窗口状态](../pisces_h01/desktop_status.py)仅在可识别的专用控件存在时比较。完成了[GTK 与真实空登录页检查](../evidence/extended/screens.json)，真实已登录个人界面尚不能验证 |
 | 无期限运行、B01–05 真实行为比较 | DEFERRED | 每个研究问题须独立确定身份、实验环境和预算。限时运行不会转为自动续期，也不计入行为比较 |

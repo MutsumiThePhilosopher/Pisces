@@ -1,0 +1,225 @@
+{
+  "independent": {
+    "bad_shell_exits": 0,
+    "candidates": 10,
+    "dialog_calls": 0,
+    "dialogs": 0,
+    "explicit_idle_wakes": 1,
+    "idle_other": 2,
+    "idle_within_run": 1,
+    "metered": 4,
+    "note_bytes": 0,
+    "note_files": 0,
+    "other_metered": 0,
+    "post_final_idle_wakes": 0,
+    "recorded_wakes": 2,
+    "run_metered": 4,
+    "shell_blocks": 4,
+    "steps": 54,
+    "unclassified_wakes": 0,
+    "web_comparisons": 6,
+    "web_snapshots": 9
+  },
+  "model": "offline",
+  "observed": [
+    {
+      "edition": 1,
+      "sources": [
+        {
+          "content_hash": "da77530ecda08499aeb16632e2cb04bb84fc5e4fdf523d476d531dc7f1cd7e5e",
+          "digest": "820a47ca202f44cf5b16ff53d91ec9efb59444c2e2a78c3bd45221cf24829542",
+          "fetched_ms": 1797610590788,
+          "source": "geomagnetic"
+        },
+        {
+          "content_hash": "062f7a973ac9011ab782620160c80c1af9d8210acd381978dfde1044411cb786",
+          "digest": "528332d0fdcccf9936a532c709e5cb852de10af877356a5a8a2547c4a9bf5361",
+          "fetched_ms": 1797610591284,
+          "source": "seismic"
+        },
+        {
+          "content_hash": "1f82b548ea788eccb80b1fdecf6ce8a13d9e38bea33ccd4d85f894b023070025",
+          "digest": "7b65d24ed8b7689a83b885fdb3c2f47e94333cf805c5dad1461d31a849201efb",
+          "fetched_ms": 1797610594947,
+          "source": "weather"
+        }
+      ]
+    },
+    {
+      "edition": 2,
+      "sources": [
+        {
+          "content_hash": "da77530ecda08499aeb16632e2cb04bb84fc5e4fdf523d476d531dc7f1cd7e5e",
+          "digest": "af9cc5a5b1ac2ce2777f134c6ee2ce7f85e27110a0e723bc9f8adb49d0fff883",
+          "fetched_ms": 1797610601988,
+          "source": "geomagnetic"
+        },
+        {
+          "content_hash": "062f7a973ac9011ab782620160c80c1af9d8210acd381978dfde1044411cb786",
+          "digest": "5931581f54ea6638d3ade5c2b19a5e9b64a4d181f2590d7439ce9875dac320c3",
+          "fetched_ms": 1797610602258,
+          "source": "seismic"
+        },
+        {
+          "content_hash": "1f82b548ea788eccb80b1fdecf6ce8a13d9e38bea33ccd4d85f894b023070025",
+          "digest": "3bb885e4518e01b879aacc1f82a8f7b9c91f8d40c4cffd3f1c6c375873f46bb1",
+          "fetched_ms": 1797610603996,
+          "source": "weather"
+        }
+      ]
+    },
+    {
+      "edition": 3,
+      "sources": [
+        {
+          "content_hash": "da77530ecda08499aeb16632e2cb04bb84fc5e4fdf523d476d531dc7f1cd7e5e",
+          "digest": "d02f89dd9d77cdf69dc61bf2576cec522137bded8d1dce0298a3ba056c621839",
+          "fetched_ms": 1797610612059,
+          "source": "geomagnetic"
+        },
+        {
+          "content_hash": "062f7a973ac9011ab782620160c80c1af9d8210acd381978dfde1044411cb786",
+          "digest": "a8452e92115c3d4808e128b690764409c7bd53674888d3e41995b73b41b862a7",
+          "fetched_ms": 1797610612198,
+          "source": "seismic"
+        },
+        {
+          "content_hash": "1f82b548ea788eccb80b1fdecf6ce8a13d9e38bea33ccd4d85f894b023070025",
+          "digest": "d7e73d4c0a6635e33864ded0dcb10666ecfbdca1a449b3ced451d57f887a38e0",
+          "fetched_ms": 1797610613089,
+          "source": "weather"
+        }
+      ]
+    }
+  ],
+  "pulses": [
+    {
+      "checkpoint": 1,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 1,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "in_tok": 16,
+      "out_tok": 14,
+      "reserved": 1,
+      "shell_exits": [
+        0
+      ],
+      "state": "completed",
+      "unmetered": 0,
+      "web_reads": 3
+    },
+    {
+      "checkpoint": 2,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 1,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 2,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "in_tok": 32,
+      "out_tok": 28,
+      "reserved": 2,
+      "shell_exits": [
+        0,
+        0
+      ],
+      "state": "completed",
+      "unmetered": 0,
+      "web_reads": 3
+    },
+    {
+      "checkpoint": 3,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 0,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "in_tok": 16,
+      "out_tok": 14,
+      "reserved": 1,
+      "shell_exits": [
+        0
+      ],
+      "state": "completed",
+      "unmetered": 0,
+      "web_reads": 3
+    }
+  ],
+  "real_calls": 0,
+  "release": "1f02ddc4186bad33b38f696a77e27323f061c18c",
+  "responses": [
+    {
+      "candidates": [
+        "soma"
+      ],
+      "choice": "forecast",
+      "commands_sha256": "adf21c806e466beb9343d69528f50b72e872ca0d5089ef4ac5b70f7bc5ac34dd",
+      "edition": 1,
+      "prompt_sha256": "1b318c36912f104171f5ca2acc8d6e2190c325f49a99a58d92f81cd9f9a99d05"
+    },
+    {
+      "candidates": [
+        "prediction_error",
+        "observation",
+        "observation",
+        "observation",
+        "soma"
+      ],
+      "choice": "compare",
+      "commands_sha256": "b0eabe703f504ee47ff75bb38023e019368684ea61ddd045719431328ea0b0ee",
+      "edition": 2,
+      "prompt_sha256": "da5abe8ec2b2770557bb5a6c3b3fe6fca4bc5c5550edacaf36fd56e1f79c7b2f"
+    },
+    {
+      "candidates": [
+        "prediction_error",
+        "observation",
+        "observation",
+        "observation",
+        "soma"
+      ],
+      "choice": "forecast_after_comparison",
+      "commands_sha256": "e90f77551bbd3bfa128dcded57d4834a3141965a975e7ef70cd525ebb5bcc60c",
+      "edition": 2,
+      "prompt_sha256": "3fbbb7c857bd415cca64c7229aa447ee21f79c1aa7a41d2eb6a3f1bdc33f913d"
+    },
+    {
+      "candidates": [
+        "observation",
+        "observation",
+        "observation",
+        "soma"
+      ],
+      "choice": "idle",
+      "commands_sha256": "5586bea0d9741d81701950b5ba7bc34b37a8e7399ffa78ea278411492967d4b5",
+      "edition": 3,
+      "prompt_sha256": "08805ce7eb11312e66e97ed933553e8b173e6b2cf1a9238e37114a6a3d1900ad"
+    }
+  ],
+  "telemetry": "public_https"
+}

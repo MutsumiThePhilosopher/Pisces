@@ -98,6 +98,22 @@ sudo env H01_VM_BACKEND=tcg ./deploy/kvm-lab "$QEMU_ROOT" uid
 
 [原生顺序对照](../evidence/terminal/wake-outcomes.json)与[五项检查输出](../evidence/terminal/choices.txt)取自 `PYTHONPATH=tests python3 tests/reap.py python3 -m unittest -v test_wake_activity test_night_review`，设置新的私有 `H01_EVIDENCE` 输出目录。第 1、2、4 次都出现了空闲标记。第 1 次没有活动步骤，第 2 次在原生命令结束前明确写入空闲，第 4 次已提交一项反事实提案。按标记总数统计会混淆三者。第 3 次实际写入观察。第 5 次模拟网络中断，计量和提案都不会补造。判定规则见[按时段核对](night.md)。
 
+## 同一份公开报告的两次观测
+
+`1f02ddc4` 的[新测试](../tests/test_snapshot.py)把采集时刻与报告内容分开。只比较相邻两轮中来源相同、采集时间严格递增、内容摘要都存在的报告。不会把报告归一化后的相同或变化解读成物理世界状态的证明。检查缺测、逆序、重复时间、旧格式、伪造观测方、修改文件及本地检索，见[九项测试输出](../evidence/reports/snapshots.txt)。试验过程没有任何真实模型请求。
+
+- **模拟读数与真实工具**　[天气输入](../evidence/reports/digital-report.json)的发布时间和数据不变。首次登记变化概率为 0.9，第二份报告判定相同，Brier 为 0.81。原生误差候选进入下一次请求，离线模型选择实际执行 `pisces-h01 web compare` 及 `web list`。得到工具结果后，它登记相同概率 0.8，第三份报告结算为 0.04。[另一来源的对照](../evidence/reports/digital-match.json)第二份发生变化，得分 0.01，没有误差引起的后续查询。
+- **公开 HTTPS 读数与离线模型**　[原始摘要、时刻、选择及独立核对](../evidence/reports/live-public.json)来自三轮、每轮三个实际公开数据源。九次读数给出六组可比较的相邻报告，六组内容均相同。第二轮观察到误差候选和比较命令，三轮共执行四个 Bash 块。此版公开读取器保留调用和独立观测计数，未导出预测判定的明细。不能把合成试验的分数套入这一批。远程测试程序退出 0，工作区外层命令返回 1，两者分开记录。
+- **解释边界**　每次决策来自[同一个离线策略](../tests/public_comparison.py)，真实的采集、提示、命令、轨迹、存储和测量可验证。公开源偶发故障、报告更新和次序改变都可能使后续运行获得不同结果。上述旧记录的校验不会再次联网。
+
+仅在已安装的受限 Ubuntu 环境中，操作者允许访问三个固定 HTTPS 源后才能运行联网行。下列最后一行从经过清单与提交校验的发行路径启动新隔离测试，无需私有资料、对话身份或服务商凭据。
+
+```bash
+PYTHONPATH=tests python3 tests/reap.py python3 -m unittest -v test_snapshot test_science test_wake
+python3 -B tests/check_evidence.py
+sudo /usr/bin/env -i PATH=/usr/bin:/bin HOME=/nonexistent LANG=C.UTF-8 /usr/bin/python3 -IS tests/public_comparison.py --allow-public
+```
+
 ## 可核查的版本
 
 | 提交 | 命令和结果 |
@@ -106,6 +122,7 @@ sudo env H01_VM_BACKEND=tcg ./deploy/kvm-lab "$QEMU_ROOT" uid
 | `946eb77f` | [98 项输出](../evidence/extended/login-suite.txt)和[源码检查](../evidence/extended/gatesUID.json) |
 | `faabdfa8` | [完整扩展回归](../evidence/extended/full-suite.txt)和[源码检查](../evidence/extended/gatesMonitor.json)。另见[就绪、失败与终端中断检查](../evidence/extended/brief.txt) |
 | `ea3c918d` | [扫码与终端版完整回归](../evidence/terminal/suite.txt)、[源码检查](../evidence/terminal/gatesPhone.json)与[登录前窗口](../evidence/terminal/desktop.json) |
-| `7db37c7d` | [时段归属代码检查](../evidence/terminal/gatesOutcomes.json)与[逐轮核验](../evidence/terminal/wake-outcomes.json) |
+| `7db37c7d` | [102 项回归](../evidence/terminal/suite-outcomes.txt)、[时段归属代码检查](../evidence/terminal/gatesOutcomes.json)与[逐轮核验](../evidence/terminal/wake-outcomes.json) |
+| `1f02ddc4` | [公开报告比较和固定读取](../evidence/reports/live-public.json)、[源码检查](../evidence/reports/gatesReports.json) |
 
 源码检查使用上游的 `shellcheck -S warning`、`cloc` 和 `gitleaks`。常规扩展回归采用[统一命令](verification.md)，每轮独立的临时目录与干净的公开树。完整证据的散列清单位于 [SHA256SUMS](../evidence/SHA256SUMS)。不把回归通过数量解释为能力进度。

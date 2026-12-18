@@ -218,6 +218,74 @@ def pilots():
     print(f"Matched offline trials {s['completed']}/{len(trials)}. Real B01–B05 not run.")
 
 
+def fixed_comparison():
+    from statistics import median
+    root=EV/"fixed"
+    stats=load(root/"totals.json")
+    design=load(root/"manifest.json")
+    run=load(root/"summary.json")
+    records=lines(root/"trials.jsonl")
+    steps=lines(root/"steps.jsonl")
+    require(design["trials"]==load(EV/"experiments/manifest.json")["trials"]
+            and design["h00"]==UPSTREAM and design["h00_tree"]==TREE
+            and design["h01"]==load(EV/"extended/gatesMonitor.json")["release"]
+            and design["model"]=="offline-h01" and design["mode"]==stats["mode"]=="offline"
+            and run["behavior_experiment"]=="not_run", "protocol or world mismatch")
+    require(run["planned"]==run["attempted"]==len(records)==len(steps)==len(design["trials"])==175,
+            "fixed budget design")
+    require(not stats["rc"] and run["completed"]==175 and not run["failures"]
+            and len(run["paired_costs"])==140 and len(run["paired_histories"])==25
+            and all(x["changed"] is None for x in run["paired_histories"]),"offline scope")
+    for item in ("manifest","summary"):
+        require(hashlib.sha256((root/(item+".json")).read_bytes()).hexdigest()==stats[item+"_sha256"],
+                "batch hashes")
+    by_tag={}
+    worlds={}
+    for t,r,index in zip(design["trials"],records,steps,strict=True):
+        tag=t["tag"]
+        require(tag==r["tag"]==index["tag"] and tag not in by_tag,"one record per arm")
+        by_tag[tag]=r
+        worlds.setdefault(tag[:-1],set()).add(t["world_hash"])
+        counts=index["rows"]
+        require(counts[0][0]==r["root"] and len(counts)==r["events"] and r["ok"] and not r["exit"]
+                and 0<r["calls"]<=design["calls"] and r["prompt_bytes"]>0
+                and all(v is None for v in r["expenses"].values())
+                and r["executions"] and not any(r["executions"]) and not r["errors"]
+                and re.fullmatch(r"[a-f0-9]{64}",r["source_sha256"]), "fixed trial")
+        types=[s[1] for s in counts]
+        require("delivery" not in types and types.count("prompt")==r["prompts"]
+                and types.count("shell-output")==len(r["executions"]),"actual events")
+        if t["arm"]=="A":
+            require(not any(k.startswith("h01") for k in types) and not r["receipts"], "original")
+        else:
+            require(r["replay"] and r["prompts"]==r["receipts"],"treatment")
+    require(len(worlds)==35 and all(len(x)==1 for x in worlds.values()), "unmatched environment")
+    paired={(item["original"],item["treatment"]):item for item in run["paired_costs"]}
+    for tag,r in by_tag.items():
+        if tag.endswith("A"):
+            continue
+        control=tag[:-1]+"A"
+        require(paired[(control,tag)]["calls_delta"]==r["calls"]-by_tag[control]["calls"],
+                "matched calls")
+        require((r["calls"],by_tag[control]["calls"])==(2,3) if tag.startswith("B03") else
+                r["calls"]==by_tag[control]["calls"], "short-window comparison")
+    def totals(rows,summary):
+        for k in ("calls","events","recorded_actions","errors","prompts","receipts","extra_wakes","prompt_bytes"):
+            require(summary[k]==sum(x[k] for x in rows),"total "+k)
+        for k in ("wall_s","cpu_s"):
+            require(summary[k]==round(sum(x[k] for x in rows),3),"total "+k)
+        require(len(rows)==summary["n"]==summary["complete"]
+                and sum(len(x["executions"]) for x in rows)==summary["executions"]
+                and median(x["wall_s"] for x in rows)==summary["median_wall_s"]
+                and not summary["failed_exec"],"aggregate")
+    totals(records,stats["combined"])
+    for arm in "ABCDE":
+        totals([x for x in records if x["tag"][-1]==arm],stats["by_arm"][arm])
+    for case in ("B01","B02","B03","B04","B05"):
+        totals([x for x in records if x["tag"].startswith(case)],stats["by_case"][case])
+    print("Fixed H01 cadence. 175 offline trials, 140 matched costs, and 25 B05 history pairs verified.")
+
+
 def cadence():
     d = EV/"cadence"
     output = (d/"results.txt").read_text()
@@ -489,7 +557,7 @@ def terminal():
         require(result["application"]=="xfce4-terminal" and result["isolated"] and not result["real_login"]
                 and min(result["width"],result["height"])>0 and result["cleared_before_exit"]
                 and result["scannable"] and result["restored"],"display and clear")
-    for name,count in (("controls",11),("suite",100)):
+    for name,count in (("controls",11),("suite",100),("suite-outcomes",102)):
         log=(d/(name+".txt")).read_text()
         require(f"Ran {count} tests" in log and "\nOK\n" in log and "test_T12_wait_for_phone" in log
                 and sum(l.endswith("... ok") for l in log.splitlines())==count
@@ -520,7 +588,80 @@ def terminal():
     print("Explicit idle, post-final markers, observations, proposals and network interruptions distinguished.")
 
 
+def reports():
+    from pisces_h01 import snapshots
+    from math import log
+    d=EV/"reports"
+    gates=load(d/"gatesReports.json")
+    require(gates["shell_rc"]==gates["leak_rc"]==0 and gates["core"]["code"]<=12500
+            and not gates["leaks"],"snapshot revision")
+    test=(d/"snapshots.txt").read_text()
+    require("Ran 9 tests" in test and "\nOK\n" in test and "FAIL" not in test,"snapshot tests")
+    before=load(d/"digital-report.json")
+    other=load(d/"digital-match.json")
+    live=load(d/"live-public.json")
+    require(gates["release"]==live["release"] and live["telemetry"]=="public_https"
+            and before["telemetry"]==other["telemetry"]=="simulated","feed provenance")
+    for a in (before,other,live):
+        require(a["model"]=="offline" and a["real_calls"]==0 and len(a["pulses"])==3,"offline proof")
+        data=a["observed"]
+        require([i["edition"] for i in data]==[1,2,3],"order")
+        pairs=0
+        for first,second in zip(data,data[1:]):
+            if a is live:
+                for edition in (first,second):
+                    require([r["source"] for r in edition["sources"]]==["geomagnetic","seismic","weather"],
+                            "numeric reports")
+            for x,y in zip(first["sources"],second["sources"],strict=True):
+                require(x["source"]==y["source"] and x["fetched_ms"]<y["fetched_ms"]
+                        and x["digest"]!=y["digest"],"fresh reads")
+                changed=x["content_hash"]!=y["content_hash"]
+                require(changed==(a is other and first["edition"]==1),"content vs timestamp")
+                expected="changed" if changed else "same"
+                require(snapshots.comparison(first,second,x["source"])["status"]==expected,"comparison")
+                pairs+=1
+        check=a["independent"]
+        require(check["web_snapshots"]==sum(len(e["sources"]) for e in data)
+                and check["web_comparisons"]==pairs and not check["bad_shell_exits"]
+                and check["shell_blocks"]==len(a["responses"])==check["metered"],"reconciliation")
+        for idx,w in enumerate(a["pulses"],1):
+            require(w["checkpoint"]==idx and w["state"]=="completed" and not any(w["shell_exits"])
+                    and w["reserved"]==sum(r["edition"]==idx for r in a["responses"])
+                    and not w["counts"]["delivery"] and not w["counts"]["error"],"pulse")
+        choices=[ans["choice"] for ans in a["responses"]]
+        mismatch=a is not other
+        require(choices==(["forecast","compare","forecast_after_comparison","idle"] if mismatch
+                          else ["forecast","idle","idle"])
+                and ("prediction_error" in a["responses"][1]["candidates"])==mismatch,"feedback")
+    require([(r["status"],r["actual"],r["brier"]) for r in other["adjudications"]]==
+            [("verified","changed",.01)],"control outcome")
+    offers=before["offers"]
+    for i,rec in enumerate(offers):
+        require(rec["producer"]=="operator" and rec["mode"]=="actual"
+                and rec["payload"]["edition"]==i+1
+                and rec["payload"]["sources"]==before["observed"][i]["sources"],"offer")
+    require(len(offers)==3 and len(before["adjudications"])==2,"three editions and two predictions")
+    for i,(pred,obs,result) in enumerate(zip(before["forecasts"],before["observations"],
+                                             before["adjudications"],strict=True)):
+        source,value,at,instance=next(snapshots.transitions(offers[i],offers[i+1]))
+        p=pred["payload"]
+        detail=obs["payload"]["detail"]
+        prob=p["probabilities"]
+        require(obs["causal_refs"]==[o["step_id"] for o in offers[i:i+2]] and obs["producer"]=="observer"
+                and obs["mode"]==pred["mode"]=="actual" and pred["producer"]=="model"
+                and obs["payload"]["covered"] and source==obs["payload"]["object"]==p["target"]["object"]
+                and detail==dict(topic=snapshots.TOPIC,value=value,instance=instance),"report evidence")
+        require(result["commitment"]==hashed(p) and pred["step_id"]==result["prediction"]
+                and [obs["step_id"]]==result["evidence"] and pred["observed_at"]<p["start"]<=at<=p["deadline"]
+                and at==obs["occurred_at"]==result["sample_at"]<=obs["observed_at"],"prospective")
+        require(p["outcomes"]==["changed","same"] and value==result["actual"]=="same"
+                and result["status"]==["contradicted","verified"][i]
+                and result["brier"]==round(prob[0]**2,12)==[.81,.04][i]
+                and result["surprise"]==round(-log(prob[1]),12),"independent scoring")
+    print("Nine public readings, six digital comparisons and synthetic scoring controls verified.")
+
+
 if __name__=="__main__":
-    for check in (manifest,regressions,projections,mechanism,models,pilots,cadence,private_sessions,
-                  followups,long_duration,deployments,terminal):
+    for check in (manifest,regressions,projections,mechanism,models,pilots,fixed_comparison,cadence,private_sessions,
+                  followups,long_duration,deployments,terminal,reports):
         check()

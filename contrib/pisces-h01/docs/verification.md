@@ -153,6 +153,7 @@ sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 | Ubuntu 6.8，H01 4b812b5 | 122 / 122 | 0 | [第二次](../evidence/native/ubuntu-public-h01-2.json) |
 | Ubuntu 6.8，H01 6bc37f1 | 122 / 122 | 0 | [第三次](../evidence/native/ubuntu-public-h01-3.json) |
 | Ubuntu 6.8，H01 79c1abad | 122 / 122 | 0 | [第四次](../evidence/native/ubuntu-public-h01-4.json)，紧随公开同树根第二次运行 |
+| Ubuntu 6.8，H01 faabdfa8 | 122 / 122 | 0 | [第五次](../evidence/native/ubuntu-public-h01-5.json)，紧随公开同树根第三次运行 |
 | Linux 6.18.64，原始 5948e8e | 119 / 122 | 1 | [首轮隔离副本](../evidence/native/cloud-h00-full.json) 和 [缩减系统挂载后](../evidence/native/cloud-finalnative-h00.json) 均有两项终止失败及一项队列顺序失败 |
 | Linux 6.18.64，H01 实施版 7c60256 | 120 / 122 | 1 | [首轮](../evidence/native/cloud-h01-full.json)。两项终止失败 |
 | Linux 6.18.64，H01 4b812b5 | 120 / 122 | 1 | [缩减系统挂载后重跑](../evidence/native/cloud-finalnative-h01.json)。仍有两项终止失败 |
@@ -182,7 +183,9 @@ sudo "$driver" base.bundle result-h01 change.bundle "$sha"
 
 [运行命令和含义](experiments.md) · [计划](../evidence/experiments/manifest.json) · [对照汇总](../evidence/experiments/summary.json) · [成本索引](../evidence/experiments/pilotDrain.jsonl) · [步骤索引](../evidence/experiments/steps.jsonl)
 
-最终批次 `f17f7b5` 的版本是 `2026.12.2`，种子 13、29、47、83、101。每次最多 32 次调用、1024 个输出 token、120 秒。整批上限 5600 次和 21000 秒，自由窗口 12 秒。175 次完成，退出 0，实际经过 2462.099 秒。140 个 A 对处理配对，25 对 B05 同输入不同历史。步骤索引每行对应一个试次，数组各列为 `step_id,type,ts,run_id,causal_refs`。所有调用均使用离线替身，缺失的真实用量为空。
+下表保留修订调度前的结果。修订后另在 `faabdfa8` 复跑了相同世界和顺序的 [175 次完整对照与消融](experiments.md#修订后的完整重复)，退出 0。两批均为离线模型。
+
+旧版最后一批 `f17f7b5` 的版本是 `2026.12.2`，种子 13、29、47、83、101。每次最多 32 次调用、1024 个输出 token、120 秒。整批上限 5600 次和 21000 秒，自由窗口 12 秒。175 次完成，退出 0，实际经过 2462.099 秒。140 个 A 对处理配对，25 对 B05 同输入不同历史。步骤索引每行对应一个试次，数组各列为 `step_id,type,ts,run_id,causal_refs`。所有调用均使用离线替身，缺失的真实用量为空。
 
 | 处理，每组 35 次 | 事件 | 调用 | shell 执行 / 非零 | 提示回执 / 提示 | 提前唤醒 | 合计墙钟秒 | CPU 秒 |
 |---|---:|---:|---:|---:|---:|---:|---:|

@@ -1,0 +1,15 @@
+test_T03_T05_T06_T12_distinct_report_and_request_clocks_no_search_upload (test_snapshot.Snapshot.test_T03_T05_T06_T12_distinct_report_and_request_clocks_no_search_upload) ... ok
+test_T05_T06_T08_T11_real_web_comparison_command_after_simulated_measurement (test_snapshot.Snapshot.test_T05_T06_T08_T11_real_web_comparison_command_after_simulated_measurement) ... ok
+test_T05_T08_changed_report_does_not_prompt_the_error_followup (test_snapshot.Snapshot.test_T05_T08_changed_report_does_not_prompt_the_error_followup) ... ok
+test_T05_T12_offline_shelf_receipt_is_not_an_observation_or_a_fetch (test_science.Science.test_T05_T12_offline_shelf_receipt_is_not_an_observation_or_a_fetch) ... ok
+test_T12_closed_rss_without_markup_entities_urls_or_programs (test_science.Science.test_T12_closed_rss_without_markup_entities_urls_or_programs) ... ok
+test_T05_T12_numeric_reports_only (test_wake.Reading.test_T05_T12_numeric_reports_only) ... ok
+test_T08_T11_T12_private_read_file_write_and_checkpoint (test_wake.Reading.test_T08_T11_T12_private_read_file_write_and_checkpoint) ... ok
+test_T09_fixed_intervals_and_unspendable_stop (test_wake.Reading.test_T09_fixed_intervals_and_unspendable_stop) ... ok
+test_T12_local_screening_pagination_and_paths (test_wake.Reading.test_T12_local_screening_pagination_and_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 58.684s
+
+OK
+Reaped 78 adopted children

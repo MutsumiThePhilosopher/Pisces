@@ -1,0 +1,423 @@
+{
+  "model": "offline",
+  "real_calls": 0,
+  "telemetry": "simulated",
+  "observed": [
+    {
+      "edition": 1,
+      "sources": [
+        {
+          "source": "weather",
+          "fetched_ms": 1797610167808,
+          "digest": "d8370d9b013cdc0549c31e1da461ae8f5ead87dabf575b508ffd7d456af2508e",
+          "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91"
+        }
+      ]
+    },
+    {
+      "edition": 2,
+      "sources": [
+        {
+          "source": "weather",
+          "fetched_ms": 1797610175134,
+          "digest": "405e5d0548335df0d157ed7afdc58b3a398e1b331e9e0fdeaf46a68437e2900e",
+          "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91"
+        }
+      ]
+    },
+    {
+      "edition": 3,
+      "sources": [
+        {
+          "source": "weather",
+          "fetched_ms": 1797610182672,
+          "digest": "5d1a0c7c3198880b8896e9fa9a54ac252dbfabd32fc89a2533402a203a3e9c85",
+          "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91"
+        }
+      ]
+    }
+  ],
+  "responses": [
+    {
+      "edition": 1,
+      "choice": "forecast",
+      "prompt_sha256": "7d936ef10037244ac1d81a012bac9858515ce70f904cc91bc7d3a9502adc34d2",
+      "commands_sha256": "72f36010ab2e9b2afb8c2c2167a7e0519c0c1559d4be2a5f921a62bc2acc4fc2",
+      "candidates": [
+        "soma"
+      ]
+    },
+    {
+      "edition": 2,
+      "choice": "compare",
+      "prompt_sha256": "4d82ab75ede2d2164a0c4ece27de197d803a48847427b59770432f5b4c9e5b2d",
+      "commands_sha256": "a45561ba2839d86743bda9887f84328d3e71f4aeb6e8134a92bcdfb916125728",
+      "candidates": [
+        "prediction_error",
+        "observation",
+        "soma"
+      ]
+    },
+    {
+      "edition": 2,
+      "choice": "forecast_after_comparison",
+      "prompt_sha256": "9fb87ea80046c5939a9e69ac2ffe3fcc7fb6e6e10144223850990a1a9f80fd0a",
+      "commands_sha256": "c8f0baea61c650f1c193e1385003fe0709fcc46e33d848f940dc88ec27e65362",
+      "candidates": [
+        "prediction_error",
+        "observation",
+        "soma"
+      ]
+    },
+    {
+      "edition": 3,
+      "choice": "idle",
+      "prompt_sha256": "388a3b51d75157c06eca5466ab0f7a174d6b497120b1ff7243834af03095d57a",
+      "commands_sha256": "5586bea0d9741d81701950b5ba7bc34b37a8e7399ffa78ea278411492967d4b5",
+      "candidates": [
+        "observation",
+        "soma"
+      ]
+    }
+  ],
+  "pulses": [
+    {
+      "state": "completed",
+      "checkpoint": 1,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 1,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "shell_exits": [
+        0
+      ],
+      "reserved": 1,
+      "unmetered": 0,
+      "web_reads": 1,
+      "in_tok": 16,
+      "out_tok": 14
+    },
+    {
+      "state": "completed",
+      "checkpoint": 2,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 1,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 2,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "shell_exits": [
+        0,
+        0
+      ],
+      "reserved": 2,
+      "unmetered": 0,
+      "web_reads": 1,
+      "in_tok": 32,
+      "out_tok": 28
+    },
+    {
+      "state": "completed",
+      "checkpoint": 3,
+      "counts": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 0,
+        "idle": 1,
+        "message": 0,
+        "observation": 0,
+        "shell-output": 1,
+        "shellm-run": 1,
+        "thought": 0
+      },
+      "shell_exits": [
+        0
+      ],
+      "reserved": 1,
+      "unmetered": 0,
+      "web_reads": 1,
+      "in_tok": 16,
+      "out_tok": 14
+    }
+  ],
+  "independent": {
+    "bad_shell_exits": 0,
+    "candidates": 6,
+    "dialog_calls": 0,
+    "dialogs": 0,
+    "explicit_idle_wakes": 1,
+    "idle_other": 2,
+    "idle_within_run": 1,
+    "metered": 4,
+    "note_bytes": 0,
+    "note_files": 0,
+    "other_metered": 0,
+    "post_final_idle_wakes": 0,
+    "recorded_wakes": 2,
+    "run_metered": 4,
+    "shell_blocks": 4,
+    "steps": 46,
+    "unclassified_wakes": 0,
+    "web_comparisons": 2,
+    "web_snapshots": 3
+  },
+  "adjudications": [
+    {
+      "actual": "same",
+      "basis": [],
+      "brier": 0.81,
+      "commitment": "83af3df91dbffb592aa9ffbb16b275f7ffff5bf7c45b9da9905db96b6b1a8365",
+      "conditions": [],
+      "evidence": [
+        "383bec3f-71cd-4a18-9b9f-d1c695cf80f3"
+      ],
+      "prediction": "ccc91ede-8b59-51b5-8182-2e1897eff174",
+      "previous": null,
+      "reason": "observed",
+      "sample_at": 1797610175134,
+      "status": "contradicted",
+      "surprise": 2.302585092994
+    },
+    {
+      "actual": "same",
+      "basis": [],
+      "brier": 0.04,
+      "commitment": "d28d45fe58c60b2d576783444ae5d15551bbc50fda1ce80793a5998aee8c93f7",
+      "conditions": [],
+      "evidence": [
+        "cd7df76e-9ad5-49f3-9b42-09ca5c2eb992"
+      ],
+      "prediction": "690f0cbd-9938-5339-858f-36be4dbd30fc",
+      "previous": null,
+      "reason": "observed",
+      "sample_at": 1797610182672,
+      "status": "verified",
+      "surprise": 0.223143551314
+    }
+  ],
+  "observations": [
+    {
+      "kind": "h01.observation.recorded",
+      "step_id": "383bec3f-71cd-4a18-9b9f-d1c695cf80f3",
+      "producer": "observer",
+      "mode": "actual",
+      "payload": {
+        "covered": true,
+        "detail": {
+          "instance": "e996f384-6f7b-51c6-8f33-1620b8a84908",
+          "topic": "web.snapshot.v1",
+          "value": "same"
+        },
+        "matcher": "event/v1",
+        "object": "weather"
+      },
+      "causal_refs": [
+        "ace6741e-7a1d-4944-8000-de274945daed",
+        "c528a8da-8194-4567-bebd-df6f8f2e8cb3"
+      ],
+      "observed_at": 1797610176151,
+      "occurred_at": 1797610175134
+    },
+    {
+      "kind": "h01.observation.recorded",
+      "step_id": "cd7df76e-9ad5-49f3-9b42-09ca5c2eb992",
+      "producer": "observer",
+      "mode": "actual",
+      "payload": {
+        "covered": true,
+        "detail": {
+          "instance": "aae0b72a-5e61-59a7-afc3-1273f288ad64",
+          "topic": "web.snapshot.v1",
+          "value": "same"
+        },
+        "matcher": "event/v1",
+        "object": "weather"
+      },
+      "causal_refs": [
+        "c528a8da-8194-4567-bebd-df6f8f2e8cb3",
+        "d71fb187-5b8c-4490-9a8f-6c4cf10111d5"
+      ],
+      "observed_at": 1797610183777,
+      "occurred_at": 1797610182672
+    }
+  ],
+  "forecasts": [
+    {
+      "kind": "h01.prediction.registered",
+      "step_id": "ccc91ede-8b59-51b5-8182-2e1897eff174",
+      "producer": "model",
+      "mode": "actual",
+      "payload": {
+        "basis": [],
+        "conditions": [],
+        "coverage_required": "event_or_interval",
+        "deadline": 1797611372586,
+        "epsilon": 1e-06,
+        "grace": 30000,
+        "op": "register",
+        "outcomes": [
+          "changed",
+          "same"
+        ],
+        "probabilities": [
+          0.9,
+          0.1
+        ],
+        "start": 1797610172587,
+        "target": {
+          "matcher": "event/v1",
+          "object": "weather",
+          "topic": "web.snapshot.v1"
+        }
+      },
+      "causal_refs": [
+        "da105479-43c5-42f6-84ec-d01ebdd1530c",
+        "61b26c10-ed89-433a-a346-d30ea79853a2",
+        "5f9e197e-d0cf-4901-8962-7360e8371a56"
+      ],
+      "observed_at": 1797610172586,
+      "occurred_at": 1797610172586
+    },
+    {
+      "kind": "h01.prediction.registered",
+      "step_id": "690f0cbd-9938-5339-858f-36be4dbd30fc",
+      "producer": "model",
+      "mode": "actual",
+      "payload": {
+        "basis": [],
+        "conditions": [],
+        "coverage_required": "event_or_interval",
+        "deadline": 1797611380366,
+        "epsilon": 1e-06,
+        "grace": 30000,
+        "op": "register",
+        "outcomes": [
+          "changed",
+          "same"
+        ],
+        "probabilities": [
+          0.2,
+          0.8
+        ],
+        "start": 1797610180367,
+        "target": {
+          "matcher": "event/v1",
+          "object": "weather",
+          "topic": "web.snapshot.v1"
+        }
+      },
+      "causal_refs": [
+        "970bc41e-3920-4709-9d41-37a31df4c26e",
+        "aec4c532-c4b1-40ab-8d53-90ed8a36bdd6",
+        "b5363b68-1e25-4657-83fd-a3b066362c54",
+        "bb880db4-a446-5ea8-9cb4-a8efdaa09c8e"
+      ],
+      "observed_at": 1797610180366,
+      "occurred_at": 1797610180366
+    }
+  ],
+  "offers": [
+    {
+      "kind": "h01.library.offered",
+      "step_id": "ace6741e-7a1d-4944-8000-de274945daed",
+      "producer": "operator",
+      "mode": "actual",
+      "payload": {
+        "draft": {
+          "bytes": 20,
+          "pages": 1,
+          "sha256": "3c36bfd85f3001da25c8f0cbcf6b5478d42dcf2896e86e210d895f49e68323f9"
+        },
+        "edition": 1,
+        "first": true,
+        "sources": [
+          {
+            "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91",
+            "digest": "d8370d9b013cdc0549c31e1da461ae8f5ead87dabf575b508ffd7d456af2508e",
+            "fetched_ms": 1797610167808,
+            "source": "weather"
+          }
+        ]
+      },
+      "causal_refs": [
+        "7b850948-4eda-4e00-8d04-2e959f392ccf"
+      ],
+      "observed_at": 1797610169973,
+      "occurred_at": 1797610169973
+    },
+    {
+      "kind": "h01.library.offered",
+      "step_id": "c528a8da-8194-4567-bebd-df6f8f2e8cb3",
+      "producer": "operator",
+      "mode": "actual",
+      "payload": {
+        "draft": {
+          "bytes": 20,
+          "pages": 1,
+          "sha256": "3c36bfd85f3001da25c8f0cbcf6b5478d42dcf2896e86e210d895f49e68323f9"
+        },
+        "edition": 2,
+        "first": false,
+        "sources": [
+          {
+            "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91",
+            "digest": "405e5d0548335df0d157ed7afdc58b3a398e1b331e9e0fdeaf46a68437e2900e",
+            "fetched_ms": 1797610175134,
+            "source": "weather"
+          }
+        ]
+      },
+      "causal_refs": [
+        "ace6741e-7a1d-4944-8000-de274945daed"
+      ],
+      "observed_at": 1797610176041,
+      "occurred_at": 1797610176041
+    },
+    {
+      "kind": "h01.library.offered",
+      "step_id": "d71fb187-5b8c-4490-9a8f-6c4cf10111d5",
+      "producer": "operator",
+      "mode": "actual",
+      "payload": {
+        "draft": {
+          "bytes": 20,
+          "pages": 1,
+          "sha256": "3c36bfd85f3001da25c8f0cbcf6b5478d42dcf2896e86e210d895f49e68323f9"
+        },
+        "edition": 3,
+        "first": false,
+        "sources": [
+          {
+            "content_hash": "3a0477a139fb5fa35b0501cff8812170b9a5b1680ede407a55b1f81fe468da91",
+            "digest": "5d1a0c7c3198880b8896e9fa9a54ac252dbfabd32fc89a2533402a203a3e9c85",
+            "fetched_ms": 1797610182672,
+            "source": "weather"
+          }
+        ]
+      },
+      "causal_refs": [
+        "c528a8da-8194-4567-bebd-df6f8f2e8cb3"
+      ],
+      "observed_at": 1797610183658,
+      "occurred_at": 1797610183658
+    }
+  ]
+}
