@@ -118,8 +118,8 @@ def run_trial(n, c, state, *, local=False):
                   max_seconds=provider.SECONDS, native_trial=True, authorized=True)
     install(n, c)
     n.env.update(SHELLM_MODEL=label, THINK_MODEL=label, LLM_MODEL=label, SHELLM_FAST_MODEL=label,
-                 LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", MONOLITH_BACKOFF_BASE="30",
-                 MONOLITH_BACKOFF_HOLD="1", LLM_MAX_TIME="105", RESPONDER_MAX_TIME="105",
+                 LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0",
+                 LLM_MAX_TIME="105", RESPONDER_MAX_TIME="105",
                  RESPONDER_PERSON_NOTES_SYNC="1")
     start = time.monotonic()
     if not local:

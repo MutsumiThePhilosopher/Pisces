@@ -31,8 +31,13 @@ def install(native, control, *, integrated=True):
                LLM_ADAPTER=str(GATE))
     require(shutil.which("bash", path=env["PATH"]) == str(BASE / "sandbox/bash")
             and shutil.which("traj", path=env["PATH"]) == str(repo / "bin/traj"), "sandbox_path")
-    if integrated:
+    if integrated and control.cfg["h01_enabled"]:
         env["HEADLONG_H01_HOOK"] = str(BASE / "admin/headlong-h01-boundary")
+        # Use the native nonblocking dispatcher timer. Every resting level,
+        # including a restored high level, has the same five-second delay.
+        env.update(MONOLITH_BACKOFF_BASE="5", MONOLITH_BACKOFF_HOLD="1",
+                   MONOLITH_BACKOFF_FACTOR="1", MONOLITH_BACKOFF_CAP="5",
+                   MONOLITH_THOUGHT_CAP="5")
 
 
 def preflight():

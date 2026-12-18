@@ -319,7 +319,6 @@ class Integration(unittest.TestCase):
     def test_T11_busy_observations_visible_and_responder_once(self):
         with tempfile.TemporaryDirectory() as home, Native(home) as n:
             c = prepare(n, "busy", calls=20)
-            n.env.update(MONOLITH_BACKOFF_BASE="30", MONOLITH_BACKOFF_HOLD="1")
             n.start()
             n.append("observation", source="lab", content="begin")
             until(lambda: any(t.get("content") == "started" for t in n.rows("thought")),
