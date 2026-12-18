@@ -1,0 +1,54 @@
+#!/bin/bash
+# Linux operator terminal only. Reuse the official CLI login flow without
+# exposing a bearer token, browser cookie, password or user code to Headlong.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+umask 077
+cli=/opt/pisces-h01/providers/codex-0.179.0/codex
+expected=edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316
+case "$*" in
+    --help|-h)
+        echo "Usage: headlong-h01-chatgpt status | login"
+        echo "Operator only. 'login' uses the official device flow from an interactive SSH terminal."
+        exit 0 ;;
+    status|login) ;;
+    *) echo "Use status or login." >&2; exit 2 ;;
+esac
+[[ $# == 1 && $EUID == 0 ]] || { echo "Operator privilege required." >&2; exit 2; }
+if [[ "$1" == login && ( ! -t 0 || ! -t 1 || ! -t 2 ) ]]; then
+    echo "Use a private interactive terminal. Never paste device codes into a chat or log." >&2
+    exit 2
+fi
+[[ -f "$cli" && -x "$cli" && ! -L "$cli" && $(stat -c '%u:%a' "$cli") == 0:755 ]] || exit 3
+printf '%s  %s\n' "$expected" "$cli" | sha256sum --check --status || exit 3
+state=/var/lib/pisces-h01-codex
+io=--pipe
+if [[ "$1" == login ]]; then io=--pty; fi
+# Use a transient, private DynamicUser. The dedicated StateDirectory is
+# preserved across invocations and never mounted in a generated Bash block.
+exec systemd-run --quiet --wait "$io" --collect \
+    -p DynamicUser=yes -p User=ph01-codex -p StateDirectory=pisces-h01-codex \
+    -p StateDirectoryMode=0700 -p PrivateTmp=yes -p ProtectHome=yes -p PrivateDevices=yes \
+    -p ProtectSystem=strict -p NoNewPrivileges=yes -p UMask=0077 -p MemoryMax=640M \
+    -p TasksMax=64 -p RuntimeMaxSec=960 -p WorkingDirectory="$state" \
+    -- /usr/bin/env -i HOME="$state" CODEX_HOME="$state/.codex" PATH=/usr/bin:/bin \
+    LANG=C.UTF-8 TERM=xterm /bin/bash --noprofile --norc -c '
+        set -eu
+        mkdir -p -m 0700 "$CODEX_HOME"
+        test ! -L "$CODEX_HOME" && test -O "$CODEX_HOME" || exit 3
+        if status=$("$1" login status 2>&1); then
+            case "$status" in
+                *ChatGPT*) printf "%s\n" "{\"chatgpt_authenticated\":true,\"model_started\":false}"; exit 0 ;;
+                *) echo "A different credential already exists. Refusing to replace it." >&2; exit 3 ;;
+            esac
+        fi
+        case "$status" in
+            *"Not logged in"*|*"not logged in"*) ;;
+            *) echo "Cannot confirm login state." >&2; exit 3 ;;
+        esac
+        if test "$2" = status; then
+            printf "%s\n" "{\"chatgpt_authenticated\":false,\"model_started\":false}"
+            exit 3
+        fi
+        exec "$1" login --device-auth
+    ' auth "$cli" "$1"

@@ -1,0 +1,34 @@
+#!/bin/bash
+# Optional dependency for the operator's login command, never run by H01.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+umask 077
+[[ $(uname -sm) == 'Linux x86_64' && $EUID == 0 && $# == 0 ]] || exit 2
+prefix=/opt/pisces-h01
+dest=$prefix/providers/codex-0.179.0
+for d in "$prefix" "$prefix/providers"; do
+    test ! -L "$d"
+    if test ! -d "$d"; then install -d -o root -g root -m 0755 "$d"; fi
+    test "$(stat -c '%u:%a' "$d")" = 0:755
+done
+if test ! -e "$dest"; then
+    test ! -L "$dest"
+    tmp=$(mktemp -d "$prefix/providers/.download.XXXXXXXX")
+    cd /tmp
+    runuser -u nobody -- env -i PATH=/usr/bin:/bin HOME=/nonexistent curl -q --proto '=https' \
+        --connect-timeout 12 --max-time 300 --max-filesize 180000000 -fsS \
+        https://registry.npmjs.org/@openai/codex/-/codex-0.179.0-linux-x64.tgz > "$tmp/pkg.tgz"
+    cd "$tmp"
+    printf '%s  pkg.tgz\n' d30846a4ec4cf6176887936b204af7cf2125c06869958194856a4cc5d08e4810 | sha256sum --check
+    tar -xOzf pkg.tgz package/vendor/x86_64-unknown-linux-musl/bin/codex > binary
+    printf '%s  binary\n' edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316 | sha256sum --check
+    install -d -m 0755 "$dest"
+    install -m 0755 -o root -g root binary "$dest/codex"
+    cd /
+    unlink "$tmp/pkg.tgz"
+    unlink "$tmp/binary"
+    rmdir "$tmp"
+fi
+test ! -L "$dest"
+cd "$dest"
+printf '%s  codex\n' edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316 | sha256sum --check
