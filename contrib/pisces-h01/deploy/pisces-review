@@ -34,6 +34,7 @@ def report(s):
         f'已核对本时段的轨迹、用量和提示回执。{mode}，{active}。',
         f'北京时间 {first} 至 {last}，截止 {display(s["until"])}，实际启动间隔 {spacing}。',
         f'计划 {s["planned"]} 轮，已封存 {len(history)} 轮，其中完整 {s["completed"]} 轮，中断 {s["partial"]} 轮。',
+        f'未封存的失败 {s["unsuccessful"]} 轮。失败轮没有补造模型答复或用量。',
         f'实际提交 {s["submitted"]} 次。原生运行内计量 {receipts["run_metered"]} 次，'
         f'其他计量 {receipts["other_metered"]} 次，未确认用量 {s["unmetered"]} 次。',
         f'已计量输入 {s["in_tok"]} tokens，输出 {s["out_tok"]} tokens。金额未知。',

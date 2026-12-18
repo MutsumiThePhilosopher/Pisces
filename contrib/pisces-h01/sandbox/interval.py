@@ -121,14 +121,28 @@ class Grant:
         os.replace(temp, self.path/f"pulse-{self.index:02}.json")
         sync_dir(self.path)
 
-    def run(self, plan, callback, *, wait=time.sleep):
+    def run(self, plan, callback, *, wait=time.sleep, recover=None):
         """Fixed slots, no catch-up burst, new traffic only while the original grant is held."""
         with private(self.path/"grant").open("rb") as f:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            require(not any(self.path.glob("pulse-*.json")) and not (self.path/"closed").exists(),
-                    "one_shot")
             require(plan == slots(self.start,self.end), "grant_plan")
+            closed=self.path/"closed"
+            lost=0
             previous = None
+            if recover is None:
+                require(not any(self.path.glob("pulse-*.json")) and not closed.exists(),"one_shot")
+            else:
+                # The only caller is an explicit, foreground operator command.
+                # It verifies every previous receipt before returning the immutable suffix.
+                self.authorize(WINDOW)
+                index,checkpoints,next_slot,last_start=recover(self)
+                self.index=index
+                lost=index-checkpoints
+                require(0<lost<index<len(plan) and next_slot in plan,"recovery_plan")
+                plan=plan[plan.index(next_slot):]
+                previous=self.elapsed()-max(0,self.clock()-last_start)
+                closed=self.path/f"closed-{index:02}"
+                require(not os.path.lexists(closed),"already_closed")
             try:
                 for scheduled in plan:
                     due = self.elapsed()+max(0, scheduled-self.clock())
@@ -146,6 +160,7 @@ class Grant:
                     self.authorize(WINDOW)
                     self.index += 1
                     self.used = 0
+                    require(not os.path.lexists(self.path/f"pulse-{self.index:02}.json"),"pulse_collision")
                     previous = self.elapsed()
                     record = dict(index=self.index, scheduled=scheduled, started=int(self.clock()),
                                   state="in_progress")
@@ -157,7 +172,7 @@ class Grant:
                                       web_reads=len(report.get("public_sources",[])))
                         if report["ok"]:
                             result = report["result"]
-                            require(result["edition"] == self.index and self.used == result["calls"]
+                            require(result["edition"] == self.index-lost and self.used == result["calls"]
                                     and not result["sent_external"], "grant_accounting")
                             record.update(state="completed" if result["complete"] else "partial",
                                           counts=result["counts"], paused=result["paused"],
@@ -181,6 +196,6 @@ class Grant:
                         self.store(record)
                         raise
             finally:
-                write_private(self.path/"closed",b"")
+                write_private(closed,b"")
                 sync_dir(self.path)
         return state(self.path)

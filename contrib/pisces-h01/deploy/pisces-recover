@@ -1,0 +1,72 @@
+#!/usr/bin/python3 -IS
+"""Operator-only continuation after a stopped, uncommitted accounting failure."""
+import os
+from pathlib import Path
+import runpy
+import fcntl
+import signal
+import sys
+
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve()
+sys.path.insert(0,str(HERE.parents[1]))
+from pisces_h01.codec import canonical, require, Fault, Rejected
+from sandbox import interval, recovery, vault
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([],["--help"]):
+        print("pisces-recover --check | --offline | --allow-chatgpt SLOT FAILED_INDEX ORIGINAL_END_UTC "
+              "[--allow-public [--allow-science]]\n"
+              "Only a stopped interval with no new ledger row, shell block or checkpoint. "
+              "Retains the failed record and all consumed calls. Future slots only. "
+              "Use --check first. No additional content accepted.")
+        return 0
+    require(len(args)>=4 and args[0] in ("--check","--offline","--allow-chatgpt")
+            and args[4:] in ([],["--allow-public"],["--allow-public","--allow-science"]),"usage")
+    op,slot,index,until=args[:4]
+    require(index.isdecimal() and str(int(index))==index and len(index)<=2,"index")
+    base=vault._path(slot,False)
+    folder=base.parent/(base.name+".interval")
+    grant=interval.read(folder,"grant")
+    live=grant["real"]
+    check=op=="--check"
+    require(check or live is (op=="--allow-chatgpt"),"original_mode")
+    require(not live or os.geteuid()==0,"operator_only")
+    if not os.geteuid():
+        runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
+    holder=interval.Grant(folder)
+    plan=interval.slots(holder.start,holder.end)
+    public,articles=len(args)>=5,len(args)==6
+    end=interval.cutoff(until)
+    def resume(active):
+        return recovery.prepare(slot,active,live,int(index),end,public,articles,commit=not check)
+    if check:
+        with interval.private(folder/"grant").open("rb") as f:
+            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            i,count,first,_=resume(holder)
+            print(canonical(dict(verified=True,failed_index=i,checkpoints=count,
+                     next_scheduled=first,remaining=len(plan)-plan.index(first),
+                     deadline=holder.end,real=live,started=False)))
+        return 0
+    module=runpy.run_path(str(HERE.parent/"pisces-wake"))
+    def step(i,current):
+        return module["wake"](slot,False,live,None,public,authorize=lambda:current.authorize(285),
+                              before_turn=current.reserve,articles=articles)
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGTERM,signal.SIGHUP):
+        signal.signal(sig,interrupt)
+    output=holder.run(plan,step,recover=resume)
+    print(canonical(output))
+    return 0 if output["last"]["state"]=="completed" and output["started"]>int(index) else 4
+
+
+if __name__=="__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Exception,KeyboardInterrupt) as exc:
+        reason=str(exc) if isinstance(exc,(Fault,Rejected)) else type(exc).__name__
+        print(canonical(dict(ok=False,failure=reason)))
+        sys.exit(2)

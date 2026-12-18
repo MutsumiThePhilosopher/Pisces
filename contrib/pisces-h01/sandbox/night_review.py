@@ -238,11 +238,15 @@ METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","can
          "stdout_wakes","stderr_wakes",*report_review.METRICS)
 
 
-def inspect(slot, records):
+def inspect(slot, records, *, pending=None):
     # Committed generations are immutable. Never take the live writer's lock.
     # A new generation can race the check without changing the inspected prefix.
     root,_=vault.layout(slot)
-    require(not (root/"incomplete").exists(),"pending")
+    if pending is None:
+        require(not os.path.lexists(root/"incomplete"),"pending")
+    else:
+        require(interval.read(root,"incomplete")==pending and pending["previous"]==len(records),
+                "moving_guard")
     require(vault.generation(root/"checkpoints",vault.WAKE_CHECKPOINTS)==len(records),
             "moving_snapshot")
     cmd=["/usr/bin/bwrap",*(sealed.NS if not os.geteuid() else sealed.NAMESPACES),
@@ -273,6 +277,41 @@ def inspect(slot, records):
     return metrics
 
 
+def interruption(event, previous, real):
+    """The only interrupted controller eligible for operator review.
+
+    The native usage prefix and completed shell count must not have advanced.
+    A controller that produced new work, an unknown exit or a missing grant
+    cannot be resumed through this path.
+    """
+    require(event["state"]=="failed" and event.get("failure")=="trial_failed"
+            and not any(k in event for k in ("checkpoint","counts","ledger","in_tok","out_tok"))
+            and event["submitted"]==(event["reserved"] if real else 0), "failed_record")
+    c=event.get("controller",{})
+    require(previous and c.get("phase")=="accounting" and c.get("category")=="ledger"
+            and c.get("paused")==1 and c.get("reserved")==event["reserved"]
+            and c.get("errors",0)>=1
+            and c.get("presentations")==len(previous)+1
+            and c.get("shell_blocks")==sum(x["counts"]["shell-output"] for x in previous)
+            and c.get("ledger")==sum(x["reserved"]-x.get("unmetered",0) for x in previous),
+            "unconfirmed_effects")
+
+
+def recovered(folder, base, event, seq):
+    """Verify immutable failure, transferred writer guard and operator decision."""
+    from pisces_h01.codec import hashed
+    i=event["index"]
+    note=fields(interval.read(folder,f"continued-{i:02}.json"),
+                ("index","failure_digest","guard_digest","authorized_at","next_slot","previous"))
+    marker=fields(interval.read(base,f"interrupted-{i:02}"),("previous","attempted"))
+    require(note["index"]==i and event["started"]<=marker["attempted"]<=event["ended"]
+            and note["previous"]==marker["previous"]==seq and note["failure_digest"]==hashed(event)
+            and note["guard_digest"]==hashed(marker)
+            and event["ended"]<=note["authorized_at"]<note["next_slot"]
+            and note["next_slot"]>=event["scheduled"]+interval.INTERVAL, "recovery_history")
+    return note
+
+
 def grant_integrity(folder, status, records):
     """Check individual reservations, including their order, even when totals agree."""
     plan=interval.slots(status["start"],status["until"])
@@ -293,8 +332,9 @@ def grant_integrity(folder, status, records):
         n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
         number(x["web_reads"],0,sources,integer=True)
         number(x.get("unmetered",0),0,int(x["state"]=="partial"),integer=True)
-        number(x["in_tok"],0,integer=True)
-        number(x["out_tok"],0,integer=True)
+        if x["state"]!="failed":
+            number(x["in_tok"],0,integer=True)
+            number(x["out_tok"],0,integer=True)
         expected.update(f"turn-{i:02}-{j}" for j in range(1,n+1))
     require(expected=={p.name for p in folder.glob("turn-*")}
             and all(interval.private(folder/name).stat().st_size==0 for name in expected), "turn_records")
@@ -309,6 +349,7 @@ def review(slot, audit=False):
             status["started"]*interval.PER_WAKE and status["every"]==interval.INTERVAL, "limits")
     history=[]
     ready=[]
+    failures=[]
     for i,x in enumerate(receipts,1):
         state=x["state"]
         require(x["index"]==i and state in ("completed","partial","failed","in_progress"),"index")
@@ -316,21 +357,34 @@ def review(slot, audit=False):
         if i>1:
             require(x["scheduled"]-receipts[i-2]["scheduled"]>=interval.INTERVAL,"overlap")
         history.append(dict(index=i,utc=x["started"],elapsed=x.get("ended",x["started"])-x["started"],
-                            state=state,reserved=x.get("reserved"),unmetered=x.get("unmetered")))
+                            state=state,reserved=x.get("reserved"),unmetered=x.get("unmetered",x.get("submitted",0) if state=="failed" else None)))
+        if state=="failed":
+            failures.append(x)
         if state in ("completed","partial"):
             require(all(x[k] is True for k in ("replay","ledger","paused","presented"))
-                    and x["draft_opening"] is (i==1) and x["checkpoint"]==i
+                    and x["draft_opening"] is (i==1) and x["checkpoint"]==len(ready)+1
                     and x["submitted"]==(x["reserved"] if status["real"] else 0), "receipt")
             ready.append(x)
     result={k:status[k] for k in ("start","until","every","running","paused","stop_requested","real",
             "model_calls","planned","started","completed","failed","partial","checkpoints","submitted",
             "reserved","unmetered","in_tok","out_tok","native_totals","web_reads","external_messaging")}
+    continued=sorted(folder.glob("continued-*.json"))
+    marker="closed" if not continued else "closed-"+continued[-1].stem.split("-")[-1]
     result.update(history=history,first_excerpt_presented=bool(ready),
-                  closed=(folder/"closed").is_file(),usage_cost=None,verified=False)
+                  closed=(folder/marker).is_file() and not status["running"],
+                  unsuccessful=len(failures),usage_cost=None,verified=False)
     if audit:
-        require(ready and len(ready)==len(history) and sum(x["reserved"] for x in ready)==status["reserved"],
-                "incomplete_or_busy")
-        grant_integrity(folder,status,ready)
+        require(ready and len(ready)+len(failures)==len(history)
+                and len(failures)==len(continued)
+                and sum(x["reserved"] for x in receipts)==status["reserved"],"incomplete_or_busy")
+        grant_integrity(folder,status,receipts)
+        for event in failures:
+            prior=[x for x in ready if x["index"]<event["index"]]
+            interruption(event,prior,status["real"])
+            note=recovered(folder,base,event,len(prior))
+            require(note["next_slot"] in interval.slots(status["start"],status["until"])
+                    and all(x["scheduled"]>=note["next_slot"] for x in receipts[event["index"]:]),
+                    "reused_window")
         more=continuations(base, status, result["closed"])
         result["reconciled"]=inspect(slot,ready+more)
         require(sum(result["reconciled"][k] for k in WAKE_CHOICES)==len(ready),"activity_counts")
