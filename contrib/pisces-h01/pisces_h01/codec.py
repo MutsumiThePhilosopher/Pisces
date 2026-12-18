@@ -148,7 +148,11 @@ def parse(raw, limit=16384):
 # In addition to upstream traj's own pre-append credential filter. Reject
 # secrets before signing: silently modifying e.g. a signed path would be unsafe.
 _PRIVATE = re.compile(
-    r"(?i)(?:\b(?:bearer|basic)\s+\S{8,}|(?:password|access[_-]?token|api[_-]?key|secret)"
+    r"(?i)(?:\b(?:bearer|basic)\s+\S{8,}|"
+    r"(?:[?&#]|%3f|%26)(?:key|token|access[_-]?token|refresh[_-]?token|auth|"
+    r"api[_-]?key|signature|x-amz-signature|password|client_secret)(?:=|%3d)[^&\s]+|"
+    r"\b(?:token|passphrase|refresh[_-]?token|id[_-]?token|session[_-]?id|client_secret)"
+    r"""\s*["']?\s*[=:]\s*["']?[a-z0-9._~+/-]{12,}|(?:password|access[_-]?token|api[_-]?key|secret)"""
     r'\s*["\x27]?\s*[:=]\s*["\x27]?\S{5,}|-----BEGIN [\w ]*PRIVATE KEY|'
     r"gh[pousr]_[\w-]{15,}|github_pat_|(?:sk-|xox[a-z]-|hf_|glpat-|npm_|whsec_|"
     r"dckr_pat-|[sr]k_live_|SG\.|key-|AIza)[\w.=-]{10,}|(?:AKIA|ASIA)[A-Z0-9]{16}|"
@@ -160,8 +164,10 @@ _PRIVATE = re.compile(
 def public_data(value):
     if isinstance(value, dict):
         for k, v in value.items():
-            require(k.lower() not in ("auth", "password", "token", "authorization", "secret",
-                                      "credential", "api_key"), "sensitive")
+            require(k.lower().replace("-", "_") not in
+                    ("auth", "password", "token", "authorization", "secret", "credential",
+                     "api_key", "access_token", "refresh_token", "id_token", "client_secret",
+                     "passphrase", "cookie", "set_cookie"), "sensitive")
             public_data(k)
             public_data(v)
     elif isinstance(value, list):

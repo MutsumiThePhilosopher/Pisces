@@ -94,5 +94,11 @@ class Commands(unittest.TestCase):
         self.run_cli(CLI, "world", "propose", data=dict(
             op="entity", data=dict(entity, label="Bearer " + "x"*14)), rc=2)
         self.assertNotIn("x"*14, self.n.log.read_text())
+        marker = "demo" + "Q"*20
+        for prefix in ("https://example.invalid/?token=", "https://example.invalid/?k=v&key=",
+                       "https://example.invalid/%3Fapi_key%3D", "refresh_token: ", "token="):
+            self.run_cli(CLI, "world", "propose", data=dict(
+                op="entity", data=dict(entity, label=prefix+marker)), rc=2)
+        self.assertNotIn(marker, self.n.log.read_text())
         self.assertFalse(list(self.n.home.rglob("INJECTION")))
         self.assertTrue(self.run_cli(CLI, "doctor")["ok"])
