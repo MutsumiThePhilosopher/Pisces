@@ -14,7 +14,8 @@ TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
 def install(native, control, *, integrated=True):
     """Only for a fresh, authorized synthetic trial; never for a general user environment."""
     env = native.env
-    require(env["SHELLM_ENV"] == "local" and env["SHELLM_THINKER_ENV"] == "local"
+    require(not control.cfg["external_delivery_enabled"]
+            and env["SHELLM_ENV"] == "local" and env["SHELLM_THINKER_ENV"] == "local"
             and env["LLM_PROVIDER"] == "adapter" and control.identity == native.id
             and native.home == Path(env["HOME"]) and not (native.home / ".env").exists(),
             "lab_required")

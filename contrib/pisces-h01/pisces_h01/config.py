@@ -42,8 +42,9 @@ def policy(settings):
     one(result["identity_scope"], ("single_user", "informed_test"))
     name(result["probe_dir"], 64)
     require(result["budget_policy"] == DEFAULTS["budget_policy"], "budget_policy")
-    require(not result["external_delivery_enabled"] and not result["model_extraction_enabled"],
-            "unsupported_policy")
+    require(not result["model_extraction_enabled"], "unsupported_policy")
+    require(not result["external_delivery_enabled"] or result["identity_scope"] == "single_user",
+            "single_user_only")
     return result
 
 

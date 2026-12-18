@@ -158,8 +158,8 @@ def policy(db, p):
     fields(p, ["account", "visible", "contact", "reason"])
     require_visible(db, p["account"])
     flag(p["visible"])
-    # This profile has no real outbox. Even explicit permission is just
-    # preference metadata, never a capability to contact a real recipient.
+    # This projection has no outbox. Explicit preference alone never grants
+    # permission to deliver messages through the operator's gateway.
     require(not flag(p["contact"]) or p["visible"], "inconsistent_contact")
     text(p["reason"], 320)
     return value(db, "SELECT authorization FROM accounts WHERE id=?", (p["account"],))
