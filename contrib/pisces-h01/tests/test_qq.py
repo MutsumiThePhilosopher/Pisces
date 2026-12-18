@@ -30,7 +30,7 @@ class PrivateQQ(Case):
         self.addCleanup(self.client.stop)
         self.peer = 50000 + secrets.randbelow(90000)
         self.owner = self.peer + 1
-        self.request = dict(label="Local test client", peer=str(self.peer))
+        self.request = dict(label="Local test client", owner=str(self.owner), peer=str(self.peer))
         self.info = qq.pair(self.d, self.request)
         self.b = qq.binding(self.d)
         self.g = dict(owner=str(self.owner), port=12345, certificate=secrets.token_hex(32),
@@ -61,7 +61,16 @@ class PrivateQQ(Case):
         self.assertEqual(self.d.stat().st_mode & 0o777, 0o700)
         for peer in ([str(self.peer)], None, self.peer, "*", "name", str(self.peer)+" ", True):
             with self.assertRaises(Rejected):
-                qq.policy(dict(peer=peer, label="example"))
+                qq.policy(dict(self.request, peer=peer))
+        for owner in (str(self.peer), None, self.owner, "*", "name"):
+            with self.assertRaisesRegex(Rejected, "distinct_login_id"):
+                qq.policy(dict(self.request, owner=owner))
+        with self.assertRaisesRegex(Rejected, "binding_mismatch"):
+            qq.status(self.d, dict(self.request, owner=str(self.owner+1)))
+        other = self.home / "other.json"
+        write_private(other, canonical(dict(self.g, owner=str(self.owner+1))).encode())
+        with self.assertRaisesRegex(Rejected, "login_id"):
+            qq._credentials(other, self.control, self.b)
         with self.assertRaisesRegex(Rejected, "binding_exists"):
             qq.pair(self.d, self.request)
         with self.assertRaisesRegex(Rejected, "binding_mismatch"):

@@ -30,7 +30,7 @@ PEER = re.compile("[1-9][0-9]{4,11}")
 PIN = re.compile("[0-9a-f]{64}")
 HELP = """headlong-h01-qq pair|status|verify|sample|accept|approve-reply PRIVATE_DIR
 Operator only. Inputs on stdin, never include identifiers or credentials on the command line.
-pair and verify: {"label":"...","peer":"..."} (one private numeric peer).
+pair and verify: {"label":"...","owner":"...","peer":"..."} (two distinct numeric IDs).
 status and verify do not read messages. sample records desktop presence only.
 accept requires a signed private event. approve-reply requires a reply step ID and body SHA-256.
 Both require an additional private, short-lived, operator-provisioned gateway. No background loop."""
@@ -91,9 +91,11 @@ def desktop():
 
 
 def policy(obj):
-    fields(obj, ("peer", "label"))
+    fields(obj, ("peer", "owner", "label"))
     text(obj["label"], 64)
     require(isinstance(obj["peer"], str) and PEER.fullmatch(obj["peer"]), "one_numeric_peer")
+    require(isinstance(obj["owner"], str) and PEER.fullmatch(obj["owner"])
+            and obj["owner"] != obj["peer"], "distinct_login_id")
     return obj
 
 
@@ -109,8 +111,8 @@ def pair(directory, request):
 def binding(d):
     require(d == d.resolve(strict=True), "binding_symlink")
     private(d, True)
-    b = fields(parse(private(d / "pair.json").read_bytes()), ["label", "peer", "pin", "version"])
-    policy(dict(peer=b["peer"], label=b["label"]))
+    b = fields(parse(private(d / "pair.json").read_bytes()), ["label", "owner", "peer", "pin", "version"])
+    policy(dict(peer=b["peer"], owner=b["owner"], label=b["label"]))
     require(type(b["version"]) is int and b["version"] == 1 and b["pin"] == desktop(),
             "client_changed")
     return b
@@ -121,7 +123,7 @@ def status(d, expected=None):
     if expected is not None:
         require(all(b[k] == v for k, v in policy(expected).items()), "binding_mismatch")
     provisioned = (d / "relay.json").exists()
-    return dict(pinned=True, private_only=True, peer_count=1, operator_label=True,
+    return dict(pinned=True, private_only=True, peer_count=1, login_id_pinned=True, operator_label=True,
                 verified_policy=expected is not None, desktop_present=True, account_verified=False,
                 gateway_configured=provisioned, unattended_delivery=False)
 
@@ -142,8 +144,7 @@ def _credentials(path, control, b):
     g = fields(parse(private(path).read_bytes()),
                ("owner", "port", "certificate", "bearer", "webhook", "root", "expires", "pin"))
     require(g["root"] == control.root and b["pin"] == g["pin"], "unbound_gateway")
-    require(isinstance(g["owner"], str) and PEER.fullmatch(g["owner"])
-            and g["owner"] != b["peer"], "login_id")
+    require(g["owner"] == b["owner"], "login_id")
     number(g["port"], 1024, 65535, integer=True)
     require(PIN.fullmatch(text(g["certificate"], 64)), "certificate_pin")
     for k in ("bearer", "webhook"):
@@ -195,7 +196,7 @@ def inbound(g, b, envelope):
     require(isinstance(e, dict) and e.get("post_type") == "message"
             and e.get("message_type") == "private" and e.get("sub_type") == "friend"
             and not set(e).intersection(("group_id", "temp_source", "guild_id", "channel_id"))
-            and _qqnum(e.get("self_id")) == g["owner"]
+            and _qqnum(e.get("self_id")) == g["owner"] == b["owner"]
             and _qqnum(e.get("user_id")) == b["peer"]
             and isinstance(e.get("sender"), dict)
             and _qqnum(e["sender"].get("user_id")) == b["peer"], "private_peer_only")
