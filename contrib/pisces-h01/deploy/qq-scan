@@ -2,6 +2,9 @@
 """An operator-only viewer for a new desktop. No QR on pipes, logs or shared displays."""
 from __future__ import annotations
 
+from contextlib import contextmanager, ExitStack
+from typing import NamedTuple
+import fcntl
 import hashlib
 import json
 import os
@@ -85,14 +88,74 @@ def verify():
 def service(unit,op):
     p=subprocess.run(["/usr/bin/systemctl",op,unit],capture_output=True,env=ENV,timeout=14)
     if op=="is-active":
-        return p.stdout.strip() in (b"active",b"activating",b"deactivating",b"reloading")
+        state=p.stdout.strip()
+        check(p.returncode in (0,3,4) and state in (
+            b"active",b"activating",b"deactivating",b"reloading",b"refreshing",
+            b"inactive",b"failed",b"maintenance"),"service_state_unknown")
+        return state not in (b"inactive",b"failed")
     check(op=="stop" and p.returncode==0,"stop")
 
 
-def arguments(show, unit, sock, profile_test=None):
-    check(not show or profile_test is None,"test_or_scan")
-    home=(ui.PROFILE/("profile-"+secrets.token_hex(8)) if show or profile_test
-          else Path("/tmp/fresh-qq"))
+STORAGE=Path("/var/lib/pisces-h01-qq-sessions")
+
+
+class Profile(NamedTuple):
+    path: Path
+    uid: int
+    gid: int
+    dev: int
+    inode: int
+
+
+@contextmanager
+def isolated_home(account,show,profile_test):
+    """Expose just this fresh session. The client's UID cannot traverse the archive."""
+    check(not (show and profile_test), "test_or_scan")
+    if not (show or profile_test):
+        yield None
+        return
+    with ExitStack() as stack:
+        if show:
+            base=STORAGE
+            trusted(base.parent)
+            base.mkdir(mode=0o700,exist_ok=True)
+        else:
+            base=Path(stack.enter_context(tempfile.TemporaryDirectory(dir="/run",prefix="ph01-bind-")))
+        trusted(base)
+        check(stat.S_ISDIR(base.lstat().st_mode) and stat.S_IMODE(base.lstat().st_mode)==0o700,
+              "profile_archive")
+        p=base/("profile-"+secrets.token_hex(8))
+        p.mkdir(mode=0o700)
+        os.chown(p,account.pw_uid,account.pw_gid,follow_symlinks=False)
+        st=p.lstat()
+        check(stat.S_ISDIR(st.st_mode) and stat.S_IMODE(st.st_mode)==0o700 and
+              st.st_uid==account.pw_uid!=0 and st.st_gid==account.pw_gid, "profile_mount")
+        yield Profile(p,st.st_uid,st.st_gid,st.st_dev,st.st_ino)
+
+
+def bound_home(path,marker):
+    """A missing or misdirected bind must fail before even starting the desktop client."""
+    st=path.lstat()
+    check(path.parent==ui.PROFILE and re.fullmatch("profile-[a-f0-9]{16}",path.name)
+          and os.path.ismount(ui.PROFILE) and path.resolve(strict=True)==path
+          and stat.S_ISDIR(st.st_mode) and stat.S_IMODE(st.st_mode)==0o700
+          and st.st_uid==os.geteuid()!=0 and st.st_gid==os.getegid()
+          and marker==f"{st.st_dev}.{st.st_ino}" and st.st_dev!=ui.PROFILE.stat().st_dev
+          and list(ui.PROFILE.iterdir())==[path] and not any(path.iterdir()), "fresh_mount")
+
+
+def arguments(show, unit, sock, profile_test=False, scope=None):
+    check(not show or not profile_test,"test_or_scan")
+    check(bool(show or profile_test)==(scope is not None),"profile_scope")
+    home=Path("/tmp/fresh-qq")
+    mount_id=""
+    if scope:
+        check(isinstance(scope,Profile) and re.fullmatch("profile-[a-f0-9]{16}",scope.path.name)
+              and (scope.path.parent==STORAGE if show else
+                   re.fullmatch(r"/run/ph01-bind-[A-Za-z0-9_-]+",str(scope.path.parent)))
+              and all(type(v) is int and v>0 for v in scope[1:]),"profile_scope")
+        home=ui.PROFILE/scope.path.name
+        mount_id=f"{scope.dev}.{scope.inode}"
     props=["RuntimeMaxSec="+("43200" if show else "70"), "Restart=no", "User="+ui.USER,
            "Group="+ui.USER, "UMask=0077","PrivateTmp=yes","PrivateDevices=yes","ProtectProc=invisible",
            "TemporaryFileSystem=/tmp:rw,nosuid,nodev,size=256M,mode=1777","ProtectSystem=strict",
@@ -102,21 +165,19 @@ def arguments(show, unit, sock, profile_test=None):
            " -/var/lib/pisces-h01-codex -/var/lib/private -/etc/pisces-h01 -/run/pisces-desktop"]
     if show or profile_test:
         props.extend(["RuntimeDirectory="+desktop_status.socket_dir(unit).name,"RuntimeDirectoryMode=0700"])
-    if profile_test:
-        # Keep the production HOME layout but hide every prior profile, even
-        # on machines where a previous official session has already logged in.
+    if scope:
+        # The exact same tmpfs parent and single child bind for a real
+        # login and a disposable check. No ReadWritePaths on the parent.
         props.append("TemporaryFileSystem="+str(ui.PROFILE)+":rw,nosuid,nodev,size=256M,mode=0700,"
-                     f"uid={profile_test.pw_uid},gid={profile_test.pw_gid}")
-    # ReadWritePaths on the same target takes precedence over tmpfs on
-    # some systemd versions. Never expose the persistent tree to this test.
-    if show:
-        props.append("ReadWritePaths="+str(ui.PROFILE))
-    elif not profile_test:
+                     f"uid={scope.uid},gid={scope.gid}")
+        props.append(f"BindPaths={scope.path}:{home}")
+    else:
         props.append("InaccessiblePaths="+str(ui.PROFILE))
     args=["/usr/bin/systemd-run","--unit="+unit,"--collect","--quiet","--expand-environment=no"]
     for prop in props:
         args.extend(["-p",prop])
     return args+["--","/usr/bin/env","-i","HOME="+str(home),"USER="+ui.USER,"H01_QQ_UNIT="+unit,"LANG=C.UTF-8",
+                 "H01_QQ_BIND="+mount_id,
                  "PATH=/usr/bin:/bin","GI_TYPELIB_PATH="+str(ui.DEPS/"girepository-1.0"),
                  "/usr/bin/xvfb-run","-a","--server-args=-screen 0 1280x900x24 -nolisten tcp",
                  "/usr/bin/dbus-run-session","--","/usr/bin/python3","-I",str(HERE),"--worker",
@@ -225,12 +286,26 @@ def guidance(result):
             "消息收发仍关闭。")
 
 
+@contextmanager
+def viewer_lock():
+    # Keep tests and logins on this UID mutually exclusive. Status and stop
+    # never wait on this descriptor, including while a frame is displayed.
+    with private(POLICY).open("rb") as f:
+        try:
+            fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise Unavailable("viewer_busy") from None
+        check(not service(ui.UNIT,"is-active") and
+              not os.path.lexists(desktop_status.socket_dir(ui.UNIT)),"already_active")
+        yield
+
+
 def view(account,show,entry,profile_test=False):
     if show:
         console()
-        check(not service(ui.UNIT,"is-active"),"already_active")
     unit=ui.UNIT if show else "ph01-qq-check-"+secrets.token_hex(6)+".service"
     with tempfile.TemporaryDirectory(dir="/run",prefix="h01-qq-") as tmp, \
+            isolated_home(account,show,profile_test) as scope, \
             socket.socket(socket.AF_UNIX,socket.SOCK_SEQPACKET) as channel:
         where=Path(tmp)/"view"
         os.chown(tmp,0,account.pw_gid)
@@ -240,7 +315,7 @@ def view(account,show,entry,profile_test=False):
         os.chmod(where,0o660)
         channel.listen(1)
         channel.settimeout(20)
-        launch=subprocess.run(arguments(show,unit,where,account if profile_test else None),
+        launch=subprocess.run(arguments(show,unit,where,profile_test,scope),
                               capture_output=True,env=ENV,timeout=15)
         check(not launch.returncode,"launch")
         keep=False
@@ -250,7 +325,7 @@ def view(account,show,entry,profile_test=False):
                 pid=worker_identity(conn,account,unit)
                 state=receive(conn,show)
                 keep=show and state=="transition"
-            result=dict(screen=state)
+            result=dict(screen=state,profile_scope="single_fresh_bind" if scope else "temporary")
             if keep or profile_test:
                 if keep:
                     print("已关闭二维码显示。请在手机上确认，接下来约 45 秒内会自动复查主界面。",flush=True)
@@ -274,9 +349,11 @@ def main(argv):
         check(os.geteuid()==pwd.getpwnam(ui.USER).pw_uid!=0, "user")
         home=Path(os.environ["HOME"])
         check(home.parent==(ui.PROFILE if argv[1] in ("show","test-profile") else Path("/tmp")),"home")
-        if argv[1]=="test-profile":
-            check(os.path.ismount(ui.PROFILE) and not any(ui.PROFILE.iterdir()), "fresh_mount")
-        home.mkdir(mode=0o700)
+        if argv[1] in ("show","test-profile"):
+            bound_home(home,os.environ.pop("H01_QQ_BIND",""))
+        else:
+            check(argv[1]=="probe" and not os.environ.pop("H01_QQ_BIND",""),"profile_scope")
+            home.mkdir(mode=0o700)
         ui.worker(argv[2],argv[1])
         return 0
     check(argv in ([],["--scan"],["--check"],["--check-profile"],["--pair"],["--status"],["--verify-login"],["--stop"]),"usage")
@@ -300,7 +377,8 @@ def main(argv):
     if show or argv in (["--check"],["--check-profile"]):
         if show:
             print("仅用指定 QQ 扫码。可能替换已有的桌面登录。请勿转发或录屏。",flush=True)
-        result.update(view(account,show,entry,argv==["--check-profile"]))
+        with viewer_lock():
+            result.update(view(account,show,entry,argv==["--check-profile"]))
         if show:
             print(guidance(result))
     if argv==["--verify-login"]:

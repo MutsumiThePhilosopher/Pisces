@@ -145,6 +145,36 @@ class Indicators(unittest.TestCase):
                 raise Unavailable("application_changed")
             cli["observe_confirmation"](gone,lambda:now[0],delay)
 
+    def test_T12_no_competing_login_or_desktop_probe_during_a_view(self):
+        import tempfile
+        from unittest.mock import patch
+        cli=runpy.run_path(str(BASE/"deploy/qq-scan"))
+        lock=cli["viewer_lock"]
+        with tempfile.TemporaryDirectory() as temp:
+            path=Path(temp)
+            marker=path/"policy"
+            marker.touch(mode=0o600)
+            state=False
+            with patch.dict(lock.__wrapped__.__globals__, POLICY=marker,service=lambda *_:state), \
+                    patch.object(ds,"socket_dir",return_value=path/"control"):
+                with lock():
+                    with self.assertRaisesRegex(Unavailable,"viewer_busy"),lock():
+                        self.fail("competing desktop")
+                with lock():
+                    pass
+                state=True
+                with self.assertRaisesRegex(Unavailable,"already_active"),lock():
+                    self.fail("active desktop")
+                state=False
+                (path/"control").mkdir()
+                with self.assertRaisesRegex(Unavailable,"already_active"),lock():
+                    self.fail("stale session path")
+            self.assertEqual(marker.read_bytes(),b"")
+        with patch("subprocess.run",return_value=SimpleNamespace(stdout=b"",returncode=1)):
+            with self.assertRaisesRegex(Unavailable,"service_state_unknown"):
+                cli["service"]("ph01-qq-login.service","is-active")
+
+
     def test_T12_no_port_no_new_principal_and_bounded_directory(self):
         cli=runpy.run_path(str(BASE/"deploy/qq-scan"))
         unit="ph01-qq-login.service"
@@ -152,7 +182,8 @@ class Indicators(unittest.TestCase):
         for bad in ("ph01-qq-other.service","../session","ph01-qq-login/service","service"):
             with self.assertRaises(Unavailable):
                 ds.socket_dir(bad)
-        args=cli["arguments"](True,unit,"/run/dummy/view")
+        scope=cli["Profile"](cli["STORAGE"]/("profile-"+"a"*16),3291,3291,701,71)
+        args=cli["arguments"](True,unit,"/run/dummy/view",scope=scope)
         for prop in ("RuntimeDirectoryMode=0700","RuntimeDirectory=ph01-qq-login",
                      "StandardOutput=null","StandardError=null","Restart=no","RuntimeMaxSec=43200"):
             self.assertIn(prop,args)

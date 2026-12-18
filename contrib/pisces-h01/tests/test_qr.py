@@ -56,14 +56,19 @@ class LoginImage(unittest.TestCase):
         self.assertEqual(json.loads(result.stderr)["category"],"private_interactive_terminal_required")
         cli=runpy.run_path(str(path))
         for mode in (False,True):
-            args=cli["arguments"](mode,"ph01-qq-login.service","/run/dummy/view")
+            scope=cli["Profile"](cli["STORAGE"]/("profile-"+"b"*16),3291,3291,821,41) if mode else None
+            args=cli["arguments"](mode,"ph01-qq-login.service","/run/dummy/view",scope=scope)
             for item in ("StandardInput=null","StandardOutput=null","StandardError=null",
                          "PrivateTmp=yes","PrivateDevices=yes","ProtectSystem=strict","Restart=no",
                          "User="+ui.USER,"ProtectHome=tmpfs","LimitCORE=0"):
                 self.assertIn(item,args)
             self.assertNotIn("--no-sandbox",args)
             self.assertFalse(any("password" in arg.lower() for arg in args))
-            self.assertEqual("ReadWritePaths="+str(ui.PROFILE) in args,mode)
+            self.assertNotIn("ReadWritePaths="+str(ui.PROFILE),args)
+            mounts=[x for x in args if x.startswith("BindPaths=")]
+            self.assertEqual(mounts,[f"BindPaths={scope.path}:{ui.PROFILE/scope.path.name}"] if mode else [])
+            self.assertIn("H01_QQ_BIND="+("821.41" if mode else ""),args)
+            self.assertEqual(any(x.startswith("TemporaryFileSystem="+str(ui.PROFILE)+":") for x in args),mode)
             self.assertEqual("InaccessiblePaths="+str(ui.PROFILE) in args,not mode)
             self.assertIn("-nolisten tcp"," ".join(args))
             self.assertEqual(args[-2],"show" if mode else "probe")
@@ -114,15 +119,27 @@ class LoginImage(unittest.TestCase):
         from types import SimpleNamespace
         from pisces_h01 import desktop_login as ui
         cli = runpy.run_path(str(BASE/"deploy/qq-scan"))
-        profile = SimpleNamespace(pw_uid=3701, pw_gid=3702)
-        args = cli["arguments"](False, "ph01-qq-check-1234567890ab.service", "/run/dummy/view", profile)
+        from pathlib import Path
+        profile = cli["Profile"](Path("/run/ph01-bind-x_01/profile-eeeeeeeeccccdddd"),3701,3702,811,17)
+        args = cli["arguments"](False, "ph01-qq-check-1234567890ab.service", "/run/dummy/view", True, profile)
+        self.assertIn(f"BindPaths={profile.path}:{ui.PROFILE/profile.path.name}",args)
+        self.assertIn("H01_QQ_BIND=811.17",args)
         self.assertNotIn("ReadWritePaths="+str(ui.PROFILE), args)
         self.assertNotIn("InaccessiblePaths="+str(ui.PROFILE), args)
         self.assertTrue(any(x.startswith("TemporaryFileSystem="+str(ui.PROFILE)+":")
                             and x.endswith("mode=0700,uid=3701,gid=3702") for x in args))
         self.assertEqual(args[-2], "test-profile")
         with self.assertRaises(qr.Unavailable):
-            cli["arguments"](True, "ph01-qq-login.service", "/run/dummy/view", profile)
+            cli["arguments"](True, "ph01-qq-login.service", "/run/dummy/view", True, profile)
+        for override in (None, profile, profile._replace(path=ui.PROFILE/profile.path.name),
+                         profile._replace(path=cli["STORAGE"]/"profile-../invalid"),
+                         profile._replace(path=Path("/etc")/profile.path.name),
+                         profile._replace(path=cli["STORAGE"]/profile.path.name,uid=0)):
+            with self.assertRaises(qr.Unavailable):
+                cli["arguments"](True, "ph01-qq-login.service", "/run/dummy/view", scope=override)
+        with self.assertRaises(qr.Unavailable):
+            cli["arguments"](False, "ph01-qq-check-1234567890ab.service", "/run/dummy/view", True,
+                             profile._replace(path=cli["STORAGE"]/profile.path.name))
         api = SimpleNamespace(StateType=SimpleNamespace(DEFUNCT=0, SHOWING=1),
                               CoordType=SimpleNamespace(SCREEN=0))
         data = SimpleNamespace(x=11, y=12, width=196, height=196)
