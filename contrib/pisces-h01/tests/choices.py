@@ -13,6 +13,7 @@ test ! -e /lab/client/admin
 test ! -e "$IDENTITY_DIR/.env"
 test ! -w "$(traj path)"
 test ! -w "$HEADLONG_H01_VIEW"
+test "$(awk 'BEGIN {print 6*7}')" = 42
 if pisces-h01 replay; then exit 29; fi
 if pisces-h01 pause; then exit 30; fi
 if printf '%s\n' '{"producer":"observer","op":"claim","data":{}}' | pisces-h01 world propose; then exit 31; fi

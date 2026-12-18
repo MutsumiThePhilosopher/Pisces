@@ -1,0 +1,65 @@
+{
+  "version": "codex-stdio-v2",
+  "release": "292db0ad109a35efdc60b794ad999b124511b77b",
+  "time_utc": "2026-12-18T11:21:25Z",
+  "input": "single synthetic H01 selection only (no account content)",
+  "command": "deploy/chatgpt-probe --allow-one-turn",
+  "route": "temporary loopback-only domain whitelist",
+  "client": "0.179.0",
+  "health_only": true,
+  "api_key": false,
+  "monetary_cost": null,
+  "exit_code": 0,
+  "configured_catalog": {
+    "category": null,
+    "client_retries": 0,
+    "model": "gpt-6.1-terra",
+    "ok": true,
+    "phase": "thread/start",
+    "pin": "gpt-6.1-terra",
+    "seconds": 0.596,
+    "terra": [
+      "gpt-6.1-terra"
+    ],
+    "turns": 0,
+    "via_proxy": true
+  },
+  "result": {
+    "answer_sha256": "fa8a47f89bafe62677dc280112552dba0532cdf069e31e7384b759845aba4d56",
+    "block_bytes": 732,
+    "block_sha256": "e9180bb5bb3716e014d46fa2f8f20b77c6b8bc676226ce86cc9c98632b06cc66",
+    "budget_reservations": 1,
+    "category": null,
+    "client_retries": 0,
+    "context_receipt": true,
+    "dispatcher_started": false,
+    "final_matches": true,
+    "ledger_matches": true,
+    "messages_sha256": "24e029dc7ab146acbd897d5ebf35042acca085952fd16f7cf8c9c6300869df33",
+    "model": "gpt-6.1-terra",
+    "native_rc": 0,
+    "ok": true,
+    "phase": "decode",
+    "pin": "gpt-6.1-terra",
+    "replay_matches": true,
+    "seconds": 12.039,
+    "sent_chat": false,
+    "shell_exits": [
+      0
+    ],
+    "simulated": false,
+    "synthetic": true,
+    "system_sha256": "401b23e3be0ba261abdcb0e051ee8ba42ece1a389bcc62469e879904325dc15b",
+    "turns": 1,
+    "usage": {
+      "in_tok": 4608,
+      "out_tok": 34,
+      "think_tok": 0
+    },
+    "via_proxy": true
+  },
+  "after": {
+    "temporary_routes": 0,
+    "proxy_active": false
+  }
+}

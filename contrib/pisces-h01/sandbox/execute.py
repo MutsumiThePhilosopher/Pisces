@@ -150,6 +150,13 @@ def _base_command(c, repo, run, rundir, output, script_fd, seccomp_fd, append_fd
             "--bind", str(output), str(rundir)]
     for tool in ("mem", "skills", "context", "chat", "recap"):
         args += ["--ro-bind", str(repo / "bin" / tool), "/lab/bin/" + tool]
+    # Debian's /usr/bin/awk is an absolute symlink. Rebuild only this
+    # particular alternative from the existing trusted executable mount.
+    awk = Path("/usr/bin/awk")
+    if awk.is_symlink() and awk.readlink() == Path("/etc/alternatives/awk"):
+        real = awk.resolve(strict=True)
+        require(real.parent == Path("/usr/bin"), "unexpected_awk")
+        args += ["--symlink", str(real), "/etc/alternatives/awk"]
     for folder in ("workdir", "memories", "skills", "kernel"):
         path = c.identity / folder
         require(path.resolve(strict=True) == path and path.is_dir(), "identity_mount")

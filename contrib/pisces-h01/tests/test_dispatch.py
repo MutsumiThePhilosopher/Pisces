@@ -54,12 +54,22 @@ def act(n, content, *, integrated=True, wait_for=None):
     n.start()
     start = time.monotonic()
     trigger = n.append("observation", source="lab", content=content)
-    until(lambda: n.requests(), 30, "native LLM request")
-    request_time = time.monotonic() - start
-    if wait_for:
-        until(wait_for, 40, "new reading")
-    until(lambda: h01(n, "attention.presented") if integrated else n.rows("final"),
-          45, "native prompt/run correlation")
+    try:
+        until(lambda: n.requests(), 30, "native LLM request")
+        request_time = time.monotonic() - start
+        if wait_for:
+            until(wait_for, 40, "new reading")
+        until(lambda: h01(n, "attention.presented") if integrated else n.rows("final"),
+              45, "native prompt/run correlation")
+    except AssertionError as exc:
+        # Bounded structural diagnostics only. No raw requests or session data.
+        info = dict(counts=dict(Counter(row.get("kind", row["type"]) for row in n.rows())),
+                    exits=[s.get("exit") for s in n.rows("shell-output")],
+                    seconds=[s.get("exec_s") for s in n.rows("shell-output")],
+                    last=[s.get("kind", s["type"]) for s in n.rows()[-10:]],
+                    delivered=[bool(delivered("\n".join(m["content"] for m in r["messages"])))
+                               for r in n.requests()[:3]])
+        raise AssertionError(str(exc) + " " + json.dumps(info)) from exc
     # Wait until the boundary has drained observations and armed the original
     # timer. A second native wake is allowed and counted, never manufactured.
     until(lambda: (n.run / "monolith.wake_at").exists()
