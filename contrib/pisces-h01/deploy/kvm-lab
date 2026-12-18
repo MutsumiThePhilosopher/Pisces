@@ -54,7 +54,7 @@ test -x "$emulator/usr/bin/qemu-system-x86_64"
 for folder in "$emulator" "$root"; do
     test -z "$(find "$folder" ! -type l \( ! -user root -o -perm /022 \) -print -quit)"
 done
-runuser -u nobody -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/nonexistent \
+/usr/sbin/runuser -u nobody -- env -i PATH=/usr/bin:/bin LANG=C.UTF-8 HOME=/nonexistent \
     "$d/install" --verify "$root" --commit "$(basename "$root")"
 # No activation or persistent unit. A killed owner cannot leave a guest behind.
 systemd-run --quiet --wait --collect --pipe --expand-environment=no \
