@@ -81,6 +81,8 @@ class Reading(unittest.TestCase):
             status=g.run(plan,run,wait=advance)
             self.assertEqual(calls,plan)
             self.assertEqual((status["reserved"],status["completed"]),(132,44))
+            self.assertEqual((status["checkpoints"],status["partial"],status["unmetered"]),(44,0,0))
+            self.assertFalse(any(status["native_totals"].values()))
             self.assertFalse(status["running"])
             with self.assertRaises(Rejected):
                 g.run(plan,run,wait=advance)

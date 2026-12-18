@@ -56,6 +56,13 @@ def state(folder):
     completed = [q for q in events if q["state"] == "completed"]
     turns = len(list(folder.glob("turn-*")))
     totals = {k:sum(q.get(k, 0) for q in events) for k in ("in_tok","out_tok","submitted","web_reads")}
+    totals["unmetered"] = sum(q.get("unmetered",q.get("submitted",0) if q["state"]=="failed" else 0)
+                              for q in events)
+    totals["partial"] = sum(q["state"]=="partial" for q in events)
+    totals["checkpoints"] = sum("checkpoint" in q for q in events)
+    totals["native_totals"] = {k:sum(q.get("counts",{}).get(k,0) for q in events)
+                               for k in ("thought","action","idle","final","error","shell-output",
+                                         "message","delivery","h01.request")}
     return dict(**g, running=running, paused=(folder/"pause").exists(), stop_requested=(folder/"stop").exists(),
                 external_messaging=False, started=len(events), completed=len(completed), reserved=turns,
                 failed=sum(q["state"] in ("failed","partial") for q in events),
@@ -155,7 +162,11 @@ class Grant:
                                           counts=result["counts"], paused=result["paused"],
                                           presented=result["presented"], draft_opening=result["draft_opening"],
                                           checkpoint=report["checkpoint"], replay=result["replay_matches"],
-                                          ledger=result["ledger_matches"], **result["usage"])
+                                          ledger=result["ledger_matches"],
+                                          shell_exits=result.get("shell_exits",[]),
+                                          unmetered=len(result.get("interrupted", [])), **result["usage"])
+                            if result.get("interrupted"):
+                                record.update(failure="provider_network")
                         else:
                             record.update(failure=report.get("failure","unknown"))
                             if "controller" in report:

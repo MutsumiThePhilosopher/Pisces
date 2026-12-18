@@ -53,6 +53,8 @@ def turn(auth, probe, prompt):
         reply = result.get("reply")
     else:
         report, reply = probe["invoke"](auth, prompt, native=True)
+        if not report["ok"] and report["category"] == "network":
+            raise Fault("provider_network")
     require(report["ok"] and report["turns"] == 1 and report["model"] ==
             (auth["pin"] if auth else model.SIMULATED), "provider_output")
     return report["client_retries"], model.decode(reply, prompt["max_output"])
@@ -191,7 +193,16 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     report["provider_turns"] += 1
                 elif overlap:
                     time.sleep(3)
-                retries, reply = turn(auth, probe, query["prompt"])
+                try:
+                    retries, reply = turn(auth, probe, query["prompt"])
+                except Fault as exc:
+                    if wake is None or str(exc) != "provider_network":
+                        raise
+                    # Preserve the reservation and the absence of a reply.
+                    # Never synthesize text, token usage, or a successful step.
+                    req["unavailable"] = "network"
+                    send({"unavailable":"network"})
+                    continue
                 req["rtt_s"] = round(time.monotonic()-before, 3)
                 report["client_retries"] += retries
                 req["usage"] = reply["usage"]

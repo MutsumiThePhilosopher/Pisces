@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import runpy
 import selectors
+import signal
 import socket
 import subprocess
 import sys
@@ -99,7 +100,18 @@ def provider(action, auth):
         validate_block(block)
     else:
         require(block is None, "no_inference")
-    emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native"))
+    if action == "native":
+        # Leave time for the native adapter to record an actual failure, for
+        # the worker to exit, and for the controller to checkpoint. An alarm
+        # never starts another request. It cannot change the outside 100s cap.
+        def deadline(*_):
+            raise codex_rpc.ProtocolError("network")
+        signal.signal(signal.SIGALRM, deadline)
+        signal.alarm(63)
+    try:
+        emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native"))
+    finally:
+        signal.alarm(0)
 
 
 def invoke(auth, block, *, native=False):

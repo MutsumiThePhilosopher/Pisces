@@ -65,7 +65,7 @@ def step(n, c, state):
     del header
     state["phase"] = "dispatch"
     try:
-        with provider.Relay(n, c, pin) as bridge:
+        with provider.Relay(n, c, pin, allow_outage=True) as bridge:
             # One operator interval uses the stock foreground step. A concurrent
             # dispatcher would arm its own timer and exceed the interval grant.
             command = n.call("setsid", "--wait", "thinkers", "step", "monolith", timeout=255, check=False)
@@ -74,9 +74,11 @@ def step(n, c, state):
         budget.pause(c.directory)
     state["phase"] = "accounting"
     cap = budget.snapshot(c.directory)
-    ledger = [parse(l) for l in (n.id/"usage/llm.jsonl").read_bytes().splitlines()[offset:]]
+    usage_file = n.id/"usage/llm.jsonl"
+    ledger = [parse(l) for l in usage_file.read_bytes().splitlines()[offset:]] if usage_file.exists() else []
     usage = {k:sum(l[k] for l in ledger) for k in ("in_tok","out_tok")}
-    require(1 <= len(ledger) == len(bridge.requests) == cap["calls_used"] <= TURNS
+    require(len(ledger) == len(bridge.requests) and len(bridge.interrupted) <= 1
+            and 1 <= len(ledger) + len(bridge.interrupted) == cap["calls_used"] <= TURNS
             and Counter((l["in_tok"],l["out_tok"]) for l in ledger) ==
             Counter((l["usage"]["in_tok"],l["usage"]["out_tok"]) for l in bridge.requests), "ledger")
     state["phase"] = "projection"
@@ -98,9 +100,10 @@ def step(n, c, state):
     return dict(model=pin, root=n.root, prior_steps=prior, steps=len(n.rows()), edition=edition,
                 draft_opening=meta["draft_opening"], presented=True, ledger_matches=True,
                 replay_matches=True, paused=True, stopped=True, sent_external=False,
-                calls=len(ledger), usage=usage, counts=counts, shell_exits=exits,
+                calls=cap["calls_used"], usage=usage, counts=counts, shell_exits=exits,
+                interrupted=bridge.interrupted,
                 request_hashes=[s["sha256"] for s in bridge.requests],
-                native_exit=command.returncode, complete=(command.returncode == 0 and
+                native_exit=command.returncode, complete=(not bridge.interrupted and command.returncode == 0 and
                 counts["final"] > 0 and counts["error"] == 0 and bool(exits) and exits[-1] == 0))
 
 
@@ -108,15 +111,20 @@ def audit(data, pin, requests, edition):
     """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
     fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
                   "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
-                  "usage","counts","shell_exits","request_hashes","native_exit","complete"])
+                  "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"])
     uid(data["root"])
     require(number(data["steps"], 1, integer=True) > number(data["prior_steps"], integer=True)
             and data["edition"] == edition and data["draft_opening"] is (edition == 1), "continuity")
     require(all(data[k] is True for k in ("presented","ledger_matches","replay_matches","paused","stopped"))
             and data["sent_external"] is False, "permissions")
-    require(data["model"] == pin and number(data["calls"], 1, TURNS, integer=True) == len(requests)
-            and data["request_hashes"] == [x["sha256"] for x in requests] and
-            data["usage"] == {k:sum(x["usage"][k] for x in requests) for k in ("in_tok","out_tok")},
+    interrupted = [x["sha256"] for x in requests if x.get("unavailable") == "network"]
+    valid = [x for x in requests if "usage" in x]
+    require(len(interrupted) <= 1 and len(interrupted)+len(valid)==len(requests)
+            and data["interrupted"] == interrupted
+            and data["model"] == pin and number(data["calls"], 1, TURNS, integer=True) == len(requests)
+            and data["request_hashes"] == [x["sha256"] for x in valid]
+            and data["request_hashes"]+interrupted == [x["sha256"] for x in requests]
+            and data["usage"] == {k:sum(x["usage"][k] for x in valid) for k in ("in_tok","out_tok")},
             "usage_mismatch")
     counts = fields(data["counts"], ACTIVITY)
     for n in counts.values():
@@ -127,6 +135,6 @@ def audit(data, pin, requests, edition):
     for code in codes:
         number(code, 0, 255, integer=True)
     code = number(data["native_exit"], -255, 255, integer=True)
-    require(data["complete"] is (code == 0 and counts["final"] > 0 and counts["error"] == 0
+    require(data["complete"] is (not interrupted and code == 0 and counts["final"] > 0 and counts["error"] == 0
                                  and bool(codes) and codes[-1] == 0), "completion")
     return data

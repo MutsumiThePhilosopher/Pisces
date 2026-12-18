@@ -107,10 +107,12 @@ def validate_request(obj, pin, seen):
 class Relay:
     """One bounded control thread for the adapter transport. No cognitive state."""
 
-    def __init__(self, native, control, label):
+    def __init__(self, native, control, label, *, allow_outage=False):
         self.n, self.c, self.pin = native, control, model(label)
         self.stack = ExitStack()
         self.requests = []
+        self.allow_outage = allow_outage
+        self.interrupted = []
         self.failure = None
         self.stop = threading.Event()
 
@@ -158,8 +160,15 @@ class Relay:
                                 and not cap["expired"], "control_denied")
                         seen.add(index)
                         print(canonical(dict(turn=obj)), flush=True)
-                        reply = decode(parse(sys.stdin.buffer.readline(32769), 32768),
-                                       obj["prompt"]["max_output"])
+                        incoming = parse(sys.stdin.buffer.readline(32769), 32768)
+                        if self.allow_outage and incoming == {"unavailable": "network"}:
+                            # No content reaches the native adapter. Its nonzero exit
+                            # is recorded by shellm. Keep every earlier successful turn.
+                            self.interrupted.append(hashed(obj["prompt"]))
+                            conn.shutdown(socket.SHUT_RDWR)
+                            continue
+                        require(not self.interrupted, "interrupted")
+                        reply = decode(incoming, obj["prompt"]["max_output"])
                         conn.sendall(canonical(reply).encode())
                         self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
                                                   messages=len(obj["prompt"]["messages"]),
