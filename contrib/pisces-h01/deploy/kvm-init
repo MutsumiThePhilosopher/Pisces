@@ -3,9 +3,26 @@
 set -eu
 test "$$" = 1 && test "$EUID" = 0 && test -f /test-mode || exit 2
 export PATH=/usr/bin:/bin LANG=C.UTF-8 TZ=UTC SHELL=/bin/bash
-mount -t proc proc /proc
-mount -t devtmpfs devtmpfs /dev
-exec </dev/console >/dev/console 2>&1
+if [[ $# == 0 ]]; then
+    mount -t proc proc /proc
+    mount -t devtmpfs devtmpfs /dev
+    exec </dev/console >/dev/console 2>&1
+    grep -q 'h01_in_memory=1' /proc/cmdline
+    grep -q 'rdinit=/init' /proc/cmdline
+    # initramfs itself cannot be pivoted by bwrap. Use a second RAM mount
+    # as the guest's root, sharing only the guest's own read-only payload.
+    mkdir /ram
+    mount -t tmpfs -o size=32m,mode=755 tmpfs /ram
+    mkdir -p /ram/{usr,etc,repo,dev,proc,tmp,sys,run,root,home,var/tmp}
+    for entry in usr etc repo dev proc; do
+        mount --bind "/$entry" "/ram/$entry"
+    done
+    for entry in bin lib lib64; do ln -s "usr/$entry" "/ram/$entry"; done
+    cp /init /test-mode /ram/
+    cd /ram
+    exec python3 -I -c 'import os;os.chroot(".");os.chdir("/");os.execl("/init","/init","--ram")'
+fi
+[[ "$1" == --ram ]]
 grep -q 'h01_in_memory=1' /proc/cmdline
 grep -q 'rdinit=/init' /proc/cmdline
 mount -t sysfs sysfs /sys
