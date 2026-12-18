@@ -1,0 +1,86 @@
+#!/usr/bin/python3 -I
+"""Make a new private lab or request exactly one gated, offline native step."""
+import fcntl
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pisces_h01 import budget
+from pisces_h01.cli import run
+from pisces_h01.codec import Fault, canonical, parse, require
+from pisces_h01.config import Control, private, write_private
+from pisces_h01.runtime import session
+from sandbox.native import Native, UPSTREAM
+from sandbox.profile import install, preflight
+
+HELP = """headlong-h01-lab preflight | init NEW_PATH | step LAB_PATH
+Use an unprivileged user and a new location. init never starts a thinker.
+Set HEADLONG_H01_CONTROL=LAB_PATH/private for the CLI and control tools.
+Configure an offline-budget and explicitly enable before requesting a step.
+No background processes, external traffic or live provider."""
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([], ["--help"], ["-h"]):
+        print(HELP)
+        return
+    if args == ["preflight"]:
+        result = preflight()
+        return dict(result, ok=result["isolated_blocks"])
+    require(len(args) == 2 and args[0] in ("init", "step"), "usage")
+    path = Path(args[1]).absolute()
+    require(os.geteuid() and path.resolve() == path, "unprivileged_path")
+    marker = path / ".h01-lab.json"
+    if args[0] == "init":
+        require(not path.exists() and path.parent.is_dir(), "new_location_required")
+        path.mkdir(mode=0o700)
+        try:
+            n = Native(path)
+        except (AssertionError, subprocess.SubprocessError) as e:
+            raise Fault("native_init") from e
+        c = Control.create(path / "private", n.id, n.root)
+        (n.work / c.cfg["probe_dir"]).mkdir(mode=0o700)
+        write_private(marker, canonical({"root": n.root, "upstream": UPSTREAM}).encode())
+        return {"control": str(c.directory), "identity": str(n.id), "root": n.root,
+                "enabled": False, "started": False, "provider": "offline-h01"}
+    private(path, True)
+    with private(marker).open("rb") as f:
+        try:
+            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as e:
+            raise Fault("writer_busy") from e
+        c = Control(path / "private")
+        require(parse(f.read(1024)) == {"root": c.root, "upstream": UPSTREAM}
+                and c.identity == path / "ids/testfish" and c.cfg["h01_enabled"]
+                and not c.cfg["external_delivery_enabled"], "inactive_lab")
+        cap = budget.snapshot(c.directory)
+        require(cap and cap["mode"] == "offline" and not cap["paused"]
+                and not cap["expired"] and cap["calls_remaining"] > 0, "offline_budget_required")
+        require(preflight()["isolated_blocks"], "nested_sandbox_unavailable")
+        n = Native(path, resume=True)
+        require(n.root == c.root and not (n.run / "dispatcher.pid").exists(), "unexpected_dispatcher")
+        install(n, c)
+        with session(c) as r:
+            r.drain()
+        start = len(n.rows())
+        try:
+            proc = n.call("thinkers", "step", "monolith", timeout=120, check=False)
+        except subprocess.TimeoutExpired as e:
+            raise Fault("native_timeout") from e
+        with session(c) as r:
+            r.drain()
+        new = n.rows()[start:]
+        runs = [i["step_id"] for i in new if i["type"] == "shellm-run"]
+        exits = [i.get("exit") for i in new if i["type"] == "shell-output"]
+        seen = [i["step_id"] for i in new if i.get("kind") == "h01.attention.presented"]
+        return {"ok": proc.returncode == 0 and len(runs) == 1 and exits == [0] and bool(seen),
+                "native_rc": proc.returncode, "runs": runs, "shell_exits": exits,
+                "context_receipts": seen, "budget": budget.snapshot(c.directory),
+                "provider": "offline-h01", "started_dispatcher": False}
+
+
+sys.exit(run(main))

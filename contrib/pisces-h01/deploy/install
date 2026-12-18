@@ -1,0 +1,114 @@
+#!/usr/bin/python3 -I
+"""Export a fixed commit next to the stock tree. Never start, install over, or edit an identity."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+UPSTREAM = "5948e8eb9f56a50a0db58ffb427a06090552fd47"
+REPO = Path(__file__).resolve().parents[3]
+MANIFEST = "H01-RELEASE.json"
+EXTENSION = "contrib/pisces-h01/"
+
+
+def check(ok, error):
+    if not ok:
+        raise ValueError(error)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", REPO, *args], text=True).strip()
+
+
+def inventory(path):
+    files = {}
+    check(not path.is_symlink() and path.is_dir(), "invalid directory")
+    for f in sorted(path.rglob("*")):
+        relative = f.relative_to(path)
+        key = relative.as_posix()
+        if key == MANIFEST:
+            continue
+        st = f.lstat()
+        if stat.S_ISLNK(st.st_mode):
+            link = os.readlink(f)
+            check(not link.startswith("/") and f.resolve().is_relative_to(path), "outbound link")
+            files[key] = {"target": link}
+        elif stat.S_ISREG(st.st_mode):
+            check(st.st_nlink == 1, "unexpected link")
+            files[key] = {"sha256": hashlib.sha256(f.read_bytes()).hexdigest(),
+                          "executable": bool(st.st_mode & 0o111)}
+        elif not stat.S_ISDIR(st.st_mode):
+            raise ValueError("unexpected file type")
+    return files
+
+
+def verify(path, expected=None):
+    f = path / MANIFEST
+    check(f.is_file() and not f.is_symlink(), "manifest missing")
+    m = json.loads(f.read_text())
+    check(m["upstream"] == UPSTREAM and m["format"] == 1, "upstream or format")
+    check(expected is None or m["commit"] == expected, "different commit")
+    check(m["files"] == inventory(path), "release differs from inventory")
+    for rel in ("bin/traj", "bin/thinkers", "thinkers/monolith/step", EXTENSION + "bin/pisces-h01"):
+        check(m["files"][rel]["executable"] and os.access(path / rel, os.X_OK), "not executable")
+    return dict(commit=m["commit"], upstream=UPSTREAM, verified=True, started=False, location=str(path))
+
+
+def install(path, expected):
+    check(not os.path.lexists(path) and path.parent.is_dir() and not path.is_relative_to(REPO),
+          "use a new path outside the checkout")
+    check(not git("status", "--porcelain", "--untracked-files=normal"), "commit pending work first")
+    head = git("rev-parse", "HEAD")
+    check(not expected or expected == head, "unexpected checkout")
+    git("merge-base", "--is-ancestor", UPSTREAM, head)
+    changes = git("diff", "--no-renames", "--name-only", UPSTREAM, head).splitlines()
+    check(all(f == "thinkers/monolith/step" or f.startswith(EXTENSION) for f in changes),
+          "changes beyond the reviewed H01 boundary")
+    # git archive includes no developer HOME, untracked data, credentials or identity snapshots.
+    with tempfile.TemporaryDirectory(dir=path.parent, prefix=".h01-export-") as tmp:
+        folder = Path(tmp) / "tree"
+        folder.mkdir(mode=0o755)
+        archive = Path(tmp) / "src.tar"
+        git("archive", "--format=tar", "--output", str(archive), head)
+        with tarfile.open(archive, "r") as tf:
+            check(hasattr(tarfile, "data_filter"), "use a supported patched Python with tarfile.data_filter")
+            tf.extractall(folder, filter="data")
+        for f in folder.rglob("*"):
+            if not f.is_symlink():
+                f.chmod(0o755 if f.is_dir() or f.stat().st_mode & 0o111 else 0o644)
+        m = {"format": 1, "commit": head, "upstream": UPSTREAM, "files": inventory(folder)}
+        with (folder / MANIFEST).open("x") as f:
+            json.dump(m, f, sort_keys=True, indent=2)
+            f.write("\n")
+        verify(folder, head)
+        # Never replace an existing release, even an empty directory racing the export.
+        path.mkdir(mode=0o755)
+        for f in folder.iterdir():
+            f.rename(path / f.name)
+        return verify(path, head)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("destination", type=Path)
+    parser.add_argument("--verify", action="store_true", help="check the exported manifest only")
+    parser.add_argument("--commit", help="also require an externally recorded SHA")
+    args = parser.parse_args()
+    path = args.destination.absolute()
+    check(path.resolve() == path, "use a canonical destination")
+    result = (verify if args.verify else install)(path, args.commit)
+    print(json.dumps(result, sort_keys=True))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError, tarfile.TarError) as e:
+        print("Release refused:", e if type(e) is ValueError else type(e).__name__, file=sys.stderr)
+        sys.exit(2)

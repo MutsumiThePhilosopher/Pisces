@@ -18,6 +18,7 @@ import sys
 import tempfile
 import uuid
 
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pisces_h01 import budget, events
 from pisces_h01.adapter import append, plain_file

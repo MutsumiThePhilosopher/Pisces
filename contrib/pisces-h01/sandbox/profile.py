@@ -33,3 +33,35 @@ def install(native, control, *, integrated=True):
             and shutil.which("traj", path=env["PATH"]) == str(repo / "bin/traj"), "sandbox_path")
     if integrated:
         env["HEADLONG_H01_HOOK"] = str(BASE / "admin/headlong-h01-boundary")
+
+
+def preflight():
+    """Probe the real namespace and seccomp requirements without touching any identity."""
+    import subprocess
+    import tempfile
+    from .execute import filter_fd
+
+    result = {"binary": os.access("/usr/bin/bwrap", os.X_OK), "seccomp": False,
+              "kernel_children": Path("/proc/thread-self/children").is_file(),
+              "namespaces": False, "nonroot": os.geteuid() != 0}
+    try:
+        with tempfile.TemporaryFile() as filt:
+            filter_fd(filt)
+            result["seccomp"] = True
+            if result["binary"] and result["nonroot"]:
+                trial = subprocess.run(
+                    ["/usr/bin/bwrap", "--unshare-all", "--unshare-user", "--new-session",
+                     "--disable-userns", "--die-with-parent", "--cap-drop", "ALL",
+                     "--ro-bind", "/usr/bin", "/usr/bin", "--ro-bind", "/usr/lib", "/usr/lib",
+                     "--ro-bind", "/usr/lib64", "/usr/lib64", "--symlink", "usr/bin", "/bin",
+                     "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
+                     "--proc", "/proc", "--dev", "/dev", "--seccomp", str(filt.fileno()),
+                     "--", "/usr/bin/true"], cwd="/", env={"PATH": "/usr/bin:/bin"},
+                    stdin=subprocess.DEVNULL, capture_output=True, timeout=5, pass_fds=(filt.fileno(),))
+                result["namespaces"] = trial.returncode == 0
+    except Exception:
+        # Distinguish an unusable lab from an intact read-only projection.
+        pass
+    result["isolated_blocks"] = all(result[k] for k in ("nonroot", "binary", "seccomp", "namespaces"))
+    result["live_ready"] = result["isolated_blocks"] and result["kernel_children"]
+    return result

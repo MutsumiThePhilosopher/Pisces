@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import time
+sys.dont_write_bytecode = True
 from choices import decision
 
 capture = Path(os.environ["OFFLINE_CAPTURE"])

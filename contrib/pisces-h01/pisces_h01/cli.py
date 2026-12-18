@@ -118,7 +118,11 @@ def doctor(c):
                   dependencies=all(shutil.which(x) for x in ("jq", "bash", "timeout", "setsid")),
                   json_sql=sqlite3.sqlite_version_info >= (3, 38, 0), single_identity=True)
     if host:
+        from sandbox.profile import preflight
+        info["lab"] = preflight()
         checks.update(bwrap=bool(shutil.which("bwrap")), provider_gate=os.access(budget.GATE, os.X_OK))
+    else:
+        checks["native_traj"] = os.access("/lab/read/traj", os.X_OK)
     adapter = Adapter(c)
     info["log_bytes"] = adapter.path.stat().st_size
     if c.view.exists():
@@ -138,6 +142,11 @@ def doctor(c):
     info["model"] = "unconfigured" if cap is None else cap["mode"]
     info["live_authorized"] = bool(cap and cap["mode"] == "gguf" and not cap["paused"]
                                    and not cap["expired"] and cap["calls_remaining"])
+    info["runtime_ready"] = bool(host and info["lab"]["isolated_blocks"] and cap
+                                 and cap["calls_remaining"] and not cap["paused"]
+                                 and not cap["expired"] and c.cfg["h01_enabled"]
+                                 and not c.cfg["external_delivery_enabled"] and all(checks.values())
+                                 and (cap["mode"] == "offline" or info["lab"]["live_ready"]))
     return dict(info, checks=checks, ok=all(checks.values()))
 
 
