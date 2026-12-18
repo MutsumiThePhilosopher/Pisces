@@ -13,7 +13,7 @@
 | G2 | IMPLEMENTED_AND_TESTED | [world](../pisces_h01/world.py)、[logic](../pisces_h01/logic.py)、[belief](../pisces_h01/belief.py)，T03/T04/T10 | 有限类型语言、时态、四态、依赖修正。不主张自然语言完备性 |
 | G3 | IMPLEMENTED_AND_TESTED | [predict](../pisces_h01/predict.py)、[probes](../pisces_h01/probes.py)、[issues](../pisces_h01/issues.py)，T05–T09 | 事前承诺、客观匹配、时间与覆盖、评分、误差问题和反事实 |
 | G4 | IMPLEMENTED_AND_TESTED | [原生入口](../../../thinkers/monolith/step)、[boundary](../pisces_h01/boundary.py)、[CLI](cli.md)，T08–T12 | 隔离单用户的原生 dispatcher、实际提示与工具、资源、经历、关系。未验证常驻服务 |
-| G5 | PARTIAL | [回归与差异](verification.md)、[对照](../experiments)、[安装回滚](operations.md) | 有机制验收、离线全组对照和发行流程。真实行为数据缺失，开发机原生回归有失败，未执行完整 macOS CI。真实模型多轮会话未通过 |
+| G5 | PARTIAL | [回归与差异](verification.md)、[对照](../experiments)、[安装回滚](operations.md) | 有机制验收、离线全组对照和发行流程。真实行为数据缺失，开发机原生回归有失败，未执行完整 macOS CI。真实模型多轮合成会话未通过 |
 
 ## H01 最小合同
 
@@ -33,7 +33,7 @@
 
 | 需求 | 状态 | 已有模块与具体证据 | 未覆盖或不能推出 |
 |---|---|---|---|
-| PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py) | 验证了原生短循环及两次启动，未验证正式长期稳定性 |
+| PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py) | 验证了原生短循环、[时段到对话的接续](../evidence/night/ubuntu.json) 和两次启动，未验证长期稳定性 |
 | PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 没有 token 级中断、严格全双工保证。H03 |
 | PS-03 时间与未发生事件 | IMPLEMENTED_AND_TESTED | `predict.py`，T06 [覆盖片段与迟到修订](../evidence/audits/T06_coverage_fragments_late_revision_duplicate_and_after_grace.json) | 仅有可靠覆盖时推断缺失 |
 | PS-04 持续内部状态 | IMPLEMENTED_AND_TESTED | `runtime.py`、`belief.py`、`attention.py`，T02/T08 [历史差异](../evidence/mechanisms/t08-comparison.json) | 有机制因果影响，B05 真实泛化未测 |
@@ -71,4 +71,7 @@
 | 单用户本地跨次对话 | IMPLEMENTED_AND_TESTED | 仅限离线两次启动，[test_vault.py](../tests/test_vault.py)。真实模型接续为 IMPLEMENTED_NOT_VERIFIED |
 | QQ 受限中继组件 | IMPLEMENTED_AND_TESTED | [test_qq.py](../tests/test_qq.py) 使用合成端点，真实 TLS 校验、原生收件、回复、授权与防重复。没有连接真实社交平台 |
 | 真实 QQ 自动收发 | BLOCKED | 缺少可核验登录账号和对端的合规收发接口，当前工具只接受逐条人工批准 |
-| 正式身份、长期运行、B01–05 真实行为比较 | DEFERRED | 需另行确定身份范围、实验环境和预算并获独立授权。本次不启动 |
+| 单次授权、私有书架、文件和停止后接续 | IMPLEMENTED_AND_TESTED | [控制器](../sandbox/interval.py) 及 [接续试验](../tests/test_continuity.py)，[合成读写与停止证据](../evidence/night/science.json)。公开证据限合成身份和离线模型 |
+| 官方 QQ 登录窗口 | IMPLEMENTED_AND_TESTED | [扫码工具](../deploy/qq-scan) 的两种[抛弃式自检](../evidence/night/login.json)和[合成终端检查](../evidence/night/terminal-and-review.txt)。真实扫码与接收方核验独立 |
+| 真实模型的个人槽手动接续 | IMPLEMENTED_NOT_VERIFIED | [单次对话](../deploy/local-run) 的同一身份离线演练通过。真实手动对话须由操作者另行授权 |
+| 无期限运行、B01–05 真实行为比较 | DEFERRED | 每个研究问题须独立确定身份、实验环境和预算。限时运行不会转为自动续期，也不计入行为比较 |

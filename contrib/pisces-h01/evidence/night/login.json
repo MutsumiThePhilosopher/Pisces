@@ -1,0 +1,45 @@
+{
+  "version": "50c6d0a89f13ada20a6f638ec77575e559ef7636",
+  "platform": "Ubuntu 24.04 x86_64",
+  "official_version": "3.2.36-55173",
+  "scan_attempted": false,
+  "outputs": [
+    {
+      "operation": "--check-profile",
+      "exit": 0,
+      "account_verified": false,
+      "active": false,
+      "delivery": false,
+      "model_started": false,
+      "peer_count": 1,
+      "pinned": true,
+      "screen": "scannable"
+    },
+    {
+      "operation": "--check",
+      "exit": 0,
+      "account_verified": false,
+      "active": false,
+      "delivery": false,
+      "model_started": false,
+      "peer_count": 1,
+      "pinned": true,
+      "screen": "scannable"
+    }
+  ],
+  "prior_profile_probe": {
+    "version": "b8612e879d72b2be9a538b65d74fc2e3791950df",
+    "operation": "--check-profile",
+    "exit": 2,
+    "category": "TimeoutError",
+    "diagnostic": {
+      "private_mount": false
+    },
+    "retest": {
+      "private_mount": true,
+      "empty": true,
+      "writable": true,
+      "made": true
+    }
+  }
+}

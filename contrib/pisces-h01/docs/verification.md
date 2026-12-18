@@ -4,6 +4,24 @@
 
 **结论**　H01 已在原生 Headlong 的调度、提示、Bash、回执和重放路径上闭环。确定性模型服务在收到预测误差后主动查询新状态，并依据工具结果登记下一项预测。移除误差候选后，同样输入不再引出这项操作。这个实验检验信息能否改变下一次选择。**真实 Terra 多轮合成会话为 PARTIAL，B01–B05 真实行为比较为 DEFERRED。** 不能据此推断长期人格、对话可靠性或相对原版的智能提升。
 
+## 限时运行、接续与登录自检
+
+公开材料仅含合成身份、无凭据的公开来源统计、空客户端和独立许可的诊断记录。不刊登个人运行的轨迹、文档、账号或用量。各版本用量不能合并成真实行为实验。
+
+| 版本和执行入口 | 状态与可复核结果 |
+|---|---|
+| [8d91d83](https://github.com/MutsumiThePhilosopher/Pisces/commit/8d91d83874ab391420b0c33d0b203192050f36e9) 的扩展全量回归 | PARTIAL。[84 项中失败 1 项](../evidence/night/qr-revision-failure.txt)，退出 1。并发回复阶段出现 `native_error`，当时已预留 4 次，原生账本 2 条。原版重复 6 次未再出现 |
+| [94ebc9d](https://github.com/MutsumiThePhilosopher/Pisces/commit/94ebc9df5485d2488997cae4d7d969a5e5eb4311) 的完整回归、`deploy/chatgpt-session --offline-overlap` | IMPLEMENTED_AND_TESTED。[87 项](../evidence/night/reader-suite.txt)退出 0。含数值 UUID 和脱敏标记的[十次延迟重试验](../evidence/night/overlap.json)均退出 0，每次一条本地回复，已核验计量、暂停、重放和无外发 |
+| [cef69b4](https://github.com/MutsumiThePhilosopher/Pisces/commit/cef69b4fc3722b505c80f9dae7d1328ecc7dbf89) 的完整回归、[接续检查](../tests/test_continuity.py) | IMPLEMENTED_AND_TESTED。[88 项](../evidence/night/continuation-suite.txt)退出 0。Ubuntu 的[离线模型演练](../evidence/night/ubuntu.json)保存一次自主步骤及其后一次独立人工对话，先前 2 次和后来 4 次模拟计量分别核对成功，停止后再次请求被拒绝 |
+| [50c6d0a](https://github.com/MutsumiThePhilosopher/Pisces/commit/50c6d0a89f13ada20a6f638ec77575e559ef7636) 的 `deploy/qq-scan --check-profile`、`--check` | IMPLEMENTED_AND_TESTED。[两种空用户登录界面](../evidence/night/login.json)均退出 0，可定位并识别唯一图像。未扫码、未验号、未发消息。[九项功能复验](../evidence/night/terminal-and-review.txt)退出 0。真实账号投递 BLOCKED |
+| [469b810](https://github.com/MutsumiThePhilosopher/Pisces/commit/469b8109d8d90def635d57d1d236d44d55f6b04c) 的 `examples/reading.py --allow-public --allow-science` | IMPLEMENTED_AND_TESTED。[Ubuntu 公共读取](../evidence/night/science.json) 4 个来源均有有效样本。离线模型、真实 Bash、资料挂载和受限网络读取，退出 0。[关闭网络的发行示例](../evidence/night/local-example.json)没有任何快照 |
+
+并发错误的一个可复现实验是在独立副本中加入包含三组纯数字的合法 UUID。原生隐私过滤会把卡号样式的部分替换成固定标记。诊断副本测到一次掩码及一次网关拒绝，其计量顺序与最初失败不同，不能证明这就是最初失败的唯一原因。[修复](../pisces_h01/codex_rpc.py) 仅在原生输入消息中承认该不透明标记。真实敏感值、其他标签和模型输出中的掩码仍拒绝。保持原始隐私过滤。[加严试验](../tests/test_model.py) 还要求在实际提示中找到脱敏标记。
+
+扫码配置档自检也曾失败。首轮临时文件系统和可写目录指向同一挂载点，实际挂载条件为假，程序在接触窗口前拒绝并超时。移除测试专用的重复挂载后，空目录、归属、写权限和窗口均通过。开发机直接在受限 shell 运行合成终端测试时，Unix 套接字发送被拒绝。切换到允许本地 PTY 的隔离测试环境后，同一断言通过。
+
+早期独立主机演练还遇到未清洗尾换行被拒绝、离线协议的 `provider_output` 拒绝和一次接续输出缺少 `result`。后者没有完整的原始诊断，原因未证实。未完成的槽保留，复验使用新合成槽，不计入通过项。独立复验步骤见[限时运行](night.md)和[登录窗口](qq.md)。这些接口不提供未经人工批准的外部通信。
+
 ## 固定空闲间隔的独立复验
 
 最新调度实现为 [b9e13a4](https://github.com/MutsumiThePhilosopher/Pisces/commit/b9e13a41b76c643ce68fa1caf5752f170992df0d)。此前的机制原始记录和 175 次比较保留在各自提交上。变更使用原生参数，没有改写对照或调高预算。以下检查仅使用合成身份。

@@ -1,0 +1,74 @@
+# 一次限时的个人运行
+
+运行前先确定材料能否发给所选模型、截止时刻和调用上限。默认命令不开网络、不启动 QQ，也不占用真实模型额度。阅读和聊天共用同一个 Headlong 身份和原始轨迹。外部控制器只负责授予时段、保存检查点和验证回执。一次自主唤醒通过 [原生入口](../sandbox/wake.py) 执行 `thinkers step monolith`，不会在它旁边再启动一个定时 dispatcher。
+
+## 先试一段完全离线的运行
+
+在已按 [安装步骤](operations.md) 校验的发行副本中执行。下面是普通用户的 Linux 例子，要求可以新建 Bubblewrap 的用户、网络等命名空间。若系统禁止非特权命名空间，请使用说明中的受限 systemd 环境。不要把已有 Headlong 身份路径作为参数。
+
+```bash
+set -euo pipefail
+umask 077
+examples/reading.py
+```
+
+[示例程序](../examples/reading.py) 仅使用内置的合成材料和离线模型。它保存一次原生唤醒，核对原始提示和账本，关闭该时段，接收一次本地消息，再验证旧前缀、独立用量和停止后的拒绝。只在另有公开联网授权时追加 `--allow-public`。还可继续追加 `--allow-science`。示例用新槽保存检查点，无常驻进程。发布清单有任何差异都应先停止排查。
+
+想逐步观察时，在 `contrib/pisces-h01` 下执行以下命令。这个例子把截止设在十分钟后，只允许一次唤醒。完成后即退出，无需等满十分钟。
+
+```bash
+set -euo pipefail
+umask 077
+parent=$(mktemp -d)
+slot="$parent/reading"
+printf '%s' 'A simulated reading. 星图。' | admin/headlong-h01-prepare > "$parent/book"
+end=$(date -u -d '+10 minutes' +%Y-%m-%dT%H:%M:%SZ)
+deploy/pisces-night --offline "$slot" "$end" < "$parent/book"
+deploy/pisces-review --timeline "$slot"
+deploy/pisces-review --verify "$slot"
+printf '%s\n' '{"text":"A synthetic message after the interval."}' | deploy/local-run --offline-dialog "$slot"
+deploy/pisces-review --verify "$slot"
+deploy/pisces-night --stop "$slot"
+```
+
+在受限 systemd 主机用管理员权限运行各个 `deploy/` 命令。槽名使用全新的非个人短标签，须匹配 `[a-z][a-z0-9-]{0,30}`。数据存于 `/var/lib/pisces-h01-local/`，该目录只对管理员开放。普通用户的槽必须是私有目录中的绝对新路径。示例中的标准输出含本地回复，实际运行时不得转发到公共日志。测试记录见 [接续试验](../evidence/night/ubuntu.json) 和 [独立回归](../evidence/night/continuity.txt)。
+
+## 预算、停止和授权
+
+| 入口 | 效果与上限 |
+|---|---|
+| `deploy/pisces-wake --offline-new SLOT` | 从标准输入收清洗后的 UTF-8 稿件。只执行一次原生步骤，最多 3 个模型回合，270 秒。用 `--offline-resume` 接续这个单步槽时不再输入稿件 |
+| `deploy/pisces-night --offline SLOT END_UTC` | 新建一次授权。UTC 截止时刻采用 `YYYY-MM-DDTHH:MM:SSZ`。最短须留 310 秒，最长 11 小时。间隔固定 900 秒，最多 44 次唤醒、132 个模型回合。到期前预留一次完整执行所需时间 |
+| `deploy/pisces-night --status SLOT` | 只读最后一个控制回执、已预留次数、提交和累计用量。`running` 取自授权锁。无须读取文档或登录资料 |
+| `--pause SLOT` / `--resume SLOT` | 停止授予后续请求或恢复剩余时间。暂停时段不会补跑。已经提交的调用可能完成。恢复不重启已经结束的进程 |
+| `--stop SLOT` | 撤销剩余时段。不能通过 `--resume` 恢复。紧急情况同时中断前台进程或停止当次所用的临时单元。不要清除停止或未完成标志 |
+| `deploy/pisces-review --timeline SLOT` | 只读各次 UTC 起止、计数、失败和暂停状态，不据此宣称已独立验证 |
+| `deploy/pisces-review --verify SLOT` | 在两次唤醒之间或结束后执行，逐代核对已提交的原生轨迹、用量账本、呈现回执、身份与因果关系。读者无网络、无写权限，输出不含正文、文件名、命令、联系人或认证信息 |
+| `deploy/local-run --offline-dialog SLOT` | 仅在该授权正常关停、有完成记录、再次核验成功且没有暂停或停止标记时接受一条本地输入。原生 dispatcher、responder 和 Monolith 使用同一身份。每条消息需单独授权，最多 6 个回合、270 秒。不会延长旧时段或自动发送 QQ |
+
+真实模型选项仅供获得明确授权的操作者使用。按 [官方客户端接入](operations.md) 完成登录与隔离检查后，把相应的 `--offline` 前缀改为 `--allow-chatgpt`。例如 `deploy/pisces-night --allow-chatgpt SLOT END_UTC`。模型固定为策略中的 `gpt-6.1-terra`。真实槽与模拟槽不能互换。后续本地对话需另行选择 `--allow-chatgpt-dialog`。此前的时段授权不包含后续对话。默认没有自动重启、周期任务或跨日续期。
+
+[时段控制](../sandbox/interval.py) 以墙钟和单调时钟的较早截止为准。每个提供方请求先写独立的预留标志，暂停、停止、剩余时间不足都能拒绝新的提交。不会因漏跑而在短时间内密集补发。每次 270 秒属于控制器运行上限，额外时间用于校验、公共读取和收尾。服务商端可能存在重传，已经开始的计费不能由本地撤回。金额字段为 `null` 表示无法核算。控制器不承诺订阅剩余额度、底层重传数或费用硬上限。不得以此替代有金额硬约束的 B01–B05 对照试验。
+
+## 资料、网络与文件
+
+[材料准备工具](../admin/headlong-h01-prepare) 在源设备运行。只允许私有新文件或管道作为输出。最多 2 MiB，UTF-8。遮盖疑似凭据、标识和联系方式，清理控制符和首尾空白。它只能降低泄露风险，无法判断内容是否适合分享或已得到第三方同意。保留原件，人工检查处理后的材料，避免再添加换行。模型会收到第一版开头最多 235 个字符，其余按需翻阅。文件是当事人提供的一种叙述，没有直接成为关于人的可信事实。原生回忆和工具反馈可能再次呈现先前段落。
+
+| 隔离 Bash 的命令 | 可见性和结果 |
+|---|---|
+| `pisces-h01 shelf list` | 本版页数、版本、公开源的抓取时间与摘要。每页 1200 个 Unicode 字符 |
+| `pisces-h01 shelf read 1`、`pisces-h01 shelf find 星图` | 读指定页或查找至多 12 个片段。文本带不可信标记。稿件只读，跨版本核验内容散列 |
+| `pisces-h01 web read seismic`、`pisces-h01 web read weather 1` | 读本版或旧版固定快照。`--allow-public` 允许预取 USGS 地震目录、Open-Meteo 固定城市气象模型和 NOAA SWPC 行星 Kp。键分别为 `seismic`、`weather`、`geomagnetic` |
+| `pisces-h01 web read science` | 仅在另外启用 `--allow-science` 时增加一条固定 NASA 公开源。最多三条带发布时间的标题和摘要。不访问条目链接 |
+| `pisces-h01 files list`、`pisces-h01 files read Notes.md 1` | 读取自己的工作区，单级文件名允许字母、数字、下划线、连字符和 `.md .txt .json .csv` 扩展名。文件列表上限 128 |
+| `printf '%s\n' '一则笔记' \| pisces-h01 files create Notes.md` | 新建。已有文件拒绝覆盖。向同名文件追加使用 `files append Notes.md`。每次最多 8192 字节，单个文件上限 65536 字节。拒绝符号链接、硬链接、越界和非文本输入 |
+
+[网络读取器](../pisces_h01/web.py) 在单独降权进程中运行。所有请求目的地、路径、标头固定。它没有身份参数，不发送用户询问、文件、Cookie 或身份凭据，不跟随重定向。模型只能选择读取快照，不能影响网络请求。新闻输入禁止外部实体、文档类型声明、可执行块和嵌入链接。文本仍可能含误导，模型工具和权限校验始终独立。公开快照仅代表来源的陈述，源不可用返回 `unobserved`，不得作为否定证据。抓取次数也不能证明模型读过。提供源包括 [NOAA](https://www.swpc.noaa.gov/)、[USGS](https://earthquake.usgs.gov/)、[Open-Meteo](https://open-meteo.com/) 的 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 数据和 [NASA](https://www.nasa.gov/feed/)。
+
+## 结果判读和故障处理
+
+- `completed` 要求本轮原生结束、停止、账本及重放一致。`partial` 保留已经发生的操作或中断，没有虚构模型回答。下一次只能等待原有时间表。`failed`、异常退出或 `pending` 原地停止，保留已经消耗的预留和最后完整检查点。先核对时间线、授权和最后版本，禁止把失败请求当作零消耗或自动重发。
+- `verified=true` 表示 [只读核对器](../sandbox/night_review.py) 确认当前已封存的前缀。运行时必须再看 `closed`、`running` 和 `started`。`in_tok/out_tok` 只统计有账本的调用。`unmetered` 表示有提交可能产生费用却没有已确认计量。`failed` 汇总也包含 `partial`，两项不应相加。
+- `idle_within_run` 统计同一运行的 shell 输出之前写入的 idle，`idle_other` 包含原生结束后的兜底标记。`note_files/note_bytes` 仅统计最后一个自主检查点的合规文件元数据。`dialogs/dialog_calls` 单独统计后续手动对话，不改变原时段的用量。均不能据此推断理解或内在动机。
+- 退出码 0 表示命令按约定完成，2 常见于输入、范围、权限和参数拒绝，4 表示检查中、未完成、执行中断或核验失败。控制命令返回 0 仍要检查状态字段。独立诊断禁止通过重放补发消息、补跑模型或修复历史。
+- 槽按 [检查点规则](../sandbox/vault.py) 保留最多 48 个版本，包括后续对话，每份最多 64 MiB 和 8192 个条目。恢复会先验证停止和旧预算暂停，以原始轨迹重建投影。每代都有私有内容，禁止上传。关闭扩展及回滚保留版本目录、模型设置和原始身份。不要把已升级的检查点交给不能识别其事件的旧程序。

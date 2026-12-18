@@ -1,0 +1,15 @@
+test_profile_probe_and_post_scan_control_boundary (test_qr.LoginImage.test_profile_probe_and_post_scan_control_boundary) ... ok
+test_refuse_redirected_session_and_isolate_command (test_qr.LoginImage.test_refuse_redirected_session_and_isolate_command) ... ok
+test_reject_ambiguous_size_and_broken_timing (test_qr.LoginImage.test_reject_ambiguous_size_and_broken_timing) ... ok
+test_roundtrip_pixels_geometry_and_terminal_safety (test_qr.LoginImage.test_roundtrip_pixels_geometry_and_terminal_safety) ... ok
+test_terminal_uses_a_real_pty_and_restores_it (test_qr.LoginImage.test_terminal_uses_a_real_pty_and_restores_it) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant (test_continuity.Continuity.test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 46.890s
+
+OK
+Reaped 68 adopted children

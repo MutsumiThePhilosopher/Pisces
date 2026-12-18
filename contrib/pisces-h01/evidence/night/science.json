@@ -1,0 +1,72 @@
+{
+  "command": "examples/reading.py --allow-public --allow-science",
+  "source_counts": {
+    "science": 3,
+    "geomagnetic": 12,
+    "seismic": 12,
+    "weather": 1
+  },
+  "exit": 0,
+  "example": {
+    "blocked_after_stop": true,
+    "dialog": {
+      "calls": 4,
+      "decision": "replied",
+      "drained": true,
+      "ledger_matches": true,
+      "paused": true,
+      "presentations": 1,
+      "replay_matches": true,
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0
+      ],
+      "stopped": true,
+      "usage": {
+        "in_tok": 52,
+        "out_tok": 28
+      }
+    },
+    "interval": {
+      "completed": 1,
+      "failed": 0,
+      "native_totals": {
+        "action": 0,
+        "delivery": 0,
+        "error": 0,
+        "final": 1,
+        "h01.request": 0,
+        "idle": 0,
+        "message": 0,
+        "shell-output": 2,
+        "thought": 1
+      },
+      "planned": 1,
+      "reserved": 2,
+      "running": false,
+      "started": 1,
+      "submitted": 0,
+      "web_reads": 4
+    },
+    "offline": true,
+    "prior_ledger_preserved": true,
+    "public_controls": true,
+    "reconciled": {
+      "bad_shell_exits": 0,
+      "candidates": 1,
+      "dialog_calls": 4,
+      "dialogs": 1,
+      "idle_other": 0,
+      "idle_within_run": 0,
+      "metered": 2,
+      "note_bytes": 6,
+      "note_files": 1,
+      "shell_blocks": 2,
+      "steps": 13,
+      "web_snapshots": 4
+    },
+    "verified": true,
+    "version": "469b8109d8d90def635d57d1d236d44d55f6b04c"
+  }
+}

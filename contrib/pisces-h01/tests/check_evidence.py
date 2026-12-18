@@ -265,7 +265,8 @@ def private_sessions():
     folder = EV/"night"
     prior = (folder/"qr-revision-failure.txt").read_text()
     require("native_error" in prior and "FAILED (failures=1)" in prior, "lost original failure")
-    for record, total in (("reader-suite", 87), ("continuity", 7)):
+    for record, total in (("reader-suite", 87), ("continuity", 7), ("continuation-suite", 88),
+                          ("terminal-and-review", 9)):
         output = (folder/(record+".txt")).read_text()
         require(f"Ran {total} tests" in output and "\nOK\n" in output
                 and all(term not in output for term in ("ERROR", "FAIL", "skipped")),
@@ -296,7 +297,30 @@ def private_sessions():
             and day["stopped"] and day["paused"] and day["drained"] and not any(day["shell_exits"])
             and not old["native_totals"]["message"] and not old["native_totals"]["delivery"],
             "operator controlled continuation")
+    local = load(folder/"local-example.json")
+    require(local["verified"] and local["offline"] and not local["interval"]["submitted"]
+            and not local["public_controls"] and local["interval"]["web_reads"] == 0
+            and local["blocked_after_stop"], "offline example")
+    batch = load(folder/"science.json")
+    trial = batch["example"]
+    require(batch["exit"] == 0 and trial["offline"] and trial["public_controls"]
+            and trial["blocked_after_stop"] and trial["verified"]
+            and trial["interval"]["web_reads"] == trial["reconciled"]["web_snapshots"] ==
+            len(batch["source_counts"]) == 4 and 1 <= batch["source_counts"]["science"] <= 3
+            and not trial["interval"]["submitted"] and trial["reconciled"]["dialogs"] == 1
+            and trial["reconciled"]["metered"] == 2 and trial["reconciled"]["note_files"] == 1
+            and trial["dialog"]["ledger_matches"] and not trial["dialog"]["sent_external"],
+            "public reading list")
+    login = load(folder/"login.json")
+    failed = login["prior_profile_probe"]
+    require(not login["scan_attempted"] and failed["exit"] == 2 and not failed["diagnostic"]["private_mount"]
+            and failed["retest"]["private_mount"] and all(failed["retest"].values())
+            and {o["operation"] for o in login["outputs"]} == {"--check", "--check-profile"}
+            and all(o["exit"] == 0 and o["pinned"] and o["peer_count"] == 1 and o["screen"] == "scannable"
+                    and not any(o[k] for k in ("account_verified", "active", "delivery", "model_started"))
+                    for o in login["outputs"]), "login checks")
     print("Offline interval, manual continuation, stop, actual prompts and delayed reply accounting verified.")
+    print("Fixed web sources and isolated login screen tested. No personal session or messaging evidence.")
 
 
 if __name__=="__main__":

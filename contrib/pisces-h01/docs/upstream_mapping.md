@@ -67,5 +67,16 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 2. **事件名采用封装。** 原生类型 `h01.request` 和 `h01`，后者含 `kind=h01.*`。提案与受信的签收分开。专用控制目录不进入身份或模型挂载。授权、预算、路由和认证属于控制面，不能通过重放补发。SQLite 为本地可重建投影。[schema.md](schema.md) 说明事件、算法、时间、覆盖和修正的精确定义。
 3. **模型的 Bash 保持原生。** 保留原版 `shellm` 和 Docker broker。研究配置在其本地执行边界外增加独立命名空间和受限追加通道，只有专门的实验启动器会使用。普通本地 shell 本身不受信。受限主机用预建隔离槽，模型无法决定挂载或取得控制凭据。模拟和受限实际客户端均经 `bin/llm` 的 adapter 协议。真实行为比较另用本地 GGUF，避免把个人登录当通用实验凭据。
 4. **时限和资源是实验边界。** 受信采样在决策边界进行，无法保证每个短暂变化都被采到。无覆盖就保持未观测。预算按调用预留、输出上限和墙钟执行，无法替外部服务保证金额硬上限。上下文预算按 UTF-8 字节估算，实际 tokenizer 和账本另计。保留上游真实的消息优先、有界排队、合并和背压限制。
-5. **默认不开正式身份。** 本版没有旧数据自动迁移，持久接续只验证了离线合成槽。普通检验使用新单用户身份，社交实验使用合成参与者。多人隐私、正式外发、长期运行和完整行为比较的限制见[部署](operations.md)与[矩阵](tracking.md)。
+5. **默认不开正式身份。** 本版没有旧数据自动迁移，本报告的持久接续验收使用离线合成槽。普通检验使用新单用户身份，社交实验使用合成参与者。多人隐私、正式外发、长期运行和完整行为比较的限制见[部署](operations.md)与[矩阵](tracking.md)。
 6. **操作者追加要求优先于原版退避约定。** [启动配置](../sandbox/profile.py) 在集成且启用时设置 `MONOLITH_BACKOFF_BASE=5`、`MONOLITH_BACKOFF_FACTOR=1`、`MONOLITH_BACKOFF_HOLD=1`、`MONOLITH_BACKOFF_CAP=5` 与 `MONOLITH_THOUGHT_CAP=5`。既有高档位在重新计算后也只等待 5 秒。单步诊断没有常驻 dispatcher。H00 与关闭 H01 时不修改上游阶梯，核心源文件未因这项需求改变。
+
+## 有限时段和交互终端
+
+这些变更全部在 `contrib/pisces-h01` 下，没有追加核心钩子。常规 dispatcher 的固定 5 秒延时和限时运行的 900 秒间隔分别作用在不同入口，禁止在同一身份叠加启动。
+
+| 操作入口 | 上游行为和适配理由 | 证据 |
+|---|---|---|
+| [pisces-night](../deploy/pisces-night)、[pisces-wake](../deploy/pisces-wake) | 每一轮使用 `bin/thinkers step monolith` 保留原生上下文、工具和回执，进程外只持有当次授权、单调时钟、固定时刻和预留计数。原生常驻计时器会超出单次授权，因此该模式不并行启动 dispatcher | [唤醒与时钟](../tests/test_wake.py)、[实际中断测试](../tests/test_outage.py) |
+| [local-run](../deploy/local-run) 的 `--offline-dialog` | 先核验原槽已关闭，再恢复原生身份，用 `thinkers start`、`bin/chat send`、responder 和 `thinkers stop --drain-timeout` 处理一条消息。新授权独立，原授权和旧检查点保持不变 | [跨启动测试](../tests/test_continuity.py)、[只读核对](../sandbox/night_review.py) |
+| [资料](../pisces_h01/library.py)、[文件执行环境](../sandbox/execute.py) | 资料目录只读。笔记路径固定绑定既有工作区。可信控制器按事先确定的清单取公开快照，不把网络或控制描述符交给模型 | [近上限资料与文件](../tests/test_wake.py)、[科学阅读](../tests/test_science.py) |
+| [扫码显示](../deploy/qq-scan) | 独立私有终端和官方客户端，不侵入旧桌面或让模型驱动键盘。现有数字账号不替换成机器人应用身份 | [空界面自检](../evidence/night/login.json)、[合成 PTY](../tests/test_qr.py) |
