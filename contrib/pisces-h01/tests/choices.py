@@ -91,8 +91,48 @@ def resource_step(candidates, selection):
     return "\n".join(commands)
 
 
+def relation_step(block, feedback=None):
+    """Select a safe *local* reference only from a new explicit statement.
+    The second turn also requires the actual query output, including authority.
+    """
+    items = block.get("candidates", [])
+    error = next((i for i in items if i["kind"] == "prediction_error"
+                  and i["data"]["target"]["matcher"] == "file/v1"), None)
+    contact = next((i for i in items if i["kind"] == "relation"
+                    and i["data"]["kind"] == "preference"
+                    and i["data"]["source"] == "explicit_statement"
+                    and i["data"]["grants_permission"] is False), None)
+    if not error or not contact:
+        return IDLE
+    data = contact["data"]
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,80}", data["value"]):
+        return IDLE
+    if feedback is None:
+        return ("set -eo pipefail\npisces-h01 relation query "+shlex.quote(data["account"])+
+                " | jq -ce '{contact,external_delivery,shared_episodes,active:[.entries[] | "
+                "select(.source==\"explicit_statement\" and .kind==\"preference\" and .active==1)"
+                " | {id,value}]}'")
+    if ('"contact":0' not in feedback or '"external_delivery":false' not in feedback
+            or '"shared_episodes":["' not in feedback or '"active":[{' not in feedback
+            or '"value":'+json.dumps(data["value"]) not in feedback):
+        return IDLE
+    target = dict(matcher="file/v1", object=data["value"], test="exists")
+    register = dict(op="register", refs=[block["selection"], contact["refs"][0], error["refs"][0]],
+                    data=dict(target=target, outcomes=["yes","no"],
+                              probabilities=[.75,.25],horizon_ms=60000))
+    response = dict(selection=block["selection"], candidate=contact["id"],
+                    decision="attempt", reason="Check the updated local reference. No outreach.")
+    return "\n".join(("set -eo pipefail", call("predict register", register),
+                      call("attention respond", response),
+                      "traj append --field type=action --field source=monolith "
+                      "--field content='Check the updated local reference'",
+                      "FINAL=checked"))
+
+
 def decision(request, mode, first, feedback=None):
     block = data(request)
+    if mode == "relation-step":
+        return relation_step(block, feedback)
     if mode == "resource-step":
         return resource_step(block.get("candidates", []), block.get("selection"))
     if mode == "confined":
