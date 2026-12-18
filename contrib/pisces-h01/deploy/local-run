@@ -15,7 +15,7 @@ from pisces_h01 import native_model as model
 from pisces_h01.codec import Fault, Rejected, canonical, fields, parse, require
 from sandbox import vault
 
-HELP = """deploy/local-run MODE SLOT
+HELP = """deploy/local-run MODE SLOT [--terminal]
   --status                          read-only, no provider
   --offline-new | --offline-resume  local protocol fixture, synthetic input only
   --offline-dialog | --allow-chatgpt-dialog
@@ -28,9 +28,42 @@ HELP = """deploy/local-run MODE SLOT
     Use only with separate permission. Never submit secrets or other people's data.
 On Ubuntu as root, SLOT is a short non-personal label under the dedicated private
 state root. Non-root tests use an absolute new path within a private directory.
-Each non-status command reads one JSON object with a text field from stdin.
+Default input is a JSON object with a text field on stdin. With *-dialog only,
+--terminal prompts once on a private foreground tty. No shell argument, echo
+or command history. Enter a blank line to cancel before creating a checkpoint.
 The response in stdout is private. No chat bridge, daemon or automatic retries.
 The operator can interrupt at any point. Interrupted work is never replayed as a new call."""
+
+
+def terminal_message(live):
+    """One local line after operator verification. No shell interpolation or input echo."""
+    import select
+    import termios
+    require(all(os.isatty(i) for i in (0,1,2))
+            and len({os.fstat(i).st_rdev for i in (0,1,2)}) == 1
+            and os.tcgetpgrp(0) == os.getpgrp(), "private_terminal_required")
+    original = termios.tcgetattr(0)
+    require(original[3] & termios.ICANON, "line_mode_required")
+    private = original.copy()
+    private[3] &= ~(termios.ECHO | termios.ECHONL)
+    print("本次输入和原生上下文会发送至 ChatGPT。按回车授权一次对话，最多 6 次请求、270 秒。"
+          if live else "离线合成演练，不连接外部模型。")
+    print("仅限本地对话，QQ 发送关闭。不要输入凭据。输入不回显，空行取消。", flush=True)
+    old = signal.signal(signal.SIGTSTP, signal.getsignal(signal.SIGTERM))
+    try:
+        termios.tcsetattr(0, termios.TCSAFLUSH, private)
+        print("operator> ", end="", flush=True)
+        require(select.select([0],[],[],120)[0], "input_timeout")
+        raw = sys.stdin.buffer.readline(4097)
+    finally:
+        termios.tcsetattr(0, termios.TCSAFLUSH, original)
+        signal.signal(signal.SIGTSTP, old)
+        print(flush=True)
+    if raw in (b"", b"\n"):
+        return None
+    # Stay below the Linux canonical tty line buffer and reject truncation.
+    require(raw.endswith(b"\n") and len(raw) <= 4001, "terminal_text")
+    return vault.message(raw[:-1].decode("utf-8"))
 
 
 def main(args):
@@ -38,6 +71,10 @@ def main(args):
     if args in ([], ["-h"], ["--help"]):
         print(HELP)
         return 0
+    terminal = len(args) == 3 and args[2] == "--terminal"
+    if terminal:
+        require(args[0] in ("--offline-dialog", "--allow-chatgpt-dialog"), "dialog_only")
+        args = args[:2]
     if len(args) != 2 or args[0] not in ("--status", "--offline-new", "--offline-resume",
                                          "--allow-chatgpt-new", "--allow-chatgpt-resume",
                                          "--offline-dialog", "--allow-chatgpt-dialog"):
@@ -56,7 +93,8 @@ def main(args):
     live = mode.startswith("--allow-chatgpt-")
     new = mode.endswith("-new")
     require(not live or not os.geteuid(), "verified_operator_host_required")
-    msg = vault.message(fields(parse(sys.stdin.buffer.read(8193), 8192), ["text"])["text"])
+    if not terminal:
+        msg = vault.message(fields(parse(sys.stdin.buffer.read(8193), 8192), ["text"])["text"])
     def interrupt(*_):
         raise KeyboardInterrupt
     for sig in (signal.SIGHUP, signal.SIGTERM):
@@ -84,6 +122,13 @@ def main(args):
                     and (interval/"closed").is_file(), "operator_stop")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
+        if terminal:
+            msg = terminal_message(live)
+            if msg is None:
+                print("已取消，没有提交请求。")
+                return 0
+        if dialog:
+            permitted()
         vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
         vault.sync_dir(p)
         try:
@@ -101,7 +146,12 @@ def main(args):
             report["failure"] = type(exc).__name__
         if not report["ok"]:
             report.pop("result", None)
-    print(canonical(report))
+    if terminal and report["ok"]:
+        reply = report["result"]["reply_text"]
+        print("Pisces", reply if reply else "（本次未回复）")
+        print("本次请求", report["result"]["calls"], "检查点", report["checkpoint"], "已停止")
+    else:
+        print(canonical(report))
     return 0 if report["ok"] else 4
 
 
