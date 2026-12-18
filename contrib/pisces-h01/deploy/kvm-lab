@@ -43,16 +43,19 @@ fi
 if [[ $1 == --boot ]]; then
     test "$EUID" = 65534 && test "$PWD" = /scratch && test -r /image
     grep -q '^CapEff:[[:space:]]*0*$' /proc/self/status
-    backend=(-accel tcg,thread=multi -cpu max -smp 2)
+    backend=(-accel "tcg,thread=multi" -cpu max -smp 2)
     if [[ "$accel" = kvm ]]; then
         test -r /dev/kvm && test -w /dev/kvm
-        backend=(-accel kvm,kernel-irqchip=off -cpu qemu64 -smp 1)
+        backend=(-accel kvm -cpu "qemu64,svm=off" -smp 1)
     fi
     python3 -I -c 'import socket;assert {n for i,n in socket.if_nameindex()} <= {"lo"}'
     echo "H01_VM outer=unprivileged nested_network=none backend=$accel"
     python3 -I "$d/kvm-build.py" "$2"
     export LD_LIBRARY_PATH=/emulator/usr/lib/x86_64-linux-gnu
-    exec /usr/bin/timeout -k 8 660 /emulator/usr/bin/qemu-system-x86_64 \
+    export QEMU_MODULE_DIR=/emulator/usr/lib/x86_64-linux-gnu/qemu
+    limit=660
+    if [[ $2 == check ]]; then limit=60; fi
+    exec /usr/bin/timeout -k 8 "$limit" /emulator/usr/bin/qemu-system-x86_64 \
         -nodefaults -no-user-config -no-reboot -machine pc,usb=off "${backend[@]}" \
         -m 896M -display none -monitor none -serial stdio -nic none \
         -L /emulator/usr/share/qemu -bios /emulator/usr/share/seabios/bios-256k.bin \
