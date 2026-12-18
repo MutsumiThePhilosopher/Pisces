@@ -11,6 +11,8 @@ from experiments.scenarios import response, _precision
 from pisces_h01.codec import Rejected, canonical, hashed, public_data
 from pisces_h01.config import write_private
 from sandbox.execute import _local_message
+from sandbox.profile import preflight
+from pisces_h01 import budget
 
 
 class Design(unittest.TestCase):
@@ -74,6 +76,27 @@ class Design(unittest.TestCase):
             self.assertEqual(response(root, 0), (None, "invalid"))
             self.assertEqual(first, (valid, "submitted"))
             self.assertEqual(_precision(None, ["x"]), None)
+
+    def test_T12_live_preflight_and_nested_termination_gate_before_weights(self):
+        state = preflight()
+        proc = Path("/proc/thread-self/children").is_file()
+        self.assertEqual(state["kernel_children"], proc)
+        # Even on a compatible kernel these requests cannot reach inference.
+        # No model, interpreter or result destination is supplied.
+        with tempfile.TemporaryDirectory() as work:
+            absent = str(Path(work) / "missing.gguf")
+            failure = "new_output_path" if state["live_ready"] else "live_isolation_unavailable"
+            with self.assertRaisesRegex(Rejected, failure):
+                run(["--live-local", "--weights", absent, "--venv", work, "--weights-sha256",
+                     "0"*64, "--authorize-local-inference", "--max-calls", "1",
+                     "--max-output", "64", "--seconds", "60", "--total-seconds", "600",
+                     "--total-calls", "10", "--cases", "B05", "--seeds", "13"])
+            with self.assertRaises(FileNotFoundError if proc else Rejected) as denial:
+                budget.create(work, "gguf-negative-test", max_calls=1, max_seconds=60,
+                              max_output=64, weights=absent, interpreter=absent, authorized=True)
+            if not proc:
+                self.assertEqual(str(denial.exception), "termination_required")
+            self.assertFalse((Path(work)/budget.FILENAME).exists())
 
 
 class SimulatedACL(Case):

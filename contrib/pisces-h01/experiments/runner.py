@@ -17,6 +17,7 @@ import time
 from pisces_h01.codec import (Fault, Rejected, canonical, hashed, millis, number, parse, require)
 from pisces_h01.config import write_private
 from sandbox import baseline
+from sandbox.profile import preflight
 from .design import GROUPS, SCENARIOS, SEEDS, VERSION, generate, plan
 
 REPO = Path(__file__).resolve().parents[3]
@@ -188,6 +189,10 @@ def run(argv):
     duration = cap("total_seconds", seconds * len(trials), 1, 365*86400)
     free = cap("free_seconds", min(12, seconds-2) if not live else max(3, seconds//2), 2, seconds-2)
     require(total >= calls * len(trials), "insufficient_batch_calls")
+    if live:
+        # Refuse before opening any weights or starting a trial. In particular
+        # shellm's Linux termination path needs CONFIG_PROC_CHILDREN.
+        require(preflight()["live_ready"], "live_isolation_unavailable")
     ref = git("rev-parse", "HEAD")
     for spec in trials:
         spec["world_hash"] = hashed(generate(spec["case"], spec["seed"], spec["history"]))

@@ -38,6 +38,9 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
         mode = "challenge"
     elif weights is not None:
         require(authorized is True and interpreter, "live_authorization_required")
+        # Repeat this check in the worker's own proc mount, independently
+        # of the experiment launcher's host-side isolation checks.
+        require(Path("/proc/thread-self/children").is_file(), "termination_required")
         mode = "gguf"
         weights = Path(weights).resolve(strict=True)
         require(weights.is_file() and weights.suffix == ".gguf", "model_file")
