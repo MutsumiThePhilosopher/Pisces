@@ -84,7 +84,7 @@ def change_rule(db, b):
     changes = set()
     for pred in predicates:
         changes.update(tuple(x) for x in db.execute(
-            "SELECT DISTINCT scope,perspective,pred FROM atoms WHERE pred=?", (pred,)))
+            "SELECT DISTINCT scope,perspective,pred,NULL FROM atoms WHERE pred=?", (pred,)))
     return changes
 
 
@@ -114,12 +114,13 @@ def component(db, rules, scope, perspective, seeds):
         edges[left].add(right)
         edges[right].add(left)
     reached = set(seeds)
+    linked = any(edges.get(pred) for pred in reached)
     queue = deque(sorted(seeds))
     while queue:
         for pred in sorted(edges[queue.popleft()] - reached):
             reached.add(pred)
             queue.append(pred)
-    return reached
+    return reached, linked
 
 
 def _index(lit):
@@ -149,6 +150,7 @@ class Closure:
         self.atoms = atoms
         self.proofs = {}
         self.roots = defaultdict(set)  # (atom id, sign) -> independent evidence ids
+        self.strength = defaultdict(dict)
         self.known = defaultdict(dict)
         self.agenda = deque()
         self.watch = defaultdict(list)
@@ -162,26 +164,32 @@ class Closure:
                 for premise in json.loads(e["grounds"]):
                     self.grounded[premise].append(e)
             elif e["strength"] > 0:
-                self._add((e["atom"], e["polarity"]), {e["id"]})
+                self._add((e["atom"], e["polarity"]), {e["id"]: e["strength"]})
 
     def _spend(self):
         if self.budget[0] <= 0:
             raise _Limit()
         self.budget[0] -= 1
 
-    def _add(self, node, roots):
-        if not roots - self.roots[node]:
+    def _add(self, node, credit):
+        best = self.strength[node]
+        improved = {eid: s for eid, s in credit.items() if s > best.get(eid, 0.)}
+        if not improved:
             return
-        self.roots[node].update(roots)
+        best.update(improved)
+        self.roots[node].update(improved)
         a = self.atoms[node[0]]
         self.known[a["predicate"], a["version"], node[1]][node] = a
         self.agenda.append(node)
 
-    def _prove(self, node, premises, rule, version):
+    def _prove(self, node, premises, rule, version, ceiling=1.):
         jid = key("proof", node, premises, rule, version)
         self.proofs[jid] = (node[0], node[1], canonical(premises), rule, version)
-        roots = set().union(*(self.roots[p] for p in premises))
-        self._add(node, roots)
+        credit = {}
+        for premise in premises:
+            for eid, value in self.strength[premise].items():
+                credit[eid] = max(credit.get(eid, 0.), min(ceiling, value))
+        self._add(node, credit)
 
     def _join(self, rule, fixed, node, index, bindings, inputs, start, end):
         body = rule["body"]
@@ -233,7 +241,8 @@ class Closure:
                         self._spend()
                         premises = [(p, 1) for p in json.loads(e["grounds"])]
                         if all(self.roots.get(p) for p in premises):
-                            self._prove((e["atom"], e["polarity"]), premises, "model:" + e["id"], 1)
+                            self._prove((e["atom"], e["polarity"]), premises, "model:" + e["id"], 1,
+                                        e["strength"])
         except _Limit:
             self.incomplete = True
         return self

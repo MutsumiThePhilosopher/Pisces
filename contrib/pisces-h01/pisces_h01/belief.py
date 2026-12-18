@@ -28,11 +28,14 @@ def status(positive, negative):
     return "refuted" if negative else "unknown"
 
 
-def _rivals(db, atoms):
+def _rivals(db, closure):
     """Sweep half-open intervals separately for each key. Never compare across contexts."""
+    atoms = closure.atoms
     groups = defaultdict(list)
     policies = {}
     for aid, a in atoms.items():
+        if not (closure.roots.get((aid, 1)) or closure.roots.get((aid, 0))):
+            continue
         name = a["predicate"], a["version"]
         if name not in policies:
             policies[name] = world.signature(db, *name)[1]
@@ -46,6 +49,10 @@ def _rivals(db, atoms):
                 _, other = heapq.heappop(ends)
                 del live[other]
             for other in live:
+                if closure.budget[0] <= 0:
+                    closure.incomplete = True
+                    return result
+                closure.budget[0] -= 1
                 same = canonical(atoms[aid]["args"]) == canonical(atoms[other]["args"])
                 result[aid].append((other, same))
                 result[other].append((aid, same))
@@ -54,15 +61,16 @@ def _rivals(db, atoms):
     return result
 
 
-def _weights(evidence, support):
+def _weights(evidence, credit):
     # Source reliability heuristics, not probabilities. Repeated quotations
     # retain their own paths but do not multiply their origin's weight.
     independent = {}
-    for eid in support:
+    for eid, strength in credit.items():
         e = evidence[eid]
         origin = e["origin"]
-        independent[origin] = max(independent.get(origin, 0), e["strength"])
-    return {"origins": sorted(independent), "weight": round(sum(independent.values()), 6)}
+        independent[origin] = max(independent.get(origin, 0), strength)
+    return {"origins": sorted(independent), "weight": round(sum(independent.values()), 6),
+            "model_limited": any(s < evidence[eid]["strength"] for eid, s in credit.items())}
 
 
 def _proof_changes(db, affected, closure, cause):
@@ -85,13 +93,43 @@ def _proof_changes(db, affected, closure, cause):
     return after
 
 
+def _neighborhood(db, scope, perspective, changed, rules):
+    """Include all co-premises and temporal rivals without scanning the entire past.
+
+    Head intervals are intersections. Disjoint intervals cannot participate in
+    the same proof or dispute. Widen transitively so a long-lived premise's
+    other justifications are retained. Rule edits seed every live interval.
+    """
+    seeds = {pred for pred, _ in changed}
+    targets, linked = logic.component(db, rules, scope, perspective, seeds)
+    params = [scope, perspective, canonical(sorted(targets))]
+    predicate = """SELECT * FROM atoms WHERE relevant=1 AND scope=? AND perspective=?
+        AND pred IN (SELECT value FROM json_each(?))"""
+    lo, hi = 0, world.END
+    if all(aid for _, aid in changed):
+        bounds = list(db.execute("SELECT family,since,until FROM atoms WHERE id IN "
+                                 "(SELECT value FROM json_each(?))",
+                                 (canonical(sorted(aid for _, aid in changed)),)))
+        lo, hi = min(b[1] for b in bounds), max(b[2] for b in bounds)
+        if not linked:
+            predicate += " AND family IN (SELECT value FROM json_each(?))"
+            params.append(canonical(sorted({b[0] for b in bounds})))
+    query = predicate + " AND until>? AND since<? ORDER BY id"
+    # Avoid an unbounded walk through a chain of partially overlapping
+    # intervals. A full live component is a conservative fallback.
+    for attempt in range(9):
+        if attempt == 8:
+            lo, hi = 0, world.END
+        atoms = {r["id"]: world.from_row(r) for r in db.execute(query, (*params, lo, hi))}
+        new_lo = min((a["valid_from"] for a in atoms.values()), default=lo)
+        new_hi = max((a["valid_to"] for a in atoms.values()), default=hi)
+        if new_lo >= lo and new_hi <= hi:
+            return atoms
+        lo, hi = min(new_lo, lo), max(new_hi, hi)
+
+
 def _changes(db, event, component, budget, rules):
-    scope, perspective, seeds = component
-    targets = logic.component(db, rules, scope, perspective, seeds)
-    atoms = {r["id"]: world.from_row(r) for r in db.execute("""
-        SELECT * FROM atoms WHERE scope=? AND perspective=? AND pred IN
-        (SELECT value FROM json_each(?)) ORDER BY id""",
-        (scope, perspective, canonical(sorted(targets))))}
+    atoms = _neighborhood(db, *component, rules)
     ids = canonical(sorted(atoms))
     evidence = {r["id"]: r for r in rows(db, """
         SELECT * FROM evidence WHERE active AND atom IN (SELECT value FROM json_each(?))
@@ -101,7 +139,8 @@ def _changes(db, event, component, budget, rules):
         base[e["atom"]].append(eid)
     closure = logic.Closure(budget, db, atoms, rules, evidence.values()).run()
     proofs = _proof_changes(db, atoms, closure, event["event_id"])
-    overlap = _rivals(db, atoms)
+    overlap = _rivals(db, closure)
+    ids = canonical(sorted(atoms))
     prior = {r["atom"]: json.loads(r["summary"]) for r in db.execute("""
         SELECT * FROM beliefs WHERE atom IN (SELECT value FROM json_each(?))""", (ids,))}
     for aid in sorted(atoms):
@@ -118,11 +157,15 @@ def _changes(db, event, component, budget, rules):
                 opposing.update(counter if positive else supporting)
         summary = dict(status="contested" if disputes else status(positive, negative),
                        positive=sorted(positive), negative=sorted(negative),
-                       positive_origin=_weights(evidence, positive),
-                       negative_origin=_weights(evidence, negative),
+                       positive_origin=_weights(evidence, closure.strength[aid, 1]),
+                       negative_origin=_weights(evidence, closure.strength[aid, 0]),
                        disputed_by=sorted(disputes), opposition=sorted(opposing),
                        direct=base[aid], proofs=sorted(proofs[aid]),
                        incomplete=closure.incomplete)
+        if not base[aid] and not proofs[aid] and not closure.incomplete:
+            # Keep the atom, revisions and proof history addressable. A new
+            # evidence path or re-derived conclusion marks it relevant again.
+            db.execute("UPDATE atoms SET relevant=0 WHERE id=?", (aid,))
         if prior.get(aid) != summary:
             yield aid, prior.get(aid), summary, evidence
 
@@ -132,8 +175,8 @@ def maintain(db, event, seq, changed):
     if not changed or not event["limits"]["revision"]:
         return
     by_context = defaultdict(set)
-    for scope, perspective, pred in changed:
-        by_context[scope, perspective].add(pred)
+    for scope, perspective, pred, aid in changed:
+        by_context[scope, perspective].add((pred, aid))
     budget = [event["limits"]["rule_work_limit"]]
     rules = logic.all_rules(db)
     why = event["payload"].get("reason") or event["kind"]

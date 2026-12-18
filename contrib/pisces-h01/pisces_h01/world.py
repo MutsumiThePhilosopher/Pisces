@@ -27,8 +27,12 @@ CREATE TABLE IF NOT EXISTS predicates (
   PRIMARY KEY(name,version));
 CREATE TABLE IF NOT EXISTS atoms (
   id TEXT PRIMARY KEY, pred TEXT, version INTEGER, args TEXT,
-  scope TEXT, perspective TEXT, since INTEGER, until INTEGER);
+  scope TEXT, perspective TEXT, since INTEGER, until INTEGER, family TEXT, relevant INTEGER);
 CREATE INDEX IF NOT EXISTS atom_lookup ON atoms(scope,perspective,pred,version,args);
+CREATE INDEX IF NOT EXISTS live_intervals ON atoms(scope,perspective,pred,until,since)
+  WHERE relevant=1;
+CREATE INDEX IF NOT EXISTS live_family ON atoms(scope,perspective,pred,family,until,since)
+  WHERE relevant=1;
 CREATE TABLE IF NOT EXISTS evidence (
   id TEXT PRIMARY KEY, atom TEXT, polarity INTEGER, class TEXT, source_id TEXT, origin TEXT,
   strength REAL, ref_step TEXT, created_ref TEXT, observed INTEGER, access_scope TEXT,
@@ -36,6 +40,7 @@ CREATE TABLE IF NOT EXISTS evidence (
 CREATE INDEX IF NOT EXISTS evidence_on ON evidence(atom,active);
 CREATE INDEX IF NOT EXISTS evidence_ref ON evidence(ref_step);
 CREATE INDEX IF NOT EXISTS evidence_origin ON evidence(origin);
+CREATE INDEX IF NOT EXISTS grounded_claims ON evidence(class,atom) WHERE class='model_inference';
 CREATE TABLE IF NOT EXISTS measurements (
   channel TEXT PRIMARY KEY, last_id TEXT, last_at INTEGER, last_seq INTEGER);
 INSERT OR IGNORE INTO predicates VALUES
@@ -109,9 +114,11 @@ def atom_id(a):
 def insert_atom(db, p):
     a = atom(p, db)
     sid = atom_id(a)
-    db.execute("INSERT OR IGNORE INTO atoms VALUES(?,?,?,?,?,?,?,?)",
+    policy = signature(db, a["predicate"], a["version"])[1]
+    family = key(a["version"], a["args"][:-1] if policy == "exclusive_last" else a["args"])
+    db.execute("INSERT INTO atoms VALUES(?,?,?,?,?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET relevant=1",
                (sid, a["predicate"], a["version"], canonical(a["args"]), a["scope"],
-                a["perspective"], a["valid_from"], a["valid_to"]))
+                a["perspective"], a["valid_from"], a["valid_to"], family))
     return sid
 
 
@@ -167,6 +174,10 @@ def validate(op, p, db=None):
         if op != "withdraw":
             a = atom(p["prop"], db)
             flag(p.get("polarity", True))
+            if p.get("grounds"):
+                require(a["predicate"] not in ("account.sent", "message.claims", "possibly_refers_to",
+                        "event.occurred", "resource.value", "file.exists", "file.field", "file.sha256"),
+                        "observation_or_attestation_required")
             for basis in unique_ids(p.get("grounds", []), 6):
                 if db is not None:
                     prior = db.execute("SELECT a.* FROM atoms a JOIN beliefs b ON a.id=b.atom "
@@ -244,7 +255,7 @@ def entity_query(db, q):
 
 
 def affected(db, prop):
-    r = db.execute("SELECT scope,perspective,pred FROM atoms WHERE id=?", (prop,)).fetchone()
+    r = db.execute("SELECT scope,perspective,pred,id FROM atoms WHERE id=?", (prop,)).fetchone()
     return tuple(r)
 
 

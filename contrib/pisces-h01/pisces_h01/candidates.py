@@ -66,8 +66,11 @@ def _belief(db, aid):
     sources = rows(db, """SELECT DISTINCT class,ref_step FROM evidence
                            WHERE id IN (SELECT value FROM json_each(?))
                            ORDER BY class,ref_step LIMIT 3""", (canonical(paths),))
-    return dict(prop=a, status=r["status"], incomplete=bool(r["incomplete"]),
+    data = dict(prop=a, status=r["status"], incomplete=bool(r["incomplete"]),
                 sources=sources, updated_ms=r["updated"], derived=bool(info["proofs"]))
+    if any(info[k]["model_limited"] for k in ("positive_origin", "negative_origin")):
+        data["model_inference"] = True
+    return data
 
 
 def _gather(r, now):

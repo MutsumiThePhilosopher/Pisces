@@ -87,6 +87,13 @@ class World(Case):
             self.assertEqual(len(chain["nodes"][aid(c)]["justifications"]), 3)
             inferred = r.propose("claim", dict(prop=e, reason="supported inference", grounds=[aid(d)]))
             self.assertEqual(status(r, e), "supported")
+            origin = belief.explain(r.db, aid(e))["nodes"][aid(e)]["summary"]["positive_origin"]
+            self.assertTrue(origin["model_limited"])
+            self.assertEqual(origin["weight"], .6)
+            for measured in (atom("event.occurred", "tag", "subject", "ready"),
+                             atom("file.exists", "inferred"), atom("resource.value", "free_bytes", 12)):
+                with self.assertRaisesRegex(Rejected, "observation_or_attestation_required"):
+                    r.propose("claim", dict(prop=measured, reason="forged", grounds=[aid(a)]))
             with self.assertRaisesRegex(Rejected, "not_own_support"):
                 r.propose("withdraw", dict(withdraw=[first], reason="would erase report"))
             r.contract([first, repeat], "no longer applicable")
@@ -109,6 +116,32 @@ class World(Case):
             self.assertTrue(any(j["version"] == 2 and j["active"] for j in path["justifications"]))
             self.assertGreaterEqual(len(path["history"]), 6)
             self.assertEqual(path["history"][-1]["current"]["status"], "supported")
+            self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
+
+    def test_T04_dated_chain_after_retraction_and_new_support(self):
+        x = {"var": "x"}
+        with self.open() as r:
+            define(r, "source", "other", "joint", "linked")
+            r.rule(dict(id="intersection", version=1, reason="both premises hold",
+                        body=[atom("source", x), atom("other", x)], head=atom("joint", x)))
+            arrow(r, "joint", "linked")
+            wide = atom("source", "name", valid_from=10, valid_to=100)
+            left = atom("other", "name", valid_from=20, valid_to=30)
+            right = dict(left, valid_from=40, valid_to=70)
+            joined = atom("linked", "name")
+            r.report(wide, self.root, "a", "source")
+            one = r.report(left, self.root, "b", "at left")
+            r.report(right, self.root, "b", "at right")
+            r.contract([one], "superseded")
+            self.assertEqual(status(r, joined, at=29), "unknown")
+            self.assertEqual(status(r, joined, at=46), "supported")
+            r.report(left, self.root, "c", "re-established")
+            self.assertEqual(status(r, joined, at=29), "supported")
+            self.assertEqual(status(r, joined, at=46), "supported")
+            self.assertEqual(status(r, joined, at=30), "unknown")
+            restored = belief.explain(r.db, aid(dict(left, predicate="linked")))
+            self.assertEqual([x["current"]["status"] for x in restored["nodes"][restored["atom"]]["history"]],
+                             ["supported", "unknown", "supported"])
             self.assertEqual(state_digest(r.db), replay(self.control)["digest"])
 
     def test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative(self):
