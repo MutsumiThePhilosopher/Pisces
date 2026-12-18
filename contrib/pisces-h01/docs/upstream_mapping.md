@@ -1,0 +1,37 @@
+# 上游核验与适配记录
+
+2026-12-18 UTC，实施合同 SHA-256 为 `1eff690e2c628d50a9a99730d7fd64100058e417c41154f697f85a1a4aef8d0c`。文档只描述设计，没有签出版本号。以下路径相对于 Headlong 根，行号指固定的 H00。
+
+| 工作树 | git status -sb（开工时） | 提交 | 来源 |
+|---|---|---|---|
+| /workspace/Pisces | ## work，干净 | c3b1ca1d2367b4398d6960979b36ed2ac3ef2f89 | https://github.com/MutsumiThePhilosopher/Pisces.git ，原有 20 个提交 |
+| /workspace/Pisces-H00 | ## pisces/h00，干净 | 5948e8eb9f56a50a0db58ffb427a06090552fd47 | https://github.com/laude-institute/headlong.git refs/heads/main，898 个提交 |
+| /workspace/Pisces-H01 | ## pisces/h01，干净 | 从上述 H00 分出 | 同一 Git 对象库中的单独 worktree |
+
+原 Pisces 的 README 指向 5948e8e。联网以 git ls-remote 核实当时 main，再 fetch 到新引用，以 git rev-parse 和 git ls-tree 比对。原仓库只有四个上游脚本，缺少 thinker、shellm、CI 等。四个 blob 与完整 Headlong 一致。原分支、远程、身份与实验目录未改，也未将 N 系列历史合入 H 分支。
+
+| 脚本 | 两侧相同的 Git blob |
+|---|---|
+| bin/context | 2380c5afb7a38b28e957fb8d8511ace68621f042 |
+| bin/llm | 7e899b0dcd74263a9e74b10d28a505cecea97653 |
+| bin/thinkers | d1a4b913363462507a5f2c2be80c425c63a12e89 |
+| bin/traj | c8df01d2ba2cc3a873c9ee36ba1e0395faa86d6f |
+
+## 按源码核准的合同
+
+| 上游入口与依据 | 行为及对 H01 的约束 |
+|---|---|
+| CHARTER.md、AGENTS.md、README.md、.github/workflows/ci.yml | 单一追加轨迹，Bash 3.2，模型只用 Bash。CI 的 cloc 限制是 12500（README 部分文字仍写 11.5K）。H00 在 cloc 2.06 下为 12154。Python 和 SQLite 仅在 contrib 中按需使用。 |
+| docs/install.md、install.sh:42,436、tools/identity:151,319,889 | 安装会复制或链接 thinker 模板。已有身份可能保留旧副本。只给临时 HOME 执行无初始化安装和 identity new，不启动 dash、桥或正式身份。 |
+| design/trajectory_spec.md、bin/traj:311,401,447,1680,1753 | new 首条 trajectory 的 step_id 是轨迹 ID。append 从 stdin 接受含 type 的对象，保留指定 step_id，写 ts，可自动加 run_id，经敏感值过滤后以 mkdir 锁追加。仅 stdout/stderr 溢出写 blob。source、run_id、step_id 均可由写者设置，不能证明权限。fork/merge 只证明结构，需要额外授权与子日志核实。 |
+| design/THINKERS_spec.md、bin/thinkers:281,1016,1189,1556,2120 | start 无参数启动订阅，带名称的 start 会额外排 manual-trigger。run 是同步手动入口。dispatcher 读 tail -F 与 FIFO，按类型、source、active_thinkers 和忙碌状态派发。message/action 有界 FIFO，其余可合并。H01 消费日志，避免依赖每个通知必达。 |
+| design/monolith_thinker.md、design/monolith_backoff.md、thinkers/monolith/{step,prompt.md,subscriptions.jsonl} | 旧文中内联回复、trigger_self:true、阻塞 sleep 已失效。实际订阅 observation/action/merge/monolith-wake，跳过同名来源。EXIT trap 只在持有 dispatcher.token 时写 wake_at。thought 与可见工作分开。一次唤醒只路由一次，保留 act/share/think/learn/recall/goals/values/idle 和未决委托。 |
+| design/responder_thinker.md、thinkers/responder/step:161,187,224,665,884、bin/chat:37,117,175,796,891,938 | responder 独占 message。reply_to、decision 和新鲜 reply_claim 去重，chat reply 再作保护。旧设计所说 Monolith 与 responder 竞答不符合当前订阅。chat 写根轨迹，本地消息不证明网络投递。 |
+| design/context_assembly.md、design/tiered_memory.md、thinkers/_lib/common.sh:279,614,657、bin/context:304,409、bin/recap:189,667,918 | context 仍渲染角色消息数组。身份、skills、目标、近期流、recap --context 分层摘要、相关记忆、未决请求在 Monolith 拼装。recap 和近期流按类型筛选。未知类型在普通 context 可作为 user，故 H01 受信记录不携带 run_id，避免进入 --context-scope run。 |
+| bin/mem:224,329,550,575、bin/skills:341,450,471 | 保留记忆卡、检索、修改、技能提示与原始轨迹读取。结构化证据保留原始引用，摘要不升级为直接观察。 |
+| design/providers.md、bin/llm:1025,1061,1287、bin/shellm:2556,2772,2824,2927,3058 | shellm --traj --context-scope run --prompt-file 固定本轮 prompt。llm 是唯一提供商入口。测试使用 adapter 读 stdin 消息和系统提示文件，不请求网络。计量看实际 ledger、health 与执行结果，未返回的用量未知。 |
+| design/runtime_isolation.md、thinkers/_lib/common.sh:736、bin/shellm:1100,1648、tools/shellm-docker-broker | 原生方式可能挂载整个身份，按名转交 provider 变量。本机 local 与任意 Bash 同权限，不构成受信隔离。控制文件、运行时代码和签名材料必须放在模型不可达位置。只用单用户合成身份，未提供生产密钥或启用真实发送。 |
+
+## 基线复现
+
+运行 `python3 contrib/pisces-h01/tests/native.py /path/to/clean-H00`。测试通过原版 `identity new`、`thinkers start`、`chat send` 注入一条本地消息，等原生退避到第一档再 `thinkers stop --force`，只操作临时身份。初始索引在 [h00-fixed.json](../evidence/h00-fixed.json)。完整原生回归使用 tests/run-all.sh，另有 tests/smoke_install.sh 和 CI 的三组 pytest。所有命令与最终差异见 [验收报告](verification.md)。

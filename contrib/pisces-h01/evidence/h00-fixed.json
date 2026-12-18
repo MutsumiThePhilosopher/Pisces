@@ -1,0 +1,192 @@
+{
+  "sha": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+  "model": "offline-h01",
+  "reply_s": 1.694,
+  "elapsed_s": 14.942,
+  "steps": 39,
+  "types": {
+    "trajectory": 1,
+    "thought": 10,
+    "message": 2,
+    "reply_claim": 1,
+    "observation": 1,
+    "shellm-run": 4,
+    "prompt": 4,
+    "idle": 4,
+    "reasoning": 4,
+    "shell-output": 4,
+    "final": 4
+  },
+  "calls": {
+    "auxiliary": 1,
+    "monolith": 4,
+    "responder": 1
+  },
+  "wakes": [
+    "reactive/observation:responder",
+    "spontaneous/timer",
+    "spontaneous/timer",
+    "spontaneous/timer"
+  ],
+  "decision": [
+    "replied"
+  ],
+  "index": [
+    {
+      "id": "bc4a2bb8-92e6-412d-9eb9-daf68a133da1",
+      "type": "trajectory"
+    },
+    {
+      "id": "db307d78-f1fe-4cd6-b94a-a82959480499",
+      "type": "thought"
+    },
+    {
+      "id": "34b19997-b755-4e36-8fdc-6703aa2176df",
+      "type": "thought"
+    },
+    {
+      "id": "4828b039-2bda-4a8e-be92-0f942fbd6e43",
+      "type": "thought"
+    },
+    {
+      "id": "65c5d2f8-4b20-4db1-9b8b-eeeea8858572",
+      "type": "thought"
+    },
+    {
+      "id": "a64d0561-1224-4d06-8981-70117e33ed1a",
+      "type": "thought"
+    },
+    {
+      "id": "27b03438-9d5b-4c44-9101-53a30837a885",
+      "type": "thought"
+    },
+    {
+      "id": "6824df9c-058c-4716-a0c5-9ab35b31235a",
+      "type": "thought"
+    },
+    {
+      "id": "57332b2f-e0cf-4a6d-bd14-2a6a520ef88e",
+      "type": "thought"
+    },
+    {
+      "id": "d65d76c2-470a-4a10-a815-8f1ad6e84b04",
+      "type": "thought"
+    },
+    {
+      "id": "c6a674c2-d392-4d3d-a5d9-53eaa2f8d8af",
+      "type": "thought"
+    },
+    {
+      "id": "66144579-1428-47c2-90c8-169fe6d956da",
+      "type": "message"
+    },
+    {
+      "id": "025e890b-ed37-439c-b95c-01fb9e37e19d",
+      "type": "reply_claim"
+    },
+    {
+      "id": "8fd86c71-7054-4a8d-b3c9-8229f5817cda",
+      "type": "message"
+    },
+    {
+      "id": "b892068a-0e96-4191-9b17-f48fc33c47bd",
+      "type": "observation"
+    },
+    {
+      "id": "27afa98d-6486-44f5-8dbb-b9c94d823304",
+      "type": "shellm-run"
+    },
+    {
+      "id": "c6c2b9b3-574b-4629-8aee-00f7410a259c",
+      "type": "prompt"
+    },
+    {
+      "id": "7e1b8b97-54b6-492e-8719-9d0469e28e7c",
+      "type": "idle"
+    },
+    {
+      "id": "ea2f3974-63be-4905-9688-205ac43d62de",
+      "type": "reasoning"
+    },
+    {
+      "id": "6d95ae31-bf72-483e-9f62-28dde8a0fb73",
+      "type": "shell-output"
+    },
+    {
+      "id": "8b0ff1a6-0eee-42b4-a687-0cb82b538f2e",
+      "type": "final"
+    },
+    {
+      "id": "1676920f-8051-4b41-b928-2c0e356248f6",
+      "type": "shellm-run"
+    },
+    {
+      "id": "3862cd6b-a8c0-474d-ba20-e42c462a9b4f",
+      "type": "prompt"
+    },
+    {
+      "id": "b0403457-b577-43aa-902f-0f6d84abf759",
+      "type": "idle"
+    },
+    {
+      "id": "c61def74-a58b-4e56-b48c-ec53562ae697",
+      "type": "reasoning"
+    },
+    {
+      "id": "47e27ba4-1a8c-42cf-8a4e-10b938ec8228",
+      "type": "shell-output"
+    },
+    {
+      "id": "910b0ceb-25e3-4517-b611-f2fefd33476d",
+      "type": "final"
+    },
+    {
+      "id": "5a76953f-e8d7-4f74-94f4-d83f92b631c9",
+      "type": "shellm-run"
+    },
+    {
+      "id": "fa439280-be2e-4061-b0c9-692b98feb55c",
+      "type": "prompt"
+    },
+    {
+      "id": "45cc7315-55bc-4243-a2fc-4e526c19d942",
+      "type": "idle"
+    },
+    {
+      "id": "780b39ec-aa0b-41c1-a85b-b0f59a8bf7be",
+      "type": "reasoning"
+    },
+    {
+      "id": "11533f72-bde3-42b0-b330-6f17f2af17da",
+      "type": "shell-output"
+    },
+    {
+      "id": "6324fad0-d22f-44de-a3eb-87d0a640d32a",
+      "type": "final"
+    },
+    {
+      "id": "8889c68d-92c7-48cd-8986-aa68db846b90",
+      "type": "shellm-run"
+    },
+    {
+      "id": "9d53c04b-24b6-4667-9cfb-f1db53f793ca",
+      "type": "prompt"
+    },
+    {
+      "id": "46c42c9e-6671-4eb5-a073-b42d5bef4b5e",
+      "type": "idle"
+    },
+    {
+      "id": "81f6ff10-3a2a-4660-afd9-53b3ce54fc9b",
+      "type": "reasoning"
+    },
+    {
+      "id": "e633e86c-b981-494c-b951-e7a62bdcb77a",
+      "type": "shell-output"
+    },
+    {
+      "id": "b0a1d673-2a2e-477d-b26b-1caa14b9462f",
+      "type": "final"
+    }
+  ]
+}
