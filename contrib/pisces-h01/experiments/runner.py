@@ -16,22 +16,23 @@ import time
 
 from pisces_h01.codec import (Fault, Rejected, canonical, hashed, millis, number, parse, require)
 from pisces_h01.config import write_private
+from sandbox import baseline
 from .design import GROUPS, SCENARIOS, SEEDS, VERSION, generate, plan
 
-UPSTREAM = "5948e8eb9f56a50a0db58ffb427a06090552fd47"
 REPO = Path(__file__).resolve().parents[3]
 ENTRY = "/h01/contrib/pisces-h01/experiments/worker.py"
 
 
 def git(*args):
-    return subprocess.check_output(["git", "-C", REPO, *args], text=True,
+    return subprocess.check_output(["git", "--no-replace-objects", "-C", REPO, *args], text=True,
                                    stderr=subprocess.DEVNULL).strip()
 
 
 def snapshot(dest, ref):
     dest.mkdir()
     with tempfile.TemporaryFile() as f:
-        subprocess.run(["git", "-C", REPO, "archive", "--format=tar", ref], stdout=f, check=True)
+        subprocess.run(["git", "--no-replace-objects", "-C", REPO, "archive", "--format=tar", ref],
+                       stdout=f, check=True)
         f.seek(0)
         subprocess.run(["tar", "-x", "--no-same-owner", "-C", dest], stdin=f, check=True)
 
@@ -190,7 +191,9 @@ def run(argv):
     ref = git("rev-parse", "HEAD")
     for spec in trials:
         spec["world_hash"] = hashed(generate(spec["case"], spec["seed"], spec["history"]))
-    manifest = dict(version=VERSION, mode=mode, h00=UPSTREAM, h01=ref, trials=trials,
+    h00 = baseline.resolve(REPO)
+    manifest = dict(version=VERSION, mode=mode, h00=baseline.UPSTREAM, h00_checkout=h00,
+                    h00_tree=baseline.TREE, h01=ref, trials=trials,
                     calls=calls, tokens=tokens, seconds=seconds, free_seconds=free,
                     total_calls=total, total_seconds=duration, start=millis(),
                     scoring="prespecified synthetic observations; missing answers remain unscored",
@@ -199,9 +202,9 @@ def run(argv):
         print(canonical(manifest))
         return 0
     require(args.out and not args.out.exists() and not args.out.is_symlink(), "new_output_path")
-    require(not git("status", "--porcelain") and git("rev-parse", UPSTREAM) == UPSTREAM,
+    require(not git("status", "--porcelain") and git("rev-parse", h00) == h00,
             "clean_h01_checkout_required")
-    git("merge-base", "--is-ancestor", UPSTREAM, ref)
+    git("merge-base", "--is-ancestor", h00, ref)
     model = "offline-h01"
     if live:
         args.weights = args.weights.resolve(strict=True)
@@ -225,7 +228,7 @@ def run(argv):
     deadline = time.monotonic()+duration
     with tempfile.TemporaryDirectory() as t:
         root = Path(t)
-        snapshot(root / "h00", UPSTREAM)
+        snapshot(root / "h00", h00)
         snapshot(root / "h01", ref)
         cmd = isolation(root, args.weights, args.venv)
         for task in trials:

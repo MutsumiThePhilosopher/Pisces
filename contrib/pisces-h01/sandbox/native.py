@@ -1,12 +1,12 @@
 """Fresh native identity, actual dispatcher, actual shellm. No bridge or installer."""
 import json
-import os
 from pathlib import Path
 import subprocess
 import time
 
+from .baseline import UPSTREAM
+
 BASE = Path(__file__).resolve().parents[1]
-UPSTREAM = "5948e8eb9f56a50a0db58ffb427a06090552fd47"
 
 
 def until(check, timeout=30, label="condition"):

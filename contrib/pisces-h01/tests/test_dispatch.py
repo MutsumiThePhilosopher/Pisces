@@ -24,6 +24,7 @@ from pisces_h01.config import Control
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest, value
 from sandbox.profile import install
+from sandbox import baseline
 
 
 def save(name, report, native=None):
@@ -348,11 +349,17 @@ class Integration(unittest.TestCase):
                 git = dict(check=True, capture_output=True, env={"PATH": os.defpath, "HOME": work})
                 subprocess.run(["git", "clone", "--no-local", "--single-branch", "--no-checkout",
                                 str(repo), str(pristine)], **git)
-                subprocess.run(["git", "-C", str(pristine), "checkout", "--detach", UPSTREAM], **git)
+                subprocess.run(["git", "-C", str(pristine), "checkout", "--detach", baseline.resolve(repo)], **git)
+            before = baseline.resolve(pristine)
+            self.assertIn(before, (UPSTREAM, baseline.SNAPSHOT))
+            self.assertEqual(subprocess.check_output(
+                ["git", "-C", pristine, "rev-parse", "HEAD^{tree}"], text=True).strip(), baseline.TREE)
+            self.assertFalse(subprocess.check_output(["git", "-C", pristine, "status", "--porcelain"]))
             a = fixed_script(pristine, fresh / "h00")
             b = fixed_script(repo, fresh / "disabled")
-            save("t01-fixed.json", {"original": a, "disabled": b})
-            self.assertEqual(a["sha"], UPSTREAM)
+            save("t01-fixed.json", {"original": a, "disabled": b, "upstream": UPSTREAM,
+                                    "baseline_tree": baseline.TREE})
+            self.assertEqual(a["sha"], before)
             for k in ("wakes", "decision", "types", "steps", "calls", "model"):
                 self.assertEqual(a[k], b[k], k)
             self.assertNotIn("h01", b["types"])
