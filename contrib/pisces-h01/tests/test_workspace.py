@@ -23,6 +23,23 @@ def continuity(q):
 
 
 class Board(AsyncCase):
+    def test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data(self):
+        from pisces_h01.continuity.workspace import sensitive_card
+        from pisces_h01.codec import Rejected
+        ref="cdefabcd-1234-4321-8987-eeeeffffeeee"
+        another="abccefdd-3456-4211-8811-ebcbcccccddd"
+        row=dict(kind="belief",refs=[ref],target=another,changed=1000,
+                 data=dict(prop=dict(args=["lamp"]),sources=[dict(ref_step=ref)]))
+        before=canonical(row)
+        self.assertFalse(sensitive_card(row))
+        self.assertEqual(canonical(row),before)
+        for value in (ref,"1234-4321-8987"):
+            row["data"]["prop"]["args"]=[value]
+            self.assertTrue(sensitive_card(row))
+        row["data"]["prop"]["args"]=["lamp"]
+        with self.assertRaises(Rejected):
+            sensitive_card(dict(row,refs=["1234-4321-8987"]))
+
     def test_M12_C09_C16_prediction_drives_native_step_and_independent_recall(self):
         tag, old, new, hidden = ["z"+secrets.token_hex(7) for _ in range(4)]
         async def mock(p,a,q):

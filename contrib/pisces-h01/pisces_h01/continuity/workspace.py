@@ -59,8 +59,8 @@ def sensitive_card(item):
     """Keep the exact local trajectory command. Scan author text as provided.
 
     The three four-digit groups within a native UUID can match the PAN pattern.
-    Only the generated association has an exact, verifiable target and command.
-    Keep validating the unmodified record with journal.safe independently.
+    Validate generated commands and typed projection references independently.
+    Preserve all author fields and validate the unmodified item with journal.safe.
     """
     if item["kind"]=="association":
         refs=item["refs"]
@@ -70,6 +70,15 @@ def sensitive_card(item):
                 and data["local"]=="traj show "+refs[0],"association_pointer")
         item=dict(item,refs=["source","trigger"],target="association",
                   data=dict(data,local="traj show source"))
+    elif item["kind"] in ("belief","contradiction","episode","forecast","prediction_error",
+                          "coverage_gap","observation","relation","soma"):
+        # Reuse the native attention schema on a scan-only copy. Only typed
+        # UUID columns change. A proposition, note or reading stays verbatim.
+        from copy import deepcopy
+        scanned=dict(item,id=key("workspace-scan",item["kind"]))
+        attention._display(scanned,deepcopy(item["data"]))
+        scanned.pop("id")
+        item=scanned
     return bool(attention.CARD.search(canonical(item)))
 
 
