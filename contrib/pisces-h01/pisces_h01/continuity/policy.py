@@ -105,6 +105,7 @@ class Grant:
     rest_ms: int = 300_000
     rounds: int = 1
     paired_dm: bool = False
+    steering: bool = False
     auxiliary: bool = False
     tool_seconds: int = 15
     web_reads: int = 0
@@ -127,6 +128,7 @@ class Grant:
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
         flag(self.paired_dm)
+        flag(self.steering)
         flag(self.auxiliary)
         require(not self.auxiliary or self.purpose=="synthetic", "operator_tool_grant")
         integer(self.tool_seconds, 1, 90)

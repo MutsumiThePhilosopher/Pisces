@@ -1,0 +1,183 @@
+#!/usr/bin/python3 -ISB
+"""Inspect the fixed client's emitted tool catalog with an in-namespace Responses stub.
+Uses only a hard-coded synthetic prompt. No credentials or external networking.
+"""
+import argparse
+import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import sys
+import threading
+import time
+
+
+def isolated(exe):
+    base=Path(__file__).resolve().parents[1]
+    sys.path.insert(0,str(base))
+    from pisces_h01.continuity.providers.app_policy import FLAGS
+    from pisces_h01.codec import canonical,require,hashed
+    expected=json.loads((base/"migration/codex-schema.json").read_text())["binary_sha256"]
+    with exe.open("rb") as src:
+        require(hashlib.file_digest(src,"sha256").hexdigest()==expected,"binary")
+    argv=["/usr/bin/timeout","-k","1","70","/usr/bin/bwrap","--unshare-all","--unshare-user",
+          "--disable-userns","--new-session","--die-with-parent","--cap-drop","ALL","--proc","/proc",
+          "--dev","/dev","--tmpfs","/tmp","--dir","/tmp/session","--dir","/tmp/empty",
+          "--ro-bind","/usr","/usr","--symlink","usr/lib","/lib","--symlink","usr/lib64","/lib64",
+          "--ro-bind",str(exe),"/codex","--ro-bind",str(Path(__file__).resolve()),"/probe",
+          "--chdir","/tmp/empty","--","/usr/bin/python3","-ISB","/probe","--stub"]
+    env=dict(HOME="/tmp/empty",CODEX_HOME="/tmp/session",LANG="C.UTF-8",TZ="UTC",PATH="/empty")
+    completed=subprocess.run(argv,cwd="/",env=env,input=canonical(FLAGS).encode(),stdout=subprocess.PIPE)
+    require(completed.returncode==0,"isolated_probe")
+    outcome=json.loads(completed.stdout)
+    outcome.update(schema="pisces.codex.wire/1",binary_sha256=expected,argv_hash=hashed(FLAGS),
+                   remote_units=0,authenticated=False,profile="local Responses fixture, openai_base_url")
+    print(json.dumps(outcome,sort_keys=True,indent=2))
+
+
+def stub():
+    if (Path(__file__)!=Path("/probe") or not Path("/codex").is_file() or
+            set(i for _,i in socket.if_nameindex())!={"lo"}):
+        raise RuntimeError("requires isolated bwrap namespace")
+    flags=json.load(sys.stdin)
+    counts=[]
+    waiting=threading.Event()
+    release=threading.Event()
+    case="base"
+    nonce=""
+    class Stub(BaseHTTPRequestHandler):
+        def log_message(self,*_):
+            pass
+
+        def do_POST(self):
+            size=int(self.headers.get("content-length","0"))
+            assert 0<size<=1_000_000
+            body=json.loads(self.rfile.read(size))
+            catalog=[str(t.get("name") or t.get("type")) for t in body.get("tools",[])]
+            found=bool(nonce and nonce in json.dumps(body["input"]))
+            counts.append(dict(tool_names=catalog,model=body.get("model"),case=case,
+                includes_steer=found,effort=(body.get("reasoning") or {}).get("effort"),
+                stream=body.get("stream")))
+            if case in ("steer","interrupt") and not found:
+                waiting.set()
+                release.wait(12)
+            self.send_response(200)
+            self.send_header("content-type","text/event-stream")
+            self.end_headers()
+            ix=str(len(counts))
+            reply=json.dumps({"response":nonce if found else "ok"})
+            item=dict(type="message",role="assistant",id="msg_"+ix,status="completed",
+                      content=[dict(type="output_text",text=reply)])
+            tail=dict(id="resp_"+ix,status="completed",output=[item],
+                      usage=dict(input_tokens=80,output_tokens=10,total_tokens=90))
+            for ev in [dict(type="response.created",response={"id":tail["id"]}),
+                       dict(type="response.output_item.done",item=item,output_index=0),
+                       dict(type="response.completed",response=tail)]:
+                try:
+                    self.wfile.write(("data: "+json.dumps(ev)+"\n\n").encode())
+                    self.wfile.flush()
+                except OSError:
+                    break
+    server=ThreadingHTTPServer(("127.0.0.1",0),Stub)
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    base="http://127.0.0.1:%d/v1"%server.server_address[1]
+    args=["/codex",*flags,"--log-dir","/tmp/log","-c",'openai_base_url="'+base+'"']
+    report=dict(network="private loopback",calls=counts,methods=[],notifications=[])
+    with subprocess.Popen(args,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+        try:
+            def call(i,m,**params):
+                q=dict(method=m,params=params)
+                if i:
+                    q["id"]=i
+                proc.stdin.write((json.dumps(q)+"\n").encode())
+                proc.stdin.flush()
+                if i:
+                    for _ in range(128):
+                        answer=read()
+                        if answer.get("id")==i:
+                            if "result" not in answer:
+                                raise ValueError(m)
+                            report["methods"].append(m)
+                            return answer["result"]
+                    raise ValueError("rpc overflow")
+            def read():
+                obj=json.loads(proc.stdout.readline(2**20))
+                if "method" in obj:
+                    report["notifications"].append(obj["method"])
+                    if obj["method"]=="error":
+                        error=obj["params"]
+                        report.setdefault("retries",[]).append(bool(error.get("willRetry")))
+                return obj
+            call(1,"initialize",clientInfo=dict(name="pisces_wire",version="1.1.0"),
+                 capabilities=dict(experimentalApi=False))
+            call(None,"initialized")
+            opened=call(2,"thread/start",model="gpt-6.1-terra",modelProvider="openai",
+                    approvalPolicy="never",sandbox="read-only",cwd="/tmp/empty",
+                    baseInstructions="Return the fixed test reply. No tools.",ephemeral=False)
+            thread=opened["thread"]["id"]
+            def begin(i):
+                reply=call(i,"turn/start",threadId=thread,effort="max",
+                    input=[dict(type="text",text="Synthetic offline protocol sample.")],
+                    outputSchema=dict(type="object",required=["response"],additionalProperties=False,
+                                      properties=dict(response=dict(type="string"))))
+                return reply["turn"]["id"]
+            def terminal(target):
+                for _ in range(180):
+                    item=read()
+                    if item.get("method")=="turn/completed":
+                        check=item["params"]
+                        assert check["threadId"]==thread and check["turn"]["id"]==target
+                        return check["turn"]["status"]
+                raise ValueError("terminal")
+            report["terminal"]=terminal(begin(3))
+            resumed=call(4,"thread/resume",threadId=thread,excludeTurns=False,cwd="/tmp/empty",
+                         sandbox="read-only",approvalPolicy="never",modelProvider="openai",
+                         model="gpt-6.1-terra")
+            report["resume"]=dict(same=resumed["thread"]["id"]==thread,
+                history=len(resumed["thread"].get("turns",[])),
+                items=[[i.get("type") for i in t.get("items",[])]
+                       for t in resumed["thread"].get("turns",[])])
+            case="steer"
+            current=begin(5)
+            if not waiting.wait(12):
+                raise ValueError("steer fixture")
+            nonce=os.urandom(10).hex()
+            try:
+                ack=call(6,"turn/steer",threadId=thread,expectedTurnId=current,
+                     input=[dict(type="text",text=nonce)])
+                report["steer_ack"]=ack.get("turnId")==current
+            finally:
+                release.set()
+            report["steer_terminal"]=terminal(current)
+            case="interrupt"
+            release.clear()
+            waiting.clear()
+            nonce=""
+            current=begin(7)
+            if not waiting.wait(12):
+                raise ValueError("interrupt fixture")
+            try:
+                report["interrupt_ack"]=call(8,"turn/interrupt",threadId=thread,turnId=current)=={}
+                report["interrupt_terminal"]=terminal(current)
+            finally:
+                release.set()
+            print(json.dumps(report))
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    group=parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--binary",type=Path)
+    group.add_argument("--stub",action="store_true",help=argparse.SUPPRESS)
+    options=parser.parse_args()
+    os.umask(0o077)
+    if options.binary:
+        isolated(options.binary.resolve(strict=True))
+    else:
+        stub()

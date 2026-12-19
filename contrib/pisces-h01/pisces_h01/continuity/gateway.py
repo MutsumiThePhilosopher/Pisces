@@ -67,13 +67,16 @@ class Activity:
     def progress(self, request, kind, position):
         # The adapter authenticates provider activity IDs and maps semantic
         # deltas to growing offsets. Heartbeats and repeated offsets do nothing.
-        if self.terminal or request != self.e["request"] or kind not in (
+        now = self.gate.controls.monotonic()
+        if now >= min(self.gate.controls.deadline, self.stamp+self.e["inactivity_ms"]/1000):
+            return False
+        if self.stopped or self.terminal or request != self.e["request"] or kind not in (
                 "content", "reasoning", "tool", "output_tokens"):
             return False
         if integer(position) <= self.increases.get(kind, 0):
             return False
         self.increases[kind] = position
-        self.stamp = self.gate.controls.monotonic()
+        self.stamp = now
         self.progress_count += 1
         self.signal.set()
         return True
@@ -254,6 +257,9 @@ class Gateway:
             row = await asyncio.to_thread(self.ledger.settle, rec, elapsed)
         self.arbiter.settle(inv.thread, elapsed)
         usable = self.valid(e) and not active.stopped
+        if active.steered:
+            await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
+                                    tuple(active.steered), usable and self.valid(e))
         if row.data["state"] == "completed":
             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
@@ -290,6 +296,42 @@ class Gateway:
         await asyncio.to_thread(self.j.emit, "compute.cancel", facts=dict(request=a.e["request"],
                                 reason=reason, acknowledgement=result))
         return result
+
+    async def steer(self, ident):
+        """An ACK is transport evidence only. No acknowledgement advances input cursors."""
+        a = self.active
+        if not self.grant.steering or not a or not a.presented or a.terminal or a.stopped:
+            return "next_boundary"
+        e = a.e
+        if e["role"]!="monolith" or e["mode"]!="codex_session":
+            return "unsupported"
+        self.controls.check(e["role"],e["fence"])
+        record = self.j.get("inbox",ident,required=True)
+        obs = record.data["observation"]
+        require(obs["source"]!="paired.dm" and obs["phase"] in ("final","edited") and
+                e["thread"] in obs["threads"] and ident not in a.packet.manifest["shown"] and
+                record.data["ordinal"]>0 and not a.steered.get(ident) and ident in
+                dict(self.inbox.relevant(e["thread"])),"ineligible_steer")
+        a.profile.allows(record.domains,e["role"])
+        a.steered[ident] = "requested"
+        # A crash between write and reply must leave an explicit reconcile
+        # marker. There is no blind retry on the next model admission.
+        intent = await asyncio.to_thread(self.inbox.intervention,e["thread"],ident,e["request"],
+                                         "requested")
+        try:
+            if self.active is not a or a.terminal:
+                status = "raced"
+            else:
+                status = one(await a.backend.steer(e["request"],ident,record),
+                             ("accepted","raced","unknown","unsupported"))
+        except Exception:
+            status = "unknown"
+        if status=="accepted" and (self.active is not a or a.terminal):
+            status = "unknown"
+        a.steered[ident] = status
+        await asyncio.to_thread(self.inbox.intervention,e["thread"],ident,e["request"],
+                                status,intent)
+        return status
 
     async def control(self, reason, role=None):
         """No queue, file or wire operation precedes revocation."""

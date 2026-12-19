@@ -185,9 +185,61 @@ class Inbox:
             data = record.data
             if ack and data["ordinal"] <= ack.data["through"] and ident not in prior:
                 continue
+            intervention = self.j.get("access","steer."+tid+"."+ident)
+            if intervention:
+                state = intervention.data["state"]
+                if state in ("unknown","requested","accepted"):
+                    require(False,"steer_reconciliation_required")
+                if state=="presented":
+                    continue
             obs = data["observation"]
             if tid in obs["threads"] or (interaction and obs["source"] == "paired.dm"):
                 yield ident, record
+
+    def intervention(self, tid, ident, request, state, old=None, proof=None):
+        k = "steer."+tid+"."+ident
+        record = self.j.get("inbox",ident,required=True)
+        unit = self.j.get("unit",request,required=True)
+        require(unit.data["thread"]==tid,"intervention_scope")
+        now = self.j.clock()
+        if state=="requested":
+            prior=self.j.get("access",k)
+            require(not prior or prior.data["state"] in ("raced","unsupported","missed"),
+                    "duplicate_intervention")
+            old=prior
+            data=dict(source=ident,request=request,requested_at=now,accepted_at=None,
+                      semantic_use="unknown",first_observed_effect_at=None)
+        else:
+            require(old and old.data["request"]==request,"intervention_scope")
+            data=old.data.copy()
+            if state=="accepted":
+                data.update(accepted_at=now)
+        data.update(state=one(state,("requested","accepted","unknown","raced","unsupported",
+                                     "presented","missed")),updated_at=now)
+        if proof:
+            data["proof"]=proof
+        event="input.presented" if state=="presented" else "compute.steer"
+        self.j.emit(event,[change("access",k,old,data)],[record.ref,unit.ref],
+                    dict(thread=tid,source=ident,status=state,route="steer",
+                         request=request,semantic_use="unknown"),domains=record.domains)
+        return self.j.get("access",k)
+
+    def steer_boundary(self, tid, request, sources, usable):
+        for ident in sources:
+            x = self.j.get("access","steer."+tid+"."+ident)
+            if x and x.data["request"]==request and x.data["state"]=="accepted":
+                self.intervention(tid,ident,request,"presented" if usable else "unknown",x)
+
+    def reconcile_steer(self,tid,ident,received,proof):
+        """Trusted after admission has drained. The attestation is not a claim of semantic use."""
+        from .journal import digest
+        x=self.j.get("access","steer."+tid+"."+ident,required=True)
+        require(x.data["state"] in ("requested","accepted","unknown") and
+                type(received) is bool,"not_ambiguous")
+        unit=self.j.get("unit",x.data["request"],required=True)
+        require(unit.data["state"] in ("completed","cancelled","failed","rejected"),"terminal_first")
+        return self.intervention(tid,ident,x.data["request"],"presented" if received else "missed",
+                                 x,digest(proof))
 
     def presentation(self, tid, submitted, candidates):
         old = self.j.get("cursor", "shown."+tid)

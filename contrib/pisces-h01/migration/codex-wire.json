@@ -1,0 +1,116 @@
+{
+  "argv_hash": "99d0e2647b0e7f97c43675ee53dfb1b7f68571ad849ed69f6acc351c0c97e000",
+  "authenticated": false,
+  "binary_sha256": "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316",
+  "calls": [
+    {
+      "case": "base",
+      "effort": "max",
+      "includes_steer": false,
+      "model": "gpt-6.1-terra",
+      "stream": true,
+      "tool_names": []
+    },
+    {
+      "case": "steer",
+      "effort": "max",
+      "includes_steer": false,
+      "model": "gpt-6.1-terra",
+      "stream": true,
+      "tool_names": []
+    },
+    {
+      "case": "steer",
+      "effort": "max",
+      "includes_steer": true,
+      "model": "gpt-6.1-terra",
+      "stream": true,
+      "tool_names": []
+    },
+    {
+      "case": "interrupt",
+      "effort": "max",
+      "includes_steer": false,
+      "model": "gpt-6.1-terra",
+      "stream": true,
+      "tool_names": []
+    }
+  ],
+  "interrupt_ack": true,
+  "interrupt_terminal": "interrupted",
+  "methods": [
+    "initialize",
+    "thread/start",
+    "turn/start",
+    "thread/resume",
+    "turn/start",
+    "turn/steer",
+    "turn/start",
+    "turn/interrupt"
+  ],
+  "network": "private loopback",
+  "notifications": [
+    "configWarning",
+    "remoteControl/status/changed",
+    "thread/started",
+    "warning",
+    "thread/status/changed",
+    "turn/started",
+    "item/started",
+    "item/completed",
+    "error",
+    "error",
+    "error",
+    "error",
+    "warning",
+    "item/started",
+    "item/completed",
+    "thread/tokenUsage/updated",
+    "account/rateLimits/updated",
+    "thread/status/changed",
+    "turn/completed",
+    "deprecationNotice",
+    "thread/tokenUsage/updated",
+    "thread/goal/cleared",
+    "thread/status/changed",
+    "turn/started",
+    "item/started",
+    "item/completed",
+    "item/started",
+    "item/completed",
+    "item/started",
+    "item/completed",
+    "thread/tokenUsage/updated",
+    "account/rateLimits/updated",
+    "thread/status/changed",
+    "turn/completed",
+    "thread/status/changed",
+    "turn/started",
+    "item/started",
+    "item/completed",
+    "thread/status/changed",
+    "turn/completed"
+  ],
+  "profile": "local Responses fixture, openai_base_url",
+  "remote_units": 0,
+  "resume": {
+    "history": 1,
+    "items": [
+      [
+        "userMessage",
+        "agentMessage"
+      ]
+    ],
+    "same": true
+  },
+  "retries": [
+    true,
+    true,
+    true,
+    true
+  ],
+  "schema": "pisces.codex.wire/1",
+  "steer_ack": true,
+  "steer_terminal": "completed",
+  "terminal": "completed"
+}

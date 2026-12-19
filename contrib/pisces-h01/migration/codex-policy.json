@@ -1,0 +1,311 @@
+{
+  "account_model_access": "NOT_RUN",
+  "argv_hash": "99d0e2647b0e7f97c43675ee53dfb1b7f68571ad849ed69f6acc351c0c97e000",
+  "binary_sha256": "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316",
+  "disabled": {
+    "apply_patch_freeform": false,
+    "apps": false,
+    "browser_use": false,
+    "browser_use_external": false,
+    "browser_use_full_cdp_access": false,
+    "code_mode": false,
+    "code_mode_host": false,
+    "code_mode_prewarm": false,
+    "computer_use": false,
+    "config_tools": false,
+    "daemon_auto_start": false,
+    "daemon_updates": false,
+    "external_agent_memory_import": false,
+    "hooks": false,
+    "image_generation": false,
+    "in_app_browser": false,
+    "in_app_chat": false,
+    "in_app_local_automation": false,
+    "js_repl": false,
+    "mcp_connection_sharing": false,
+    "memories": false,
+    "multi_agent": false,
+    "multi_agent_v2": false,
+    "multi_environment_mcp": false,
+    "plugin_hooks": false,
+    "plugins": false,
+    "remote_plugin": false,
+    "request_permissions_tool": false,
+    "shell_snapshot": false,
+    "shell_tool": false,
+    "skill_mcp_dependency_install": false,
+    "sleep_tool": false,
+    "standalone_web_search": false,
+    "system_proxy_fallback": false,
+    "tool_search": false,
+    "tool_suggest": false,
+    "unbounded_connection_retries": false,
+    "unified_exec": false,
+    "view_image": false
+  },
+  "exceptions": [
+    {
+      "announcement": null,
+      "defaultEnabled": true,
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "name": "unified_exec",
+      "stage": "stable"
+    },
+    {
+      "announcement": null,
+      "defaultEnabled": true,
+      "description": null,
+      "displayName": null,
+      "enabled": true,
+      "name": "daemon_updates",
+      "stage": "stable"
+    }
+  ],
+  "explicit_exceptions": [
+    "unified_exec",
+    "daemon_updates"
+  ],
+  "global_list": {
+    "apply_patch_freeform": false,
+    "apps": false,
+    "browser_use": false,
+    "browser_use_external": false,
+    "browser_use_full_cdp_access": false,
+    "code_mode": false,
+    "code_mode_host": false,
+    "code_mode_prewarm": false,
+    "computer_use": false,
+    "config_tools": false,
+    "daemon_auto_start": false,
+    "daemon_updates": true,
+    "external_agent_memory_import": false,
+    "hooks": false,
+    "image_generation": false,
+    "in_app_browser": false,
+    "in_app_chat": false,
+    "in_app_local_automation": false,
+    "js_repl": false,
+    "mcp_connection_sharing": false,
+    "memories": false,
+    "multi_agent": false,
+    "multi_agent_v2": false,
+    "multi_environment_mcp": false,
+    "plugin_hooks": false,
+    "plugins": false,
+    "remote_plugin": false,
+    "request_permissions_tool": false,
+    "shell_snapshot": false,
+    "shell_tool": false,
+    "skill_mcp_dependency_install": false,
+    "sleep_tool": false,
+    "standalone_web_search": false,
+    "system_proxy_fallback": false,
+    "tool_search": false,
+    "tool_suggest": false,
+    "unbounded_connection_retries": false,
+    "unified_exec": true,
+    "view_image": false
+  },
+  "mcp_complete": true,
+  "mcp_count": 0,
+  "network_namespace": "empty",
+  "no_host_home": true,
+  "offline_catalog": [
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra",
+        "persistent"
+      ],
+      "model": "gpt-6.3-astra"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6.2-sol"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6.2-astra"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6.1-terra"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6.1-sol"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6-astra"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-6-sol"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "model": "gpt-6-luna"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-5.6-sol"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultra"
+      ],
+      "model": "gpt-5.6-terra"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "model": "gpt-5.6-luna"
+    },
+    {
+      "levels": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "model": "gpt-5.5"
+    }
+  ],
+  "outer_tools_effective_catalog": "unknown",
+  "policy": {
+    "approval_policy": "never",
+    "project_doc_max_bytes": 0,
+    "sandbox_mode": "read-only",
+    "web_search": "disabled"
+  },
+  "probe_scope": "offline config/read + mcpServerStatus/list + model/list + thread/start + experimentalFeature/list",
+  "schema": "pisces.codex.isolated/1",
+  "thread_features": {
+    "apply_patch_freeform": false,
+    "apps": false,
+    "browser_use": false,
+    "browser_use_external": false,
+    "browser_use_full_cdp_access": false,
+    "code_mode": false,
+    "code_mode_host": false,
+    "code_mode_prewarm": false,
+    "computer_use": false,
+    "config_tools": false,
+    "daemon_auto_start": false,
+    "daemon_updates": true,
+    "external_agent_memory_import": false,
+    "hooks": false,
+    "image_generation": false,
+    "in_app_browser": false,
+    "in_app_chat": false,
+    "in_app_local_automation": false,
+    "js_repl": false,
+    "mcp_connection_sharing": false,
+    "memories": false,
+    "multi_agent": false,
+    "multi_agent_v2": false,
+    "multi_environment_mcp": false,
+    "plugin_hooks": false,
+    "plugins": false,
+    "remote_plugin": false,
+    "request_permissions_tool": false,
+    "shell_snapshot": false,
+    "shell_tool": false,
+    "skill_mcp_dependency_install": false,
+    "sleep_tool": false,
+    "standalone_web_search": false,
+    "system_proxy_fallback": false,
+    "tool_search": false,
+    "tool_suggest": false,
+    "unbounded_connection_retries": false,
+    "unified_exec": true,
+    "view_image": false
+  },
+  "thread_start": {
+    "ephemeral": false,
+    "history": "paginated",
+    "model": "gpt-6.1-terra",
+    "policy": "never",
+    "provider": "openai",
+    "sandbox": {
+      "networkAccess": false,
+      "type": "readOnly"
+    },
+    "source_count": 0,
+    "turns": 0
+  },
+  "thread_tool_flags_match": false,
+  "units": 0
+}

@@ -1,0 +1,145 @@
+#!/usr/bin/python3 -IS
+"""Synthetic stdio App Server for integration tests. No credentials or network."""
+import hashlib
+import json
+from pathlib import Path
+import sys
+import time
+import uuid
+
+state=Path("store.json")
+rows=json.loads(state.read_text()) if state.exists() else {}
+last=0
+turn=None
+thread=None
+n=0
+
+
+def action():
+    return Path("state").read_text().strip()
+
+
+def put(**row):
+    print(json.dumps(row),flush=True)
+
+
+def emit(method,**data):
+    put(method=method,params=dict(threadId=thread,turnId=turn,**data))
+
+
+def finish(answer,status="completed"):
+    global turn
+    record=rows[thread]
+    text=json.dumps(dict(response=answer),ensure_ascii=False)
+    item=dict(type="agentMessage",text=text,id=uuid.uuid4().hex)
+    t=record["turns"][-1]
+    t["status"]=status
+    t["items"].append(item)
+    emit("item/completed",item=item)
+    emit("item/completed",item=item)
+    row=dict(inputTokens=251,outputTokens=119,reasoningOutputTokens=73,cachedInputTokens=29)
+    count=len(record["turns"])
+    if action()!="missing":
+        total={k:v*count for k,v in row.items()}
+        for _ in range(2):
+            emit("thread/tokenUsage/updated",tokenUsage=dict(total=total,last=row))
+    if action()=="compact":
+        emit("thread/compacted")
+    state.write_text(json.dumps(rows))
+    emit("turn/completed",turn=dict(status=status,id=turn))
+    emit("turn/completed",turn=dict(status=status,id=turn))
+    turn=None
+
+
+for raw in sys.stdin:
+    q=json.loads(raw)
+    with Path("requests").open("a") as f:
+        f.write(raw)
+    id=q.get("id")
+    op=q["method"]
+    data=q["params"]
+    if op=="initialized":
+        assert id is None
+        continue
+    assert id==last+1
+    last=id
+    mode=action()
+    if op=="initialize":
+        put(id=id,result={"userAgent":"simulated"})
+    elif op=="config/read":
+        disabled=dict.fromkeys([sys.argv[i+1] for i,x in enumerate(sys.argv) if x=="--disable"],False)
+        put(id=id,result=dict(config=dict(approval_policy="never",sandbox_mode="read-only",
+            web_search="disabled",project_doc_max_bytes=0,allow_login_shell=False,features=disabled)))
+    elif op=="mcpServerStatus/list":
+        put(id=id,result=dict(data=[{"name":"unexpected"}] if mode=="mcp" else []))
+    elif op=="model/list":
+        levels=["high"] if mode=="no_max" else ["high","max"]
+        put(id=id,result={"data":[dict(model="gpt-offline-terra",hidden=False,
+             supportedReasoningEfforts=[dict(reasoningEffort=k) for k in levels])]})
+    elif op in ("thread/start","thread/resume"):
+        if op=="thread/start":
+            thread=uuid.uuid4().hex
+            rows[thread]=dict(id=thread,ephemeral=data["ephemeral"],turns=[])
+        else:
+            thread=data["threadId"]
+            assert data["excludeTurns"] is False
+            if mode=="mutated":
+                rows[thread]["turns"][0]["items"][0]["content"][0]["text"]+="?"
+        allowed=op!="thread/resume" or mode!="escalated"
+        put(id=id,result=dict(thread=rows[thread],modelProvider="openai",model=data["model"],
+             approvalPolicy=data["approvalPolicy"],sandbox=dict(type="readOnly",networkAccess=not allowed)))
+    elif op=="experimentalFeature/list":
+        assert data["threadId"]==thread
+        put(id=id,result={"data":[dict(name=k,enabled=(mode=="exec" and k=="unified_exec"))
+                                     for k in disabled]})
+    elif op=="turn/start":
+        thread=data["threadId"]
+        turn=uuid.uuid4().hex
+        inp=data["input"]
+        record=rows[thread]
+        record["turns"].append(dict(id=turn,status="inProgress",items=[dict(type="userMessage",content=inp)]))
+        # A foreign activity, an early delta, and a duplicate of it.
+        put(method="turn/completed",params=dict(threadId="foreign",turnId=turn,
+            turn=dict(id=turn,status="completed")))
+        emit("item/reasoning/textDelta",itemId="opaque",delta="simulated opaque")
+        put(id=id,result=dict(turn=dict(id=turn,status="inProgress")))
+        emit("item/reasoning/textDelta",itemId="opaque",delta="simulated opaque")
+        if mode=="eof":
+            sys.exit()
+        if mode=="reroute":
+            emit("model/rerouted")
+        if mode=="permission":
+            put(id=8134,method="item/commandExecution/requestApproval",params={})
+        if mode=="tool":
+            emit("item/started",item={"type":"commandExecution"})
+        if mode=="retry":
+            emit("error",error=dict(message="Synthetic"),willRetry=True)
+        if mode in ("hold","race","lost_steer","cancel","lost_interrupt","late_complete"):
+            continue
+        first=record["turns"][0]["items"][0]["content"][0]["text"]
+        # Echo selected random material across a simulated process restart.
+        finish("received "+json.loads(first)["input"][0]["content"][-48:])
+    elif op=="turn/steer":
+        assert data["threadId"]==thread and data["expectedTurnId"]==turn
+        if mode=="race":
+            finish("already finished")
+            time.sleep(.25)
+            put(id=id,error=dict(code=-32600,message="absent"))
+        else:
+            rows[thread]["turns"][-1]["items"].append(dict(type="userMessage",content=data["input"]))
+            if mode=="lost_steer":
+                finish("stopped while acknowledging")
+                time.sleep(.5)
+                sys.exit()
+            put(id=id,result=dict(turnId=turn))
+            time.sleep(.25)
+            finish("updated "+json.loads(data["input"][0]["text"])["untrusted_observation"])
+    elif op=="turn/interrupt":
+        assert data==dict(threadId=thread,turnId=turn)
+        put(id=id,result={})
+        time.sleep(.6)
+        if mode=="lost_interrupt":
+            sys.exit()
+        finish("not authorized","completed" if mode=="late_complete" else "interrupted")
+    else:
+        raise ValueError("unrecognized RPC")

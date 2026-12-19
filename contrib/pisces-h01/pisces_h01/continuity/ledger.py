@@ -77,8 +77,15 @@ class Receipt:
     harness_end: bool = True
     first_ms: int | None = None
     retries: int | None = None
+    effort_basis: str = "simulated"
+    protocol: dict | None = None
 
     def wire(self):
+        one(self.effort_basis, ("simulated", "request_ack", "verified", "unknown"))
+        if self.protocol is not None:
+            fields(self.protocol, (), ("usage_basis","tail","segment","counts","manifest",
+                                       "rollover","capability","presentation","result","retry_after",
+                                       "wire_bytes","input_kind","effort_field"))
         # No raw completion, reasoning stream, native endpoint or rollout goes to the ledger.
         return dict(request=uid(self.request), grant=uid(self.grant), epoch=integer(self.epoch, 1),
                     generation=integer(self.generation, 1), provider=name(self.provider),
@@ -87,7 +94,8 @@ class Receipt:
                     usage=usage(self.usage), result_hash=hashed([self.response, self.tools]),
                     reason=name(self.reason) if self.reason else None, calls=self.calls,
                     remote_end=self.remote_end, harness_end=self.harness_end,
-                    first_ms=self.first_ms, retries=self.retries)
+                    first_ms=self.first_ms, retries=self.retries, effort_basis=self.effort_basis,
+                    protocol=self.protocol)
 
 
 def bound_receipt(packet, state, *, effective=None, **kwargs):

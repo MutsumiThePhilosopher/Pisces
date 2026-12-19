@@ -1,0 +1,96 @@
+#!/usr/bin/python3 -ISB
+"""Offline effective Codex policy. No account, model turn, or writable host mount."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from pisces_h01.codec import canonical, parse, require, hashed
+from pisces_h01.continuity.providers.app_policy import DISABLED, FLAGS, check_config
+
+
+def probe(binary):
+    with binary.open("rb") as stream:
+        actual = hashlib.file_digest(stream,"sha256").hexdigest()
+    expected = parse((Path(__file__).resolve().parents[1]/"migration/codex-schema.json").read_bytes())
+    require(actual==expected["binary_sha256"],"binary_mismatch")
+    args=["/usr/bin/bwrap","--unshare-all","--unshare-user","--disable-userns","--new-session","--die-with-parent",
+          "--cap-drop","ALL","--proc","/proc","--dev","/dev","--tmpfs","/tmp","--dir","/tmp/empty",
+          "--ro-bind",str(binary),"/codex","--chdir","/tmp/empty","--","/codex",*FLAGS,
+          "--log-dir","/tmp/logs"]
+    env=dict(HOME="/tmp/empty",CODEX_HOME="/tmp/empty",TZ="UTC",LANG="C.UTF-8",PATH="/empty")
+    with subprocess.Popen(["/usr/bin/timeout","-k","1","25",*args],stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,cwd="/",env=env) as proc:
+        try:
+            def call(n,op,**args):
+                req=dict(method=op,params=args)
+                if n is not None:
+                    req["id"]=n
+                proc.stdin.write((canonical(req)+"\n").encode())
+                proc.stdin.flush()
+                if n is not None:
+                    for _ in range(128):
+                        raw=proc.stdout.readline(2**20)
+                        require(raw.endswith(b"\n"),"transport")
+                        obj=parse(raw,2**20)
+                        if obj.get("id")==n:
+                            require("result" in obj,op)
+                            return obj["result"]
+                    raise ValueError(op)
+            call(1,"initialize",clientInfo=dict(name="pisces_migration_probe",title="Pisces",
+                  version="1.1.0"),capabilities=dict(experimentalApi=False))
+            call(None,"initialized")
+            config=call(2,"config/read",includeLayers=False,cwd="/tmp/empty")["config"]
+            server=call(3,"mcpServerStatus/list",limit=64)
+            models=call(4,"model/list", limit=100)
+            features=call(5,"experimentalFeature/list",limit=200)
+            flags=config.get("features",{})
+            thread=call(6,"thread/start",model="gpt-6.1-terra",modelProvider="openai",
+                        approvalPolicy="never",sandbox="read-only",cwd="/tmp/empty",
+                        baseInstructions="No tools. Isolated offline policy inspection.",ephemeral=False)
+            explicit=call(7,"thread/start",model="gpt-6.1-terra",modelProvider="openai",
+                        approvalPolicy="never",sandbox="read-only",cwd="/tmp/empty",
+                        baseInstructions="No tools. Isolated offline policy inspection.",
+                        config=dict(features={k:False for k in DISABLED}),ephemeral=True)
+            explicit_features=call(8,"experimentalFeature/list",limit=500,threadId=explicit["thread"]["id"])
+            active=call(9,"experimentalFeature/list",limit=500,threadId=thread["thread"]["id"])
+            active_flags={item["name"]:item["enabled"] for item in active["data"]}
+            start=dict(policy=thread["approvalPolicy"],model=thread["model"],
+                       sandbox=thread["sandbox"],provider=thread["modelProvider"],
+                       ephemeral=thread["thread"]["ephemeral"],history=thread["thread"].get("historyMode"),
+                       turns=len(thread["thread"].get("turns",[])),source_count=len(thread.get("instructionSources") or []))
+            record=dict(schema="pisces.codex.isolated/1",binary_sha256=actual,
+                argv_hash=hashed(FLAGS),no_host_home=True,network_namespace="empty",thread_start=start,
+                global_list={k["name"]:k["enabled"] for k in features["data"] if k["name"] in DISABLED},
+                thread_features={k:active_flags.get(k) for k in DISABLED},
+                explicit_exceptions=[x["name"] for x in explicit_features["data"]
+                                     if x["name"] in DISABLED and x["enabled"]],
+                exceptions=[x for x in active["data"] if x["name"] in DISABLED and x["enabled"]],
+                thread_tool_flags_match=all(active_flags.get(k) is False for k in DISABLED),
+                disabled={k:flags.get(k) for k in DISABLED},
+                policy={k:config.get(k) for k in
+                        ("approval_policy","sandbox_mode","web_search","project_doc_max_bytes")},
+                mcp_count=len(server["data"]),mcp_complete=not server.get("nextCursor"),
+                offline_catalog=[{"model":m["model"],"levels":[s["reasoningEffort"] for s in
+                    m["supportedReasoningEfforts"]]} for m in models["data"] if not m.get("hidden")],
+                probe_scope="offline config/read + mcpServerStatus/list + model/list + thread/start + experimentalFeature/list",
+                account_model_access="NOT_RUN",outer_tools_effective_catalog="unknown",units=0)
+            print(json.dumps(record,sort_keys=True,indent=2))
+            check_config(config)
+            require(all(v is False for v in record["disabled"].values()) and not server["data"]
+                    and record["mcp_complete"] and record["policy"] == dict(approval_policy="never",
+                        sandbox_mode="read-only", web_search="disabled",project_doc_max_bytes=0),
+                    "incomplete_policy")
+        finally:
+            proc.terminate()
+            proc.wait(timeout=3)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary",required=True,type=Path)
+    os.umask(0o077)
+    probe(parser.parse_args().binary.resolve(strict=True))
