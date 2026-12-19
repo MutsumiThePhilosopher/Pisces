@@ -18,6 +18,7 @@
 | 真实 dispatcher、Bash 反馈及本地回复 | `deploy/chatgpt-session --offline-overlap` | 模拟官方协议，额外并发观测，无网络和账号 |
 | 一条本地输入，跨次保留经历 | `deploy/local-run --offline-new / --offline-resume` | 每次前台运行，操作者独占私有槽。仅用合成消息 |
 | 单用户限时自主运行 | [一次授权及读写](night.md) | 独立 900 秒间隔，结束即停。前台对话另行授权 |
+| 已结束的单用户槽再思考一轮 | [接续检查](night.md#时段结束后单独唤醒一次) | `deploy/pisces-wake --offline-follow SLOT` 沿用已核实的经历。真实模型需要单独授权 |
 | 官方 QQ 登录准备 | [私有终端扫码](qq.md) | 验证空的官方登录窗口，账号与投递不由窗口授权 |
 | 真实行为比较 | [本地 GGUF 运行器](experiments.md) | 另行授权、独立硬预算、隔离 CPU 推理 |
 | 使用已有 ChatGPT 登录 | 本页的受控接入 | 仅在独立授权后。完整合成对话的真实试跑未通过，不能据此推断长期稳定性 |

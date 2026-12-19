@@ -110,6 +110,19 @@ class Browse(unittest.TestCase):
             self.assertIn(run, events[0]["causal_refs"])
             self.assertEqual(events[1]["causal_refs"], [events[0]["step_id"]])
             self.assertEqual(res["id"],events[1]["step_id"])
+            from collections import Counter
+            from sandbox import night_review
+            steps = n.rows()
+            offer = night_review.entry(steps,"library.offered")
+            counts = Counter()
+            night_review.check_reads(steps,offer,counts)
+            self.assertEqual((counts["attempts"],counts["ok"]),(1,0))
+            with self.assertRaisesRegex(Rejected,"public_receipt"):
+                night_review.check_reads(steps+[events[1]],offer,Counter())
+            with self.assertRaisesRegex(Rejected,"public_budget"):
+                night_review.check_reads(steps+[events[0]],offer,Counter())
+            with self.assertRaisesRegex(Rejected,"public_scope"):
+                night_review.check_reads(steps+[dict(events[1],mode="hypothetical")],offer,Counter())
             self.assertNotIn("rainbow refraction",canonical(events))
             self.assertNotIn("private sentence",canonical(events))
             self.assertNotIn("CODEX_HOME",web_gate.ENV)

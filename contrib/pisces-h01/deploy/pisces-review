@@ -52,6 +52,13 @@ def report(s):
         f'公开快照 {receipts["web_snapshots"]} 份，最近封存的工作区合规文本 {receipts["note_files"]} 份。'
         '提供资料不代表已阅读。未启用外发。',
         f'时段结束后另行核对的本地对话 {receipts["dialogs"]} 次，计量 {receipts["dialog_calls"]} 次。'
+        f'另行唤醒 {receipts["follows"]} 次，计量 {receipts["follow_calls"]} 次，'
+        f'其中有活动步骤或提案 {receipts["follow_recorded"]} 次，'
+        f'明确空闲 {receipts["follow_explicit_idle"]} 次，'
+        f'结束后补记空闲 {receipts["follow_post_final_idle"]} 次，'
+        f'未分类 {receipts["follow_unclassified"]} 次。',
+        f'全部已核对检查点中，书卡进入提示的轮次 {receipts["book_presentations"]}，'
+        f'主动公开读取 {receipts["public_attempts"]} 次，成功 {receipts["public_ok"]} 次。'
         '不计其他时段或失败启动的开销。'))
 
 

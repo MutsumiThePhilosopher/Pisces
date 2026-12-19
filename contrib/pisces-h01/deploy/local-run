@@ -119,7 +119,7 @@ def main(args):
             require(not os.path.lexists(interval), "private_identity")
         def permitted():
             require(not (interval/"pause").exists() and not (interval/"stop").exists()
-                    and (interval/"closed").is_file(), "operator_stop")
+                    and night_review.closed_marker(interval).is_file(), "operator_stop")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
         if terminal:

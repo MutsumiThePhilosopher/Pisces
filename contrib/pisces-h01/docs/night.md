@@ -79,6 +79,14 @@ deploy/pisces-night --stop "$slot"
 
 [独立评分检查](../sandbox/report_review.py)只统计明确登记的、无条件、结果恰为 `changed` 与 `same` 的报告比较预测。它从时段内的非对话轨迹复核承诺摘要、时间窗、首个适用观测、观测归属、当前判定及历史判定的引用，再独立计算 Brier 和惊奇。不会请求网页或读取资料正文。计数为 `report_registered`、`report_verified`、`report_contradicted` 和 `report_unscored`。均值 `report_mean_brier_micro` 是所有已评分样本的 Brier 平均值乘一百万后四舍五入的整数，无样本时为 `null`。仅对最新判定计一次。完整预测指标仍由 `predict` 投影统计。检查点本身的真实性依赖受信控制器和受保护的目录，核对器没有签名密钥，无法独立证明整机可信。
 
+### 时段结束后，单独唤醒一次
+
+在上面示例最后的停止指令前，执行 `deploy/pisces-wake --offline-follow "$slot"`，随后运行 `deploy/pisces-review --brief "$slot"`。接续使用同一根轨迹和工作区，无需输入或重新导入文件。书卡和已批准的公开读取按该槽的当前设置生效。先前时段的固定抓取许可已到期，不能附带 `--allow-public`。已暂停、终止、未关闭、账目不符或尚有未封存尝试的槽拒绝执行。
+
+只有在操作者另行批准后才能选择 `--allow-chatgpt-follow`。每次前台调用仅运行一个原生 Monolith 步骤，最多 3 次提交、270 秒，登录的提供方将收到上下文、相关资料和工具返回。服务商重试和金额不能单独封顶。无自动重启、补发、追加对话或外部投递。运行成功后写入独立的 `follow-NN.json`。检查点总数上限 48，包含原时段、后续唤醒和对话。切勿删除旧记录腾出名额。
+
+退出 0 表示有活动步骤、提案或明确空闲，5 表示完整结束但仅见兜底空闲或不能分类，2 表示请求或验证被拒，4 表示中断或其他失败。出现失败先核查保存状态与消耗，不自动重试。核对结果中 `follows`、`follow_calls`、`follow_recorded` 和其他 `follow_*` 字段单列追加轮次。原时段的轮数和用量不变。所有已校验轮次中的 `book_presentations` 统计书卡实际进入请求的轮数，`public_attempts` 统计公开读取预留，`public_ok` 统计成功回执。书卡可见不能证明读过正文，页面返回也不能证明其中的说法属实。
+
 ### 时段结束后，当面输入一句话
 
 在自己控制的 UTF-8 终端运行 `deploy/local-run --offline-dialog SLOT --terminal`。它先核验原槽，再显示 `operator>`。输入不回显，按回车提交一条，空行取消。最多 4000 个 UTF-8 字节，120 秒内完成。输入阶段按 Ctrl+C 会关闭命令并恢复回显。输出只在该终端可见，避免终端录制和自动转发。通过 SSH 时要分配 PTY。禁止把用户原文写进命令行。

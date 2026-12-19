@@ -20,6 +20,10 @@ from sandbox.wake import TURNS
 HELP = """deploy/pisces-wake MODE SLOT [--allow-public [--allow-science]]
 --status         Report only checkpoint counts. No model or source access.
 --offline-new | --offline-resume  Isolated offline protocol. Use synthetic text only.
+--offline-follow | --allow-chatgpt-follow
+    One separately authorized, foreground follow-up on a closed, verified private slot.
+    No chat, new identity, catch-up timer, grant extension or automatic retry.
+    Exit 5 for an otherwise complete step with only fallback idle or no classification.
 --allow-chatgpt-new | --allow-chatgpt-resume
     Authorize one real native Monolith step (up to 3 turns, 270s).
     The official model receives the native prompt, a draft excerpt and any requested tool feedback.
@@ -48,7 +52,8 @@ def public_read(articles=False):
         return []
 
 
-def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, articles=False):
+def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, articles=False,
+         follow=False):
     require(public or not articles, "science_flag")
     if not os.geteuid():
         runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
@@ -63,8 +68,10 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
     # scheduled steps. Only the original holder can reserve those turns.
     target = vault._path(slot, new)
     grant = target.parent/(target.name+".interval")
-    require((authorize is None and before_turn is None and not os.path.lexists(grant))
-            or (authorize is not None and before_turn is not None and grant.is_dir()),
+    require((not follow and ((authorize is None and before_turn is None and not os.path.lexists(grant))
+            or (authorize is not None and before_turn is not None and grant.is_dir())))
+            or (follow and not new and not public and authorize is None and before_turn is None
+                and grant.is_dir() and grant.resolve()==grant),
             "interval_owned")
     if new:
         require(isinstance(content, str) and library.prepare(content.encode())[0] == content, "screen_draft")
@@ -79,14 +86,32 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
         require(seq < vault.WAKE_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
+        if follow:
+            from sandbox import night_review
+            prior = night_review.authorize_dialog(slot, real, seq)
+            closed = night_review.closed_marker(grant)
+            def permitted():
+                require(closed.is_file() and not (grant/"pause").exists() and
+                        not (grant/"stop").exists(), "operator_stop")
+            permitted()
+            before_turn = permitted
         vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
         vault.sync_dir(p)
         try:
             trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn)
             require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
                     "checkpoint_not_saved")
+            if follow:
+                night_review.commit_follow(p, seq+1, real, report)
             guard.unlink()
             vault.sync_dir(p)
+            if follow:
+                verified = night_review.review(slot, True)
+                after = verified["reconciled"]
+                require(verified["closed"] and verified["verified"] and
+                        after["follows"] == prior["follows"] + 1, "follow_reconciliation")
+                outcome, = [k for k,v in night_review.FOLLOW_CHOICES.items() if after[v] == prior[v]+1]
+                report.update(verified=True, outcome=outcome, reconciled=after)
             report.update(ok=True, checkpoint=seq+1)
         except (Fault, Rejected) as exc:
             report["failure"] = str(exc)
@@ -103,6 +128,7 @@ def main(args):
         print(HELP)
         return 0
     require(len(args) >= 2 and args[0] in ("--status","--offline-new","--offline-resume",
+            "--offline-follow","--allow-chatgpt-follow",
             "--allow-chatgpt-new","--allow-chatgpt-resume") and
             args[2:] in ([],["--allow-public"],["--allow-public","--allow-science"])
             and (args[0]!="--status" or len(args)==2), "usage")
@@ -120,9 +146,13 @@ def main(args):
     for sig in (signal.SIGHUP, signal.SIGTERM):
         signal.signal(sig, interrupt)
     report = wake(slot, new, mode.startswith("--allow-chatgpt-"), text, len(args)>=3,
-                  articles=len(args)==4)
+                  articles=len(args)==4, follow=mode.endswith("-follow"))
     print(canonical(report))
-    return 0 if report["ok"] and report["result"]["complete"] else 4
+    if not report["ok"] or not report["result"]["complete"]:
+        return 4
+    if mode.endswith("-follow") and report["outcome"] not in ("recorded_wakes","explicit_idle_wakes"):
+        return 5
+    return 0
 
 
 if __name__ == "__main__":

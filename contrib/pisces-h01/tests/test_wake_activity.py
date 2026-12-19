@@ -22,7 +22,8 @@ class WakeChoice(unittest.TestCase):
         # Replace only the model. Keep the real CLI, native append, reader,
         # immutable slot, provider accounting and exit code paths.
         main=runpy.run_path(str(BASE/"deploy/pisces-night"))["main"]
-        start=runpy.run_path(str(BASE/"deploy/pisces-wake"))["wake"]
+        command=runpy.run_path(str(BASE/"deploy/pisces-wake"))
+        start=command["wake"]
         session=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         original={s:signal.getsignal(s) for s in (signal.SIGTERM,signal.SIGHUP)}
         mask=os.umask(0o077)
@@ -54,6 +55,16 @@ class WakeChoice(unittest.TestCase):
             self.assertEqual(data["outcome"],"post_final_idle_wakes")
             self.assertEqual(data["reconciled"]["recorded_wakes"],0)
             self.assertEqual(data["reconciled"]["explicit_idle_wakes"],0)
+            out.seek(0)
+            out.truncate()
+            rc=command["main"](["--offline-follow",str(Path(tmp)/"isolated")])
+            later=json.loads(out.getvalue())
+            self.assertEqual(rc,5)
+            self.assertTrue(later["verified"])
+            self.assertEqual(later["outcome"],"post_final_idle_wakes")
+            self.assertEqual(later["reconciled"]["follow_recorded"],0)
+            self.assertEqual(later["reconciled"]["follow_post_final_idle"],1)
+            self.assertEqual(later["reconciled"]["post_final_idle_wakes"],1)
 
     def test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable(self):
         session=runpy.run_path(str(BASE/"deploy/chatgpt-session"))

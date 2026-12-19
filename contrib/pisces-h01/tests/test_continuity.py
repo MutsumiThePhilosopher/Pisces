@@ -106,3 +106,51 @@ class Continuity(unittest.TestCase):
             self.assertFalse(reply(2)["ok"])
             self.assertFalse((slot/"incomplete").exists())
             self.assertEqual(vault.generation(versions),2)
+
+    def test_T09_T11_separate_follow_up_without_a_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            slot = Path(tmp)/"one"
+            grant = Path(tmp)/"one.interval"
+            self.invoke("pisces-night","--offline",slot,"--once",data=b"My draft")
+            meta = dict(sha256=library.digest("My draft"),
+                        card=dict(title="A hidden coast",summary="An account from one visitor.",
+                                  starts=[dict(topic="An island",page=1)]))
+            self.invoke("pisces-shelf","--install",slot,data=json.dumps(meta).encode())
+            old={p.name:p.read_bytes() for p in grant.iterdir()}
+            def wake(rc=0):
+                return self.invoke("pisces-wake","--offline-follow",slot,rc=rc)
+            self.invoke("pisces-wake","--offline-follow",slot,"--allow-public",rc=2)
+            interval.control(grant,"pause")
+            self.assertFalse(wake(2)["ok"])
+            interval.control(grant,"resume")
+            result=wake()
+            self.assertTrue(result["verified"])
+            self.assertEqual(result["outcome"],"recorded_wakes")
+            self.assertEqual(result["provider_turns"],0)
+            self.assertEqual(result["checkpoint"],2)
+            self.assertEqual(result["result"]["counts"]["message"],0)
+            self.assertTrue(result["result"]["complete"])
+            self.assertNotIn("An island",(slot/"follow-02.json").read_text())
+            review=self.invoke("pisces-review","--verify",slot)
+            self.assertEqual(review["checkpoints"],1)
+            metrics=review["reconciled"]
+            self.assertEqual(result["reconciled"],metrics)
+            self.assertEqual([metrics[k] for k in ("dialogs","follows","follow_calls","follow_recorded",
+                "public_attempts","public_ok","book_presentations")],[0,1,2,1,0,0,1])
+            self.invoke("local-run","--offline-dialog",slot,data=b'{"text":"A new private conversation"}')
+            more=self.invoke("pisces-review","--verify",slot)["reconciled"]
+            self.assertEqual([more[k] for k in ("dialogs","follows","book_presentations")],[1,1,2])
+            record=slot/"follow-02.json"
+            body=record.read_bytes()
+            changed=json.loads(body)
+            changed["counts"]["thought"]+=1
+            record.write_text(json.dumps(changed))
+            self.assertFalse(self.invoke("pisces-review","--verify",slot,rc=4)["verified"])
+            self.assertFalse(wake(2)["ok"])
+            self.assertFalse((slot/"incomplete").exists())
+            record.write_bytes(body)
+            self.assertEqual(old,{p.name:p.read_bytes() for p in grant.iterdir()})
+            interval.control(grant,"stop")
+            self.assertFalse(wake(2)["ok"])
+            self.assertFalse((slot/"incomplete").exists())
+            self.assertEqual(vault.generation(slot/"checkpoints"),3)
