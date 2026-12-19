@@ -98,8 +98,11 @@ def generation(data, limit=MAX_CHECKPOINTS):
     return len(entries)
 
 
-def _copy(source, dest, *, personal=False):
+def _copy(source, dest, *, personal=False, wide=False):
     """Only during isolated import or export. No shell, archive extraction or payload symlinks."""
+    from .archive_policy import IMAGE_FILES,IMAGE_BYTES
+    require(type(wide) is bool and (not wide or personal is True),"private_slot_only")
+    file_limit,size_limit=(IMAGE_FILES,IMAGE_BYTES) if wide else (MAX_FILES,MAX_BYTES)
     total = files = 0
     identity = "pisces" if personal else "testfish"
 
@@ -108,7 +111,7 @@ def _copy(source, dest, *, personal=False):
         for p in (source/rel).iterdir():
             files += 1
             r = rel/p.name
-            require(files <= MAX_FILES and len(r.parts) <= 48, "checkpoint_files")
+            require(files <= file_limit and len(r.parts) <= 48, "checkpoint_files")
             new = dest/r
             st = p.lstat()
             if stat.S_ISDIR(st.st_mode):
@@ -133,7 +136,7 @@ def _copy(source, dest, *, personal=False):
                     require(st.st_size == 0, "transport_marker")
                     continue
                 total += st.st_size
-                require(total <= MAX_BYTES, "checkpoint_size")
+                require(total <= size_limit, "checkpoint_size")
                 fd = os.open(p, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
                 with os.fdopen(fd, "rb") as inp:
                     require(os.fstat(fd) == st, "checkpoint_changed")
@@ -171,7 +174,8 @@ def _capacity(personal, extended):
     return WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
 
 
-def restore(home, data, creating, *, personal=False, extended=False):
+def restore(home, data, creating, *, personal=False, extended=False, wide=False):
+    require(type(wide) is bool and (not wide or extended and not creating),"private_slot_only")
     require(os.geteuid() and not any(home.iterdir()), "scratch_required")
     limit = _capacity(personal,extended)
     seq = generation(data, limit)
@@ -183,7 +187,7 @@ def restore(home, data, creating, *, personal=False, extended=False):
         c = Control.create(home/"private", n.id, n.root, dict(h01_enabled=True))
         (n.work/c.cfg["probe_dir"]).mkdir(mode=0o700)
     else:
-        _copy(private(data/f"v{seq}", True), home, personal=personal)
+        _copy(private(data/f"v{seq}", True), home, personal=personal,wide=wide)
         c = Control(home/"private")
         require(c.identity.name == ("pisces" if personal else "testfish"), "identity_role")
         n = Native(home, resume=True, personal=personal)
@@ -206,7 +210,8 @@ def restore(home, data, creating, *, personal=False, extended=False):
     return n.root
 
 
-def save(home, data, *, personal=False, extended=False):
+def save(home, data, *, personal=False, extended=False, wide=False):
+    require(type(wide) is bool and (not wide or extended),"private_slot_only")
     require(os.geteuid(), "nonroot_checkpoint")
     limit = _capacity(personal,extended)
     seq = generation(data, limit)
@@ -218,7 +223,7 @@ def save(home, data, *, personal=False, extended=False):
     # The controller and every worker namespace have already exited.
     pending = data/("writing-"+secrets.token_hex(10))
     pending.mkdir(mode=0o700)
-    _copy(home, pending, personal=personal)
+    _copy(home, pending, personal=personal,wide=wide)
     sync_dir(pending)
     pending.rename(data/f"v{seq+1}")
     sync_dir(data)

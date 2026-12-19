@@ -37,6 +37,8 @@ def audit(home, mode, info):
     require(type(personal) is bool and DATA.is_mount() and
             home.name=="h01-"+guard["instance"],"vault_boundary")
     extended=info["capacity"]==archive_policy.EXTENDED
+    wide=info["wide"]
+    require(type(wide) is bool and (not wide or extended and personal),"image_scope")
     limit=vault._capacity(personal,extended)
     require(info["capacity"]==limit,"wrong_capacity")
     if mode=="recover":
@@ -48,19 +50,19 @@ def audit(home, mode, info):
         c=Control(home/"private")
         require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
         cv.check_guard(c,guard,replay(c))
-        vault.save(home,DATA,personal=personal,extended=extended)
+        vault.save(home,DATA,personal=personal,extended=extended,wide=wide)
         return {"generation":count+1}
     if mode=="restore":
         require(guard["profile"]==native_model.SIMULATED or
                 (personal and guard["profile"]==period_grant.LIVE),"identity_profile")
-        root=vault.restore(home,DATA,False,personal=personal,extended=extended)
+        root=vault.restore(home,DATA,False,personal=personal,extended=extended,wide=wide)
         c=Control(home/"private")
         view=replay(c)
         require(view.checksum()==info["state"] and root==info["root"]
                 and cv.anchor(c)==info["prefix"],"changed_checkpoint")
         return dict(root=root,epoch=view.epoch)
     require(mode=="audit" and not any(home.iterdir()),"preflight")
-    files,size=vault._copy(DATA/f"v{count}",home,personal=personal)
+    files,size=vault._copy(DATA/f"v{count}",home,personal=personal,wide=wide)
     c=Control(home/"private")
     require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
     result=cv.inspect(c,guard,count)
@@ -68,7 +70,8 @@ def audit(home, mode, info):
     if personal:
         from . import compat_history,night_review
         usage=c.identity/"usage/llm.jsonl"
-        result["usage_anchor"]=compat_history.anchor(night_review.checked_file(usage)
+        result["usage_anchor"]=compat_history.anchor(night_review.checked_file(usage,
+                                                 archive_policy.IMAGE_BYTES if wide else vault.MAX_BYTES)
                                                       if os.path.lexists(usage) else b"")
     conv=view.get("dependency","paired.conversation")
     result.update(bytes=size,files=files,shadow=shadow(c,now=millis()),

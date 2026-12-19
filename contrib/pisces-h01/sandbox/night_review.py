@@ -204,7 +204,8 @@ def check_reads(steps, offer, totals):
     totals["attempts"] += len(requested)
 
 
-def reconcile(folder, pulses, *, measured=False):
+def reconcile(folder, pulses, *, measured=False,wide=False):
+    maximum=archive_policy.IMAGE_BYTES if wide else vault.MAX_BYTES
     require(os.geteuid()>0, "unprivileged_reader")
     require(1<=len(pulses)<=archive_policy.EXTENDED, "checkpoints")
     previous,prev_usage,previous_offer,root=b"",b"",None,None
@@ -227,12 +228,12 @@ def reconcile(folder, pulses, *, measured=False):
         require(root in (None,rid),"wrong_identity")
         root=rid
         log,_=adapter.find_log(identity/"trajectories",root)
-        data=checked_file(log)
+        data=checked_file(log,maximum)
         require(data.startswith(previous) and len(data)>len(previous) and data.endswith(b"\n"),"log_prefix")
         steps=[parse(line,adapter.LINE_MAX) for line in data[len(previous):].splitlines()]
         if mixed:
             ledger=identity/"usage/llm.jsonl"
-            usage=checked_file(ledger) if os.path.lexists(ledger) else b""
+            usage=checked_file(ledger,maximum) if os.path.lexists(ledger) else b""
             offer=entry(steps,"library.offered")
             compat_history.verify_unprivileged(rec,previous_offer,offer,previous,data,root,usage,prev_usage)
             previous_offer,previous,prev_usage=offer,data,usage
@@ -308,7 +309,7 @@ def reconcile(folder, pulses, *, measured=False):
         totals["bad_shell_exits"]+=sum(x!=0 for x in codes)
         totals["shell_blocks"]+=len(codes)
         ledger=identity/"usage/llm.jsonl"
-        usage=checked_file(ledger) if os.path.lexists(ledger) else b""
+        usage=checked_file(ledger,maximum) if os.path.lexists(ledger) else b""
         require(usage.startswith(prev_usage) and (not usage or usage.endswith(b"\n")), "ledger_prefix")
         rows=[parse(line,65536) for line in usage[len(prev_usage):].splitlines()]
         prev_usage=usage
@@ -383,6 +384,8 @@ def inspect(slot, records, *, pending=None, measured=False, returning=None):
           "--ro-bind",str(root/"checkpoints"),"/snapshots","--chdir","/snapshots",
           "--",*(sealed.DROP if not os.geteuid() else []),"/usr/bin/python3","-IS",
           "/repo/contrib/pisces-h01/deploy/pisces-review","--reader-metrics" if measured else "--reader"]
+    if archive_policy.image(root):
+        cmd[-1]+="-wide"
     p=subprocess.run(cmd,input=canonical(records).encode(),capture_output=True,timeout=85,
                      env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",TZ="UTC"))
     require(p.returncode==0,"inspection_failed")

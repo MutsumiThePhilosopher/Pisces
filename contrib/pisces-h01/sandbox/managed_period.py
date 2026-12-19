@@ -93,7 +93,7 @@ def execute(folder,base,guard,mode,**data):
         require(folder.name==expected,"isolated_stage")
         return period_service.snapshot(mode,base,uid(folder.parent.name[3:]))
     cap=archive_policy.limit(base,guard)
-    data.update(capacity=cap,personal=archive_policy.personal(base))
+    data.update(capacity=cap,personal=archive_policy.personal(base),wide=archive_policy.image(base,guard))
     source=data.pop("source",None)
     p=subprocess.run(sealed_args(folder,base,guard,mode,source=source),env=environment(guard),
              input=canonical(dict(data,guard=guard)).encode(),stdout=subprocess.PIPE,timeout=120)
@@ -167,7 +167,7 @@ class Window:
                 p.seq<archive_policy.limit(p.base,p.info)
                 and self.admission["ready"] and self.admission["personal"]==self.paired
                 and (not self.paired or self.compat) and self.p is None,"ineligible_transition")
-        archive_policy.room(p.base)
+        archive_policy.room(p.base,wide=archive_policy.image(p.base,p.info))
         if self.paired:
             require(not p.cause(),"paired_scope")
             self.admission["after"]=validate_personal(p,self.admission)
@@ -518,6 +518,7 @@ def status(base,guard,*,shadow=False):
     event["old_incomplete"]=old
     event["pending_periods"]=len(unresolved)
     event["capacity"]=archive_policy.limit(base,guard)
+    event["wide_archive"]=archive_policy.image(base,guard)
     event["remaining_snapshots"]=event["capacity"]-event["generation"]
     event["ready"]=event["ready"] and not old and not unresolved
     event["switch_approved"]=False
@@ -548,11 +549,13 @@ def restore_owner(base,guard,report,dest):
 
 def entry(action,slot,raw=None):
     with vault.locked(slot,None,continuity=True) as (base,guard):
-        if action=="extend-archive":
+        if action in ("extend-archive","extend-image"):
             require(archive_policy.personal(base) and
                     ((not os.geteuid() and guard["profile"]=="gpt-6.1-terra") or
                      (os.geteuid() and guard["profile"]==native_model.SIMULATED)),
                     "storage_scope")
+            if action=="extend-image":
+                return archive_policy.approve_image(base,guard,status(base,guard))
             return archive_policy.approve(base,guard)
         if action in ("verify-closed","seal-closed"):
             from . import period_recovery

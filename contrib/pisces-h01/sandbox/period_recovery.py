@@ -101,7 +101,7 @@ def copied(home,source,body):
     """Runs inside the existing no-network controller. No credentials or outside paths."""
     from .period_controller import posts
     require(os.geteuid() and not any(home.iterdir()) and source.is_mount(),"isolated_copy")
-    vault._copy(source,home,personal=True)
+    vault._copy(source,home,personal=True,wide=body["wide"])
     c=Control(home/"private")
     g=Grant.load(body["grant"])
     expected=body["tickets"]

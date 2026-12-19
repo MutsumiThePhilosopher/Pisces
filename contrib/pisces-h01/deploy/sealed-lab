@@ -137,10 +137,11 @@ def main(args):
     if args in ([], ["-h"], ["--help"]):
         print(HELP)
         return 0
-    extended=len(args)==2 and args[0] in ("--init-extended","--save-extended")
+    wide=len(args)==2 and args[0] in ("--init-wide","--save-wide")
+    extended=wide or len(args)==2 and args[0] in ("--init-extended","--save-extended")
     if extended:
         require(args[1] in sealed.PERSONAL,"extended_private")
-        args=[args[0].removesuffix("-extended"),args[1]]
+        args=[args[0].removesuffix("-wide" if wide else "-extended"),args[1]]
     if len(args) >= 2 and args[0] in ("--init", "--run", "--save"):
         home = Path(os.environ["HOME"])
         require(os.geteuid() and Path.cwd() == home and args[1] in MODES + LOCAL
@@ -150,11 +151,11 @@ def main(args):
         if args[0] == "--save":
             from sandbox.vault import save
             require(args[1] in LOCAL, "mode")
-            save(home, Path("/checkpoints"), personal=args[1] in sealed.PERSONAL,extended=extended)
+            save(home, Path("/checkpoints"), personal=args[1] in sealed.PERSONAL,extended=extended,wide=wide)
         elif args[0] == "--init" and args[1] in LOCAL:
             from sandbox.vault import restore
             print(restore(home, Path("/checkpoints"), args[1].endswith("-new"),
-                          personal=args[1] in sealed.PERSONAL,extended=extended))
+                          personal=args[1] in sealed.PERSONAL,extended=extended,wide=wide))
         elif args[0] == "--init":
             bootstrap(home, args[1])
         else:

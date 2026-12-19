@@ -78,13 +78,14 @@ def main(args):
               "No document, thought, command, argument, partner or message text in the result. "
               "Totals are for this slot only. Unconfirmed calls may have been billed.")
         return
-    if args in (["--reader"],["--reader-metrics"]):
+    if args in (["--reader"],["--reader-metrics"],["--reader-wide"],["--reader-metrics-wide"]):
         require(os.geteuid() and Path.cwd()==Path("/snapshots") and socket.gethostname()=="h01-review"
                 and {n for i,n in socket.if_nameindex()}<={"lo"} and os.statvfs("/snapshots").f_flag & os.ST_RDONLY,
                 "private_reader")
         maximum=archive_policy.EXTENDED*32768
         data=parse(sys.stdin.buffer.read(maximum+1),maximum)
-        print(canonical(night_review.reconcile(Path.cwd(),data,measured=args==["--reader-metrics"])))
+        print(canonical(night_review.reconcile(Path.cwd(),data,measured="-metrics" in args[0],
+                                              wide=args[0].endswith("-wide"))))
         return
     measured=len(args)==2 and args[0] in ("--metrics","--latency")
     require(len(args)==2 and (measured or args[0] in ("--timeline","--verify","--brief")),"usage")
