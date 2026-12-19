@@ -32,7 +32,7 @@ export H01_EVIDENCE="$(mktemp -d)"
 export H01_TRANSFER_SEED="$(python3 -B -c 'import json; print(json.load(open("migration/transfer-pair.json"))["seed"])')"
 python3 -B tests/reap.py python3 -B -m unittest -v \
   test_transfer_pair test_period_echo test_terra_compat test_transfer \
-  test_tool_denial test_period_refusal test_period_review test_period_controls
+  test_tool_denial test_period_refusal test_period_review test_period_controls test_clock_boundaries
 ```
 
 ## 各阶段
@@ -89,7 +89,7 @@ python3 -B tests/reap.py python3 -B -m unittest -v \
 | C12 | PASS | continuation_state、managed_native。发布边界退出、重放，已写未确认的工作不重做 |
 | C13 | PASS | cognitiond、period_controls、period_span、managed_native。drain、强制停止、按名称停止和授权交接。兼容关闭时保留原生命令 |
 | C14 | PASS | terra_compat、period_grant、managed_direct。受信入口绑定角色与上限。实际渲染无单一认知功能条款，单 Bash 块的语法仍在 |
-| C15 | PARTIAL | dual_gateway、slack_changes、managed_direct。有 partial 修订、缺页和时间窗控制，缺少跨全路径的大幅双向时钟跳变证明 |
+| C15 | PASS | clock_boundaries、dual_gateway、slack_changes。跨三个所有者周期、时钟前跳和回拨、输入修订与迟到证据均走正式逻辑。已到期授权不会重新激活。见[时钟实测](../migration/time-gap.json) |
 | C16 | PASS | dispatch_policy、association、workspace。焦点保持与关闭分别产生 aabbaabb 和 abababab，工作集与广播各有独立对照 |
 | C17 | PASS | dual_vault、compat_history、image、period_diagnostics。[独立命令实跑](../migration/foreground-rehearsal.json)保持历史，从合成身份切回兼容路径，未重启 |
 | C18 | PASS | continuation_state、managed_native、terra_compat。未签名、绑定不符、模拟来源与真实观测分离 |
@@ -128,6 +128,12 @@ python3 -B tests/reap.py python3 -B -m unittest -v \
 - A0、A1、B0、B1、B2、C2 在 v1.1 的等预算真实研究均为 NOT_RUN。C0/C1 只完成协议样本。临时 GPT、会话恢复、steer 和中断应在分别授予的隔离条件验证后再比较。B01–B05 长期真实试验仍未执行。
 - X1、X2、X3 的真实跨模型研究 NOT_RUN。机制组 `test_transfer` 验证同模型换代与短摘要。新增 `test_transfer_pair` 以同一随机种子建立两份新身份，各 5 个合成请求。分别让两个后端接管同一线程的去程和回程，每次先试读、再执行。完整组两次均写出分歧中的第二个随机值，摘要组两次均写出未解决标记。试读无动作权，原有模型专属材料没有迁移。[摘要和时间](../migration/transfer-pair.json)里的 token 都是模拟值。实测的是信息能否影响工具，不能外推为模型自发选择。
 - 尚需在明确授权和固定成本下进行等预算随机交叉、盲评以及时间间隔后的回忆、长期兴趣与自发性研究。没有实现完整 H02–H05、严格非明文 PS-06/08 或神经可塑性 PS-09。
+
+## 时钟跳变与授权有效期
+
+`test_clock_boundaries` 的原始复现先将模拟时钟拨过截止时间，观察到过期，再恢复原墙钟。旧的 `Controls.status` 再次返回可用。[前后记录](../migration/time-gap.json)保留了失败。修复后模型许可、记录段与前台时段分别记住首次检测到的到期。调整时钟不能使该授权重新有效。时钟异常发生在两次采样之间且没有被采到时，仍由最初的单调时间上限兜底。
+
+同一个测试文件在三个所有者周期内保留同一线程。时钟先前跳 5200 毫秒，缺失区间覆盖为 unknown。事前预测先以 expired_unobserved 结案，没有 Brier 得分。迟到的窗内受信证据使其改为 verified。修订后的输入进入真实 Monolith，并产生一次可核查的文件写入。之后回拨两小时，历史顺序仍以游标为准，缺口保持未知。时差只在同一启动周期内比较单调读数，不推断离线经历。模拟的是时钟和模型，未改宿主系统时间。
 
 ## 一次封存故障的复现
 

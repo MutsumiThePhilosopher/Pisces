@@ -92,6 +92,12 @@ def mechanism():
 
 
 def handoff():
+    checks=read("checks22")
+    require(not checks["external"] and checks["provider"]=="synthetic" and checks["exit"]==0 and
+            checks["run"]==len(checks["passed"]) and
+            set(checks["artifacts"])=={"synthetic-terra-inputs.json","synthetic-handoff.json","transfer-pair.json"}
+            and all(hashlib.sha256((DATA/k).read_bytes()).hexdigest()==v
+                    for k,v in checks["artifacts"].items()),"synthetic_wire_evidence")
     item=read("synthetic-handoff")
     question,answer=item["question"],item["answer"]
     before=json.dumps(item["reply_input"])
@@ -171,6 +177,22 @@ def recovery():
     return dict(old_failure_preserved=True,stage_correction=True)
 
 
+def clock_boundaries():
+    data=read("time-gap")
+    gap=data["offline"]
+    require(gap["epochs"]==3 and gap["same_thread"] and gap["synthetic_clock"] and
+            not gap["external"] and not gap["partial_used"] and gap["correction_used"] and
+            gap["forward_ms"]>1000 and gap["reverse_ms"]<0 and
+            gap["coverage"]==["unknown","unknown"] and gap["real_actions"]==1 and
+            gap["history"]==["expired_unobserved","verified"] and gap["replay_matches"],
+            "gap_is_not_evidence")
+    bad,good=data["before"],data["after"]
+    require(bad["exit"]==1 and bad["failed"] in good["passed"] and good["exit"]==0
+            and good["run"]==len(good["passed"]) and len([x for x in good["passed"]
+            if "test_clock_boundaries." in x])==3,"expiry_fix")
+    return dict(clock_expiry_latched=True,unobserved_then_verified=True)
+
+
 def exercise():
     r=read("foreground-rehearsal")
     old=r["shadow"]
@@ -202,5 +224,5 @@ def exercise():
 
 if __name__=="__main__":
     print(json.dumps(dict(ok=True,new_calls=0,new_effects=0,**synthetic_provider(),**mechanism(),
-                          **handoff(),**transfer(),**recovery(),**exercise()),
+                          **handoff(),**transfer(),**recovery(),**exercise(),**clock_boundaries()),
                      sort_keys=True))

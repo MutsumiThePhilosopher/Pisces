@@ -192,11 +192,19 @@ class Horizon:
         before = prior["ingested"] if prior else None
         between = (dict(last_record=before, opened=opened["ingested"], coverage="unknown",
                         clock_backwards=before>opened["ingested"]) if before is not None else None)
+        # Compare only within this owner. No inference about what happened
+        # between two boots, even if their wall stamps look adjacent.
+        elapsed = int((j.monotonic()-j.zero)*1000)-opened["elapsed_ms"]
+        delta = now-opened["ingested"]
+        timing = dict(wall_delta_ms=delta, elapsed_ms=elapsed,
+                      wall_minus_elapsed_ms=delta-elapsed) if (
+            opened["boot"]==j.boot and elapsed>=0) else "unknown"
         state = Counter(t.data["state"] for t in j.items("thread").values())
         job = Counter(r.data["state"] for r in j.items("action").values()
                       if r.data["state"] in ("running","accepted","dispatching","unknown"))
         data = dict(identity=j.control.root, at=now, projection_ms=at, sensors=sensors,
                     active_jobs=dict(job), threads=dict(state), signals=totals, gap=between,
+                    clock=timing,
                     available=dict(bash=True, paired_dm=g.grant.paired_dm,
                                    public_limit=self.public.available() if self.public else 0,
                                    open_submissions=g.ledger.remaining()))

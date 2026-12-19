@@ -263,6 +263,7 @@ class Controls:
     def __init__(self, grant, *, now=millis, monotonic=time.monotonic, guard=lambda: True):
         self.grant, self.now, self.monotonic, self.guard = grant, now, monotonic, guard
         self.deadline = monotonic()+min(grant.duration_ms, max(0, grant.until_ms-now()))/1000
+        self._expired = False
         self.lifecycle = lambda role: True
         self.reason = None
         self.epoch = 1
@@ -270,7 +271,12 @@ class Controls:
         self.scopes = {r: 1 for r in ROLES}
 
     def left(self):
-        return max(0, min(self.grant.until_ms-self.now(), int((self.deadline-self.monotonic())*1000)))
+        # Once either clock has closed the grant, a wall adjustment cannot
+        # make an old lease valid again, including during a late receipt.
+        remaining = min(self.grant.until_ms-self.now(), int((self.deadline-self.monotonic())*1000))
+        if remaining <= 0:
+            self._expired = True
+        return 0 if self._expired else remaining
 
     def margin(self, role):
         """Admission only. A healthy accepted request may still use the remaining grant."""

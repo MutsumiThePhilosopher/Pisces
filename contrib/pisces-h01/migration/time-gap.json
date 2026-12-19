@@ -1,0 +1,67 @@
+{
+  "after": {
+    "exit": 0,
+    "log_sha256": "5642ac855645c47ea171b29e28dd78d9985122553ea3cb11382df7efc27354e6",
+    "passed": [
+      "test_clock_boundaries.Clocks.test_C15_M01_forward_gap_partial_revision_late_evidence_and_reverse_gap",
+      "test_clock_boundaries.Clocks.test_C15_M07_expiry_never_reopens_on_wall_correction",
+      "test_clock_boundaries.OutsideClocks.test_C15_C13_outer_owner_and_block_remember_expiration_independently",
+      "test_focus.Focus.test_T11_shared_and_temporal_guards",
+      "test_period_span.SpanTests.test_C10_D06_recount_withdrawal_truncation_no_double_count",
+      "test_period_span.SpanTests.test_C13_no_restart_after_stop_ambiguity_recovery_or_fault",
+      "test_period_span.SpanTests.test_D06_M07_M11_token_price_and_ancestry",
+      "test_period_grant.ForegroundGrant.test_C13_M07_last_window_is_admission_only",
+      "test_period_grant.ForegroundGrant.test_C14_M06_M10_M13_high_max_immutable_foreground_authority",
+      "test_period_grant.ForegroundGrant.test_C14_M10_M12_privacy_policy_and_expected_prefix",
+      "test_period_grant.ForegroundGrant.test_M14_no_unprivileged_live_entry",
+      "test_period_review.LegacySeal.test_C13_M11_M13_failed_historical_tool_does_not_turn_into_success",
+      "test_period_review.Rebind.test_C13_D06_M07_recount_exactly_once_and_preserve_failure_on_owner_site",
+      "test_period_refusal.ClosedRefusal.test_D02_M06_C13_feedback_across_real_controller_and_one_seal",
+      "test_period_controls.During.test_C13_M07_live_drain_and_cli",
+      "test_period_controls.During.test_C13_M07_live_halt_and_no_late_effect",
+      "test_period_controls.During.test_C14_M13_same_receipt_for_rejected_response",
+      "test_flash_long.FlashScope.test_D02_D05_large_stream_accepted_only_with_long_profile_and_clean_end",
+      "test_flash_long.FlashScope.test_D06_C13_successor_locked_to_sealed_parent_and_original_deadline",
+      "test_flash_long.FlashScope.test_D06_M09_https_worker_revalidates_exact_wire_without_touching_credentials",
+      "test_dispatch_policy.SchedulingTests.test_C08_saturated_bounded_opportunities_and_restart",
+      "test_dispatch_policy.SchedulingTests.test_C16_affinity_ablation_and_wait_credit",
+      "test_dispatch_policy.SchedulingTests.test_M11_incremental_cumulative_and_missing_tail"
+    ],
+    "run": 23,
+    "seconds": 198.749
+  },
+  "before": {
+    "commit": "aee434ebaef9a268bcf56920e1ad14e074fd2883",
+    "exit": 1,
+    "failed": "test_clock_boundaries.Clocks.test_C15_M07_expiry_never_reopens_on_wall_correction",
+    "log_sha256": "787bb711656aad6621d42bec377ac57fe834f68d098a6a5a05f05839069a18ff",
+    "symptom": "A previously observed expired grant became eligible again after a backwards correction of the UTC clock."
+  },
+  "files": {
+    "pisces_h01/continuity/policy.py": "6ecc9ad613963eb8fa91075ac3aea04a3e6739ba26c755164da113355b7df951",
+    "pisces_h01/continuity/workspace.py": "d67ff331fb43b25d9d6a0eba8352393a83bd9489db9c2f9ffbca79f4f17afd41",
+    "sandbox/focus.py": "19193f0530ea32f5096f6c883761aaf9f071638b5c073e784360a74614ca3417",
+    "sandbox/period_span.py": "afea283b691bcf614bbca70511c1de4cca9fb6281a6fb469f2f2f6129ccf10c5",
+    "tests/test_clock_boundaries.py": "2dc309ea945b99b36a7b93c07df3a3c2f3c627b18e73dfcbce535cc06eaf1b76"
+  },
+  "offline": {
+    "correction_used": true,
+    "coverage": [
+      "unknown",
+      "unknown"
+    ],
+    "epochs": 3,
+    "external": false,
+    "forward_ms": 5200,
+    "history": [
+      "expired_unobserved",
+      "verified"
+    ],
+    "partial_used": false,
+    "real_actions": 1,
+    "replay_matches": true,
+    "reverse_ms": -7200000,
+    "same_thread": true,
+    "synthetic_clock": true
+  }
+}

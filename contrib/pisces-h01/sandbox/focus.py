@@ -70,6 +70,8 @@ class Period:
         self.started=int(clock())
         self.until=self.started+self.controls.shared_seconds
         self.deadline=elapsed()+self.controls.shared_seconds
+        self._expired=False
+        self.span_remaining=None
         self.due=elapsed()
         self.active=False
         self.closed=night_review.closed_marker(self.control)
@@ -89,7 +91,12 @@ class Period:
         return None
 
     def left(self):
-        return min(self.until-self.clock(),self.deadline-self.elapsed())
+        left=min(self.until-self.clock(),self.deadline-self.elapsed())
+        if self.span_remaining is not None:
+            left=min(left,self.span_remaining())
+        if left<=0:
+            self._expired=True
+        return min(0,left) if self._expired else left
 
     def cause(self):
         if getattr(self,"span_control",None) and (self.span_control/"halt").exists():

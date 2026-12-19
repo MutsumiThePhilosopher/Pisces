@@ -252,6 +252,7 @@ class Span:
         self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),ancestor=ancestor)
         self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
+        self._expired=False
         proof=private(private(deep_trial.ROOT,True)/uid(o["study"]),True)
         period_pair.passed(owner.read(proof/"report"),o["study"],millis())
         require(runpy.run_path(str(BASE/"admin/deepseek-key"))["status"](),"credential_absent")
@@ -284,6 +285,7 @@ class Span:
                      p.controls.shared_max_output>=o["max_output"] and p.controls.shared_timeout>=300),
                 "span_binding")
         p.span_control=self.folder
+        p.span_remaining=self.remaining
         p.until=min(p.until,o["until"])
         p.deadline=min(p.deadline,self.deadline,p.elapsed()+p.until-p.clock())
         require(p.left()>=MINIMUM-1 and not self.stopping(),"span_end")
@@ -303,7 +305,10 @@ class Span:
         return any(os.path.lexists(self.folder/x) for x in ("halt","drain"))
 
     def remaining(self):
-        return min(self.obj["until"]-time.time(),self.deadline-time.monotonic())
+        left=min(self.obj["until"]-time.time(),self.deadline-time.monotonic())
+        if left<=0:
+            self._expired=True
+        return min(0,left) if self._expired else left
 
 
 def advance(public,frame,path):
