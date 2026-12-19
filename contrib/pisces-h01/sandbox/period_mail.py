@@ -108,6 +108,13 @@ class Client:
     def extra(self,intent,check):
         return Lease(self,self.block("extra",intent=intent),check)
 
+    @property
+    def limit(self):
+        return self.b.gate.grant.web_reads
+
+    def perform(self, job):
+        return self.block("web",job=job)
+
     def lost(self):
         for f in self.pending.values():
             if not f.done():
@@ -300,6 +307,12 @@ class Mailbox:
 
     def execute(self,ident,method,data):
         self.permitted()
+        if method=="web":
+            # Public lookups may take seconds. Never block the Slack reader on the network.
+            fields(data,("job",))
+            self.current(self.version)
+            require(self.a.web and self.g.web_reads and not self.received,"private_period")
+            return self.a.web.perform(data["job"])
         with self.serial,self.store.locked():
             self.permitted()
             if method=="poll":

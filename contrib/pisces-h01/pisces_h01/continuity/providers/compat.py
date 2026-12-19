@@ -205,8 +205,12 @@ class Ephemeral:
         if not self.external:
             cmd=self.probe["namespace"]()
             if not os.geteuid():
-                require(os.getenv("INVOCATION_ID") and os.path.ismount("/tmp"),"sealed_stub")
-                cmd=cmd[cmd.index("/usr/bin/env"):]
+                from sandbox.period_service import runtime
+                if runtime():
+                    cmd=cmd[cmd.index("/usr/bin/env"):]
+                else:
+                    require(cmd[0]=="/usr/bin/systemd-run" and "--pipe" in cmd,
+                            "sealed_stub")
             cmd[-1]="--simulate-compat"
             return cmd
         route=self.auth["restricted_route"](model=True,worker_seconds=seconds,

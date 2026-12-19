@@ -1,7 +1,7 @@
 """One foreground grant. v1 guard -> v2 sealed HOME -> immutable successor.
 
-Path choices are fixed by the operator. Only synthetic slots may be advanced
-by this entry point. The old reader and the original budgets stay available.
+Path choices are fixed by the operator. A private advance requires the exact
+stopped prefix and a new, non-renewing foreground authorization.
 """
 from __future__ import annotations
 
@@ -24,7 +24,8 @@ from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
 from pisces_h01.continuity.policy import Backend, Grant
 from pisces_h01.continuity.providers.codex_session import Codex
-from . import archive_policy, connected, managed_slots, night_review, sealed, vault
+from . import (archive_policy, connected, managed_slots, night_review, period_grant,
+               period_service, sealed, slack_pair, vault, web_gate)
 from .native import BASE
 from .period_channel import Port, Authority
 
@@ -78,6 +79,10 @@ def provision(path):
 
 
 def execute(folder,base,guard,mode,**data):
+    if period_service.parent(base,guard):
+        require(folder.parent.parent==base and folder.name=="stage" and
+                mode in ("restore","save"),"isolated_stage")
+        return period_service.snapshot(mode,base,uid(folder.parent.name[3:]))
     cap=archive_policy.limit(base,guard)
     data.update(capacity=cap,personal=archive_policy.personal(base))
     p=subprocess.run(sealed_args(folder,base,guard,mode),env=environment(guard),
@@ -87,6 +92,8 @@ def execute(folder,base,guard,mode,**data):
 
 
 def check(base,guard):
+    if period_service.parent(base,guard):
+        return period_service.snapshot("check",base)
     personal=os.path.lexists(base.parent/(base.name+".interval"))
     seq=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
     require(seq>0,"no_checkpoint")
@@ -124,24 +131,45 @@ class ModelStub:
 
 
 class Window:
-    """Synthetic exercise of the complete life cycle under the original writer lock."""
-    def __init__(self, admission, *, compat=False, paired=False):
+    """Cognition on the original root, owned by one operator for exactly this foreground period."""
+    def __init__(self, admission, *, compat=False, paired=False, authority=None):
+        self.authority=authority
         self.compat=compat
         self.paired=paired
         self.admission=admission
         self.p=self.grant=None
 
     def configure(self,p):
-        require(not p.real and p.info["profile"]==native_model.SIMULATED and
+        require(p.real is (self.authority is not None) and
+                p.info["profile"]==(period_grant.LIVE if p.real else native_model.SIMULATED) and
+                (not p.real or self.paired and self.compat and period_service.parent(p.base,p.info)) and
                 os.path.lexists(p.control)==self.paired and self.admission["generation"]==p.seq and
                 p.seq<archive_policy.limit(p.base,p.info)
                 and self.admission["ready"] and self.admission["personal"]==self.paired
                 and (not self.paired or self.compat) and self.p is None,"ineligible_transition")
         archive_policy.room(p.base)
         if self.paired:
-            require(os.geteuid() and not p.cause(),"paired_scope")
-            validate_personal(p,self.admission)
+            require(not p.cause(),"paired_scope")
+            self.admission["after"]=validate_personal(p,self.admission)
         self.p=p
+        if p.real:
+            self.grant=period_grant.authorize(p,self.admission,self.authority)
+            self.path(self.grant.id)
+        else:
+            self.simulation()
+        require(p.left()>limits.COMMIT_SECONDS+30 and not any(os.path.lexists(p.control/k)
+                for k in ("stop","pause","drain")),"operator_stop")
+
+    def path(self,period):
+        p=self.p
+        p.path=p.base/("v2-"+period)
+        p.closed=p.path/"grant"
+        if not self.paired:
+            p.control=p.base/"continuity-control"
+        self.stage=p.path/"stage"
+
+    def simulation(self):
+        p=self.p
         ctrl=p.controls
         p.requests=min(p.requests,12 if self.paired else native_model.CALLS)
         p.limit=1
@@ -149,11 +177,7 @@ class Window:
         p.until=min(p.started+duration,p.until)
         p.deadline=min(p.deadline,p.elapsed()+duration)
         period=uuid4()
-        p.path=p.base/("v2-"+period)
-        p.closed=p.path/"grant"
-        if not self.paired:
-            p.control=p.base/"continuity-control"
-        self.stage=p.path/"stage"
+        self.path(period)
         b=Backend("codex",native_model.SIMULATED,"codex_ephemeral",p.requests,("synthetic",),
                   roles=("monolith","recap","responder","notes") if self.paired else ("monolith","recap"),
                   max_output=max(ctrl.max_output,ctrl.shared_max_output))
@@ -165,10 +189,8 @@ class Window:
                  receive=ctrl.shared_max_output,ordinary_receive=ctrl.max_output,
                  effort=ctrl.autonomous_effort,ordinary_effort=ctrl.ordinary_effort,
                  inactivity_ms=ctrl.shared_timeout*1000,rounds=p.limit,rest_ms=p.rest*1000)
-        require(p.left()>limits.COMMIT_SECONDS+30 and not any(os.path.lexists(p.control/k)
-                for k in ("stop","pause","drain")),"operator_stop")
 
-    async def exchange(self,probe):
+    async def exchange(self,probe,auth):
         p=self.p
         g=self.grant
         env=environment(p.info)
@@ -177,23 +199,34 @@ class Window:
               state=self.admission["continuity_digest"],root=self.admission["root"],
               prefix=self.admission["prefix"])
         require(init["epoch"]==self.admission["epoch"],"epoch_mismatch")
-        mounts=sealed.untrusted_mounts(self.stage,init["root"],personal=self.paired)
+        outer=period_service.parent(p.base,p.info)
         with ExitStack() as stack:
-            pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info))
             server,client=socket.socketpair()
             stack.enter_context(server)
             with client:
-                fd=client.fileno()
-                cmd=sealed_args(self.stage,p.base,p.info,"compute",pipe=fd,channels=pool.fds)
-                proc=subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
-                                      pass_fds=(fd,*pool.fds))
+                if outer:
+                    write_private(p.path/"admission",b"")
+                    vault.sync_dir(p.path)
+                    cmd=period_service.command("compute",p.base,g.id,max(130,int(p.left())))
+                    proc=subprocess.Popen(cmd,env=sealed.BASE_ENV,stdin=client,stdout=client)
+                else:
+                    mounts=sealed.untrusted_mounts(self.stage,init["root"],personal=self.paired)
+                    pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info))
+                    fd=client.fileno()
+                    cmd=sealed_args(self.stage,p.base,p.info,"compute",pipe=fd,channels=pool.fds)
+                    proc=subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,
+                                          pass_fds=(fd,*pool.fds))
             stack.callback(sealed.stop,proc)
             port=await Port.connect(server)
             from pisces_h01.continuity.providers.compat import Ephemeral
-            provider=Ephemeral(g,probe,None) if self.compat else Codex(g.profiles[0],ModelStub(probe))
-            store=offline_store(p,stack) if self.paired else None
+            provider=Ephemeral(g,probe,auth) if self.compat else Codex(g.profiles[0],ModelStub(probe))
+            store=slack_pair.Store() if p.real else offline_store(p,stack) if self.paired else None
             boss=Authority(p,port,g,provider,self.admission,store=store)
-            following=asyncio.create_task(asyncio.to_thread(pool.run,proc,p.deadline-30))
+            if g.web_reads:
+                boss.attach_web(web_gate.Reads(p.slot,p.elapsed(),live=True,
+                            duration=p.until-p.started))
+            following=asyncio.create_task(asyncio.to_thread(proc.wait,timeout=max(1,p.left()-30))
+                       if outer else asyncio.to_thread(pool.run,proc,p.deadline-30))
             stream=None
             try:
                 await port.send("launch",admission=self.admission,guard=p.info,grant=asdict(g),started=p.started)
@@ -218,15 +251,26 @@ class Window:
                 await port.close()
 
     def launch(self,auth,probe,report):
-        require(auth is None and self.p.active and not self.p.real and
-                not os.path.lexists(self.stage),"offline_only")
+        require((auth is not None) is self.p.real and self.p.active and
+                (not self.p.real or auth["pin"]==self.p.info["profile"]==period_grant.LIVE)
+                and not os.path.lexists(self.stage),"operator_authority")
         provision(self.stage)
-        frame=asyncio.run(self.exchange(probe))
+        frame=asyncio.run(self.exchange(probe,auth))
         self.p.record("drained",frame)
         report.update(frame)
 
     def run(self,p,wake,emit):
-        require(self.p is p and not p.active and not p.real,"window")
+        require(self.p is p and not p.active and self.grant.purpose==
+                ("private" if p.real else "synthetic"),"window")
+        probe=runpy.run_path(str(BASE/"deploy/chatgpt-probe"))
+        if p.real:
+            trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
+            auth=trial["authorized"](probe)
+            require(auth["pin"]==p.info["profile"],"model_pin")
+            with slack_pair.Store().locked() as store:
+                store.verify()
+        else:
+            auth=None
         formal=private(p.base/"guard")
         p.control.mkdir(mode=0o700,exist_ok=True)
         private(p.control,True)
@@ -235,14 +279,14 @@ class Window:
         p.record("grant",dict(schema=HANDOVER,authority=asdict(self.grant),instance=p.info["instance"],
                   previous=p.seq,previous_digest=self.admission["continuity_digest"],
                   prefix=self.admission["prefix"],root=self.admission["root"],
-                  original_guard=hashed(read(formal)),end=p.until))
+                  original_guard=hashed(read(formal)),start=p.started,end=p.until))
         with private(p.closed).open("rb") as f:
             fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
             ownership(p.base,p.info,self.admission)
             p.active=True
             try:
                 frame={}
-                wake(None,runpy.run_path(str(BASE/"deploy/chatgpt-probe")),frame,continuity=self)
+                wake(auth,probe,frame,continuity=self)
                 require(p.left()>0,"checkpoint_deadline")
                 result=commit(p.base,p.info,p.path,self.admission["generation"])
                 emit(result)
@@ -268,8 +312,10 @@ def receipts(path):
     details=read(path/"grant")
     g=Grant.load(details["authority"])
     require(frame["root"]==details["root"] and frame["grant"]==g.id
-            and path.name=="v2-"+g.id and g.purpose=="synthetic"
-            and g.profiles[0].model==native_model.SIMULATED,"checkpoint_grant")
+            and path.name=="v2-"+g.id and (g.purpose=="synthetic" and
+                g.profiles[0].model==native_model.SIMULATED or
+                g.purpose=="private" and g.paired_dm and g.policy_version=="compat.2"
+                and g.profiles[0].model==period_grant.LIVE),"checkpoint_grant")
     proof=frame["proof"]
     require(len(proof)==frame["report"]["used"]<=g.calls and
             len(list(path.glob("reservation-*")))==len(list(path.glob("receipt-*")))==len(proof),
@@ -335,6 +381,9 @@ def commit(base,guard,path,seq):
         reason=summary["phase"],replay_matches=True,stopped=True,pending=result["pending"],
         new_checkpoints=1,files=result["files"],bytes=result["bytes"],digest=frame["digest"],
         failures=summary["failures"],automatic_resume=False,external=False)
+    if info["authority"]["purpose"]=="private":
+        public.update(mode="private",provider_turns=None,simulated=0,charged=None,
+            external=True,reserved=frame["report"]["used"],usage=frame["report"]["providers"])
     if "mail" in frame:
         require(result["confirmed_hash"]==frame["confirmed_hash"] and
                 result["conversation_version"]==frame["mail"]["version"], "archived_mail")
@@ -369,7 +418,7 @@ def latest(base,guard):
 
 
 def reconcile(base,guard):
-    """Only a drained, synthetically verified successor is eligible. Never restart."""
+    """Only a drained, verified successor is eligible. Never restart."""
     pending,prior=latest(base,guard)
     if not pending and os.path.lexists(base/"continuity.owner") and prior:
         report=check(base,guard)
@@ -428,7 +477,7 @@ def restore_owner(base,guard,report,dest):
                 replay_matches=True,new_calls=0,new_effects=0,automatic_resume=False)
 
 
-def entry(action,slot):
+def entry(action,slot,raw=None):
     with vault.locked(slot,None,continuity=True) as (base,guard):
         if action=="extend-archive":
             require(archive_policy.personal(base) and
@@ -437,11 +486,19 @@ def entry(action,slot):
                     "storage_scope")
             return archive_policy.approve(base,guard)
         if action=="reconcile":
-            require(not os.path.lexists(base.parent/(base.name+".interval")),"personal_disabled")
+            require(os.geteuid()==0 or guard["profile"]==native_model.SIMULATED,"operator_only")
             return reconcile(base,guard)
         report=status(base,guard,shadow=action=="shadow")
         if action in ("shadow","preflight"):
             return dict(report,ok=report["ready"],mode=action)
+        if action in ("check-terra","allow-terra"):
+            require(raw and not os.geteuid(),"operator_only")
+            period=connected.Connected(slot,base,guard,real=True,
+                    continuity=Window(report,compat=True,paired=True,authority=raw))
+            if action=="check-terra":
+                return period_grant.describe(period.continuity.grant)
+            trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
+            return period.run_joined(trial["launch"],emit=lambda _:None)
         require(report["ready"] and report["personal"]==(action=="offline-paired")
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
         if action=="return-off":
@@ -473,30 +530,47 @@ def validate_personal(p, report):
         if old.get("start"):
             require(old["closed"] and not old["active"] and not old["pending"] and not old["issue"]
                     and old["real"] is p.real and old["closed"]["ended"]<=p.clock(),"old_owner")
+            if p.real:
+                return old["closed"]["ended"]+p.rest
     else:
         pending,history=latest(p.base,p.info)
         require(not pending and history and max(history)==p.seq and history[p.seq]["ok"]
                 and not history[p.seq]["mail"]["unknown"],"incomplete_handoff")
+        if p.real:
+            return int((p.base/("v2-"+uid(report["last_grant"]))/"sealed").stat().st_mtime)+p.rest
+    return 0
 
 
 def offline_store(p, stack):
     """In-process simulated Slack Web API. This mode cannot access a paired account."""
-    import sys
-    require(os.geteuid() and not p.real and p.info["profile"]==native_model.SIMULATED,
-            "synthetic_only")
-    from . import slack_pair
-    sys.path.insert(0,str(BASE/"tests"))
-    try:
-        from test_slack_pair import BINDING, OWNER, FakeWeb, synthetic
-    finally:
-        sys.path.pop(0)
+    import secrets
+    from . import slack_api as api
+    require(not p.real and p.info["profile"]==native_model.SIMULATED,"synthetic_only")
     directory=Path(stack.enter_context(tempfile.TemporaryDirectory(dir="/tmp")))
-    rpc=FakeWeb()
-    store=slack_pair.Store(directory/"operator",rpc=rpc)
+    owner={"workspace":"https://synthetic-pool.slack.com/","user":"U01TESTABC"}
+    bot=dict(ok=True,team_id="T0100DEMO",bot_id="B0100DEMO",
+             user_id="U0100DEMO",url=owner["workspace"])
+    room=dict(user=owner["user"],id="D01TESTABC",is_im=True)
+    binding=dict(team=bot["team_id"],bot=bot["bot_id"],actor=bot["user_id"],
+                 peer=room["user"],channel=room["id"])
+    item=dict(user=owner["user"],type="message",text="Compare the endings.",
+              ts=f"{p.started}.999123")
+    def simulate(token,method,data):
+        api.token_syntax(token)
+        scopes=set(api.SCOPES)
+        if method=="auth.test":
+            return bot,scopes
+        if method=="conversations.open":
+            require(data=={"users":owner["user"],"return_im":True},"scope")
+            return dict(ok=True,channel=room),scopes
+        require(data["channel"]==room["id"],"scope")
+        if method=="conversations.history":
+            return dict(ok=True,messages=[item],has_more=False),scopes
+        require(method=="chat.postMessage","scope")
+        return dict(ok=True,channel=room["id"],ts=item["ts"]),scopes
+    store=slack_pair.Store(directory/"operator",rpc=simulate)
     with store.locked(creating=True):
-        write_private(store.owner,canonical(OWNER).encode())
-        write_private(store.creds,canonical(dict(token=synthetic(),binding=BINDING,
-                         after=f"{p.started-1}.000100")).encode())
-    rpc.items.append(dict(user=OWNER["user"],type="message",text="Compare the endings.",
-                          ts=f"{p.started}.999123"))
+        write_private(store.owner,canonical(owner).encode())
+        write_private(store.creds,canonical(dict(token="xox"+"b-"+secrets.token_hex(19),
+                         binding=binding,after=f"{p.started-1}.000100")).encode())
     return store

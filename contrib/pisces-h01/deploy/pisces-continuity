@@ -10,7 +10,7 @@ sys.dont_write_bytecode=True
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
 from pisces_h01.codec import Fault,Rejected,canonical,one,require
-from sandbox import managed_period,period_controller,sealed,vault
+from sandbox import managed_period,period_controller,period_service,sealed,vault
 
 HELP="""pisces-continuity MODE SLOT
   --preflight       inspect a stopped defensive copy, no execution
@@ -18,15 +18,17 @@ HELP="""pisces-continuity MODE SLOT
   --offline         one synthetic period, offline ChatGPT protocol, max 6 submits
                     on a prior local-run --offline-new slot, no model network
   --offline-compat  same grant and sandbox, original ephemeral client with v2 envelopes
-  --offline-paired  isolated non-root rehearsal on a synthetic pisces-night --offline slot
+  --offline-paired  isolated rehearsal on a synthetic pisces-night --offline slot
                     real dispatcher and sandbox, simulated model and Slack, max 12 submits
   --extend-archive  authorize 96 snapshots only for this stopped private slot, no deletion
-  --reconcile       finish a drained, verified synthetic archive only
+  --check-terra     stopped private slot, verify a one-period policy on stdin. No network
+  --allow-terra     exercise that explicit one-period authority. Root operator only
+  --reconcile       finish a drained, verified archive only. No retries or new calls
   --return-off      hand verified synthetic history back to the original owner
 Preflight and shadow are read-only. Extending storage grants no compute permission.
-The command cannot activate, resume or take over a live identity. A root invocation
-requires a verified release and an existing private slot name. Else use an absolute
-path in a private temporary directory. No secret, prompt or provider argument."""
+No automatic resumption or takeover. Only --allow-terra can start a private period.
+Root must use a verified release and an existing private slot name. Non-root tests
+use absolute paths in private temporary directories. Never include credentials."""
 
 
 def main(args):
@@ -36,12 +38,20 @@ def main(args):
         return 0
     if args[0]=="--controller":
         return period_controller.entry(args[1:])
+    if args[0]=="--supervise":
+        return period_service.supervise(args[1:])
+    gated=("--check-terra","--allow-terra")
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--extend-archive","--reconcile","--return-off"):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--extend-archive","--reconcile","--return-off",*gated):
         return 2
     mode,slot=args
+    raw=None
+    if mode in gated:
+        require(not internal and not os.geteuid(),"operator_only")
+        raw=sys.stdin.buffer.read(2049)
+        require(0<len(raw)<=2048,"policy_size")
     if not os.geteuid():
         lab=runpy.run_path(str(BASE/"deploy/sealed-lab"))
         if internal:
@@ -50,15 +60,17 @@ def main(args):
         else:
             lab["verify"]()
             base,_=vault.layout(slot)
-            args=lab["unit"](360)[:-2]
-            if mode not in ("--preflight","--shadow"):
-                args.extend(["-p","ReadWritePaths="+str(base)])
-            return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
-                                   "--sealed",mode,slot],env=sealed.BASE_ENV,
-                                  stdin=subprocess.DEVNULL).returncode
+            if mode not in (*gated,"--offline-paired","--reconcile"):
+                args=lab["unit"](360)[:-2]
+                if mode not in ("--preflight","--shadow"):
+                    args.extend(["-p","ReadWritePaths="+str(base)])
+                return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
+                                       "--sealed",mode,slot],env=sealed.BASE_ENV,
+                                      stdin=subprocess.DEVNULL).returncode
+            require(period_service.parent(base,None),"operator_required")
     else:
         require(not internal,"invalid_mode")
-    result=managed_period.entry(mode[2:],slot)
+    result=managed_period.entry(mode[2:],slot,raw)
     print(canonical(result))
     return 0 if result["ok"] else 4
 

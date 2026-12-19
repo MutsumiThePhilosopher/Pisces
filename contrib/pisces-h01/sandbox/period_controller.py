@@ -8,14 +8,14 @@ import socket
 import sys
 
 from pisces_h01 import budget, native_model
-from pisces_h01.codec import canonical, fields, hashed, millis, parse, require
+from pisces_h01.codec import Fault, Rejected, canonical, fields, hashed, millis, parse, require
 from pisces_h01.config import Control
 from pisces_h01.continuity.cognitiond import Cognition, shadow
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Controls, Grant
-from . import archive_policy, continuity_vault as cv, managed_slots, vault
+from . import archive_policy, continuity_vault as cv, managed_slots, period_grant, vault
 from .native import Native
 from .period_channel import Port, Remote
 
@@ -48,7 +48,8 @@ def audit(home, mode, info):
         vault.save(home,DATA,personal=personal,extended=extended)
         return {"generation":count+1}
     if mode=="restore":
-        require(guard["profile"]==native_model.SIMULATED,"offline_identity")
+        require(guard["profile"]==native_model.SIMULATED or
+                (personal and guard["profile"]==period_grant.LIVE),"identity_profile")
         root=vault.restore(home,DATA,False,personal=personal,extended=extended)
         c=Control(home/"private")
         view=replay(c)
@@ -69,6 +70,20 @@ def audit(home, mode, info):
     return result
 
 
+def renew_shelf(c, reads):
+    """Preserve the operator's book and issue a fresh, bounded public-read scope."""
+    from pisces_h01 import library
+    from pisces_h01.runtime import session
+    with session(c) as r:
+        r.drain()
+        prior=r.db.execute("SELECT id FROM events WHERE kind='library.offered' "
+                           "ORDER BY seq DESC LIMIT 1").fetchone()
+        require(prior,"shelf_missing")
+        meta=r.store.adapter.original(r.db,prior["id"])["payload"]
+        book=dict(sha256=meta["draft"]["sha256"],card=meta["book"]) if "book" in meta else None
+        library.offer(r,None,[],meta["edition"]+1,book=book,public_reads=reads)
+
+
 async def run(home, file, channels):
     """A single authenticated socket inherited before starting any model or Bash."""
     require(not DATA.exists() and file not in channels and file>=3,"no_vault_in_worker")
@@ -80,13 +95,17 @@ async def run(home, file, channels):
         guard=frame["guard"]
         admission=frame["admission"]
         personal=admission["personal"]
-        require(grant.mode=="active" and grant.purpose=="synthetic"
-                and type(personal) is bool and personal==grant.paired_dm
-                and not grant.steering and not grant.auxiliary and not grant.web_reads
+        real=grant.purpose=="private"
+        require(grant.mode=="active" and type(personal) is bool and personal==grant.paired_dm
+                and not grant.steering and not grant.auxiliary
+                and (real or not grant.web_reads)
+                and (not real or (personal and grant.policy_version=="compat.2"))
                 and len(grant.profiles)==1 and home.name=="h01-"+guard["instance"]
                 and grant.primary=="codex" and len(channels)==grant.calls
                 and grant.profiles[0].mode=="codex_ephemeral"
-                and guard["profile"]==grant.profiles[0].model==native_model.SIMULATED,
+                and guard["profile"]==grant.profiles[0].model==
+                    (period_grant.LIVE if real else native_model.SIMULATED)
+                and grant.profiles[0].domains==(period_grant.PRIVATE if real else ("synthetic",)),
                 "authority_scope")
         c=Control(home/"private")
         v=replay(c)
@@ -105,7 +124,7 @@ async def run(home, file, channels):
                     from pisces_h01.continuity.providers.compat import Ephemeral
                     backend.version=Ephemeral.version
                 journal=Journal(c)
-                with journal.owner(guard["instance"],grant.id,domain="synthetic",
+                with journal.owner(guard["instance"],grant.id,domain=grant.purpose,
                                    policy={"fingerprint":grant.fingerprint}):
                     async with Gateway(journal,control,{"codex":backend},
                                        mirror=backend.reserve,workspace=True) as g:
@@ -119,13 +138,25 @@ async def run(home, file, channels):
                                 from .period_mail import Client
                                 from pisces_h01.continuity.direct import Paired
                                 backend.mail=Client(backend)
-                                dm=Paired(h,None,frame["started"],link=backend.mail)
+                                dm=Paired(h,None,frame["started"],link=backend.mail,real=real)
                                 # Resolve the original inbox frontier before offering initiative.
-                                await dm.poll()
-                            summary=await Cognition(h,direct=dm,notify=progress).run()
+                                try:
+                                    await dm.poll()
+                                except (Fault,Rejected):
+                                    # The collector handles outages. No send or read until a good poll.
+                                    dm.error="first_poll"
+                                if grant.web_reads:
+                                    from pisces_h01.continuity.public import ReadLease
+                                    await asyncio.to_thread(renew_shelf,c,grant.web_reads)
+                                    h.broker.public=ReadLease(g,backend.mail,paired=dm)
+                            owner=Cognition(h,direct=dm,notify=progress)
+                            if real:
+                                delay=max(0,admission["after"]-control.now()/1000)
+                                owner.until_rest=owner.next_open=control.monotonic()+delay
+                            summary=await owner.run()
                     require(not n.running and budget.snapshot(c.directory)["paused"],"still_running")
                     cv.checkpoint(journal,guard,admission["generation"]+1,grant.policy_version,
-                                  ["synthetic"])
+                                  list(grant.profiles[0].domains))
                     signature=journal.checksum()
                     units=list(g.ledger.current().values())
                     report=g.ledger.report()

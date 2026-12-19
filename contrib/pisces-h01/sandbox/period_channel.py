@@ -182,11 +182,19 @@ class Authority:
         self.draining=False
         self.totals=[]
         self.phase=None
-        self.mail=None
+        self.mail=self.web=None
         require(grant.paired_dm==(store is not None),"mail_scope")
         if store is not None:
             from .period_mail import Mailbox
             self.mail=Mailbox(self,store)
+
+    def attach_web(self,worker):
+        from .web_gate import Reads
+        require(self.p.real and self.grant.purpose=="private" and self.mail and not self.web
+                and type(worker) is Reads and not worker.trial
+                and worker.base==self.p.base and worker.info==self.p.info and worker.available()
+                and 0<worker.limit==self.grant.web_reads,"web_scope")
+        self.web=worker
 
     def permitted(self):
         return (self.p.active and self.p.cause() in ("","requests") and self.p.left()>0 and
