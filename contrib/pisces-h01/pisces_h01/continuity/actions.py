@@ -7,6 +7,7 @@ No gateway descriptor, credential, private journal, provider or host network.
 from __future__ import annotations
 
 import asyncio
+from contextlib import ExitStack
 from dataclasses import dataclass, asdict
 import os
 from pathlib import Path
@@ -42,6 +43,37 @@ class Result:
     def raw(self):
         integer(self.rc, 0, 255)
         return public_data(asdict(self))
+
+
+# Only refusals raised while comparing the disposable tree, before the
+# first publish intent. No ambiguous storage or transport error is in this set.
+STAGE_REFUSALS=frozenset(("protected_name","protected_file","deletion_denied","stage_link",
+        "stage_name","stage_size","stage_entries","stage_type","stage_quota","changes_limit",
+        "file_conflict","file_readset_changed","sensitive"))
+
+
+def stage_denial(reason):
+    one(reason,STAGE_REFUSALS)
+    return Result(125,stderr="Sandbox publication refused: "+reason+
+        ". No file changes were committed. Worker output was withheld. "
+        "Keep existing files and use ordinary filenames in the permitted workspace.").raw()
+
+
+def denial_proof(ident,worker,raw):
+    return dict(schema="pisces.stage_refusal/1",hash=hashed(raw),binding=hashed([ident,worker,raw]))
+
+
+def verified_denial(action,raw):
+    proof=action.get("denial")
+    reason=action.get("reason")
+    return bool(proof and action["state"]=="cancelled" and action.get("rc")==0 and
+                action.get("attempts")==1 and action.get("call") and
+                action.get("capability")=="staged_local" and action.get("started") and
+                action.get("pending") is None and action.get("effects")==[] and
+                not action.get("partial") and not action.get("published") and
+                action.get("result") and reason in STAGE_REFUSALS and
+                proof==denial_proof(action["id"],action["result"],raw) and
+                raw==stage_denial(reason))
 
 
 def limited(raw, size):
@@ -174,6 +206,7 @@ class Job:
         self.started = self.j.clock()
         self.deadline = None
         self.feedback = self.expired_output = None
+        self.denial = None
         self.product = None
         self.refusals = []
 
@@ -354,11 +387,19 @@ class Job:
             final = public_data(final.decode())
         return Result(rc if rc>=0 else 128-rc, out, err, final)
 
+    async def prepublish(self,validate,*args):
+        try:
+            return await asyncio.to_thread(validate,*args)
+        except Rejected as exc:
+            if str(exc) in STAGE_REFUSALS and not self.pending and not self.effects:
+                self.denial=stage_denial(str(exc))
+            raise
+
     async def publish(self, stage):
-        changes = await asyncio.to_thread(stage.compare)
+        changes = await self.prepublish(stage.compare)
         if changes:
             async with self.b.committing:
-                await asyncio.to_thread(stage.validate, changes)
+                await self.prepublish(stage.validate, changes)
                 await self.begin("publish", hashed([item.receipt() for item in changes]))
                 committed = []
                 try:
@@ -375,13 +416,14 @@ class Job:
         state, reason, report = "failed", None, None
         try:
             self.check()
-            with tempfile.TemporaryDirectory(dir=self.b.n.home/"tmp",prefix="job-") as location:
+            with tempfile.TemporaryDirectory(dir=self.b.n.home/"tmp",prefix="job-") as location, ExitStack() as done:
                 base = Path(location)
                 out, root = base/"out", base/"staged"
                 out.mkdir()
                 slots = getattr(self.b.n,"managed_slots",None)
                 if slots:
                     root = slots.take()
+                    done.callback(slots.release,root,base)
                 else:
                     root.mkdir()
                 await self.b.validate_evidence(self.u)
@@ -413,8 +455,6 @@ class Job:
                     state = "finished"
                 else:
                     reason = "command_error"
-                if slots:
-                    slots.release(root,base)
         except (Rejected, Fault) as exc:
             state, reason = "cancelled", str(exc)
         except (asyncio.CancelledError, Exception) as exc:
@@ -424,9 +464,16 @@ class Job:
         finally:
             if self.pending:
                 state = "unknown"
+            proof={}
+            if (self.denial and state=="cancelled" and reason in STAGE_REFUSALS and
+                    not self.effects and not self.pending and report and report.rc==0):
+                proof["denial"]=denial_proof(self.id,self.feedback,self.denial)
             receipt = await self.audit(state, ended=self.j.clock(), reason=reason, sizes=self.sizes,
                                        rc=report.rc if report else None, result=self.feedback,
-                                       refusals=self.refusals)
+                                       refusals=self.refusals,**proof)
+        if proof:
+            self.check()
+            return self.denial
         if self.expired_output:
             value = canonical(dict(source="sandbox", stale=True, action=self.id, rc=report.rc,
                               stdout=self.expired_output))

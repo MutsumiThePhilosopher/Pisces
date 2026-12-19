@@ -241,17 +241,21 @@ def verified_results(gate,e,profile,domains,proofs):
     require(e["provider"]=="deepseek" and e["state"]=="completed"
             and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
             and gate.sessions.current(e),"feedback_authority")
+    from ..actions import verified_denial
     rows=[]
     for key,raw in proofs:
         action=gate.j.get("action",key,required=True)
         v=action.data
-        require(v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
-                and v["epoch"]==e["epoch"] and v["state"] in ("finished","failed")
-                and v["result"]==hashed(raw),"unverified_tool")
+        ordinary=(v["state"] in ("finished","failed") and not v.get("pending")
+                  and v.get("result")==hashed(raw))
+        require(v["id"]==key and v.get("call") and v["role"]==e["role"]=="monolith"
+                and v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
+                and v["epoch"]==e["epoch"] and (ordinary or verified_denial(v,raw)),
+                "unverified_tool")
         profile.allows(set(domains)|set(action.domains),e["role"])
         payload=canonical(raw)
         if len(payload.encode())>8192:
-            payload=canonical(dict(truncated=True,hash=hashed(raw),
+            payload=canonical(dict(truncated=True,rc=raw["rc"],hash=hashed(raw),
                               prefix=payload.encode()[:4096].decode("utf-8","ignore")))
         rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
     return rows
