@@ -74,7 +74,7 @@ def main(args):
         require(os.geteuid() and Path.cwd()==Path("/snapshots") and socket.gethostname()=="h01-review"
                 and {n for i,n in socket.if_nameindex()}<={"lo"} and os.statvfs("/snapshots").f_flag & os.ST_RDONLY,
                 "private_reader")
-        data=parse(sys.stdin.buffer.read(65537),65536)
+        data=parse(sys.stdin.buffer.read(131073),131072)
         print(canonical(night_review.reconcile(Path.cwd(),data)))
         return
     require(len(args)==2 and args[0] in ("--timeline","--verify","--brief"),"usage")

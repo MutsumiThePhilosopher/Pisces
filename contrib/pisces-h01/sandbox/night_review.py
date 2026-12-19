@@ -69,6 +69,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     library=rendered["library"]
     require(library["ref"]==offer["step_id"] and library["edition"]==index
             and library.get("book")==p.get("book")
+            and library.get("session")==p.get("session")
             and library.get("public_reads")==p.get("public_reads")
             and ("untrusted_opening" in library) is (index==1), "different_edition")
     return len(rendered["candidates"])
@@ -243,6 +244,14 @@ def reconcile(folder, pulses):
             extra["follows"]+=1
             outcome=wake_choice(steps,"completed" if rec["complete"] else "partial")
             extra[FOLLOW_CHOICES[outcome]]+=1
+            # A legitimate request for rest can also occur after a finding.
+            # The native fallback idle is emitted after the final block.
+            rid=next(s["step_id"] for s in steps if s["type"]=="shellm-run")
+            last=max((j for j,s in enumerate(steps) if s["type"]=="shell-output"
+                      and s.get("run_id")==rid),default=-1)
+            extra["follow_rest"]+=int(any(s["type"]=="idle" and s.get("run_id")==rid and
+                s.get("source")=="monolith" for s in steps[:max(0,last)]))
+            require(prior_offer["payload"].get("session")==rec.get("session"),"session_mismatch")
         else:
             require(not actual["message"] and actual["shellm-run"]==1,"unexpected_chat")
             if rec["state"]=="completed":
@@ -283,13 +292,14 @@ def reconcile(folder, pulses):
     counts["dialog_calls"]=day["metered"]
     counts["dialogs"]=day["dialogs"]
     counts.update({k:extra[k] for k in FOLLOW_CHOICES.values()})
-    counts.update(follows=extra["follows"], follow_calls=extra["metered"], public_attempts=reads["attempts"],
+    counts.update(follows=extra["follows"], follow_calls=extra["metered"], follow_rest=extra["follow_rest"],
+                  public_attempts=reads["attempts"],
                   public_ok=reads["ok"], book_presentations=reads["books"])
     return counts
 
 
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
-         "follows","follow_calls",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
+         "follows","follow_calls","follow_rest",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
          "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES,
          "stdout_wakes","stderr_wakes",*report_review.METRICS)
 
@@ -484,13 +494,15 @@ def commit_dialog(base, seq, live, report):
     vault.sync_dir(base)
 
 
-def commit_follow(base, seq, live, report):
+def commit_follow(base, seq, live, report, window=None):
     r=report["result"]
     require(report["provider_turns"]==(r["calls"] if live else 0) and r["edition"]==seq,
             "follow_accounting")
     item=dict(state="follow", checkpoint=seq, real=live, reserved=r["calls"],
               submitted=report["provider_turns"], complete=r["complete"], counts=r["counts"],
               unmetered=len(r["interrupted"]), shell_exits=r["shell_exits"], **r["usage"])
+    if window is not None:
+        item["session"] = window
     vault.write_private(base/f"follow-{seq:02}.json",canonical(item).encode())
     vault.sync_dir(base)
 
@@ -504,11 +516,13 @@ def continuations(base, status, closed):
     for i,path in enumerate(paths,status["checkpoints"]+1):
         if path.name==f"follow-{i:02}.json":
             x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
-                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"))
+                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session",))
             require(x["state"]=="follow" and x["real"] is status["real"] and x["checkpoint"]==i
                     and x["submitted"]==(x["reserved"] if status["real"] else 0)
                     and type(x["complete"]) is bool, "bad_follow")
-            number(x["reserved"],1,interval.PER_WAKE,integer=True)
+            maximum=(library.validate_window(x["session"])["requests_left"] if "session" in x else
+                     interval.PER_WAKE)
+            number(x["reserved"],1,maximum,integer=True)
             number(x["unmetered"],0,int(not x["complete"]),integer=True)
             fields(x["counts"],ACTIVITY)
             entries.append(x)

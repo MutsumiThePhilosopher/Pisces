@@ -53,8 +53,9 @@ def public_read(articles=False):
 
 
 def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, articles=False,
-         follow=False):
+         follow=False, period=None):
     require(public or not articles, "science_flag")
+    require(period is None or follow, "private_period")
     if not os.geteuid():
         runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
     require(not real or not os.geteuid(), "verified_operator_host_required")
@@ -81,11 +82,12 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
         authorize()
     feeds = public_read(articles) if public else []
     report = dict(ok=False, public_sources=[o["source"] for o in feeds])
-    with vault.locked(slot, pin, new) as (p, info):
+    with (vault.locked(slot, pin, new) if period is None else period.writer(slot, pin)) as (p, info):
         seq = vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS)
         require(seq < vault.WAKE_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
+        window = None
         if follow:
             from sandbox import night_review
             prior = night_review.authorize_dialog(slot, real, seq)
@@ -94,15 +96,20 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
                 require(closed.is_file() and not (grant/"pause").exists() and
                         not (grant/"stop").exists(), "operator_stop")
             permitted()
-            before_turn = permitted
+            if period is None:
+                before_turn = permitted
+            else:
+                window = period.begin(seq)
+                before_turn = period.reserve
         vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
         vault.sync_dir(p)
         try:
-            trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn)
+            trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn,
+                            window=window)
             require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
                     "checkpoint_not_saved")
             if follow:
-                night_review.commit_follow(p, seq+1, real, report)
+                night_review.commit_follow(p, seq+1, real, report, window)
             guard.unlink()
             vault.sync_dir(p)
             if follow:
@@ -111,7 +118,8 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
                 require(verified["closed"] and verified["verified"] and
                         after["follows"] == prior["follows"] + 1, "follow_reconciliation")
                 outcome, = [k for k,v in night_review.FOLLOW_CHOICES.items() if after[v] == prior[v]+1]
-                report.update(verified=True, outcome=outcome, reconciled=after)
+                report.update(verified=True, outcome=outcome, reconciled=after,
+                              requested_rest=after["follow_rest"]>prior["follow_rest"])
             report.update(ok=True, checkpoint=seq+1)
         except (Fault, Rejected) as exc:
             report["failure"] = str(exc)

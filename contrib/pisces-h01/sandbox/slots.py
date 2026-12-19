@@ -32,7 +32,8 @@ PACKET = struct.Struct("!i?")
 
 def attach(native, ids):
     """Only trusted, synthetic launchers can hand off pre-opened sockets."""
-    require(1 <= len(ids) <= 16 and len(set(ids)) == len(ids), "slots")
+    require(1 <= len(ids) <= (180 if native.name=="pisces" else 16)
+            and len(set(ids)) == len(ids), "slots")
     for fd in ids:
         require(fd > 2 and stat.S_ISSOCK(os.fstat(fd).st_mode), "slot_fd")
     native.lab_fds = tuple(ids)
@@ -77,7 +78,7 @@ def dispatch(c, run, rundir, script, child, output, enabled):
     require(rundir.parent == c.identity.parents[1] / "tmp" and
             re.fullmatch(r"shellm-run\.[A-Za-z0-9]{6}", rundir.name), "local_run_name")
     slots = [int(x) for x in os.environ[KEY].split(",")]
-    require(1 <= len(slots) <= 16, "slot_count")
+    require(1 <= len(slots) <= (180 if c.identity.name=="pisces" else 16), "slot_count")
     for index, fd in enumerate(slots):
         try:
             # Consumed even after a crash. Never reuse a namespace.
@@ -117,6 +118,15 @@ def confinement():
 
 def worker(fd):
     """Inside the inner PID, mount, IPC, UTS and network namespaces only."""
+    # No inherited mount descriptor may reach any script. Close everything
+    # except the one-shot channel and standard streams before the handshake.
+    for opened in os.listdir("/proc/self/fd"):
+        n = int(opened)
+        if n > 2 and n != fd:
+            try:
+                os.close(n)
+            except OSError:
+                pass
     os.umask(0o077)
     confinement()
     with socket.socket(fileno=fd) as channel:

@@ -73,9 +73,9 @@ def decode(obj, limit):
     return dict(response=reply, usage=counts)
 
 
-def exchange(args, index):
+def exchange(args, index, *, capacity=CALLS):
     handles = [int(x) for x in os.environ[KEY].split(",")]
-    require(0 <= index < len(handles) == len(set(handles)) == CALLS, "reservation")
+    require(0 <= index < len(handles) == len(set(handles)) == capacity <= 180, "reservation")
     system = ""
     if "--system-prompt-file" in args:
         path = Path(args[args.index("--system-prompt-file")+1])
@@ -96,10 +96,11 @@ def exchange(args, index):
     print(reply["response"])
 
 
-def validate_request(obj, pin, seen):
+def validate_request(obj, pin, seen, *, capacity=CALLS):
     fields(obj, ("index", "model", "prompt"))
-    index = number(obj["index"], 0, CALLS-1, integer=True)
-    require(model(obj["model"]) == pin and index not in seen and len(seen) < CALLS, "turn_denied")
+    number(capacity, 1, 180, integer=True)
+    index = number(obj["index"], 0, capacity-1, integer=True)
+    require(model(obj["model"]) == pin and index not in seen and len(seen) < capacity, "turn_denied")
     native_prompt(obj["prompt"])
     return index
 
@@ -107,11 +108,16 @@ def validate_request(obj, pin, seen):
 class Relay:
     """One bounded control thread for the adapter transport. No cognitive state."""
 
-    def __init__(self, native, control, label, *, allow_outage=False, public_reads=0):
+    def __init__(self, native, control, label, *, allow_outage=False, public_reads=0, session_calls=None):
         self.n, self.c, self.pin = native, control, model(label)
         self.stack = ExitStack()
         self.requests = []
         self.allow_outage = allow_outage
+        self.capacity = CALLS
+        if session_calls is not None:
+            require(native.name=="pisces" and control.cfg["identity_scope"]=="single_user"
+                    and not control.cfg["external_delivery_enabled"] and allow_outage, "session_scope")
+            self.capacity = number(session_calls, 1, 180, integer=True)
         from .public_read import MAX_READS
         self.reads = number(public_reads, 0, MAX_READS, integer=True)
         if self.reads:
@@ -125,18 +131,19 @@ class Relay:
         try:
             self.server = []
             handles = []
-            for _ in range(CALLS + self.reads):
+            for _ in range(self.capacity + self.reads):
                 one, two = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
                 self.server.append(self.stack.enter_context(one))
                 with two:
-                    fd = fcntl.fcntl(two.fileno(), fcntl.F_DUPFD_CLOEXEC, 96)
+                    # Keep provider channels away from Bash script fd 255.
+                    fd = fcntl.fcntl(two.fileno(), fcntl.F_DUPFD_CLOEXEC, 320 if self.capacity>CALLS else 96)
                     self.stack.callback(os.close, fd)
                     handles.append(fd)
             self.n.lab_fds += tuple(handles)
-            self.n.env[KEY] = ",".join(str(fd) for fd in handles[:CALLS])
+            self.n.env[KEY] = ",".join(str(fd) for fd in handles[:self.capacity])
             if self.reads:
                 from .public_read import KEY as PUBLIC
-                self.n.env[PUBLIC] = ",".join(str(fd) for fd in handles[CALLS:])
+                self.n.env[PUBLIC] = ",".join(str(fd) for fd in handles[self.capacity:])
             self.thread = threading.Thread(target=self.process, daemon=True)
             self.thread.start()
             return self
@@ -163,17 +170,17 @@ class Relay:
                         selector.unregister(conn)
                         obj = parse(conn.recv(LIMIT+1024), LIMIT+1024)
                         cap = budget.snapshot(self.c.directory)
-                        if entry.data >= CALLS:
+                        if entry.data >= self.capacity:
                             from . import public_read as web
                             fields(obj, ("index", "request"))
-                            require(obj["index"] == entry.data-CALLS and cap["calls_used"] > 0
+                            require(obj["index"] == entry.data-self.capacity and cap["calls_used"] > 0
                                     and not cap["paused"] and not cap["expired"], "control_denied")
                             web.validate(obj["request"])
                             print(canonical(dict(public_read=obj)), flush=True)
                             incoming = parse(sys.stdin.buffer.readline(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
                             conn.sendall(canonical(web.result(incoming)).encode())
                             continue
-                        index = validate_request(obj, self.pin, seen)
+                        index = validate_request(obj, self.pin, seen, capacity=self.capacity)
                         require(index == entry.data and cap["calls_used"] > index and not cap["paused"]
                                 and not cap["expired"], "control_denied")
                         seen.add(index)

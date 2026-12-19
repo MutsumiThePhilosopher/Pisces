@@ -108,7 +108,7 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False):
+           public_trial=False, window=None):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
@@ -120,6 +120,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
     options = dict(overlap=overlap)
     control = ["model-pipe"]
     limit = model.CALLS
+    seconds = model.SECONDS
+    require(window is None or (wake is not None and before_turn and not public_trial), "window")
     if local is not None:
         from sandbox import vault
         location, new, content = local
@@ -139,7 +141,13 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         control = ["--local", "wake-new" if edition == 1 else "wake-resume", location]
         options = dict(edition=edition, draft=draft, feeds=feeds)
         limit = TURNS
-        report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit)
+        if window is not None:
+            from pisces_h01 import library
+            options["session"] = library.validate_window(window)
+            seconds,limit = window["seconds_left"],window["requests_left"]
+            require(edition>1 and 130<=seconds<=10800 and draft is None and not feeds,"session_window")
+            control = ["--session", location, str(limit), str(seconds)]
+        report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit, wall_cap=seconds)
     broker = None
     if dialog is not None or wake is not None:
         from sandbox.shelf import options_for
@@ -147,7 +155,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         options.update(options_for(location))
         require(not public_trial or (auth is None and wake and edition == 1 and not os.geteuid()),
                 "isolated_trial")
-        broker = Reads(location, started, live=bool(auth), trial=public_trial)
+        broker = Reads(location, started, live=bool(auth), trial=public_trial, duration=seconds)
         if broker.limit:
             options["public_reads"] = broker.limit
             report["public_status"] = []
@@ -160,7 +168,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         lab = runpy.run_path(str(HERE.parent/"sealed-lab"))
         lab["verify"]()
         unit = "ph01-sealed-" + secrets.token_hex(8) + ".service"
-        prefix = lab["unit"]()
+        prefix = lab["unit"](seconds if window is not None else None)
         if local is None and wake is None:
             control.insert(0, "--supervise")
         else:
@@ -175,9 +183,9 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 p.stdin.write((canonical(obj)+"\n").encode())
                 p.stdin.flush()
 
-            send(dict(model=pin, calls=limit, seconds=model.SECONDS, **options))
+            send(dict(model=pin, calls=limit, seconds=seconds, **options))
             while True:
-                left = model.SECONDS - (time.monotonic()-started)
+                left = seconds - (time.monotonic()-started)
                 require(left > 0 and select.select([p.stdout], [], [], min(left, 120))[0], "trial_timeout")
                 raw = p.stdout.readline(model.LIMIT+1024)
                 if not raw:
@@ -190,10 +198,10 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     raise Fault("trial_failed")
                 if "result" in obj:
                     fields(obj, ("result",))
-                    require(p.wait(timeout=min(25, max(1, model.SECONDS-(time.monotonic()-started)))) == 0,
+                    require(p.wait(timeout=min(25, max(1, seconds-(time.monotonic()-started)))) == 0,
                             "controller_status")
                     if wake is not None:
-                        report["result"] = audit(obj["result"], pin, report["requests"], edition)
+                        report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit)
                     elif local is not None:
                         res = vault.result(obj["result"], pin, report["requests"])
                         require(res["incoming_hash"] == vault.digest(content), "input_mismatch")
@@ -208,9 +216,9 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     send(packet)
                     continue
                 query = fields(obj, ("turn",))["turn"]
-                index = model.validate_request(query, pin, seen)
+                index = model.validate_request(query, pin, seen, capacity=limit)
                 require(index < limit and len(seen) < limit, "turn_denied")
-                require(time.monotonic()-started + (120 if auth else 16) < model.SECONDS,
+                require(time.monotonic()-started + (120 if auth else 16) < seconds,
                         "remaining_budget")
                 seen.add(index)
                 req = dict(index=index, sha256=hashed(query["prompt"]),
@@ -230,6 +238,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     call = probe
                     if wake is not None and req["hint"] == "monolith":
                         req["wake_turns"] = limit - len(seen) + 1
+                        if window is not None and seconds-(time.monotonic()-started) < 235:
+                            req["wake_turns"] = 1
                         call = dict(probe, wake_turns=req["wake_turns"])
                     retries, reply = turn(auth, call, query["prompt"])
                     if call is not probe and "effort" in call:

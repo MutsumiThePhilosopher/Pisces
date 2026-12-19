@@ -95,7 +95,11 @@ def book_card(card, draft):
 
 
 def validate_meta(p):
-    fields(p, ["edition", "draft", "sources", "first"], ["dialog", "book", "public_reads"])
+    fields(p, ["edition", "draft", "sources", "first"], ["dialog", "book", "public_reads","session"])
+    if "session" in p:
+        validate_window(p["session"])
+        w = p["session"]
+        require(not p["first"] and "dialog" not in p and p["edition"] > w["round"], "session")
     if "public_reads" in p:
         from .public_read import MAX_READS
         number(p["public_reads"], 1, MAX_READS, integer=True)
@@ -121,6 +125,16 @@ def validate_meta(p):
         seen.add(key)
 
 
+def validate_window(w):
+    fields(w, ("round", "limit", "seconds_left", "requests_left", "rest_seconds"))
+    n = number(w["limit"], 1, 36, integer=True)
+    number(w["round"], 1, n, integer=True)
+    number(w["seconds_left"], 1, 10800, integer=True)
+    number(w["requests_left"], 1, 180, integer=True)
+    number(w["rest_seconds"], 300, 300, integer=True)
+    return w
+
+
 def checked(path, maximum):
     with plain_file(path) as stream:
         data = stream.read(maximum+1)
@@ -128,7 +142,7 @@ def checked(path, maximum):
     return public_data(data.decode("utf-8"))
 
 
-def offer(r, content, feeds, edition, *, dialog=False, book=None, public_reads=0):
+def offer(r, content, feeds, edition, *, dialog=False, book=None, public_reads=0, window=None):
     """Only trusted, offline controller code writes the read-only library."""
     from .web import validated
     from . import snapshots
@@ -158,6 +172,8 @@ def offer(r, content, feeds, edition, *, dialog=False, book=None, public_reads=0
         sources.append(snapshots.describe(item))
         write_private(directory/f'{edition}-{item["source"]}.json', raw.encode())
     meta = dict(edition=edition, first=edition == 1, draft=info, sources=sources)
+    if window is not None:
+        meta["session"] = window
     if public_reads:
         meta["public_reads"] = public_reads
     if book is not None:
@@ -194,7 +210,7 @@ def context(r):
     # This is advisory. The external gate still rechecks the hard limit.
     from . import budget
     cap = budget.snapshot(r.control.directory)
-    remaining = min(3, cap["calls_remaining"]) if cap and not cap["paused"] else 0
+    remaining = min(180 if "session" in p else 3, cap["calls_remaining"]) if cap and not cap["paused"] else 0
     result = dict(ref=ref, pages=p["draft"]["pages"], edition=p["edition"],
                   bash_turns_remaining=remaining,
                   public_sources=[s["source"] for s in p["sources"]],
@@ -212,6 +228,11 @@ def context(r):
     if "book" in p:
         result["book"] = p["book"]
         result["tools"] = "pisces-h01 shelf info | " + result["tools"]
+    if "session" in p:
+        result["session"] = p["session"]
+        result["scope"] += (" You decide when to finish this round with FINAL. Until then you may "
+                            "use more blocks for feedback. Requests and time are shared by the whole "
+                            "session. Rest at least five minutes after each round. No target to meet.")
     if "public_reads" in p:
         result["public_reads"] = p["public_reads"]
         result["tools"] = result["tools"].removesuffix(" Web uses public snapshots only.")

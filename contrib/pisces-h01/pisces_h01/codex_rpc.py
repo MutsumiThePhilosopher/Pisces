@@ -74,10 +74,12 @@ block with FINAL set to a short handoff. FINAL alone records no step.
 
 def wake_instructions(remaining):
     """Count includes the current block. The hard counter remains outside the model."""
-    number(remaining, 0, 3, integer=True)
+    number(remaining, 0, 180, integer=True)
     if not remaining:
         return ""
     return (WAKE_RULE + f"Available Bash turns including this one: {remaining}. "
+            + ("The current session shares this upper bound across rounds. End this round with FINAL "
+               "when you choose. There is no need to use the allowance. " if remaining > 3 else "")
             + ("This is the last block. Finish in it." if remaining == 1 else
                "You have a turn available after checking a source.") + "\n\n")
 
@@ -93,7 +95,9 @@ def native_prompt(obj):
     _body(obj["system"], 65536)
     public_data(obj["system"])
     history = obj["messages"]
-    require(type(history) is list and 1 <= len(history) <= 128 and
+    # One operator grant can contain up to 180 requests. A short user/tool
+    # pair per request must still fit the same absolute byte bound.
+    require(type(history) is list and 1 <= len(history) <= 2*180+2 and
             len(canonical(obj).encode()) <= 131072, "history")
     for msg in history:
         fields(msg, ("role", "content"))

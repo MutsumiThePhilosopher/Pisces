@@ -83,9 +83,10 @@ def run_worker(req):
 
 class Reads:
     """Per-invocation cap, also enforced outside the networkless controller."""
-    def __init__(self, location, started, *, live, trial=False):
+    def __init__(self, location, started, *, live, trial=False, duration=270):
         self.base, self.info = vault.layout(location)
         self.started = started
+        self.duration = number(duration,130,10800,integer=True)
         self.trial = trial
         self.limit = (web.MAX_READS if trial else grant(self.base, self.info) if live else 0)
         self.seen = set()
@@ -94,7 +95,7 @@ class Reads:
         folder = self.base.parent/(self.base.name+".interval")
         return (not (folder/"stop").exists() and not (folder/"pause").exists() and
                 (self.trial or grant(self.base, self.info) == self.limit) and
-                time.monotonic()-self.started < 260)
+                time.monotonic()-self.started < self.duration-10)
 
     def perform(self, obj):
         fields(obj, ("index", "request"))

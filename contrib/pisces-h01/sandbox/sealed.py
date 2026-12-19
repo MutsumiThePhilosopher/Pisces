@@ -1,6 +1,7 @@
-"""Pre-mount a fixed number of disposable, isolated Bash workers for a fresh lab.
+"""Pin a fixed number of disposable, isolated Bash workers for a fresh lab.
 
-All mount and privilege transitions are over before the first provider call.
+Short trials pre-mount all workers. For an extended private session only,
+all bind sources are pinned as file descriptors before the first provider call.
 The operator never mounts an existing identity. Workers cannot access the
 supervisor's process, files, network, authorization data or provider channel.
 """
@@ -115,9 +116,12 @@ def scratch(slot):
         shutil.rmtree(home)
 
 
-def trial(mode, count=4, *, stdio=False, slot=None):
+def trial(mode, count=4, *, stdio=False, slot=None, duration=None):
     """Only newly allocated storage. The coordinator handles no generated script."""
-    require(os.uname().machine in ("x86_64", "aarch64") and 1 <= count <= 16, "architecture_or_cap")
+    require(os.uname().machine in ("x86_64", "aarch64") and
+            (1 <= count <= 16 if duration is None else
+             mode=="wake-resume" and stdio and 1<=count<=180 and 130<=duration<=10800),
+            "architecture_or_cap")
     require(os.geteuid() or (os.getenv("INVOCATION_ID") and os.path.ismount("/tmp")
             and Path("/proc/thread-self/children").exists()), "transient_unit_required")
     os.umask(0o022)
@@ -132,17 +136,23 @@ def trial(mode, count=4, *, stdio=False, slot=None):
                            stdout=subprocess.PIPE, timeout=30)
         require(not p.returncode and len(p.stdout) == 37, "scratch_initialization")
         c = untrusted_mounts(home, p.stdout.decode().strip(), personal=mode in PERSONAL)
-        channels = [start_slot(stack, c, None) for _ in range(count)]
+        if duration is None:
+            channels = [start_slot(stack, c, None) for _ in range(count)]
+        else:
+            from .one_shot import Prepared
+            workers = Prepared(stack, c, count)
+            channels = workers.channels
         # Native thinkers uses 3, 4 and 5 for subscriptions. Bash also
         # allocates low descriptors while redirecting commands.
-        fds = tuple(fcntl.fcntl(q.fileno(), fcntl.F_DUPFD_CLOEXEC, 64) for q in channels)
+        fds = tuple(fcntl.fcntl(q.fileno(), fcntl.F_DUPFD_CLOEXEC, 64 if duration is None else 320)
+                    for q in channels)
         for fd in fds:
             stack.callback(os.close, fd)
         ctl = controller(home, mode, fds)
         proc = subprocess.Popen(ctl, env=env, pass_fds=fds,
                                 stdin=None if stdio else subprocess.DEVNULL)
         stack.callback(stop, proc)
-        rc = proc.wait(timeout=320)
+        rc = proc.wait(timeout=320) if duration is None else workers.run(proc,duration)
         stack.close()
         if checkpoints is not None and not rc:
             rc = subprocess.call(controller(home, mode, checkpoints=checkpoints, save=True),

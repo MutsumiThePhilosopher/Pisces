@@ -17,7 +17,8 @@ FILENAME = "budget.sqlite"
 
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
-           weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False):
+           weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False,
+           private_session=False):
     """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
@@ -26,7 +27,12 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     number(max_output, 1, 16384, integer=True)
     number(max_seconds, 1, 86400, integer=True)
     number(seed, 0, 2**31-1, integer=True)
-    if native_trial:
+    if private_session:
+        require(private_session is True and authorized is True and not native_trial and not challenge
+                and weights is None and interpreter is None and model in ("gpt-6.1-terra","gpt-offline-terra")
+                and max_calls <= 180 and max_seconds <= 10800 and max_output <= 2048, "private_cap")
+        mode = "private_session"
+    elif native_trial:
         require(authorized is True and not challenge and model.startswith("gpt-") and weights is None
                 and interpreter is None and max_calls <= 6 and max_seconds <= 300 and max_output <= 2048,
                 "native_trial_cap")
@@ -110,6 +116,11 @@ def adapter():
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
     cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run)
     args[3] = str(output)
+    if cap["mode"] == "private_session":
+        from .native_model import exchange
+        require(0 <= n < cap["max_calls"] <= 180 and output <= 2048, "private_cap")
+        exchange(args, n, capacity=cap["max_calls"])
+        sys.exit(0)
     if cap["mode"] == "native_trial":
         from .native_model import exchange
         require(0 <= n < cap["max_calls"] <= 6 and output <= 2048, "trial_limit")

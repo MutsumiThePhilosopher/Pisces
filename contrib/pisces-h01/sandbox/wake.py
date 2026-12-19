@@ -10,6 +10,7 @@ from pisces_h01 import budget, library, native_model as provider
 from pisces_h01.codec import (Fault, canonical, fields, number, parse, require, uid)
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest
+from . import vault
 from .profile import install
 from .session import ledger_count
 
@@ -43,38 +44,46 @@ def run_private(n, c):
 
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
-                    ("model", "calls", "seconds", "edition", "draft", "feeds"), ["book", "public_reads"])
+                    ("model", "calls", "seconds", "edition", "draft", "feeds"),
+                    ["book", "public_reads", "session"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
-    require(header["calls"] == TURNS and header["seconds"] == provider.SECONDS and
+    extended="session" in header
+    window=library.validate_window(header["session"]) if extended else {}
+    turns=window.get("requests_left", TURNS)
+    seconds=window.get("seconds_left", provider.SECONDS)
+    require(header["calls"] == turns and header["seconds"] == seconds and seconds >= 130 and
+            (not extended or header["edition"]>1 and header["draft"] is None and not header["feeds"]) and
             n.name == "pisces" and c.cfg["h01_enabled"] and not c.cfg["external_delivery_enabled"]
             and c.cfg["identity_scope"] == "single_user", "limits")
     require(pin == provider.SIMULATED or Path("/proc/thread-self/children").is_file(), "termination_required")
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists(), "not_stopped")
     prior = len(n.rows())
     offset = ledger_count(n)
-    budget.create(c.directory, pin, max_calls=TURNS, max_output=provider.OUTPUT, max_seconds=provider.SECONDS,
-                  native_trial=True, authorized=True)
+    budget.create(c.directory, pin, max_calls=turns, max_output=provider.OUTPUT, max_seconds=seconds,
+                  native_trial=not extended, private_session=extended, authorized=True)
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
                  LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="105",
                  # The stock rollup builder can cross more than one tier
                  # boundary at once. Defer excess seals to the next wake so
                  # two calls remain for a native command and its feedback.
-                 ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS=str(TURNS),
+                 ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS="" if extended else str(TURNS),
                  MONOLITH_SHARE_HINT_EVERY="0")
-    edition = number(header["edition"], 1, 48, integer=True)
+    edition = number(header["edition"], 1, vault.WAKE_CHECKPOINTS, integer=True)
     with session(c) as r:
         r.drain()
         ref = library.offer(r, header["draft"], header["feeds"], edition,
-                            book=header.get("book"), public_reads=reads)
+                            book=header.get("book"), public_reads=reads, window=header.get("session"))
     del header
     state["phase"] = "dispatch"
     try:
-        with provider.Relay(n, c, pin, allow_outage=True, public_reads=reads) as bridge:
+        with provider.Relay(n, c, pin, allow_outage=True, public_reads=reads,
+                            session_calls=turns if extended else None) as bridge:
             # One operator interval uses the stock foreground step. A concurrent
             # dispatcher would arm its own timer and exceed the interval grant.
-            command = n.call("setsid", "--wait", "thinkers", "step", "monolith", timeout=255, check=False)
+            command = n.call("setsid", "--wait", "thinkers", "step", "monolith",
+                             timeout=seconds-15, check=False)
             require(not bridge.failure, "provider_failed")
     finally:
         budget.pause(c.directory)
@@ -84,7 +93,7 @@ def step(n, c, state):
     ledger = [parse(l) for l in usage_file.read_bytes().splitlines()[offset:]] if usage_file.exists() else []
     usage = {k:sum(l[k] for l in ledger) for k in ("in_tok","out_tok")}
     require(len(ledger) == len(bridge.requests) and len(bridge.interrupted) <= 1
-            and 1 <= len(ledger) + len(bridge.interrupted) == cap["calls_used"] <= TURNS
+            and 1 <= len(ledger) + len(bridge.interrupted) == cap["calls_used"] <= turns
             and Counter((l["in_tok"],l["out_tok"]) for l in ledger) ==
             Counter((l["usage"]["in_tok"],l["usage"]["out_tok"]) for l in bridge.requests), "ledger")
     state["phase"] = "projection"
@@ -113,8 +122,9 @@ def step(n, c, state):
                 counts["final"] > 0 and counts["error"] == 0 and bool(exits) and exits[-1] == 0))
 
 
-def audit(data, pin, requests, edition):
+def audit(data, pin, requests, edition, *, turns=TURNS):
     """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
+    number(turns,1,180,integer=True)
     fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
                   "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
                   "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"])
@@ -127,7 +137,7 @@ def audit(data, pin, requests, edition):
     valid = [x for x in requests if "usage" in x]
     require(len(interrupted) <= 1 and len(interrupted)+len(valid)==len(requests)
             and data["interrupted"] == interrupted
-            and data["model"] == pin and number(data["calls"], 1, TURNS, integer=True) == len(requests)
+            and data["model"] == pin and number(data["calls"], 1, turns, integer=True) == len(requests)
             and data["request_hashes"] == [x["sha256"] for x in valid]
             and data["request_hashes"]+interrupted == [x["sha256"] for x in requests]
             and data["usage"] == {k:sum(x["usage"][k] for x in valid) for k in ("in_tok","out_tok")},
@@ -137,7 +147,7 @@ def audit(data, pin, requests, edition):
         number(n, 0, 256, integer=True)
     require(not counts["delivery"] and not counts["message"] and counts["shellm-run"] == 1, "scope")
     codes = data["shell_exits"]
-    require(type(codes) is list and len(codes) == counts["shell-output"] <= TURNS, "execution")
+    require(type(codes) is list and len(codes) == counts["shell-output"] <= turns, "execution")
     for code in codes:
         number(code, 0, 255, integer=True)
     code = number(data["native_exit"], -255, 255, integer=True)
