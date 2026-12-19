@@ -187,10 +187,11 @@ def run(folder,shots,binary):
                 return dict(n=5,state="complete",text="分段到达。合成内容 <img src=x>",final=True)
             server.entry_readout=vendor
             live["calls"][-1]["entry"]="a"*64
+            live["calls"][-1]["reply_texts"]=2
             live["history"]=[dict(at=live["start"]-1000,missing_local=0,calls=[
                 dict(live["calls"][3],n=1,actions=[["staged_local",0]]),
                 dict(live["calls"][3],n=2,actions=[["staged_local",1]],think_tok=None),
-                dict(live["calls"][4],n=3,state="not_submitted")])]
+                dict(live["calls"][4],n=3,state="not_submitted",entry=None,reply_texts=0)])]
             current[0]=json.dumps(live).encode()
             page.click("#reload")
             page.get_by_text("正在思考",exact=True).wait_for()
@@ -210,6 +211,7 @@ def run(folder,shots,binary):
             assert "其他输出" in page.locator("#totals").inner_text()
             assert "其他输出" in page.locator("#feed .meter").first.text_content()
             assert page.locator("#calls > ol > li").count()==3
+            assert "本次请求已带入 2 条经核对的 Slack 发信原文" in page.locator("#calls").inner_text()
             for item in ("#5","等待模型回执","DeepSeek","提出 1 项工具调用","推理 1,972","其他 728"):
                 assert item in page.locator("#calls").inner_text(),item
             page.locator("#history0 summary").click()
@@ -229,6 +231,37 @@ def run(folder,shots,binary):
                 assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
                 if shots and w in (390,1280):
                     page.screenshot(path=str(shots/f"v2-{w}.png"),full_page=True)
+            # The current block spans midnight. Its finite pool is not a second token budget.
+            past=dict(live["history"][0],recent=[dict(index=1,at=live["start"]-100,finish="local_final",
+                        notes=[dict(kind="thought",text="已保存的合成笔记 <script>",cut=False)])])
+            past["calls"]=[dict(past["calls"][0],entry="b"*64),*past["calls"][1:]]
+            def history_entry(ident,target):
+                if ident=="b"*64:
+                    return dict(n=1,state="complete",text="旧段落。",final=True)
+                return vendor(ident,target)
+            server.entry_readout=history_entry
+            span=dict(live,block=2,block_end=live["until"],until=live["until"]+18000,history=[past],
+                      providers=dict(codex=dict(calls=2,total_tokens=452312,pending_tokens=1000000,
+                      token_limit=100000000),deepseek=dict(providers["deepseek"],only_amount=True,
+                      committed_micro=125110,cap_micro=50000000)))
+            current[0]=json.dumps(span).encode()
+            page.click("#reload")
+            page.locator("#budget").get_by_text("Terra 累计输入与输出",exact=True).wait_for()
+            budget=page.locator("#budget").inner_text()
+            assert "452,312" in budget and "100,000,000" in budget and "¥50.00" in budget
+            assert "第 2 段" in budget and "9 / 180" not in budget
+            page.locator("#history0 > summary").click()
+            page.locator("#history0 .past-notes summary").click()
+            assert "已保存的合成笔记 <script>" in page.locator("#history0").inner_text()
+            assert not page.locator("#history0 script").count()
+            assert page.locator("#history0 .view-entry").count()==1
+            page.locator("#history0 .view-entry").click()
+            page.locator("#vendorBody").get_by_text("旧段落。",exact=True).wait_for()
+            for w in (320,360,390,430,768,1280):
+                page.set_viewport_size(dict(width=w,height=820))
+                assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
+                if shots and w==390:
+                    page.screenshot(path=str(shots/"v2-span-390.png"),full_page=True)
             current[0]=json.dumps(dict(live,status="stale",updated=live["now"]-60)).encode()
             page.click("#reload")
             page.locator("#phase").get_by_text("等待状态更新",exact=True).wait_for()
@@ -290,7 +323,7 @@ def run(folder,shots,binary):
             print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
                   foreground=True,manual_lock=True,stream_frames=len(attachments),
                   widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
-                  interrupted=True,stopped=True,continuity=True,stale=True,archive_states=4,providers=2)))
+                  interrupted=True,stopped=True,continuity=True,stale=True,archive_states=4,providers=2,combined_budget=True,prior_attachment=True)))
             browser.close()
     finally:
         server.shutdown()

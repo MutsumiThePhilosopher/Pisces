@@ -220,7 +220,7 @@ def usage_rows(path,g):
                    resolved=resolved,sample=sample)
 
 
-def messages(path,g,pulse):
+def messages(path,g,pulse,*,presentations=None):
     from .managed_period import read
     from collections import Counter
     stats=Counter()
@@ -249,7 +249,10 @@ def messages(path,g,pulse):
         require(record["grant"]==ticket["grant"]==g.id and ticket["role"]=="monolith"
                 and record["request"]==ticket["request"] and record["epoch"]==ticket["epoch"],
                 "paired_view")
-        carried.update(uid(x) for x in record["posts"])
+        matched=confirmed.intersection(uid(x) for x in record["posts"])
+        carried.update(matched)
+        if presentations is not None and matched:
+            presentations[uid(record["request"])]=len(matched)
     row=pulse.get("mail",{})
     m={k:stats[k] for k in ("answer","reply","share","delivered","simulated","skipped",
                           "failed","unconfirmed")}

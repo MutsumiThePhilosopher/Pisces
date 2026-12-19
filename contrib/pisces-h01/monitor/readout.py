@@ -420,12 +420,75 @@ def entry_key(grant,n,request):
     return hashed(["owner-entry/1",grant,n,request])
 
 
+# Bound both snapshot size and the amount of data ever sent over the one-way socket.
+HISTORY = 4
+
+
+def prior_periods(current):
+    """Verify immutable predecessors, including shortened or extended blocks of one span."""
+    from sandbox import managed_period as owner,period_status
+    from sandbox.period_span import MAXIMUM,SCHEMA
+    path,info,g=current
+    for _ in range(HISTORY):
+        carry=info.get("carry")
+        if not carry or "previous" not in carry:
+            return
+        ident=uid(carry["previous"])
+        prev=path.parent/("v2-"+ident)
+        require(not prev.is_symlink() and prev!=path,"predecessor")
+        older,frame=owner.receipts(prev)
+        seal=owner.read(prev/"sealed")
+        prior=period_status.Grant.load(older["authority"])
+        require(prior.id==ident and prior.purpose==g.purpose and
+                all(older[k]==info[k] for k in ("root","original_guard","instance")) and
+                older["previous"]+1==info["previous"]==seal["generation"] and
+                seal["root"]==info["root"] and
+                info["previous_digest"]==seal["digest"]==frame["digest"] and
+                seal["ok"] and seal["replay_matches"] and seal["stopped"] and
+                not any(seal["pending"].values()) and not frame["mail"]["unknown"] and
+                carry["origin"]<=older["start"]<=info["start"]<info["end"],"predecessor")
+        if "span" in carry:
+            folder=path.parent/("span-"+uid(carry["span"]))
+            require(not folder.is_symlink(),"span_path")
+            auth=owner.read(folder/"authority")
+            obj=auth["terms"]
+            block=count(carry["block"],96)
+            require(block>0 and g.terra_spent is not None and obj["schema"]==SCHEMA and
+                    auth["stamp"]==carry["authority"]==hashed(obj) and
+                    obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
+                    obj["generation"]+block-1==info["previous"] and
+                    auth["started"]<=info["start"] and info["end"]<=carry["until"]==obj["until"]
+                    and 0<obj["until"]-auth["started"]<=MAXIMUM and
+                    carry["origin"]==older["carry"]["origin"] and
+                    (block==1 and obj["previous"]==ident or block>1 and
+                     older["carry"]["authority"]==auth["stamp"] and
+                     older["carry"]["block"]==block-1),"span_history")
+        else:
+            require(older["end"]==info["end"] and
+                    0<info["end"]-carry["origin"]<=10800,"predecessor")
+        path,info,g=prev,older,prior
+        yield (path,info,g),frame
+
+
 def owner_entries(base,guard):
+    from sandbox import period_status
+    current=period_status.current(base,guard)
+    target=current[1].get("carry",{}).get("target")
+    if not target or (current[0]/"owner-revoked").exists():
+        return
+    yield from filtered_entries(base,current)
+    for older,_ in prior_periods(current):
+        if older[1].get("carry",{}).get("target")!=target or (older[0]/"owner-revoked").exists():
+            return
+        yield from filtered_entries(base,older)
+
+
+def filtered_entries(base,current):
     """No request data arrives on this side. Only matching, filtered vendor material leaves."""
     from sandbox import period_status,managed_period as owner
     from sandbox.period_pair import DISPLAY
     from sandbox.period_observer import FORMAT
-    path,info,g=period_status.current(base,guard)
+    path,info,g=current
     carry=info.get("carry",{})
     if (g.purpose!="private" or g.flash_paid_micro is None or carry.get("material")!=DISPLAY or
             not re.fullmatch("[a-f0-9]{64}",carry.get("target") or "") or
@@ -469,7 +532,8 @@ def call_log(current,active):
     """Operator-side receipts, including work that has not yielded a display card."""
     from sandbox import managed_period as owner, period_status
     path,info,g=current
-    posts=period_status.messages(path,g,{})[1]
+    presentations={}
+    posts=period_status.messages(path,g,{},presentations=presentations)[1]
     evidence=[]
     if (path/"drained").exists():
         frame=owner.read(path/"drained")
@@ -490,6 +554,8 @@ def call_log(current,active):
                   posts=[list(t) for t in posts.get(x["id"],())],
                   proposed=count if type(count) is int and 0<=count<=32 else None,
                   carried_tools=feedback if type(feedback) is int and 0<=feedback<=4096 else None)
+        if x["id"] in presentations:
+            item["reply_texts"]=presentations[x["id"]]
         if (g.flash_paid_micro is not None and info.get("carry",{}).get("target")
                 and x["provider"]=="deepseek" and item["role"]=="monolith" and
                 g.purpose=="private" and not x["withdrawn"] and not (path/"owner-revoked").exists()):
@@ -548,31 +614,30 @@ def call_view(view,current):
                         r["result"]="money_limit"
                     elif not other.get("only_amount") and other.get("calls")==other.get("limit"):
                         r["result"]="flash_limit"
-        for _ in range(3):
-            carry=info.get("carry")
-            if not carry:
-                break
-            ident=uid(carry["previous"])
-            prev=path.parent/("v2-"+ident)
-            require(not prev.is_symlink() and prev!=path,"predecessor")
-            older,frame=owner.receipts(prev)
-            seal=owner.read(prev/"sealed")
-            prior=period_status.Grant.load(older["authority"])
-            require(prior.id==ident and prior.purpose==g.purpose and
-                    all(older[k]==info[k] for k in ("root","original_guard","instance","end")) and
-                    older["previous"]+1==info["previous"]==seal["generation"] and
-                    seal["root"]==info["root"] and seal["digest"]==frame["digest"] and
-                    seal["ok"] and seal["replay_matches"] and seal["stopped"] and
-                    carry["origin"]<=older["start"]<=info["start"]<info["end"] and
-                    0<info["end"]-carry["origin"]<=10800,"predecessor")
-            items=call_log((prev,older,prior),False)
-            for x in items:
-                x.pop("entry",None)
+        from sandbox.period_cards import cards
+        target=info.get("carry",{}).get("target")
+        access=bool(target and not (path/"owner-revoked").exists())
+        for older,frame in prior_periods(current):
+            prev,old,prior=older
+            items=call_log(older,False)
+            access=bool(access and old.get("carry",{}).get("target")==target
+                        and not (prev/"owner-revoked").exists())
+            if not access:
+                for x in items:
+                    x.pop("entry",None)
             local=frame.get("recovery",{}).get("local_slots",0)
             require(type(local) is int and local in (0,1,2),"local_slots")
-            view["history"].append(dict(at=older["start"],calls=items,
+            # Only the same filtered display cards that were visible live. No HOME queries.
+            recent=[]
+            if access:
+                for idx,at,finish,card in sorted(cards(prev,prior).values(),reverse=True):
+                    if card["notes"]:
+                        recent.append(dict(index=idx,at=at//1000,finish=finish,
+                                           notes=fit(card["notes"],1600)))
+                        if len(recent)==3:
+                            break
+            view["history"].append(dict(at=old["start"],calls=items,recent=recent,
                 missing_local=local-int(bool(frame.get("recovery",{}).get("outer")))))
-            path,info,g=prev,older,prior
     except Exception:
         # Faults in this optional projection must not hide the control-plane status.
         view["call_incomplete"]=True
@@ -595,6 +660,10 @@ class Readout:
             view=period_status.snapshot(base,current,display=True)
             call_view(view,current)
             payload=canonical(view).encode()
+            while len(payload)>=CAP and view["history"]:
+                view["history"].pop()
+                view["history_limited"]=True
+                payload=canonical(view).encode()
             require(len(payload)<CAP,"size")
             self.last=payload
             self.fresh=time.monotonic()+1.2

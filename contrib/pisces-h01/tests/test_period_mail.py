@@ -91,6 +91,11 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(len(view["calls"]),stats["reserved"])
             self.assertEqual([x["n"] for x in view["calls"]],list(range(1,stats["reserved"]+1)))
             self.assertEqual(sum(len(x["posts"]) for x in view["calls"]),4)
+            seen_posts=[x for x in view["calls"] if x.get("reply_texts")]
+            self.assertGreaterEqual(sum(x["reply_texts"] for x in seen_posts),4)
+            self.assertTrue(all(x["role"]=="monolith" for x in seen_posts))
+            if action in ("offline-dual","offline-amount","offline-budget"):
+                self.assertTrue(any(x["provider"]=="deepseek" for x in seen_posts))
             self.assertTrue(all("request" not in x and "protocol" not in x and
                                 "response" not in x and "result_hash" not in x for x in view["calls"]))
             if action in ("offline-dual","offline-amount","offline-budget"):

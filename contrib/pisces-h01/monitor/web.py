@@ -114,7 +114,8 @@ def entry_snapshot(ident,target):
         with channel.makefile("rb") as stream:
             if not stream.readline(CAP+1).endswith(b"\n"):
                 raise ValueError("missing snapshot")
-            for _ in range(180):
+            # One active grant plus up to four verified predecessors.
+            for _ in range(5*180):
                 raw=stream.readline(131073)
                 if not raw:
                     break
