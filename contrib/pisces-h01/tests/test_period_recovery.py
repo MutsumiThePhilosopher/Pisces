@@ -16,6 +16,27 @@ from test_period_mail import private_log
 
 
 class Closure(unittest.TestCase):
+    def test_M05_M11_outer_snapshot_accepts_only_the_attested_save_mount(self):
+        from uuid import uuid4
+        with tempfile.TemporaryDirectory() as d:
+            base=Path(d)
+            ident=str(uuid4())
+            period=base/("v2-"+ident)
+            with patch.object(owner.period_service,"parent",return_value=True), \
+                 patch.object(owner.period_service,"snapshot",return_value={}) as save, \
+                 patch.object(owner,"receipts",return_value=({},{"recovery":{}})) as proof:
+                owner.execute(period/"recovered",base,{},"save")
+                save.assert_called_once_with("save",base,ident)
+                for name,op in (("stage","save"),("recovered","restore"),("other","save")):
+                    with self.assertRaises(Rejected):
+                        owner.execute(period/name,base,{},op)
+                proof.return_value=({},{})
+                with self.assertRaises(Rejected):
+                    owner.execute(period/"recovered",base,{},"save")
+                owner.execute(period/"stage",base,{},"save")
+                owner.execute(period/"stage",base,{},"restore")
+                self.assertEqual(save.call_count,3)
+
     def test_M05_M06_M10_M11_refusal_is_not_an_unknown_remote_call(self):
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d).resolve()

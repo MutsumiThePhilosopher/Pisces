@@ -85,8 +85,12 @@ def provision(path):
 
 def execute(folder,base,guard,mode,**data):
     if period_service.parent(base,guard):
-        require(folder.parent.parent==base and folder.name=="stage" and
-                mode in ("restore","save"),"isolated_stage")
+        require(folder.parent.parent==base and mode in ("restore","save"),"isolated_stage")
+        expected="stage"
+        if mode=="save" and "recovery" in receipts(folder.parent)[1]:
+            expected="recovered"
+        # The private unit derives the same fixed mount from the verified frame.
+        require(folder.name==expected,"isolated_stage")
         return period_service.snapshot(mode,base,uid(folder.parent.name[3:]))
     cap=archive_policy.limit(base,guard)
     data.update(capacity=cap,personal=archive_policy.personal(base))
