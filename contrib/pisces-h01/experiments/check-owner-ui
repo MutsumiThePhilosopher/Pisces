@@ -36,7 +36,7 @@ def sample():
     products=readout.products([
         dict(type="shellm-run",step_id="run"),
         dict(type="message",content="excluded_private"),
-        dict(type="thought",source="monolith",content="这页提到河道改向。我想起上次读的那张旧地图，两处渡口的名字没有变。",run_id="run"),
+        dict(type="thought",source="monolith",content="这页提到河道改向。我想起上次读的那张旧地图，两处渡口的名字没有变。 https://example.org/map",run_id="run"),
         dict(type="observation",source="monolith",content="一行原样显示的标记 <img src=x>。",run_id="run"),
         dict(type="shell-output",stdout=json.dumps(dict(untrusted=True,page=3,pages=8,text="雨停时，渡船刚好靠岸。")),run_id="run"),
         dict(type="final",content="下次可以去查年代，或者再读一次。",run_id="run")])
@@ -121,6 +121,9 @@ def run(folder,shots,binary):
             assert page.locator("#liveLines .tick").count()==3
             assert "进入了本轮下一次" in page.locator(".inline-dm").inner_text()
             assert "excluded_private" not in page.content()
+            assert "example.org" not in page.content()
+            assert "已遮盖" in page.locator("#feed .note.thought").inner_text()
+            assert "链接已隐藏" in page.locator("#feed .note.thought").inner_text()
             assert not page.locator(".note img").count()
             assert "<img src=x>" in page.locator(".observation").inner_text()
             page.click(".meter summary")

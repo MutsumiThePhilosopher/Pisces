@@ -139,6 +139,37 @@ class Monitor(unittest.TestCase):
         self.assertIsNone(readout.excerpt("code "+"a"*52))
         self.assertEqual(len(readout.excerpt("湖"*3900,50)),50)
 
+    def test_T12_mask_citations_before_excerpt_and_keep_authored_notes(self):
+        url="https://example.org/field?view=plain"
+        ref="17e8d0c2-54b4-4f62-b332-8b5249d0c2e1"
+        digest="a1"*32
+        entry="对照 "+url+" 与 "+ref+" 摘要 "+digest
+        self.assertEqual(readout.excerpt(entry),"对照 〔链接已隐藏〕 与 〔标识已隐藏〕 摘要 〔标识已隐藏〕")
+        self.assertNotIn("http",readout.excerpt(entry,8))
+        for invalid in (url,digest,ref,"code "+"z"*48,"password=hiding "+url,url+"?token=hiding",
+                        "授权码 "+url,entry+"\nmail@example.org",entry+"\u200d",url+" 123456789",
+                        "别名 https：//example.org",entry+" cookie",entry+" 口令"):
+            self.assertIsNone(readout.excerpt(invalid))
+        steps=[dict(type="shellm-run",step_id="r")]
+        for i in range(1,90):
+            steps.append(dict(type="shell-output",run_id="r",stdout=json.dumps(
+                dict(page=i,pages=99,untrusted=True,text="水"*900))))
+            if i==5:
+                steps.append(dict(type="action",run_id="r",source="monolith",content="先看下一节。"))
+        steps.extend(dict(type=k,run_id="r",source="monolith",content=entry+"\n"+"湖"*2000)
+                     for k in ("thought","observation","final"))
+        card=readout.recheck(readout.products(steps,3500))
+        notes=card["notes"]
+        self.assertEqual(set(x["kind"] for x in notes),{"thought","action","observation","book","final"})
+        self.assertLessEqual(len(notes),15)
+        self.assertLessEqual(sum(len(x["text"]) for x in notes),3500)
+        self.assertTrue(card["withheld"])
+        self.assertEqual(notes[-1]["kind"],"final")
+        self.assertEqual(notes[-4]["page"],89)
+        self.assertTrue(all(x["masked"] and x["cut"] for x in notes[-3:]))
+        for value in ("https","example.org",digest,ref):
+            self.assertNotIn(value,str(card))
+
     def test_T09_T11_active_pending_and_closed_are_distinct(self):
         s=dict(active=True,real=True,closed=None,issue=None,pending=True,start=12,until=1400,
                rest_seconds=300,completed=0,previous=1,requests=20,reserved=3,limit=6,attempted=1,

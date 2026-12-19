@@ -23,11 +23,15 @@ STATES = ("supported","refuted","contested","unknown")
 VERDICTS = ("verified","contradicted","expired_unobserved","inapplicable","cancelled","invalid")
 SIGNS = ("h01.belief.revised", "h01.prediction.resolved", "h01.attention.presented",
          "h01.web.requested", "h01.web.received")
-PRIVATE = re.compile(
-    r"(?i)(?:\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|[a-z0-9+/_-]{36,}|"
-    r"https?://|(?<!\d)\d{9,}(?!\d)|密码|口令|验证码|私钥|密码重置|订阅链接|"
+SENSITIVE = re.compile(
+    r"(?i)(?:\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|"
+    r"密码|口令|验证码|私钥|密码重置|订阅链接|访问令牌|授权码|密钥|"
     r"(?<!\w)(?:authorization|password|passphrase|secret|set-cookie|cookie|api[_-]?key|"
-    r"otp|bearer|access[_-]?token|refresh[_-]?token|session[_-]?id|credential)\b)")
+    r"otp|bearer|access[_-]?token|refresh[_-]?token|session[_-]?id|credential|token)\b)")
+PRIVATE = re.compile(r"(?i)(?:[a-z0-9+/_-]{36,}|https?://|www\.|(?<!\d)\d{9,}(?!\d))")
+URL = re.compile(r"(?i)(?:https?://|www\.)\S+")
+REFERENCE = re.compile(r"(?i)(?<![a-z0-9+/_-])(?:[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-"
+                       r"[0-9a-f]{12}|[0-9a-f]{64})(?![a-z0-9+/_-])")
 
 
 def count(n, maximum=2**45):
@@ -38,7 +42,7 @@ def known(value, choices, default=None):
     return value if type(value) is str and value in choices else default
 
 
-def excerpt(value, limit=1800):
+def filtered(value):
     # Only explicit, user-requested artifacts. No raw commands, hidden thought
     # fields, arbitrary stdout, queries, links, local files or chat messages.
     if not isinstance(value, str) or not value.strip() or len(value) > 65536:
@@ -46,13 +50,50 @@ def excerpt(value, limit=1800):
     try:
         text = unicodedata.normalize("NFKC", value)
         public_data(text)
-        if PRIVATE.search(text):
+        if SENSITIVE.search(text):
             return None
         if any(unicodedata.category(c) in ("Cc", "Cf", "Cs") and c not in "\n\r\t" for c in value):
             return None
-        return value.strip()[:limit]
+        # Check the intact record before removing references. Never keep a
+        # truncated URL, even when a link crosses the visible budget boundary.
+        value = value.strip()
+        plain = REFERENCE.sub("〔标识已隐藏〕",URL.sub("〔链接已隐藏〕",value))
+        norm = unicodedata.normalize("NFKC", plain)
+        public_data(norm)
+        if (SENSITIVE.search(norm) or PRIVATE.search(norm) or
+                not REFERENCE.sub("",URL.sub("",value)).strip()):
+            return None
+        return plain
     except (ValueError, TypeError, UnicodeError, RuntimeError):
         return None
+
+
+def excerpt(value, limit=1800):
+    text = filtered(value)
+    return text[:limit] if text else None
+
+
+def fit(items, budget):
+    """Bound a card while keeping the most recent available note of each kind."""
+    if not items:
+        return []
+    keep = set({x["kind"]:i for i,x in enumerate(items)}.values())
+    for i in reversed(range(len(items))):
+        if len(keep)>=15:
+            break
+        keep.add(i)
+    lengths = {i:0 for i in sorted(keep)}
+    # Share space first. Spend any surplus on authored records before echoes.
+    for i in lengths:
+        n = min(budget//len(keep), len(items[i]["text"]))
+        lengths[i] = n
+    left = budget-sum(lengths.values())
+    for i in sorted(lengths,key=lambda i:(items[i]["kind"] in ("book","web"),-i)):
+        extra = min(left,len(items[i]["text"])-lengths[i])
+        left -= extra
+        lengths[i] += extra
+    return [dict(items[i],text=items[i]["text"][:n],cut=items[i]["cut"] or n<len(items[i]["text"]))
+            for i,n in lengths.items() if n]
 
 
 def page_line(line, observed):
@@ -86,18 +127,19 @@ def products(steps, limit=5800):
     withheld = False
 
     def note(kind, text, page=None, stamp=None):
-        nonlocal limit, withheld
-        n = min(limit, 900 if page else 2400)
-        # Preserve space for a handoff even after a long reading.
-        if kind != "final":
-            n = min(n, max(0, limit-650))
-        value = excerpt(text, n)
-        if not value or len(rows) >= (15 if kind == "final" else 14):
+        nonlocal withheld
+        n = 900 if page else 2400
+        value = filtered(text)
+        if not value:
             withheld = True
             return
-        limit -= len(value)
         at = native_time(stamp)//1000 if stamp is not None else None
-        rows.append(dict(kind=kind, text=value, page=page, at=at, cut=len(value) < len(text.strip())))
+        rows.append(dict(kind=kind, text=value[:n], page=page, at=at, cut=len(value)>n,
+                         masked=value!=text.strip()))
+        # Bound transient storage independently of the number of stdout lines.
+        if len(rows)>36:
+            rows[:] = fit(rows,36*2400)
+            withheld = True
 
     for s in steps:
         kind = s.get("type")
@@ -125,7 +167,8 @@ def products(steps, limit=5800):
                 item = page_line(line, observed)
                 if item:
                     note(*item, stamp=s.get("ts"))
-    return dict(notes=rows, signals=signals, changes=changes, withheld=withheld)
+    chosen = fit(rows,limit)
+    return dict(notes=chosen, signals=signals, changes=changes, withheld=withheld or len(rows)>len(chosen))
 
 
 def samples(steps, ledger):
@@ -197,7 +240,8 @@ def recheck(card):
         t = excerpt(e["text"], 2400)
         if t and kind:
             at=count(e["at"],253402300799) if e.get("at") is not None else None
-            safe.append(dict(kind=kind, page=page, at=at, text=t, cut=e.get("cut") is True))
+            safe.append(dict(kind=kind, page=page, at=at, text=t, cut=e.get("cut") is True,
+                             masked=e.get("masked") is True or t!=e["text"].strip()))
     return dict(notes=safe, withheld=card.get("withheld") is True or len(safe) != len(card["notes"]),
                 changes=[[a,b] for a,b in card["changes"][:16]
                          if a in (*STATES,"new") and b in STATES or a=="forecast" and b in VERDICTS],

@@ -2,7 +2,7 @@
   "format": 1,
   "date_utc": "2026-12-19",
   "type": "optional single-device owner readout",
-  "code_archive_sha256": "ae1ecf6abc6351d0a62564d39d6dd62a09043a70c9c37d05bb9151dc8258a541",
+  "code_archive_sha256": "84a8a310af959ba82b621c28764b0b21d92fb2ecc435461eb34a285ac0dbbe83",
   "archive": {
     "cwd": "monitor",
     "command": "tar czf - --sort=name --mtime='2026-12-19 00:00Z' --owner=0 --group=0 --mode='u+rwX,go+rX,go-w' gateway.conf readout.py web.py manage static units | sha256sum",
@@ -19,10 +19,11 @@
       "test_T09_T12_projection_interruption_and_resumption_do_not_reset_grant (test_monitor.Monitor.test_T09_T12_projection_interruption_and_resumption_do_not_reset_grant) ... ok",
       "test_T12_explicit_notes_only_no_prompts_credentials_or_dialog (test_monitor.Monitor.test_T12_explicit_notes_only_no_prompts_credentials_or_dialog) ... ok",
       "test_T12_key_scope_single_read_expiry_revocation (test_monitor.Monitor.test_T12_key_scope_single_read_expiry_revocation) ... ok",
+      "test_T12_mask_citations_before_excerpt_and_keep_authored_notes (test_monitor.Monitor.test_T12_mask_citations_before_excerpt_and_keep_authored_notes) ... ok",
       "test_T12_real_http_private_route_and_one_proof (test_monitor.Monitor.test_T12_real_http_private_route_and_one_proof) ... ok",
       "",
       "----------------------------------------------------------------------",
-      "Ran 8 tests in 0.057s",
+      "Ran 9 tests in 0.121s",
       "",
       "OK",
       "Reaped 0 adopted children"
@@ -54,7 +55,8 @@
     "revoked": true,
     "interrupted": true,
     "stopped": true,
-    "exit": 0
+    "exit": 0,
+    "redactions": true
   },
   "host_self_test": {
     "commands": [
@@ -76,10 +78,16 @@
     "unprivileged_web_process": true,
     "verified_snapshot": true,
     "personal_contents_exported": false,
-    "scope": "Owner host to itself. Independent server reachability through the development network was not demonstrated. No real device enrollment tested in this check."
+    "scope": "Owner host to itself. Independent server reachability through the development network was not demonstrated. No real device enrollment tested in this check.",
+    "observed": [
+      "Authenticated data source independently reconciled an active, a stopped and a resting state across deployments.",
+      "The latest reader returned masked explicit notes and verified web excerpts without operator inspection of personal text."
+    ]
   },
   "failures": [
     "Initial check saw connection refused at startup. The gateway readiness check now waits for the listener and checks TLS and no-store on all three routes.",
-    "External development network could not validate this public origin. No verification override was used."
+    "External development network could not validate this public origin. No verification override was used.",
+    "When a reference was present the first reader discarded the entire entry. The updated reader checks the uncut record, replaces links and opaque identifiers, filters again, and reserves room for authored notes. It still omits other unsafe or ambiguous material.",
+    "An intermediate browser assertion matched both the previous and current cards. The final check restricts that assertion to the new card and tests both visibility and masking."
   ]
 }

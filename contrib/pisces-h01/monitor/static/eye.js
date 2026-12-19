@@ -226,7 +226,7 @@ function noteList(items,previous=false){
   const notes=node("div","notes");
   for(const e of items||[]){
     const section=node("div","note "+e.kind);
-    const title=node("h3","",(noteLabel[e.kind]||"记录")+(e.page?" · 第 "+e.page+" 页":"")+(e.cut?" · 节选":""));
+    const title=node("h3","",(noteLabel[e.kind]||"记录")+(e.page?" · 第 "+e.page+" 页":"")+(e.cut?" · 节选":"")+(e.masked?" · 已遮盖":""));
     if(e.at)title.append(node("small","",(previous?date(e.at)+" ":"")+clock(e.at)));
     section.append(title,node("p","",e.text));notes.append(section);
   }
