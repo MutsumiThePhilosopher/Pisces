@@ -1,0 +1,1 @@
+{"category":"output_limit","client_retries":0,"measured":{"in_tok":8695,"out_tok":2269,"think_tok":2171},"model":"gpt-6.1-terra","ok":false,"phase":"decode","pin":"gpt-6.1-terra","turns":1,"via_proxy":true}

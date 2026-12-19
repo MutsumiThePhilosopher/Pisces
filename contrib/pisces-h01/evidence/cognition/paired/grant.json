@@ -1,0 +1,50 @@
+{
+  "calls_per_arm": 7,
+  "max_calls": 70,
+  "max_seconds": 4800,
+  "messages": false,
+  "new": "7d3549512306004436dd65f8ec5355809a03e0fc",
+  "old": "1be52ec401c31c48bf12b1d33d51b0c9bf9d2ba5",
+  "per_arm": 480,
+  "plan": [
+    [
+      "quiet",
+      [
+        "old",
+        "new"
+      ]
+    ],
+    [
+      "reading",
+      [
+        "new",
+        "old"
+      ]
+    ],
+    [
+      "association",
+      [
+        "old",
+        "new"
+      ]
+    ],
+    [
+      "problem",
+      [
+        "new",
+        "old"
+      ]
+    ],
+    [
+      "revision",
+      [
+        "old",
+        "new"
+      ]
+    ]
+  ],
+  "public_web": false,
+  "real": true,
+  "seed": 20261219,
+  "started": 1797654197.656994
+}

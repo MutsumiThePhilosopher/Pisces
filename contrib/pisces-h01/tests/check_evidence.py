@@ -842,6 +842,64 @@ def archive(path):
     return directory.name
 
 
+def cognition():
+    """Recompute the study from synthetic wire fields, not from the narrative."""
+    import runpy
+    audit = runpy.run_path(str(BASE/"experiments/check-prompt-study"))
+    totals = audit["audit"]()
+    require(totals==load(EV/"cognition/measures.json"),"comparison")
+    votes = audit["review"](totals)
+    require(len(audit["check_window"]())==4 and len(audit["check_inline"]())==4,"render")
+    ops = load(EV/"cognition/operator-check.json")
+    real = ops["trials_cli"]
+    require(real["code"]==4 and real["outcome"]=="PARTIAL" and real["submissions"]==totals["all"]["calls"]
+            and real["usage_known"]==totals["all"]["measured"] and real["cost_currency"] is None
+            and real["wall_seconds"]<=real["maximum_seconds"],"trial limits")
+    for arm,side in totals["totals"].items():
+        marks = votes[arm]["counts"]
+        require(marks["accepted"]==side["accepted"] and
+                marks["reused_detail"]<=marks["continued"]<=marks["accepted_feedback"]<=side["feedback"],
+                "denominators")
+    check = ops["suites"][-1]
+    require(check["commit"]==ops["v_current"] and check["exit"]==0 and
+            len(check["tests"])==check["run"]==check["passed"] and set(check["tests"].values())=={"ok"},
+            "runtime tests")
+    require(all(g["loc"]<=g["limit"]==12500 and not any(g["codes"].values()) and
+                not g["whitespace_errors"] for g in ops["core_gates"]), "runtime gates")
+    require([r["exit"] for r in ops["suites"] if r["passed"]!=r["run"]]==[1],
+            "earlier failure disclosed")
+    stream = ops["slow"]["output"]
+    require(ops["slow"]["exit"]==0 and stream["simulated"] and stream["worker_seconds"]==[300]*2
+            and stream["rtt"][0]>=394 and stream["progress"][0]==5 and stream["ledger"]
+            and stream["replay"] and stream["ending"]=="voluntary_final" and not stream["sent_external"],
+            "idle vs time")
+    stop = ops["projection_stop"]["output"]
+    require(ops["projection_stop"]["exit"]==0 and stop["deadline_preserved"] and stop["original_files_unchanged"]
+            and stop["discarded"]+stop["sealed_calls"]==stop["final_reserved"]<=180
+            and stop["real_calls"]==0 and not stop["sent_external"] and stop["after_stop_seconds"]>=300,
+            "continuation")
+    require(ops["before"]["issue"]["controller"]["category"]=="missing_receipt"
+            and ops["after"]["complete"]==1 and ops["after"]["requested"] and
+            all(r["reference"] and r["book_present"] and r["estimate"]<=600
+                for r in ops["after"]["requested"]),"source under pressure")
+    gaps=ops["inline"]
+    require(gaps["synthetic"] and not gaps["external"] and gaps["run_count"]==1
+            and gaps["after_each_call"]==[[False,False],[True,False],[False,True]]
+            and gaps["replay_verified"] and all(e["presented"] for e in gaps["exchanges"])
+            and [e["decision"] for e in gaps["exchanges"]]==["no-reply","simulated"],
+            "one run interleave")
+    reader=ops["reader"]
+    require(reader["verified"]==totals["all"]["calls"]+8 and reader["net_requests"]==reader["js_errors"]==0
+            and reader["archive"],"reader")
+    viewer=load(EV/"observation/checks.json")
+    require(viewer["reader_release"]==ops["v_current"] and viewer["browser"]["revoked"]
+            and viewer["browser"]["redactions"] and viewer["browser"]["denied"]
+            and not any(viewer[k]["exit"] for k in ("browser","host_self_test","tests","js")),
+            "optional view")
+    print("Verified 25 paired synthetic-history requests to Terra, 8 offline examples, known usage, "
+          "interruption, same-run DM handling and monitor checks. Five arms incomplete.")
+
+
 if __name__=="__main__":
     import argparse
     parser=argparse.ArgumentParser(description="Check published synthetic evidence without replaying commands.")
@@ -849,7 +907,7 @@ if __name__=="__main__":
                         help="Also verify a released offline trial ZIP. Repeat for both batches.")
     options=parser.parse_args()
     for check in (manifest,regressions,projections,mechanism,models,pilots,fixed_comparison,cadence,private_sessions,
-                  followups,long_duration,deployments,terminal,reports,long_reports,isolated_profiles,recovery_reports):
+                  followups,long_duration,deployments,terminal,reports,long_reports,isolated_profiles,recovery_reports,cognition):
         check()
     for path in options.archive:
         print(f"Verified the {archive(path)} archive against all 175 event and cost indices.")

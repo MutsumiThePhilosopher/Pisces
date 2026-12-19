@@ -13,7 +13,7 @@
 | G2 | IMPLEMENTED_AND_TESTED | [world](../pisces_h01/world.py)、[logic](../pisces_h01/logic.py)、[belief](../pisces_h01/belief.py)，T03/T04/T10 | 有限类型语言、时态、四态、依赖修正。不主张自然语言完备性 |
 | G3 | IMPLEMENTED_AND_TESTED | [predict](../pisces_h01/predict.py)、[probes](../pisces_h01/probes.py)、[issues](../pisces_h01/issues.py)，T05–T09 | 事前承诺、客观匹配、时间与覆盖、评分、误差问题和反事实 |
 | G4 | IMPLEMENTED_AND_TESTED | [原生入口](../../../thinkers/monolith/step)、[boundary](../pisces_h01/boundary.py)、[CLI](cli.md)，T08–T12 | 隔离单用户的原生 dispatcher、实际提示与工具、资源、经历、关系。未验证常驻服务 |
-| G5 | PARTIAL | [回归与差异](verification.md)、[对照](../experiments)、[安装回滚](operations.md) | 有机制验收、离线全组对照和发行流程。真实行为数据缺失，开发机原生回归有失败，未执行完整 macOS CI。真实模型多轮合成会话未通过 |
+| G5 | PARTIAL | [回归与差异](verification.md)、[对照](../experiments)、[安装回滚](operations.md) | 有机制验收、离线全组对照和发行流程。B01–05 真实行为数据缺失，开发机原生回归有失败，未执行完整 macOS CI。早期真实多轮合成会话未通过。另有[提示对照](cognition-study.md)的部分结果 |
 
 ## H01 最小合同
 
@@ -42,7 +42,7 @@
 | PS-07 多种记忆 | IMPLEMENTED_AND_TESTED | 保留 `bin/mem` 与 `bin/recap`，新增 `belief.explain` 与 `experience.episodes`。T04/T10、原生记忆脚本 | 没有以摘要替代原始证据 |
 | PS-08 非明文印象 | DEFERRED | T08 [背景消融](../evidence/mechanisms/t08-background.json) 和 B05 设计只检验功能影响 | 显式投影不满足禁止明文的原实验 |
 | PS-09 经验学习与可塑性 | PARTIAL | `belief.py` 更新结论，`predict.report` 统计校准。T04/T05 | 神经表征更新、迁移实验 DEFERRED，H05 |
-| PS-10 自发认知 | PARTIAL | 原生自发定时与选择机会保留，T01/T09、B03 离线流程 | 无真实长期自发兴趣证据 |
+| PS-10 自发认知 | PARTIAL | 原生自发定时与选择机会保留。[跨块活动](cognition.md)、[真实对照空闲组](../evidence/cognition/paired/quiet)，T01/T09、B03 离线流程 | 空闲组仍有书架材料。无长期自发兴趣证据 |
 | PS-11 自主任务与元认知 | PARTIAL | 原生目标、`issues.py`、`belief.explain`，T04/T08、B02/B03 | 尚未验证自发提出并修正长期任务 |
 | PS-12 好奇探索 | PARTIAL | `predict.py` 计算惊奇代理，`candidates.py` 提供可忽略的问题。T05/T08 | 信息价值驱动和动机模型留 H02 |
 | PS-13 主动认识他者 | PARTIAL | `experience.py`、`world.py`，T03/T10 [账号和人](../evidence/audits/T03_account_message_person_and_report_are_distinct.json)及[明确来源与猜想对照](../evidence/extended/t10-relation-chain.json)，B04 | 有来源和未知项。自主认识行为未实测 |
@@ -56,7 +56,7 @@
 | PS-21 生成式世界模型和主动推断 | PARTIAL | `world.py`、`predict.py`、反事实分支，T05/T07/T08 | 没有完整可生成动力学或自由能实现 |
 | PS-22 世界模型自省与惊奇 | IMPLEMENTED_AND_TESTED | `belief.explain`、`issues.py`、`predict.report`，T04/T05/T08 | 限于可计算冲突、误差与问题，不推断体验 |
 | PS-23 预测驱动的模式切换 | PARTIAL | `attention.py` 改变选择机会。T08/T09 | 内生无聊和完整模式动力学留 H02/H03 |
-| PS-24 自传式反刍 | PARTIAL | `experience.episodes` 原文链接与后续修正、`candidates.py`。T08/T10、B03 | 未证明自然长期反刍 |
+| PS-24 自传式反刍 | PARTIAL | `experience.episodes` 原文链接与后续修正、`candidates.py`。T08/T10、B03。见[一次真实模型主动打开两段合成经历](../evidence/cognition/paired/association/new) | 有相关记忆索引提示，未证明自然长期反刍 |
 | PS-25 全局工作空间 | DEFERRED | T08 测得的是有限提示投影，原生模块各自运行 | 没有跨局部过程的广播竞争，H03 |
 | PS-26 内感知 | PARTIAL | `soma.py` 真实与未知分离，低资源缩减候选。T09 [运行时采样](../evidence/audits/T09_actual_limits_pause_resume_and_concurrent_callers.json)、[资源误差和行动](../evidence/extended/t09-resource-chain.json) | 完整内部预测留 H02 |
 | PS-27 自我维持 | PARTIAL | `budget.py`、原生停止权、`vault.py` 私有检查点。T09/T11/T12 | 由外部操作者管理。没有内生稳态或自行延长授权 |
@@ -85,4 +85,9 @@
 | T08/T09/T11/T12 整段共享预算 | IMPLEMENTED_AND_TESTED | [前台控制](../sandbox/focus.py)，[额度边界](../evidence/private-dm/limits.txt)与[时间、工具反馈](../evidence/private-dm/focus.txt)。仅说明有限时段机制 |
 | T02/T08/T10/T11/T12 单一 Slack 私聊 | IMPLEMENTED_AND_TESTED | [单次原生交换](slack.md)、[模拟消息链](../evidence/private-dm/receipts.json)、[配对和边界测试](../evidence/private-dm/slack.txt)。真实第三方服务由独立测试端点替代，未实际投递 |
 | Slack 真实消息 | PARTIAL | [受限传输](../sandbox/slack_api.py)需单独配对。已有操作者批准的投递确认，接收计数和结果仅留在受控主机。服务器回执不能证明已读。轮中插入在合成私信上验证，不能外推为真实私信均能即刻到达 |
+| T01/T08/T09/T11/T12 按需加载认知提示 | IMPLEMENTED_AND_TESTED | [配置与入口](cognition.md)、[原生切换](../tests/test_cognition.py)、[调用和阈值](../tests/test_controlled_stop.py)、[渲染](../evidence/cognition/window-example.json)。仅在受信隔离配置启用 |
+| T02/T08/T09/T11/T12 单次无进展时钟 | IMPLEMENTED_AND_TESTED | [实际信号与边界](../tests/test_inactivity.py)、[394 秒真实等待](../tests/check_long_turn.py)和[固定源码结果](../evidence/cognition/operator-check.json)。慢响应的模型为替身 |
+| T02/T08/T10/T11/T12 同轮收到私信 | IMPLEMENTED_AND_TESTED | [轮中处理](../sandbox/inline.py)、[单条、连续消息与中断](../tests/test_inline.py)、[四次请求的完整内容](../evidence/cognition/inline-example.json)。使用模拟传输，不外发 |
+| T02/T08/T09/T11 资源压力下的来源与封存 | IMPLEMENTED_AND_TESTED | [低资源回执](../tests/test_low_context.py)、[跨版本接续](../experiments/check-projection-stop)、[失败与修复](../evidence/cognition/operator-check.json)。不恢复丢弃的内容 |
+| 真实 Terra 新旧版认知比较 | PARTIAL | [五组材料](cognition-study.md)、[逐次请求](../evidence/cognition/paired)、[指标](../evidence/cognition/measures.json)。共五段未完成，不给出稳定的偏好或改善结论 |
 | T08/T09/T12 单设备观测 | IMPLEMENTED_AND_TESTED | [只读站点](../monitor/README.md)、[签名与回执检查](../tests/test_monitor.py)、[浏览器](../experiments/check-owner-ui) 和 [隔离与 HTTPS 结果](../evidence/observation/checks.json)。设备登录测试使用临时浏览器密钥。部署后还需核对本人设备指纹，不公开实例数据 |

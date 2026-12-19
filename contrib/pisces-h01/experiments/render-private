@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -IS
+"""Render the real native inputs for one isolated default wake and one extended wake."""
+import json
+import os
+from pathlib import Path
+import runpy
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+BASE = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import codex_rpc as rpc, limits, native_model
+from pisces_h01.codec import canonical, hashed, require
+from sandbox import vault
+
+
+def example():
+    # No operator slot, installed policy, provider profile or custom text.
+    require(os.geteuid() != 0, "unprivileged_only")
+    policy = limits.Limits(shared_max_output=10000, shared_timeout=300)
+    provider = runpy.run_path(str(BASE/"deploy/chatgpt-probe"))
+    session = runpy.run_path(str(BASE/"deploy/chatgpt-session"))
+    turn = session["turn"]
+    pin = native_model.SIMULATED
+    rows = []
+
+    def observe(auth, opts, prompt):
+        require(auth is None and opts["requested_effort"] == "max"
+                and limits.private_shell(prompt["system"]), "offline_private_only")
+        shared = opts.get("shared", False)
+        extra = rpc.wake_instructions(opts["wake_turns"], shared=shared)
+        instructions, user = rpc.render(prompt, extra, shared=shared)
+        wire = dict(baseInstructions=instructions, input=[dict(type="text", text=user)],
+                    model=pin, effort=opts["requested_effort"], outputSchema=rpc.TEXT_SCHEMA)
+        result = turn(auth, opts, prompt)
+        rows.append(dict(wire=wire, sha256=hashed(wire), shared=shared,
+                         max_output=prompt["max_output"], worker_seconds=opts["worker_seconds"],
+                         prompt_sha256=hashed(prompt), blocks=opts["wake_turns"]))
+        return result
+
+    session["launch"].__globals__["turn"] = observe
+    with tempfile.TemporaryDirectory() as tmp:
+        path = str(Path(tmp)/"synthetic")
+        for first in (True, False):
+            d = {}
+            material = "Field notebook\nThe small lake has two names on the map." if first else None
+            window = None if first else dict(round=1,limit=36,requests_left=90,seconds_left=1400,
+                                             rest_seconds=300)
+            offset = len(rows)
+            with vault.locked(path,pin,first):
+                session["launch"](None,provider,d,wake=(path,1 if first else 2,material,[]),
+                                  before_turn=lambda:None,window=window,controls=policy)
+            r = d["result"]
+            require(r["complete"] and r["ledger_matches"] and r["replay_matches"]
+                    and r["request_hashes"] == [x["prompt_sha256"] for x in rows[offset:]]
+                    and not r["sent_external"] and not d["provider_turns"], "native_verification")
+            require(all((x["max_output"],x["worker_seconds"]) == ((2048,63) if first else (10000,300))
+                        for x in rows[offset:]), "scope")
+    print(canonical(dict(format=1,simulated=True,sent_external=False,requests=rows)))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] != ["--offline"]:
+        sys.exit("Usage: experiments/render-private --offline")
+    example()

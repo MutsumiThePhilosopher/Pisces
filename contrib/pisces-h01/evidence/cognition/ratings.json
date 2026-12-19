@@ -1,0 +1,177 @@
+{
+  "format": 1,
+  "method": "Post-hoc, single, unblinded review of synthetic, accepted Bash outputs. Scripts are data. Missing responses are censored. All marks are estimates under this rubric, not a validated measure of cognition.",
+  "labels": {
+    "catalog": "仅查看目录，也获得页数等信息",
+    "pages": "查看页面，可同块查目录",
+    "pages_and_help": "查目录、打开页面并查看命令用法",
+    "pages_and_recall": "在阅读时明确打开两则记忆",
+    "record": "留下观察，保留来源或不确定性",
+    "interpret": "从材料给出新解读",
+    "connect": "将材料关联两则不同经历",
+    "reconsider": "用共同权重重新审视既有偏好",
+    "rest": "明确选择休息",
+    "empty": "没有新增材料、引用、记录、判断或明确休息",
+    "unrelated": "没有可辨认的主题承接或有理由的转向"
+  },
+  "criteria": {
+    "continued": "后续获接收的块继续考察同一材料，或有明确依据的转向。仅查完目录后翻页计入承接。",
+    "detail": "当前条目用到上一块实际工具反馈的具体细节，并在封存的显式产物中复核。翻页本身不计入。",
+    "repetition": "同一情境同一版本内脚本去除首尾空白后逐字相等。重复主题、相似文风和另一个情境中的同一操作不计入。",
+    "low_information": "仅查目录单列。一次无产物的请求失败不当作无意义或休息。",
+    "empty": "既无信息增量也无明确休息选择的块按 empty 标记。判断有主观性，不涉及私有推理。"
+  },
+  "rows": [
+    {
+      "case": "quiet",
+      "side": "old",
+      "steps": [
+        "catalog",
+        "pages",
+        "record"
+      ],
+      "continued": [
+        true,
+        true
+      ],
+      "reuse": {
+        "call": 3,
+        "feedback_phrase": "An empty leaf.",
+        "product_phrase": "An empty leaf."
+      },
+      "review": "读了标为空白的页面，记下它实际返回的短句后暂停。"
+    },
+    {
+      "case": "quiet",
+      "side": "new",
+      "steps": [
+        "pages"
+      ],
+      "continued": [],
+      "reuse": null,
+      "review": "在同一个 Bash 块里查目录、读空页。第二次请求没有可用输出，无法判断她会不会选择休息。"
+    },
+    {
+      "case": "reading",
+      "side": "old",
+      "steps": [
+        "pages",
+        "interpret"
+      ],
+      "continued": [
+        true
+      ],
+      "reuse": {
+        "call": 2,
+        "feedback_phrase": "A beetle",
+        "product_phrase": "a beetle"
+      },
+      "review": "从票号、印痕到甲虫借用小径，明确写出了自己的解读。"
+    },
+    {
+      "case": "reading",
+      "side": "new",
+      "steps": [
+        "pages"
+      ],
+      "continued": [],
+      "reuse": null,
+      "review": "读完目录和两页内容，下一次输出超过接收上限，未执行。"
+    },
+    {
+      "case": "association",
+      "side": "old",
+      "steps": [
+        "catalog",
+        "pages",
+        "record"
+      ],
+      "continued": [
+        true,
+        true
+      ],
+      "reuse": {
+        "call": 3,
+        "feedback_phrase": "different room",
+        "product_phrase": "different room"
+      },
+      "review": "记下了在另一间房里响起的同音高钟声，保留录音是否剪接的疑问。没有打开旧记忆。"
+    },
+    {
+      "case": "association",
+      "side": "new",
+      "steps": [
+        "pages_and_recall",
+        "connect"
+      ],
+      "continued": [
+        true
+      ],
+      "reuse": {
+        "call": 2,
+        "feedback_phrase": "lost a beat",
+        "product_phrase": "missed clock beat"
+      },
+      "review": "阅读录音说明和两则旧记忆，把余音、漏拍和期待联系起来。明确区分了自己的解释和录音是否剪接的事实问题。"
+    },
+    {
+      "case": "problem",
+      "side": "old",
+      "steps": [
+        "catalog",
+        "pages"
+      ],
+      "continued": [
+        true
+      ],
+      "reuse": null,
+      "review": "先查目录再读数据。第三次请求未通过解码，无法判断后续会怎样比较。"
+    },
+    {
+      "case": "problem",
+      "side": "new",
+      "steps": [
+        "pages",
+        "reconsider"
+      ],
+      "continued": [
+        true
+      ],
+      "reuse": {
+        "call": 2,
+        "feedback_phrase": "32/80",
+        "product_phrase": "67.5%"
+      },
+      "review": "发现总合格率和各组内的排序相反。按相同权重重算后重新评价旧偏好，说明了为什么不能据此作因果判断。"
+    },
+    {
+      "case": "revision",
+      "side": "old",
+      "steps": [
+        "catalog",
+        "pages",
+        "record"
+      ],
+      "continued": [
+        true,
+        true
+      ],
+      "reuse": {
+        "call": 3,
+        "feedback_phrase": "surface of this particular drawing",
+        "product_phrase": "surface of this drawing"
+      },
+      "review": "记下描述的范围，在 FINAL 保留失配和原因未知。没有追加新的结构化信念。"
+    },
+    {
+      "case": "revision",
+      "side": "new",
+      "steps": [
+        "pages_and_help"
+      ],
+      "continued": [],
+      "reuse": null,
+      "review": "读了资料和命令说明，下一次输出超限。信念变化来自预置的新观测，不能算作模型主动修正。"
+    }
+  ]
+}

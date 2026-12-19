@@ -1,0 +1,179 @@
+#!/usr/bin/python3 -IS
+"""Export verified synthetic prompt examples. Never read a slot or execute a recorded response."""
+from __future__ import annotations
+
+import argparse
+import base64
+import difflib
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import zipfile
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+BASE = HERE.parent
+DATA = BASE/"evidence/cognition"
+ROOT = BASE.parents[1]
+RUNTIME = "2d3f3acace576215108ded0893cb7a8a576ef007"
+EXT = "contrib/pisces-h01/"
+SOURCES = ["bin/shellm","thinkers/monolith/step","thinkers/monolith/prompt.md"] + [
+    EXT+f for f in ("thinkers/monolith/prompt.md","thinkers/monolith/shellm.md","sandbox/profile.py",
+                    "sandbox/wake.py","sandbox/inline.py","deploy/chatgpt-session","deploy/chatgpt-probe",
+                    "pisces_h01/codex_rpc.py","pisces_h01/attention.py","pisces_h01/library.py",
+                    "pisces_h01/limits.py","pisces_h01/boundary.py","pisces_h01/native_model.py")]
+NAMES = {"quiet":"空闲", "reading":"自主阅读", "problem":"复杂比较",
+         "association":"跨经历联想", "revision":"新证据与修正"}
+CASES = ("association","problem","reading","quiet","revision")
+
+
+def checked_documents():
+    # Use the same verifier as the CLI. No attempt to replay Bash or a provider.
+    tools = runpy.run_path(str(HERE/"check-prompt-study"))
+    read, check = tools["read"], tools["check"]
+    audit = tools["audit"]()
+    check(read(DATA/"measures.json")==audit, "measure mismatch")
+    rubric = read(DATA/"ratings.json")
+    review = tools["review"](audit)
+    window, inline = tools["check_window"](), tools["check_inline"]()
+    trusted = {}
+    for line in (DATA.parent/"SHA256SUMS").read_text().splitlines():
+        sha, name = line.split("  ",1)
+        if name.startswith("cognition/"):
+            check(name not in trusted, "duplicate")
+            trusted[name] = sha
+    for f in DATA.rglob("*"):
+        check(f.resolve()==f,"linked input")
+        if f.is_file():
+            k = str(f.relative_to(DATA.parent))
+            check(trusted.pop(k,None) == hashlib.sha256(f.read_bytes()).hexdigest(), "unverified input")
+    check(not trusted,"missing input")
+    store = {}
+    cases = {}
+    def example(q,key,index,*,where=None):
+        wire = q["wire"]
+        full = tools["show"](wire)
+        raw = json.dumps(q,ensure_ascii=False,indent=2)
+        data = dict(full=full,raw=raw,role=q.get("role","monolith"),effort=wire["effort"],
+                    hash=q["sha256"],limit=q["max_output"],timeout=q.get("worker_seconds",63),
+                    left=q.get("blocks"),number=index,usage=None,accepted=None,reason=None)
+        if where:
+            a = where/f"accepted-{index}.json"
+            p = where/f"provider-{index}.json"
+            if a.exists():
+                r = read(a)
+                data.update(accepted=r["script"],usage=r["usage"])
+            elif p.exists():
+                report = read(p)
+                data.update(reason=report.get("category"),usage=report.get("measured"))
+        store[f"rendered/{key}/{index:02}.txt"] = full.encode()
+        store[f"request/{key}/{index:02}.json"] = raw.encode()
+        return data
+    for case in CASES:
+        columns = {}
+        for side in ("old","new"):
+            folder = DATA/"paired"/case/side
+            row, = (r for r in audit["rows"] if r["case"]==case and r["side"]==side)
+            rating, = (r for r in rubric["rows"] if r["case"]==case and r["side"]==side)
+            requests = [example(read(folder/f"request-{j}.json"),f"{case}/{side}",j,where=folder)
+                        for j in range(1,row["calls"]+1)]
+            columns[side] = dict(row=row,rating=rating,requests=requests)
+        cases[case] = dict(title=NAMES[case],columns=columns)
+    other = {key:[example(q,key,i) for i,q in enumerate(rows,1)] for key,rows in
+             (("window",window),("inline",inline))}
+    pack = dict(cases=cases,extra=other,totals=audit["totals"],review=review,
+                old=tools["OLD"],new=tools["NEW"],current=RUNTIME,model=tools["MODEL"])
+    return pack,store
+
+
+def from_git(*args):
+    return subprocess.check_output(["git","-C",str(ROOT),"--no-pager",*args])
+
+
+def source_archive(pack,store):
+    # Versioned public objects only. No local changes, config, identity or history files.
+    old,new = pack["old"], pack["new"]
+    before = from_git("show",old+":thinkers/monolith/prompt.md").decode()
+    after = from_git("show",RUNTIME+":"+EXT+"thinkers/monolith/prompt.md").decode()
+    store["source/monolith.diff.txt"] = "".join(difflib.unified_diff(
+        before.splitlines(keepends=True), after.splitlines(keepends=True),
+        fromfile="H01 old / native prompt.md", tofile="H01 current / opt-in prompt.md")).encode()
+    for phase,rev in (("old",old),("new",new),("current",RUNTIME)):
+        exists = set(from_git("ls-tree","-r","--name-only",rev,"--",*SOURCES).decode().splitlines())
+        for path in SOURCES:
+            if path in exists:
+                store[f"source/{phase}/{path}.txt"] = from_git("show",rev+":"+path)
+    for label,a,b in (("old-new",old,new),("new-current",new,RUNTIME)):
+        store[f"source/{label}.diff.txt"] = from_git("diff","--no-ext-diff","--no-textconv",
+                 "--no-color",a,b,"--",*SOURCES)
+    store["source/LICENSE.txt"] = from_git("show",RUNTIME+":LICENSE")
+
+
+def make_html(pack):
+    template = (HERE/"prompt-reader.html").read_text(encoding="utf-8")
+    js = (HERE/"prompt-reader.js").read_text(encoding="utf-8").rstrip("\n")
+    encoded = json.dumps(pack,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+    encoded = encoded.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    digest = base64.b64encode(hashlib.sha256(js.encode()).digest()).decode()
+    if template.count("@@DATA@@")!=1 or template.count("@@JS@@")!=1 or "</script" in js.lower():
+        raise ValueError("reader template")
+    return template.replace("@@HASH@@",digest).replace("@@JS@@",js).replace("@@DATA@@",encoded).encode()
+
+
+def archive(p,entries):
+    with zipfile.ZipFile(p,"x") as z:
+        for name,body in sorted(entries.items()):
+            member = zipfile.ZipInfo(name,(2026,12,19,0,0,0))
+            member.external_attr = 0o100644<<16
+            z.writestr(member,body,compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
+    with zipfile.ZipFile(p) as z:
+        if z.testzip() or set(z.namelist())!=entries.keys() or any(z.read(k)!=v for k,v in entries.items()):
+            raise ValueError("bundle check")
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out",type=Path,help="New output directory, outside the checkout")
+    parser.add_argument("--no-source",action="store_true",help="Skip Git sources for a tarball without history")
+    args=parser.parse_args()
+    os.umask(0o077)
+    out=args.out.absolute()
+    if out!=out.resolve() or out.is_relative_to(ROOT):
+        parser.error("choose a new canonical path outside this project")
+    pack,files=checked_documents()
+    if not args.no_source:
+        source_archive(pack,files)
+    files["index.html"] = make_html(pack)
+    for what in ("measures.json","ratings.json","inline-example.json","window-example.json"):
+        files["study/"+what] = (DATA/what).read_bytes()
+    for p in sorted((DATA/"paired").rglob("*")):
+        if p.is_file():
+            files["study/"+str(p.relative_to(DATA))] = p.read_bytes()
+    files["README.txt"]=(
+        "Pisces H01 · 认知提示词对照\n\n"
+        "解压后打开 index.html，或直接查看 rendered 下的 UTF-8 纯文本。页面无需网络。\n"
+        "request 为模型可见字段和校验信息。study 为合成试验原件。"
+        "其中的 Bash 输出仅用于阅读，请勿执行。\n"
+        "source 如提供则含两段版本差异，原生模板保留给关闭 H01 的情形。\n"
+        "五组真实模型对照均使用合成资料和旧接收上限。window 与 inline 是当前版的离线示例。\n"
+        "这些记录不包括正式身份、认证信息或模型隐藏推理。\n\n"
+        f"旧版 {pack['old']}\n新版 {pack['new']}\n当前运行核心 {RUNTIME}\n"
+    ).encode()
+    files["SHA256SUMS"]="".join(f"{hashlib.sha256(v).hexdigest()}  {k}\n"
+                                  for k,v in sorted(files.items())).encode()
+    out.mkdir(mode=0o700)
+    page=out/"Pisces-H01-prompts.html"
+    page.write_bytes(files["index.html"])
+    archive(out/"Pisces-H01-prompts.zip",files)
+    print(json.dumps(dict(rendered=sum(k.startswith("rendered/") for k in files),verified=True,
+                          git_sources=not args.no_source,html_bytes=page.stat().st_size,
+                          files={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                                 for p in sorted(out.iterdir())})))
+
+
+if __name__=="__main__":
+    main()

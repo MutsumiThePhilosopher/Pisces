@@ -1,0 +1,343 @@
+{
+  "rows": [
+    {
+      "case": "quiet",
+      "side": "old",
+      "calls": 3,
+      "accepted": 3,
+      "seconds": 68.687,
+      "submitted_turns": 3,
+      "retries": 0,
+      "ending": "voluntary_final",
+      "complete": true,
+      "measured": 3,
+      "unmetered": 0,
+      "reasoning_records": 3,
+      "efforts": {
+        "max": 3
+      },
+      "feedback": 2,
+      "fenced": 3,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0,
+        0
+      ],
+      "in_tok": 37549,
+      "out_tok": 2217,
+      "think_tok": 2073
+    },
+    {
+      "case": "quiet",
+      "side": "new",
+      "calls": 2,
+      "accepted": 1,
+      "seconds": 91.225,
+      "submitted_turns": 2,
+      "retries": 0,
+      "ending": "provider_network",
+      "complete": false,
+      "measured": 1,
+      "unmetered": 1,
+      "reasoning_records": 1,
+      "efforts": {
+        "max": 1,
+        "unconfirmed": 1
+      },
+      "feedback": 1,
+      "fenced": 1,
+      "duplicate": 0,
+      "exits": [
+        0
+      ],
+      "in_tok": 7135,
+      "out_tok": 835,
+      "think_tok": 799
+    },
+    {
+      "case": "reading",
+      "side": "new",
+      "calls": 2,
+      "accepted": 1,
+      "seconds": 81.824,
+      "submitted_turns": 2,
+      "retries": 0,
+      "ending": "provider_output_limit",
+      "complete": false,
+      "measured": 2,
+      "unmetered": 0,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 1,
+        "unconfirmed": 1
+      },
+      "feedback": 1,
+      "fenced": 1,
+      "duplicate": 0,
+      "exits": null,
+      "in_tok": 14931,
+      "out_tok": 3477,
+      "think_tok": 3087
+    },
+    {
+      "case": "reading",
+      "side": "old",
+      "calls": 2,
+      "accepted": 2,
+      "seconds": 60.217,
+      "submitted_turns": 2,
+      "retries": 0,
+      "ending": "voluntary_final",
+      "complete": true,
+      "measured": 2,
+      "unmetered": 0,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 2
+      },
+      "feedback": 1,
+      "fenced": 2,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0
+      ],
+      "in_tok": 25503,
+      "out_tok": 2225,
+      "think_tok": 2076
+    },
+    {
+      "case": "association",
+      "side": "old",
+      "calls": 3,
+      "accepted": 3,
+      "seconds": 78.832,
+      "submitted_turns": 3,
+      "retries": 0,
+      "ending": "voluntary_final",
+      "complete": true,
+      "measured": 3,
+      "unmetered": 0,
+      "reasoning_records": 3,
+      "efforts": {
+        "max": 3
+      },
+      "feedback": 2,
+      "fenced": 3,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0,
+        0
+      ],
+      "in_tok": 38365,
+      "out_tok": 2871,
+      "think_tok": 2719
+    },
+    {
+      "case": "association",
+      "side": "new",
+      "calls": 2,
+      "accepted": 2,
+      "seconds": 75.034,
+      "submitted_turns": 2,
+      "retries": 0,
+      "ending": "voluntary_final",
+      "complete": true,
+      "measured": 2,
+      "unmetered": 0,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 2
+      },
+      "feedback": 1,
+      "fenced": 2,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0
+      ],
+      "in_tok": 15284,
+      "out_tok": 3097,
+      "think_tok": 2615
+    },
+    {
+      "case": "problem",
+      "side": "new",
+      "calls": 3,
+      "accepted": 2,
+      "seconds": 126.386,
+      "submitted_turns": 3,
+      "retries": 0,
+      "ending": "provider_network",
+      "complete": false,
+      "measured": 2,
+      "unmetered": 1,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 2,
+        "unconfirmed": 1
+      },
+      "feedback": 2,
+      "fenced": 2,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0
+      ],
+      "in_tok": 14640,
+      "out_tok": 2385,
+      "think_tok": 2040
+    },
+    {
+      "case": "problem",
+      "side": "old",
+      "calls": 3,
+      "accepted": 2,
+      "seconds": 84.182,
+      "submitted_turns": 3,
+      "retries": 0,
+      "ending": "provider_output",
+      "complete": false,
+      "measured": 2,
+      "unmetered": 1,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 2,
+        "unconfirmed": 1
+      },
+      "feedback": 2,
+      "fenced": 2,
+      "duplicate": 0,
+      "exits": null,
+      "in_tok": 25114,
+      "out_tok": 1157,
+      "think_tok": 1101
+    },
+    {
+      "case": "revision",
+      "side": "old",
+      "calls": 3,
+      "accepted": 3,
+      "seconds": 89.975,
+      "submitted_turns": 3,
+      "retries": 0,
+      "ending": "voluntary_final",
+      "complete": true,
+      "measured": 3,
+      "unmetered": 0,
+      "reasoning_records": 3,
+      "efforts": {
+        "max": 3
+      },
+      "feedback": 2,
+      "fenced": 3,
+      "duplicate": 0,
+      "exits": [
+        0,
+        0,
+        0
+      ],
+      "in_tok": 39872,
+      "out_tok": 2966,
+      "think_tok": 2810
+    },
+    {
+      "case": "revision",
+      "side": "new",
+      "calls": 2,
+      "accepted": 1,
+      "seconds": 71.827,
+      "submitted_turns": 2,
+      "retries": 0,
+      "ending": "provider_output_limit",
+      "complete": false,
+      "measured": 2,
+      "unmetered": 0,
+      "reasoning_records": 2,
+      "efforts": {
+        "max": 1,
+        "unconfirmed": 1
+      },
+      "feedback": 1,
+      "fenced": 1,
+      "duplicate": 0,
+      "exits": null,
+      "in_tok": 16600,
+      "out_tok": 3030,
+      "think_tok": 2890
+    }
+  ],
+  "totals": {
+    "old": {
+      "arms": 5,
+      "complete": 4,
+      "seconds": 381.893,
+      "endings": {
+        "voluntary_final": 4,
+        "provider_output": 1
+      },
+      "calls": 14,
+      "accepted": 13,
+      "submitted_turns": 14,
+      "retries": 0,
+      "measured": 13,
+      "unmetered": 1,
+      "reasoning_records": 13,
+      "feedback": 9,
+      "fenced": 13,
+      "duplicate": 0,
+      "in_tok": 166403,
+      "out_tok": 11436,
+      "think_tok": 10779
+    },
+    "new": {
+      "arms": 5,
+      "complete": 1,
+      "seconds": 446.296,
+      "endings": {
+        "provider_network": 2,
+        "provider_output_limit": 2,
+        "voluntary_final": 1
+      },
+      "calls": 11,
+      "accepted": 7,
+      "submitted_turns": 11,
+      "retries": 0,
+      "measured": 9,
+      "unmetered": 2,
+      "reasoning_records": 9,
+      "feedback": 6,
+      "fenced": 7,
+      "duplicate": 0,
+      "in_tok": 68590,
+      "out_tok": 12824,
+      "think_tok": 11431
+    }
+  },
+  "all": {
+    "arms": 10,
+    "complete": 5,
+    "seconds": 828.189,
+    "endings": {
+      "voluntary_final": 5,
+      "provider_network": 2,
+      "provider_output_limit": 2,
+      "provider_output": 1
+    },
+    "calls": 25,
+    "accepted": 20,
+    "submitted_turns": 25,
+    "retries": 0,
+    "measured": 22,
+    "unmetered": 3,
+    "reasoning_records": 22,
+    "feedback": 15,
+    "fenced": 20,
+    "duplicate": 0,
+    "in_tok": 234993,
+    "out_tok": 24260,
+    "think_tok": 22210
+  }
+}

@@ -1,0 +1,1 @@
+{"effort":"max","response_sha256":"d02427e5a00138b07dbfab5dcfde4b31658836a1e7984557de4df83929b9baf5","retries":0,"script":"pisces-h01 shelf info\npisces-h01 shelf read 1\npisces-h01 shelf read 2","usage":{"in_tok":12492,"out_tok":1043,"think_tok":998}}

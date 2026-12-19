@@ -1,6 +1,7 @@
 """One actual shellm run, ordinary subscriber, synthetic operator transport only."""
 import json
 from pathlib import Path
+import os
 import runpy
 import subprocess
 import tempfile
@@ -10,8 +11,8 @@ import unittest
 from unittest.mock import patch
 
 from native import BASE
-from pisces_h01 import limits,native_model
-from pisces_h01.codec import Rejected,canonical
+from pisces_h01 import codex_rpc,limits,native_model
+from pisces_h01.codec import Rejected,canonical,hashed
 from sandbox import connected,focus,inline,interval,night_review,slack_operator,vault
 
 
@@ -24,6 +25,7 @@ class Interleave(unittest.TestCase):
             return app if Path(path).name=="chatgpt-session" else runpy.run_path(str(path))
         start=slack_operator.Rehearsal.begin
         calls=[]
+        capture=[]
         incoming=[]
         claim=[]
         def after_first(transport,*a,**kw):
@@ -36,8 +38,21 @@ class Interleave(unittest.TestCase):
             return grant,msg
         def observe(auth,options,prompt):
             self.assertIsNone(auth)
-            calls.append((native_model.task_hint(prompt),options["requested_effort"],prompt))
-            return initial(auth,options,prompt)
+            role=native_model.task_hint(prompt)
+            effort=options["requested_effort"]
+            calls.append((role,effort,prompt))
+            shared=options.get("shared",False)
+            left=options.get("wake_turns",0)
+            extra=codex_rpc.wake_instructions(left,shared=shared)
+            system,history=codex_rpc.render(prompt,extra,shared=shared)
+            wire=dict(baseInstructions=system,input=[dict(type="text",text=history)],
+                      outputSchema=codex_rpc.TEXT_SCHEMA,model=native_model.SIMULATED,effort=effort)
+            result=initial(auth,options,prompt)
+            self.assertEqual(options["effort"],effort)
+            capture.append(dict(role=role,shared=shared,blocks=left,worker_seconds=options["worker_seconds"],
+                                max_output=prompt["max_output"],prompt_sha256=hashed(prompt),
+                                wire=wire,sha256=hashed(wire)))
+            return result
         submit=slack_operator.Rehearsal.submit
         def deliver(transport,obj):
             claim.append(len(calls))
@@ -97,6 +112,17 @@ class Interleave(unittest.TestCase):
             self.assertNotIn(msg,canonical(timeline))
             self.assertNotIn(msg,canonical(summary))
             self.assertEqual(night_review.review(slot,True,measured=True),summary)
+            self.assertEqual([c["shared"] for c in capture],[True,False,False,True])
+            self.assertEqual([c["blocks"] for c in capture],[180,0,0,177])
+            self.assertEqual([c["worker_seconds"] for c in capture],[300,63,63,300])
+            self.assertEqual([c["max_output"] for c in capture[::3]],[10000,10000])
+            self.assertTrue(all(c["max_output"]<=2048 for c in capture[1:3]))
+            if "H01_EVIDENCE" in os.environ:
+                data=dict(simulated=True,sent_external=False,requests=capture,message=msg,
+                          simulated_delivery_after=claim,exchanges=state["last"]["inline"],
+                          verified=summary["verified"],format=1)
+                out=Path(os.environ["H01_EVIDENCE"])/"inline-requests.json"
+                out.write_text(canonical(data)+"\n")
             with self.assertRaises(Rejected):
                 connected.start(slot,False,None,None,check=True,window_raw=policy)
             row=interval.read(base,"follow-02.json")
@@ -112,7 +138,6 @@ class Interleave(unittest.TestCase):
         from pisces_h01.config import write_private
         from sandbox import slack_pair,slack_gate
         from secrets import token_hex
-        import os
         app=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         initial=app["turn"]
         wake=runpy.run_path(str(BASE/"deploy/pisces-wake"))["wake"]

@@ -2,7 +2,11 @@
 
 H01 研究一个可检验的问题。数字环境改变、一项事前预测失配之后，下一次原生 Monolith 能否看到这件事，作出不同的合法选择，再取得一条真实观测？
 
-[验收记录](docs/verification.md) 给出实际请求、执行结果和消融。[逐项矩阵](docs/tracking.md) 区分机制和开放行为。已验证的范围包括离线原生循环、两次独立启动之间的轨迹连续性和模型适配器。使用真实模型的完整合成对话试跑未通过，B01–B05 真实行为试验没有运行。不建议把本分支注册成正式长期服务。
+[验收记录](docs/verification.md) 给出实际请求、执行结果和消融。[逐项矩阵](docs/tracking.md) 区分机制和开放行为。已验证的范围包括离线原生循环、两次独立启动之间的轨迹连续性和模型适配器。使用早期真实模型的完整合成对话试跑未通过，B01–B05 真实行为试验没有运行。不建议把本分支注册成正式长期服务。
+
+## 查看模型实际收到的内容
+
+[自主认知入口](docs/cognition.md)说明 H01 如何把阅读、回忆、反思和探索连在同一轮里，怎样区分主动暂停与强制停止。[五组 Terra 对照](docs/cognition-study.md)使用相同的合成经历，取得了有内容的个案，但新版只有 1 组正常结束，不能据此断定行为改善。完整输入可用 `experiments/check-prompt-study --render association new 2` 查看。用 `experiments/export-prompts` 导出离线阅读页和 33 份逐次输入，全程不调用模型。
 
 ## 单用户运行入口
 
@@ -45,6 +49,8 @@ bin/pisces-h01 doctor
 
 ```bash
 python3 tests/check_evidence.py
+experiments/check-prompt-study
+experiments/check-prompt-study --ratings
 evidence=$(mktemp -d)
 H01_EVIDENCE="$evidence" PYTHONPATH=tests python3 tests/reap.py python3 -m unittest discover -v -s tests
 deploy/sealed-lab feedback
@@ -61,6 +67,8 @@ experiments/run --plan | jq '{h00,h00_checkout,h01,trials:(.trials|length)}'
 | 配置、命令、输入样例、返回码 | [cli.md](docs/cli.md) |
 | 数据、时态、证据和评分 | [schema.md](docs/schema.md) |
 | 安装、启用、暂停、检查、回滚、模型与通信边界 | [operations.md](docs/operations.md) |
+| 实际提示词、资源参数、同轮私信与结束原因 | [cognition.md](docs/cognition.md) |
+| 真实模型新旧对照、离线样本及逐请求复核 | [cognition-study.md](docs/cognition-study.md) |
 | 授权时段、阅读、文件、接续与独立审计 | [night.md](docs/night.md) |
 | Slack 私聊、离线配对与单次授权 | [slack.md](docs/slack.md) |
 | 仅本人可见的实时监控、配对、撤销、证书和停用 | [monitor/README.md](monitor/README.md) |

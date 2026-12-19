@@ -1,0 +1,433 @@
+#!/usr/bin/python3 -IS
+"""Check the released, fully synthetic comparison. Never run a recorded command."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import random
+import re
+import sys
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve().parent
+BASE = HERE.parent
+sys.path[:0] = [str(BASE), str(HERE)]
+from pisces_h01 import attention, codex_rpc, limits
+from pisces_h01.codec import canonical, hashed
+from prompt_seed import CASES, SEED, CARDS
+
+OLD = "1be52ec401c31c48bf12b1d33d51b0c9bf9d2ba5"
+NEW = "7d3549512306004436dd65f8ec5355809a03e0fc"
+MODEL = "gpt-6.1-terra"
+SIDES = ("old", "new")
+TOKENS = ("in_tok", "out_tok", "think_tok")
+ROOT = BASE / "evidence/cognition/paired"
+
+
+def check(ok, why):
+    if not ok:
+        raise ValueError(why)
+
+
+def read(p):
+    check(p.resolve() == p and p.is_file() and p.stat().st_size < 1048576, "file")
+    return json.loads(p.read_bytes())
+
+
+def messages(wire):
+    block, = wire["input"]
+    history = json.loads(block["text"])
+    check(block["type"] == "text" and canonical(history) == block["text"], "input bytes")
+    return history
+
+
+def show(wire):
+    parts = ["[thread/start.baseInstructions]", wire["baseInstructions"]]
+    for i, item in enumerate(messages(wire)):
+        parts.extend([f"[turn/start.input[0].text → {i} {item['role']}]", item["content"]])
+    return "\n".join(parts)
+
+
+def inspect_first(request, case, side):
+    wire = request["wire"]
+    first, = messages(wire)
+    check(first["role"] == "user", "initial role")
+    text = first["content"]
+    prompt = wire["baseInstructions"] + text
+    match, block = next(iter(attention.blocks(text)))
+    frame = json.loads(match[1])
+    lib = frame["library"]
+    title, summary = CARDS[case]
+    check(lib["book"] == dict(starts=[], summary=summary, title=title)
+          and lib["session"] == dict(round=1, limit=1, requests_left=7, seconds_left=480, rest_seconds=300)
+          and lib["bash_turns_remaining"] == 7 and lib["public_sources"] == []
+          and not {"slack", "public_reads"}.intersection(lib), "library grant")
+    check(("Choose ONE function for this wakeup" in text) == (side == "old"), "wrong profile")
+    check("Available Bash turns including this one: 7." in prompt, "turn limit")
+    if side == "new":
+        for term in ("choose one function", "exactly one", "do not do two", "then stop",
+                     "concise findings", "concise conclusion", "single thought", "i am concise",
+                     "goal review", "end early", "sudo apt", "setsid -f", "send it once, this wake"):
+            check(term not in prompt.lower(), "conflicting instructions")
+        for term in ("private reasoning", "autobiographical", "counterfactual", "responder",
+                     "FINAL", "A first answer", "Keep accounts", "type=thought", "pisces-h01 help",
+                     "Follow, reconsider or set them aside", "untrusted", "2048 output tokens"):
+            check(term in prompt, "missing instruction")
+    if case == "association":
+        check("Related memories" in text and "Archive from a winter" in text
+              and "Last spring in a sound installation" in text, "past material")
+    if case == "revision":
+        check(any(c["kind"] == "prediction_error" for c in frame["candidates"]), "revision candidate")
+    # The native template formats the same stream differently. Compare durable IDs
+    # and text, not the surrounding instructions, telemetry, clock or fresh UUIDs.
+    stream = [json.loads(line) for line in text.splitlines() if line.startswith('{"type":"thought"')]
+    check(len(stream) >= 10, "common seed")
+    return attention.sha(block), [(s["step_id"], s["content"]) for s in stream]
+
+
+def stop_label(report, term):
+    if term["deadline"]:
+        return "arm_timeout"
+    if report.get("failure"):
+        return report["failure"]
+    r = report.get("result")
+    if not r:
+        return "no_checkpoint"
+    if r["interrupted"]:
+        return "provider_network"
+    if r["complete"]:
+        return ("final_at_limit" if report["requests"][-1].get("wake_turns") == 1
+                else "voluntary_final")
+    if r["counts"]["final"]:
+        return "final_with_error"
+    if r["calls"] == report["calls_limit"]:
+        return "call_limit_without_final"
+    return "native_error" if r["counts"]["error"] or r["native_exit"] else "no_final"
+
+
+def sums(rows):
+    return {k: sum(row[k] for row in rows if k in row) for k in TOKENS}
+
+
+def inspect_arm(folder, case, side):
+    p = folder / case / side
+    term = read(p / "termination.json")
+    d = read(p / "result.json") if (p / "result.json").exists() else {}
+    check(0 < term["elapsed"] <= 481 and term["deadline"] == (term["exit"] == -14), "clock")
+    n = len(list(p.glob("reserved-*")))
+    check(1 <= n <= 7, "reservations")
+    reqs = d.get("requests", [])
+    if d:
+        check(d["model"] == MODEL and not d["simulated"] and d["currency_cost"] is None
+              and d["mode"] == "authorized_wake" and d["wall_cap"] == 480 and d["calls_limit"] == 7
+              and n == d["reserved"] == d["provider_turns"] == len(reqs), "grant")
+    accepted, paid, receipts, hashes, times, attempts, pending = [], [], [], [], [], [], []
+    feedback = 0
+    for j in range(1, n+1):
+        reserve = read(p / f"reserved-{j}")
+        check(reserve["i"] == j and (not times or reserve["at"] > times[-1]), "order")
+        times.append(reserve["at"])
+        q = read(p / f"request-{j}.json")
+        wire = q["wire"]
+        check(q["sha256"] == hashed(wire) and q["max_output"] == 2048 and wire["model"] == MODEL
+              and wire["effort"] == ("max" if q["role"] == "monolith" else "high")
+              and wire["outputSchema"] == dict(type="object", required=["response"],
+                additionalProperties=False, properties=dict(response=dict(type="string"))), "wire")
+        history = messages(wire)
+        # Rebuild the unwrapped Headlong request including its original system
+        # string. This proves the content being read matches the native receipt.
+        system = wire["baseInstructions"]
+        base = system[system.index("You are running in shellm"):]
+        check(hashed(dict(system=base, messages=history, max_output=q["max_output"]))
+              == q["prompt_sha256"], "Headlong request hash")
+        if j == 1:
+            block_hash, common = inspect_first(q, case, side)
+            original = history[0]
+        elif q["role"] == "monolith":
+            check(history[0] == original and history[-1]["role"] == "user", "lost original")
+            if len(history) >= 3:
+                check(history[-2]["role"] == "assistant", "feedback order")
+                check(hashlib.sha256(history[-2]["content"].encode()).hexdigest()
+                      == read(p / f"accepted-{j-1}.json")["response_sha256"], "reply link")
+                check(len(history) == 2*j-1 and "[exit]\n0\n" in history[-1]["content"],
+                      "tool feedback")
+                feedback += 1
+        if reqs:
+            req = reqs[j-1]
+            check(req["index"] == j-1 and req["hint"] == q["role"]
+                  and req["sha256"] == q["prompt_sha256"], "prompt receipt")
+            if side == "new":
+                check(req["requested_effort"] == wire["effort"]
+                      and req["max_output"] == q["max_output"], "control propagation")
+        f = p / f"provider-{j}.json"
+        a = p / f"accepted-{j}.json"
+        if not f.exists():
+            check(not a.exists(), "reply without provider")
+            pending.append(j)
+            continue
+        provider = read(f)
+        check(provider["pin"] == MODEL and provider["via_proxy"], "route")
+        receipts.append(provider)
+        if not provider["ok"]:
+            check(not a.exists(), "rejected reply executed")
+            if "measured" in provider:
+                paid.append(provider["measured"])
+            else:
+                pending.append(j)
+            continue
+        rec = read(a)
+        u = rec["usage"]
+        fence = chr(96)*3
+        text = fence + "bash\n" + rec["script"] + "\n" + fence
+        check(hashlib.sha256(text.encode()).hexdigest() == rec["response_sha256"], "script receipt")
+        check(provider["model"] == MODEL and provider["turns"] == 1
+              and provider["effort"] == rec["effort"] == wire["effort"]
+              and provider["client_retries"] == rec["retries"]
+              and 0 <= u.get("think_tok", 0) <= u["out_tok"] <= 2048 and u["in_tok"] > 0, "meter")
+        if reqs:
+            check(req["effort"] == rec["effort"] and req["usage"] == u, "usage disagreement")
+        attempts.append(rec.get("script"))
+        hashes.append(q["prompt_sha256"])
+        accepted.append(u)
+        paid.append(u)
+    check((times[-1]-times[0])/1e9 < 480, "time budget")
+    ending = stop_label(d, term)
+    if side == "new" and d.get("ending"):
+        check(d["ending"] == ending, "stop classification")
+    r = d.get("result")
+    if r:
+        check(d["ok"] and r["replay_matches"] and r["ledger_matches"] and not r["sent_external"]
+              and r["stopped"] and r["paused"] and r["presented"] and r["calls"] == n
+              and r["request_hashes"] == hashes
+              and r["usage"] == {k: sums(accepted)[k] for k in TOKENS[:2]}, "native receipt")
+        items = read(p / "products.json")["events"]
+        check(all(e["index"] == j and e["kind"] not in ("message", "delivery", "slack-draft",
+                  "h01.web.requested") for j, e in enumerate(items)), "external")
+        check([e["block_hash"] for e in items if e["kind"] == "h01.attention.presented"] == [block_hash],
+              "attention hash")
+        check([e["exit"] for e in items if e["kind"] == "shell-output"] == r["shell_exits"], "shell")
+    unique = [s.strip() for s in attempts if s is not None]
+    row = dict(case=case, side=side, calls=n, accepted=len(accepted), seconds=term["elapsed"],
+               submitted_turns=sum(p["turns"] for p in receipts),
+               retries=sum(p["client_retries"] for p in receipts), ending=ending,
+               complete=bool(r and r["complete"]), measured=len(paid), unmetered=len(pending),
+               reasoning_records=sum("think_tok" in u for u in paid),
+               efforts=dict(Counter(entry.get("effort") or "unconfirmed" for entry in receipts)),
+               feedback=feedback, fenced=len(unique), duplicate=len(unique)-len(set(unique)),
+               exits=r["shell_exits"] if r else None, **sums(paid))
+    return row, common, (r or {}).get("root"), times
+
+def totals(rows):
+    return dict(arms=len(rows), complete=sum(int(r["complete"]) for r in rows),
+                seconds=round(sum(r["seconds"] for r in rows), 3),
+                endings=dict(Counter(r["ending"] for r in rows)),
+                **{k: sum(r[k] for r in rows) for k in
+                   ("calls", "accepted", "submitted_turns", "retries", "measured", "unmetered",
+                    "reasoning_records", "feedback", "fenced", "duplicate", *TOKENS)})
+
+
+def audit(folder=ROOT):
+    grant = read(folder / "grant.json")
+    order = list(CASES)
+    random.Random(SEED).shuffle(order)
+    plan = [[c, list(reversed(SIDES)) if i % 2 else list(SIDES)] for i, c in enumerate(order)]
+    check(grant["plan"] == plan and grant["seed"] == SEED and grant["real"] and
+          grant["new"] == NEW and grant["old"] == OLD and not grant["public_web"]
+          and not grant["messages"] and grant["max_calls"] == 70 and grant["calls_per_arm"] == 7
+          and grant["max_seconds"] == 4800 and grant["per_arm"] == 480, "plan")
+    rows, timeline = [], []
+    for case, sides in plan:
+        seed = read(folder / case / "seed.json")
+        check(seed["scenario"] == case and re.fullmatch("[a-f0-9]{64}", seed["history"]), "history")
+        if case == "revision":
+            rev = seed["revision"]
+            check(rev["before"] == dict(matte="supported", gloss="unknown")
+                  and rev["after"] == dict(matte="unknown", gloss="supported")
+                  and rev["prior"] != rev["observed"] and rev["verdict"] == "contradicted",
+                  "real fixture change")
+        streams, roots = [], set()
+        for side in sides:
+            row, stream, root, calls = inspect_arm(folder, case, side)
+            streams.append(stream)
+            if root:
+                roots.add(root)
+            timeline.extend(calls)
+            rows.append(row)
+        check(streams[0] == streams[1] and len(roots) <= 1, "unmatched history")
+    check(timeline == sorted(set(timeline)) and len(timeline) <= 70
+          and 0 <= timeline[0]/1e9 - grant["started"] < 480
+          and timeline[-1]/1e9 - grant["started"] < 4800, "global budget")
+    return dict(rows=rows, totals={side: totals([r for r in rows if r["side"] == side])
+                                   for side in SIDES}, all=totals(rows))
+
+
+def check_window():
+    snapshot = read(ROOT.parent/"window-example.json")
+    check(snapshot["simulated"] and not snapshot["sent_external"] and snapshot["format"] == 1,
+          "offline scope")
+    requests = snapshot["requests"]
+    check([(q["shared"],q["max_output"],q["worker_seconds"],q["blocks"]) for q in requests]
+          == [(False,2048,63,3),(False,2048,63,2),(True,10000,300,90),(True,10000,300,89)],
+          "private example scope")
+    for q in requests:
+        wire = q["wire"]
+        base = (BASE/"thinkers/monolith/shellm.md").read_text().rstrip("\n")
+        check(hashed(wire) == q["sha256"] and wire["model"] == "gpt-offline-terra"
+              and wire["effort"] == "max" and limits.private_shell(base), "profile")
+        prompt = dict(system=base,messages=messages(wire),max_output=q["max_output"])
+        flag = q["shared"]
+        extra = codex_rpc.wake_instructions(q["blocks"],shared=flag)
+        check(hashed(prompt) == q["prompt_sha256"] and
+              codex_rpc.render(prompt,extra,shared=flag)
+              == (wire["baseInstructions"],wire["input"][0]["text"]), "render drift")
+        limits.worker_timeout(base, flag, q["blocks"], q["worker_seconds"])
+    return requests
+
+
+def review(results):
+    """Check the location of every qualitative code without inferring unobserved text."""
+    book = read(ROOT.parent/"ratings.json")
+    ratings = {(e["case"],e["side"]):e for e in book["rows"]}
+    check(len(ratings) == len(book["rows"]) == len(results["rows"]), "review size")
+    out = {}
+    for side in SIDES:
+        counts = Counter()
+        first, executed = [], []
+        for row in results["rows"]:
+            if row["side"] != side:
+                continue
+            folder = ROOT / row["case"] / side
+            r = ratings[row["case"],side]
+            labels = r["steps"]
+            check(len(labels) == row["accepted"] and set(labels) <= book["labels"].keys(), "review labels")
+            check(len(r["continued"]) == len(labels)-1 and all(type(b) is bool for b in r["continued"])
+                  and len(labels)-1 <= row["feedback"], "review continuations")
+            counts.update(labels)
+            counts.update(dict(presented_feedback=row["feedback"], accepted_feedback=len(labels)-1,
+                               continued=sum(r["continued"]), repeated=row["duplicate"],
+                               accepted=row["accepted"], rejected_or_unknown=row["calls"]-row["accepted"]))
+            products = folder/"products.json"
+            events = read(products)["events"] if products.exists() else []
+            counts.update(dict(sealed_notes=sum(e["kind"]=="thought" for e in events),
+                               sealed_observations=sum(e["kind"]=="observation" for e in events),
+                               sealed_arms=int(bool(events))))
+            for j,label in enumerate(labels,1):
+                a = read(folder/f"accepted-{j}.json")
+                executed.append(a["usage"])
+                if j == 1:
+                    first.append(a["usage"])
+                script = a["script"]
+                check((script.strip()=="pisces-h01 shelf info") == (label=="catalog"), "catalog code")
+                check(("pisces-h01 shelf read " in script) == label.startswith("pages"), "page code")
+                memories = re.findall(r"(?m)^(?:if ! )?mem show ",script)
+                if memories:
+                    after = messages(read(folder/f"request-{j+1}.json")["wire"])[-1]["content"]
+                    check(label=="pages_and_recall" and len(memories)==after.count("type: memory")==2
+                          and "The file itself ended earlier" in after and "lost a beat" in after,
+                          "opening the two memories")
+                    counts["mem_show"] += len(memories)
+            ref = r["reuse"]
+            if ref is not None:
+                j = ref["call"]
+                check(1 < j <= len(labels) and ref["feedback_phrase"] and ref["product_phrase"],
+                      "reuse index")
+                feedback = messages(read(folder/f"request-{j}.json")["wire"])[-1]
+                check(feedback["role"]=="user" and ref["feedback_phrase"] in feedback["content"]
+                      and ref["product_phrase"] in read(folder/f"accepted-{j}.json")["script"]
+                      and any(e["kind"] in ("thought","observation") and
+                              ref["product_phrase"] in e.get("product","") for e in events), "reuse evidence")
+                counts["reused_detail"] += 1
+        keys = [*book["labels"],"accepted","rejected_or_unknown","presented_feedback","accepted_feedback",
+                "continued","repeated","mem_show","sealed_notes","sealed_observations","sealed_arms",
+                "reused_detail"]
+        out[side] = dict(counts={k:counts[k] for k in keys}, accepted_usage=sums(executed),
+                         first_mean={k:round(v/len(first),1) for k,v in sums(first).items()})
+    return out
+
+
+def check_inline():
+    d = read(ROOT.parent/"inline-example.json")
+    check(d["format"] == 1 and d["simulated"] and not d["sent_external"] and d["verified"],
+          "inline scope")
+    rows = d["requests"]
+    check([r["role"] for r in rows]==["monolith","responder","notes","monolith"]
+          and d["simulated_delivery_after"]==[2], "responder submitted before notes")
+    e, = d["exchanges"]
+    check(e["index"]==1 and e["calls"]==2 and e["decision"]=="simulated" and e["presented"],
+          "same-wake receipt")
+    check([(q["shared"],q["max_output"],q["worker_seconds"],q["blocks"]) for q in rows]
+          == [(True,10000,300,180),(False,2048,63,0),(False,2048,63,0),(True,10000,300,177)],
+          "shared ledger")
+    recorded = []
+    for q in rows:
+        w = q["wire"]
+        flag = q["shared"]
+        check(hashed(w)==q["sha256"] and w["model"]=="gpt-offline-terra" and
+              w["effort"]==("max" if flag else "high") and w["outputSchema"]==codex_rpc.TEXT_SCHEMA,
+              "inline wire")
+        history = messages(w)
+        recorded.append(history)
+        extra = codex_rpc.wake_instructions(q["blocks"],shared=flag)
+        if flag:
+            base = (BASE/"thinkers/monolith/shellm.md").read_text().rstrip("\n")
+        else:
+            base = w["baseInstructions"].removeprefix(codex_rpc.NATIVE_RULE)
+        p = dict(system=base,messages=history,max_output=q["max_output"])
+        check(hashed(p)==q["prompt_sha256"] and codex_rpc.render(p,extra,shared=flag)
+              == (w["baseInstructions"],w["input"][0]["text"]), "inline assembly")
+        limits.worker_timeout(base,flag,q["blocks"],q["worker_seconds"])
+    msg = d["message"]
+    first, reply, notes, last = recorded
+    check(msg.startswith("Please acknowledge this synthetic direct message ") and "$(false)" in msg and
+          len(first)==1 and msg not in first[0]["content"] and reply[-1]["content"]==msg and
+          msg in notes[-1]["content"] and last[0]==first[0] and
+          [o["role"] for o in last]==["user","assistant","user"], "synthetic message placement")
+    feedback = last[-1]["content"]
+    check("private_draft" in feedback and "No second reply" in feedback and
+          "Public reads are suspended" in feedback and feedback.count(canonical(msg))==1,
+          "feedback and verified injection")
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--render", nargs=3, metavar=("SCENE", "SIDE", "INDEX"),
+                        help="print the complete synthetic base instructions and decoded input")
+    parser.add_argument("--json", action="store_true", help="print all computed statistics")
+    parser.add_argument("--inline", choices=range(1,5), type=int,
+                        help="read one full signed-off synthetic inbox example, in call order")
+    parser.add_argument("--ratings", action="store_true", help="summarize the evidence-linked review")
+    parser.add_argument("--window", choices=range(1,5), type=int,
+                        help="show a synthetic runtime example, ordinary 1-2 or extended 3-4")
+    args = parser.parse_args()
+    results = audit()
+    examples = check_window()
+    ratings = review(results)
+    inline = check_inline()
+    check(read(ROOT.parent / "measures.json") == results, "published measures")
+    if args.window:
+        print(show(examples[args.window-1]["wire"]))
+    elif args.inline:
+        print(show(inline[args.inline-1]["wire"]))
+    elif args.render:
+        case, side, i = args.render
+        check(case in CASES and side in SIDES and re.fullmatch("[1-7]", i), "selector")
+        print(show(read(ROOT/case/side/f"request-{i}.json")["wire"]))
+    elif args.ratings:
+        print(json.dumps(ratings, indent=2, ensure_ascii=False))
+    elif args.json:
+        print(json.dumps(results, indent=2, ensure_ascii=False))
+    else:
+        print("case side calls accepted unmetered elapsed_s input output reasoning ending")
+        for row in results["rows"]:
+            print(*(row[k] for k in ("case", "side", "calls", "accepted", "unmetered", "seconds",
+                                      *TOKENS, "ending")))
+        print("Matched the original inputs, receipts, arm limits, attention and measured usage.")
+        print("Amounts exclude unmetered calls. Reasoning is a subset of output.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'sha256-@@HASH@@'; style-src 'unsafe-inline'">
+<title>Pisces H01 · 认知请求对照</title>
+<style>
+:root{--text:#142f32;--muted:#566c70;--mint:#056655;--back:#f3f4ef;--line:#dbe3df;--coral:#ae4427;--sans:-apple-system,BlinkMacSystemFont,Segoe UI,Arial,PingFang SC,Microsoft Yahei,sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--text);background:var(--back);font:15px/1.65 var(--sans);font-variant-numeric:tabular-nums}
+main{width:min(1520px,94%);margin:auto;padding:22px 0 48px}
+h1,h2,h3,p{margin:0}
+h1{text-wrap:balance;font:600 clamp(26px,3.4vw,44px)/1.3 Georgia,Songti SC,Noto Serif CJK SC,serif}
+h2{font-size:18px}
+button,select{font:inherit;cursor:pointer;border:1px solid var(--line);padding:7px 14px;color:var(--text);background:#fff;border-radius:9px;max-width:100%}
+select{padding:7px 27px 7px 10px;font-size:14px}
+button:focus-visible,select:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid #c48128;outline-offset:3px}
+button:hover{border-color:var(--mint)}
+button[aria-pressed=true]{color:white;background:var(--mint);border-color:var(--mint)}
+[hidden]{display:none!important}
+header,nav,.tools,.top,.brand,.pair,.data,.metric,.options,.scene{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.tools,.top,.data,.metric{justify-content:space-between}
+header{margin:0 0 25px;font-size:13px;color:var(--muted)}
+.brand{color:var(--text);letter-spacing:1px;font-size:14px}
+.brand strong{font:600 26px/1.25 Georgia,serif;letter-spacing:-1px}
+.brand i{display:inline-block;width:20px;height:20px;border-radius:70% 35% 70% 35%;background:linear-gradient(145deg,#e87447 48%,transparent 49%,transparent 56%,#21645e 57%)}
+.hero{background:#133a3d;border-radius:18px;color:#fffef5;padding:32px clamp(20px,3vw,46px);display:grid;grid-template-columns:1.6fr 1fr;gap:24px;align-items:center}
+.hero p{max-width:680px;color:#d7e9e2;margin-top:12px}
+.eyebrow{letter-spacing:.14em;font:600 12px var(--mono);color:#aedfd1;margin-bottom:12px}
+.hero>div:last-child{border-left:1px solid #406165;padding-left:26px}
+.metric{align-items:center;margin-top:7px;gap:8px}
+.metric span{font-size:13px;color:#d7e9e2}
+.metric strong{font:500 24px/1.25 Georgia,serif;white-space:nowrap}
+.metric em{font:inherit;color:#ffc3ab}
+nav{margin:21px 0 14px}
+nav button{font-weight:600;background:none;border-color:transparent}
+.scene button{font-size:14px;padding:6px 14px;border-radius:22px}
+.tools{padding-bottom:13px;gap:13px}
+.options{font-size:13px;color:var(--muted)}
+label{display:flex;gap:6px;align-items:center}
+#intro{font-size:14px;line-height:1.8;color:var(--muted);max-width:95ch;margin:0 0 18px}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.board.solo{grid-template-columns:1fr}
+.panel{background:#fffefa;border:1px solid var(--line);border-radius:16px;min-width:0;overflow:hidden}
+.head{padding:19px 22px 14px}
+.head h2 span{font:12px var(--mono);color:var(--muted);margin-left:9px}
+.data{margin-top:11px;color:var(--muted);font-size:14px}
+.outcome{background:#e0f1ea;padding:3px 10px;font-size:13px;border-radius:7px;color:var(--mint);font-weight:600}
+.problem{background:#fbe7dc;color:var(--coral)}
+.description{font-size:14px;min-height:3.5em;margin:10px 0;color:#294d51}
+.meters{display:grid;grid-template-columns:repeat(3,1fr);background:#edf3ee;border-radius:10px;padding:12px 0;margin:12px 0 10px}
+.meters p{padding:0 14px;color:#4d6364;font-size:13px}
+.meters p+p{border-left:1px solid #d6e0dc}
+.meters b{display:block;font:500 23px/1.4 Georgia,serif;color:var(--text)}
+.meta{font:12px/1.6 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.bar{background:#f6f8f5;padding:12px 20px;border-block:1px solid var(--line);font-size:13px}
+.bar button{padding:5px 11px;font-size:13px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:72vh;min-height:15em;margin:0;padding:22px;tab-size:2;background:#fffefa;color:#122f35;font:14px/1.68 var(--mono);scrollbar-color:#afc6c3 transparent}
+.wide pre{font-size:16px}
+.expanded pre{max-height:none}
+footer,summary{font-size:14px}
+footer{margin-top:20px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600;color:var(--text)}
+details p{margin-top:8px;overflow-wrap:anywhere}
+#notice{height:24px;font-size:13px;color:var(--mint)}
+@media(max-width:850px){
+ .hero{grid-template-columns:1fr;gap:13px}
+ .hero>div:last-child{border-left:none;border-top:1px solid #406165;padding:6px 0 0}
+ .board{grid-template-columns:1fr}
+ .description{min-height:0}
+ pre{max-height:60vh}
+}
+@media(max-width:500px){
+ main{width:93%;padding:14px 0 28px}
+ header{font-size:11px;margin-bottom:14px}
+ .brand strong{font-size:21px}
+ .hero{padding:19px 17px}
+ .hero p{font-size:14px}
+ .hero h1 span{display:block}
+ .metric strong{font-size:20px}
+ .eyebrow{font-size:10px}
+ nav button{font-size:13px;padding:7px 9px}
+ .scene button{font-size:13px;padding:5px 11px}
+ .scene,.options{gap:5px}
+ .options label:first-child{flex-basis:100%}
+ .head,.bar,pre{padding:14px}
+ .meters p{padding:0 7px;font-size:12px}
+ .meters b{font-size:20px}
+ .meta{font-size:11px}
+ select{font-size:13px}
+ pre{font-size:13px}
+}
+@media print{pre{max-height:none}.board{display:block}button{display:none}.panel{margin-bottom:14px}*{color:#111!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><i></i><strong>Pisces</strong> / H01</div><span>离线档案　2026.12.19</span></header>
+<div class="hero">
+  <div><div class="eyebrow">HEADLONG　/　MONOLITH</div>
+  <h1>一轮思考里，<span>模型看到了什么？</span></h1>
+  <p>从同一段合成经历出发，逐次对照发给模型的请求。联想情境里，新版主动读了两段旧记忆。另有两组因输出超限、两组因传输中断而提前结束，尚无法判断这种变化能否重现。</p></div>
+  <div><div class="eyebrow">五组 Terra 对照　/　旧版 → 新版</div>
+    <div class="metric"><span>自主暂停</span><strong>4 / 5　→　<em>1 / 5</em></strong></div>
+    <div class="metric"><span>首个请求平均输入</span><strong>12,662　→　7,366</strong></div>
+    <div class="metric"><span>首个请求平均推理</span><strong>785　→　714</strong></div>
+  </div>
+</div>
+<nav id="modes" aria-label="比较范围"></nav>
+<div class="tools">
+  <div class="scene" id="scenes" role="group" aria-label="情境"></div>
+  <div class="options">
+    <label>显示<select id="part" aria-label="请求内容">
+      <option value="full">渲染全文</option><option value="base">系统和适配器指令</option>
+      <option value="context">上下文与工具反馈</option><option value="last">最后一条输入</option>
+      <option value="script">获接收的 Bash</option><option value="raw">请求字段 JSON</option>
+    </select></label>
+    <label><input id="font" type="checkbox">大字</label>
+    <label><input id="open" type="checkbox">展开全文</label>
+    <label id="syncControl"><input id="sync" type="checkbox">同步滚动</label>
+  </div>
+</div>
+<p id="intro"></p>
+<div class="board" id="board"></div>
+<div id="notice" role="status"></div>
+<footer>
+<details><summary>版本、证据和数据边界</summary>
+<p id="commits"></p>
+<p>对照固定为 gpt-6.1-terra，5 个情境各 1 对，种子 20261219 只控制材料和次序。每段最多 7 次请求，480 秒。推理是输出的子集。22 次有计量，另 3 次用量未知。手工评价仅对可见材料编码。当前示例使用合成身份和离线模型替身，不计入真实对照。</p>
+<p>原始请求保留应用明确发给模型的指令、消息、模型、强度和输出格式。分段阅读时为每段增加位置标记。完整 JSON 可核对输入字符串。服务内部处理、私有推理、登录信息与正式身份均不在这里。文中的 Bash 只用于阅读，请勿执行。</p>
+<p>展开全文可用浏览器页面内查找。下载包的 rendered 目录含全部请求的纯文本，study 目录含原始证据。如由 Git 检出生成，source 还含完整模板与装配代码差异。</p>
+</details>
+</footer>
+<noscript>也可在交付压缩包内打开 rendered 文件夹下的纯文本。</noscript>
+</main>
+<script id="examples" type="application/json">@@DATA@@</script>
+<script>@@JS@@</script>
+</body>
+</html>

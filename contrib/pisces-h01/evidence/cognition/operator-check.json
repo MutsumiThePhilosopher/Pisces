@@ -1,0 +1,909 @@
+{
+  "format": 1,
+  "root": "contrib/pisces-h01",
+  "command": "H01_EVIDENCE=$(mktemp -d) PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest discover -v -s tests",
+  "command_stream": "python3 -B tests/reap.py python3 -ISB tests/check_long_turn.py --continuous",
+  "command_recovery": "python3 -B tests/reap.py python3 -B experiments/check-projection-stop /absolute/path/to/97ccd0c",
+  "command_pairs": "python3 -B tests/reap.py ./experiments/prompt-study --offline /absolute/path/to/1be52ec /new/output",
+  "command_inline": "H01_EVIDENCE=$(mktemp -d) PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_inline",
+  "command_ordinary": "python3 -B tests/reap.py experiments/render-private --offline",
+  "command_browser": "experiments/check-prompt-reader /path/to/new/export --chromium /usr/lib/chromium/chromium",
+  "scope": "Isolated synthetic data. No private slot, login, exposed messages or real model calls in these checks. The historical live model comparison is reported separately in paired/.",
+  "suites": [
+    {
+      "commit": "1be52ec401c31c48bf12b1d33d51b0c9bf9d2ba5",
+      "tree": "af1aef87d008c89606c5b4d0e91ba091a8bc286a",
+      "start": "2026-12-19T03:52:23Z",
+      "end": "2026-12-19T04:09:20Z",
+      "exit": 0,
+      "elapsed": 1016.17,
+      "run": 144,
+      "passed": 144,
+      "exceptions": {},
+      "log_sha256": "8c8c8b78475c43e67c7d2f49c7da19082d12226ffd92d1016ecd6dd748f5e8f0"
+    },
+    {
+      "commit": "7d3549512306004436dd65f8ec5355809a03e0fc",
+      "tree": "a82021cb969588c6c24ec72982e9884b0c25e931",
+      "start": "2026-12-19T04:18:55Z",
+      "end": "2026-12-19T04:37:00Z",
+      "exit": 0,
+      "elapsed": 1085.182,
+      "run": 152,
+      "passed": 152,
+      "exceptions": {},
+      "log_sha256": "395c10fc9d5e32f9b928872c3d6cb1a12f1c475b1828f6d96aa7746021d7b632"
+    },
+    {
+      "commit": "196040e40cb829060de1ecb641477cd433059751",
+      "tree": "b4965af19dd6822e99db1536f44ca2f084211b02",
+      "start": "2026-12-19T04:37:54Z",
+      "end": "2026-12-19T04:57:30Z",
+      "exit": 0,
+      "elapsed": 1175.672,
+      "run": 158,
+      "passed": 158,
+      "exceptions": {},
+      "log_sha256": "39668297eff237f233b0a84d66ae8fd7d7b4948e58a92ea705b5e4764b6a5f69"
+    },
+    {
+      "commit": "607482a5c05136ea94d9916bc1397538c49fbbb0",
+      "tree": "f5009212ab760dd1b060ef5eeebea893dbadb322",
+      "start": "2026-12-19T04:45:17Z",
+      "end": "2026-12-19T05:04:28Z",
+      "exit": 0,
+      "elapsed": 1150.155,
+      "run": 159,
+      "passed": 159,
+      "exceptions": {},
+      "log_sha256": "3508421cfce288be56d6cf24f9390762a994f2e3bdd8a55931550066303b6f89"
+    },
+    {
+      "commit": "497f165b938dd1816892d470debac6bda034a608",
+      "tree": "34c9c4634bd1b9aaea1effdbd8ffd7f99d4adebc",
+      "start": "2026-12-19T05:34:35Z",
+      "end": "2026-12-19T05:54:55Z",
+      "exit": 1,
+      "elapsed": 1219.154,
+      "run": 164,
+      "passed": 163,
+      "exceptions": {
+        "test_connected.Joined.test_T02_T11_grant_reconciles_the_first_reply_before_join": "ERROR"
+      },
+      "log_sha256": "2690b1f6968805627ece6b1f5a638abf9612eb17bca66929b8f475d01f52e945"
+    },
+    {
+      "commit": "2f7174c365a4a80a1b071b0d660b318d1de48cf6",
+      "tree": "576e0c9fefd041951b222da525604706614e2c7d",
+      "start": "2026-12-19T05:51:03Z",
+      "end": "2026-12-19T06:13:27Z",
+      "exit": 0,
+      "elapsed": 1343.425,
+      "run": 168,
+      "passed": 168,
+      "exceptions": {},
+      "log_sha256": "f898d42dd9f803a66367e767c51101e453835beae57f8308d5ca2a43d88ed3e8"
+    },
+    {
+      "commit": "97ccd0c34cce74e42871d9c2ab0191bf1b6d2280",
+      "tree": "884e8be4779fe1123717425fe02464ef247dd4e0",
+      "start": "2026-12-19T05:57:36Z",
+      "end": "2026-12-19T06:18:39Z",
+      "exit": 0,
+      "elapsed": 1262.236,
+      "run": 168,
+      "passed": 168,
+      "exceptions": {},
+      "log_sha256": "39c1d83c441b3b18ace7cc0c64dc1d25f4a67701945e475b2f50767a2df64e60"
+    },
+    {
+      "commit": "2d3f3acace576215108ded0893cb7a8a576ef007",
+      "tree": "0c00fa8b40ff56633d55486799e79e236aad8673",
+      "start": "2026-12-19T06:29:05Z",
+      "end": "2026-12-19T06:49:54Z",
+      "exit": 0,
+      "elapsed": 1248.433,
+      "run": 172,
+      "passed": 172,
+      "exceptions": {},
+      "log_sha256": "c094303ba1e011ddd2500b039a24cf7c27569cd6c79b129f9ede40a880e3a95c",
+      "tests": {
+        "test_attention.Attention.test_T08_T12_preserve_typed_references_across_native_redaction": "ok",
+        "test_attention.Attention.test_T09_limit_advances_and_priority_budget": "ok",
+        "test_attention.Attention.test_T11_work_limit_yields_and_does_not_render_stale_data": "ok",
+        "test_attention.Attention.test_T12_prompt_injection_is_json_and_never_actionable": "ok",
+        "test_cadence.Cadence.test_T01_profile_off_preserves_upstream_timing": "ok",
+        "test_cadence.Cadence.test_T09_fixed_native_idle_deadlines": "ok",
+        "test_cli.Commands.test_T01_default_off_readonly_and_replay": "ok",
+        "test_cli.Commands.test_T12_proposal_permissions_injection_and_operational_commands": "ok",
+        "test_cognition.Cognition.test_T01_T12_live_tree_is_a_transient_versioned_copy": "ok",
+        "test_cognition.Cognition.test_T01_T12_off_is_still_stock": "ok",
+        "test_cognition.Cognition.test_T02_T08_old_and_new_hashed_introductions": "ok",
+        "test_cognition.Cognition.test_T08_T09_T11_real_render_custom_bash_limit_and_effort_to_rpc": "ok",
+        "test_cognition.Cognition.test_T08_T11_final_and_forced_stops_are_distinct": "ok",
+        "test_cognition.Cognition.test_T09_T11_T12_ceiling_is_independent_and_never_grants": "ok",
+        "test_cognition.Cognition.test_T09_T11_no_silent_acceptance_above_limit": "ok",
+        "test_connected.Joined.test_T02_T08_T09_T11_T12_same_native_root_no_new_budget": "ok",
+        "test_connected.Joined.test_T02_T11_grant_reconciles_the_first_reply_before_join": "ok",
+        "test_connected.Joined.test_T10_T12_only_this_period_since_binding": "ok",
+        "test_continuity.Continuity.test_T02_T08_T09_T10_T11_private_continuity_after_closed_grant": "ok",
+        "test_continuity.Continuity.test_T09_T11_separate_follow_up_without_a_message": "ok",
+        "test_controlled_stop.ControlledStop.test_T02_T09_T11_no_execution_refund_or_retry_on_output_refusal": "ok",
+        "test_controlled_stop.ControlledStop.test_T08_T09_T11_T12_private_window_only_large_limit_through_real_adapter": "ok",
+        "test_controlled_stop.ControlledStop.test_T08_T09_T11_real_worker_arms_the_requested_deadline": "ok",
+        "test_controlled_stop.ControlledStop.test_T09_T11_T12_five_minutes_respects_expiry_proxy_and_metrics": "ok",
+        "test_controlled_stop.ControlledStop.test_T09_T11_controller_alarm_distinct_from_network": "ok",
+        "test_controlled_stop.ControlledStop.test_T09_T12_shared_budget_never_granted_by_a_role_hint": "ok",
+        "test_controlled_stop.ControlledStop.test_T09_T12_temporary_override_is_bound_to_the_approved_deadline": "ok",
+        "test_current_qq.Current.test_no_ambiguous_or_wrong_owner": "ok",
+        "test_current_qq.Current.test_private_console": "ok",
+        "test_current_qq.Current.test_shaded_image": "ok",
+        "test_current_qq.Current.test_tty_profile_after_switch": "ok",
+        "test_dispatch.Integration.test_T01_exact_original_vs_disabled": "ok",
+        "test_dispatch.Integration.test_T08_background_from_episode_and_ablation": "ok",
+        "test_dispatch.Integration.test_T08_native_two_turns_require_real_shell_feedback": "ok",
+        "test_dispatch.Integration.test_T08_same_input_matched_mismatch_disabled_error_and_attention": "ok",
+        "test_dispatch.Integration.test_T09_low_resources_change_actual_prompt": "ok",
+        "test_dispatch.Integration.test_T11_busy_observations_visible_and_responder_once": "ok",
+        "test_dispatch.Integration.test_T11_drain_waits_for_in_flight_step_before_replay": "ok",
+        "test_dispatch.Integration.test_T12_actual_generated_bash_lacks_privileges": "ok",
+        "test_experience.Experience.test_T03_account_message_person_and_report_are_distinct": "ok",
+        "test_experience.Experience.test_T10_original_links_belief_then_and_later": "ok",
+        "test_experience.Experience.test_T10_withdrawal_contact_and_revocation": "ok",
+        "test_experiments.Design.test_T12_live_preflight_and_nested_termination_gate_before_weights": "ok",
+        "test_experiments.Design.test_matched_conditions_generalization_and_holdouts": "ok",
+        "test_experiments.Design.test_native_provider_flags_accepted_without_altering_sampling": "ok",
+        "test_experiments.Design.test_no_live_inference_without_intent_and_all_budgets": "ok",
+        "test_experiments.Design.test_seal_submission_no_rescore_no_symlink": "ok",
+        "test_experiments.SimulatedACL.test_T12_synthetic_peers_only_refusal_omits_body": "ok",
+        "test_focus.Focus.test_T08_T09_T11_T12_one_native_run_seven_blocks_without_worker_reuse": "ok",
+        "test_focus.Focus.test_T08_T11_two_rounds_wait_after_completion_and_charge_original_ledger": "ok",
+        "test_focus.Focus.test_T09_T11_foreground_cli_persists_shared_budget_and_stops": "ok",
+        "test_focus.Focus.test_T11_shared_and_temporal_guards": "ok",
+        "test_inactivity.Clocks.test_T02_T08_T09_T11_late_block_yields_before_real_adapter_reservation": "ok",
+        "test_inactivity.Clocks.test_T02_T09_T11_real_stall_seals_previous_block_without_retry": "ok",
+        "test_inactivity.Clocks.test_T09_T11_actual_idle_signal_noise_progress_and_absolute_stop": "ok",
+        "test_inactivity.Clocks.test_T09_T11_only_real_progress_for_matching_turn_resets_idle": "ok",
+        "test_inactivity.Clocks.test_T09_T12_long_worker_envelopes_only_with_bound_window": "ok",
+        "test_inline.Interleave.test_T02_T08_T09_T10_T11_same_run_visible_before_next_model": "ok",
+        "test_inline.Interleave.test_T02_T08_T10_T11_two_ordered_injections_one_decline_and_replay": "ok",
+        "test_inline.Interleave.test_T02_T09_T11_response_or_note_outage_never_retries_or_loses_prior_work": "ok",
+        "test_inline.Interleave.test_T09_T11_T12_capacity_pause_and_immutable_receipts": "ok",
+        "test_login.Login.test_device_login_refuses_a_log_or_pipe": "ok",
+        "test_login.Login.test_error_categories_do_not_echo_oauth_details": "ok",
+        "test_login.Login.test_login_lock_reports_only_pending_or_a_fixed_result": "ok",
+        "test_login.Login.test_no_login_agent_or_credential_in_arguments": "ok",
+        "test_login.Login.test_route_schema_keeps_only_the_one_public_dialer": "ok",
+        "test_low_context.LowContext.test_T02_T08_T09_T11_low_pressure_book_and_web_after_real_adapter_outage": "ok",
+        "test_low_context.LowContext.test_T02_T08_T09_oversize_card_requires_verified_shelf_pointer": "ok",
+        "test_low_context.LowContext.test_T02_T10_T12_no_resume_after_ambiguous_private_effects": "ok",
+        "test_low_context.LowContext.test_T08_T12_first_prompt_gate_exact_origin_and_bytes": "ok",
+        "test_model.NativeModel.test_T08_T11_T12_offline_app_server_full_native_feedback_and_reply": "ok",
+        "test_model.NativeModel.test_T09_T11_delayed_concurrent_reply_drains_to_ledger": "ok",
+        "test_model.NativeModel.test_T09_T12_no_implicit_provider_or_budget_increase": "ok",
+        "test_model.NativeModel.test_T11_T12_masked_header_is_inert_only_in_native_input": "ok",
+        "test_model.NativeModel.test_T12_closed_failure_telemetry": "ok",
+        "test_model.NativeModel.test_T12_closed_prompt_reply_and_compulsory_ledger": "ok",
+        "test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation": "ok",
+        "test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps": "ok",
+        "test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback": "ok",
+        "test_night_review.Review.test_observation_is_visible_even_with_zero_thought_and_action": "ok",
+        "test_night_review.Review.test_single_foreground_wake_uses_fresh_slot_and_only_one_grant": "ok",
+        "test_operator_terminal.OperatorTerminal.test_T02_T11_T12_private_input_cancel_and_revocation": "ok",
+        "test_outage.NetworkLoss.test_T02_T09_T11_failed_model_call_is_not_an_answer_or_a_retry": "ok",
+        "test_prediction.Predict.test_T05_T06_late_disproof_of_precommit_and_unique_opposite_result": "ok",
+        "test_prediction.Predict.test_T05_precommit_lock_scope_cancellation_and_forgery": "ok",
+        "test_prediction.Predict.test_T05_real_file_change_and_versioned_derived_path": "ok",
+        "test_prediction.Predict.test_T05_real_resource_unknown_and_unscored_qualitative": "ok",
+        "test_prediction.Predict.test_T06_coverage_fragments_late_revision_duplicate_and_after_grace": "ok",
+        "test_prediction.Predict.test_T06_observation_order_conditions_and_multi_category": "ok",
+        "test_prediction.Predict.test_T07_hypothesis_and_actual_child_not_root_measurements": "ok",
+        "test_prediction.Predict.test_T12_sandbox_exclusions_and_unknown_coverage": "ok",
+        "test_priority_recovery.Interruption.test_T02_T11_T12_charge_and_archive_exactly_once_no_dm_replay": "ok",
+        "test_provider_probe.Diagnostic.test_T08_T12_native_challenge_simulated_response_and_no_credentials": "ok",
+        "test_provider_probe.Diagnostic.test_T12_closed_grammar_and_one_turn_gate": "ok",
+        "test_provider_probe.Diagnostic.test_T12_protocol_one_reply_no_tool_or_echo": "ok",
+        "test_provider_probe.Diagnostic.test_explicit_model_requires_a_visible_offer_and_exact_response": "ok",
+        "test_provider_probe.Diagnostic.test_operator_shared_window_is_distinct_even_for_the_last_three_blocks": "ok",
+        "test_provider_probe.Diagnostic.test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions": "ok",
+        "test_public_read.Browse.test_T08_T12_native_read_receipts_budget_and_no_replay": "ok",
+        "test_public_read.Browse.test_T08_T12_sealed_command_reaches_operator_and_observes_refusal": "ok",
+        "test_public_read.Browse.test_T08_T12_search_limit_is_usable_and_does_not_echo_rejected_input": "ok",
+        "test_public_read.Browse.test_inert_search_and_article_output": "ok",
+        "test_public_read.Browse.test_public_routes_and_denials": "ok",
+        "test_qq.PrivateQQ.test_T10_T11_T12_signed_input_native_responder_to_one_private_receipt": "ok",
+        "test_qq.PrivateQQ.test_T12_closed_grant_attested_login_expiry_and_offline_revocation": "ok",
+        "test_qq.PrivateQQ.test_native_accepted_once_to_pinned_recipient_only": "ok",
+        "test_qq.PrivateQQ.test_one_peer_no_implicit_sender_or_silent_repin": "ok",
+        "test_qq.PrivateQQ.test_signature_numeric_pair_no_groups_no_media": "ok",
+        "test_qq.PrivateQQ.test_signed_import_rejects_mismatched_target_and_unsolicited_send": "ok",
+        "test_qq.PrivateQQ.test_uncertain_transport_never_retries": "ok",
+        "test_qq_console.Console.test_display_contract": "ok",
+        "test_qq_console.Console.test_reject_non_tty_and_non_window_input": "ok",
+        "test_qq_status.Indicators.test_T10_T12_application_chrome_is_not_a_transport": "ok",
+        "test_qq_status.Indicators.test_T12_fixed_status_request_and_peer_credentials": "ok",
+        "test_qq_status.Indicators.test_T12_logout_missing_reordered_and_incomplete_controls": "ok",
+        "test_qq_status.Indicators.test_T12_no_competing_login_or_desktop_probe_during_a_view": "ok",
+        "test_qq_status.Indicators.test_T12_no_port_no_new_principal_and_bounded_directory": "ok",
+        "test_qq_status.Indicators.test_T12_wait_for_phone_and_stop_on_conflicting_or_terminal_states": "ok",
+        "test_qr.LoginImage.test_profile_probe_and_post_scan_control_boundary": "ok",
+        "test_qr.LoginImage.test_refuse_redirected_session_and_isolate_command": "ok",
+        "test_qr.LoginImage.test_reject_ambiguous_size_and_broken_timing": "ok",
+        "test_qr.LoginImage.test_roundtrip_pixels_geometry_and_terminal_safety": "ok",
+        "test_qr.LoginImage.test_terminal_uses_a_real_pty_and_restores_it": "ok",
+        "test_recovery.Recovery.test_T02_T09_T11_T12_no_reuse_of_failed_window_no_new_identity": "ok",
+        "test_relation_chain.Interpersonal.test_T03_T04_T05_T08_T10_T12_source_changes_action_without_contact_permission": "ok",
+        "test_release.Release.test_T01_T09_T12_release_step_and_disable": "ok",
+        "test_resource_chain.NativeResource.test_T05_T08_T09_T10_metered_call_error_and_episode_then_real_second_reading": "ok",
+        "test_science.Science.test_T05_T12_offline_shelf_receipt_is_not_an_observation_or_a_fetch": "ok",
+        "test_science.Science.test_T12_closed_rss_without_markup_entities_urls_or_programs": "ok",
+        "test_sealed.Sealed.test_T08_T11_two_fresh_sandboxes_for_one_run_and_ablation": "ok",
+        "test_sealed.Sealed.test_T12_disposable_sandboxes_and_no_custom_command": "ok",
+        "test_slack_native.Operator.test_T02_T11_T12_exclusive_cursor_reserve_once_check_before_emission": "ok",
+        "test_slack_native.Operator.test_T08_T10_T11_T12_upstream_operator_dm_then_separate_optional_note": "ok",
+        "test_slack_native.Operator.test_T11_provider_fds_do_not_escape_after_relay_close": "ok",
+        "test_slack_native.Operator.test_T12_gate_never_accepts_a_new_target_or_delegated_permission": "ok",
+        "test_slack_pair.Pairing.test_T02_T10_T12_operator_test_spent_even_if_no_ack": "ok",
+        "test_slack_pair.Pairing.test_T02_T12_filtered_history_and_unknown_response": "ok",
+        "test_slack_pair.Pairing.test_T09_T10_T11_T12_priority_internal_inbox_rate_limit_and_revalidation": "ok",
+        "test_slack_pair.Pairing.test_T12_fail_closed_permissions_and_owner_pin": "ok",
+        "test_slack_pair.Pairing.test_T12_manifest_scopes_and_interoperability_no_credentials_in_output": "ok",
+        "test_slack_pair.Pairing.test_T12_no_redirection_or_external_diagnostics": "ok",
+        "test_snapshot.Snapshot.test_T03_T05_T06_T12_distinct_report_and_request_clocks_no_search_upload": "ok",
+        "test_snapshot.Snapshot.test_T05_T06_T08_T11_real_web_comparison_command_after_simulated_measurement": "ok",
+        "test_snapshot.Snapshot.test_T05_T08_changed_report_does_not_prompt_the_error_followup": "ok",
+        "test_soma.Soma.test_T09_actual_limits_pause_resume_and_concurrent_callers": "ok",
+        "test_soma.Soma.test_T09_simulated_marked_not_objective_and_unknown_missing": "ok",
+        "test_store.Persistence.test_T02_concurrent_native_appends_and_consumers": "ok",
+        "test_store.Persistence.test_T02_derived_outbox_kill_before_after_publish_and_duplicate": "ok",
+        "test_store.Persistence.test_T02_kill_at_each_boundary_recovers_once": "ok",
+        "test_store.Persistence.test_T02_reject_version_and_io_fault_without_success": "ok",
+        "test_store.Persistence.test_T02_roundtrip_pending_duplicate_and_replay": "ok",
+        "test_store.Persistence.test_T02_torn_tail_and_swap_fail_closed": "ok",
+        "test_store.Persistence.test_T07_real_child_merge_and_simulation": "ok",
+        "test_store.Persistence.test_T12_forged_observer_and_wrong_identity": "ok",
+        "test_telemetry.Ledger.test_T08_T09_actual_notice_not_read_time": "ok",
+        "test_telemetry.Ledger.test_T09_T11_missing_is_not_zero_and_old_grants_have_no_invented_effort": "ok",
+        "test_telemetry.Ledger.test_T12_reject_reader_side_text_coercions_and_mismatched_receipts": "ok",
+        "test_vault.PrivateTrial.test_T02_T08_T09_T10_T11_local_trajectory_ledger_and_native_notes_survive_restart": "ok",
+        "test_vault.PrivateTrial.test_T12_closed_input_and_untrusted_checkpoint": "ok",
+        "test_wake.Reading.test_T05_T12_numeric_reports_only": "ok",
+        "test_wake.Reading.test_T08_T11_T12_private_read_file_write_and_checkpoint": "ok",
+        "test_wake.Reading.test_T09_fixed_intervals_and_unspendable_stop": "ok",
+        "test_wake.Reading.test_T12_local_screening_pagination_and_paths": "ok",
+        "test_wake_activity.WakeChoice.test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable": "ok",
+        "test_wake_activity.WakeChoice.test_T12_disallow_misattributing_other_runs_and_metadata_as_actions": "ok",
+        "test_wake_activity.WakeChoice.test_single_wake_reports_fallback_instead_of_claiming_an_activity": "ok",
+        "test_world.Limited.test_T04_bounded_incomplete_and_replay_under_changed_settings": "ok",
+        "test_world.World.test_T03_nary_version_alias_reversible_mapping_and_hypotheses": "ok",
+        "test_world.World.test_T04_conflict_overlap_perspective_exclusive_and_explicit_negative": "ok",
+        "test_world.World.test_T04_dated_chain_after_retraction_and_new_support": "ok",
+        "test_world.World.test_T04_independent_chains_cycle_contraction_and_model_dependency": "ok",
+        "test_world.World.test_T04_temporal_rule_intersection_and_unsafe_rule": "ok"
+      }
+    }
+  ],
+  "core_gates": [
+    {
+      "commit": "7d3549512306004436dd65f8ec5355809a03e0fc",
+      "tree": "a82021cb969588c6c24ec72982e9884b0c25e931",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "ddb7c56019ea3d3afc20ea6a762b4a67462c0c5a71881880b3aa139530945825",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "d287531dc28f8c3ab88cf52b24bcdce97c483acb112725b20fb43edbeb4cf575",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12227,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "196040e40cb829060de1ecb641477cd433059751",
+      "tree": "b4965af19dd6822e99db1536f44ca2f084211b02",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "eaae4b50d05f065c1f24f9c690df970ec46b8c5c218ac0f588f658518dcfeae1",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "c461a4bd21f88cb55aa9fc1e4470e5221df3511fddeb345885ee6d790e53e3c2",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12227,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "607482a5c05136ea94d9916bc1397538c49fbbb0",
+      "tree": "f5009212ab760dd1b060ef5eeebea893dbadb322",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "b3dacfbb3f2f5a6a6a18d388ac99bb17165ca1af5420057f0ff050948a1c914d",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "f92596ec2928c05461396a96d41071d53a8df7b1f5b00b61d94a26d74bfbf7e9",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12227,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "497f165b938dd1816892d470debac6bda034a608",
+      "tree": "34c9c4634bd1b9aaea1effdbd8ffd7f99d4adebc",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "d4fda934e290f5bfe41045b852c7cd0cac784ef37d73fda253a400361c63787f",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "2be56df2ba96a8ad259223867dcf7db4671976cab8343527e86c576dfe07c2db",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "2f7174c365a4a80a1b071b0d660b318d1de48cf6",
+      "tree": "576e0c9fefd041951b222da525604706614e2c7d",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "0fb93d096aeba9368e30116b4a6c95dd6d349c9407fecf9e162727c32621b4c0",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "580a44c8856dc487bad909d3598a39a4d839743f6f3ec46a20f6572df68f2b76",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "97ccd0c34cce74e42871d9c2ab0191bf1b6d2280",
+      "tree": "884e8be4779fe1123717425fe02464ef247dd4e0",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "18e192d29dd789ae494711e551e554d98adaa8da6589f50f2b5f0d9dca5b1abf",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "5ce15b1095fdd228a395264984494561df3261108382758ff448e3b1b2ad1606",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "2d3f3acace576215108ded0893cb7a8a576ef007",
+      "tree": "0c00fa8b40ff56633d55486799e79e236aad8673",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "9ed8cc1c1e4b8b8044581d6263380c53a3e268873cfb1fa3c645a1e3563feb6f",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "a04169506739591fc5e7105e02f0c43eed18fbe315f06c2e2fb0ffd32de4d744",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "367d980616a7ea60743e3faa2db107146bee2513",
+      "tree": "2963db551c5d2f7e8641e5fc6ce8d0f20d33236e",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "fd12f2daa0ac0f04bb6730f0a3f0f477e85f0c21c4772efe3b1e0bc47e349826",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "7353f667c544d4406686bba2c54dabb71e431a38a1a396cabdaaad03ad601e2d",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    },
+    {
+      "commit": "389b227970f91f7f1e85fed075e0a3fe7cf05fd8",
+      "tree": "aa95f15b94180c5b52e30bf7ac6090546b9d388f",
+      "codes": {
+        "compatibility": 0,
+        "count": 0,
+        "evidence": 0,
+        "parse": 0,
+        "scan": 0,
+        "shellcheck": 0,
+        "trials": 0,
+        "trials2": 0
+      },
+      "logs": {
+        "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+        "count": "848239e92b3d685e7594f3b63ccd57beb05466b06558ac2a0d0bfe0333705f3c",
+        "evidence": "3385bc06431d66577ad58036b408f674805554e2a58b32f6e0c53e3996763901",
+        "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+        "scan": "66ae0b2f91e3af22c7fb09944e60cb6c29e85f6373497219445833cd7e91a986",
+        "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+        "trials": "aecf3203c45d96356ce4b728f5cbbfcd2ce5600eae862e4521455ef8b38521ee",
+        "trials2": "c50bc82f49372d9b5b0e1dd5129039dea8e67ba63de9b5356812fa9e46bdad92"
+      },
+      "loc": 12233,
+      "limit": 12500,
+      "whitespace_errors": false
+    }
+  ],
+  "v_current": "2d3f3acace576215108ded0893cb7a8a576ef007",
+  "slow": {
+    "exit": 0,
+    "output": {
+      "calls": 2,
+      "ending": "voluntary_final",
+      "ledger": true,
+      "max_output": [
+        10000,
+        10000
+      ],
+      "mode": "offline",
+      "progress": [
+        5,
+        null
+      ],
+      "replay": true,
+      "rtt": [
+        394.041,
+        0.146
+      ],
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0
+      ],
+      "simulated": true,
+      "usage": {
+        "in_tok": 26,
+        "out_tok": 10007
+      },
+      "worker_seconds": [
+        300,
+        300
+      ]
+    }
+  },
+  "classic": {
+    "exit": 0,
+    "output": {
+      "calls": 2,
+      "ending": "voluntary_final",
+      "ledger": true,
+      "max_output": [
+        10000,
+        10000
+      ],
+      "mode": "offline",
+      "progress": [
+        null,
+        null
+      ],
+      "replay": true,
+      "rtt": [
+        108.151,
+        0.163
+      ],
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0
+      ],
+      "simulated": true,
+      "usage": {
+        "in_tok": 26,
+        "out_tok": 10007
+      },
+      "worker_seconds": [
+        300,
+        300
+      ]
+    }
+  },
+  "earlier_long": {
+    "exit": 0,
+    "output": {
+      "calls": 2,
+      "ending": "voluntary_final",
+      "ledger": true,
+      "max_output": [
+        10000,
+        10000
+      ],
+      "mode": "offline",
+      "progress": [
+        5,
+        null
+      ],
+      "replay": true,
+      "rtt": [
+        394.036,
+        0.133
+      ],
+      "sent_external": false,
+      "shell_exits": [
+        0,
+        0
+      ],
+      "simulated": true,
+      "usage": {
+        "in_tok": 26,
+        "out_tok": 10007
+      },
+      "worker_seconds": [
+        300,
+        300
+      ]
+    }
+  },
+  "projection_stop": {
+    "exit": 0,
+    "output": {
+      "source": "97ccd0c34cce74e42871d9c2ab0191bf1b6d2280",
+      "discarded": 4,
+      "remaining_at_check": 176,
+      "negative_cases": 7,
+      "deadline_preserved": true,
+      "original_files_unchanged": true,
+      "final_reserved": 11,
+      "sealed_calls": 7,
+      "after_stop_seconds": 301,
+      "offline_dm": 1,
+      "complete": true,
+      "real_calls": 0,
+      "sent_external": false
+    }
+  },
+  "before": {
+    "closed": "interrupted",
+    "complete": 0,
+    "issue": {
+      "category": "trial_failed",
+      "controller": {
+        "actions": -1,
+        "bad_exits": -1,
+        "category": "missing_receipt",
+        "deliveries": -1,
+        "dispatcher": -1,
+        "errors": 1,
+        "idle": -1,
+        "ledger": 4,
+        "limited": -1,
+        "local_replies": -1,
+        "messages": -1,
+        "paused": 1,
+        "phase": "projection",
+        "presentations": 3,
+        "proposals": -1,
+        "registered": -1,
+        "reserved": 1,
+        "selected_errors": -1,
+        "sensitive_drops": -1,
+        "shell_blocks": 4
+      },
+      "max_output": 10000,
+      "requested_effort": "max",
+      "submitted": 0
+    },
+    "pending": true,
+    "requested": [
+      {
+        "book_present": false,
+        "estimate": 249,
+        "reference": false,
+        "web": null,
+        "window": false
+      }
+    ],
+    "reserved": 1
+  },
+  "after": {
+    "closed": "offline",
+    "complete": 1,
+    "issue": null,
+    "pending": false,
+    "requested": [
+      {
+        "book_present": true,
+        "estimate": 567,
+        "reference": true,
+        "web": 4,
+        "window": true
+      },
+      {
+        "book_present": true,
+        "estimate": 567,
+        "reference": true,
+        "web": 4,
+        "window": true
+      },
+      {
+        "book_present": true,
+        "estimate": 567,
+        "reference": true,
+        "web": 4,
+        "window": true
+      }
+    ],
+    "reserved": 5
+  },
+  "inline": {
+    "activities": {
+      "action": 0,
+      "delivery": 1,
+      "final": 1,
+      "h01.request": 0,
+      "idle": 0,
+      "message": 3,
+      "observation": 2,
+      "shell-output": 3,
+      "thought": 0
+    },
+    "after_each_call": [
+      [
+        false,
+        false
+      ],
+      [
+        true,
+        false
+      ],
+      [
+        false,
+        true
+      ]
+    ],
+    "call_order": [
+      "monolith",
+      "responder",
+      "monolith",
+      "responder",
+      "notes",
+      "monolith"
+    ],
+    "exchanges": [
+      {
+        "calls": 1,
+        "compose_ms": null,
+        "decision": "no-reply",
+        "delivery_ms": null,
+        "index": 1,
+        "presented": true,
+        "queue_ms": 3889
+      },
+      {
+        "calls": 2,
+        "compose_ms": 1111,
+        "decision": "simulated",
+        "delivery_ms": 559,
+        "index": 3,
+        "presented": true,
+        "queue_ms": 13889
+      }
+    ],
+    "external": false,
+    "metering": {
+      "auxiliary": {
+        "calls": 3,
+        "efforts": [
+          "high",
+          "high",
+          "high"
+        ],
+        "in_tok": 126,
+        "out_tok": 47,
+        "request_ms": 267,
+        "think_tok": 7
+      },
+      "checkpoint": 2,
+      "exec_s": 2,
+      "inline": [
+        {
+          "calls": 1,
+          "compose_ms": null,
+          "decision": "no-reply",
+          "delivery_ms": null,
+          "index": 1,
+          "presented": true,
+          "queue_ms": 3889
+        },
+        {
+          "calls": 2,
+          "compose_ms": 1111,
+          "decision": "simulated",
+          "delivery_ms": 559,
+          "index": 3,
+          "presented": true,
+          "queue_ms": 13889
+        }
+      ],
+      "kind": "follow",
+      "latency": null,
+      "llm_s": 0,
+      "native": {
+        "calls": 3,
+        "efforts": [
+          "max",
+          "max",
+          "max"
+        ],
+        "in_tok": 300,
+        "out_tok": 99,
+        "request_ms": 0,
+        "think_tok": 21
+      },
+      "unmetered": 0
+    },
+    "replay_verified": true,
+    "run_count": 1,
+    "synthetic": true
+  },
+  "offline_pairs": {
+    "exit": 0,
+    "text": [
+      "study pairs offline",
+      "quiet old reserved 2 committed rc 0",
+      "quiet new reserved 2 committed rc 0",
+      "reading new reserved 2 committed rc 0",
+      "reading old reserved 2 committed rc 0",
+      "association old reserved 2 committed rc 0",
+      "association new reserved 2 committed rc 0",
+      "problem new reserved 2 committed rc 0",
+      "problem old reserved 2 committed rc 0",
+      "revision old reserved 2 committed rc 0",
+      "revision new reserved 2 committed rc 0",
+      "reservations 20 incomplete 0 seconds 81.38",
+      "Reaped 75 adopted children"
+    ]
+  },
+  "rehearsal_log": {
+    "exit": 0,
+    "text": [
+      "test_T02_T08_T09_T10_T11_same_run_visible_before_next_model (test_inline.Interleave.test_T02_T08_T09_T10_T11_same_run_visible_before_next_model) ... ok",
+      "",
+      "----------------------------------------------------------------------",
+      "Ran 1 test in 20.751s",
+      "",
+      "OK",
+      "Reaped 28 adopted children"
+    ]
+  },
+  "reader": {
+    "verified": 33,
+    "archive": true,
+    "chromium": "156.0.8078.79",
+    "net_requests": 0,
+    "sizes": [
+      320,
+      360,
+      390,
+      430,
+      768,
+      1024,
+      1440
+    ],
+    "js_errors": 0
+  },
+  "render_exit": 0,
+  "trials_cli": {
+    "code": 4,
+    "submissions": 25,
+    "wall_seconds": 836.87,
+    "maximum_seconds": 4800,
+    "max_requests": 70,
+    "outcome": "PARTIAL",
+    "usage_known": 22,
+    "cost_currency": null,
+    "command": "experiments/prompt-study --allow-isolated-terra-once",
+    "scope": "Already consumed, no rerun. See paired/grant.json and each arm. Uses the cloud provider only for a single authorized, synthetic, message-free trial."
+  },
+  "exceptions": [
+    "Earlier isolated idle clock release had one intermittent native_error in test_connected. The exact exception and commit are listed in suites. Follow-up runs after the responder drain change included that test unmodified.",
+    "An earlier long check in a changing development tree exited 1 (trial_failed). It is not used as a passing run. A fixed checkout confirmed the live stream can pass the old total timeout.",
+    "One targeted test selection named test_priority, which did not exist (loader error, rc=1). The correct test_priority_recovery ran successfully, as did complete discovery.",
+    "One rerun wrapper returned 1 after the offline prompt experiment itself wrote rc=0. A clean rerun retained both statuses at zero.",
+    "Before the library fix the same pressure fixture failed at missing_receipt. The negative sample is preserved. A case covering the old release also exercises the guarded continuation.",
+    "The initial browser selector for masked notes matched both old and current entries. It was scoped to the current feed before rerunning the browser suite."
+  ]
+}
