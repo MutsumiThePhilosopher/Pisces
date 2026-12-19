@@ -413,6 +413,8 @@ class Job:
                     state = "finished"
                 else:
                     reason = "command_error"
+                if slots:
+                    slots.release(root,base)
         except (Rejected, Fault) as exc:
             state, reason = "cancelled", str(exc)
         except (asyncio.CancelledError, Exception) as exc:

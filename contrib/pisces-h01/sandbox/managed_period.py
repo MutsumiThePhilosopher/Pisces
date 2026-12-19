@@ -132,7 +132,9 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False):
+        require(not scale or paired and compat and authority is None,"capacity_synthetic")
+        self.scale=scale
         self.authority=authority
         self.compat=compat
         self.paired=paired
@@ -171,7 +173,7 @@ class Window:
     def simulation(self):
         p=self.p
         ctrl=p.controls
-        p.requests=min(p.requests,12 if self.paired else native_model.CALLS)
+        p.requests=min(p.requests,(180 if self.scale else 12) if self.paired else native_model.CALLS)
         p.limit=1
         duration=min(native_model.SECONDS,ctrl.shared_seconds)
         p.until=min(p.started+duration,p.until)
@@ -317,7 +319,7 @@ def receipts(path):
                 g.purpose=="private" and g.paired_dm and g.policy_version=="compat.2"
                 and g.profiles[0].model==period_grant.LIVE),"checkpoint_grant")
     proof=frame["proof"]
-    require(len(proof)==frame["report"]["used"]<=g.calls and
+    require(frame.get("channels",g.calls)==g.calls and len(proof)==frame["report"]["used"]<=g.calls and
             len(list(path.glob("reservation-*")))==len(list(path.glob("receipt-*")))==len(proof),
             "missing_terminal")
     seen=set()
@@ -379,7 +381,7 @@ def commit(base,guard,path,seq):
         root=info["root"],generation=seq+1,epoch=frame["epoch"],provider_turns=0,
         charged=0,simulated=frame["report"]["used"],executions=frame["actions"],
         reason=summary["phase"],replay_matches=True,stopped=True,pending=result["pending"],
-        new_checkpoints=1,files=result["files"],bytes=result["bytes"],digest=frame["digest"],
+        new_checkpoints=1,channels=frame.get("channels"),files=result["files"],bytes=result["bytes"],digest=frame["digest"],
         failures=summary["failures"],automatic_resume=False,external=False)
     if info["authority"]["purpose"]=="private":
         public.update(mode="private",provider_turns=None,simulated=0,charged=None,
@@ -499,7 +501,7 @@ def entry(action,slot,raw=None):
                 return period_grant.describe(period.continuity.grant)
             trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
             return period.run_joined(trial["launch"],emit=lambda _:None)
-        require(report["ready"] and report["personal"]==(action=="offline-paired")
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
         if action=="return-off":
             require(report["owner"]=="continuity","not_owner")
@@ -510,9 +512,10 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(action in ("offline","offline-compat","offline-paired"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
-               continuity=Window(report,compat=action!="offline",paired=action=="offline-paired"))
+               continuity=Window(report,compat=action!="offline",paired=report["personal"],
+                                 scale=action=="offline-scale"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

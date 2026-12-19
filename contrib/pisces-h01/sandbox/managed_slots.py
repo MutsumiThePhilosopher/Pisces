@@ -163,6 +163,7 @@ class Controller:
             os.set_inheritable(fd,False)
             self.pool[root(home,i)]=socket.socket(fileno=fd)
         self.offset=0
+        self.completed=set()
         self.home=home
 
     def take(self):
@@ -174,6 +175,16 @@ class Controller:
     def close(self):
         for sock in self.pool.values():
             sock.close()
+
+    def release(self,folder,job):
+        # A completed worker has no descendants or pending writes. Move only this
+        # one-use copy under the owning job's temporary directory for disposal.
+        if folder in self.completed:
+            require(folder.parent==job.parent==self.home/"tmp" and job.name.startswith("job-")
+                    and folder.is_dir() and folder.resolve(strict=True)==folder and
+                    job.resolve(strict=True)==job,"scope")
+            folder.rename(job/"consumed")
+            self.completed.remove(folder)
 
     async def launch(self,job,stage,data):
         a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
@@ -211,6 +222,7 @@ class Controller:
                 require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+65536,"worker_reply")
                 # Do not validate/publish until the PID namespace, including descendants, exited.
                 require(await loop.sock_recv(peer,64)==EXIT,"worker_exit")
+                self.completed.add(stage.root)
                 return raw
             try:
                 await job.audit(started=job.j.clock())

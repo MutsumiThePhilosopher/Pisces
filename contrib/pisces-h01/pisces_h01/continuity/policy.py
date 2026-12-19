@@ -216,6 +216,17 @@ class Controls:
     def left(self):
         return max(0, min(self.grant.until_ms-self.now(), int((self.deadline-self.monotonic())*1000)))
 
+    def margin(self, role):
+        """Admission only. A healthy accepted request may still use the remaining grant."""
+        if self.grant.purpose!="private":
+            return 0
+        idle=self.grant.choices(self.grant.primary,role)["inactivity_ms"]
+        # The archival reserve is already outside the controller's deadline.
+        return idle+1000*(self.grant.tool_seconds+2)
+
+    def room(self, role):
+        return self.left()>self.margin(role)
+
     def status(self, role=None):
         if self.grant.mode != "active":
             return self.grant.mode

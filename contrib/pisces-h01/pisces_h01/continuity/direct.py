@@ -153,6 +153,7 @@ class Paired:
 
     async def collect(self):
         """An absolute lower bound on each poll. Never page past a history gap."""
+        # A late correction can still revoke a pending effect on the last call.
         while not self.g.draining and self.g.controls.status("responder") is None:
             try:
                 await self.poll()
@@ -275,6 +276,14 @@ class Paired:
                                       reason="prior_native_attempt" if posted else "claim_lost",
                                       lease=None)
 
+    async def release_pending(self):
+        """Retain the input but never transfer an unspent reply authorization."""
+        for job in self.ready():
+            await self.transition(job["id"],("queued",),"dropped",
+                                  reason="grant_ended_before_composition",ended=self.j.clock())
+        for follow in self.outbound.ready():
+            await self.outbound.move(follow["thread"],"unavailable","grant_ended")
+
     def ready(self):
         return sorted((r.data for r in self.j.items("reply").values()
                        if r.data["state"]=="queued" and r.data["grant"]==self.j.grant),
@@ -290,7 +299,7 @@ class Paired:
             for earlier in jobs[:-1]:
                 await self.transition(earlier["id"],("queued",),"dropped", reason="grouped",
                                       grouped_into=jobs[-1]["id"])
-            if not self.g.ledger.remaining():
+            if not self.g.ledger.remaining() or not self.g.controls.room("responder"):
                 return None
             job = Reply(self,jobs[-1])
             incoming = [x for x in await asyncio.to_thread(self.n.rows,"message")
@@ -317,6 +326,8 @@ class Paired:
     async def serve(self):
         while not self.g.draining and not self.g.controls.status("responder") and self.g.ledger.remaining():
             self.queued.clear()
+            if not self.g.controls.room("responder"):
+                return
             if self.ready() and not self.pending_dm and not self.error:
                 if self.g.grant.coalesce_ms:
                     # One bounded opportunity to group a burst. Never start a

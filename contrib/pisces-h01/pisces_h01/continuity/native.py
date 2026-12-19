@@ -285,7 +285,12 @@ class Launch:
         prompt["max_output"] = min(integer(prompt["max_output"],1),10000)
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
                          tuple(dict.fromkeys([*self.sources,*([self.run] if self.run else [])])))
-        outcome = await self.g.submit(inv)
+        try:
+            outcome = await self.g.submit(inv)
+        except Rejected as exc:
+            if str(exc)=="time_margin":
+                self.finish="time_margin"
+            raise
         self.units.append(outcome.id)
         u = self.j.get("unit", outcome.id, required=True).data
         self.latest[role] = u
@@ -334,6 +339,9 @@ class Launch:
             require(self.run in (None, uid(args[0])) and not body, "run_changed")
             self.run = args[0]
             t, _ = Threads(self.j).get(self.thread)
+            if not self.g.controls.room("monolith"):
+                self.finish = "time_margin"
+                return dict(stop=True)
             stop = self.g.draining or not self.g.ledger.remaining() or t.data["state"] != "runnable"
             if stop:
                 self.finish = "drain" if self.g.draining else (

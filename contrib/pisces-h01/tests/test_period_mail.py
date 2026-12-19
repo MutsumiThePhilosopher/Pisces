@@ -32,6 +32,12 @@ class PairedPeriod(unittest.TestCase):
                 literal_parts(altered,"share",2)
 
     def test_M05_M06_M10_C17_sealed_first_two_followups_and_initiative(self):
+        self.exercise("offline-paired",12)
+
+    def test_M13_M14_maximum_slot_count_same_effects(self):
+        self.exercise("offline-scale",180)
+
+    def exercise(self,action,count):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
             slot=base/"slot"
@@ -46,7 +52,8 @@ class PairedPeriod(unittest.TestCase):
             prior=launch("shadow")
             self.assertEqual(prior["shadow"]["compute"],0)
             self.assertFalse(prior["shadow"]["may_start"])
-            one=launch("offline-paired")
+            one=launch(action)
+            self.assertEqual(one["channels"],count)
             self.assertFalse(one["external"])
             self.assertEqual(one["provider_turns"],0)
             self.assertEqual(one["charged"],0)
@@ -54,6 +61,7 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(one["mail"]["simulated"],4)
             self.assertFalse(one["mail"]["sent"] or one["mail"]["unknown"])
             self.assertGreaterEqual(one["simulated"],7)
+            self.assertLessEqual(one["simulated"],12)
             self.assertTrue(one["replay_matches"])
             from monitor.readout import Readout
             stats=launch("status")
@@ -118,7 +126,7 @@ class PairedPeriod(unittest.TestCase):
                 with vault.locked(str(slot),None):
                     self.fail("duplicate owner")
             if os.getenv("H01_EVIDENCE"):
-                dest=Path(os.environ["H01_EVIDENCE"])/"sealed-conversation.json"
+                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-capacity.json" if count>12 else "sealed-conversation.json")
                 result=dict(operator=one,prior_bytes=prior["bytes"],new_bytes=more["bytes"],
                     prior_generation=prior["generation"],last_generation=more["generation"],
                     unchanged_guard=True,unchanged_prefix=True,prior_epoch=prior["epoch"],

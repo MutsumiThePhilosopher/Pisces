@@ -325,3 +325,29 @@ class Direct(AsyncCase):
                 self.assertEqual(self.count(),0)
                 self.assertEqual(len(p.calls),1)
         self.drive(run,paired_dm=True)
+
+    def test_M02_C13_C14_last_inflight_observes_input_without_purchasing_a_reply(self):
+        async def scenario(j,t,g,p):
+            marker="late-"+secrets.token_hex(8)
+            got=[]
+            async def mock(packet,a,q):
+                self.assertEqual(g.ledger.remaining(),0)
+                msg=self.post(marker)
+                got.append(msg)
+                await until(lambda:j.get("reply",msg),12)
+                self.assertEqual(j.get("reply",msg).data["state"],"queued")
+                return bash("FINAL='end of this interval'")
+            p.respond=mock
+            async with Host(g,self.native) as h:
+                dm=Paired(h,self.store,self.start)
+                owner=Cognition(h,direct=dm)
+                summary=await owner.run()
+            self.assertEqual(summary["phase"],"budget",summary)
+            self.assertEqual((len(got),summary["unanswered"],len(p.calls)),(1,1,1))
+            record=j.get("reply",got[0]).data
+            self.assertEqual(record["state"],"dropped")
+            self.assertEqual(record["reason"],"grant_ended_before_composition")
+            self.assertEqual(j.get("inbox",record["source"]).data["observation"]["content"],marker)
+            self.assertEqual(self.count(),0)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+        self.drive(scenario,calls=1,paired_dm=True,options=dict(workspace=True))

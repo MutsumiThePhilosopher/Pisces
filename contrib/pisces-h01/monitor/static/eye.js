@@ -453,6 +453,7 @@ function ownerNumbers(s,stat){
     row("dm","最近成功检查",clock(s.last_poll));
     row("dm","收到的消息和更正",fmt(m.received));
     row("dm","待处理",fmt(c.mailbox));
+    if(c.unanswered)row("dm","时段结束前未能回复",fmt(c.unanswered));
     for(const k of ["reply","answer","share"])row("dm",postLabel[k]+(s.real?"已投递":"已模拟"),fmt(m[k]));
     row("dm","失败或未确认",fmt(m.failed+m.unconfirmed));
     if(m.skipped)row("dm","跳过",fmt(m.skipped));

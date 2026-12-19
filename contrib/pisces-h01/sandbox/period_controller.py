@@ -167,7 +167,7 @@ async def run(home, file, channels):
                 require(replay(c).checksum()==signature and
                         budget.snapshot(c.directory)["calls_used"]==len(units),"replay_mismatch")
                 await port.send("closed",grant=grant.id,epoch=journal.epoch,digest=signature,
-                     root=c.root,summary=summary,report=report,confirmed_hash=posts(journal),actions=sum(
+                     root=c.root,summary=summary,report=report,channels=len(channels),confirmed_hash=posts(journal),actions=sum(
                         1 for x in journal.items("action").values()
                         if x.data.get("grant")==grant.id and x.data["state"]=="finished"),
                      proof=[hashed(x.data["receipt"]) for x in units])

@@ -81,3 +81,22 @@ class ForegroundGrant(unittest.TestCase):
             self.assertFalse(p.stdout)
             self.assertFalse(json.loads(p.stderr)["automatic_resume"])
             self.assertNotIn(self.input["guard"].encode(),p.stderr)
+
+    def test_C13_M07_last_window_is_admission_only(self):
+        from pisces_h01.continuity.policy import Controls
+        g=self.check()
+        # Deadlines already exclude 90 s for archive and reconciliation.
+        tick=[g.until_ms-318000]
+        ctrl=Controls(g,now=lambda:tick[0],monotonic=lambda:0)
+        self.assertTrue(ctrl.room("monolith"))
+        self.assertTrue(ctrl.room("responder"))
+        tick[0]+=1500
+        self.assertFalse(ctrl.room("monolith"))
+        self.assertTrue(ctrl.room("responder"))
+        ctrl.check("monolith")  # active progress remains legitimate
+        tick[0]=g.until_ms-79000
+        self.assertFalse(ctrl.room("responder"))
+        ctrl.check("responder")
+        tick[0]=g.until_ms
+        with self.assertRaises(Rejected):
+            ctrl.check("responder")

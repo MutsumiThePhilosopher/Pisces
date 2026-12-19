@@ -143,7 +143,9 @@ class Cognition:
             phase = "rest"
         else:
             phase = "waiting"
-        return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,
+        unheard=sum(r.data["grant"]==self.grant.id and r.data.get("reason")=="grant_ended_before_composition"
+                    for r in self.j.items("reply").values()) if self.dm else 0
+        return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
                     controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
                     started=self.started, ended=self.ended, exploratory=self.opened,
                     role=active.e["role"] if active else None, mailbox=len(self.dm.ready()) if self.dm else 0,
@@ -216,7 +218,7 @@ class Cognition:
         now = self.controls.monotonic()
         available = self.grant
         if (self.foreground or self.g.draining or self.controls.status("monolith") or
-                now<self.until_rest or self.started>=available.rounds or
+                now<self.until_rest or self.started>=available.rounds or not self.controls.room("monolith") or
                 not self.g.ledger.remaining() or self.g.ledger.pending() or
                 self.dm and (self.dm.pending_dm or self.dm.ready() or self.dm.outbound.ready()
                              or self.dm.outbound.working or self.dm.acting.locked())):
@@ -296,7 +298,7 @@ class Cognition:
         if dormant:
             await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
                                     "repeated_material",refs=[service_ref.ref])
-        if stretch.finish not in ("local_final","budget","drain","yield"):
+        if stretch.finish not in ("local_final","budget","drain","yield","time_margin"):
             self.failures.append(stretch.finish)
             self.done=self.controls.status() or "segment_failed"
         if any(u["state"]=="unknown" for u in rows):
@@ -318,6 +320,9 @@ class Cognition:
             return "reconciliation_required"
         if not self.g.ledger.remaining():
             return "budget"
+        if not self.controls.room("monolith") and (not self.dm or
+                self.controls.status("responder") or not self.controls.room("responder")):
+            return "time_margin"
         if (self.dm and not self.controls.status("responder") and not self.dm.error and
                 (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
                  or self.dm.acting.locked() or self.dm.pending_dm)):
@@ -377,7 +382,9 @@ class Cognition:
                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
                     await self.wait_for_event(.1)
                 else:
-                    pauses = [self.cfg.projection_ms/1000,self.controls.left()/1000]
+                    final_role="responder" if self.dm and not self.controls.status("responder") else "monolith"
+                    pauses = [self.cfg.projection_ms/1000,
+                              max(.02,(self.controls.left()-self.controls.margin(final_role))/1000)]
                     pauses += [t-now for t in (self.until_rest,self.next_open,self.next_tick) if t>now]
                     await self.pauses(min(pauses))
         except (Fault,Rejected) as e:
@@ -415,6 +422,8 @@ class Cognition:
             await asyncio.gather(*jobs,return_exceptions=True)
         if self.foreground and not self.foreground.cancelled() and not self.foreground.exception():
             await self.finish()
+        if self.dm:
+            await self.dm.release_pending()
         self.h.authorize = self.previous
         self.allowed.clear()
         self.done = self.done or "interrupted"

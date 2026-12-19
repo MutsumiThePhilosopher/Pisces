@@ -22,7 +22,7 @@ PHASES=("waiting","draining","cancelling","provider","submitting","tool","native
 ROLES=("monolith","recap","responder","notes",None)
 FINISH=("local_final","budget","drain","yield","stale","failed","revoked","cancelled",
         "unknown","rejected","time_margin","completed")
-COUNTS=("started","ended","exploratory","tools","mailbox","queued","projection")
+COUNTS=("started","ended","exploratory","tools","mailbox","queued","projection","unanswered")
 MAIL=("polls","received","last_poll","fault","unknown")
 
 

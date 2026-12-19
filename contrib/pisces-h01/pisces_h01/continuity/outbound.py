@@ -244,7 +244,8 @@ class Outbound:
             await self.move(tid,"superseded")
             return
         self.d.allowed()
-        if self.g.controls.status("monolith") or not self.g.ledger.remaining():
+        if (self.g.controls.status("monolith") or not self.g.controls.room("monolith")
+                or not self.g.ledger.remaining()):
             await self.move(tid,"unavailable")
             return
         self.working=tid

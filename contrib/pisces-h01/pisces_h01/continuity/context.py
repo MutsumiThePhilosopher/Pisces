@@ -133,7 +133,8 @@ class Compiler:
         probe = bool(binding.get("read_test"))
         if g.paired_dm and not probe:
             from .communication import CONVERSATION, offer
-            info = offer(g,j,inv,remaining,self.inbox.deps.version(CONVERSATION))
+            may_continue = self.control.room("monolith")
+            info = offer(g,j,inv,remaining if may_continue else 1,self.inbox.deps.version(CONVERSATION))
             if info:
                 data["communication"] = info
                 included.append(dict(kind="communication",refs=[],hash=hashed(info),
@@ -241,7 +242,7 @@ class Compiler:
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
         if "communication" in data:
             manifest["communication"] = {k:data["communication"][k] for k in ("version","operation")}
-            manifest["may_defer"] = inv.role=="responder" and g.followups and remaining>=3
+            manifest["may_defer"] = inv.role=="responder" and g.followups and remaining>=3 and may_continue
         e = dict(protocol=FRAME, request=uid(request), identity=j.control.root, instance=j.instance,
                  grant=g.id, epoch=j.epoch, role=inv.role, thread=inv.thread, revision=t.version,
                  segment=inv.segment, session=binding["id"], generation=binding["generation"],

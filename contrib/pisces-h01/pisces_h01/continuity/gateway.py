@@ -239,6 +239,7 @@ class Gateway:
             await self.compiler.workspace.update()
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining())
         e = p.envelope
+        require(self.controls.room(inv.role),"time_margin")
         prior = self.arbiter.snapshot()
         snapshot = self.arbiter.commit(plan)
         try:
