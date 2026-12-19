@@ -68,7 +68,7 @@ class Client:
     async def accept(self, row):
         value=None
         try:
-            await self.dm.ingest(row["ticket"],row["text"],row["occurred"])
+            await self.dm.ingest(row["ticket"],row["text"],row["occurred"],row["state"])
             value=self.dm.g.inbox.deps.version(CONVERSATION)
         finally:
             await self.b.io.send("mail.ack",id=row["id"],grant=row["grant"],epoch=row["epoch"],
@@ -151,6 +151,7 @@ class Mailbox:
         self.version=integer(authority.admission.get("conversation_version",0))
         self.reader,self.writer=slack.Inbox(),slack.Inbox()
         self.ack=self.latest=self.claimed=self.deferred=None
+        self.waiting={}
         self.products={}
         self.leases={}
         self.following=set()
@@ -169,31 +170,36 @@ class Mailbox:
         require(version==self.version and not self.fault and self.ack is None and self.polls,
                 "stale_message")
 
-    async def arrived(self, ident, ticket, text, when):
+    async def arrived(self, ident, ticket, text, when, state):
         require(not self.ack,"inbound_sequence")
         self.ack=(ident,ticket["instance"],self.loop.create_future())
         try:
             await self.a.port.send("mail.input",id=ident,grant=self.g.id,epoch=self.epoch,
-                                   ticket=ticket,text=text,occurred=when)
+                                   ticket=ticket,text=text,occurred=when,state=state)
             version=await asyncio.wait_for(self.ack[2],45)
             require(integer(version,1)==self.version+1 or
                     (version==self.version and ticket==self.latest),"inbound_version")
             self.received+=int(version!=self.version)
-            self.version,self.latest=version,ticket
+            self.version=version
+            segment=uid(state["segment"])
+            self.waiting.pop(segment,None)
+            if state["phase"] in ("final","edited"):
+                self.waiting[segment]=ticket
+            self.latest=next(reversed(self.waiting.values()),None)
             self.claimed=self.deferred=None
         finally:
             self.ack=None
 
     def poll(self, ident):
         self.permitted()
-        def durable(ticket,text,when):
-            coro=self.arrived(ident,ticket,text,when)
+        def durable(ticket,text,when,state):
+            coro=self.arrived(ident,ticket,text,when,state)
             asyncio.run_coroutine_threadsafe(coro,self.loop).result(48)
         ex=slack.Exchange(self.store,self.instance,self.permitted,real=self.real)
         self.polls+=1
         try:
             item=ex.begin("reply",period_start=self.p.started,inbox=self.reader,
-                          before_claim=self.permitted,durable=durable)
+                          before_claim=self.permitted,durable=durable,revisions=True)
             self.fault=False
             return item[0]["instance"] if item else None
         except Exception as e:
@@ -248,6 +254,7 @@ class Mailbox:
         ex=slack.Exchange(self.store,self.instance,lambda:self.current(version),real=self.real)
         ex.compose(ticket,self.writer)
         self.claimed=uid(request)
+        self.waiting.clear()
         self.leases[ticket["instance"]]=(ex,request,1)
         return True
 

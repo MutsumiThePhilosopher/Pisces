@@ -121,8 +121,8 @@ class Paired:
         self.allowed()
 
     def _poll(self, loop):
-        def durable(grant, text, when):
-            fut = asyncio.run_coroutine_threadsafe(self.ingest(grant,text,when), loop)
+        def durable(grant, text, when, state):
+            fut = asyncio.run_coroutine_threadsafe(self.ingest(grant,text,when,state), loop)
             fut.result(timeout=max(1,min(60,self.g.controls.left()/1000)))
             if self.after_durable:
                 self.after_durable()
@@ -131,7 +131,7 @@ class Paired:
             self.polls += 1
             reader = slack.Exchange(self.store,self.j.instance,self.allowed,real=self.real)
             item = reader.begin("reply",period_start=self.start,inbox=self.reader,
-                                before_claim=self.before_claim,durable=durable)
+                                before_claim=self.before_claim,durable=durable,revisions=True)
             return item[0]["instance"] if item else None
 
     async def poll(self):
@@ -169,10 +169,15 @@ class Paired:
             except TimeoutError:
                 pass
 
-    async def ingest(self, ticket, text, when):
+    async def ingest(self, ticket, text, when, state=None):
         self.allowed()
         grant = slack.ticket(ticket,self.real)
         ident = uid(grant["instance"])
+        state=state or dict(segment=ident,phase="final",revision=1)
+        phase,segment=state["phase"],uid(state["segment"])
+        require((phase=="final" and ident==segment and state["revision"]==1) or
+                (phase in ("edited","deleted","gap") and ident!=segment and state["revision"]>1),
+                "revision")
         self.private = True
         threads, effects = self.route(grant["instance"])
         keys = tuple(dict.fromkeys([CONVERSATION,*effects]))
@@ -182,6 +187,9 @@ class Paired:
         try:
             if not self.j.get("thread", self.thread):
                 await asyncio.to_thread(Threads(self.j).open, tid=self.thread)
+            if phase in ("deleted","gap"):
+                await self.tombstone(phase,segment,state["revision"],when,keys,threads)
+                return ident
             anchor, row = await asyncio.to_thread(origin,self.n,self.c,grant,api.safe_text(text))
             if self.g.compiler.workspace:
                 self.g.compiler.workspace.associations[self.thread] = native.account(grant)
@@ -190,14 +198,17 @@ class Paired:
                 require(existing["incoming"]==row["step_id"] and existing["ticket"]==grant,
                         "cursor_mismatch")
                 return ident
-            obs = Observation("paired.dm",ident,1,when,text,
-                "slack" if self.real else "synthetic",effects=keys,
+            obs = Observation("paired.dm",segment,state["revision"],when,text,
+                "slack" if self.real else "synthetic",phase=phase,effects=keys,
                 threads=tuple(dict.fromkeys([self.thread,*threads])),refs=(anchor,row["step_id"]))
             eid = await self.g.inbox.receive(obs)
             item = self.j.get("inbox",eid,required=True)
+            if phase=="edited":
+                await self.supersede(segment,phase)
             async with self.change:
                 data = dict(id=ident, grant=self.j.grant, epoch=self.j.epoch, thread=self.thread,
                             ticket=grant, anchor=anchor, incoming=row["step_id"], source=eid,
+                            segment=segment,revision=state["revision"],
                             created=self.j.clock(), received=item.data["received"], state="queued",
                             version=deps.version(CONVERSATION), lease=None, ordinal=item.data["ordinal"])
                 await asyncio.to_thread(self.j.emit,"reply.queued", [change("reply",ident,None,data)],
@@ -206,6 +217,30 @@ class Paired:
             return ident
         finally:
             deps.end(keys)
+
+    async def supersede(self,segment,phase):
+        for row in self.ready():
+            if row.get("segment",row["id"])==segment:
+                await self.transition(row["id"],("queued",),"dropped",reason=phase)
+
+    async def tombstone(self,phase,segment,revision,when,keys,threads):
+        from sandbox.slack_changes import DELETE,UNAVAILABLE
+        existing=self.j.get("stream",key("segment","paired.dm",segment))
+        require(phase!="deleted" or existing,"unseen_tombstone")
+        if not existing or existing.data["revision"]!=revision:
+            refs=(existing.ref,) if existing else ()
+            obs=Observation("paired.dm",segment,revision,when,
+                DELETE if phase=="deleted" else UNAVAILABLE,"slack" if self.real else "synthetic",
+                phase=phase,coverage="missing" if phase=="gap" else "sample",effects=keys,
+                threads=tuple(dict.fromkeys([self.thread,*threads])),refs=refs)
+            await self.g.inbox.receive(obs)
+        await self.supersede(segment,phase)
+        # A different queued question can still be considered at the *new* frontier.
+        version=self.g.inbox.deps.version(CONVERSATION)
+        other=self.ready()
+        if other and other[-1]["version"]!=version:
+            await self.transition(other[-1]["id"],("queued",),"queued",version=version)
+        self.host.wake.set()
 
     async def transition(self, ident, expected, state, *, refs=(), **details):
         async with self.change:

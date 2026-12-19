@@ -141,7 +141,9 @@ class Inbox:
             latest = streams.get(stream, head.data if head else None)
             require(not latest or obs.revision > latest["revision"], "segment_regression")
             require(not latest or latest["phase"] == "partial" or
-                    obs.phase in ("edited", "deleted"), "final_segment")
+                    obs.phase in ("edited","deleted") or
+                    (obs.phase=="gap" and obs.source=="paired.dm"),"final_segment")
+            require(not latest or latest["phase"]!="deleted","deleted_segment")
             ordinal += 1
             row = dict(ordinal=ordinal, received=received, observation=data,
                        previous=latest["id"] if latest else None)
