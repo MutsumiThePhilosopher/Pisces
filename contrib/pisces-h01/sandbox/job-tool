@@ -13,8 +13,11 @@ def invoke():
     require(len(sys.argv) == (1 if nested else 2), "syntax")
     op = "auxiliary" if nested else sys.argv[1]
     raw = sys.stdin.buffer.read(MAX_REQUEST+1)
-    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read"), "syntax")
-    data = raw.decode() if nested else parse(raw, MAX_REQUEST)
+    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "share", "answer"), "syntax")
+    if op in ("share","answer"):
+        data = raw.decode().removesuffix("\n")
+    else:
+        data = raw.decode() if nested else parse(raw, MAX_REQUEST)
     frame = canonical(dict(type="job", op=op, data=public_data(data))).encode()
     require(len(frame) <= MAX_REQUEST, "input")
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as conn:

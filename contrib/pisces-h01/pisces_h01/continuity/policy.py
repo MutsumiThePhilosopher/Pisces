@@ -105,6 +105,10 @@ class Grant:
     rest_ms: int = 300_000
     rounds: int = 1
     paired_dm: bool = False
+    reply_parts: int = 1
+    coalesce_ms: int = 0
+    followups: bool = False
+    initiative_limit: int = 0
     steering: bool = False
     auxiliary: bool = False
     tool_seconds: int = 15
@@ -128,6 +132,12 @@ class Grant:
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
         flag(self.paired_dm)
+        flag(self.followups)
+        integer(self.reply_parts, 1, 3)
+        integer(self.coalesce_ms, 0, 5000)
+        integer(self.initiative_limit, 0, 6)
+        require(self.paired_dm or not (self.followups or self.initiative_limit or self.reply_parts>1),
+                "unpaired")
         flag(self.steering)
         flag(self.auxiliary)
         require(not self.auxiliary or self.purpose=="synthetic", "operator_tool_grant")
@@ -152,7 +162,14 @@ class Grant:
 
     @property
     def fingerprint(self):
-        return hashed(asdict(self))
+        fields = asdict(self)
+        # Checkpoints made before scoped outbound grants have these exact defaults.
+        if not self.initiative_limit and not self.followups and self.reply_parts==1:
+            for k in ("initiative_limit", "followups", "reply_parts"):
+                fields.pop(k)
+        if not self.coalesce_ms:
+            fields.pop("coalesce_ms")
+        return hashed(fields)
 
     def choices(self, backend, role):
         one(role, ROLES)

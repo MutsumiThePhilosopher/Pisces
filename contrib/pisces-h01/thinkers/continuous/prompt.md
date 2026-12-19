@@ -38,7 +38,9 @@ If useful, you can offer an update to this working set by passing a JSON object 
 
 ## Other people
 
-Respect incoming messages and existing commitments. The responder alone handles immediate replies. Never duplicate a reply or send a follow-up from this wake. Sharing is optional and depends on a separate explicit operator grant for this wake. Otherwise keep any idea for sharing private. A draft doesn't establish delivery. Keep private material out of messages and public queries.
+The responder handles immediate replies. If it has already sent an initial answer and handed you a question, you can think it over, check the relevant material or reconsider the first impression before answering in greater depth. Use the current message and any correction. Be clear about what you could actually verify. No need to restate the first answer. You may also think of something new you would like to share on your own initiative. There is no obligation to contact anyone.
+
+For either kind of message use only the operation offered in the latest continuity data under communication, if present. The recipient is fixed. Never call chat directly. The broker confirms each part separately. A draft or local message does not establish delivery. Keep private documents, notes, secrets and internal deliberations out of messages and public queries.
 
 ## {{identity_name}}'s active goals
 

@@ -1,0 +1,102 @@
+"""Full old private profile -> operator window -> immutable archive with mock Slack/Codex only."""
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+from native import BASE
+from pisces_h01.codec import Rejected, hashed
+from pisces_h01.continuity.communication import literal
+from sandbox import managed_period as managed, sealed, vault
+from sandbox.period_mail import literal_parts
+from test_dual_vault import old_checkout, run
+from test_managed_native import bash
+from test_period_vault import changes
+
+
+def private_log(slot,seq):
+    return next((slot/f"checkpoints/v{seq}/ids/pisces/trajectories").glob("*/trajectory.jsonl")).read_bytes()
+
+
+class PairedPeriod(unittest.TestCase):
+    def test_M05_C10_C11_M13_explicit_product_only(self):
+        body="Good morning.\n[[next]]\nI found another book."
+        code=bash(literal("share",body))
+        self.assertEqual(literal_parts(code,"share",2),("Good morning.","I found another book."))
+        for altered in [code+" later",code+code,bash(literal("answer",body)),body,
+                        bash("cat memo | continuity share"),'draft only',code[:-2],
+                        code.replace("<<'MESSAGE'","<<MESSAGE")]:
+            with self.assertRaises(Rejected):
+                literal_parts(altered,"share",2)
+
+    def test_M05_M06_M10_C17_sealed_first_two_followups_and_initiative(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp).resolve()
+            slot=base/"slot"
+            old=old_checkout(base)/"deploy/pisces-night"
+            initial=subprocess.run([old,"--offline",slot,"--once"],env=sealed.BASE_ENV,
+                input=b"On the two shores.",capture_output=True,timeout=125)
+            self.assertEqual(initial.returncode,0,initial.stdout[-240:])
+            source=private_log(slot,1)
+            guard=(slot/"guard").read_bytes()
+            def launch(action):
+                return run([BASE/"deploy/pisces-continuity","--"+action,slot],None,sealed.BASE_ENV)
+            prior=launch("shadow")
+            self.assertEqual(prior["shadow"]["compute"],0)
+            self.assertFalse(prior["shadow"]["may_start"])
+            one=launch("offline-paired")
+            self.assertFalse(one["external"])
+            self.assertEqual(one["provider_turns"],0)
+            self.assertEqual(one["charged"],0)
+            self.assertEqual(one["new_checkpoints"],1)
+            self.assertEqual(one["mail"]["simulated"],4)
+            self.assertFalse(one["mail"]["sent"] or one["mail"]["unknown"])
+            self.assertGreaterEqual(one["simulated"],7)
+            self.assertTrue(one["replay_matches"])
+            more=launch("preflight")
+            self.assertTrue(more["ready"])
+            self.assertEqual(one["root"],prior["root"])
+            self.assertEqual(one["root"],more["root"])
+            self.assertEqual(one["digest"],more["continuity_digest"])
+            self.assertEqual(more["conversation_version"],1)
+            self.assertEqual(more["remaining_snapshots"],vault.WAKE_CHECKPOINTS-2)
+            self.assertEqual(guard,(slot/"guard").read_bytes())
+            self.assertEqual(private_log(slot,1),source)
+            self.assertTrue(private_log(slot,2).startswith(source))
+            rows=[json.loads(line) for line in private_log(slot,2)[len(source):].splitlines()]
+            self.assertEqual(len([x for x in rows if x["type"]=="delivery"]),4)
+            self.assertTrue(all(x["status"]=="skipped" for x in rows if x["type"]=="delivery"))
+            self.assertEqual(len([x for x in rows if x["type"]=="message"]),5)
+            last={v["id"]:v["data"] for v in changes(slot,2,"part") if v["expected"]}
+            self.assertEqual(sorted(x["purpose"] for x in last.values()),["answer","answer","share"])
+            self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
+            path,=slot.glob("v2-*")
+            plan,frame=managed.receipts(path)
+            proof=frame["confirmed_hash"]
+            self.assertEqual(proof,more["confirmed_hash"])
+            self.assertEqual(plan["original_guard"],hashed(json.loads(guard)))
+            self.assertFalse((path/"stage").exists())
+            for record in path.glob("mail-*"):
+                self.assertNotIn(b"endings",record.read_bytes())
+                self.assertNotIn(b"slot/",record.read_bytes())
+            lost=next(path.glob("mail-receipt-*"))
+            missing=path/"missing"
+            lost.rename(missing)
+            with self.assertRaisesRegex(Rejected,"mail_unsettled"):
+                managed.receipts(path)
+            missing.rename(lost)
+            managed.receipts(path)
+            with self.assertRaisesRegex(Rejected,"continuity_handover"):
+                with vault.locked(str(slot),None):
+                    self.fail("duplicate owner")
+            if os.getenv("H01_EVIDENCE"):
+                dest=Path(os.environ["H01_EVIDENCE"])/"sealed-conversation.json"
+                result=dict(operator=one,prior_bytes=prior["bytes"],new_bytes=more["bytes"],
+                    prior_generation=prior["generation"],last_generation=more["generation"],
+                    unchanged_guard=True,unchanged_prefix=True,prior_epoch=prior["epoch"],
+                    current_epoch=more["epoch"],actions=frame["actions"],posts=proof,
+                    message_ledger_verified=True,rejected_missing_receipt=True,
+                    model="simulated",transport="simulated",provider_proofs=len(frame["proof"]))
+                dest.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")

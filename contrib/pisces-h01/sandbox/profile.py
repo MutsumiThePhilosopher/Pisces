@@ -8,6 +8,7 @@ import tempfile
 from pisces_h01.budget import BASE, GATE
 from pisces_h01.codec import require
 
+M6_RESPONDER = "18ebcb04c2be8fe47139388e17a47a17c195b008a3988ffb09ff67efb9f43821"
 M3_RESPONDER = "b2a7169b77a69e47ff91d16fd7132ce25d46a23983ddbc18d21e7ba7e629c5f3"
 M3_STEP = "d4fc34244e78919f6381d5dce1cfd13071ab32a32fb79d696e3a480fc608d891"
 V1_STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
@@ -24,7 +25,7 @@ COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
 CONTEXT = "551719406799c4960aa9e3c25b7e8c1b37ba9457a8644194b0f632096bae2d46"
 
 
-RESPONDER = "18ebcb04c2be8fe47139388e17a47a17c195b008a3988ffb09ff67efb9f43821"
+RESPONDER = "a075f6a34ce7ba1e16fcf28d6edd3c2ccedae8fb0ffb95149a4387f33e13dad3"
 
 DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
 
@@ -54,7 +55,7 @@ def render_tree(native):
             digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT,
             "unreviewed_context")
     responder = native.repo/"thinkers/responder/step"
-    require(digest(source/"responder/step") in (RESPONDER, V1_RESPONDER, M3_RESPONDER) and
+    require(digest(source/"responder/step") in (RESPONDER, V1_RESPONDER, M3_RESPONDER, M6_RESPONDER) and
             digest(responder) == RESPONDER and digest(native.repo/"bin/thinkers") == DISPATCHER
             and digest(native.repo/"bin/recap") == RECAP,
             "unreviewed_responder")

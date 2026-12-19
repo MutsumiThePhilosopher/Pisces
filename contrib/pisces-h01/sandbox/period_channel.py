@@ -61,7 +61,7 @@ class Remote:
     def __init__(self, port, profile):
         self.io, self.profile=port,profile
         self.wait=asyncio.Queue(maxsize=8)
-        self.active=self.listener=self.gate=None
+        self.active=self.listener=self.gate=self.mail=None
         self.closed=False
 
     async def listen(self):
@@ -75,6 +75,9 @@ class Remote:
                         await self.gate.drain()
                     else:
                         await self.gate.control(reason)
+                elif op in ("mail.input","mail.result"):
+                    require(self.mail is not None,"mail_unavailable")
+                    self.mail.receive(frame)
                 elif op=="progress":
                     a=self.active
                     if a and not a.terminal:
@@ -84,6 +87,8 @@ class Remote:
         except Exception:
             self.closed=True
             self.gate.controls.stop("ownership_loss")
+            if self.mail:
+                self.mail.lost()
             if self.active:
                 self.active.signal.set()
             if not self.wait.full():
@@ -131,6 +136,8 @@ class Remote:
 
     async def close(self):
         self.closed=True
+        if self.mail:
+            self.mail.lost()
         self.listener.cancel()
         await asyncio.gather(self.listener,return_exceptions=True)
 
@@ -166,7 +173,7 @@ class Outgoing:
 
 class Authority:
     """Constructed by Connected for exactly one authenticated operator grant."""
-    def __init__(self, owner, port, grant, provider, admission):
+    def __init__(self, owner, port, grant, provider, admission, *, store=None):
         self.p,self.port,self.grant,self.provider=owner,port,grant,provider
         self.controls=Controls(grant,guard=self.permitted)
         self.admission=admission
@@ -175,6 +182,11 @@ class Authority:
         self.draining=False
         self.totals=[]
         self.phase=None
+        self.mail=None
+        require(grant.paired_dm==(store is not None),"mail_scope")
+        if store is not None:
+            from .period_mail import Mailbox
+            self.mail=Mailbox(self,store)
 
     def permitted(self):
         return (self.p.active and self.p.cause() in ("","requests") and self.p.left()>0 and
@@ -220,6 +232,8 @@ class Authority:
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
             self.draining=True
+        if self.mail and not self.draining and not item.stopped:
+            self.mail.authorize(item.packet,rec)
         self.totals.append(hashed(proof))
         self.active=None
         await self.port.send("terminal",**item.binding,receipt=asdict(rec),proof=self.totals[-1])
@@ -241,6 +255,8 @@ class Authority:
         try:
             while True:
                 await self.control()
+                if self.mail:
+                    self.mail.clean()
                 reading=reading or asyncio.create_task(self.port.read())
                 waits=[reading]+([self.operation] if self.operation else [])
                 await asyncio.wait(waits,timeout=.08,return_when=asyncio.FIRST_COMPLETED)
@@ -256,6 +272,9 @@ class Authority:
                     require(row["grant"]==self.grant.id and row["epoch"]==self.admission["epoch"]+1,
                             "report_binding")
                     self.phase=name(row["phase"])
+                elif op in ("mail","mail.ack"):
+                    require(self.mail is not None,"unpaired")
+                    self.mail.receive(row)
                 elif op=="reserve":
                     await self.reserve(row)
                 elif op in ("submit","interrupt"):
@@ -270,8 +289,12 @@ class Authority:
                     require(op=="closed" and not self.operation and not self.active and
                             row["grant"]==self.grant.id and row["proof"]==self.totals and
                             len(self.totals)==self.p.used,"outer_reconcile")
+                    if self.mail:
+                        row["mail"]=self.mail.audit()
                     return row
         finally:
+            if self.mail:
+                await self.mail.close()
             jobs=[q for q in (self.operation,reading) if q]
             for job in jobs:
                 job.cancel()

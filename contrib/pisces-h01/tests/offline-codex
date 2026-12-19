@@ -55,7 +55,27 @@ for line in sys.stdin:
             marker=json.loads(history[-1]["content"].split("\n",1)[1])
             assert marker["conditions"]["effort"]==params["effort"]
             assert marker["schema"]=="pisces.input/2"
-            if marker["role"]=="monolith":
+            op=marker.get("communication",{}).get("operation")
+            if op=="reply":
+                body="DEFER: Revisit the original endings.\nThe first edition is shorter."
+            elif op in ("answer","share"):
+                fence=chr(96)*3
+                if op=="answer" and not any(m["role"]=="assistant" for m in history):
+                    code="printf 'two endings'"
+                elif not any("continuity "+op in m["content"] for m in history if m["role"]=="assistant"):
+                    if op=="answer":
+                        assert "two endings" in req
+                        text="There are two endings.\n[[next]]\nBoth include the letter."
+                    else:
+                        text="I have been thinking about the map."
+                    code="continuity "+op+" <<'MESSAGE'\n"+text+"\nMESSAGE"
+                else:
+                    code="FINAL='The letter changed my reading.'"
+                body=fence+"bash\n"+code+"\n"+fence
+            elif marker["role"]=="monolith" and any("continuity share" in m["content"]
+                    for m in history if m["role"]=="assistant"):
+                body=""+chr(96)*3+"bash\nFINAL='At rest.'\n"+chr(96)*3
+            elif marker["role"]=="monolith":
                 fence=chr(96)*3
                 if not any(m["role"]=="assistant" for m in history):
                     code="printf 'feedback.世界'"

@@ -1,7 +1,7 @@
-"""Independent receipt and single-use delivery of paired, operator-initiated DMs.
+"""Independent receipt and single-use delivery within one paired DM.
 
 The operator object never crosses into the native or Bash processes. A grant
-enables a particular recipient, no initiative, channel, webhook or arbitrary API.
+enables only that pairing. No channels, webhook or generic API are available.
 """
 from __future__ import annotations
 
@@ -10,7 +10,9 @@ import os
 import threading
 
 from sandbox import slack_api as api, slack_gate as slack, slack_native as native
+from .communication import ACK, CONVERSATION, parse_product, protect
 from .inbox import Observation
+from .outbound import Outbound, revoke
 from .journal import change, uuid4
 from .threads import Threads
 from .. import experience
@@ -18,7 +20,6 @@ from ..codec import Fault, Rejected, hashed, key, require, uid
 from ..runtime import session
 from ..store import value
 
-CONVERSATION = "paired.conversation"
 IN_FLIGHT = ("composing","composed","delivering")
 DEAD = ("failed","dropped","unknown","no_reply","simulated","sent","skipped")
 
@@ -53,7 +54,7 @@ def origin(n, c, g, body):
 
 
 class Paired:
-    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None):
+    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None, link=None):
         self.host, self.g, self.j = host,host.g,host.g.j
         self.n, self.c = host.n,host.c
         self.store, self.start, self.real = store,period_start,real
@@ -66,30 +67,47 @@ class Paired:
         self.change = asyncio.Lock()
         self.acting = asyncio.Lock()
         self.queued = asyncio.Event()
+        self.outbound_event = asyncio.Event()
+        self.link=link
         self.allowed()
         require(type(real) is bool and self.g.grant.paired_dm and type(period_start) is int and
                 self.c.cfg["identity_scope"]=="single_user" and self.n.name=="pisces" and
                 not self.c.cfg["external_delivery_enabled"] and
-                ((not real and self.store.rpc is not api.https and self.g.grant.purpose=="synthetic")
-                 or (real and self.g.grant.purpose=="private" and self.store.rpc is api.https and
-                     os.geteuid()==0 and self.store.root==slack.slack_pair.ROOT)), "dm_grant")
+                real==(self.g.grant.purpose=="private"), "dm_grant")
+        if link:
+            from sandbox.period_mail import Client
+            require(type(link) is Client and link.b.gate is self.g and store is None and
+                    not link.dm and not route and not after_durable, "dm_channel")
+            link.dm=self
+        else:
+            require(store and ((not real and store.rpc is not api.https) or (real and
+                    store.rpc is api.https and os.geteuid()==0 and store.root==slack.slack_pair.ROOT)),
+                    "dm_grant")
         self.thread = key("operator.private",self.c.root,self.j.instance)
         self.private = bool(any(v.data.get("grant")==self.j.grant
                                 for v in self.j.items("reply").values()))
         self.error = None
         self.polls = 0
         self.pending_dm = False
+        self.outbound = Outbound(self)
+        require(not self.host.broker.messenger,"delivery_owner")
+        self.host.broker.messenger=self.outbound
 
     def allowed(self):
         self.g.controls.check("responder")
-        require(self.g.grant.paired_dm and not os.path.lexists(self.store.disabled),
-                "slack_disabled")
+        require(not getattr(getattr(self,"outbound",None),"blocked",False),"receipt_unknown")
+        require(self.g.grant.paired_dm,"slack_disabled")
+        if self.link:
+            self.link.check()
+        else:
+            require(self.store and not os.path.lexists(self.store.disabled),"slack_disabled")
 
     def recent_focus(self, _):
         """A DM can inform current work. It is not itself a command to change that work."""
         focus = self.j.get("runtime",self.j.grant)
         prior = focus.data.get("subject") if focus else None
         ids = [job.thread for job in self.host.launches.values() if job.role=="monolith"]
+        ids.extend(x["thread"] for x in self.outbound.ready() if x["thread"] not in ids)
         if prior and prior not in ids:
             ids.append(prior)
         return tuple(ids[:15]), ()
@@ -119,10 +137,13 @@ class Paired:
     async def poll(self):
         async with self.polling:
             try:
-                result = await asyncio.to_thread(self._poll,asyncio.get_running_loop())
+                if self.link:
+                    result=await self.link.poll()
+                else:
+                    result = await asyncio.to_thread(self._poll,asyncio.get_running_loop())
                 self.error = None
                 self.pending_dm = False
-                if result or self.ready():
+                if result or self.ready() or self.outbound.ready():
                     self.queued.set()
                 return result
             except (Fault,Rejected) as e:
@@ -197,6 +218,11 @@ class Paired:
 
     async def recover(self):
         """A past claim is neither delivery nor a reason to swallow a message."""
+        require(not any(x.data["state"] in ("reserved","unknown") for x in
+                        self.j.items("part").values()),"part_reconciliation")
+        for tid,row in self.j.items("followup").items():
+            if row.data["state"] in ("queued","running"):
+                await self.outbound.move(tid,"interrupted","prior_owner")
         for ident,row in self.j.items("reply").items():
             x = row.data
             if x["state"] in DEAD:
@@ -238,11 +264,38 @@ class Paired:
             return await self.host.step(self.thread,reply=job, trigger=incoming[0],
                         dependencies=(CONVERSATION,),sources=(self.j.get("reply",job.id).ref,))
 
+    async def research(self):
+        # Follow-ups never monopolise the responder. A correction can be queued,
+        # composed and delivered while the investigation waits on a tool.
+        while not self.g.draining and not self.g.controls.status("responder") and self.g.ledger.remaining():
+            if (self.outbound.ready() and not self.ready() and not self.pending_dm and
+                    not self.error and
+                    sum(x.role=="monolith" for x in self.host.launches.values())<self.g.cfg.admitted):
+                await self.outbound.follow()
+                continue
+            self.outbound_event.clear()
+            try:
+                await asyncio.wait_for(self.outbound_event.wait(),timeout=1)
+            except TimeoutError:
+                pass
+
     async def serve(self):
         while not self.g.draining and not self.g.controls.status("responder") and self.g.ledger.remaining():
             self.queued.clear()
             if self.ready() and not self.pending_dm and not self.error:
+                if self.g.grant.coalesce_ms:
+                    # One bounded opportunity to group a burst. Never start a
+                    # composition lease or postpone the first message indefinitely.
+                    try:
+                        await asyncio.wait_for(self.g.drain_requested.wait(),
+                                               timeout=self.g.grant.coalesce_ms/1000)
+                        return
+                    except TimeoutError:
+                        if self.pending_dm or self.error or not self.ready():
+                            continue
                 await self.respond()
+                self.host.wake.set()
+                self.outbound_event.set()
             else:
                 await self.queued.wait()
 
@@ -256,6 +309,18 @@ class Reply:
         self.envelope = self.lease = self.exchange = self.text = None
         self.allow_notes = False
         self.compose = self.delivery = None
+        self.parts, self.work = (), None
+
+    async def select(self, text, unit):
+        self.check()
+        require(unit["request"]==self.envelope["request"] and
+                hashed([text,()])==unit["receipt"]["result_hash"], "unbound_product")
+        self.parts, self.work = parse_product(text,self.g.grant.reply_parts,reply=True,
+                                              defer=unit["manifest"].get("may_defer",False))
+        if not self.parts:
+            return "NO_REPLY"
+        await asyncio.to_thread(protect,self.c,self.parts)
+        return ("DEFER: "+self.work+"\n" if self.work else "")+self.parts[0]
 
     def check(self, role="responder"):
         self.d.allowed()
@@ -273,14 +338,17 @@ class Reply:
                     "stale_reply")
 
     def _begin(self):
-        with self.d.serial,self.d.store.locked():
-            self.check()
-            e = slack.Exchange(self.d.store,self.j.instance,self.check,real=self.d.real)
-            e.compose(self.ticket,self.d.writer)
-            self.exchange = e
-            self.check()
-            return self.n.append("reply_claim", source="responder",trigger_step=self.incoming,
-                                 content="Claimed current composition.")
+        if self.d.link:
+            self.exchange=self.d.link.compose(self.ticket,self.envelope["request"],self.check)
+        else:
+            with self.d.serial,self.d.store.locked():
+                self.check()
+                e = slack.Exchange(self.d.store,self.j.instance,self.check,real=self.d.real)
+                e.compose(self.ticket,self.d.writer)
+                self.exchange = e
+        self.check()
+        return self.n.append("reply_claim", source="responder",trigger_step=self.incoming,
+                             content="Claimed current composition.")
 
     async def claim(self, packet):
         e = packet.envelope
@@ -300,6 +368,8 @@ class Reply:
         """The transport, not the model, fills the target and exchange id."""
         require(self.exchange and self.text and hashed(packet["body"])==self.text and
                 packet["instance"]==self.id and packet["incoming"]==self.incoming, "changed_reply")
+        if self.d.link:
+            return self.exchange.submit(packet)
         with self.d.serial, self.d.store.locked():
             self.check()
             return self.exchange.submit(packet)
@@ -311,12 +381,7 @@ class Reply:
                                    self.incoming,row,early=True,submit=self._submit)
         finally:
             # Even if the transport fails after local chat publication.
-            with session(self.c) as r:
-                r.drain()
-                account = native.account(self.ticket)
-                if value(r.db,"SELECT contact FROM accounts WHERE id=?",(account,)):
-                    r.authority(dict(account=account,visible=True,contact=False,
-                                     reason="Composition lease closed"))
+            revoke(self.c,self.ticket)
 
     async def hook(self, launch, op, args, body):
         if op=="note":
@@ -329,7 +394,7 @@ class Reply:
                 self.g.valid(self.envelope) and
                 launch.latest["responder"]["request"]==self.envelope["request"], "stale_draft")
         if op=="reply":
-            require(not self.text,"duplicate_reply")
+            require(not self.text and self.parts and body==self.parts[0],"changed_primary")
             text = native.verified_body(body)
             await asyncio.to_thread(native.protect,self.c,text)
             self.text = hashed(text)
@@ -347,24 +412,42 @@ class Reply:
         native.check_reply(row,self.ticket,self.incoming)
         require(hashed(row["content"])==self.text, "changed_reply")
         self.check()
+        action=None
+        if self.work:
+            actions=[x for x in rows if x.get("type")=="action" and x.get("source")=="responder"
+                     and x.get("trigger_step")==self.incoming]
+            require(len(actions)==1 and actions[0].get("person")==self.ticket["address"]
+                    and actions[0].get("request")==self.work,"handoff_binding")
+            action=actions[0]
+        await self.d.outbound.pace(self.check)
         self.delivery = self.j.clock()
         await self.d.transition(self.id,("composed",),"delivering", refs=[row["step_id"]],
                                 out=row["step_id"],delivery=self.delivery)
         try:
-            result = await asyncio.to_thread(self._deliver,row,prior)
+            async with self.d.outbound.sending:
+                result = await asyncio.to_thread(self._deliver,row,prior)
             status = {"simulated":"simulated", "delivered":"sent","skipped":"skipped",
                       "unconfirmed":"unknown","failed":"failed"}[result]
         except Exception:
-            status = "unknown"
+            status = "unknown" if self.exchange.used else "skipped"
         notices = [s["step_id"] for s in await asyncio.to_thread(self.n.rows,"delivery")
                    if s.get("trigger_step")==row["step_id"]]
-        if len(notices)!=1:
+        if len(notices)!=1 and (status!="skipped" or self.exchange.used):
             status="unknown"
         await self.d.transition(self.id,("delivering",),status, refs=notices,
                                 ended=self.j.clock(), outcome=status)
-        self.allow_notes = status in ("sent","simulated")
+        self.allow_notes = status in ACK
+        if status=="unknown":
+            self.d.outbound.blocked=True
+            await self.g.control("force")
         if not self.allow_notes:
             raise Rejected("send_incomplete")
+        if action:
+            await self.d.outbound.open(self,action,self.parts[0])
+        elif len(self.parts)>1:
+            result=await self.d.outbound.group(self.envelope,"reply",self.parts[1:],self.data["version"])
+            require(len(result["parts"])==len(self.parts)-1 and
+                    all(s in ACK for s in result["parts"]),"partial_reply")
         return {}
 
     async def close(self, launch, rc):

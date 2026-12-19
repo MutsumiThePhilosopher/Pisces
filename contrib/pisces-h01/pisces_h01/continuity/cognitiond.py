@@ -31,6 +31,7 @@ def ordinary(j, now):
     for tid,t in j.items("thread").items():
         frozen = j.get("migration",tid)
         if (t.data["state"]!="runnable" or t.data["waiting"] or tid==direct or tid in effects
+                or j.get("followup",tid)
                 or frozen and frozen.data["state"]=="prepared"
                 or t.data.get("eligible_at") and now<t.data["eligible_at"]):
             continue
@@ -103,7 +104,7 @@ class Cognition:
         self.current = None
         self.started = self.ended = self.opened = 0
         self.foreground = self.projection = None
-        self.inputs = self.collecting = self.delivering = None
+        self.inputs = self.collecting = self.delivering = self.research = None
         prior = self.j.get("focus","period")
         previous = prior.data if prior and prior.data.get("policy")==Arbiter(self.cfg).snapshot()["policy"] else None
         self.arbiter = Arbiter(self.cfg, previous)
@@ -120,7 +121,9 @@ class Cognition:
         if role in ("responder","notes"):
             require(self.dm and thread==self.dm.thread,"unpaired")
         else:
-            require(thread in self.allowed, "no_autonomous_lease")
+            require(thread in self.allowed or self.dm and thread==self.dm.outbound.working
+                    and self.grant.followups and role in ("monolith","recap"),
+                    "no_autonomous_lease")
 
     def status(self):
         active = self.g.active
@@ -215,7 +218,8 @@ class Cognition:
         if (self.foreground or self.g.draining or self.controls.status("monolith") or
                 now<self.until_rest or self.started>=available.rounds or
                 not self.g.ledger.remaining() or self.g.ledger.pending() or
-                self.dm and (self.dm.pending_dm or self.dm.ready())):
+                self.dm and (self.dm.pending_dm or self.dm.ready() or self.dm.outbound.ready()
+                             or self.dm.outbound.working or self.dm.acting.locked())):
             return
         if self.projection and not self.projection.done():
             return
@@ -312,6 +316,10 @@ class Cognition:
             return "reconciliation_required"
         if not self.g.ledger.remaining():
             return "budget"
+        if (self.dm and not self.controls.status("responder") and not self.dm.error and
+                (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
+                 or self.dm.acting.locked() or self.dm.pending_dm)):
+            return None
         if self.started>=self.grant.rounds:
             return "rounds"
         if self.controls.status("monolith") and not self.dm:
@@ -344,11 +352,13 @@ class Cognition:
                         "reply_reconciliation")
                 self.collecting = asyncio.create_task(self.dm.collect())
                 self.delivering = asyncio.create_task(self.dm.serve())
+                if self.grant.followups:
+                    self.research = asyncio.create_task(self.dm.research())
             self.inputs = asyncio.create_task(self.project_inputs())
             while True:
                 if self.foreground and self.foreground.done():
                     await self.finish()
-                for task in (self.inputs,self.collecting,self.delivering,self.projection):
+                for task in (self.inputs,self.collecting,self.delivering,self.research,self.projection):
                     if task and task.done():
                         task.result()
                 reason=self.stop_reason()
@@ -385,8 +395,9 @@ class Cognition:
         self.g.inbox.changed.set()
         if self.dm:
             self.dm.queued.set()
+            self.dm.outbound_event.set()
         # Finish a receipt already under way. Operator revocation bypasses this grace.
-        jobs = [t for t in (self.foreground,self.delivering,self.inputs,self.projection,
+        jobs = [t for t in (self.foreground,self.delivering,self.research,self.inputs,self.projection,
                              self.collecting) if t]
         if jobs:
             grace = max(0,min(g.controls.left()/1000, 2 if self.controls.status() else

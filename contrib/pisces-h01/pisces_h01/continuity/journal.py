@@ -42,12 +42,14 @@ FAMILIES = {
     "session": "opened synced checkpointed invalidated retired lost",
     "migration": "prepared committed aborted degraded",
     "action": "proposed accepted rejected dispatching running cancel terminal unknown reconciled",
+    "part": "reserved terminal reconciled",
+    "followup": "opened running closed",
     "reply": "queued composing composed dropped delivering sent failed no_reply unknown reconciled",
     "budget": "reserved settled refused released",
 }
 KINDS = frozenset(prefix+"."+verb for prefix, verbs in FAMILIES.items() for verb in verbs.split())
 COLLECTIONS = frozenset(("runtime grant thread workset dependency stream inbox cursor candidate "
-                         "workspace focus service queue unit session migration action reply access "
+                         "workspace focus service queue unit session migration action reply part followup access "
                          "manifest checkpoint policy").split())
 BODY = ("schema", "identity", "instance", "grant", "epoch", "seq", "parent", "mode", "branch",
         "event", "kind", "occurred", "ingested", "boot", "elapsed_ms", "refs", "domains",

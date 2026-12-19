@@ -235,13 +235,17 @@ def ready_reply(n,c,g,prior,anchor,incoming,*,allow_failed=False):
     return dispatch(n,c,g,prior,anchor,incoming,msgs[1],early=True)
 
 
-def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None):
+def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None,extra=None):
     """This one-use ticket has no generic send capability in any worker."""
     check_reply(out,g,incoming)
     cap=budget.snapshot(c.directory)
+    if extra is not None:
+        require(early and not incoming and g["kind"]=="note" and cap and
+                cap["mode"]=="continuity" and callable(extra) and callable(submit),"part_scope")
+        extra()
     require(cap and cap["calls_used"] and not c.cfg["external_delivery_enabled"] and
             c.cfg["identity_scope"]=="single_user" and
-            ((early and incoming and g["kind"]=="reply" and not cap["paused"] and not cap["expired"])
+            ((early and (extra is not None or incoming and g["kind"]=="reply") and not cap["paused"] and not cap["expired"])
              or (not early and cap["paused"])),"reply_authority")
     # A foreground reply uses its narrower, operator-issued ticket. Never
     # toggle the general delivery flag in the setting shared with live workers.
@@ -261,10 +265,14 @@ def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None):
             require(value(r.db,"SELECT contact FROM accounts WHERE visible AND id=?",(account(g),)),
                     "contact_refused")
         latest=budget.snapshot(c.directory)
-        permit=not latest["expired"] and ((early and not latest["paused"] and g["kind"]=="reply")
+        if extra is not None:
+            extra()
+        permit=not latest["expired"] and ((early and not latest["paused"] and
+                       (g["kind"]=="reply" or extra is not None))
                        or (not early and (enabled.cfg["external_delivery_enabled"] or not g["real"])))
         outcome=bridge(n,g,out,incoming,permit,submit=submit)
-        deliveries=[s for s in n.rows()[prior:] if s["type"]=="delivery"]
+        deliveries=[s for s in n.rows()[prior:] if s["type"]=="delivery" and
+                    (extra is None or s.get("trigger_step")==out["step_id"])]
         require(len(deliveries)==1,"missing_delivery_notice")
         actual=deliveries[0]
         expected="skipped" if outcome=="simulated" else outcome

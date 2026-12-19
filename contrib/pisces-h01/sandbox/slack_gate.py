@@ -210,6 +210,24 @@ class Exchange:
                 self.root/("reserved-"+key("slack.out",grant["instance"]))), "binding_changed")
         self.priority=self.claimed=True
 
+    def extra(self,ident,inbox,*,initiative):
+        """Issue a new single-use ticket. Operator-side only, with no destination argument."""
+        self.check()
+        require(type(inbox) is Inbox and not self.claimed and type(initiative) is bool,
+                "already_claimed")
+        self.binding=inbox.current(self.store,fresh=True)["binding"]
+        origin=fields(self.store.read(self.root/"identity"),("instance","salt"))
+        self.seed=bytes.fromhex(origin["salt"])
+        require(self.instance==origin["instance"] and len(self.seed)==32 and
+                not os.path.lexists(self.root/("reserved-"+key("slack.out",uid(ident)))),
+                "binding_changed")
+        if initiative:
+            self.rate("initiative",REPEAT)
+        self.priority=self.claimed=True
+        self.grant=ticket(dict(real=self.real,kind="note",instance=ident,
+                               address=address(self.seed,self.binding)),self.real)
+        return self.grant
+
     def submit(self,data):
         """Only the sealed controller can reach this interface. It cannot set a destination."""
         require(self.claimed and not self.used,"already_reserved")

@@ -22,6 +22,14 @@ from .period_channel import Port, Remote
 DATA=Path("/checkpoints")
 
 
+def posts(view):
+    """Only a confirmed notice on the current epoch counts as a successful send."""
+    states = {x.data["id"]: x.data["state"] for c in ("part","reply")
+              for x in view.items(c).values() if x.data["grant"]==view.grant and
+              x.data["state"] in ("sent","simulated")}
+    return hashed(states)
+
+
 def audit(home, mode, info):
     """The copy is throwaway. Never open an original checkpoint for write."""
     guard=info["guard"]
@@ -31,8 +39,8 @@ def audit(home, mode, info):
     count=vault.generation(DATA,vault.WAKE_CHECKPOINTS if personal else vault.MAX_CHECKPOINTS)
     require(count==info["generation"] and count,"vault_generation")
     if mode=="restore":
-        require(not personal and guard["profile"]==native_model.SIMULATED,"offline_identity")
-        root=vault.restore(home,DATA,False)
+        require(guard["profile"]==native_model.SIMULATED,"offline_identity")
+        root=vault.restore(home,DATA,False,personal=personal)
         c=Control(home/"private")
         view=replay(c)
         require(view.checksum()==info["state"] and root==info["root"]
@@ -44,7 +52,9 @@ def audit(home, mode, info):
     require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
     result=cv.inspect(c,guard,count)
     view=replay(c)
+    conv=view.get("dependency","paired.conversation")
     result.update(bytes=size,files=files,shadow=shadow(c,now=millis()),
+                  conversation_version=conv.version if conv else 0,confirmed_hash=posts(view),
                   last_grant=view.grant,proofs=[hashed(v.data["receipt"])
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
     return result
@@ -55,12 +65,14 @@ async def run(home, file, channels):
     require(not DATA.exists() and file not in channels and file>=3,"no_vault_in_worker")
     port=await Port.connect(socket.socket(fileno=file))
     try:
-        frame=fields(await asyncio.wait_for(port.read(),15),("op","admission","guard","grant"))
+        frame=fields(await asyncio.wait_for(port.read(),15),("op","admission","guard","grant","started"))
         require(frame["op"]=="launch","grant_missing")
         grant=Grant.load(frame["grant"])
         guard=frame["guard"]
         admission=frame["admission"]
-        require(grant.mode=="active" and grant.purpose=="synthetic" and not grant.paired_dm
+        personal=admission["personal"]
+        require(grant.mode=="active" and grant.purpose=="synthetic"
+                and type(personal) is bool and personal==grant.paired_dm
                 and not grant.steering and not grant.auxiliary and not grant.web_reads
                 and len(grant.profiles)==1 and home.name=="h01-"+guard["instance"]
                 and grant.primary=="codex" and len(channels)==grant.calls
@@ -74,7 +86,7 @@ async def run(home, file, channels):
                 and not any(cv.unsettled(v).values()) and not v.get("grant",grant.id),
                 "not_quiescent")
         cv.check_guard(c,guard,v)
-        with Native(home,resume=True) as n:
+        with Native(home,resume=True,personal=personal) as n:
             require(n.root==c.root and n.id==c.identity,"identity")
             n.managed_slots=managed_slots.Controller(home,channels)
             try:
@@ -93,7 +105,15 @@ async def run(home, file, channels):
                         async def progress(status):
                             await port.send("status",**status)
                         async with Host(g,n) as h:
-                            summary=await Cognition(h,notify=progress).run()
+                            dm=None
+                            if grant.paired_dm:
+                                from .period_mail import Client
+                                from pisces_h01.continuity.direct import Paired
+                                backend.mail=Client(backend)
+                                dm=Paired(h,None,frame["started"],link=backend.mail)
+                                # Resolve the original inbox frontier before offering initiative.
+                                await dm.poll()
+                            summary=await Cognition(h,direct=dm,notify=progress).run()
                     require(not n.running and budget.snapshot(c.directory)["paused"],"still_running")
                     cv.checkpoint(journal,guard,admission["generation"]+1,grant.policy_version,
                                   ["synthetic"])
@@ -103,7 +123,7 @@ async def run(home, file, channels):
                 require(replay(c).checksum()==signature and
                         budget.snapshot(c.directory)["calls_used"]==len(units),"replay_mismatch")
                 await port.send("closed",grant=grant.id,epoch=journal.epoch,digest=signature,
-                     root=c.root,summary=summary,report=report,actions=sum(
+                     root=c.root,summary=summary,report=report,confirmed_hash=posts(journal),actions=sum(
                         1 for x in journal.items("action").values()
                         if x.data.get("grant")==grant.id and x.data["state"]=="finished"),
                      proof=[hashed(x.data["receipt"]) for x in units])

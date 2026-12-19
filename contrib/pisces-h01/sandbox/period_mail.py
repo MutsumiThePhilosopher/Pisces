@@ -1,0 +1,361 @@
+"""Narrow bidirectional channel on an existing, inherited period socket.
+
+The native controller is trusted to observe the log, validate the sandbox and
+authorize a single finished message. The outer owner checks the actual provider
+result, version and delivery key independently. No worker chooses an address.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import re
+import threading
+
+from pisces_h01.codec import Fault, Rejected, fields, hashed, key, one, require, uid
+from pisces_h01.continuity.communication import CONVERSATION, literal, parse_product
+from pisces_h01.continuity.journal import integer, uuid4
+from . import slack_api as api, slack_gate as slack, slack_pair
+
+
+def public_reason(error):
+    reason=str(error)
+    return reason if isinstance(error,(Fault,Rejected)) and re.fullmatch(
+        "[a-z_]{1,48}",reason) else "mail_unavailable"
+
+
+class Lease:
+    def __init__(self, link, ticket, check):
+        self.link,self.grant,self.check = link,ticket,check
+        self.used=False
+
+    def submit(self, packet):
+        self.check()
+        require(not self.used,"spent")
+        self.used=True
+        result=self.link.block("submit",packet=slack.envelope(packet,self.grant))
+        return one(result,slack.OUTCOMES[:-1])
+
+
+class Client:
+    """Inside the controller. The only cross-thread entry is a fixed RPC on the owner loop."""
+    def __init__(self, backend):
+        self.b=backend
+        self.loop=asyncio.get_running_loop()
+        self.pending={}
+        self.dm=None
+        self.ingressing=None
+
+    def check(self):
+        require(self.b.gate.grant.paired_dm and self.b.mail is self and
+                not self.b.closed and not self.b.gate.draining, "slack_disabled")
+
+    async def rpc(self, method, **data):
+        self.check()
+        require(len(self.pending)<6,"mail_queue")
+        ident=uuid4()
+        future=self.loop.create_future()
+        self.pending[ident]=future
+        try:
+            await self.b.io.send("mail",grant=self.b.gate.j.grant,epoch=self.b.gate.j.epoch,
+                                 id=ident,method=method,fields=data)
+            return await asyncio.wait_for(future,max(.001,min(85,self.b.gate.controls.left()/1000)))
+        finally:
+            self.pending.pop(ident,None)
+
+    def block(self, method, **data):
+        return asyncio.run_coroutine_threadsafe(self.rpc(method,**data),self.loop).result(87)
+
+    async def accept(self, row):
+        value=None
+        try:
+            await self.dm.ingest(row["ticket"],row["text"],row["occurred"])
+            value=self.dm.g.inbox.deps.version(CONVERSATION)
+        finally:
+            await self.b.io.send("mail.ack",id=row["id"],grant=row["grant"],epoch=row["epoch"],
+                                 ticket=row["ticket"]["instance"],version=value)
+
+    def receive(self, row):
+        require(row["grant"]==self.b.gate.j.grant and row["epoch"]==self.b.gate.j.epoch,
+                "mail_epoch")
+        f=self.pending[uid(row["id"])]
+        if row["op"]=="mail.input":
+            require(self.ingressing is None or self.ingressing.done(),"inbound_sequence")
+            self.dm.before_claim()
+            self.ingressing=asyncio.create_task(self.accept(row))
+        elif row.get("error"):
+            f.set_exception(Rejected(row["error"]))
+        else:
+            require(row["op"]=="mail.result","mail_result")
+            f.set_result(row["value"])
+
+    async def poll(self):
+        self.dm.polls+=1
+        try:
+            return await self.rpc("poll")
+        finally:
+            if self.ingressing:
+                await self.ingressing
+                self.ingressing=None
+
+    def delay(self):
+        # Skip the extra round trip if revoked. The operator enforces the actual spacing.
+        return self.block("delay")
+
+    def compose(self,ticket,request,check):
+        require(self.block("claim",ticket=ticket,request=uid(request)) is True,"unclaimed")
+        return Lease(self,ticket,check)
+
+    def extra(self,intent,check):
+        return Lease(self,self.block("extra",intent=intent),check)
+
+    def lost(self):
+        for f in self.pending.values():
+            if not f.done():
+                f.set_exception(Fault("mail_unavailable"))
+
+
+def literal_parts(response, op, maximum):
+    """Model output must be one complete literal proposal. No evaluated Bash output."""
+    fence=chr(96)*3
+    begin=fence+"bash\ncontinuity "+op+" <<'MESSAGE'\n"
+    end="\nMESSAGE\n"+fence
+    raw=response.strip()
+    require(raw.startswith(begin) and raw.endswith(end),"message_format")
+    text=raw[len(begin):-len(end)]
+    require(raw==fence+"bash\n"+literal(op,text)+"\n"+fence,"message_format")
+    return parse_product(text,maximum)[0]
+
+
+class Mailbox:
+    """Operator only. Cost, inbox and delivery leases are independent of provider progress."""
+    def __init__(self, authority, store):
+        self.a,self.p,self.store=authority,authority.p,store
+        self.g=authority.grant
+        self.real=authority.p.real
+        self.instance=self.p.info["instance"]
+        require(self.g.paired_dm and self.g.purpose==("private" if self.real else "synthetic")
+                and ((self.real and not os.geteuid() and store.root==slack_pair.ROOT and
+                      store.rpc is api.https) or (not self.real and store.rpc is not api.https)),
+                "dm_owner")
+        self.loop=asyncio.get_running_loop()
+        self.serial=threading.Lock()
+        self.tasks={}
+        self.epoch=authority.admission["epoch"]+1
+        self.version=integer(authority.admission.get("conversation_version",0))
+        self.reader,self.writer=slack.Inbox(),slack.Inbox()
+        self.ack=self.latest=self.claimed=self.deferred=None
+        self.products={}
+        self.leases={}
+        self.following=set()
+        self.initiatives=set()
+        self.status={}
+        self.polls=self.received=0
+        self.fault=self.unknown=False
+
+    def permitted(self):
+        self.a.controls.check("responder")
+        require(not self.unknown and not self.a.draining and self.a.permitted() and
+                not os.path.lexists(self.store.disabled),"slack_disabled")
+
+    def current(self, version):
+        self.permitted()
+        require(version==self.version and not self.fault and self.ack is None and self.polls,
+                "stale_message")
+
+    async def arrived(self, ident, ticket, text, when):
+        require(not self.ack,"inbound_sequence")
+        self.ack=(ident,ticket["instance"],self.loop.create_future())
+        try:
+            await self.a.port.send("mail.input",id=ident,grant=self.g.id,epoch=self.epoch,
+                                   ticket=ticket,text=text,occurred=when)
+            version=await asyncio.wait_for(self.ack[2],45)
+            require(integer(version,1)==self.version+1 or
+                    (version==self.version and ticket==self.latest),"inbound_version")
+            self.received+=int(version!=self.version)
+            self.version,self.latest=version,ticket
+            self.claimed=self.deferred=None
+        finally:
+            self.ack=None
+
+    def poll(self, ident):
+        self.permitted()
+        def durable(ticket,text,when):
+            coro=self.arrived(ident,ticket,text,when)
+            asyncio.run_coroutine_threadsafe(coro,self.loop).result(48)
+        ex=slack.Exchange(self.store,self.instance,self.permitted,real=self.real)
+        self.polls+=1
+        try:
+            item=ex.begin("reply",period_start=self.p.started,inbox=self.reader,
+                          before_claim=self.permitted,durable=durable)
+            self.fault=False
+            return item[0]["instance"] if item else None
+        except Exception as e:
+            if str(e)!="cooldown":
+                self.fault=True
+            raise
+
+    def authorize(self, packet, rec):
+        """Retain only the hashes of finished channel products, never text or reasoning."""
+        e=packet.envelope
+        permission=packet.manifest.get("communication")
+        if not permission or rec.state!="completed" or not rec.response or rec.tools:
+            return
+        op=permission["operation"]
+        req=e["request"]
+        version=permission["version"]
+        if version!=self.version or packet.manifest["unshown_relevant"]:
+            return
+        try:
+            self.current(version)
+            if op=="reply":
+                require(e["role"]=="responder" and self.claimed==req and self.latest
+                        and e["readset"].get(CONVERSATION)==version,"unclaimed")
+                parts,work=parse_product(rec.response,self.g.reply_parts,reply=True,
+                     defer=self.g.followups and packet.manifest.get("may_defer",False))
+                if not parts:
+                    return
+                group=key("outbound",self.g.id,req,op)
+                ident=self.latest["instance"]
+            else:
+                require(e["role"]=="monolith" and op in ("answer","share"),"wrong_role")
+                self.a.controls.check("monolith")
+                if op=="answer":
+                    require(self.g.followups and self.deferred==e["thread"] and
+                            e["readset"].get(CONVERSATION)==version,"unbound_followup")
+                    group=key("followup",e["thread"])
+                else:
+                    require(self.g.initiative_limit,"no_initiative")
+                    group=key("outbound",self.g.id,req,op)
+                parts=literal_parts(rec.response,op,self.g.reply_parts)
+                work=False
+                ident=key("slack.part",group,1)
+            self.products[req]=dict(digests=tuple(map(hashed,parts)),op=op,thread=e["thread"],
+                          version=version,group=group,defer=bool(work),first=ident)
+        except (Rejected,Fault):
+            return
+
+    def claim(self,ticket,request):
+        require(self.latest==ticket and not self.claimed,"unclaimed")
+        version=self.version
+        self.current(version)
+        ex=slack.Exchange(self.store,self.instance,lambda:self.current(version),real=self.real)
+        ex.compose(ticket,self.writer)
+        self.claimed=uid(request)
+        self.leases[ticket["instance"]]=(ex,request,1)
+        return True
+
+    def extra(self,intent):
+        x=fields(intent,("id","group","index","request","version","thread","purpose","grant",
+                         "epoch","total","digest"))
+        req=uid(x["request"])
+        require(req in self.products,"no_product")
+        product=self.products[req]
+        group=product["group"]
+        op=product["op"]
+        i=integer(x["index"],2 if op=="reply" else 1,len(product["digests"]))
+        ident=key("slack.part",group,i)
+        version=product["version"]
+        self.current(version)
+        require(x["id"]==ident and ident not in self.leases and
+                x["total"]==len(product["digests"]) and x["epoch"]==self.epoch
+                and x["digest"]==product["digests"][i-1] and x["grant"]==self.g.id and
+                x["thread"]==product["thread"] and x["purpose"]==op and
+                x["group"]==group and x["version"]==version,"changed_part")
+        if i>1:
+            prior=product["first"] if i==2 else key("slack.part",group,i-1)
+            require(self.status.get(prior) in ("simulated","delivered"),"unconfirmed_prior")
+        elif op=="answer":
+            require(self.g.followups and self.deferred==x["thread"] and group not in self.following,
+                    "followup_spent")
+            self.following.add(group)
+        else:
+            require(op=="share" and len(self.initiatives)<self.g.initiative_limit,"initiative_spent")
+            self.initiatives.add(group)
+        ex=slack.Exchange(self.store,self.instance,lambda:self.current(version),real=self.real)
+        ticket=ex.extra(ident,self.writer,initiative=i==1 and op=="share")
+        self.leases[ident]=(ex,req,i)
+        return ticket
+
+    def submit(self,packet):
+        ident=uid(packet["instance"])
+        require(ident in self.leases and ident not in self.status,"not_reserved")
+        ex,req,i=self.leases[ident]
+        require(req in self.products,"no_product")
+        product=self.products[req]
+        self.current(product["version"])
+        slack.envelope(packet,ex.grant)
+        require(hashed(packet["body"])==product["digests"][i-1],"changed_message")
+        self.p.record("mail-attempt-"+ident,dict(key=ident,request=req,purpose=product["op"],
+                      index=i,out=uid(packet["out"]),grant=self.g.id,version=self.version))
+        self.status[ident]="unconfirmed"
+        try:
+            status=ex.submit(packet)
+            self.p.record("mail-receipt-"+ident,dict(key=ident,status=status,grant=self.g.id))
+            self.status[ident]=status
+            if product["defer"] and status in ("simulated","delivered"):
+                self.deferred=key("question",self.g.id,ident)
+            return status
+        finally:
+            self.unknown=self.status[ident]=="unconfirmed"
+
+    def execute(self,ident,method,data):
+        self.permitted()
+        with self.serial,self.store.locked():
+            self.permitted()
+            if method=="poll":
+                fields(data,())
+                return self.poll(ident)
+            if method=="delay":
+                fields(data,())
+                path=self.store.root/"outbound"
+                if not os.path.lexists(path):
+                    return 0
+                return max(0,3.05+self.store.read(path)["at"]-self.store.clock())
+            if method=="claim":
+                return self.claim(**fields(data,("ticket","request")))
+            if method=="extra":
+                return self.extra(**fields(data,("intent",)))
+            require(method=="submit","mail_method")
+            return self.submit(**fields(data,("packet",)))
+
+    async def process(self,row):
+        ident=row["id"]
+        error=value=None
+        try:
+            value=await asyncio.to_thread(self.execute,ident,row["method"],row["fields"])
+        except Exception as exc:
+            error=public_reason(exc)
+        await self.a.port.send("mail.result",grant=self.g.id,epoch=self.epoch,id=ident,
+                               error=error,value=value)
+
+    def receive(self,row):
+        ident=uid(row["id"])
+        require(row["grant"]==self.g.id and row["epoch"]==self.epoch,"mail_binding")
+        if row["op"]=="mail.ack":
+            fields(row,("id","grant","epoch","op","version","ticket"))
+            require(self.ack and self.ack[:2]==(ident,row["ticket"]),"inbox_conflict")
+            self.ack[2].set_result(row["version"])
+            return
+        fields(row,("id","grant","epoch","op","method","fields"))
+        require(row["op"]=="mail" and ident not in self.tasks and len(self.tasks)<6,"mail_queue")
+        self.tasks[ident]=asyncio.create_task(self.process(row))
+
+    def clean(self):
+        for ident,task in list(self.tasks.items()):
+            if task.done():
+                task.result()
+                del self.tasks[ident]
+
+    def audit(self):
+        self.clean()
+        require(not self.tasks and not self.ack,"mail_busy")
+        return dict(version=self.version,polls=self.polls,received=self.received,
+                    attempts=len(self.status),sent=list(self.status.values()).count("delivered"),
+                    simulated=list(self.status.values()).count("simulated"),
+                    unknown=self.unknown,fault=self.fault,proof=hashed(self.status))
+
+    async def close(self):
+        if self.ack and not self.ack[2].done():
+            self.ack[2].set_exception(Fault("disconnect"))
+        if self.tasks:
+            await asyncio.gather(*self.tasks.values(),return_exceptions=True)

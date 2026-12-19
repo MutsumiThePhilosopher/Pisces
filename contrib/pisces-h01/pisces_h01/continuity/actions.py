@@ -75,6 +75,7 @@ class Broker:
         self.committing = asyncio.Lock()
         self.running = {}
         self.public = public
+        self.messenger = None
 
     def check(self, unit):
         require(unit["role"]=="monolith" and self.g.valid(unit), "action_stale")
@@ -173,6 +174,8 @@ class Job:
         self.started = self.j.clock()
         self.deadline = None
         self.feedback = self.expired_output = None
+        self.product = None
+        self.refusals = []
 
     def check(self):
         require(not self.cancelled and (self.deadline is None or
@@ -202,7 +205,18 @@ class Job:
 
     async def job_tool(self, obj):
         fields(obj, ("type", "op", "data"))
-        op, data = one(obj["op"], ("auxiliary", "keep", "read")), obj["data"]
+        op, data = one(obj["op"], ("auxiliary", "keep", "read", "answer", "share")), obj["data"]
+        if op in ("share","answer"):
+            from .communication import literal
+            require(self.b.messenger and not self.product and not self.pending and
+                    not self.delta and not self.effects,"communication_denied")
+            command = literal(op,prose(data,12800))
+            action = self.j.get("action",self.id,required=True).data
+            require(not action["call"] and action["code"] in
+                    (stamp(command.encode()),stamp((command+"\n").encode())), "literal_message")
+            parts,version = self.b.messenger.product(self.u,op,data)
+            self.product = op,parts,version
+            return dict(staged=True, committed=False, job=self.id)
         if op=="keep":
             require(not self.delta, "duplicate_delta")
             delta = validate_delta(data)
@@ -270,6 +284,7 @@ class Job:
             try:
                 reply = await self.submit(raw)
             except Rejected as exc:
+                self.refusals.append(str(exc))
                 reply = dict(refused=str(exc))
             except Exception:
                 self.cancelled = True
@@ -378,7 +393,18 @@ class Job:
                     self.expired_output = limited(report.stdout.encode(), 4096)
                 self.check()
                 if report.rc==0:
-                    await self.publish(stage)
+                    if self.product:
+                        require(not report.final and not self.delta and not self.effects and
+                                not await asyncio.to_thread(stage.compare),"standalone_message")
+                        op,parts,version=self.product
+                        await self.begin("slack",hashed(self.product))
+                        result=await self.b.messenger.group(self.u,op,parts,version,guard=self.check)
+                        if "unknown" not in result["parts"]:
+                            self.receipt(hashed(result))
+                        report.stdout=canonical(result)+"\n"
+                        self.feedback=hashed(report.raw())
+                    else:
+                        await self.publish(stage)
                     state = "finished"
                 else:
                     reason = "command_error"
@@ -392,7 +418,8 @@ class Job:
             if self.pending:
                 state = "unknown"
             receipt = await self.audit(state, ended=self.j.clock(), reason=reason, sizes=self.sizes,
-                                       rc=report.rc if report else None, result=self.feedback)
+                                       rc=report.rc if report else None, result=self.feedback,
+                                       refusals=self.refusals)
         if self.expired_output:
             value = canonical(dict(source="sandbox", stale=True, action=self.id, rc=report.rc,
                               stdout=self.expired_output))

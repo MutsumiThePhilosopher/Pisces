@@ -294,7 +294,10 @@ class Launch:
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
             return await self.tools(outcome,inv)
-        return dict(request=outcome.id, response=outcome.receipt.response, role=role,
+        response = outcome.receipt.response
+        if role=="responder":
+            response = await self.reply.select(response,u)
+        return dict(request=outcome.id, response=response, role=role,
                     effective=outcome.receipt.effort, elapsed_ms=u["elapsed_ms"],
                     usage=outcome.receipt.usage)
 

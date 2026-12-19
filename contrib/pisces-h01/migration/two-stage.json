@@ -1,0 +1,25 @@
+{
+  "transport": "simulated",
+  "provider": "synthetic",
+  "native": true,
+  "peak": 1,
+  "roles": [
+    "responder",
+    "notes",
+    "monolith",
+    "monolith",
+    "monolith"
+  ],
+  "first": 1797675046931,
+  "research": 1797675050539,
+  "observation": 1797675051535,
+  "detail": 1797675052465,
+  "second_receipt": 1797675054692,
+  "changed": true,
+  "earlier_input_had_marker": false,
+  "later_input_had_marker": true,
+  "replies": [
+    "42025471a2b0bde7ce9cfd98385cb377b8d168f6ece1179fd4d450e94bad98c5",
+    "8369fcc62b01a6994ba47533425daec5a59255c99016f30070f7707b0b5370e7"
+  ]
+}
