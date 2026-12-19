@@ -123,11 +123,17 @@ def bind(token, owner, *, rpc=https):
     return dict(binding, channel=principal(room.get("id"),"D"))
 
 
-def next_message(token, binding, after, now, *, rpc=https):
+def next_message(token, binding, after, now, *, rpc=https, period_start=None):
     """One fresh post from this DM. Refuse gaps instead of paging over lost messages."""
     timestamp(after)
     room=binding["channel"]
-    oldest=max(after, f"{int(now)-3600}.000000")
+    floor=int(now)-3600
+    if period_start is not None:
+        # Separate consent for the current fixed session. Never use this to
+        # collect history before pairing or before the original grant.
+        require(type(period_start) is int and 0<=now-period_start<10800,"period_stopped")
+        floor=period_start
+    oldest=max(after, f"{floor}.000000")
     data,_=rpc(token,"conversations.history",dict(channel=room,oldest=oldest,
                 inclusive=False, limit=15,include_all_metadata=False))
     require(data.get("ok") is True and not data.get("has_more") and

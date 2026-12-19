@@ -85,7 +85,7 @@ class Exchange:
                 raise Rejected("cooldown")
         atomic(path,canonical(dict(at=now,**(additional or {}))).encode())
 
-    def begin(self,kind):
+    def begin(self,kind,*,period_start=None):
         self.check()
         require(kind in ("reply","note") and not self.claimed,"one_exchange")
         self.claimed=True
@@ -107,7 +107,9 @@ class Exchange:
                 oldest=max(oldest,api.timestamp(self.store.read(path)["after"]))
             self.check()
             self.rate("poll",MIN_POLL)
-            msg=api.next_message(pairing["token"], self.binding,oldest,self.store.clock(),rpc=self.store.rpc)
+            self.last_poll=self.elapsed()
+            msg=api.next_message(pairing["token"],self.binding,oldest,self.store.clock(),
+                                 rpc=self.store.rpc,period_start=period_start)
             if msg is None:
                 return None
             ts,text=msg

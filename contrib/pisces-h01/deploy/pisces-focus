@@ -13,6 +13,13 @@ from pisces_h01.codec import Fault, Rejected, canonical, require
 from sandbox import focus
 
 HELP="""pisces-focus --offline | --allow-chatgpt | --status | --brief | --timeline SLOT
+pisces-focus --join-slack | --offline-join SLOT
+--join-slack explicitly continues a cleanly paused and then unpaused period
+within the ORIGINAL deadline and shared budget. Read only new operator text
+from the verified DM since pairing or period start, whichever is later.
+Each eligible message may reach ChatGPT for one reply. Foreground only.
+No new period, unprompted messages or automatic restart. --offline-join
+uses an already closed offline rehearsal. No Slack or real model access.
 Run --offline once on a closed synthetic slot before any deployment.
 --allow-chatgpt authorizes one foreground period on an operator-approved
 private identity. 3 hours, 180 requests SHARED, up to 36 Monolith steps.
@@ -27,7 +34,8 @@ def main(args):
     if args in ([],["--help"],["-h"]):
         print(HELP)
         return 0
-    require(len(args)==2 and args[0] in ("--status","--timeline","--brief","--offline","--allow-chatgpt"),"usage")
+    require(len(args)==2 and args[0] in ("--status","--timeline","--brief","--offline","--allow-chatgpt",
+                                        "--join-slack","--offline-join"),"usage")
     action,slot=args
     if action in ("--status","--brief","--timeline"):
         state=focus.status(slot,detailed=action!="--status")
@@ -36,11 +44,16 @@ def main(args):
     if os.geteuid()==0:
         runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
     wake=runpy.run_path(str(HERE.with_name("pisces-wake")))["wake"]
-    result=focus.launch(slot,action=="--allow-chatgpt",wake,
-                        lambda r:print(canonical(dict(round_result=r)),flush=True))
+    def emit(r):
+        print(canonical(dict(round_result=r)),flush=True)
+    if action in ("--join-slack","--offline-join"):
+        from sandbox import connected
+        result=connected.join(slot,action=="--join-slack",wake,emit)
+    else:
+        result=focus.launch(slot,action=="--allow-chatgpt",wake,emit)
     print(canonical(result),flush=True)
     return 0 if result["closed"]["reason"] in ("requests","time_margin","deadline","rounds",
-                                               "offline","operator_stop","operator_pause") else 4
+                                               "capacity","offline","operator_stop","operator_pause") else 4
 
 
 if __name__=="__main__":

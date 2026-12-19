@@ -188,7 +188,7 @@ def bridge(n,g,row,incoming,permit):
 
 
 def finish(n,c,g,prior,anchor,*,incoming=None,out=None):
-    """The dispatcher and all workers are stopped before this single effect."""
+    """Separate initiative grants still require all workers to have stopped."""
     cap=budget.snapshot(c.directory)
     require(cap and cap["paused"] and not (n.run/"dispatcher.token").exists() and
             not (n.run/"step_pids").exists() and not c.cfg["external_delivery_enabled"],"not_stopped")
@@ -206,10 +206,42 @@ def finish(n,c,g,prior,anchor,*,incoming=None,out=None):
             require(out["content"]==body,"changed_message")
     if out is None:
         return "no-reply"
+    return dispatch(n,c,g,prior,anchor,incoming,out,early=False)
+
+
+def ready_reply(n,c,g,prior,anchor,incoming):
+    """Freeze exactly one original responder decision, before the notes request."""
+    steps=n.rows()[prior:]
+    decisions=[s for s in steps if s["type"]=="observation" and
+               s.get("trigger_step")==incoming and s.get("source")=="responder"
+               and s.get("decision") in ("replied","no-reply","reply-failed")]
+    if not decisions:
+        return None
+    require(len(decisions)==1 and decisions[0]["decision"]!="reply-failed" and
+            g["kind"]=="reply" and not any(s["type"] in ("delivery","slack-draft")
+                                          for s in steps),"reply_boundary")
+    msgs=[s for s in steps if s["type"]=="message"]
+    require(msgs and msgs[0]["step_id"]==incoming and msgs[0]["source"]=="chat" and
+            msgs[0]["key"]=="slack."+anchor and msgs[0]["from"]==g["address"] and
+            msgs[0]["to"]==n.name,"reply_source")
+    if decisions[0]["decision"]=="no-reply":
+        require(len(msgs)==1,"unexpected_outbound")
+        return "no-reply"
+    require(len(msgs)==2 and steps.index(msgs[1])<steps.index(decisions[0]),"reply_order")
+    return dispatch(n,c,g,prior,anchor,incoming,msgs[1],early=True)
+
+
+def dispatch(n,c,g,prior,anchor,incoming,out,*,early):
+    """This one-use ticket has no generic send capability in any worker."""
     check_reply(out,g,incoming)
-    # The generic profile remains closed during inference. Only the stopped
-    # controller can momentarily authorize this exact recipient and step.
-    enabled=c.configure({"external_delivery_enabled":g["real"]})
+    cap=budget.snapshot(c.directory)
+    require(cap and cap["calls_used"] and not c.cfg["external_delivery_enabled"] and
+            c.cfg["identity_scope"]=="single_user" and
+            ((early and incoming and g["kind"]=="reply" and not cap["paused"] and not cap["expired"])
+             or (not early and cap["paused"])),"reply_authority")
+    # A foreground reply uses its narrower, operator-issued ticket. Never
+    # toggle the general delivery flag in the setting shared with live workers.
+    enabled=c if early else c.configure({"external_delivery_enabled":g["real"]})
     try:
         with session(enabled) as r:
             r.drain()
@@ -224,8 +256,10 @@ def finish(n,c,g,prior,anchor,*,incoming=None,out=None):
                              instance=key("slack.out",g["instance"]))
             require(value(r.db,"SELECT contact FROM accounts WHERE visible AND id=?",(account(g),)),
                     "contact_refused")
-        outcome=bridge(n,g,out,incoming,not cap["expired"] and
-                       (enabled.cfg["external_delivery_enabled"] or not g["real"]))
+        latest=budget.snapshot(c.directory)
+        permit=not latest["expired"] and ((early and not latest["paused"] and g["kind"]=="reply")
+                       or (not early and (enabled.cfg["external_delivery_enabled"] or not g["real"])))
+        outcome=bridge(n,g,out,incoming,permit)
         deliveries=[s for s in n.rows()[prior:] if s["type"]=="delivery"]
         require(len(deliveries)==1,"missing_delivery_notice")
         actual=deliveries[0]
@@ -237,7 +271,10 @@ def finish(n,c,g,prior,anchor,*,incoming=None,out=None):
             r.signal(transport(g)+".result",g["address"],outcome,[receipt,actual["step_id"]])
             r.authority(dict(account=account(g),visible=True,contact=False,reason="Single permission spent"))
     finally:
-        enabled.configure({"external_delivery_enabled":False})
+        if not early:
+            enabled.configure({"external_delivery_enabled":False})
+    if early:
+        return outcome
     with session(c) as r:
         r.drain()
         require(state_digest(r.db)==replay(c)["digest"] and not describe(r.db)["faults"]

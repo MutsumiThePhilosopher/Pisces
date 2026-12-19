@@ -152,6 +152,7 @@ def run_trial(n, c, state, *, local=False):
     def presented():
         return any(s.get("kind") == "h01.attention.presented" for s in new_rows("h01"))
 
+    delivered=[]
     with provider.Relay(n, c, label, public_reads=reads) as bridge:
         def wait(predicate, phase):
             while time.monotonic() - start < provider.SECONDS - 6:
@@ -187,12 +188,23 @@ def run_trial(n, c, state, *, local=False):
                     if grant:
                         require(source.get("key")=="slack."+anchor,"unverified_sender")
                     r.attest(incoming, slack_native.transport(grant) if grant else "local", sender)
+                if grant:
+                    def notify():
+                        if delivered:
+                            return
+                        outcome=slack_native.ready_reply(n,c,grant,prior_steps,anchor,incoming)
+                        if outcome is not None:
+                            delivered.append(outcome)
+                            bridge.after_reply=None
+                    bridge.after_reply=notify
                 def decisions():
                     return [s["decision"] for s in new_rows("observation")
                             if s.get("trigger_step") == incoming and s.get("source") == "responder"
                             and s.get("decision") in ("replied", "no-reply", "reply-failed")]
                 wait(decisions, "no_local_reply")
                 require(decisions() != ["reply-failed"], "chat_boundary")
+                if grant:
+                    wait(lambda:delivered,"delivery_pending")
                 state["phase"] = "presentation"
                 wait(presented, "missing_receipt")
             else:
@@ -216,7 +228,8 @@ def run_trial(n, c, state, *, local=False):
     require((not local or decisions() == [decision]) and len(responses) == int(decision == "replied")
             and all(s["to"] == sender and s["from"] == n.name for s in responses)
             and len(new_rows("message")) == 1+len(responses)
-            and not new_rows("delivery") and not new_rows("error"), "chat_boundary")
+            and len(new_rows("delivery"))==(len(responses) if grant else 0)
+            and not new_rows("error"), "chat_boundary")
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
             and budget.snapshot(c.directory)["paused"],
             "not_stopped")
@@ -259,6 +272,9 @@ def run_trial(n, c, state, *, local=False):
                         prior=prior, observation=observed, subsequent=(dict(follow) if follow else None),
                         shell_exits=exits, local_replies=len(responses), sent_external=False,
                         first_cycle_s=first, reply_s=round(second-first, 3), seconds=round(time.monotonic()-start, 3))
-    outcome=slack_native.finish(n,c,grant,prior_steps,anchor,incoming=incoming,
-                                 out=responses[0] if responses else None)
+    outcome,=delivered
+    with session(c) as r:
+        r.drain()
+        require(not value(r.db,"SELECT contact FROM accounts WHERE id=?",(slack_native.account(grant),))
+                and not c.cfg["external_delivery_enabled"],"slack_replay")
     return dict(result,slack=outcome,sent_external=outcome=="delivered",steps=len(n.rows()))

@@ -125,6 +125,9 @@ class Relay:
                     and not control.cfg["external_delivery_enabled"], "read_scope")
         self.interrupted = []
         self.failure = None
+        # Only this thread may use the operator's framed stdin/stdout. A
+        # registered, trusted responder boundary can use it between frames.
+        self.after_reply = None
         self.stop = threading.Event()
 
     def __enter__(self):
@@ -173,7 +176,11 @@ class Relay:
                 for index, conn in enumerate(self.server):
                     selector.register(conn, selectors.EVENT_READ, index)
                 while not self.stop.is_set():
-                    for entry, _ in selector.select(.1):
+                    ready=selector.select(.1)
+                    callback=self.after_reply
+                    if callback is not None:
+                        callback()
+                    for entry, _ in ready:
                         conn = entry.fileobj
                         selector.unregister(conn)
                         obj = parse(conn.recv(LIMIT+1024), LIMIT+1024)
@@ -192,6 +199,9 @@ class Relay:
                         require(index == entry.data and cap["calls_used"] > index and not cap["paused"]
                                 and not cap["expired"], "control_denied")
                         seen.add(index)
+                        callback=self.after_reply
+                        if callback is not None:
+                            callback()
                         print(canonical(dict(turn=obj)), flush=True)
                         incoming = parse(sys.stdin.buffer.readline(32769), 32768)
                         if self.allow_outage and incoming == {"unavailable": "network"}:

@@ -147,6 +147,10 @@ class Operator(unittest.TestCase):
             changes=[json.loads(line) for line in stored[len(first):].splitlines()]
             messages=[s for s in changes if s["type"]=="message"]
             notices=[s for s in changes if s["type"]=="delivery"]
+            # In the real native flow the DM exit reaches the operator before
+            # the post-response Monolith FINAL and its checkpoint.
+            self.assertLess(changes.index(notices[0]),
+                            next(i for i,s in enumerate(changes) if s["type"]=="final"))
             grants=[s["payload"]["contact"] for s in changes if s.get("kind")=="h01.authority.changed"]
             self.assertEqual(grants,[True,False,True,False])
             self.assertEqual(len(messages),3)

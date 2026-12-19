@@ -165,12 +165,15 @@ class Period:
         return status(self.slot)
 
 
-def status(slot,*,detailed=False):
+def status(slot,*,detailed=False,original=False):
     base,_=vault.layout(slot)
     dirs=sorted(base.glob("period-*"))
     if not dirs:
         return dict(active=False,started=False,sent_external=False)
     path=private(dirs[-1],True)
+    if not original and (path/"connected"/"grant").is_file():
+        from .connected import status as connected_status
+        return connected_status(slot,detailed=detailed)
     header=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests","rest_seconds"))
     require(path.name==f'period-{header["previous"]:02}' and header["until"]-header["start"]==SECONDS
             and header["requests"]==SUBMISSIONS and header["rest_seconds"]==REST
@@ -258,7 +261,13 @@ def brief(state):
              f'未确认用量 {counts["unmetered"]} 次。',
              f'已计量输入 {counts["in_tok"]} tokens，输出 {counts["out_tok"]} tokens。金额未知。',
              f'公开读取成功 {counts["web_ok"]}/{counts["web"]} 次。命令非零退出 {state["bad_exits"]} 次。',
-             '此时段关闭消息收发。其他时段、私聊和当前未封存数据另计。']
+             '其他时段和当前未封存的数据另计。']
+    if "private_dm" in state:
+        dm=state["private_dm"]
+        outputs.append(f'本时段已核对 {dm["received"]} 条本人私信，Slack 确认 {dm["delivered"]} 条回复。'
+                       f'检查收件箱 {dm["polls"]} 次，未确认投递 {dm["unconfirmed"]} 次。')
+    else:
+        outputs.append('此时段关闭消息收发。')
     if state["rest_gaps"]:
         outputs.append(f'已完成的轮间休息最短 {min(state["rest_gaps"])} 秒。')
     if rows:
