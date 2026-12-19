@@ -107,7 +107,7 @@ def provider(action, auth):
     if action == "native":
         # Leave time for the native adapter to record an actual failure, for
         # the worker to exit, and for the controller to checkpoint. An alarm
-        # never starts another request. It cannot change the outside 100s cap.
+        # never starts another request. The operator also bounds the unit.
         def deadline(*_):
             raise codex_rpc.ProtocolError("worker_timeout")
         signal.signal(signal.SIGALRM, deadline)
@@ -123,8 +123,13 @@ def provider(action, auth):
 def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None,
            timeout=limits.WORKER_SECONDS):
     action = "native" if native else "catalog" if block is None else "turn"
-    with auth["restricted_route"](model=True) as endpoint:
-        args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
+    if native:
+        timeout = limits.worker_timeout(block["system"], shared, wake_turns, timeout)
+    else:
+        require(timeout == limits.WORKER_SECONDS, "diagnostic_timeout")
+    with auth["restricted_route"](model=True,worker_seconds=timeout) as endpoint:
+        args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint,
+                               worker_seconds=timeout)
         payload = dict(pin=auth["pin"], block=block)
         if native:
             if effort is None:
@@ -133,9 +138,9 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None
             payload["effort"] = effort
             payload["wake_turns"] = wake_turns
             payload["shared"] = shared
-            payload["timeout"] = limits.worker_timeout(block["system"], shared, wake_turns, timeout)
+            payload["timeout"] = timeout
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
-                           stderr=subprocess.DEVNULL, timeout=105)
+                           stderr=subprocess.DEVNULL, timeout=max(105,timeout+42))
     require(p.returncode == 0, "client_refused")
     result = parse(p.stdout, 32768 if native else 4096)
     require(result["phase"] in ("initialize", "initialized", "model/list", "thread/start",

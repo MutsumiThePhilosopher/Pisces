@@ -80,7 +80,8 @@ def decode(obj, limit, *, operator=False, shared=False):
     if "observed" in obj:
         meta=fields(obj["observed"],("effort","request_ms"))
         result["observed"]=dict(effort=one(meta["effort"],ACTIVE_EFFORTS),
-                                request_ms=number(meta["request_ms"],0,270000,integer=True))
+                                request_ms=number(meta["request_ms"],0,
+                                                  limits.SHARED_METER_MS if shared else 270000,integer=True))
     return result
 
 
@@ -94,7 +95,7 @@ def system_text(args):
     return system
 
 
-def exchange(args, index, *, capacity=CALLS, shared=False):
+def exchange(args, index, *, capacity=CALLS, shared=False, timeout=limits.WORKER_SECONDS):
     handles = [int(x) for x in os.environ[KEY].split(",")]
     require(0 <= index < len(handles) == len(set(handles)) == capacity <= 180, "reservation")
     system = system_text(args)
@@ -104,7 +105,8 @@ def exchange(args, index, *, capacity=CALLS, shared=False):
     raw = canonical(request).encode()
     with socket.socket(fileno=os.dup(handles[index])) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "model_transport")
-        fd.settimeout(100)
+        wait = timeout if shared and limits.private_shell(system) else limits.WORKER_SECONDS
+        fd.settimeout(limits.adapter_seconds(wait)-5)
         require(fd.send(raw) == len(raw), "short_request")
         reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True, shared=shared)
     if os.getenv("LLM_USAGE_FILE"):

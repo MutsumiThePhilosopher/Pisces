@@ -97,7 +97,7 @@ def run_private(n, c):
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
-                    ["book", "public_reads", "session", "slack", "max_output", "shared_output"])
+                    ["book", "public_reads", "session", "slack", "max_output", "shared_output", "shared_timeout"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     extended="session" in header
@@ -109,7 +109,9 @@ def step(n, c, state):
                 "one_note_only")
     window=library.validate_window(header["session"]) if extended else {}
     maximum = number(header.get("max_output",provider.OUTPUT), 1, provider.OUTPUT, integer=True)
-    require(extended or "shared_output" not in header, "not_a_session")
+    require(extended or not {"shared_output","shared_timeout"}.intersection(header), "not_a_session")
+    worker_seconds = number(header.get("shared_timeout", limits.WORKER_SECONDS), 1,
+                            limits.SHARED_SECONDS if extended else limits.WORKER_SECONDS, integer=True)
     shared_output = number(header.get("shared_output",maximum), 1,
                            limits.SHARED_OUTPUT if extended else provider.OUTPUT, integer=True)
     turns = window["requests_left"] if extended else number(header["calls"],1,TURNS,integer=True)
@@ -124,10 +126,12 @@ def step(n, c, state):
     offset = ledger_count(n)
     budget.create(c.directory, pin, max_calls=turns, max_output=maximum, max_seconds=seconds,
                   native_trial=not extended, private_session=extended, authorized=True,
-                  shared_output=shared_output if extended else None)
+                  shared_output=shared_output if extended else None,
+                  shared_timeout=worker_seconds if extended else None)
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
-                 LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="105",
+                 LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0",
+                 LLM_MAX_TIME=str(limits.adapter_seconds(worker_seconds)),
                  # The stock rollup builder can cross more than one tier
                  # boundary at once. Defer excess seals to the next wake so
                  # two calls remain for a native command and its feedback.

@@ -154,6 +154,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             from pisces_h01 import library
             options["session"] = library.validate_window(window)
             options["shared_output"] = controls.shared_max_output
+            options["shared_timeout"] = controls.shared_timeout
             seconds,limit = window["seconds_left"],window["requests_left"]
             require(edition>1 and 130<=seconds<=10800 and draft is None and not feeds,"session_window")
             control = ["--session", location, str(limit), str(seconds)]
@@ -274,6 +275,9 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         call = dict(probe, wake_turns=req["wake_turns"], shared=window is not None)
                     call["requested_effort"] = controls.effort("wake_turns" in req)
                     call["worker_seconds"] = controls.shared_timeout if shared_shell else limits.WORKER_SECONDS
+                    if auth and shared_shell:
+                        call["worker_seconds"] = limits.remaining_timeout(
+                            controls.shared_timeout, seconds-(time.monotonic()-started))
                     req["worker_seconds"] = call["worker_seconds"]
                     req["requested_effort"] = call["requested_effort"]
                     invoked = time.monotonic()

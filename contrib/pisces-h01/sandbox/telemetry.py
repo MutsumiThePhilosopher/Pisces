@@ -4,6 +4,7 @@ from __future__ import annotations
 from pisces_h01.codec import Rejected, array, fields, flag, native_time, number, one, require
 
 from pisces_h01.codex_rpc import RECORDED_EFFORTS as EFFORTS
+from pisces_h01.limits import SHARED_METER_MS
 DURATIONS=("decision_ms","reply_ms","delivery_ms","ack_ms","remaining_ms")
 COUNTS=("calls","in_tok","out_tok","think_tok","request_ms")
 OUTCOMES=("delivered","failed","skipped","unconfirmed","simulated","no-reply")
@@ -41,12 +42,12 @@ def total(rows,key,limit=10**7):
     return sum(number(r[key],0,limit,integer=True) for r in rows)
 
 
-def usage(rows):
+def usage(rows, *, shared=False):
     require(not any(r.get("estimated",False) for r in rows),"estimated_usage")
     efforts=[one(r["h01_effort"],EFFORTS) if "h01_effort" in r else None for r in rows]
     return dict(calls=len(rows),in_tok=total(rows,"in_tok"),out_tok=total(rows,"out_tok"),
                 think_tok=total(rows,"think_tok"),efforts=efforts,
-                request_ms=total(rows,"h01_request_ms",270000))
+                request_ms=total(rows,"h01_request_ms",SHARED_METER_MS if shared else 270000))
 
 
 def measure(rec,steps,rows,runs):
@@ -55,7 +56,7 @@ def measure(rec,steps,rows,runs):
     turns=[s for s in steps if s["type"] in ("reasoning","final") and
            s.get("run_id") in runs and "llm_s" in s]
     outputs=[s for s in steps if s["type"]=="shell-output" and s.get("run_id") in runs]
-    native=usage(primary)
+    native=usage(primary, shared=rec["state"]=="follow" and "session" in rec)
     # Retain the only historical evidence for initial, single-wake runs.
     if rec.get("efforts") and len(rec["efforts"])==len(primary):
         if native["efforts"]==[None]*len(primary):
@@ -85,7 +86,9 @@ def checked(rows,records):
                     require(not n or k in ("think_tok","request_ms"),"missing_usage")
                 else:
                     require(n,"orphan_usage")
-                    number(item[k],0,n*(270000 if k=="request_ms" else 10**7),integer=True)
+                    shared = item is row["native"] and rec["state"]=="follow" and "session" in rec
+                    bound = SHARED_METER_MS if shared else 270000
+                    number(item[k],0,n*(bound if k=="request_ms" else 10**7),integer=True)
             for label in array(item["efforts"],n,n):
                 if label is not None:
                     one(label,EFFORTS)

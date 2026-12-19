@@ -126,7 +126,7 @@ class ControlledStop(TestCase):
         for system, shared, turns in [(template, False, 3), (template, True, 0), (template+" ", True, 1)]:
             with self.assertRaises(Rejected):
                 limits.worker_timeout(system, shared, turns, 85)
-        for changes in [dict(shared_max_output=4097), dict(shared_timeout=86), dict(max_output=2049),
+        for changes in [dict(shared_max_output=10001), dict(shared_timeout=301), dict(max_output=2049),
                         dict(shared_timeout=True)]:
             with self.assertRaises(Rejected):
                 limits.Limits(**changes)
@@ -173,7 +173,7 @@ class ControlledStop(TestCase):
             limits.for_recovery(original,settings["until"]+1,raw)
         with self.assertRaises(Rejected):
             limits.for_recovery(original.narrow(max_output=1800),settings["until"],raw)
-        for extra in (dict(shared_requests=181),dict(max_output=4096),dict(shared_timeout=86)):
+        for extra in (dict(shared_requests=181),dict(max_output=4096),dict(shared_timeout=301)):
             with self.assertRaises(Rejected):
                 limits.for_recovery(original,settings["until"],canonical(dict(settings,**extra)).encode())
 
@@ -197,7 +197,7 @@ class ControlledStop(TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 env = dict(PATH="/usr/bin:/bin", HOME=tmp, CODEX_HOME=tmp, LANG="C.UTF-8")
                 auth = dict(client_env=lambda *_:env, CLI=BASE/"tests/offline-codex", status=lambda _:True)
-                for shared, cap, timeout in ((True,4096,85),(False,2048,63)):
+                for shared, cap, timeout in ((True,4096,85),(False,2048,63),(True,10000,300)):
                     prompt = dict(system=template, max_output=cap,
                                   messages=[dict(role="user",content="A synthetic input.")])
                     raw = canonical(dict(pin=native_model.SIMULATED,block=prompt,wake_turns=2,
@@ -205,9 +205,59 @@ class ControlledStop(TestCase):
                     with patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(raw))), \
                          patch.dict(worker.__globals__,emit=output.append,signal=fake_signal):
                         worker("native",auth)
-            self.assertEqual(armed,[85,0,63,0])
-            self.assertEqual([r["effort"] for r in output],["max","max"])
+            self.assertEqual(armed,[85,0,63,0,300,0])
+            self.assertEqual([r["effort"] for r in output],["max","max","max"])
             self.assertTrue(all(r["ok"] and r["turns"] == 1 for r in output))
         finally:
             signal.alarm(0)
             signal.signal(signal.SIGALRM,saved)
+
+    def test_T09_T11_T12_five_minutes_respects_expiry_proxy_and_metrics(self):
+        from pisces_h01 import limits
+        from pisces_h01.codec import canonical
+        from sandbox import telemetry
+        auth = runpy.run_path(str(BASE/"admin/headlong-h01-chatgpt"))
+        endpoint = Path("/run/example/endpoint")
+        service = auth["service"]
+        settings = canonical(dict(until=950000,shared_max_output=10000,shared_timeout=300)).encode()
+        policy = limits.for_recovery(limits.Limits(),950000,settings)
+        self.assertEqual((policy.shared_max_output,policy.shared_timeout),(10000,300))
+        self.assertEqual(limits.remaining_timeout(300,560),300)
+        self.assertEqual(limits.remaining_timeout(300,190),100)
+        self.assertEqual(limits.remaining_timeout(63,1000),63)
+        self.assertGreater(limits.adapter_seconds(300)-5,357)
+        self.assertEqual(limits.adapter_seconds(63),105)
+        with self.assertRaises(Rejected):
+            limits.remaining_timeout(300,90)
+        route = service("ph01-net","route","model-route",endpoint_file=endpoint,worker_seconds=300)
+        client = service("ph01-codex","provider","native",endpoint_file=endpoint,worker_seconds=300)
+        self.assertIn("RuntimeMaxSec=357",route)
+        self.assertIn("RuntimeMaxSec=337",client)
+        for v in ("IPAddressDeny=any","IPAddressAllow=localhost","CapabilityBoundingSet="):
+            self.assertIn(v,client)
+        for seconds in (0,301,True):
+            with self.assertRaises(ValueError):
+                service("ph01-codex","provider","native",endpoint_file=endpoint,worker_seconds=seconds)
+        for op in ("turn","catalog"):
+            with self.assertRaises(ValueError):
+                service("ph01-codex","provider",op,endpoint_file=endpoint,worker_seconds=300)
+        raw = dict(response="A handoff",usage=dict(out_tok=10000,in_tok=3000,think_tok=9980),
+                   observed=dict(effort="max",request_ms=302001))
+        self.assertEqual(native_model.decode(raw,10000,operator=True,shared=True),raw)
+        for bad in [dict(raw,usage=dict(in_tok=2,out_tok=10001)),
+                    dict(raw,observed=dict(effort="max",request_ms=390001))]:
+            with self.assertRaises(Rejected):
+                native_model.decode(bad,10000,operator=True,shared=True)
+        entries=[dict(h01_request_ms=302001,h01_effort="max",**raw["usage"])]
+        self.assertEqual(telemetry.usage(entries,shared=True)["request_ms"],302001)
+        with self.assertRaises(Rejected):
+            telemetry.usage(entries)
+        rec = dict(checkpoint=1,state="follow",reserved=1,in_tok=3000,out_tok=10000,session={})
+        entries[0]["run_id"]="native"
+        row = telemetry.measure(rec,[],entries,{"native"})
+        telemetry.checked([row],[rec])
+        del rec["session"]
+        with self.assertRaises(Rejected):
+            telemetry.checked([row],[rec])
+        with self.assertRaises(Rejected):
+            limits.Limits().narrow(shared_timeout=300)

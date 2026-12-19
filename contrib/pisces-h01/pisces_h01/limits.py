@@ -12,9 +12,10 @@ from .config import private
 PATH = Path("/etc/pisces-h01/cognition.json")
 EFFORTS = ("high", "max")
 ORDINARY_OUTPUT = 2048
-SHARED_OUTPUT = 4096
+SHARED_OUTPUT = 10000
 WORKER_SECONDS = 63
-SHARED_SECONDS = 85
+SHARED_SECONDS = 300
+SHARED_METER_MS = 390000
 # Only the complete, release-pinned shellm system prompt in an operator
 # window is eligible. Neither a role hint nor history can opt in.
 MONOLITH = "3bae52381c49a84c2f03799af511e3b236b9d91d675da5ecb49fa087582b99ac"
@@ -29,6 +30,20 @@ def worker_timeout(system, shared, turns, seconds):
     number(turns, 0, 180 if shared else 3, integer=True)
     elevated = shared and turns and private_shell(system)
     return number(seconds, 1, SHARED_SECONDS if elevated else WORKER_SECONDS, integer=True)
+
+
+def remaining_timeout(seconds, remaining):
+    """Fit the alarm inside the grant, including transport and checkpoint slack."""
+    number(seconds, 1, SHARED_SECONDS, integer=True)
+    require(remaining > 90, "remaining_budget")
+    return min(seconds, max(1, int(remaining) - 90))
+
+
+def adapter_seconds(seconds):
+    # Only the provider's worker alarm is model time. Allow startup and
+    # shutdown of the isolated route before the fd and Bash watchdog close.
+    number(seconds, 1, SHARED_SECONDS, integer=True)
+    return 105 if seconds <= WORKER_SECONDS else seconds + 80
 
 
 @dataclass(frozen=True)

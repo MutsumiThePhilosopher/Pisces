@@ -19,7 +19,7 @@ FILENAME = "budget.sqlite"
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
            weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False,
-           private_session=False, shared_output=None):
+           private_session=False, shared_output=None, shared_timeout=None):
     """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
@@ -31,6 +31,9 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     if shared_output is not None:
         require(private_session is True, "not_private_session")
         number(shared_output, 1, limits.SHARED_OUTPUT, integer=True)
+    if shared_timeout is not None:
+        require(private_session is True, "not_private_session")
+        number(shared_timeout, 1, limits.SHARED_SECONDS, integer=True)
     if private_session:
         require(private_session is True and authorized is True and not native_trial and not challenge
                 and weights is None and interpreter is None and model in ("gpt-6.1-terra","gpt-offline-terra")
@@ -62,14 +65,15 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
         db.executescript("""
             CREATE TABLE cap (model TEXT, mode TEXT, max_calls INTEGER, max_output INTEGER,
                               started INTEGER, expires INTEGER, paused INTEGER, seed INTEGER,
-                              weights TEXT, interpreter TEXT, monotonic_end INTEGER, shared_output INTEGER);
+                              weights TEXT, interpreter TEXT, monotonic_end INTEGER, shared_output INTEGER,
+                              shared_timeout INTEGER);
             CREATE TABLE reservations (n INTEGER PRIMARY KEY, ts INTEGER, run TEXT, prompt_bytes INTEGER,
                                        max_output INTEGER);
         """)
-        db.execute("INSERT INTO cap VALUES(?,?,?,?,?,?,0,?,?,?,?,?)",
+        db.execute("INSERT INTO cap VALUES(?,?,?,?,?,?,0,?,?,?,?,?,?)",
                    (model, mode, max_calls, max_output, millis(), millis()+max_seconds*1000,
                     seed, str(weights or ""), str(interpreter or ""),
-                    time.monotonic_ns()//1000000+max_seconds*1000, shared_output))
+                    time.monotonic_ns()//1000000+max_seconds*1000, shared_output, shared_timeout))
 
 
 def snapshot(directory):
@@ -128,7 +132,8 @@ def adapter():
     if cap["mode"] == "private_session":
         from .native_model import exchange
         require(0 <= n < cap["max_calls"] <= 180 and output <= limits.SHARED_OUTPUT, "private_cap")
-        exchange(args, n, capacity=cap["max_calls"], shared=True)
+        exchange(args, n, capacity=cap["max_calls"], shared=True,
+                 timeout=cap.get("shared_timeout") or limits.WORKER_SECONDS)
         sys.exit(0)
     if cap["mode"] == "native_trial":
         from .native_model import exchange
