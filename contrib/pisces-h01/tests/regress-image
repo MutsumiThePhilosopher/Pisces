@@ -1,0 +1,78 @@
+#!/bin/bash
+# Operator-only Ubuntu regression on an already verified, immutable Pisces release.
+# Feed the original commit object with git cat-file commit <SHA> over stdin.
+# The release is rebuilt as a single shallow commit in disposable RAM. The
+# tree and commit SHA must both match before any checked-out test can run.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+umask 077
+[[ $EUID == 0 && $# == 3 && $1 =~ ^[0-9a-f]{40}$ && $2 =~ ^[0-9a-f]{40}$ &&
+   $3 =~ ^[0-9a-f]{64}$ ]] || exit 2
+ref=$1
+tree=$2
+release=/opt/pisces-h01/releases/$ref
+unit=pisces-regression-${ref:0:16}
+out=/run/$unit
+test "$(realpath -e "$release")" = "$release"
+test -z "$(find "$release" -xdev \( ! -uid 0 -o \( ! -type l -a -perm /022 \) \) -print -quit)"
+test "$(sha256sum "$release/H01-RELEASE.json" | cut -c1-64)" = "$3"
+"$release/contrib/pisces-h01/deploy/install" --verify --commit "$ref" "$release" >/dev/null
+test -r /proc/thread-self/children
+mkdir -m 0700 "$out"
+cd "$out"
+head -c 16385 > commit
+test "$(wc -c <commit)" -le 16384
+test "$(git hash-object -t commit commit)" = "$ref"
+test "$(head -1 commit)" = "tree $tree"
+printf '%s\n' 'root:x:0:0:root:/root:/bin/bash' 'lab:x:65534:65534:lab:/tmp/home:/bin/bash' > passwd
+printf '%s\n' 'root:x:0:' 'lab:x:65534:' > group
+printf '%s\n' '127.0.0.1 localhost' > hosts
+cat > inside <<'IN_REGRESSION'
+set -euo pipefail
+umask 022
+test "$(id -u)" -eq 65534
+grep -q "^CapEff:[[:space:]]*0*$" /proc/self/status
+grep -q "^NoNewPrivs:[[:space:]]*1" /proc/self/status
+test -r /proc/thread-self/children
+python3 -I -c "import socket;assert {n for i,n in socket.if_nameindex()} <= {\"lo\"}"
+mkdir "$HOME" /tmp/tree
+cd /tmp/tree
+tar -C /release --exclude=./H01-RELEASE.json -cf - . | tar -xf -
+git init -qb main
+git add -f -- .
+test "$(git write-tree)" = "$2"
+test "$(git hash-object -w -t commit /commit)" = "$1"
+printf "%s\n" "$1" >.git/shallow
+git update-ref HEAD "$1"
+test -z "$(git status --porcelain)"
+git fsck --connectivity-only
+echo "kernel=$(uname -r) children=yes network=loopback-only uid=$(id -u)"
+git rev-parse HEAD
+git rev-parse 'HEAD^{tree}'
+rc=0
+tests/run-all.sh || rc=$?
+printf "stock_exit=%d\n" "$rc"
+date -u +end=%FT%TZ
+exit "$rc"
+IN_REGRESSION
+chmod 0644 passwd group hosts commit inside
+: > harness
+date -u +%FT%TZ > start
+systemd-run --expand-environment=no --quiet --collect --unit="$unit" --service-type=exec \
+    -p StandardInput=null -p StandardError=inherit -p StandardOutput="file:$out/harness" \
+    -p Restart=no -p LimitCORE=0 -p CPUWeight=20 -p CPUQuota=125% -p Nice=5 \
+    -p MemoryMax=1536M -p TasksMax=512 -p RuntimeMaxSec=3600 \
+    -- /usr/bin/env -i PATH=/usr/bin:/bin USER=lab LANG=C.UTF-8 LC_ALL=C.UTF-8 \
+    TZ=UTC HOME=/tmp/home SHELL=/bin/bash SHELLM_ENV=local \
+    /usr/bin/bwrap --die-with-parent --unshare-pid --unshare-uts --unshare-net \
+    --unshare-ipc --new-session --ro-bind /usr /usr --symlink usr/bin /bin \
+    --symlink usr/lib /lib --symlink usr/lib64 /lib64 --dir /etc \
+    --ro-bind "$out/passwd" /etc/passwd --ro-bind "$out/group" /etc/group \
+    --ro-bind "$out/hosts" /etc/hosts --ro-bind /etc/alternatives /etc/alternatives \
+    --ro-bind /etc/ld.so.cache /etc/ld.so.cache --dev /dev --proc /proc \
+    --size 805306368 --perms 1777 --tmpfs /tmp --chdir /tmp \
+    --ro-bind "$out/inside" /test-inside --ro-bind "$out/commit" /commit --ro-bind "$release" /release -- \
+    /usr/bin/setpriv --reuid=65534 --regid=65534 --clear-groups \
+    --bounding-set=-all --inh-caps=-all --ambient-caps=-all --no-new-privs \
+    /bin/bash -e /test-inside "$ref" "$tree"
+printf 'running %s\n' "$unit"
