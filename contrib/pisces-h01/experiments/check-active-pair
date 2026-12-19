@@ -1,0 +1,227 @@
+#!/usr/bin/python3 -IS
+"""2x2 offline study. Change one sender at a time during a real pending sandbox job."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from hashlib import sha256
+import json
+from pathlib import Path
+import random
+import re
+import secrets
+import sys
+
+sys.dont_write_bytecode = True
+BASE = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(BASE), str(BASE / "tests")]
+from continuity_fixture import Provider
+from deep_fixture import HTTP, call, chat
+from pisces_h01.codec import canonical, hashed
+from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.direct import Paired
+from pisces_h01.continuity.journal import replay
+from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import MIXED
+from pisces_h01.continuity.providers.compat import render
+from pisces_h01.continuity.providers.deepseek import DeepSeek
+from pisces_h01.continuity.providers.tariff import companion
+from test_managed_direct import Direct
+from test_managed_native import bash, until
+
+
+def check(ok, label):
+    if not ok:
+        raise ValueError(label)
+
+
+def design(seed):
+    check(re.fullmatch("[0-9a-f]{24}", seed), "seed")
+    def word(label):
+        raw = sha256((seed + "/" + label).encode()).hexdigest()
+        return raw[:14].translate(str.maketrans("0123456789", "ghijklmnop"))
+    rows = [word("r" + str(i)) for i in range(2)]
+    cols = [word("c" + str(i)) for i in range(2)]
+    matrix = {r: {c: word(r + c) for c in cols} for r in rows}
+    order = [(x, y) for x in range(2) for y in range(2)]
+    random.Random(seed).shuffle(order)
+    check(len(set(rows + cols + [v for m in matrix.values() for v in m.values()])) == 8, "collision")
+    return matrix, [(rows[x], cols[y]) for x, y in order]
+
+
+def one(matrix, row, col, limit):
+    case = Direct()
+    case.setUp()
+    result = {}
+    source = "sheet_" + secrets.token_hex(5)
+    target = "result_" + secrets.token_hex(5)
+    secret = secrets.token_hex(14)
+    question = "Try this row " + row
+    answer = "I will check column " + col
+    observed = []
+    (case.native.work / source).write_text(canonical(matrix))
+    check(not (case.native.work / target).exists(), "existing_target")
+    calls = 9
+    backend = companion(calls, "synthetic", money=True, extended=True, output=limit)
+    trace = []
+
+    async def scenario(j, initial, g, p):
+        async def respond(packet, activity, obj):
+            role = packet.envelope["role"]
+            check(role in ("responder", "notes", "recap"), "codex_role")
+            system, body = render(packet, g.grant, False)
+            check(secret not in body + system and "reasoning_content" not in body, "opaque_crossing")
+            trace.append(role)
+            if role == "responder":
+                check(question in body and answer not in body, "missing_input")
+                return answer
+            return "A comparison is in progress."
+
+        def read_wire(requests):
+            wire = requests[-1]
+            trace.append("flash")
+            check(wire["stream"] and wire["tools"] and wire["max_tokens"] == limit, "flash_scope")
+            messages = wire["messages"]
+            if len(requests) == 1:
+                raw = canonical(messages)
+                check(question not in raw and answer not in raw and
+                      all(v not in raw for m in matrix.values() for v in m.values()), "future_input")
+                return chat(tools=[call("sandbox_job", "sleep 12\ncat " + source)], opaque=secret)
+            check(len(requests) == 2, "unexpected_request")
+            state = json.loads(json.loads(messages[-1]["content"])["input"][-1]["content"].split("\n", 1)[1])
+            delta, = [x["content"] for x in state["deltas"] if x["source"] == "paired.dm"]
+            pair, = state["paired_feedback"]["recent"]
+            part, = pair["parts"]
+            check(pair["received_in_deltas"] and part["state"] == "simulated", "delivery_proof")
+            feedback, = [json.loads(m["content"]) for m in messages if m["role"] == "tool"]
+            check(feedback["rc"] == 0, "read_error")
+            # The wire fixture can only select from the three inputs actually present.
+            # Never pass the message, response or file content directly to Bash.
+            sheet = json.loads(feedback["stdout"])
+            row_key, col_key = delta.split()[-1], part["text"].split()[-1]
+            selected = sheet[row_key][col_key]
+            check(re.fullmatch("[a-p]{14}", selected), "untrusted_value")
+            observed.append((delta, part["text"], sheet))
+            return chat(bash("printf '%s' " + selected + " > " + target +
+                             "\nFINAL='The comparison can be revisited.'"), opaque=secret)
+
+        p.respond = respond
+        wire = HTTP(read_wire)
+        g.providers["deepseek"] = DeepSeek(backend, wire)
+        check(not p.external and not wire.external and g.grant.purpose == "synthetic", "scope")
+        async with Host(g, case.native) as h:
+            dm = Paired(h, case.store, case.start)
+            actor = Cognition(h, direct=dm)
+            task = asyncio.create_task(actor.run())
+            try:
+                await until(lambda: task.done() or any(x.data["state"] == "running" and
+                            x.data.get("call") for x in j.items("action").values()), 35)
+                if task.done():
+                    raise ValueError(("premature", (await task)["phase"], trace))
+                token = case.post(question)
+                end = await task
+            finally:
+                if not task.done():
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
+            if wire.failure:
+                raise wire.failure
+            check(end["phase"] == "rounds" and not end["failures"] and end["ended"] == end["started"] == 1,
+                  ("controller", end["phase"], end["failures"], trace))
+            check(observed == [(question, answer, matrix)], "changed_observation")
+            check(case.count() == 1 and len(j.items("reply")) == 1 and
+                  not any(m == "chat.postMessage" for m, _ in case.web.calls), "post")
+            event = j.get("reply", token).data
+            units = [u.data for u in g.ledger.current().values()]
+            a, b = [x for x in units if x["provider"] == "deepseek"]
+            reply, = [x for x in units if x["role"] == "responder"]
+            check(reply["provider"] == "codex" and event["state"] == "simulated", "response")
+            check(a["thread"] == b["thread"] == actor.flash_exploration and a["segment"] == b["segment"]
+                  and a["session"] == b["session"], "handoff")
+            job, = [x.data for x in j.items("action").values() if x.data.get("call")]
+            check(job["request"] == a["request"] and job["state"] == "finished" and job["rc"] == 0, "tool")
+            check(event["source"] in b["manifest"]["shown"] and any(
+                  item["kind"] == "paired_feedback" for item in b["manifest"]["included"]), "delivery_manifest")
+            check(all(u["accounting"] == "known" and u["state"] == "completed" for u in units), "ending")
+            check(not g.ledger.pending() and len(units) == len(trace), "pending")
+            check(a["ended_at"] <= job["started"] <= event["received"] <= reply["presented"] <=
+                  reply["ended_at"] <= event["ended"] < job["ended"] <= b["presented"], "interleaving")
+            ordered = sorted(units, key=lambda x: x["presented"])
+            check(all(x["ended_at"] <= y["presented"] for x, y in zip(ordered, ordered[1:])), "overlap")
+            last = (case.native.work / target).read_text()
+            check(last == matrix[row][col] and (case.native.work / source).read_text() == canonical(matrix),
+                  "actual_choice")
+            result.update(row=row, column=col, action_value_sha256=hashed(last), posted=case.count(),
+                trace=trace, in_same_step=True, one_provider_slot=True,
+                observed_ms=dict(begin_tool=job["started"], received=event["received"],
+                    responder_presented=reply["presented"], reply=event["ended"], end_tool=job["ended"],
+                    flash_resumed=b["presented"], final=b["ended_at"]),
+                units=[dict(role=u["role"], provider=u["provider"], effort=u["effort"],
+                            simulated_usage=u["receipt"]["usage"], receive=u["receive"],
+                            presented=u["presented"], ended=u["ended_at"]) for u in ordered])
+        check(replay(case.control).checksum() == j.checksum(), "replay")
+        result["replay_matches"] = True
+
+    try:
+        case.drive(scenario, calls=calls, receive=15000, extra=(Provider(backend),),
+                   options=dict(workspace=True), policy_version=MIXED, tool_seconds=30, inactivity_ms=300000,
+                   flash_paid_micro=0, terra_spent=0, paired_dm=True, rounds=1)
+    finally:
+        case.doCleanups()
+    return result
+
+
+def verify(data):
+    check(data["schema"] == "pisces.interleaved/1" and data["slack"] == data["models"] == "simulated"
+          and not data["external"] and data["live_cost"] is None and data["receive"] in (4096, 15000),
+          "scope")
+    matrix, arms = design(data["seed"])
+    check(data["source_sha256"] == hashed(matrix), "common_material")
+    check([(v["row"], v["column"]) for v in data["arms"]] == arms, "arms")
+    choices = set()
+    for row in data["arms"]:
+        expected = matrix[row["row"]][row["column"]]
+        choices.add(row["action_value_sha256"])
+        check(row["action_value_sha256"] == hashed(expected) and row["posted"] == 1 and
+              row["one_provider_slot"] and row["in_same_step"] and row["replay_matches"], "outcome")
+        t = row["observed_ms"]
+        check(t["begin_tool"] <= t["received"] <= t["responder_presented"] <= t["reply"] <
+              t["end_tool"] <= t["flash_resumed"] <= t["final"], "order")
+        check(row["trace"] == ["flash", "responder", "notes", "flash"] and
+              [(u["provider"], u["role"]) for u in row["units"]] == [
+                  ("deepseek", "monolith"), ("codex", "responder"), ("codex", "notes"),
+                  ("deepseek", "monolith")], "roles")
+        a, b = [u for u in row["units"] if u["provider"] == "deepseek"]
+        r, = [u for u in row["units"] if u["role"] == "responder"]
+        check(a["ended"] <= t["begin_tool"] and t["responder_presented"] == r["presented"]
+              and r["ended"] <= t["reply"] and b["presented"] == t["flash_resumed"]
+              and b["ended"] == t["final"], "timeline")
+        for unit in row["units"]:
+            usage = unit["simulated_usage"]
+            check(0 < usage["think_tok"] <= usage["out_tok"] and usage["in_tok"] > 0 and
+                  unit["presented"] <= unit["ended"], "unit")
+        check(a["receive"] == b["receive"] == data["receive"] and a["effort"] == b["effort"] == "max" and
+              r["effort"] == "high" and r["provider"] == "codex" and r["receive"] == 2048, "limits")
+        check(all(first["ended"] <= second["presented"] for first, second in
+                  zip(row["units"], row["units"][1:])), "slot")
+    check(len(choices) == 4, "no_difference")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed")
+    parser.add_argument("--receive", type=int, choices=(4096, 15000), default=4096)
+    parser.add_argument("--check", type=Path, help="check only the saved report, no execution")
+    opts = parser.parse_args()
+    if opts.check:
+        report = json.loads(opts.check.read_bytes())
+        verify(report)
+        print(json.dumps(dict(ok=True, arms=len(report["arms"]), live_calls=0, real_behavior_verified=False)))
+    else:
+        seed = opts.seed or secrets.token_hex(12)
+        matrix, arms = design(seed)
+        report = dict(schema="pisces.interleaved/1", seed=seed, receive=opts.receive,
+                      source_sha256=hashed(matrix), external=False, live_cost=None, models="simulated",
+                      slack="simulated", arms=[one(matrix, r, c, opts.receive) for r, c in arms])
+        verify(report)
+        print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))

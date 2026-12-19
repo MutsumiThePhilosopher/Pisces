@@ -1,0 +1,706 @@
+{
+  "billing": null,
+  "delivered": 0,
+  "entry_sha256": "27ac560f828d9a81b99b3fa09293451a50c8bcc84fabfbf0181e9ed08cefbabf",
+  "new_network_calls": 0,
+  "runs": [
+    {
+      "end_utc": "2026-12-19T16:00:59Z",
+      "exit": 0,
+      "log_sha256": "73a251ebcc8c6f94c71146086b7d541f22b4dce51a25fa64fbfda527ec73e0bb",
+      "result": {
+        "arms": [
+          {
+            "action_value_sha256": "e4cbc497998c24d5fe1fe6fb1bb59519b85eeeb064ccdf700bee298fb64824e5",
+            "column": "ccmnljnckjkfon",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695964342,
+              "end_tool": 1797695976384,
+              "final": 1797695976995,
+              "flash_resumed": 1797695976861,
+              "received": 1797695966749,
+              "reply": 1797695971473,
+              "responder_presented": 1797695968518
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fopgjabnicjakm",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695963538,
+                "presented": 1797695963423,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695968662,
+                "presented": 1797695968518,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695972684,
+                "presented": 1797695972526,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797695976995,
+                "presented": 1797695976861,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "4db825137628dac27e8dedbc61f8dfca41ac41fed0720b9b4bce5fc360943d11",
+            "column": "omihgniafkgngf",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695990135,
+              "end_tool": 1797696002168,
+              "final": 1797696002769,
+              "flash_resumed": 1797696002639,
+              "received": 1797695992522,
+              "reply": 1797695997406,
+              "responder_presented": 1797695994447
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fopgjabnicjakm",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695989449,
+                "presented": 1797695989277,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695994557,
+                "presented": 1797695994447,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695998613,
+                "presented": 1797695998477,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797696002769,
+                "presented": 1797696002639,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "ac5c4f058f6813eaf36316cca6047e01bdcef4b7c0cc02994bd407cafefc3191",
+            "column": "ccmnljnckjkfon",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797696015943,
+              "end_tool": 1797696027963,
+              "final": 1797696028515,
+              "flash_resumed": 1797696028369,
+              "received": 1797696018600,
+              "reply": 1797696022750,
+              "responder_presented": 1797696020285
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fmblgdhiobalfi",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797696015380,
+                "presented": 1797696015180,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797696020409,
+                "presented": 1797696020285,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797696023873,
+                "presented": 1797696023734,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797696028515,
+                "presented": 1797696028369,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "2096f6390fa8ab3042839b7e22b2bdeffb892ac328d9ea15657f515843c7bfa2",
+            "column": "omihgniafkgngf",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797696041602,
+              "end_tool": 1797696053637,
+              "final": 1797696054309,
+              "flash_resumed": 1797696054045,
+              "received": 1797696044433,
+              "reply": 1797696048239,
+              "responder_presented": 1797696046107
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fmblgdhiobalfi",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797696040969,
+                "presented": 1797696040837,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797696046239,
+                "presented": 1797696046107,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797696049370,
+                "presented": 1797696049251,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797696054309,
+                "presented": 1797696054045,
+                "provider": "deepseek",
+                "receive": 4096,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          }
+        ],
+        "external": false,
+        "live_cost": null,
+        "models": "simulated",
+        "receive": 4096,
+        "schema": "pisces.interleaved/1",
+        "seed": "8675ea6a9d8cd6dbd703c23b",
+        "slack": "simulated",
+        "source_sha256": "eb754486178302e79a4bb968190ec7302cef81caae51c69d25f9ae50c555112e"
+      },
+      "run_cmd": "python3 -B tests/reap.py experiments/check-active-pair --seed 8675ea6a9d8cd6dbd703c23b --receive 4096",
+      "source_commit": "396d861d8e96ebb0ee42ada78028a73cc2c1e252",
+      "start_utc": "2026-12-19T15:59:16Z"
+    },
+    {
+      "end_utc": "2026-12-19T15:59:11Z",
+      "exit": 0,
+      "log_sha256": "73a251ebcc8c6f94c71146086b7d541f22b4dce51a25fa64fbfda527ec73e0bb",
+      "result": {
+        "arms": [
+          {
+            "action_value_sha256": "e4cbc497998c24d5fe1fe6fb1bb59519b85eeeb064ccdf700bee298fb64824e5",
+            "column": "ccmnljnckjkfon",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695856733,
+              "end_tool": 1797695868755,
+              "final": 1797695869323,
+              "flash_resumed": 1797695869188,
+              "received": 1797695858954,
+              "reply": 1797695863667,
+              "responder_presented": 1797695860927
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fopgjabnicjakm",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695856019,
+                "presented": 1797695855885,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695861080,
+                "presented": 1797695860927,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695864848,
+                "presented": 1797695864697,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797695869323,
+                "presented": 1797695869188,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "4db825137628dac27e8dedbc61f8dfca41ac41fed0720b9b4bce5fc360943d11",
+            "column": "omihgniafkgngf",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695882127,
+              "end_tool": 1797695894150,
+              "final": 1797695894745,
+              "flash_resumed": 1797695894603,
+              "received": 1797695884551,
+              "reply": 1797695888185,
+              "responder_presented": 1797695886257
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fopgjabnicjakm",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695881558,
+                "presented": 1797695881421,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695886353,
+                "presented": 1797695886257,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695889389,
+                "presented": 1797695889241,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797695894745,
+                "presented": 1797695894603,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "ac5c4f058f6813eaf36316cca6047e01bdcef4b7c0cc02994bd407cafefc3191",
+            "column": "ccmnljnckjkfon",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695908405,
+              "end_tool": 1797695920429,
+              "final": 1797695921343,
+              "flash_resumed": 1797695921172,
+              "received": 1797695911032,
+              "reply": 1797695915931,
+              "responder_presented": 1797695913039
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fmblgdhiobalfi",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695907843,
+                "presented": 1797695907724,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695913181,
+                "presented": 1797695913039,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695916839,
+                "presented": 1797695916743,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797695921343,
+                "presented": 1797695921172,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          },
+          {
+            "action_value_sha256": "2096f6390fa8ab3042839b7e22b2bdeffb892ac328d9ea15657f515843c7bfa2",
+            "column": "omihgniafkgngf",
+            "in_same_step": true,
+            "observed_ms": {
+              "begin_tool": 1797695934061,
+              "end_tool": 1797695946082,
+              "final": 1797695946674,
+              "flash_resumed": 1797695946534,
+              "received": 1797695936828,
+              "reply": 1797695941316,
+              "responder_presented": 1797695938587
+            },
+            "one_provider_slot": true,
+            "posted": 1,
+            "replay_matches": true,
+            "row": "fmblgdhiobalfi",
+            "trace": [
+              "flash",
+              "responder",
+              "notes",
+              "flash"
+            ],
+            "units": [
+              {
+                "effort": "max",
+                "ended": 1797695933538,
+                "presented": 1797695933425,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695938694,
+                "presented": 1797695938587,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "responder",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "high",
+                "ended": 1797695942490,
+                "presented": 1797695942364,
+                "provider": "codex",
+                "receive": 2048,
+                "role": "notes",
+                "simulated_usage": {
+                  "in_tok": 121,
+                  "out_tok": 58,
+                  "think_tok": 16
+                }
+              },
+              {
+                "effort": "max",
+                "ended": 1797695946674,
+                "presented": 1797695946534,
+                "provider": "deepseek",
+                "receive": 15000,
+                "role": "monolith",
+                "simulated_usage": {
+                  "cached": 30,
+                  "in_tok": 142,
+                  "out_tok": 83,
+                  "think_tok": 62,
+                  "uncached": 112
+                }
+              }
+            ]
+          }
+        ],
+        "external": false,
+        "live_cost": null,
+        "models": "simulated",
+        "receive": 15000,
+        "schema": "pisces.interleaved/1",
+        "seed": "8675ea6a9d8cd6dbd703c23b",
+        "slack": "simulated",
+        "source_sha256": "eb754486178302e79a4bb968190ec7302cef81caae51c69d25f9ae50c555112e"
+      },
+      "run_cmd": "python3 -B tests/reap.py experiments/check-active-pair --seed 8675ea6a9d8cd6dbd703c23b --receive 15000",
+      "source_commit": "396d861d8e96ebb0ee42ada78028a73cc2c1e252",
+      "start_utc": "2026-12-19T15:57:28Z"
+    }
+  ],
+  "schema": "pisces.interleaving.matrix/1",
+  "semantics_verified": false
+}
