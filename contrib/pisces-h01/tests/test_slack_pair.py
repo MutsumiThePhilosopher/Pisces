@@ -85,6 +85,93 @@ const window={addEventListener:()=>{}};
 
 
 class Pairing(unittest.TestCase):
+    def test_T09_T10_T11_T12_priority_internal_inbox_rate_limit_and_revalidation(self):
+        from pisces_h01.config import write_private
+        from sandbox import slack_gate as gate
+        clock=[1764020200.]
+        fake=FakeWeb()
+        deny=[False]
+        def rpc(token,method,body):
+            if deny[0] and method=="conversations.history":
+                raise api.RateLimited("95")
+            return fake(token,method,body)
+        active=[]
+        box=gate.Inbox()
+        with tempfile.TemporaryDirectory() as temp:
+            store=pair.Store(Path(temp)/"private",clock=lambda:clock[0],rpc=rpc)
+            with store.locked(creating=True):
+                write_private(store.owner,canonical(OWNER).encode())
+                payload=dict(token=synthetic(),binding=BINDING,after="1764020005.000000")
+                write_private(store.creds,canonical(payload).encode())
+                def get():
+                    x=gate.Exchange(store,"example",lambda:None,real=False,elapsed=lambda:clock[0])
+                    return x.begin("reply",period_start=1764020000,inbox=box,
+                                   before_claim=lambda:active.append(True))
+                self.assertIsNone(get())
+                clock[0]+=1
+                with self.assertRaisesRegex(Rejected,"cooldown"):
+                    get()
+                clock[0]+=1
+                self.assertIsNone(get())
+                self.assertEqual(sum(k=="auth.test" for k,b in fake.calls),1)
+                self.assertEqual(active,[])
+                self.assertFalse((store.root/"cursor").exists())
+                clock[0]+=2
+                deny[0]=True
+                with self.assertRaises(api.RateLimited):
+                    get()
+                deny[0]=False
+                clock[0]+=94
+                with self.assertRaisesRegex(Rejected,"cooldown"):
+                    get()
+                clock[0]+=1
+                fake.items=[dict(user=OWNER["user"],type="message",ts="1764020206.000000",text="First")]
+                self.assertEqual(get()[1],"First")
+                self.assertEqual(active,[True])
+                clock[0]+=2
+                self.assertIsNone(get())
+                clock[0]+=2
+                fake.items.append(dict(user=OWNER["user"],type="message",ts="1764020300.000000",text="Next"))
+                fake.bot["user_id"]="U01OTHER22"
+                with self.assertRaisesRegex(Rejected,"binding_changed"):
+                    get()
+                self.assertEqual(active,[True])
+                self.assertEqual(store.read(store.root/"cursor")["after"],"1764020206.000000")
+                store.disable()
+                with self.assertRaisesRegex(Rejected,"slack_disabled"):
+                    get()
+                self.assertFalse(any(k=="chat.postMessage" for k,b in fake.calls))
+                self.assertEqual(api.RateLimited("?").delay,60)
+
+    def test_T02_T10_T12_operator_test_spent_even_if_no_ack(self):
+        from pisces_h01.config import write_private
+        from sandbox import slack_gate
+        for outcome,err in (("delivered",None),("unconfirmed",TimeoutError()),
+                            ("failed",Rejected("slack_invalid_auth"))):
+            with self.subTest(outcome=outcome),tempfile.TemporaryDirectory() as temp:
+                fake=FakeWeb()
+                fake.failure=err
+                store=pair.Store(Path(temp)/"private",rpc=fake)
+                with store.locked(creating=True):
+                    token=synthetic()
+                    write_private(store.owner,canonical(OWNER).encode())
+                    payload=dict(token=token,binding=BINDING,after="1764020005.000000")
+                    write_private(store.creds,canonical(payload).encode())
+                    result=slack_gate.link_test(store)
+                    self.assertEqual(result["decision"],outcome)
+                    self.assertIs(result["confirmed"],outcome=="delivered")
+                    self.assertFalse(result["submitted"] or result["read_history"] or result["listener"])
+                    with self.assertRaisesRegex(Rejected,"link_test_already_spent"):
+                        slack_gate.link_test(store)
+                    self.assertEqual(store.status()["attempts"][outcome],1)
+                    self.assertNotIn(token,canonical([result,store.status(),fake.calls]))
+                    sent=[b for m,b in fake.calls if m=="chat.postMessage"]
+                    self.assertEqual(len(sent),1)
+                    self.assertEqual(sent[0]["channel"],ROOM["id"])
+                    self.assertIn("未调用模型",sent[0]["text"])
+                    self.assertFalse(any(m=="conversations.history" for m,b in fake.calls))
+                    self.assertFalse((store.root/"cursor").exists())
+
     def test_T12_manifest_scopes_and_interoperability_no_credentials_in_output(self):
         app=json.loads((BASE/"deploy/slack-manifest.json").read_text())
         self.assertEqual(app["oauth_config"],{"scopes":{"bot":["chat:write","im:write","im:history"]}})

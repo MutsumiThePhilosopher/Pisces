@@ -194,6 +194,11 @@ Inside an authorized Headlong Bash block:
     printf '%s\n' '{"query":"how do rainbows form"}' | pisces-h01 web search
     printf '%s\n' '{"url":"https://example.org/","page":1}' | pisces-h01 web open
 
+Search accepts 1 to 72 printable characters in the query, including spaces.
+An overlong query returns `search_query_1_to_72_characters` and exit code 2.
+The client neither sends it nor silently truncates it. A shorter query needs
+a separate choice. Avoid private text and credentials even in a rejected query.
+
 The existing block supervisor validates each request, binds its budget to the
 current offer and run, then records a signed `web.requested` event. Each request
 can consume one dedicated descriptor in the sealed controller. Only a typed

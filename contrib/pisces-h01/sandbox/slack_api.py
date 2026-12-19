@@ -27,6 +27,14 @@ SLACK_FAILURES = frozenset(("invalid_auth", "not_authed", "account_inactive", "t
     "enterprise_is_restricted", "access_denied", "ekm_access_denied"))
 
 
+class RateLimited(Rejected):
+    """No Slack error body is forwarded. Only a validated minimum wait is used."""
+    def __init__(self,header):
+        super().__init__("slack_ratelimited")
+        value=str(header or "")
+        self.delay=(max(2,int(value)) if re.fullmatch(r"[0-9]{1,9}",value) else 60)
+
+
 def token_syntax(value):
     require(type(value) is str and re.fullmatch(r"xoxb-[a-zA-Z0-9_-]{20,238}", value), "bot_token_required")
     return value
@@ -83,7 +91,8 @@ def https(token, method, body):
                      headers={"Authorization":"Bearer "+token,"Content-Type":"application/json; charset=utf-8",
                               "Accept":"application/json","User-Agent":"Pisces-H01-private-DM/1"})
         response=conn.getresponse()
-        require(response.status!=429,"slack_ratelimited")
+        if response.status==429:
+            raise RateLimited(response.getheader("Retry-After"))
         require(response.status==200 and response.getheader("Content-Type","").split(";")[0]=="application/json",
                 "slack_unconfirmed")
         result=parse(response.read(MAX_RESPONSE+1),MAX_RESPONSE)

@@ -18,9 +18,33 @@ from . import slack_api as api, slack_pair, vault
 from .slack_pair import atomic
 
 MIN_POLL=60
+INTERNAL_POLL=2
 MIN_SEND=30
 REPEAT=300
 OUTCOMES=("delivered","unconfirmed","failed","skipped","simulated","no-reply")
+
+
+def link_test(store):
+    """One fixed operator test per verified pairing, separate from the native mind."""
+    store.allowed()
+    if store.rpc is api.https:
+        require(os.geteuid()==0 and store.root==slack_pair.ROOT,"operator_only")
+    p=store.verify()
+    rid=key("slack.link-test",p["binding"],p["after"])
+    path=store.root/("reserved-"+rid)
+    require(not os.path.lexists(path),"link_test_already_spent")
+    body=api.safe_text("Pisces · Slack 连接测试\n这是服务器发出的单次测试消息，未调用模型。"
+                       "收到这条私信就说明发送链路已接通。",sending=True)
+    now=store.clock()
+    store.allowed()
+    Exchange(store,None,store.allowed,real=True).rate("outbound",MIN_SEND)
+    write_private(path,canonical(dict(at=now,state="reserved")).encode())
+    vault.sync_dir(store.root)
+    store.allowed()
+    outcome=api.post(p["token"],p["binding"],body,rid,rpc=store.rpc)
+    atomic(path,canonical(dict(at=now,state=outcome)).encode())
+    return dict(decision=outcome,confirmed=outcome=="delivered",kind="operator-link-test",
+                read_history=False,submitted=0,listener=False)
 
 
 def address(seed, binding):
@@ -29,6 +53,29 @@ def address(seed, binding):
     digest=hmac.new(seed,canonical(binding).encode(),"sha256").hexdigest().upper()
     label=digest.translate(str.maketrans("0123456789","GHIJKLMNOP"))
     return "slack-U"+label[:15]+"-D"+label[15:30]
+
+
+class Inbox:
+    """Short-lived verification for one internal Slack application.
+
+    Revalidate the app, scopes and DM after at most 60 seconds, before every
+    claim and again before posting. Keep only a digest between idle reads.
+    """
+    def __init__(self):
+        self.stamp=None
+        self.checked=None
+        self.last_attempt=None
+
+    def current(self,store,*,fresh=False):
+        store.allowed()
+        record=store.read(store.creds)
+        stamp=hashlib.sha256(canonical(record).encode()).digest()
+        require(self.stamp is None or hmac.compare_digest(self.stamp,stamp),"binding_changed")
+        now=store.clock()
+        if fresh or self.checked is None or not 0<=now-self.checked<60:
+            require(store.verify()==record,"binding_changed")
+            self.stamp,self.checked=stamp,now
+        return record
 
 
 def ticket(data, live):
@@ -68,6 +115,7 @@ class Exchange:
         self.start=elapsed()
         self.used=False
         self.claimed=False
+        self.priority=False
         self.result=None
         self.root=store.root if store is not None else None
 
@@ -85,11 +133,14 @@ class Exchange:
                 raise Rejected("cooldown")
         atomic(path,canonical(dict(at=now,**(additional or {}))).encode())
 
-    def begin(self,kind,*,period_start=None):
+    def begin(self,kind,*,period_start=None,inbox=None,before_claim=None):
         self.check()
         require(kind in ("reply","note") and not self.claimed,"one_exchange")
         self.claimed=True
-        pairing=self.store.verify()
+        self.priority=inbox is not None
+        require(not self.priority or (kind=="reply" and period_start is not None and
+                type(inbox) is Inbox and callable(before_claim)), "internal_dm")
+        pairing=inbox.current(self.store) if self.priority else self.store.verify()
         self.binding=pairing["binding"]
         origin=self.root/"identity"
         if not os.path.lexists(origin):
@@ -106,13 +157,25 @@ class Exchange:
             if os.path.lexists(path):
                 oldest=max(oldest,api.timestamp(self.store.read(path)["after"]))
             self.check()
-            self.rate("poll",MIN_POLL)
-            self.last_poll=self.elapsed()
-            msg=api.next_message(pairing["token"],self.binding,oldest,self.store.clock(),
-                                 rpc=self.store.rpc,period_start=period_start)
+            if os.path.lexists(self.root/"retry-after"):
+                require(self.store.clock()>=number(self.store.read(self.root/"retry-after")["until"]),
+                        "cooldown")
+            self.rate("poll",INTERNAL_POLL if self.priority else MIN_POLL)
+            if self.priority:
+                inbox.last_attempt=self.elapsed()
+            try:
+                msg=api.next_message(pairing["token"],self.binding,oldest,self.store.clock(),
+                                     rpc=self.store.rpc,period_start=period_start)
+            except api.RateLimited as error:
+                atomic(self.root/"retry-after",canonical(dict(until=self.store.clock()+error.delay)).encode())
+                raise
             if msg is None:
                 return None
             ts,text=msg
+            if self.priority:
+                inbox.current(self.store,fresh=True)
+                before_claim()
+            self.wait_ms=max(0,round((self.store.clock()-float(ts))*1000))
             self.check()
             atomic(path,canonical(dict(after=ts)).encode())
             nonce=api.exchange_id(self.binding,ts)
@@ -144,7 +207,7 @@ class Exchange:
             prior=self.store.read(recent) if os.path.lexists(recent) else {}
             keep={d:stamp for d,stamp in prior.items() if t-stamp<REPEAT}
             require(digest not in keep,"repeat")
-            self.rate("outbound",MIN_SEND)
+            self.rate("outbound",3 if self.priority else MIN_SEND)
             keep[digest]=t
             atomic(recent,canonical(keep).encode())
             reservation=key("slack.out",packet["instance"])

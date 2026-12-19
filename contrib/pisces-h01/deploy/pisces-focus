@@ -14,6 +14,10 @@ from sandbox import focus
 
 HELP="""pisces-focus --offline | --allow-chatgpt | --status | --brief | --timeline SLOT
 pisces-focus --join-slack | --offline-join SLOT
+pisces-focus --prioritize-slack | --offline-priority SLOT
+--prioritize-slack upgrades a cleanly paused, then unpaused joined period
+once, for a private internal workspace app only. Check the pinned DM every
+two seconds when free. No extra time, model requests or identity changes.
 --join-slack explicitly continues a cleanly paused and then unpaused period
 within the ORIGINAL deadline and shared budget. Read only new operator text
 from the verified DM since pairing or period start, whichever is later.
@@ -35,7 +39,7 @@ def main(args):
         print(HELP)
         return 0
     require(len(args)==2 and args[0] in ("--status","--timeline","--brief","--offline","--allow-chatgpt",
-                                        "--join-slack","--offline-join"),"usage")
+                                        "--join-slack","--offline-join","--prioritize-slack","--offline-priority"),"usage")
     action,slot=args
     if action in ("--status","--brief","--timeline"):
         state=focus.status(slot,detailed=action!="--status")
@@ -46,9 +50,10 @@ def main(args):
     wake=runpy.run_path(str(HERE.with_name("pisces-wake")))["wake"]
     def emit(r):
         print(canonical(dict(round_result=r)),flush=True)
-    if action in ("--join-slack","--offline-join"):
+    if action in ("--join-slack","--offline-join","--prioritize-slack","--offline-priority"):
         from sandbox import connected
-        result=connected.join(slot,action=="--join-slack",wake,emit)
+        result=connected.join(slot,action in ("--join-slack","--prioritize-slack"),wake,emit,
+                              priority=action in ("--prioritize-slack","--offline-priority"))
     else:
         result=focus.launch(slot,action=="--allow-chatgpt",wake,emit)
     print(canonical(result),flush=True)

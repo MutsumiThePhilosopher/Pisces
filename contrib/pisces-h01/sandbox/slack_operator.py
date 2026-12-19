@@ -8,7 +8,7 @@ import time
 import uuid
 
 from pisces_h01 import native_model
-from pisces_h01.codec import canonical, one, require
+from pisces_h01.codec import Fault, canonical, one, require
 from pisces_h01.config import write_private
 from . import night_review, slack_gate, slack_pair, vault
 from .native import BASE
@@ -23,13 +23,16 @@ class Rehearsal(slack_gate.Exchange):
         self.permitted()
         require(self.elapsed()-self.start<270,"slack_deadline")
 
-    def begin(self,kind,*,period_start=None):
+    def begin(self,kind,*,period_start=None,inbox=None,before_claim=None):
         self.check()
+        if before_claim:
+            before_claim()
         require(not self.claimed,"one_exchange")
         self.claimed=True
         self.grant=slack_gate.ticket(dict(instance=str(uuid.uuid4()),kind=kind,real=False,
                           address=slack_gate.address(bytes.fromhex(self.instance),"offline")),False)
-        return self.grant,("Please acknowledge this synthetic direct message." if kind=="reply" else None)
+        body="Please acknowledge this synthetic direct message " + self.grant["instance"][:8] + "."
+        return self.grant,(body if kind=="reply" else None)
 
     def submit(self,data):
         require(self.claimed and not self.used,"already_reserved")
@@ -61,22 +64,32 @@ def operate(slot, kind, *, live, period=None):
                 period.allowed(seq)
         permitted()
         require(not os.path.lexists(guard),"inspect_interruption")
-        metrics=night_review.authorize_dialog(slot,live,seq)
-        if kind=="note":
-            require(metrics["slack_received"]>0,"first_private_message_required")
-        auth=trial["authorized"](probe) if live else None
-        require(not live or auth["pin"]==info["profile"],"provider_mismatch")
+        inbox=getattr(period,"inbox",None)
+        metrics=auth=None
+        def preflight():
+            nonlocal metrics,auth
+            metrics=night_review.authorize_dialog(slot,live,seq)
+            if kind=="note":
+                require(metrics["slack_received"]>0,"first_private_message_required")
+            auth=trial["authorized"](probe) if live else None
+            require(not live or auth["pin"]==info["profile"],"provider_mismatch")
+            if inbox is not None:
+                require(period.left()>native_model.SECONDS+15,"period_stopped")
+        if inbox is None:
+            preflight()
         lock=slack_pair.Store().locked() if live else nullcontext()
         with lock as store:
             exchange=(slack_gate.Exchange(store,info["instance"],permitted,real=True) if live else
                       Rehearsal(info["instance"],permitted))
-            pending=exchange.begin(kind,period_start=period.started if period is not None else None)
+            pending=exchange.begin(kind,period_start=period.started if period is not None else None,
+                                   inbox=inbox,before_claim=preflight if inbox is not None else None)
             if pending is None:
                 return dict(ok=True,decision="no-new-message",submitted=0,sent_external=False)
             _,body=pending
+            require(metrics is not None,"reply_preflight")
             exchange.check()
             if period is not None:
-                period.begin_dialog(seq)
+                period.begin_dialog(seq,wait_ms=getattr(exchange,"wait_ms",None))
             def before():
                 exchange.check()
                 if period is not None:
@@ -84,8 +97,13 @@ def operate(slot, kind, *, live, period=None):
             write_private(guard,canonical(dict(previous=seq,attempted=int(time.time()))).encode())
             vault.sync_dir(p)
             if kind=="reply":
-                trial["launch"](auth,probe,report,local=(slot,False,body),dialog=seq+1,
-                                before_turn=before,exchange=exchange)
+                try:
+                    trial["launch"](auth,probe,report,local=(slot,False,body),dialog=seq+1,
+                                    before_turn=before,exchange=exchange)
+                except Fault as exc:
+                    if not live and report.get("controller") and hasattr(exc,"add_note"):
+                        exc.add_note(canonical(native_model.failure_report(report["controller"])))
+                    raise
             else:
                 trial["launch"](auth,probe,report,wake=(slot,seq+1,None,[]),
                                 before_turn=exchange.check,exchange=exchange)

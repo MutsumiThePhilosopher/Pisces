@@ -264,14 +264,19 @@ def brief(state):
              '其他时段和当前未封存的数据另计。']
     if "private_dm" in state:
         dm=state["private_dm"]
-        outputs.append(f'本时段已核对 {dm["received"]} 条本人私信，Slack 确认 {dm["delivered"]} 条回复。'
-                       f'检查收件箱 {dm["polls"]} 次，未确认投递 {dm["unconfirmed"]} 次。')
+        outputs.append(f'本时段已核对 {dm["received"]} 条本人私信，Slack 确认 {dm["delivered"]} 条回复，'
+                       f'明确不回复 {dm["no-reply"]} 次，未确认 {dm["unconfirmed"]} 次，'
+                       f'失败 {dm["failed"]} 次，跳过 {dm["skipped"]} 次。')
+        outputs.append(f'查收 {dm["polls"]} 次。时段内空闲时约每 {dm.get("interval_s",60)} 秒检查一次，'
+                       '正在执行的任务会延长间隔。')
+        if state["active"] and (state["until"]-time.time()<320 or state["requests"]-state["reserved"]<6):
+            outputs.append("时间或请求额度不足以再开始完整私聊。")
     else:
         outputs.append('此时段关闭消息收发。')
     if state["rest_gaps"]:
         outputs.append(f'已完成的轮间休息最短 {min(state["rest_gaps"])} 秒。')
     if rows:
-        outputs.append(f'上轮在 {display(rows[-1]["finished"])} 封存，调用模型 {rows[-1]["calls"]} 次。')
+        outputs.append(f'上轮自主思考在 {display(rows[-1]["finished"])} 封存，调用模型 {rows[-1]["calls"]} 次。')
     if state["issue"] or state["pending"] and not state["active"]:
         outputs.append('检测到中断。请先核对检查点与预算记录。')
     return "\n".join(outputs)

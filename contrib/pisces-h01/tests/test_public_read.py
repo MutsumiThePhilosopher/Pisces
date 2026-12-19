@@ -17,6 +17,19 @@ from sandbox import public_io, web_worker, web_gate
 
 
 class Browse(unittest.TestCase):
+    def test_T08_T12_search_limit_is_usable_and_does_not_echo_rejected_input(self):
+        for unit in ("a b ", "行星"):
+            query=(unit*72)[:71]+"x"
+            self.assertEqual(len(query),72)
+            self.assertEqual(web.request("search",{"query":query})["query"],query)
+            for n in (73,75,77):
+                with self.assertRaises(Rejected) as refusal:
+                    web.request("search",{"query":query+"a"*(n-72)})
+                self.assertEqual(str(refusal.exception),"search_query_1_to_72_characters")
+                self.assertNotIn(query,str(refusal.exception))
+        with self.assertRaisesRegex(Rejected,"search_query_1_to_72_characters"):
+            web.request("search",{"query":"ﬀ "*35+"x"})
+
     def test_public_routes_and_denials(self):
         for uri in ("http://example.org/", "file:///etc/shadow", "https://127.0.0.1", "https://[::1]",
                     "https://1.2.3.4:443", "https://user@example.org/", "https://example.org:81/",
@@ -167,6 +180,8 @@ class Browse(unittest.TestCase):
                                     self.assertIn('"'+key+'":'+str(2-turns),prompt["messages"][-1]["content"])
                             else:
                                 self.assertIn("at most two per Bash block",prompt["messages"][0]["content"])
+                                self.assertIn("1 to 72 characters",prompt["messages"][0]["content"])
+                                self.assertNotIn("rainbow optics",prompt["messages"][0]["content"])
                             _, reply = trial["turn"](None, dict(probe, wake_turns=3-turns), prompt)
                             send(reply)
                             turns += 1

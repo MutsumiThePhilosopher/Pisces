@@ -10,6 +10,7 @@ from .codec import Rejected, canonical, fields, number, one, public_data, requir
 from .library import NUMBER, SENSITIVE
 
 MAX_READS = 4
+MAX_QUERY_CHARS = 72
 MAX_RESPONSE = 16384
 MAX_URL = 512
 PAGE = 2200
@@ -83,10 +84,15 @@ def address(value):
 def request(op, obj):
     one(op, ("search", "open"))
     if op == "search":
-        query = text(fields(obj, ["query"])["query"], 72)
+        query = fields(obj, ["query"])["query"]
+        require(type(query) is str and 1<=len(query)<=MAX_QUERY_CHARS,
+                f"search_query_1_to_{MAX_QUERY_CHARS}_characters")
+        text(query,MAX_QUERY_CHARS)
         require(query.strip() == query and re.fullmatch(r"[\w .,+()'’!:-]+", query)
                 and not SENSITIVE.search(query), "search_terms")
-        return dict(op=op, query=safe_text(query))
+        normalized=safe_text(query)
+        require(len(normalized)<=MAX_QUERY_CHARS,f"search_query_1_to_{MAX_QUERY_CHARS}_characters")
+        return dict(op=op, query=normalized)
     fields(obj, ["url"], ["page"])
     return dict(op=op, url=address(obj["url"]), page=number(obj.get("page", 1), 1, 12, integer=True))
 

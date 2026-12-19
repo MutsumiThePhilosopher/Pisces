@@ -92,9 +92,8 @@ FINAL='Read a page. May continue later.'"""
         elif "Check before you answer:" in instructions:
             # Give different incoming messages distinct acknowledgements.
             # The stock chat repeat guard must remain active across resumes.
-            body = "Local receipt. " + hashlib.sha256(history[-1]["content"].encode()).hexdigest()[:12]
-            if "slack-U" in req:
-                body = "A synthetic acknowledgement."
+            receipt = hashlib.sha256(history[-1]["content"].encode()).hexdigest()[:12]
+            body = "Local receipt. " + receipt.translate(str.maketrans("0123456789", "ghijklmnop"))
         elif "AI agent whose life log" in instructions:
             body = '{"summary":"Offline trial","themes":[],"step_ids":[]}'
         else:

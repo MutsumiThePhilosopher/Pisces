@@ -16,6 +16,7 @@ from sandbox import slack_pair
 from sandbox.slack_page import render
 
 HELP="""pisces-slack --status | --prepare | --public | --page | --pair | --check
+             --allow-link-test
              --disable | --enable | --forget
              --offline-reply SLOT | --offline-note SLOT
              --allow-one-reply SLOT | --allow-one-note SLOT
@@ -27,6 +28,8 @@ DM to the same operator after a prior verified exchange. Up to 3 requests,
 270s. Both require a closed and verified personal slot. No polling loop.
 The subscription can be metered. No currency cap or remote retry guarantee.
 --status does not contact Slack. No automatic sends or background service.
+--allow-link-test sends a literal operator test message to the verified DM
+at most once per pairing, never to the model. It does not read messages.
 --prepare reads one JSON recipient (workspace URL, user ID) on standard input.
 It fixes the operator once. --public returns the public key. --page produces
 an offline page for that key. --render-page uses only public JSON on stdin.
@@ -84,7 +87,7 @@ def main(args):
         print(canonical(result))
         return 0 if result["ok"] else 4
     require(len(args)==1 and args[0] in ("--prepare","--public","--page","--pair","--check",
-                                      "--status","--disable","--enable","--forget"),"usage")
+                                      "--status","--disable","--enable","--forget","--allow-link-test"),"usage")
     require(os.geteuid()==0, "verified_operator_host_required")
     if args!=["--disable"]:
         runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
@@ -108,6 +111,12 @@ def main(args):
             elif cmd=="--check":
                 store.verify()
                 result=dict(verified=True, **store.status())
+            elif cmd=="--allow-link-test":
+                from sandbox import slack_api,slack_gate
+                require(store.root==slack_pair.ROOT and store.rpc is slack_api.https,"operator_only")
+                result=slack_gate.link_test(store)
+                print(canonical(result))
+                return 0 if result["confirmed"] else 4
             elif cmd=="--enable":
                 result=store.enable()
             elif cmd=="--forget":
