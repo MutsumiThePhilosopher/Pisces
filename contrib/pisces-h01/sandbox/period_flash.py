@@ -122,7 +122,7 @@ class Service:
                 (not self.external or not os.geteuid()) and
                 g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,
                     live=self.external,money=g.flash_paid_micro is not None,
-                    extended=g.terra_spent is not None))
+                    extended=g.terra_spent is not None,output=g.backends["deepseek"].max_output))
 
     def verified_input(self,request,wire_hash):
         require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")
@@ -139,9 +139,13 @@ class Service:
                 and self.a.hold<=profile.cost_cap and
                 opts==dict(enabled=True,stream=True,effort=item.e["effort"],max_tokens=item.e["receive"]),
                 "flash_authority")
+        wide=opts["max_tokens"]>wire.OUTPUT
+        require(1<=opts["max_tokens"]<=g.choices("deepseek","monolith")["receive"] and
+                (not wide or g.terra_spent is not None and profile.max_output==wire.FLASH_LONG),
+                "bounded_flash")
         native=item.sending()
         meta=dict(unit=request,wire=inspect(body,profile,**opts),options=opts,
-                  grant=self.bound,profile=profile.mode)
+                  grant=self.bound,profile=wire.PAIRED_LONG if wide else profile.mode)
         wire.verify(meta,body,live=self.external)
         data=parse(body,wire.INPUT)
         last=parse(data["messages"][-1]["content"],wire.INPUT)
@@ -188,7 +192,8 @@ class Service:
                     require(await worker.wait()==0,"worker_exit")
                     return HTTPResult(**status)
                 size+=len(chunk)
-                require(tag==b"D" and size<=wire.WIRE,"service_frame")
+                maximum=wire.LONG_WIRE if meta["profile"]==wire.PAIRED_LONG else wire.WIRE
+                require(tag==b"D" and size<=maximum,"service_frame")
                 feed(chunk)
         finally:
             self.wire=None

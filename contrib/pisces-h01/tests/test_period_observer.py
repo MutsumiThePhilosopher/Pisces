@@ -144,5 +144,27 @@ class Protected(unittest.TestCase):
                            dict(carry=dict(carry,block=2)),dict(carry=dict(carry,authority=hashed("other")))):
                 with self.subTest(changed=list(change)),self.assertRaises(Rejected):
                     list(readout.prior_periods((ctx[0],dict(ctx[1],**change),ctx[2])))
+            # A drained foreground can be carried through exactly one successor.
+            stop=hashed(uuid4())
+            store.save(active,"drained",dict(frame,grant=live.id,digest=stop,proof=[],report=dict(used=0)))
+            store.save(active,"sealed",dict(generation=7,root=mark["root"],digest=stop,ok=True,
+                         reason="drain",replay_matches=True,stopped=True,pending={}))
+            extended=replace(live,id=uuid4(),effort="max",
+                       profiles=(c,companion(10,"private",money=True,extended=True,output=15000)))
+            updated=dict(terms,id=uuid4(),schema=span.SUCCESSOR,allow=span.FOLLOW,previous=live.id,
+                       predecessor_span=terms["id"],generation=7,wide=True,flash_output=15000)
+            second=base/("span-"+updated["id"])
+            second.mkdir(mode=0o700)
+            store.save(second,"authority",dict(terms=updated,stamp=hashed(updated),started=origin+3500))
+            latest=base/("v2-"+extended.id)
+            latest.mkdir(mode=0o700)
+            newcarry=dict(carry,authority=hashed(updated),previous=live.id,span=updated["id"])
+            newinfo=dict(current,previous=7,start=origin+3501,previous_digest=stop,
+                         authority=asdict(extended),carry=newcarry)
+            store.save(latest,"grant",newinfo)
+            self.assertEqual(rows(),[previous])
+            self.assertEqual(len(list(readout.prior_periods((latest,newinfo,extended)))),2)
+            with self.assertRaisesRegex(Rejected,"successor_history"):
+                list(readout.prior_periods((latest,newinfo,replace(live,id=extended.id))))
             store.save(path,"owner-revoked",{})
             self.assertEqual(rows(),[])

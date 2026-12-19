@@ -46,6 +46,9 @@ class PairedPeriod(unittest.TestCase):
     def test_D06_M11_sealed_combined_limits(self):
         self.exercise("offline-budget",180)
 
+    def test_D06_M11_sealed_long_tools_and_ordinary_reply(self):
+        self.exercise("offline-long",180)
+
     def exercise(self,action,count):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
@@ -61,6 +64,9 @@ class PairedPeriod(unittest.TestCase):
             prior=launch("shadow")
             self.assertEqual(prior["shadow"]["compute"],0)
             self.assertFalse(prior["shadow"]["may_start"])
+            if action=="offline-long":
+                self.assertEqual(launch("extend-archive")["limit"],96)
+                self.assertFalse(launch("extend-image")["started"])
             one=launch(action)
             self.assertEqual(one["channels"],count)
             self.assertFalse(one["external"])
@@ -94,11 +100,11 @@ class PairedPeriod(unittest.TestCase):
             seen_posts=[x for x in view["calls"] if x.get("reply_texts")]
             self.assertGreaterEqual(sum(x["reply_texts"] for x in seen_posts),4)
             self.assertTrue(all(x["role"]=="monolith" for x in seen_posts))
-            if action in ("offline-dual","offline-amount","offline-budget"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
                 self.assertTrue(any(x["provider"]=="deepseek" for x in seen_posts))
             self.assertTrue(all("request" not in x and "protocol" not in x and
                                 "response" not in x and "result_hash" not in x for x in view["calls"]))
-            if action in ("offline-dual","offline-amount","offline-budget"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
                 self.assertTrue(any(x["provider"]=="deepseek" and x["proposed"]==1 for x in view["calls"]))
                 self.assertTrue(any(x["carried_tools"] for x in view["calls"]))
                 self.assertTrue(any(x["provider"]=="deepseek" and
@@ -121,7 +127,11 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(one["root"],more["root"])
             self.assertEqual(one["digest"],more["continuity_digest"])
             self.assertEqual(more["conversation_version"],1)
-            self.assertEqual(more["remaining_snapshots"],vault.WAKE_CHECKPOINTS-2)
+            if action=="offline-long":
+                self.assertTrue(more["wide_archive"])
+                self.assertEqual(more["remaining_snapshots"],94)
+            else:
+                self.assertEqual(more["remaining_snapshots"],vault.WAKE_CHECKPOINTS-2)
             self.assertEqual(guard,(slot/"guard").read_bytes())
             self.assertEqual(private_log(slot,1),source)
             self.assertTrue(private_log(slot,2).startswith(source))
@@ -134,7 +144,13 @@ class PairedPeriod(unittest.TestCase):
             self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
             path,=slot.glob("v2-*")
             plan,frame=managed.receipts(path)
-            if action=="offline-budget":
+            if action in ("offline-budget","offline-long"):
+                requested=[managed.read(p) for p in path.glob("reservation-*")]
+                flash=[x for x in requested if x["provider"]=="deepseek"]
+                self.assertEqual(len(flash),4)
+                self.assertEqual({x["receive"] for x in flash},{15000 if action=="offline-long" else 4096})
+                self.assertEqual({x["effort"] for x in flash},{"max"})
+                self.assertEqual({x["receive"] for x in requested if x["role"]=="responder"},{2048})
                 lanes=frame["report"]["providers"]
                 self.assertEqual(lanes["deepseek"]["prior"],500)
                 self.assertEqual(stats["providers"]["deepseek"]["cap_micro"],50000000)
@@ -157,7 +173,7 @@ class PairedPeriod(unittest.TestCase):
                 self.assertLess(lane["committed_micro"],lane["reserved_micro"])
                 self.assertEqual(lane["committed_micro"],frame["report"]["providers"]["deepseek"]["committed"])
                 self.assertFalse(list(path.glob("owner-???")))
-            if action in ("offline-dual","offline-amount","offline-budget"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
                 providers=frame["report"]["providers"]
                 self.assertEqual(set(providers),{"codex","deepseek"})
                 self.assertEqual(providers["deepseek"]["units"],4)
@@ -192,7 +208,8 @@ class PairedPeriod(unittest.TestCase):
                 with vault.locked(str(slot),None):
                     self.fail("duplicate owner")
             if os.getenv("H01_EVIDENCE"):
-                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-budget.json" if action=="offline-budget" else
+                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-long.json" if action=="offline-long" else
+                       "sealed-budget.json" if action=="offline-budget" else
                        "sealed-amount.json" if action=="offline-amount" else
                        "sealed-dual.json" if action=="offline-dual" else
                        "sealed-capacity.json" if count>12 else "sealed-conversation.json")

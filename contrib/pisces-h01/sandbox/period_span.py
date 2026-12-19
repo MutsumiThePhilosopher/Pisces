@@ -15,7 +15,8 @@ from pisces_h01 import limits
 from pisces_h01.codec import fields,hashed,key,millis,parse,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer
-from pisces_h01.continuity.policy import Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO
+from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO,
+                                             FLASH_OUTPUT,FLASH_LONG)
 from pisces_h01.continuity.providers.tariff import companion
 from . import period_grant,period_pair,period_status,period_service
 from .native import BASE
@@ -25,6 +26,9 @@ ALLOW="one-foreground-span-with-original-identity"
 KEYS=("schema","id","guard","prefix","generation","previous","study","until","export",
       "allow","material","target","max_output","terra_limit","peak_micro_cny",
       "terra_spent","paid_micro_cny","initiatives")
+SUCCESSOR="pisces.paired.until/2"
+FOLLOW="one-drained-span-successor-with-same-deadline"
+EXTRA=("predecessor_span","flash_output","wide")
 MINIMUM=limits.admission(300)+30
 MAXIMUM=16*3600
 
@@ -60,8 +64,8 @@ class Meter:
                      self.submitted+sent,self.unsubmitted+empty,self.rounds+integer(rounds,0,36),
                      self.flash_calls+ds)
 
-    def room(self):
-        flash=companion(1,"private",money=True,extended=True)
+    def room(self,output=FLASH_OUTPUT):
+        flash=companion(1,"private",money=True,extended=True,output=output)
         return self.terra+TERRA_HOLD<=TERRA_TOTAL and (
             self.flash+flash.price(flash.max_input,flash.max_output)<=EXTENDED_MICRO)
 
@@ -122,11 +126,61 @@ def account(base,guard,report):
     return balance,template
 
 
-def bind(obj,report,template,balance,now,target):
+def prior_span(base,info,now):
+    """A successor may consume only a deliberately drained *first* foreground span."""
+    from . import managed_period as owner
+    carry=info["carry"]
+    path=private(base/("span-"+uid(carry["span"])),True)
+    grant=private(base/("v2-"+uid(info["authority"]["id"])),True)
+    record=owner.read(path/"authority")
+    terms=fields(record["terms"],KEYS)
+    stop=owner.read(path/"closed")
+    sealed=owner.read(grant/"sealed")
+    frame=owner.read(grant/"drained")
+    summary=frame["summary"]
+    require(summary["phase"]=="drain" and summary["grant"]==info["authority"]["id"]
+            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","failures"))
+            and not frame["mail"]["fault"] and not frame["mail"]["unknown"]
+            and not frame["report"]["pending"],"drain_pending")
+    require(terms["schema"]==SCHEMA and terms["allow"]==ALLOW and
+            terms["guard"]==info["original_guard"] and terms["id"]==carry["span"]
+            and terms["generation"]+carry["block"]-1==info["previous"]
+            and record["stamp"]==carry["authority"]==hashed(terms)
+            and terms["until"]==carry["until"]==stop["until"] and
+            record["started"]<=info["start"]<=stop["ended"]<=now<terms["until"]
+            and 0<terms["until"]-record["started"]<=MAXIMUM
+            and stop["blocks"]==carry["block"] and stop["ok"] and stop["stopped"]
+            and stop["reason"]==sealed["reason"]=="drain" and not stop["automatic_resume"]
+            and not sealed.get("recovered") and not os.path.lexists(grant/"owner-revoked")
+            and all(private(d/"drain").stat().st_size==0 and not os.path.lexists(d/"halt")
+                    for d in (path,grant)),"not_drained")
+    return terms
+
+
+def bind(obj,report,template,balance,now,target,*,ancestor=None):
     prior,info=template
     carry=info["carry"]
-    fields(obj,KEYS)
-    require(obj["schema"]==SCHEMA and obj["allow"]==ALLOW and uid(obj["id"])!=prior.id
+    successor=prior.terra_spent is not None
+    fields(obj,KEYS+EXTRA if successor else KEYS)
+    if successor:
+        require(ancestor and obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW
+                and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW
+                and hashed(ancestor)==carry["authority"]
+                and obj["id"]!=uid(obj["predecessor_span"])==ancestor["id"]==carry["span"]
+                and obj["until"]==ancestor["until"]==carry["until"]
+                and type(obj["wide"]) is bool and obj["wide"] is report["wide_archive"]
+                and all(obj[k]==ancestor[k] for k in ("guard","study","export","material",
+                        "target","max_output","terra_limit","peak_micro_cny"))
+                and balance.terra>=prior.terra_spent>=ancestor["terra_spent"]
+                and balance.flash>=prior.flash_paid_micro>=ancestor["paid_micro_cny"]
+                and obj["initiatives"]<=prior.initiative_limit<=ancestor["initiatives"]
+                and prior.backends["deepseek"].max_output==FLASH_OUTPUT
+                and integer(obj["flash_output"],1,FLASH_LONG) in (FLASH_OUTPUT,FLASH_LONG)
+                and (obj["flash_output"]==FLASH_OUTPUT or obj["max_output"]==FLASH_LONG),
+                "successor_scope")
+    else:
+        require(obj["schema"]==SCHEMA and obj["allow"]==ALLOW and ancestor is None,"span_scope")
+    require(uid(obj["id"])!=prior.id
             and obj["previous"]==prior.id==report["last_grant"] and
             obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
             and integer(obj["generation"],1)==report["generation"] and report["ready"] and
@@ -139,19 +193,21 @@ def bind(obj,report,template,balance,now,target):
             and obj["export"]==carry["export"]==period_pair.EXPORT
             and obj["study"]==carry["study"] and obj["material"]==carry["material"]==period_pair.DISPLAY
             and obj["target"]==carry["target"]==target and obj["terra_limit"]==TERRA_TOTAL
-            and obj["peak_micro_cny"]==EXTENDED_MICRO and balance.room() and
+            and obj["peak_micro_cny"]==EXTENDED_MICRO and balance.room(obj.get("flash_output",FLASH_OUTPUT)) and
             all(integer(obj[k])==v for k,v in balance.terms().items()),"span_scope")
     integer(obj["until"],now+MINIMUM,now+MAXIMUM)
     return hashed(obj)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live):
-    require(balance.room() and 0<=balance.groups<=3 and
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None):
+    if output is None:
+        output=prior.backends["deepseek"].max_output
+    require(balance.room(output) and 0<=balance.groups<=3 and
             MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
             "insufficient_span")
     calls=controls.shared_requests
     b=replace(prior.profiles[0],limit=calls)
-    flash=companion(calls,prior.purpose,live=live,money=True,extended=True)
+    flash=companion(calls,prior.purpose,live=live,money=True,extended=True,output=output)
     return replace(prior,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
@@ -162,12 +218,14 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS)
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA)
         self.balance,template=account(base,guard,report)
         self.prior,info=template
         self.origin=info["carry"]["origin"]
         self.start=millis()//1000
-        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience())
+        ancestor=prior_span(base,info,self.start) if self.prior.terra_spent is not None else None
+        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),ancestor=ancestor)
+        self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
         proof=private(private(deep_trial.ROOT,True)/uid(o["study"]),True)
         period_pair.passed(owner.read(proof/"report"),o["study"],millis())
@@ -183,6 +241,7 @@ class Span:
                 and self.prior.id==report["last_grant"] and p.seq==report["generation"] and
                 p.seq==o["generation"]+self.index and audience()==o["target"]
                 and report["ready"] and report["remaining_snapshots"] and o["guard"]==hashed(p.info)
+                and ("wide" not in o or report["wide_archive"] is o["wide"])
                 and (not os.path.lexists(limits.PATH) or
                      p.controls.shared_max_output>=o["max_output"] and p.controls.shared_timeout>=300),
                 "span_binding")
@@ -192,7 +251,7 @@ class Span:
         require(p.left()>=MINIMUM-1 and not self.stopping(),"span_end")
         ident=key("span-block",o["id"],self.index,report["continuity_digest"])
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
-        g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True)
+        g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output)
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -248,7 +307,7 @@ def run(slot,base,guard,report,raw,check):
         report=owner.status(base,guard)
         require(report["last_grant"]==g.id and report["ready"],"span_archive")
         s.balance,(s.prior,_)=account(base,guard,report)
-        if not s.balance.room() or s.remaining()<=MINIMUM+10 or s.stopping():
+        if not s.balance.room(s.output) or s.remaining()<=MINIMUM+10 or s.stopping():
             break
     final=dict(blocks=s.index,ok=bool(s.index and result["ok"]),automatic_resume=False,
                reason=result["reason"] if s.index else "operator_stop",until=s.obj["until"],

@@ -142,10 +142,12 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False, span=None, extended=False):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False, span=None, extended=False, long_stream=False):
         require(span is None or (dual and authority is not None and not scale),"span_binding")
         require(not extended or priced,"synthetic_span")
         self.span=span
+        require(not long_stream or extended,"synthetic_long")
+        self.long_stream=long_stream
         self.extended=extended
         require(not priced or (dual and scale and authority is None),"synthetic_amount")
         self.priced=priced
@@ -222,7 +224,8 @@ class Window:
             if self.priced:
                 from dataclasses import replace
                 from pisces_h01.continuity.providers.tariff import companion
-                flash=companion(p.requests,"synthetic",money=True,extended=self.extended)
+                flash=companion(p.requests,"synthetic",money=True,extended=self.extended,
+                                output=15000 if self.long_stream else 4096)
                 if self.extended:
                     p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,until=p.until)
                     self.grant=replace(self.grant,profiles=(replace(b,max_output=15000),flash),
@@ -599,15 +602,16 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount","offline-budget"))
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount","offline-budget"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
-                                 scale=action in ("offline-scale","offline-amount","offline-budget"),
-                                 dual=action in ("offline-dual","offline-amount","offline-budget"),
-                                 priced=action in ("offline-amount","offline-budget"),
-                                 extended=action=="offline-budget"))
+                                 scale=action in ("offline-scale","offline-amount","offline-budget","offline-long"),
+                                 dual=action in ("offline-dual","offline-amount","offline-budget","offline-long"),
+                                 priced=action in ("offline-amount","offline-budget","offline-long"),
+                                 extended=action in ("offline-budget","offline-long"),
+                                 long_stream=action=="offline-long"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

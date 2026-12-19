@@ -427,7 +427,7 @@ HISTORY = 4
 def prior_periods(current):
     """Verify immutable predecessors, including shortened or extended blocks of one span."""
     from sandbox import managed_period as owner,period_status
-    from sandbox.period_span import MAXIMUM,SCHEMA
+    from sandbox.period_span import MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW
     path,info,g=current
     for _ in range(HISTORY):
         carry=info.get("carry")
@@ -453,7 +453,12 @@ def prior_periods(current):
             auth=owner.read(folder/"authority")
             obj=auth["terms"]
             block=count(carry["block"],96)
-            require(block>0 and g.terra_spent is not None and obj["schema"]==SCHEMA and
+            if obj["schema"]==SUCCESSOR:
+                require(obj["allow"]==FOLLOW and g.backends["deepseek"].max_output==obj["flash_output"]
+                        and (block>1 or older["carry"]["span"]==obj["predecessor_span"]
+                        and older["carry"]["until"]==obj["until"] and seal["reason"]=="drain"),
+                        "successor_history")
+            require(block>0 and g.terra_spent is not None and obj["schema"] in (SCHEMA,SUCCESSOR) and
                     auth["stamp"]==carry["authority"]==hashed(obj) and
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and

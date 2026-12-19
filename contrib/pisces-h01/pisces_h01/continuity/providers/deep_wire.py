@@ -12,6 +12,8 @@ HOST="api.deepseek.com"
 ROUTE="/chat/completions"
 MODELS=("deepseek-flash","deepseek-v4-pro")
 WIRE=2*1024**2
+# Long SSE has many small events. This never widens a field, frame, tool or input.
+LONG_WIRE=12*1024**2
 MAX_RESULT=192*1024
 MAX_ARGS=24576
 MAX_TOOLS=4
@@ -102,7 +104,10 @@ class Decoder:
     Duplicate text fragments can be legitimate. Preserve their bytes, but
     do not grant an inactivity extension for repeated identical frames.
     """
-    def __init__(self,model,stream,progress):
+    def __init__(self,model,stream,progress,*,long_stream=False):
+        require(type(long_stream) is bool and (not long_stream or stream and model=="deepseek-flash"),
+                "long_stream")
+        self.wire_limit=LONG_WIRE if long_stream else WIRE
         self.model=one(model,MODELS)
         self.stream=stream
         self.progress=progress
@@ -137,12 +142,13 @@ class Decoder:
     def feed(self,chunk):
         require(type(chunk) is bytes and chunk and not self.eof,"stream_chunk")
         self.n+=len(chunk)
-        require(self.n<=WIRE,"body_limit")
+        require(self.n<=self.wire_limit,"body_limit")
         self.sha.update(chunk)
         self.buffer.extend(chunk)
         if self.stream:
             while True:
                 offset=self.buffer.find(b"\n")
+                require((offset if offset>=0 else len(self.buffer))<=WIRE,"line_limit")
                 if offset<0:
                     break
                 value=bytes(self.buffer[:offset]).removesuffix(b"\r")

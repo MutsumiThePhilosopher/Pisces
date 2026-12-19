@@ -20,6 +20,8 @@ PUBLIC = frozenset(("public", "synthetic"))
 PAIRED = ("private","workspace","slack","public")
 MIXED = "paired.flash.1"
 FLASH_MAX = 50
+FLASH_OUTPUT = 4096
+FLASH_LONG = 15000
 FLASH_MICRO = 10_000_000
 EXTENDED_MICRO = 50_000_000
 TERRA_TOTAL = 100_000_000
@@ -56,7 +58,13 @@ class Backend:
                 self.model.startswith("gpt-" if p == "codex" else "deepseek-"), "provider_model")
         integer(self.limit, 1, 180)
         integer(self.max_input, 512, 2**21)
-        integer(self.max_output, 1, SHARED_OUTPUT if p=="codex" else 10000)
+        integer(self.max_output, 1, SHARED_OUTPUT if p=="codex" else FLASH_LONG)
+        if p=="deepseek" and self.max_output>10000:
+            require(self.max_output==FLASH_LONG and self.model=="deepseek-flash"
+                    and self.mode=="tools" and self.roles==("monolith",)
+                    and self.buffer_seconds==450 and self.max_input==65536
+                    and self.cost_cap==EXTENDED_MICRO and self.tariff and
+                    self.tariff.startswith("CNY.peak."),"extended_flash_scope")
         if self.context_window is not None:
             integer(self.context_window, 1024, 2**24)
         integer(self.minimum_interval_ms, 0, 3_600_000)
@@ -71,7 +79,7 @@ class Backend:
             require(set(self.domains) <= PUBLIC or
                     self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
                     and self.roles==("monolith",) and
-                    self.buffer_seconds==450 and self.max_input==65536 and self.max_output==4096
+                    self.buffer_seconds==450 and self.max_input==65536 and self.max_output in (FLASH_OUTPUT,FLASH_LONG)
                     and self.cost_cap in (FLASH_MICRO,EXTENDED_MICRO) and self.tariff and self.tariff.startswith("CNY.peak."),
                     "new_provider_private")
         integer(self.buffer_seconds, 0, 10800)
@@ -184,8 +192,9 @@ class Grant:
             priced=self.flash_paid_micro is not None
             b=self.profiles[1]
             require(b==companion(self.calls if priced else b.limit,self.purpose,money=priced,
-                                 extended=self.terra_spent is not None)
-                    and self.profiles[0].domains==b.domains,"mixed_tariff")
+                                 extended=self.terra_spent is not None,output=b.max_output)
+                    and self.profiles[0].domains==b.domains
+                    and (b.max_output!=FLASH_LONG or self.receive==FLASH_LONG and self.effort=="max"),"mixed_tariff")
             if priced:
                 require(self.flash_paid_micro+b.price(b.max_input,b.max_output)<=b.cost_cap,
                         "flash_remaining")

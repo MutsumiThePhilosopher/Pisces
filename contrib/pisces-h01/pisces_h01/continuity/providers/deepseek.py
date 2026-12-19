@@ -8,7 +8,7 @@ import time
 from ...codec import Fault, Rejected, canonical, flag, hashed, require
 from ...codex_rpc import native_reply
 from ..journal import integer
-from ..policy import MIXED
+from ..policy import MIXED, FLASH_LONG, FLASH_OUTPUT
 from ..ledger import bound_receipt, unknown
 from .deep_history import Transcript, inspect, scope, summary
 from .deep_wire import Decoder, MODELS, definitions
@@ -104,7 +104,8 @@ class DeepSeek:
             nonlocal first
             if activity.progress(ident,kind,n) and first is None:
                 first=max(0,int((activity.gate.controls.monotonic()-activity.start)*1000))
-        decoder=Decoder(self.profile.model,self.stream,progress)
+        decoder=Decoder(self.profile.model,self.stream,progress,
+                 long_stream=self.profile.max_output==FLASH_LONG and e["receive"]>FLASH_OUTPUT)
         try:
             require(not self.active and not self.revoked,"provider_unavailable")
             self.active=ident

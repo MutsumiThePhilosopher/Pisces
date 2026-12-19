@@ -14,14 +14,16 @@ import struct
 from ...codec import canonical, fields, flag, one, parse, require, uid
 from ..journal import digest, integer
 from .deep_history import inspect
-from .deep_wire import HOST, ROUTE, WIRE
+from .deep_wire import HOST, ROUTE, WIRE, LONG_WIRE
+from ..policy import FLASH_LONG, FLASH_OUTPUT
 from .deepseek import HTTPResult
 from .tariff import quoted
 
 HEADER=struct.Struct("!cI")
 LIMIT=65536
 INPUT=65536
-OUTPUT=4096
+OUTPUT=FLASH_OUTPUT
+PAIRED_LONG="paired_tools_15000"
 MODEL="deepseek-flash"
 SERVICE_USER="ph01-deepseek"
 BINARY=Path(__file__).resolve().parents[3]/"deploy/deepseek-unit"
@@ -65,7 +67,11 @@ def options(meta):
     opts=fields(meta["options"],("stream","enabled","max_tokens","effort"))
     flag(opts["stream"])
     flag(opts["enabled"])
-    integer(opts["max_tokens"],1,OUTPUT)
+    if meta.get("profile")==PAIRED_LONG:
+        require(opts["enabled"] and opts["stream"] and opts["effort"]=="max","extended_flash_scope")
+        integer(opts["max_tokens"],OUTPUT+1,FLASH_LONG)
+    else:
+        integer(opts["max_tokens"],1,OUTPUT)
     one(opts["effort"],("high","max"))
     return opts
 
@@ -75,9 +81,14 @@ def verify(meta,body,*,live):
     uid(meta["unit"])
     digest(meta["grant"])
     opts=options(meta)
-    mode=one(meta["profile"],("tools","text"))
+    extended=meta["profile"]==PAIRED_LONG
+    mode="tools" if extended else one(meta["profile"],("tools","text"))
     require(mode==("tools" if opts["enabled"] else "text"),"mode")
-    p=quoted(MODEL,mode,5,cap=1000000,live=live,buffer_seconds=450)
+    if extended:
+        from .tariff import companion
+        p=companion(1,"private",money=True,extended=True,live=live,output=FLASH_LONG)
+    else:
+        p=quoted(MODEL,mode,5,cap=1000000,live=live,buffer_seconds=450)
     require(digest(meta["wire"])==inspect(body,p,**opts),"unit_body")
     return p
 
@@ -126,7 +137,7 @@ def worker(source,sink):
             count=0
             while chunk:=result.read1(8192):
                 count+=len(chunk)
-                require(count<=WIRE,"response_limit")
+                require(count<=(LONG_WIRE if m["profile"]==PAIRED_LONG else WIRE),"response_limit")
                 emit(sink,b"D",chunk)
             require(result.length in (0,None),"truncated_http")
         # No headers, error text, redirects or vendor messages cross this boundary.
