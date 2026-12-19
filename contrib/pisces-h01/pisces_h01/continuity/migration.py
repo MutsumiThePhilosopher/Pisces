@@ -7,8 +7,7 @@ to enter the original inbox during the operation.
 from __future__ import annotations
 
 import asyncio
-from ..codec import (Fault, Rejected, canonical, fields, flag, hashed, name, one, parse, require,
-                     uid)
+from ..codec import Fault, Rejected, canonical, flag, hashed, name, one, parse, require, uid
 from .context import Invocation
 from .journal import change, uuid4
 from .sessions import session_key

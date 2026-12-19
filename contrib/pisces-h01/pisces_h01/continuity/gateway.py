@@ -105,6 +105,10 @@ class Gateway:
         self.cfg = self.grant.scheduling
         self.ledger = Ledger(journal, controls)
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
+        if workspace is True:
+            from .workspace import Workspace
+            workspace = Workspace(self)
+            horizon = workspace.horizon
         self.compiler = Compiler(journal, controls, self.inbox, workspace=workspace, horizon=horizon)
         self.sessions = Sessions(journal, controls, providers)
         prior = journal.get("focus", self.grant.id)
@@ -171,7 +175,9 @@ class Gateway:
                     x.future.set_exception(Rejected("not_permitted"))
                 continue
             first.setdefault(x.invocation.thread, x)
-        plan = self.arbiter.decide([Ready(k, priority=v.invocation.role=="responder")
+        board = self.compiler.workspace
+        plan = self.arbiter.decide([Ready(k, priority=v.invocation.role=="responder",
+                                          weight=board.weight(k) if board else 1)
                                     for k, v in first.items()])
         return plan, first.get(plan["winner"])
 
@@ -217,6 +223,8 @@ class Gateway:
         require(not self.ledger.pending(), "reconciliation_required")
         require(self.ledger.remaining() > 0, "budget_exhausted")
         binding = await asyncio.to_thread(self.sessions.bind, inv)
+        if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
+            await self.compiler.workspace.update()
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining())
         e = p.envelope
         prior = self.arbiter.snapshot()
@@ -367,6 +375,8 @@ class Gateway:
                     await self._interrupt(self.active, "drain_deadline")
                 self.runner.cancel()
             await asyncio.gather(self.runner, return_exceptions=True)
+        if self.compiler.workspace:
+            await self.compiler.workspace.drain()
         for backend in self.providers.values():
             close = getattr(backend, "close", None)
             if close:

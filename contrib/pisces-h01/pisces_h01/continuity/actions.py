@@ -79,6 +79,11 @@ class Broker:
     def check(self, unit):
         require(unit["role"]=="monolith" and self.g.valid(unit), "action_stale")
 
+    async def validate_evidence(self, unit):
+        board = self.g.compiler.workspace
+        if board:
+            await asyncio.to_thread(board.recheck, unit["readset"])
+
     async def record(self, ident, state, *, event=None, refs=(), **more):
         old = self.j.get("action", ident)
         require(not old or old.data["state"] in LIVE or
@@ -104,6 +109,7 @@ class Broker:
                           proposed=self.j.clock(), code=stamp(code.encode()), call=call_id,
                           readset=u["readset"], attempts=0, capability="staged_local",
                           reconciliation="effect_receipts_no_retry", effects=[])
+        await self.validate_evidence(u)
         if not self.g.valid(u):
             await self.record(ident, "rejected", reason="stale_at_proposal")
             raise Rejected("stale_at_proposal")
@@ -179,6 +185,8 @@ class Job:
 
     async def begin(self, kind, digest):
         self.check()
+        await self.b.validate_evidence(self.u)
+        self.check()
         self.pending = dict(id=uuid4(), operation=kind, intent=digest, at=self.j.clock())
         try:
             await self.audit()
@@ -197,8 +205,12 @@ class Job:
         op, data = one(obj["op"], ("auxiliary", "keep", "read")), obj["data"]
         if op=="keep":
             require(not self.delta, "duplicate_delta")
-            self.delta = validate_delta(data)
-            require(not ({"evidence","status","reason"} & self.delta.keys()), "workset_proposal")
+            delta = validate_delta(data)
+            require("evidence" not in delta and delta.get("status")!="archived" and
+                    ("reason" not in delta or delta.get("status")=="dormant"),"workset_proposal")
+            # Validate first. Even if the caller catches a refusal later in
+            # this block, refused fields must not survive as staged updates.
+            self.delta = delta
             return dict(staged=True, committed=False, job=self.id)
         if op=="read":
             fields(data, ())
@@ -352,6 +364,8 @@ class Job:
                     root = slots.take()
                 else:
                     root.mkdir()
+                await self.b.validate_evidence(self.u)
+                self.check()
                 stage = await asyncio.to_thread(Stage, self.c, self.b.n.repo, root,
                                                 prepared=bool(slots))
                 self.deadline = self.g.controls.monotonic()+min(self.g.grant.tool_seconds,
@@ -394,6 +408,8 @@ class Job:
             if report.final and not self.delta:
                 self.delta = {"note": limited(report.final.encode(), 8192)}
             if self.delta:
+                await self.b.validate_evidence(self.u)
+                self.check()
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
                     self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"])
         return report.raw()

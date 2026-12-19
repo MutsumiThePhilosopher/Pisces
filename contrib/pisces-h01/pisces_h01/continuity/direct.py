@@ -150,6 +150,8 @@ class Paired:
             if not self.j.get("thread", self.thread):
                 await asyncio.to_thread(Threads(self.j).open, tid=self.thread)
             anchor, row = await asyncio.to_thread(origin,self.n,self.c,grant,api.safe_text(text))
+            if self.g.compiler.workspace:
+                self.g.compiler.workspace.associations[self.thread] = native.account(grant)
             if self.j.get("reply",ident):
                 existing = self.j.get("reply",ident).data
                 require(existing["incoming"]==row["step_id"] and existing["ticket"]==grant,

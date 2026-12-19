@@ -391,6 +391,26 @@ else
     h01_hook=""
 fi
 
+if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_WORKSPACE:-}" == 1 ]]; then
+    # Keep the native renderers. Other-thread material competes for bounded
+    # access before the first model request instead of entering a second time.
+    {
+        for part in "$recent_context" "$life_section" "$related_section" "$workspace_section" \
+                    "$outbound_section" "$pending_req" "$goals" "$_sched"; do
+            prompt_redact "$part" || exit 78
+            printf '\0'
+        done
+    } | "$h01_hook" background "$trigger_step_id" || exit 78
+    think_prompt=$(load_prompt "$prompt_file" "$IDENTITY_NAME" "Use mem to revisit goals.")
+    route_prompt="<context>
+$system_prompt
+$runtime_line
+The recent stream, memories and summaries remain available through the native tools.
+$think_prompt
+</context>
+
+$closing"
+else
 route_prompt="<context>
 $system_prompt
 
@@ -412,6 +432,7 @@ $think_prompt
 </context>
 
 $closing"
+fi
 
 # Work probe: compare the last REAL-WORK step id before/after the run. Real work
 # is thought/action/observation/merge/message (NOT idle — a fallback idle is not

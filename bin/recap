@@ -289,6 +289,7 @@ _llm_json() {
     local model="$1" system="$2" user="$3" max_tokens="${4:-2048}" attempt raw cleaned errf
     errf=$(mktemp "${TMPDIR:-/tmp}/recap-llm.XXXXXX") || return 1
     for attempt in 1 2; do
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "$attempt" == 2 ]]; then break; fi
         raw=$(printf '%s' "$user" | llm -m "$model" -t "$max_tokens" -s "$system" 2>"$errf") || { raw=""; }
         cat "$errf" >&2
         if grep -q 'refused:' "$errf"; then rm -f "$errf"; return 2; fi
@@ -581,6 +582,28 @@ _ctx_rollup_body() {
     esac
 }
 
+# One immutable block may be claimed locally. Never hold the shared
+# rollup writer while waiting for a managed permit or the remote model.
+_ctx_request() {
+    if [[ "${HEADLONG_H01_MANAGED:-}" != 2 ]]; then
+        _CTX_BODY=$(_ctx_rollup_body "$@") || return 1
+        return 0
+    fi
+    local tier=$1 s=$2 e=$3 rc=0 file
+    file=$(_ctx_blockfile "$tier" "$s" "$e")
+    _CTX_CLAIM="${HEADLONG_H01_RECAP_CLAIMS:?}/$tier-$s-$e"
+    mkdir "$_CTX_CLAIM" 2>/dev/null || return 1
+    rmdir "$ROLLUP_LOCK" || exit 1
+    trap 'rmdir "$_CTX_CLAIM" 2>/dev/null || true' EXIT
+    _CTX_BODY=$(_ctx_rollup_body "$@") || rc=$?
+    mkdir "$ROLLUP_LOCK" 2>/dev/null || exit 1
+    rmdir "$_CTX_CLAIM" || exit 1
+    trap 'rm -f "$RENDERED_TSV.tmp"; rmdir "$ROLLUP_LOCK" 2>/dev/null || true' EXIT
+    # Managed launches use one append-only root and never rebuild siblings.
+    [[ "$rc" == 0 && ! -e "$file" ]] || return 1
+    "${HEADLONG_H01_HOOK:?}" recap "$tier-$s-$e" </dev/null
+}
+
 # Write one sealed tier-1 block over filtered-step indices [s,e) (TSV lines s+1..e).
 _ctx_seal_tier1() {
     local s=$1 e=$2 file rows text fid lid body
@@ -594,7 +617,8 @@ _ctx_seal_tier1() {
     text=$(cut -f4 <<<"$rows")
     fid=$(head -1 <<<"$rows" | cut -f2); lid=$(tail -1 <<<"$rows" | cut -f2)
     note "rollup t1 [$s,$e)"
-    body=$(_ctx_rollup_body 1 "$s" "$e" "$text") || return 1
+    _ctx_request 1 "$s" "$e" "$text" || return 1
+    body=$_CTX_BODY
     mkdir -p "$(dirname "$file")"
     jq -n -c --argjson tier 1 --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
         --argjson body "$body" --arg fid "$fid" --arg lid "$lid" \
@@ -622,7 +646,8 @@ _ctx_seal_tierk() {
         c=$((c + childblk))
     done
     note "rollup t$tier [$s,$e)"
-    body=$(_ctx_rollup_body "$tier" "$s" "$e" "$lines") || return 1
+    _ctx_request "$tier" "$s" "$e" "$lines" || return 1
+    body=$_CTX_BODY
     local fb_json
     # awk, not `grep | head`: head's early exit SIGPIPEs grep under pipefail
     # once the payload outgrows the pipe buffer (large --fanout).

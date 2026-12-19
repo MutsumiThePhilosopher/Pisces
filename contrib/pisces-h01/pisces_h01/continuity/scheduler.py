@@ -22,6 +22,8 @@ class Scheduling:
     idle_ms: int = 300_000
     context_bytes: int = 96 * 1024
     workspace_tokens: int = 1200
+    broadcast_ms: int = 300_000
+    fresh_ms: int = 120_000
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -35,6 +37,8 @@ class Scheduling:
         integer(self.idle_ms, 300_000, 1_800_000)
         integer(self.context_bytes, 1024, 118*1024)
         integer(self.workspace_tokens, 16, min(4096, self.context_bytes))
+        integer(self.broadcast_ms, 1, 3_600_000)
+        integer(self.fresh_ms, 1, 3_600_000)
         for attr in ("retain_focus", "broadcast", "worksets"):
             flag(getattr(self, attr))
 

@@ -147,7 +147,20 @@ class Compiler:
             data["focus"] = material
             labels.update(material["domains"])
             refs.update((w.ref, t.ref))
-            keys.update(w.data["versions"])
+            if not binding.get("abbreviated"):
+                keys.update(w.data["versions"])
+                changes = {}
+                for k, old in w.data["versions"].items():
+                    dep = j.get("dependency",k)
+                    if dep and dep.version!=old:
+                        b.allows(dep.domains,inv.role)
+                        labels.update(dep.domains)
+                        refs.add(dep.ref)
+                        changes[k] = dict(previous=old, current=dep.version, ref=dep.ref)
+                if changes:
+                    data["changed_since_workset"] = changes
+                    included.append(dict(kind="versions", hash=hashed(changes),domains=sorted(labels),
+                                         refs=[x["ref"] for x in changes.values()]))
             included.append(dict(kind="workset", refs=[w.ref, t.ref], hash=hashed(material),
                                  domains=material["domains"]))
         else:
@@ -163,7 +176,8 @@ class Compiler:
                                   max_output=options["receive"])).encode()
         budget = min(self.cfg.context_bytes, b.max_input)
         require(len(serialize()) <= budget, "focus_unavailable")
-        candidates = [] if probe else list(self.inbox.relevant(inv.thread, interaction=inv.role == "responder"))
+        candidates = [] if probe or inv.role not in ("monolith","responder") else list(
+            self.inbox.relevant(inv.thread, interaction=inv.role == "responder"))
         submitted = []
         for ident, r in candidates:
             o = r.data["observation"]
@@ -183,11 +197,13 @@ class Compiler:
             submitted.append(ident)
             included.append(dict(kind="delta", id=ident, refs=[r.ref], hash=hashed(item),
                                  domains=list(r.domains)))
-        if self.workspace and self.cfg.broadcast and primary and not probe:
-            for ident, r in self.workspace.visible(inv.thread, b):
+        if self.workspace and self.cfg.broadcast and not probe:
+            for ident, r in self.workspace.visible(inv.thread, b, role=inv.role):
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])
                 data["broadcast"].append(item)
-                if len(serialize()) > budget:
+                if (len(serialize()) > budget or
+                        len(canonical(data["broadcast"]).encode())>self.cfg.workspace_tokens or
+                        len(data["broadcast"])>self.cfg.background):
                     data["broadcast"].pop()
                     omitted.append(dict(kind="broadcast", id=ident, why="capacity"))
                     continue
@@ -201,6 +217,7 @@ class Compiler:
         direct = hashlib.sha256(raw).hexdigest()
         manifest = dict(included=included, omitted=omitted, domains=sorted(labels),
                         bytes=len(raw), hash=direct, refs=sorted(refs), shown=submitted,read_test=probe,
+                        broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
                         system_hash=hashed(system), work_revision=w.version,
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
         e = dict(protocol=FRAME, request=uid(request), identity=j.control.root, instance=j.instance,

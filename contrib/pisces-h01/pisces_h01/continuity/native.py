@@ -12,6 +12,7 @@ import fcntl
 import os
 from pathlib import Path
 import signal
+import tempfile
 
 from sandbox import profile
 from .. import attention, budget
@@ -65,6 +66,7 @@ def prepare(n, c, controls):
         (budget.BASE/"thinkers/continuous/prompt.md").read_text())
     budget.provision(c.directory, controls)
     time = str(max(1,(controls.left()+999)//1000))
+    n.env["HEADLONG_H01_RECAP_CLAIMS"] = tempfile.mkdtemp(dir=n.home/"tmp",prefix="recap-")
     n.env.update(HEADLONG_H01_MANAGED="2", HEADLONG_H01_WINDOW="1", THINK_MODEL=ALIAS,
                  LLM_MODEL=ALIAS, SHELLM_MODEL=ALIAS, SHELLM_FAST_MODEL=ALIAS,
                  MONOLITH_REPLY_MODEL=ALIAS, RESPONDER_NOTES_MODEL=ALIAS,
@@ -113,6 +115,7 @@ class Host:
     async def __aenter__(self):
         require(self.g.runner and self.g.grant.mode=="active", "gateway_required")
         await asyncio.to_thread(prepare, self.n, self.c, self.g.controls)
+        self.n.env["HEADLONG_H01_WORKSPACE"] = "1" if self.g.compiler.workspace else "0"
         await self.broker.recover()
         require(not any(x.data["state"]=="unknown" for x in self.g.j.items("action").values()),
                 "unknown_actions")
@@ -310,6 +313,17 @@ class Launch:
         if self.reply:
             return await self.reply.hook(self, op, args, body)
         require(self.role=="monolith" and len(args)==1, "role_binding")
+        if op=="recap":
+            import re
+            unit = self.latest.get("recap")
+            require(not self.run and not body and unit and self.g.valid(unit)
+                    and re.fullmatch(r"[0-9]{1,12}-[0-9]{1,12}-[0-9]{1,12}",args[0]),
+                    "stale_summary")
+            return {}
+        if op=="background":
+            require(self.g.compiler.workspace and not self.run,"workspace_scope")
+            await self.g.compiler.workspace.update(body)
+            return {}
         if op=="gap":
             require(self.run in (None, uid(args[0])) and not body, "run_changed")
             self.run = args[0]

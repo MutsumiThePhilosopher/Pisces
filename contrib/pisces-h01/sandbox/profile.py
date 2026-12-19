@@ -8,12 +8,14 @@ import tempfile
 from pisces_h01.budget import BASE, GATE
 from pisces_h01.codec import require
 
+M3_RESPONDER = "b2a7169b77a69e47ff91d16fd7132ce25d46a23983ddbc18d21e7ba7e629c5f3"
+M3_STEP = "d4fc34244e78919f6381d5dce1cfd13071ab32a32fb79d696e3a480fc608d891"
 V1_STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
 V1_COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
 V1_RESPONDER = "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325"
 H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
 SHELLM = "79644047e76d8135ec1973fc341e563a4fa986e739e4ceee2e0a832d56799d3c"
-STEP = "d4fc34244e78919f6381d5dce1cfd13071ab32a32fb79d696e3a480fc608d891"
+STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
 STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
 TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
@@ -22,9 +24,11 @@ COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
 CONTEXT = "551719406799c4960aa9e3c25b7e8c1b37ba9457a8644194b0f632096bae2d46"
 
 
-RESPONDER = "b2a7169b77a69e47ff91d16fd7132ce25d46a23983ddbc18d21e7ba7e629c5f3"
+RESPONDER = "18ebcb04c2be8fe47139388e17a47a17c195b008a3988ffb09ff67efb9f43821"
 
 DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
+
+RECAP = "41d9417766f5c1572b69eab9b7e5a0ece1d76856445d2c9c747f2ac1ff7b4974"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -40,7 +44,7 @@ def render_tree(native):
     source = native.id / "thinkers"
     require(source.resolve(strict=True) == source and not any(p.is_symlink() for p in source.rglob("*")),
             "thinker_tree")
-    require(digest(source/"monolith/step") in (STEP, PREVIOUS_STEP, V1_STEP)
+    require(digest(source/"monolith/step") in (STEP, PREVIOUS_STEP, V1_STEP, M3_STEP)
             and digest(source/"monolith/prompt.md") == STOCK_PROMPT
             and not (source/"monolith/shellm.md").exists(), "custom_thinker_review")
     step = native.repo/"thinkers/monolith/step"
@@ -50,8 +54,9 @@ def render_tree(native):
             digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT,
             "unreviewed_context")
     responder = native.repo/"thinkers/responder/step"
-    require(digest(source/"responder/step") in (RESPONDER, V1_RESPONDER) and
-            digest(responder) == RESPONDER and digest(native.repo/"bin/thinkers") == DISPATCHER,
+    require(digest(source/"responder/step") in (RESPONDER, V1_RESPONDER, M3_RESPONDER) and
+            digest(responder) == RESPONDER and digest(native.repo/"bin/thinkers") == DISPATCHER
+            and digest(native.repo/"bin/recap") == RECAP,
             "unreviewed_responder")
     overlay = Path(tempfile.mkdtemp(dir=native.home/"tmp", prefix="run-"))/"thinkers"
     shutil.copytree(source, overlay)

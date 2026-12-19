@@ -19,7 +19,7 @@ from .ledger import usage
 RELAY_FD = "HEADLONG_H01_RELAY"
 CHUNK = 48*1024
 MAX = 2*1024*1024 + 2**16
-OPS = ("gap", "model", "proposal", "execute", "reply", "note", "claim", "complete")
+OPS = ("gap", "model", "proposal", "execute", "reply", "note", "claim", "complete", "background", "recap")
 ROOT = ("protocol", "id", "op", "size")
 
 
@@ -90,10 +90,14 @@ def native_exchange(args):
 
 def native_hook(args):
     op = one(args[0], OPS)
-    size = 65536 if op == "proposal" else 16384
+    size = 512*1024 if op == "background" else 65536 if op == "proposal" else 16384
     body = sys.stdin.buffer.read(size+1)
     require(len(body) <= size, "hook_size")
-    result = request(op, dict(args=args[1:], body=body.decode()))
+    payload = body.decode()
+    if op=="background":
+        require(payload.endswith("\0"), "renderer_incomplete")
+        payload = payload[:-1].split("\0")
+    result = request(op, dict(args=args[1:], body=payload))
     if result.get("stop"):
         sys.exit(78)
 

@@ -46,7 +46,9 @@ def step(r, phase, ref, delay=0, success=True):
     probe_pending(r)
     r.tick()
     if phase == "before":
-        return attention.prepare(r, ref)
+        scoped = (os.environ.get("HEADLONG_H01_MANAGED") == "2" and
+                  os.environ.get("HEADLONG_H01_WORKSPACE") == "1")
+        return "" if scoped else attention.prepare(r, ref)
     dispatcher = (r.control.identity / "run/dispatcher.token").is_file()
     return str(attention.advance(r, delay, dispatcher=dispatcher and success))
 

@@ -302,6 +302,12 @@ inner_sel=$(printf '%s\n' "$recent_context" | jq -cR \
 inner_context=$(printf '%s\n' "$inner_sel" | jq -r \
     '"[\(.type)] \(.content|tostring)"' 2>/dev/null) || inner_context=""
 
+if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_WORKSPACE:-}" == 1 ]]; then
+    # No ambient private excerpts. The controller scopes any additional
+    # preferences to the verified correspondent before the provider call.
+    inner_sel=""; inner_context=""
+fi
+
 # Context metrics, recorded on the decision observation so "how much of the
 # conversation did the responder actually have?" is a fact in the log rather
 # than a reconstruction (design/conversation_memory.md, part 6):
