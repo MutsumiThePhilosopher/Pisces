@@ -19,6 +19,18 @@ class Tools(AsyncCase):
         attempted=call("sandbox_job","touch also_forbidden")
         valid=call("sandbox_job","printf worked > valid")
         def serve(calls):
+            current=calls[-1]
+            system=current["messages"][0]["content"]
+            self.assertEqual(current["messages"][0]["role"],"system")
+            labels=[]
+            for tool in current["tools"]:
+                fn=tool["function"]
+                name=fn["name"]
+                arg,=fn["parameters"]["required"]
+                self.assertIn(f"{name}({arg})",system)
+                labels.append(name)
+            self.assertCountEqual(labels,["sandbox_job","memory_read","world_query"])
+            self.assertIn("native Bash protocol",system)
             if len(calls)==1:
                 return chat(tools=[attempted,invalid])
             last=calls[-1]["messages"][-1]

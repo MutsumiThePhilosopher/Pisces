@@ -103,6 +103,7 @@ class Bound(AsyncCase):
             self.assertNotIn("reasoning_content",canonical(service.calls))
             for r in service.calls:
                 self.assertNotIn("tools",r)
+                self.assertNotIn("sandbox_job(code)",r["messages"][0]["content"])
                 self.assertFalse(r["stream"])
                 self.assertNotIn("stream_options",r)
             self.assertEqual(g.ledger.report()["providers"]["deepseek"]["known"]["cached"],90)
