@@ -113,3 +113,52 @@ class Browse(unittest.TestCase):
             self.assertNotIn("rainbow refraction",canonical(events))
             self.assertNotIn("private sentence",canonical(events))
             self.assertNotIn("CODEX_HOME",web_gate.ENV)
+
+    def test_T08_T12_sealed_command_reaches_operator_and_observes_refusal(self):
+        # No simulated web pages. Return a real operator denial to both calls.
+        import subprocess
+        import runpy
+        import select
+        from sandbox import vault
+        from native import BASE
+        from pisces_h01 import native_model as provider
+        trial = runpy.run_path(str(BASE/"deploy/chatgpt-session"))
+        probe = runpy.run_path(str(BASE/"deploy/chatgpt-probe"))
+        with tempfile.TemporaryDirectory() as path:
+            slot = str(Path(path)/"private")
+            with vault.locked(slot, provider.SIMULATED, True), subprocess.Popen(
+                    [BASE/"deploy/sealed-lab", "--local", "wake-new", slot],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    env=dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", TZ="UTC")) as proc:
+                def send(obj):
+                    proc.stdin.write((canonical(obj)+"\n").encode())
+                    proc.stdin.flush()
+                send(dict(model=provider.SIMULATED, calls=3, seconds=270, edition=1,
+                          draft="Temporary synthetic reading material.", feeds=[], public_reads=2))
+                reads, turns = [], 0
+                try:
+                    for _ in range(6):
+                        self.assertTrue(select.select([proc.stdout], [], [], 35)[0])
+                        msg = parse(proc.stdout.readline(), provider.LIMIT+1024)
+                        if "public_read" in msg:
+                            item = msg["public_read"]
+                            self.assertEqual(item["index"], len(reads))
+                            reads.append(web.validate(item["request"])["op"])
+                            send(web.failure("denied"))
+                        elif "turn" in msg:
+                            prompt = msg["turn"]["prompt"]
+                            if turns:
+                                self.assertIn('"status":"denied"', prompt["messages"][-1]["content"])
+                            _, reply = trial["turn"](None, dict(probe, wake_turns=3-turns), prompt)
+                            send(reply)
+                            turns += 1
+                        else:
+                            self.assertIn("result", msg, msg.get("failure"))
+                            self.assertTrue(msg["result"]["replay_matches"])
+                            self.assertEqual(msg["result"]["shell_exits"], [0,0,0])
+                            break
+                    self.assertEqual(proc.wait(timeout=20), 0)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                self.assertEqual((turns, reads), (3, ["search", "open"]))

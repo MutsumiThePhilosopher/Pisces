@@ -137,7 +137,7 @@ def _supervise(proc, sock, c, run, repo, enabled):
                 require(count <= 16, "per_block_limit")
                 row = parse(raw, MAX_REQUEST)
                 if type(row) is dict and row.get("type") == "public.read":
-                    from .public_io import call
+                    from sandbox.public_io import call
                     reads += 1
                     require(reads <= 2 and len(raw) <= 2048, "per_block_web_limit")
                     reply = call(c, run, row, enabled)

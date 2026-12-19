@@ -50,17 +50,17 @@ def command():
     # No home, /proc, X socket, runtime directory, named IPC, auth file, notes or history.
     args = ["/usr/bin/bwrap", "--unshare-pid", "--unshare-uts", "--unshare-ipc", "--new-session",
             "--die-with-parent", "--hostname", "public-read"]
-    for directory in ("/usr", "/etc", "/etc/ssl", "/etc/ssl/certs", "/app", "/app/sandbox"):
+    for directory in ("/usr", "/etc", "/etc/ssl", "/etc/ssl/certs", "/app", "/app/worker", "/app/worker/sandbox"):
         args.extend(["--perms", "0755", "--dir", directory])
     for path in ("/usr/bin", "/usr/lib", "/usr/lib64", "/etc/resolv.conf",
                  "/etc/ssl/certs/ca-certificates.crt"):
         args += ["--ro-bind", str(Path(path).resolve(strict=True)), path]
     args += ["--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64",
-             "--dev", "/dev", "--ro-bind", str(BASE/"pisces_h01"), "/app/pisces_h01",
-             "--ro-bind", str(BASE/"sandbox/web_worker.py"), "/app/sandbox/web_worker.py",
-             "--chdir", "/app", "--", *sealed.DROP,
+             "--dev", "/dev", "--ro-bind", str(BASE/"pisces_h01"), "/app/worker/pisces_h01",
+             "--ro-bind", str(BASE/"sandbox/web_worker.py"), "/app/worker/sandbox/web_worker.py",
+             "--chdir", "/app/worker", "--", *sealed.DROP,
              "/usr/bin/prlimit", "--core=0", "--fsize=0", "--as=201326592", "--cpu=3", "--nofile=32",
-             "/usr/bin/python3", "-ISB", "/app/sandbox/web_worker.py"]
+             "/usr/bin/python3", "-ISB", "/app/worker/sandbox/web_worker.py"]
     return args
 
 
