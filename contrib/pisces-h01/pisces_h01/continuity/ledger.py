@@ -137,6 +137,15 @@ class Ledger:
                                 committed=sum(u["amount"] if u.get("amount") is not None
                                               else u.get("held") or 0 for u in units)
                                           if b.tariff is not None else None)
+            if k=="deepseek" and self.grant.flash_paid_micro is not None:
+                lane=providers[k]
+                lane["prior"]=self.grant.flash_paid_micro
+                lane["committed"]+=lane["prior"]
+                lane["left"]=min(self.remaining(),lane["left"])
+                if (lane["unsettled"] or
+                        lane["committed"]+b.price(b.max_input,b.max_output)>b.cost_cap):
+                    lane["left"]=0
+                    lane["money_blocked"]=True
         return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
                     remaining=self.remaining(), pending=list(self.pending()), providers=providers)
 

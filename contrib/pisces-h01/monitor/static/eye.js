@@ -36,22 +36,97 @@ async function profile() {
     return {key:hex(point),sign:pair.privateKey};
   } finally { db.close(); }
 }
-async function readPulse(signal){
+async function readPulse(signal,entry=null){
   const first=await fetch("/api/challenge",{signal,cache:"no-store",credentials:"omit"});
   if(!first.ok)throw Error(first.status===403?"route":"connection");
   const challenge=await first.json();
+  if(entry&&challenge.route==="tailnet")throw Error("route");
   if(challenge.route==="tailnet")return fetch("/api/pulse",{signal,credentials:"omit",cache:"no-store"});
   if(challenge.route!=="device"||!/^[0-9a-f]{64}$/.test(challenge.nonce))throw Error("connection");
   let keys;
   try{keys=await (keyPromise??=profile());}catch(e){keyPromise=null;throw Error("key");}
-  const msg=new TextEncoder().encode("pisces-pulse/v1\n"+location.hostname+"\n"+challenge.nonce);
+  const msg=new TextEncoder().encode("pisces-pulse/v1\n"+location.hostname+"\n"+challenge.nonce+(entry?"\nprovider-entry/"+entry:""));
   const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},keys.sign,msg);
-  const response=await fetch("/api/pulse",{signal,method:"POST",cache:"no-store",credentials:"omit",
-    headers:{"Content-Type":"application/json"},body:JSON.stringify({key:keys.key,nonce:challenge.nonce,proof:hex(sig)})});
+  const response=await fetch(entry?"/api/entry":"/api/pulse",{signal,method:"POST",cache:"no-store",credentials:"omit",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({key:keys.key,nonce:challenge.nonce,proof:hex(sig),...(entry?{entry}:{})})});
   if(response.status===401)throw Error("pair");
   return response;
 }
+let watching=null,selected=null,follow=true,pulseAbort=null;
+function clearEntry(clear=true){
+  const prev=watching;watching=null;prev?.abort();
+  if(clear){
+    selected=null;
+    $("vendor").hidden=true;$("vendorBody").replaceChildren();
+    set("vendorTitle","");set("vendorState","");
+  }
+}
+function vendorStop(){
+  follow=false;
+  clearEntry();
+}
+async function vendorOpen(x,auto=false){
+  if(!current||locked||document.hidden||!x.entry||!/^[0-9a-f]{64}$/.test(x.entry))return;
+  if(!auto)follow=false;
+  clearEntry();
+  const abort=new AbortController();watching=abort;
+  selected=x.entry;
+  const valid=()=>watching===abort&&current&&!locked&&!document.hidden;
+  $("vendor").hidden=false;
+  set("vendorTitle","DeepSeek · 第 "+x.n+" 次调用");
+  set("vendorState","设备核验中");
+  if(!auto)$("vendor").scrollIntoView({block:"nearest"});
+  const allowed={waiting:"等候可显示的片段",partial:"生成中",complete:"已完成",
+    interrupted:"已中断",empty:"无返回文本",withheld:"已隐藏敏感片段"};
+  const notBefore=Date.now();
+  try{
+    while(valid()){
+      const response=await readPulse(abort.signal,x.entry);
+      if(!response.ok||!response.body||!response.headers.get("Content-Type")?.startsWith("application/x-ndjson"))throw Error("connection");
+      const stream=response.body.getReader(),decoder=new TextDecoder();
+      let buffer="",received=false;
+      while(valid()){
+        const part=await stream.read();
+        if(part.done||!valid())break;
+        buffer+=decoder.decode(part.value,{stream:true});
+        const lines=buffer.split("\n");buffer=lines.pop();
+        if(buffer.length>131072)throw Error("limit");
+        for(const raw of lines){
+          if(!raw)continue;
+          const data=JSON.parse(raw);
+          if(!Object.hasOwn(allowed,data.state)||typeof data.text!=="string"||data.text.length>65536||
+            (data.n!=null&&data.n!==x.n))throw Error("format");
+          if(!valid())return;
+          received=true;
+          set("vendorState",allowed[data.state]);
+          const box=$("vendorBody"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<35;
+          box.textContent=data.text;
+          if(bottom)box.scrollTop=box.scrollHeight;
+          if(data.final)return;
+          if(data.state==="waiting"&&Date.now()-notBefore>20000&&
+             current.calls?.find(it=>it.entry===x.entry)?.state!=="pending"){
+            set("vendorState","未找到可核对的文本");abort.abort();return;
+          }
+        }
+      }
+      if(!received||buffer)throw Error("connection");
+    }
+  }catch(e){
+    if(valid()){
+      $("vendorBody").replaceChildren();
+      if(e.message==="pair"||e.message==="route")handleError(e);
+      else set("vendorState","显示中断，点该次调用重新读取");
+    }
+  }
+}
+$("vendorClose").onclick=vendorStop;
+$("vendorFollow").onclick=()=>{
+  follow=true;
+  const item=current?.calls?.slice().reverse().find(c=>c.entry);
+  if(item)vendorOpen(item,true);
+};
 function mask(title,text,button,pair=false){
+  clearEntry();follow=true;
   $("board").hidden=$("hide").hidden=true;
   current=null;
   $("calls").replaceChildren();$("calls").hidden=true;
@@ -65,9 +140,16 @@ function mask(title,text,button,pair=false){
   if(pair)set("finger",fingerprint.match(/.{4}/g).join(" "));
   set("gateHint",pair?"私钥仅留在当前浏览器。请勿用无痕窗口或清除网站数据。":"仅本人访问 · 只读");
 }
+function shield(manual=false){
+  epoch++;locked=locked||manual;clearTimeout(timer);pulseAbort?.abort();set("sync","已隐藏");
+  mask("记录已隐藏",locked?"使用当前设备重新验证即可查看。":"返回前台时会自动核验本机。","验证设备");
+}
 function lock(){
-  epoch++;locked=true;clearTimeout(timer);set("sync","已隐藏");
-  mask("记录已隐藏","使用当前设备重新验证即可查看。","验证设备");
+  try{sessionStorage.setItem("pisces-manual-lock","1");}catch{}
+  shield(true);
+}
+function resume(){
+  if(!document.hidden&&!locked)refresh();
 }
 function handleError(err){
   if(err.message==="pair"){
@@ -89,7 +171,7 @@ const noteLabel={thought:"思考笔记",observation:"她记录的观察",action:
 Object.assign(resultLabel,{provider_idle_timeout:"持续无进展",provider_window_deadline:"到达时段安全截止线",window_margin:"预留保存时间",operator_pause:"操作者暂停",operator_stop:"操作者停止","reply-failed":"回复未生成"});
 const pollLabel={...resultLabel,"no-new-message":"暂无新消息",slack_busy:"通道占用",slack_disabled:"通道停用",slack_unconfirmed:"请求未确认",slack_ratelimited:"服务限流",cooldown:"投递冷却",history_gap:"历史有缺口"};
 const phases={ready:"等待下一轮",rest:"正在休息",saving:"正在保存",wake:"正在自主思考",dialog:"正在处理私信",review:"需要检查",stopped:"时段已结束",listening:"正在等候私信",ending:"正在结束时段"};
-Object.assign(resultLabel,{proposal_rejected:"提案未通过检查",local_final:"暂时告一段落",budget:"已到调用限额",flash_limit:"DeepSeek 次数用完",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"本段中断",not_submitted:"发送前已撤销",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
+Object.assign(resultLabel,{proposal_rejected:"提案未通过检查",local_final:"暂时告一段落",budget:"已到调用限额",flash_limit:"DeepSeek 次数用完",money_limit:"人民币余额不足以预留下次调用",output_limit:"单次输出超限，本轮暂停",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"本段中断",not_submitted:"发送前已撤销",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
 Object.assign(stopLabel,{recovered:"上次中断的记录已核对并封存",segment_failed:"上次活动中断",drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
 const postLabel={reply:"直接回复",answer:"后续补答",share:"主动分享"};
 function hero(s,now){
@@ -190,6 +272,7 @@ function tokenLine(x){
 const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"整理对话笔记",recap:"整理上下文"};
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};
 function actionLine(x){
+  if(x.reason==="output_limit")return "本次输出超过接收上限，已截断，不执行未核准的内容";
   if(x.state==="not_submitted")return "发送前对话已更新，旧请求已撤销";
   const text=[];
   if(x.state==="pending")text.push("已预留，等待模型回执");
@@ -217,6 +300,11 @@ function callRow(x){
   meta.append(node("span","",elapsed+tokenLine(x)));
   line.append(head,node("p",x.state==="completed"?"call-result":"call-result waiting",actionLine(x)));
   if(x.state!=="pending")line.append(meta);
+  if(x.entry){
+    const link=node("button","view-entry",x.state==="pending"?"查看实时推理文本":"查看推理文本");
+    link.type="button";link.onclick=()=>vendorOpen(x);
+    line.append(link);
+  }
   return line;
 }
 function callList(items){
@@ -453,6 +541,9 @@ function paint(s){
   if(!old||old.start!==s.start){expanded.clear();shown=6;mode="all";}
   timeline(s,old);
   callPanel(s,old);
+  if(selected&&!s.calls?.some(x=>x.entry===selected))clearEntry();
+  const latest=s.calls?.slice().reverse().find(x=>x.entry);
+  if(follow&&latest&&selected!==latest.entry)vendorOpen(latest,true);
   if(!old||JSON.stringify(old.previous_notes)!==JSON.stringify(s.previous_notes)){
     $("previous").hidden=!s.previous_notes?.length;
     $("lastNotes").replaceChildren(noteList(s.previous_notes,true));
@@ -464,9 +555,12 @@ function paint(s){
 }
 async function refresh(manual=false){
   if(busy||document.hidden||locked&&!manual)return;
-  if(manual)locked=false;
+  if(manual){
+    locked=false;
+    try{sessionStorage.removeItem("pisces-manual-lock");}catch{}
+  }
   clearTimeout(timer);busy=true;
-  const before=epoch,abort=new AbortController();
+  const before=epoch,abort=new AbortController();pulseAbort=abort;
   const timeout=setTimeout(()=>abort.abort(),22000);
   set("sync","同步中");
   let delay=5000;
@@ -480,7 +574,7 @@ async function refresh(manual=false){
     if(["pair","key","route"].includes(e.message))delay=0;
     else delay=10000;
   }finally{
-    clearTimeout(timeout);busy=false;
+    clearTimeout(timeout);busy=false;pulseAbort=null;
     if(before===epoch&&delay&&!locked&&!document.hidden)timer=setTimeout(refresh,delay);
     else if(before!==epoch&&!locked&&!document.hidden)timer=setTimeout(refresh,200);
   }
@@ -490,8 +584,9 @@ $("lockScreen").onclick=$("hide").onclick=lock;
 $("copy").onclick=async()=>{try{await navigator.clipboard.writeText(fingerprint);set("copy","指纹已复制");}catch(e){set("copy","请长按上方指纹复制");}};
 $("filters").onclick=ev=>{if(ev.target.dataset.mode&&current){mode=ev.target.dataset.mode;shown=6;feed(current);}};
 $("more").onclick=()=>{shown+=8;feed(current);};
-document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(timer);if(current||busy)lock();}else if(!locked)refresh();});
-window.addEventListener("pagehide",()=>{if(current||busy)lock();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)shield();else resume();});
+window.addEventListener("pagehide",()=>shield());
+window.addEventListener("pageshow",e=>{if(e.persisted)resume();});
 setInterval(()=>{
   if(!current||document.hidden)return;
   const elapsed=Date.now()-lastFetch;
@@ -511,7 +606,8 @@ setInterval(()=>{
     hero(current,instant);liveClock(current,instant);
   }
 },1000);
-refresh();
+try{locked=sessionStorage.getItem("pisces-manual-lock")==="1";}catch{}
+if(locked)shield(true);else resume();
 
 function ownerHero(s,now){
   $("hero").classList.toggle("active",s.active&&s.status!=="stale");
@@ -562,12 +658,16 @@ function ownerNumbers(s,stat){
   if(s.providers?.deepseek){
     const ds=s.providers.deepseek;
     row("budget","Terra 调用",s.providers.codex.calls+" 次");
-    row("budget","DeepSeek 调用",ds.calls+" / "+ds.limit+" 次");
+    row("budget","DeepSeek 调用",ds.only_amount?ds.calls+" 次 · 无独立次数限制":ds.calls+" / "+ds.limit+" 次");
     row("budget","DeepSeek 峰价估算",Number.isSafeInteger(ds.estimated_micro)?"¥"+(ds.estimated_micro/1e6).toFixed(4):"等待完整回执");
     if(s.carried?.prior_flash){
-      row("budget","DeepSeek 累计占用",(s.carried.prior_flash+ds.calls)+" / "+(s.carried.prior_flash+ds.limit)+" 次");
+      row("budget","DeepSeek 累计占用",(s.carried.prior_flash+ds.calls)+(ds.only_amount?"":" / "+(s.carried.prior_flash+ds.limit))+" 次");
       if(Number.isSafeInteger(s.carried.prior_peak)&&Number.isSafeInteger(ds.estimated_micro))
         row("budget","DeepSeek 累计峰价估算","¥"+((s.carried.prior_peak+ds.estimated_micro)/1e6).toFixed(4));
+    }
+    if(ds.only_amount){
+      row("budget","含在途预留的占用","¥"+(ds.committed_micro/1e6).toFixed(4));
+      row("budget","本地可用余额","¥"+(Math.max(0,ds.cap_micro-ds.committed_micro)/1e6).toFixed(4));
     }
     row("budget","DeepSeek 本地上限","¥"+(ds.cap_micro/1e6).toFixed(2));
   }

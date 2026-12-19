@@ -136,3 +136,63 @@ class DualConsent(unittest.TestCase):
                       (rows[2],"charge",None),(recovery,"outer",None)]:
             with patch.dict(d,{k:v}),self.assertRaises(Rejected):
                 resume()
+
+    def test_D06_M11_change_money_once_with_receipts_and_no_new_shared_time(self):
+        self.left=self.check(spent=4,initiatives=0,started=1)
+        self.payload.update(self.left)
+        old=self.accept()
+        grant=replace(old,profiles=(replace(old.profiles[0],limit=131),companion(6,"private")),
+                      calls=131,rounds=34)
+        prior=dict(self.left,study=self.payload["study"],export=pair.EXPORT,origin=self.end-10800,
+                   manual=True,requests=131,rounds=34,prior_requests=47,prior_unsubmitted=2,
+                   prior_rounds=2,prior_initiatives=0,prior_peak=300000,prior_flash=44)
+        slot=dict(self.next,last_grant=grant.id,generation=6,after=self.now+300)
+        rows=[dict(provider="deepseek" if i<6 else "codex",id=uuid4(),withdrawn=False,
+                   resolved=True,held=163840,charge=5000,sample=dict(state="completed")) for i in range(15)]
+        frame=dict(summary=dict(self.summary,phase="drain",grant=grant.id,started=2,ended=2),
+                   mail=dict(unknown=False,fault=False))
+        obj=dict(self.payload,previous=grant.id,generation=6,id=uuid4(),schema=pair.MONEY,
+                 allow=pair.CASH_AUTH,requests=116,rounds=32,paid_micro_cny=330000,
+                 material=pair.DISPLAY,target=hashed("isolated"),initiatives=2,max_output=15000)
+        del obj["flash_calls"]
+        def resume(**changes):
+            with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
+                clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+                return pair.monetary(grant,dict(carry=prior,end=self.end),frame,rows,1,slot,
+                                         dict(obj,**changes),self.now+900,replace(self.ctrl,shared_max_output=15000),(44,300000))
+        g,carry=resume()
+        b=g.backends["deepseek"]
+        self.assertEqual((g.until_ms,g.calls,g.rounds,g.web_reads),(grant.until_ms,116,32,0))
+        self.assertEqual((b.limit,b.cost_cap,g.flash_paid_micro),(116,10_000_000,330000))
+        self.assertGreater(b.limit*b.price(b.max_input,b.max_output),b.cost_cap)
+        self.assertEqual(carry["prior_requests"]+carry["prior_unsubmitted"]+g.calls,180)
+        self.assertEqual(Grant.load(json.loads(json.dumps(asdict(g)))),g)
+        self.assertIsNone(pair.describe(g)["flash_calls"])
+        self.assertEqual([g.choices(k,r)["receive"] for k,r in
+                          [("codex","monolith"),("codex","responder"),("deepseek","monolith")]],
+                         [15000,2048,4096])
+        with patch.dict(rows[-1]["sample"],state="rejected",out_tok=11636), \
+             patch.dict(frame["summary"],phase="recovered",unanswered=1), \
+             patch.dict(frame,recovery=dict(schema="pisces.unsubmitted/1",limit=rows[-1]["id"],local_slots=1)):
+            bounded,after=resume(requests=115)
+            self.assertEqual((after["prior_requests"],after["prior_unsubmitted"],bounded.calls),(62,3,115))
+            with self.assertRaises(Rejected):
+                resume()
+        for key,value in dict(until=self.end+1,requests=117,rounds=33,paid_micro_cny=329999,max_output=15001,
+                              peak_micro_cny=11000000,initiatives=3,schema=pair.HANDOFF,flash_calls=2,
+                              material="public",target=None,export="all",allow=pair.ACTIVATE).items():
+            with self.assertRaises(Rejected):
+                resume(**{key:value})
+        for d,k,v in [(rows[2],"charge",None),(rows[2],"resolved",False),
+                      (frame["mail"],"unknown",True),(prior,"monetary",True),
+                      (prior,"prior_peak",299999),(prior,"prior_requests",48)]:
+            with patch.dict(d,{k:v}),self.assertRaises(Rejected):
+                resume()
+        with self.assertRaises(Rejected):
+            replace(g,flash_paid_micro=None)
+        with self.assertRaises(Rejected):
+            replace(g,flash_paid_micro=b.cost_cap-b.price(b.max_input,b.max_output)+1)
+        # Old grants retain their original fingerprint exactly.
+        original=asdict(grant)
+        original.pop("flash_paid_micro")
+        self.assertEqual(grant.fingerprint,hashed(original))

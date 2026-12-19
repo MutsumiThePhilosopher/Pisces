@@ -20,7 +20,7 @@ PHASES=("waiting","draining","cancelling","provider","submitting","tool","native
         "ownership_loss","reconciliation_required","operator_stop","not_admitted",
         "controller_error","segment_failed","monolith_stopped","role_stopped","recovered","unknown")
 ROLES=("monolith","recap","responder","notes",None)
-FINISH=("local_final","budget","drain","yield","stale","failed","revoked","cancelled",
+FINISH=("local_final","budget","drain","yield","output_limit","stale","failed","revoked","cancelled",
         "unknown","rejected","time_margin","completed","proposal_rejected")
 COUNTS=("started","ended","exploratory","tools","mailbox","queued","projection","unanswered")
 MAIL=("polls","received","last_poll","fault","unknown")
@@ -303,6 +303,13 @@ def snapshot(base,current_period,*,display=False):
                 reserved_micro=sum(x["held"] for x in rows) if b.tariff else None,
                 estimated_micro=sum(values) if b.tariff and None not in values else None,
                 cap_micro=b.cost_cap,tariff="CNY-peak" if b.tariff else None)
+        if g.flash_paid_micro is not None:
+            flash=flags["providers"]["deepseek"]
+            bound=g.backends["deepseek"]
+            flash.update(only_amount=True,prior_paid_micro=g.flash_paid_micro,
+                         max_next_micro=bound.price(bound.max_input,bound.max_output),
+                         committed_micro=g.flash_paid_micro+sum(x["charge"] if x["charge"] is not None
+                              else x["held"] for x in entries if x["provider"]=="deepseek"))
         if "carry" in info:
             carry=info["carry"]
             flags["carried"]={k:integer(carry[k]) for k in

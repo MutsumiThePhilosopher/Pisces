@@ -6,6 +6,7 @@ import hashlib
 
 from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
 from ..codex_rpc import _body
+from ..limits import SHARED_OUTPUT
 from . import FRAME, ROLES
 from .journal import digest, integer
 from .threads import Threads
@@ -86,7 +87,7 @@ class Packet:
 def native_request(block):
     fields(block, ("system", "messages", "max_output"))
     public_data(_body(block["system"], 65536))
-    integer(block["max_output"], 1, 10000)
+    integer(block["max_output"], 1, SHARED_OUTPUT)
     for msg in array(block["messages"], 362, 1):
         fields(msg, ("role", "content"))
         role = one(msg["role"], ("user", "assistant"))

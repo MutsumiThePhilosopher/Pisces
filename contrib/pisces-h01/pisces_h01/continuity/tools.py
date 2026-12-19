@@ -97,6 +97,9 @@ async def native_tools(launch, outcome, invocation):
         if not outcome.usable:
             launch.finish=("stale" if outcome.state=="completed" or
                            latest.get("accounting")=="withdrawn" else outcome.state)
+            from .native import terminal_limit
+            if terminal_limit(latest):
+                launch.finish="output_limit"
             raise Rejected("tool_continuation_withheld")
     return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",
                 effective=outcome.receipt.effort,elapsed_ms=latest["elapsed_ms"],usage=outcome.receipt.usage)

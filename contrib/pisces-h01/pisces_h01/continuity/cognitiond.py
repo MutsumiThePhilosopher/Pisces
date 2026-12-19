@@ -314,7 +314,7 @@ class Cognition:
             await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
                                     "repeated_material",refs=[service_ref.ref])
         if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
-                                  "proposal_rejected","stale"):
+                                  "proposal_rejected","stale","output_limit"):
             self.failures.append(stretch.finish)
             self.done=self.controls.status() or "segment_failed"
         if any(u["state"]=="unknown" for u in rows):

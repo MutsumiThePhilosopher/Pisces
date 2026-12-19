@@ -177,6 +177,16 @@ def run(folder,shots,binary):
                 carried_tools=1 if i==4 else None) for i,v in enumerate(samples,1)]
             live["calls"].append(dict(n=5,at=live["now"]-20,role="monolith",provider="deepseek",
                                       state="pending",effort="max",posts=[]))
+            attachments=[]
+            def vendor(ident,target):
+                assert ident=="a"*64
+                assert target==hashlib.sha256(bytes.fromhex(fp)).hexdigest()
+                attachments.append(ident)
+                if len(attachments)==1:
+                    return dict(n=5,state="partial",text="分段到达。",final=False)
+                return dict(n=5,state="complete",text="分段到达。合成内容 <img src=x>",final=True)
+            server.entry_readout=vendor
+            live["calls"][-1]["entry"]="a"*64
             live["history"]=[dict(at=live["start"]-1000,missing_local=0,calls=[
                 dict(live["calls"][3],n=1,actions=[["staged_local",0]]),
                 dict(live["calls"][3],n=2,actions=[["staged_local",1]],think_tok=None),
@@ -192,6 +202,9 @@ def run(folder,shots,binary):
             assert "后续补答" in page.locator("#dm").inner_text()
             assert "原文已带入后续自主请求" in page.locator("#dm").inner_text()
             assert "3 / 4 条" in page.locator("#dm").inner_text()
+            page.locator("#vendorBody").get_by_text("分段到达。合成内容 <img src=x>",exact=True).wait_for()
+            assert len(attachments)==2 and not page.locator("#vendorBody img").count()
+            assert page.locator("#vendorState").inner_text()=="已完成"
             assert "4,072" in page.locator("#totals").inner_text()
             assert "1,162" in page.locator("#totals").inner_text()
             assert "其他输出" in page.locator("#totals").inner_text()
@@ -240,6 +253,10 @@ def run(folder,shots,binary):
                 assert "等待完整回执" in page.locator("#budget").inner_text()
             page.click("#hide")
             assert not page.locator("#calls *").count()
+            assert "分段到达" not in page.content()
+            page.reload()
+            page.wait_for_selector("#lock:visible")
+            assert not page.locator("#board").is_visible()
             current[0]=sample()
             page.click("#access")
             page.wait_for_selector("#live:visible")
@@ -248,6 +265,16 @@ def run(folder,shots,binary):
             assert not page.locator("#liveLines .tick").count()
             page.click("#access")
             page.wait_for_selector("#board:visible")
+            # Simulate OS background/foreground events without changing the browser identity.
+            count=len(seen)
+            page.evaluate("window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}))")
+            assert "渡口" not in page.content()
+            page.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+            page.wait_for_selector("#board:visible")
+            assert len(seen)>=count+2 and "渡口" in page.content()
+            page.reload()
+            page.wait_for_selector("#board:visible")
+            assert "渡口" in page.content()
             second=browser.new_context(service_workers="block")
             second.route("**/*",forward)
             outsider=second.new_page()
@@ -261,6 +288,7 @@ def run(folder,shots,binary):
             page.wait_for_selector("#finger:visible")
             assert "渡口" not in page.content() and not errors and set(seen)=={200,401},(errors,seen)
             print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
+                  foreground=True,manual_lock=True,stream_frames=len(attachments),
                   widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
                   interrupted=True,stopped=True,continuity=True,stale=True,archive_states=4,providers=2)))
             browser.close()

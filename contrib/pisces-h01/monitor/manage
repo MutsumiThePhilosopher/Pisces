@@ -129,7 +129,7 @@ def check_snapshot():
         s.settimeout(45)
         s.connect("/run/pisces-eye-data.sock")
         with s.makefile("rb") as f:
-            raw=f.read(1048577)
+            raw=f.readline(1048577)
     check(0<len(raw)<1048576,"no bounded readout")
     doc=json.loads(raw)
     rows=doc["rows"]

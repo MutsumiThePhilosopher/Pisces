@@ -12,7 +12,7 @@ from .config import private
 PATH = Path("/etc/pisces-h01/cognition.json")
 EFFORTS = ("high", "max")
 ORDINARY_OUTPUT = 2048
-SHARED_OUTPUT = 10000
+SHARED_OUTPUT = 15000
 WORKER_SECONDS = 63
 SHARED_SECONDS = 300
 SHARED_METER_MS = 390000

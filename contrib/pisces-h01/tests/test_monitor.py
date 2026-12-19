@@ -27,10 +27,13 @@ class Monitor(unittest.TestCase):
         self.point=self.key.public_key().public_bytes(serialization.Encoding.X962,serialization.PublicFormat.UncompressedPoint)
         self.allow=hashlib.sha256(self.point).hexdigest()[:32]
 
-    def sign(self,nonce):
+    def sign(self,nonce,entry=None):
         value=web.PREFIX+self.site.encode()+b"\n"+nonce.encode()
+        if entry:
+            value+=b"\nprovider-entry/"+entry.encode()
         r,s=utils.decode_dss_signature(self.key.sign(value,ec.ECDSA(hashes.SHA256())))
-        return json.dumps(dict(nonce=nonce,key=self.point.hex(),proof=f"{r:064x}{s:064x}")).encode()
+        return json.dumps(dict(nonce=nonce,key=self.point.hex(),proof=f"{r:064x}{s:064x}",
+                               **({"entry":entry} if entry else {}))).encode()
 
     def test_T12_key_scope_single_read_expiry_revocation(self):
         self.assertFalse(self.g.check(self.sign(self.g.issue())))
@@ -105,6 +108,32 @@ class Monitor(unittest.TestCase):
         self.assertIn(b"protected",raw)
         self.assertEqual(go("/api/pulse","POST",signed)[0],401)
         self.assertEqual(reads,[True])
+        details=[]
+        target=hashlib.sha256(bytes.fromhex(self.allow)).hexdigest()
+        ident="a"*64
+        def entry(e,t):
+            details.append((e,t))
+            return dict(n=3,text="test" if len(details)==1 else "test product",
+                        final=len(details)>1,state="partial" if len(details)==1 else "complete")
+        s.entry_readout=entry
+        self.assertEqual(go("/api/entry")[0],404)
+        self.assertEqual(go("/api/entry","POST",self.sign(self.g.issue()))[0],401)
+        self.assertEqual(go("/api/pulse","POST",self.sign(self.g.issue(),ident))[0],401)
+        substituted=json.loads(self.sign(self.g.issue(),ident))
+        substituted["entry"]="b"*64
+        self.assertEqual(go("/api/entry","POST",json.dumps(substituted).encode())[0],401)
+        self.assertFalse(details)
+        signed=self.sign(self.g.issue(),ident)
+        code,raw=go("/api/entry","POST",signed)
+        self.assertEqual(code,200)
+        self.assertIn(b"private, no-store",raw)
+        self.assertIn(b"application/x-ndjson",raw)
+        frames=raw.split(b"\r\n\r\n")[1].splitlines()
+        self.assertEqual([json.loads(x)["state"] for x in frames],["partial","complete"])
+        self.assertEqual(details,[(ident,target)]*2)
+        self.assertEqual(go("/api/entry","POST",signed)[0],401)
+        self.file.unlink()
+        self.assertEqual(go("/api/entry","POST",self.sign(self.g.issue(),ident))[0],401)
 
     def test_T12_explicit_notes_only_no_prompts_credentials_or_dialog(self):
         def p(typ,**extra):

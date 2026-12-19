@@ -82,7 +82,21 @@ def feedback(authority,row):
     for msg in row["rows"]:
         fields(msg,("role","tool_call_id","content"))
         require(msg["role"]=="tool" and len(msg["content"].encode())<=16384,"feedback_content")
+    previous=segment.messages[-1]
     segment.receipts(row["request"],row["rows"])
+    # Publish only the capability and exit status of matched, executed tools.
+    # A missing projection never changes control flow or a provider receipt.
+    with suppress(Exception):
+        from pisces_h01.codec import hashed
+        request=row["request"]
+        n=authority.ordinals[request]
+        actions=[]
+        for call,msg in zip(previous["tool_calls"],row["rows"],strict=True):
+            data=parse(msg["content"],16384)
+            rc=data.get("rc")
+            actions.append([call["function"]["name"],rc if type(rc) is int and 0<=rc<=255 else None])
+        authority.p.record(f"actions-{n:03}",dict(grant=authority.grant.id,request=request,
+                           receipt=authority.totals[n-1],actions=actions,proof=hashed(actions)))
 
 
 class Service:
@@ -95,6 +109,7 @@ class Service:
         self.wire=None
         self.seen=set()
         self.fixture=None
+        self.previewing=None
         require(self.approved(g),"mixed_scope")
         if not self.external:
             # Load only from the immutable test tree for an offline synthetic grant.
@@ -105,7 +120,8 @@ class Service:
                 and g.policy_version==MIXED and g.mode=="active" and g.paired_dm
                 and self.external==(g.purpose=="private") and
                 (not self.external or not os.geteuid()) and
-                g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,live=self.external))
+                g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,
+                    live=self.external,money=g.flash_paid_micro is not None))
 
     def verified_input(self,request,wire_hash):
         require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")
@@ -118,7 +134,7 @@ class Service:
                 item.e["provider"]=="deepseek" and item.e["mode"]=="tools"
                 and item.e["role"]=="monolith" and not self.wire and
                 profile==g.backends["deepseek"] and request not in self.seen
-                and len(self.seen)<profile.limit and self.a.counts["deepseek"]==len(self.seen)+1
+                and len(self.seen)<profile.limit and self.a.counts["deepseek"]==len(self.seen)+1+self.a.flash_withdrawn
                 and self.a.hold<=profile.cost_cap and
                 opts==dict(enabled=True,stream=True,effort=item.e["effort"],max_tokens=item.e["receive"]),
                 "flash_authority")
@@ -133,6 +149,12 @@ class Service:
         self.seen.add(request)
         self.wire=(request,meta["wire"],last["input"][-1]["content"])
         return meta
+
+    def preview(self,request,parts):
+        projection=self.a.observer
+        if (projection.enabled and time.monotonic()>=projection.next
+                and (not self.previewing or self.previewing.done())):
+            self.previewing=asyncio.create_task(asyncio.to_thread(projection.write,request,tuple(parts)))
 
     async def exchange(self,request,body,profile,opts,fence,sent,feed):
         meta=self.bind(request,body,profile,opts)
@@ -169,6 +191,9 @@ class Service:
                 feed(chunk)
         finally:
             self.wire=None
+            if self.previewing:
+                await asyncio.gather(self.previewing,return_exceptions=True)
+                self.previewing=None
             if worker and worker.returncode is None:
                 with suppress(ProcessLookupError):
                     worker.terminate()

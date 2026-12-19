@@ -134,7 +134,13 @@ class DeepSeek:
                                           effort=e["effort"],stream=self.stream,rollover=reason))
                 await activity.present(wire)
             fence()
-            response=await self.service.exchange(ident,body,self.profile,options,fence,sent,decoder.feed)
+            def consume(chunk):
+                decoder.feed(chunk)
+                # Only the dedicated, approved local adapter can expose a filtered
+                # prefix of this provider field. The broker still needs a full reply.
+                if activity.gate.grant.flash_paid_micro is not None and hasattr(self.service,"preview"):
+                    self.service.preview(ident,decoder.parts["reasoning_content"])
+            response=await self.service.exchange(ident,body,self.profile,options,fence,sent,consume)
             require(type(response) is HTTPResult and submitted,"http_receipt")
             status=integer(response.status,100,599)
             if status!=200:

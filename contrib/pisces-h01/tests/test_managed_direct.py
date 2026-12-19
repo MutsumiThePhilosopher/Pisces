@@ -118,6 +118,74 @@ class Direct(AsyncCase):
                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                    scheduling=Scheduling(projection_ms=60000))
 
+    def test_M11_C13_C14_local_limit_keeps_actions_mail_and_next_round(self):
+        from support import Clock
+        from pisces_h01.codec import millis
+        from pisces_h01.continuity.journal import Journal,uuid4
+        from pisces_h01.continuity.ledger import bound_receipt
+        from pisces_h01.continuity.native import terminal_limit
+        from pisces_h01.continuity.scheduler import Scheduling
+        clock=Clock()
+        clock.t=millis()
+        mono=lambda:clock.t/1000
+        journal=Journal(self.control,clock=clock,monotonic=mono)
+        async def scenario(j,t,g,p):
+            roles=[]
+            async def model(packet,activity,prompt):
+                e=packet.envelope
+                role=e["role"]
+                roles.append(role)
+                if role=="recap":
+                    return canonical(dict(summary="Previous chapter",themes=[],step_ids=[]))
+                if role=="notes":
+                    return "The book has several chapters."
+                if role=="responder":
+                    self.assertEqual(e["receive"],2048)
+                    return "Your question arrived."
+                self.assertEqual(e["receive"],15000)
+                n=roles.count("monolith")
+                if n==1:
+                    return bash("printf visible > saved")
+                if n==2:
+                    return bound_receipt(packet,"rejected",activity=uuid4(),effective=e["effort"],
+                        reason="output_limit",retries=0,usage=dict(in_tok=984,out_tok=15001,think_tok=14500))
+                return bash("cat saved > continued\nFINAL='The first sentence survived.'")
+            p.respond=model
+            receipts=[]
+            async with Host(g,self.native) as h:
+                dm=Paired(h,self.store,self.start)
+                async def wait(s):
+                    if not receipts:
+                        self.assertEqual(owner.ended,1)
+                        self.assertEqual(j.get("queue",t).data["finish"],"output_limit")
+                        item=[u.data for u in j.items("unit").values() if u.data["state"]=="rejected"]
+                        self.assertEqual(len(item),1)
+                        self.assertTrue(terminal_limit(item[0]))
+                        for change in (dict(accounting="unknown"),dict(presented=None),
+                                 dict(receipt=dict(item[0]["receipt"],remote_end=False)),
+                                 dict(receipt=dict(item[0]["receipt"],reason="invalid_response"))):
+                            self.assertFalse(terminal_limit(dict(item[0],**change)))
+                        ident=self.post("The rest of the chapter?")
+                        await until(lambda:j.get("reply",ident) and
+                                    j.get("reply",ident).data["state"]=="simulated",32)
+                        receipts.append(ident)
+                        await until(lambda:not h.launches)
+                    clock.advance(max(1,round(s*1000)))
+                    await asyncio.sleep(0)
+                owner=Cognition(h,direct=dm,wait=wait)
+                result=await owner.run()
+                self.assertEqual((result["phase"],result["failures"],result["ended"]),("rounds",[],2))
+                self.assertEqual((len(receipts),self.count()),(1,1))
+                self.assertEqual((self.native.work/"continued").read_text(),"visible")
+                self.assertEqual([r for r in roles if r!="recap"],
+                                 ["monolith","monolith","responder","notes","monolith"])
+                self.assertEqual(len(j.items("action")),2)
+                self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
+                self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),receive=15000,
+                   clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                   scheduling=Scheduling(projection_ms=60000))
+
     def test_M03_M06_C10_C11_cursor_loss_claim_and_immediate_delivery(self):
         async def run(j,t,g,p):
             faults = []

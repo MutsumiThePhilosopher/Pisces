@@ -57,10 +57,16 @@ class Gate:
             self.pending[nonce] = now+30
         return nonce
 
-    def check(self, body):
+    def check(self, body, *, entry=None):
         try:
             obj = json.loads(body)
-            if not isinstance(obj,dict) or set(obj) != {"nonce","key","proof"}:
+            expected_keys={"nonce","key","proof"}
+            if entry is not None:
+                typed_hex(entry,64)
+                expected_keys.add("entry")
+                if obj.get("entry")!=entry:
+                    return False
+            if not isinstance(obj,dict) or set(obj) != expected_keys:
                 return False
             nonce = obj["nonce"]
             typed_hex(nonce,64)
@@ -77,7 +83,8 @@ class Gate:
                 return False
             key = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(),point)
             sig = utils.encode_dss_signature(int.from_bytes(proof[:32],"big"),int.from_bytes(proof[32:],"big"))
-            key.verify(sig,PREFIX+self.public.encode()+b"\n"+nonce.encode(),ec.ECDSA(hashes.SHA256()))
+            scope=b"" if entry is None else b"\nprovider-entry/"+entry.encode()
+            key.verify(sig,PREFIX+self.public.encode()+b"\n"+nonce.encode()+scope,ec.ECDSA(hashes.SHA256()))
             return True
         except Exception:
             return False
@@ -92,15 +99,31 @@ def snapshot():
     with socket.socket(socket.AF_UNIX) as channel:
         channel.settimeout(15)
         channel.connect("/run/pisces-eye-data.sock")
-        buf = bytearray()
-        while len(buf) <= CAP:
-            part = channel.recv(65536)
-            if not part:
-                break
-            buf.extend(part)
-    if not (1 < len(buf) < CAP and isinstance(json.loads(buf),dict)):
+        with channel.makefile("rb") as f:
+            raw=f.readline(CAP+1)
+    if not (1 < len(raw) < CAP and isinstance(json.loads(raw),dict)):
         raise ValueError("unavailable")
-    return bytes(buf)
+    return raw.rstrip(b"\n")
+
+
+def entry_snapshot(ident,target):
+    """Select a single filtered item locally. Send no input, path or index to root."""
+    with socket.socket(socket.AF_UNIX) as channel:
+        channel.settimeout(5)
+        channel.connect("/run/pisces-eye-data.sock")
+        with channel.makefile("rb") as stream:
+            if not stream.readline(CAP+1).endswith(b"\n"):
+                raise ValueError("missing snapshot")
+            for _ in range(180):
+                raw=stream.readline(131073)
+                if not raw:
+                    break
+                if len(raw)>131072 or not raw.endswith(b"\n"):
+                    raise ValueError("attachment")
+                row=json.loads(raw)
+                if row["entry"]==ident and hmac.compare_digest(row["target"],target):
+                    return {k:row[k] for k in ("state","text","final","n")}
+    return None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -169,8 +192,54 @@ class Handler(BaseHTTPRequestHandler):
             return self.emit_data() if self.server.tail else self.reply(401)
         return self.reply(404)
 
+    def provider_material(self,raw):
+        gate=self.server.gate
+        try:
+            obj=json.loads(raw)
+            ident=obj["entry"]
+            typed_hex(ident,64)
+            if not gate.check(raw,entry=ident):
+                return self.reply(401)
+            pub=typed_hex(obj["key"],130)
+            device=hashlib.sha256(pub).digest()[:16]
+            target=hashlib.sha256(device).hexdigest()
+        except Exception:
+            return self.reply(401)
+        if not self.server.streams.acquire(False):
+            return self.reply(429)
+        try:
+            self.close_connection=True
+            self.send_response_only(200)
+            for name,v in (("Content-Type","application/x-ndjson; charset=utf-8"),
+                    ("Cache-Control","private, no-store, max-age=0"),("X-Accel-Buffering","no"),
+                    ("Content-Security-Policy",CSP),("Referrer-Policy","no-referrer"),
+                    ("Cross-Origin-Resource-Policy","same-origin"),("X-Content-Type-Options","nosniff"),
+                    ("Connection","close")):
+                self.send_header(name,v)
+            self.end_headers()
+            deadline=time.monotonic()+14
+            while time.monotonic()<deadline:
+                def valid():
+                    return hmac.compare_digest(device,typed_hex(gate.allow.read_text("ascii").strip(),32))
+                if not valid():
+                    return
+                entry=self.server.entry_readout(ident,target)
+                if not valid():
+                    return
+                if entry is None:
+                    entry=dict(state="waiting",text="",final=False)
+                self.wfile.write(json.dumps(entry,ensure_ascii=False,separators=(",",":")).encode()+b"\n")
+                self.wfile.flush()
+                if entry["final"]:
+                    return
+                time.sleep(.85)
+        except Exception:
+            return
+        finally:
+            self.server.streams.release()
+
     def do_POST(self):
-        if (self.server.tail or not self.allowed() or self.path != "/api/pulse" or
+        if (self.server.tail or not self.allowed() or self.path not in ("/api/pulse","/api/entry") or
                 self.headers.get_all("Origin",[]) != ["https://"+self.server.gate.public] or
                 self.headers.get_all("Content-Type",[]) != ["application/json"]):
             return self.reply(403)
@@ -178,7 +247,11 @@ class Handler(BaseHTTPRequestHandler):
         if len(sizes)!=1 or not re.fullmatch(r"[1-9][0-9]{0,2}",sizes[0]):
             return self.reply(400)
         raw = self.rfile.read(int(sizes[0]))
-        if len(raw)!=int(sizes[0]) or not self.server.gate.check(raw):
+        if len(raw)!=int(sizes[0]):
+            return self.reply(401)
+        if self.path=="/api/entry":
+            return self.provider_material(raw)
+        if not self.server.gate.check(raw):
             return self.reply(401)
         return self.emit_data()
 
@@ -190,6 +263,8 @@ class Web(socketserver.ThreadingMixIn,socketserver.UnixStreamServer):
         self.socket = listener
         self.gate,self.tail,self.readout = gate,tail,readout
         self.slots = threading.BoundedSemaphore(10)
+        self.entry_readout=entry_snapshot
+        self.streams=threading.BoundedSemaphore(3)
 
     def process_request(self,request,address):
         if self.slots.acquire(False):

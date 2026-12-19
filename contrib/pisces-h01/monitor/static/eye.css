@@ -186,3 +186,9 @@ footer button{text-decoration:underline;text-underline-offset:3px}
   .call-head{column-gap:8px}.call-head time{font-size:11px}
   .call-top h3{font-size:15px}
 }
+#vendor{border-color:#aecfbe;scroll-margin:12px}
+#vendor .heading{margin-bottom:10px}
+.vendor-label{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:13px}
+.view-entry,#vendor button{color:var(--green);font-size:13px;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
+#vendorBody{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:8px 0 12px;max-height:min(46vh,520px);overflow:auto;overscroll-behavior:contain;unicode-bidi:plaintext}
+#vendor .muted{line-height:1.6;font-size:12px}

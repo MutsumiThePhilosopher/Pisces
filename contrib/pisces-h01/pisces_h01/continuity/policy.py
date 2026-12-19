@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 import re
 import time
 
+from ..limits import SHARED_OUTPUT
 from ..codec import fields, flag, hashed, millis, name, one, require, uid
 from . import DOMAINS, MODE, PROVIDERS, ROLES
 from .journal import integer
@@ -50,7 +51,7 @@ class Backend:
                 self.model.startswith("gpt-" if p == "codex" else "deepseek-"), "provider_model")
         integer(self.limit, 1, 180)
         integer(self.max_input, 512, 2**21)
-        integer(self.max_output, 1, 10000)
+        integer(self.max_output, 1, SHARED_OUTPUT if p=="codex" else 10000)
         if self.context_window is not None:
             integer(self.context_window, 1024, 2**24)
         integer(self.minimum_interval_ms, 0, 3_600_000)
@@ -64,7 +65,7 @@ class Backend:
             # This profile is inert without the separately bound operator grant below.
             require(set(self.domains) <= PUBLIC or
                     self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
-                    and self.roles==("monolith",) and self.limit<=FLASH_MAX and
+                    and self.roles==("monolith",) and
                     self.buffer_seconds==450 and self.max_input==65536 and self.max_output==4096
                     and self.cost_cap==FLASH_MICRO and self.tariff and self.tariff.startswith("CNY.peak."),
                     "new_provider_private")
@@ -124,6 +125,8 @@ class Grant:
     tool_seconds: int = 15
     web_reads: int = 0
     scheduling: Scheduling = field(default_factory=Scheduling)
+    # None is the original count-bound grant. Zero is an explicit money-only grant.
+    flash_paid_micro: int | None = None
 
     def __post_init__(self):
         uid(self.id)
@@ -137,7 +140,7 @@ class Grant:
         name(self.policy_version)
         one(self.purpose, ("synthetic", "private"))
         integer(self.rest_ms, 300_000, 10800000)
-        integer(self.receive, 1, 10000)
+        integer(self.receive, 1, SHARED_OUTPUT)
         integer(self.ordinary_receive, 1, 2048)
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
@@ -158,6 +161,9 @@ class Grant:
                 and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
+        if self.flash_paid_micro is not None:
+            require(self.policy_version==MIXED,"flash_authority")
+            integer(self.flash_paid_micro,0,FLASH_MICRO)
         if self.policy_version==MIXED:
             require(self.mode=="active" and self.primary=="codex" and self.paired_dm and
                     not self.steering and not self.auxiliary and not self.web_reads and
@@ -166,8 +172,13 @@ class Grant:
                     self.profiles[0].limit==self.calls and self.initiative_limit<=3,
                     "mixed_scope")
             from .providers.tariff import companion
-            require(self.profiles[1]==companion(self.profiles[1].limit,self.purpose) and
-                    self.profiles[0].domains==self.profiles[1].domains,"mixed_tariff")
+            priced=self.flash_paid_micro is not None
+            b=self.profiles[1]
+            require(b==companion(self.calls if priced else b.limit,self.purpose,money=priced)
+                    and self.profiles[0].domains==b.domains,"mixed_tariff")
+            if priced:
+                require(self.flash_paid_micro+b.price(b.max_input,b.max_output)<=b.cost_cap,
+                        "flash_remaining")
         elif self.purpose != "synthetic":
             require(set(self.backends) == {"codex"} and self.backends["codex"].mode == "codex_ephemeral",
                     "unapproved_personal_route")
@@ -185,6 +196,8 @@ class Grant:
     @property
     def fingerprint(self):
         fields = asdict(self)
+        if self.flash_paid_micro is None:
+            fields.pop("flash_paid_micro")
         # Checkpoints made before scoped outbound grants have these exact defaults.
         if not self.initiative_limit and not self.followups and self.reply_parts==1:
             for k in ("initiative_limit", "followups", "reply_parts"):

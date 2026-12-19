@@ -55,11 +55,15 @@ class ForegroundGrant(unittest.TestCase):
     def test_C14_M10_M12_privacy_policy_and_expected_prefix(self):
         for k,v in dict(schema="past",id="../grant",guard=hashed(uuid4()),prefix=hashed(uuid4()),
              generation=47,until=self.now+10801,requests=181,rounds=37,model="deepseek-chat",
-             max_output=10001,idle=301,reply_parts=4,followups=1,initiative_limit=7,
+             max_output=15001,idle=301,reply_parts=4,followups=1,initiative_limit=7,
              coalesce_ms=5001,public_reads=2,concurrency=2,retention="external",
              paired_only=False,allow=True,tool="shell",destination="another",resume=True).items():
             with self.subTest(k=k),self.assertRaises(Rejected):
                 self.check(data=dict(self.input,**{k:v}))
+        self.assertEqual(self.check(data=dict(self.input,max_output=15000)).receive,15000)
+        with self.assertRaises(Rejected):
+            self.check(data=dict(self.input,max_output=10001),installed=True,
+                       controls=limits.Limits(shared_max_output=10000,shared_timeout=300))
         for k in policy.KEYS:
             with self.subTest(missing=k),self.assertRaises(Rejected):
                 self.check(data={name:v for name,v in self.input.items() if name!=k})

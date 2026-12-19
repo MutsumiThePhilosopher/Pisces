@@ -15,7 +15,7 @@ import signal
 import tempfile
 
 from sandbox import profile
-from .. import attention, budget
+from .. import attention, budget, limits
 from ..codec import Rejected, canonical, fields, one, parse, public_data, require, uid
 from ..runtime import session
 from .actions import Broker
@@ -96,6 +96,23 @@ class Slice:
     errors: list
     jobs: list
     finish: str
+
+
+def terminal_limit(u):
+    """A fully metered completed model turn may yield without dispatching its output."""
+    r=u.get("receipt") or {}
+    usage=r.get("usage") or {}
+    if not (u["role"]=="monolith" and u["state"]==r.get("state")=="rejected"
+            and r.get("harness_end") and r.get("remote_end") and u.get("presented") is not None
+            and u.get("accounting")=="known" and usage.get("in_tok",0)>0
+            and usage.get("out_tok",0)>0 and r.get("retries")==0):
+        return False
+    if u["provider"]=="codex":
+        return r.get("reason")=="output_limit"
+    return (u["provider"]=="deepseek" and r.get("reason")=="incomplete_length"
+            and (r.get("protocol") or {}).get("tail")=="length" and r.get("calls")==1
+            and usage["out_tok"]<=u["receive"] and "cached" in usage
+            and usage["cached"]+usage.get("uncached",-1)==usage["in_tok"])
 
 
 class Host:
@@ -282,7 +299,7 @@ class Launch:
         if self.reply:
             self.reply.check(role)
         prompt = fields(req["prompt"], ("system","max_output","messages"))
-        prompt["max_output"] = min(integer(prompt["max_output"],1),10000)
+        prompt["max_output"] = min(integer(prompt["max_output"],1),limits.SHARED_OUTPUT)
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
                          tuple(dict.fromkeys([*self.sources,*([self.run] if self.run else [])])))
         try:
@@ -297,6 +314,8 @@ class Launch:
         if not outcome.usable:
             self.finish = ("stale" if outcome.state=="completed" or
                            u.get("accounting")=="withdrawn" else outcome.state)
+            if terminal_limit(u):
+                self.finish="output_limit"
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
             return await self.tools(outcome,inv)

@@ -142,7 +142,9 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False):
+        require(not priced or (dual and scale and authority is None),"synthetic_amount")
+        self.priced=priced
         require(not scale or paired and compat and authority is None,"capacity_synthetic")
         require(not dual or (paired and compat),"dual_scope")
         self.dual=dual
@@ -208,6 +210,11 @@ class Window:
         if self.dual:
             from .period_pair import paired
             self.grant=paired(self.grant,live=False)
+            if self.priced:
+                from dataclasses import replace
+                from pisces_h01.continuity.providers.tariff import companion
+                flash=companion(p.requests,"synthetic",money=True)
+                self.grant=replace(self.grant,profiles=(b,flash),flash_paid_micro=0)
 
     async def exchange(self,probe,auth):
         p=self.p
@@ -426,7 +433,8 @@ def commit(base,guard,path,seq):
         public["ok"]=public["ok"] and not any(frame["mail"][k] for k in ("fault","unknown"))
     if recovered:
         public.update(recovered=True,interrupted=True,prior_phase=frame["recovery"]["prior_phase"],
-                      unsubmitted=1,new_calls=0,new_effects=0)
+                      unsubmitted=1,new_calls=0,new_effects=0,
+                      output_limit=bool(frame["recovery"].get("limit")))
     save(path,"sealed",public)
     # The stage contains the same private data plus transient IPC artifacts.
     require(shutil.rmtree.avoids_symlink_attacks,"safe_cleanup")
@@ -562,12 +570,14 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual"))
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
-                                 scale=action=="offline-scale",dual=action=="offline-dual"))
+                                 scale=action in ("offline-scale","offline-amount"),
+                                 dual=action in ("offline-dual","offline-amount"),
+                                 priced=action=="offline-amount"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

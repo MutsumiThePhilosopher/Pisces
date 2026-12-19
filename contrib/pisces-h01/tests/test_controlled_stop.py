@@ -126,7 +126,7 @@ class ControlledStop(TestCase):
         for system, shared, turns in [(template, False, 3), (template, True, 0), (template+" ", True, 1)]:
             with self.assertRaises(Rejected):
                 limits.worker_timeout(system, shared, turns, 85)
-        for changes in [dict(shared_max_output=10001), dict(shared_timeout=301), dict(max_output=2049),
+        for changes in [dict(shared_max_output=15001), dict(shared_timeout=301), dict(max_output=2049),
                         dict(shared_timeout=True)]:
             with self.assertRaises(Rejected):
                 limits.Limits(**changes)
@@ -197,7 +197,7 @@ class ControlledStop(TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 env = dict(PATH="/usr/bin:/bin", HOME=tmp, CODEX_HOME=tmp, LANG="C.UTF-8")
                 auth = dict(client_env=lambda *_:env, CLI=BASE/"tests/offline-codex", status=lambda _:True)
-                for shared, cap, timeout in ((True,4096,85),(False,2048,63),(True,10000,300)):
+                for shared, cap, timeout in ((True,4096,85),(False,2048,63),(True,10000,300),(True,15000,300)):
                     prompt = dict(system=template, max_output=cap,
                                   messages=[dict(role="user",content="A synthetic input.")])
                     raw = canonical(dict(pin=native_model.SIMULATED,block=prompt,wake_turns=2,
@@ -205,8 +205,8 @@ class ControlledStop(TestCase):
                     with patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(raw))), \
                          patch.dict(worker.__globals__,emit=output.append,signal=fake_signal):
                         worker("native",auth)
-            self.assertEqual(armed,[85,0,63,0,300,0])
-            self.assertEqual([r["effort"] for r in output],["max","max","max"])
+            self.assertEqual(armed,[85,0,63,0,300,0,300,0])
+            self.assertEqual([r["effort"] for r in output],["max","max","max","max"])
             self.assertTrue(all(r["ok"] and r["turns"] == 1 for r in output))
         finally:
             signal.alarm(0)

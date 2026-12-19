@@ -40,14 +40,14 @@ def estimates(model,meter,currency="CNY"):
     return [(meter["cached"]*hit+meter["uncached"]*miss+meter["out_tok"]*out+999999)//1000000
             for hit,miss,out in rates]
 
-def companion(calls,purpose,*,live=False):
+def companion(calls,purpose,*,live=False,money=False):
     """The paired route uses one published peak CNY quote, including cache misses."""
     from dataclasses import replace
     from ..policy import FLASH_MAX, FLASH_MICRO, PAIRED
-    profile=quoted("deepseek-flash","tools",min(calls,FLASH_MAX),
+    profile=quoted("deepseek-flash","tools",calls if money else min(calls,FLASH_MAX),
                    cap=FLASH_MICRO,buffer_seconds=450,live=live)
     if one(purpose,("private","synthetic"))=="private":
         profile=replace(profile,domains=PAIRED)
-    require(profile.price(profile.max_input,profile.max_output)*profile.limit<=profile.cost_cap,
+    require(profile.price(profile.max_input,profile.max_output)*(1 if money else profile.limit)<=profile.cost_cap,
             "peak_ceiling")
     return profile

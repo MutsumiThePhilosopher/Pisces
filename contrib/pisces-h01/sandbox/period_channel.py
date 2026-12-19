@@ -209,6 +209,7 @@ class Authority:
         self.seen=set()
         self.draining=False
         self.totals=[]
+        self.ordinals={}
         from .period_status import Pulse
         self.pulse=Pulse(self)
         self.phase=None
@@ -219,7 +220,15 @@ class Authority:
             self.mail=Mailbox(self,store)
         self.providers={grant.primary:provider}
         self.counts={k:0 for k in grant.backends}
-        self.hold=integer(getattr(owner,"carry",{}).get("prior_hold",0))
+        carry=getattr(owner,"carry",{})
+        self.hold=integer(carry.get("prior_hold",0))
+        self.flash_withdrawn=0
+        from .period_observer import Projection
+        self.observer=Projection(self)
+        if grant.flash_paid_micro is not None:
+            require(grant.purpose=="synthetic" or (carry.get("monetary") is True and
+                    carry.get("prior_peak")==grant.flash_paid_micro),"carry_meter")
+            self.hold=grant.flash_paid_micro
         if grant.policy_version==MIXED:
             from .period_flash import attach
             self.providers["deepseek"]=attach(self)
@@ -268,12 +277,46 @@ class Authority:
         self.counts[b.provider]+=1
         self.seen.add(request)
         self.p.used+=1
+        self.ordinals[request]=self.p.used
         receipt=dict(**item.binding,ordinal=self.p.used,hash=e["payload_hash"])
         await asyncio.to_thread(self.p.record,f"reservation-{self.p.used:03}",
               dict(receipt,policy=self.grant.fingerprint,bytes=len(p.raw),role=e["role"],
                    segment=uid(e["segment"]),at=millis(),provider=b.provider,model=b.model,held=held,**expected))
         item.sending()
         await self.port.send("reserved",**receipt)
+
+    def settle_flash(self,item,proof):
+        """Release only the unused portion of a durably recorded, bound reservation."""
+        if item.e["provider"]!="deepseek":
+            return
+        withdrawn=proof.get("reason")=="changed_before_send" and proof.get("calls")==0
+        if withdrawn:
+            require(not item.presented and not proof["usage"] and proof["state"]=="rejected"
+                    and not proof.get("activity_hash") and proof["remote_end"] and proof["harness_end"],
+                    "withdrawal_denied")
+            self.flash_withdrawn+=1
+        if self.grant.flash_paid_micro is None:
+            return
+        b=self.grant.backends["deepseek"]
+        held=b.price(b.max_input,item.e["receive"])
+        use=proof["usage"] or {}
+        if withdrawn:
+            actual=0
+        elif ((proof["state"]=="completed" or
+                (proof["state"]=="rejected" and proof.get("reason")=="incomplete_length" and
+                 (proof.get("protocol") or {}).get("tail")=="length"))
+                and proof["remote_end"] and proof["harness_end"]
+                and proof["calls"]==1 and proof["retries"] in (None,0)
+                and 0<use.get("in_tok",0)<=b.max_input and 0<use.get("out_tok",0)<=item.e["receive"]
+                and "cached" in use and use["cached"]+use.get("uncached",-1)==use["in_tok"]):
+            actual=b.price(use["in_tok"],use["out_tok"],use["cached"])
+        else:
+            # Missing or inconsistent metering holds the full reservation. Never buy a retry.
+            self.draining=True
+            return
+        require(0<=actual<=held and self.grant.flash_paid_micro+held<=self.hold<=b.cost_cap,
+                "flash_meter")
+        self.hold+=actual-held
 
     async def run_one(self,item):
         rec=await item.provider.run(item.packet,item)
@@ -285,6 +328,9 @@ class Authority:
         rec=check_native(rec,item.e)
         proof=rec.wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
+        self.settle_flash(item,proof)
+        if self.observer.enabled:
+            await asyncio.to_thread(self.observer.finish,item,proof)
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
             self.draining=True
         if self.mail and not self.draining and not item.stopped:
@@ -302,6 +348,7 @@ class Authority:
         proof=bound_receipt(item.packet,"rejected",reason="changed_before_send",
                             activity=None,usage=None,calls=0).wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
+        self.settle_flash(item,proof)
         self.totals.append(hashed(proof))
         self.active=None
         await self.port.send("withdrawn",**item.binding,proof=self.totals[-1])

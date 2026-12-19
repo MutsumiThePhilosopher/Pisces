@@ -25,6 +25,7 @@ HELP="""pisces-continuity MODE SLOT
                     real dispatcher and sandbox, simulated model and Slack, max 12 submits
   --offline-scale   paired rehearsal, provision up to 180 single-use channels, simulated only
   --offline-dual    sealed paired rehearsal with simulated Codex and Flash, real tools
+  --offline-amount  use only the shared call ceiling and a metered Flash budget in rehearsal
   --check-dual      validate separate data and price grant for a closed period's remainder
   --allow-dual      use that remainder once, never resets the deadline or the shared cap
   --extend-archive  authorize 96 snapshots only for this stopped private slot, no deletion
@@ -55,7 +56,7 @@ def main(args):
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--extend-archive","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--offline-amount","--extend-archive","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -71,7 +72,7 @@ def main(args):
         else:
             lab["verify"]()
             base,_=vault.layout(slot)
-            if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--reconcile","--verify-closed","--seal-closed"):
+            if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--offline-amount","--reconcile","--verify-closed","--seal-closed"):
                 args=lab["unit"](360)[:-2]
                 if mode not in ("--preflight","--shadow","--status","--check-return"):
                     args.extend(["-p","ReadWritePaths="+str(base)])

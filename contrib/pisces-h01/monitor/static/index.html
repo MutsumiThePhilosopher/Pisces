@@ -51,6 +51,13 @@
     <div class="layout">
       <section class="stream">
         <div class="heading"><h2>活动记录</h2><span id="timebase"></span></div>
+        <section id="vendor" class="panel" hidden>
+          <div class="heading"><h3 id="vendorTitle"></h3><button id="vendorClose" type="button">收起</button></div>
+          <div class="vendor-label"><strong>接口返回的推理文本</strong><span id="vendorState" class="pill good" role="status"></span></div>
+          <div id="vendorBody" tabindex="0"></div>
+          <p class="muted">生成中的片段可能随后被修正。它们与正式笔记分开保存。</p>
+          <button id="vendorFollow" type="button">跟随最新调用</button>
+        </section>
         <section id="calls" class="card" aria-label="逐次调用" hidden></section>
         <details id="live" class="card" hidden>
           <summary><div class="tagline"><strong id="liveTitle"></strong><span class="pill good">本段进度</span></div>

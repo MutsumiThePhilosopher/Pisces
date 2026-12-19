@@ -416,6 +416,55 @@ def action_summary(items):
     return out
 
 
+def entry_key(grant,n,request):
+    return hashed(["owner-entry/1",grant,n,request])
+
+
+def owner_entries(base,guard):
+    """No request data arrives on this side. Only matching, filtered vendor material leaves."""
+    from sandbox import period_status,managed_period as owner
+    from sandbox.period_pair import DISPLAY
+    from sandbox.period_observer import FORMAT
+    path,info,g=period_status.current(base,guard)
+    carry=info.get("carry",{})
+    if (g.purpose!="private" or g.flash_paid_micro is None or carry.get("material")!=DISPLAY or
+            not re.fullmatch("[a-f0-9]{64}",carry.get("target") or "") or
+            os.path.lexists(path/"owner-revoked")):
+        return
+    active=period_status.locked(base,path)
+    for src in sorted(path.glob("owner-???"),reverse=True)[:g.calls]:
+        try:
+            if os.path.lexists(path/"owner-revoked"):
+                return
+            row=owner.read(src,131072)
+            i=count(row["n"],g.calls)
+            b=owner.read(path/f"reservation-{i:03}")
+            require(i>0 and row.pop("proof")==hashed(row) and row["schema"]==FORMAT
+                    and src.name==f"owner-{i:03}" and b["ordinal"]==i and b["provider"]=="deepseek"
+                    and b["policy"]==g.fingerprint and b["grant"]==row["grant"]==g.id
+                    and b["request"]==uid(row["request"]) and b["role"]=="monolith"
+                    and row["target"]==carry["target"],"attachment")
+            receipt=path/f"receipt-{i:03}"
+            status=known(row["state"],("partial","complete","empty","withheld","interrupted"))
+            require(status,"attachment_state")
+            if row["receipt"] is not None:
+                r=owner.read(receipt)
+                require(hashed(r)==row["receipt"] and r["request"]==b["request"] and
+                        r["grant"]==g.id and r["provider"]=="deepseek","attachment_binding")
+                if r["state"]!="completed" or not r["remote_end"] or not r["harness_end"]:
+                    status="interrupted"
+                require(status!="partial","receipt_partial")
+            elif not active or receipt.exists():
+                status="interrupted"
+            value=filtered(row["text"]) if status in ("partial","complete") else None
+            if not value and status in ("partial","complete"):
+                status="withheld"
+            yield dict(entry=entry_key(g.id,i,b["request"]),target=row["target"],
+                       state=status,text=value or "",n=i,final=row["receipt"] is not None or not active)
+        except Exception:
+            continue
+
+
 def call_log(current,active):
     """Operator-side receipts, including work that has not yielded a display card."""
     from sandbox import managed_period as owner, period_status
@@ -441,13 +490,29 @@ def call_log(current,active):
                   posts=[list(t) for t in posts.get(x["id"],())],
                   proposed=count if type(count) is int and 0<=count<=32 else None,
                   carried_tools=feedback if type(feedback) is int and 0<=feedback<=4096 else None)
+        if (g.flash_paid_micro is not None and info.get("carry",{}).get("target")
+                and x["provider"]=="deepseek" and item["role"]=="monolith" and
+                g.purpose=="private" and not x["withdrawn"] and not (path/"owner-revoked").exists()):
+            item["entry"]=entry_key(g.id,n,x["id"])
         if item["state"]=="pending" and not active:
             item["state"]="unconfirmed"
         if n<=len(evidence):
             item["actions"]=action_summary(evidence[n-1])
+        elif x["provider"]=="deepseek" and rec and (path/f"actions-{n:03}").exists():
+            try:
+                info_action=owner.read(path/f"actions-{n:03}")
+                if (info_action["grant"]==g.id and info_action["request"]==x["id"]
+                        and info_action["receipt"]==hashed(rec)
+                        and info_action["proof"]==hashed(info_action["actions"])
+                        and len(info_action["actions"])==item["proposed"]):
+                    item["actions"]=action_summary(info_action["actions"])
+            except (OSError,ValueError,RuntimeError,KeyError,TypeError):
+                pass
         if rec.get("reason") in ("inactivity","timeout","time_margin","output_limit",
                 "transport_or_schema","usage_incomplete","interrupt_unconfirmed","changed_before_send"):
             item["reason"]=rec["reason"]
+        if rec.get("reason")=="incomplete_length" and p.get("tail")=="length":
+            item["reason"]="output_limit"
         rows.append(item)
     return rows
 
@@ -470,13 +535,18 @@ def call_view(view,current):
             r["tool_requests"]=sum(x["proposed"] or 0 for x in items)
             r["carried_tools"]=max((x["carried_tools"] or 0 for x in items),default=0)
             r["withdrawn"]=sum(x["state"]=="not_submitted" for x in items)
+            if items and items[-1].get("reason")=="output_limit" and r["result"]=="rejected":
+                r["result"]="output_limit"
             if r["withdrawn"] and r["result"]=="rejected":
                 r["result"]="not_submitted"
             if r["result"]=="budget" and items and items[-1]["provider"]=="deepseek":
                 other=view.get("providers",{}).get("deepseek",{})
-                if other.get("calls")==other.get("limit") and view["reserved"]<view["requests"]:
-                    r["result"]="flash_limit"
-        for _ in range(2):
+                if view["reserved"]<view["requests"]:
+                    if other.get("only_amount") and other["committed_micro"]+other["max_next_micro"]>other["cap_micro"]:
+                        r["result"]="money_limit"
+                    elif not other.get("only_amount") and other.get("calls")==other.get("limit"):
+                        r["result"]="flash_limit"
+        for _ in range(3):
             carry=info.get("carry")
             if not carry:
                 break
@@ -494,6 +564,8 @@ def call_view(view,current):
                     carry["origin"]<=older["start"]<=info["start"]<info["end"] and
                     0<info["end"]-carry["origin"]<=10800,"predecessor")
             items=call_log((prev,older,prior),False)
+            for x in items:
+                x.pop("entry",None)
             local=frame.get("recovery",{}).get("local_slots",0)
             require(type(local) is int and local in (0,1),"local_slots")
             view["history"].append(dict(at=older["start"],calls=items,
@@ -569,7 +641,11 @@ def serve(slot):
             with conn:
                 try:
                     conn.settimeout(2)
-                    conn.sendall(reader.snapshot())
+                    payload=reader.snapshot()
+                    conn.sendall(payload+b"\n")
+                    if b'"entry":' in payload:
+                        for item in owner_entries(*vault.layout(slot)):
+                            conn.sendall(canonical(item).encode()+b"\n")
                 except Exception:
                     pass
 

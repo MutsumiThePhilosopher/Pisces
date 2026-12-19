@@ -68,13 +68,13 @@ class AsyncCase(Case):
     @asynccontextmanager
     async def env(self, *, respond=None, calls=15, profile=None, extra=(), domain="synthetic",
                   guard=lambda:True, journal=None, options=None, duration=120000,
-                  clock=None, **kwargs):
+                  clock=None, receive=10000, **kwargs):
         profile = profile or Backend("codex", "gpt-offline-terra", "codex_ephemeral", calls,
-                                     (domain,), max_output=10000)
+                                     (domain,), max_output=receive)
         p = Provider(profile, respond)
         clock = clock or {}
         g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
-                  (profile, *(x.profile for x in extra)), mode="active", receive=10000, **kwargs)
+                  (profile, *(x.profile for x in extra)), mode="active", receive=receive, **kwargs)
         journal = journal or Journal(self.control)
         with journal.owner("sample", g.id, domain=domain, policy=dict(fingerprint=g.fingerprint)):
             vid = Threads(journal).open("An interest", delta={"open": ["before", "after"]})
