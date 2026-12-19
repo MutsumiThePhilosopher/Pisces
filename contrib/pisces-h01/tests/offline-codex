@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import time
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -101,6 +102,19 @@ FINAL='Read a page. May continue later.'"""
             body = "Offline note."
         offer(id=obj["id"], result=dict(turn=dict(id="t")))
         common = dict(threadId="demo", turnId="t")
+        # Only the offline process can receive these synthetic clock stimuli.
+        stream = os.getenv("H01_TEST_STREAM")
+        if stream:
+            assert stream in ("progress","noise","long","quiet")
+            for step in range(4):
+                time.sleep(98.5 if stream=="long" else .45)
+                if stream=="quiet":
+                    continue
+                if stream=="noise":
+                    offer(method="thread/status/changed",params=dict(**common,status="active"))
+                    offer(method="item/agentMessage/delta",params=dict(**common,delta=""))
+                    continue
+                offer(method="item/agentMessage/delta",params=dict(**common,delta="." if step%2 else "{"))
         # Fixed, explicitly simulated usage for ABI and ledger checks only.
         offer(method="thread/tokenUsage/updated", params=dict(**common,
               tokenUsage=dict(total=dict(inputTokens=13, outputTokens=7, reasoningOutputTokens=0))))

@@ -133,7 +133,7 @@ def adapter():
         from .native_model import exchange
         require(0 <= n < cap["max_calls"] <= 180 and output <= limits.SHARED_OUTPUT, "private_cap")
         exchange(args, n, capacity=cap["max_calls"], shared=True,
-                 timeout=cap.get("shared_timeout") or limits.WORKER_SECONDS)
+                 timeout=cap.get("shared_timeout") or limits.WORKER_SECONDS,end_ms=cap["monotonic_end"])
         sys.exit(0)
     if cap["mode"] == "native_trial":
         from .native_model import exchange

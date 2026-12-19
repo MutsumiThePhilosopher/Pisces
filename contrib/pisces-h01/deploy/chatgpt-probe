@@ -92,6 +92,7 @@ def provider(action, auth):
     require(auth["status"](env), "no_official_login")
     limit = 140000 if action == "native" else 12288
     data = parse(sys.stdin.buffer.readline(limit+1), limit)
+    deadline = data.pop("deadline",None)
     require(set(data) == ({"pin", "block", "wake_turns", "shared", "effort", "timeout"} if action == "native" else {"pin", "block"}),
             "request")
     block = data["block"]
@@ -104,6 +105,22 @@ def provider(action, auth):
         validate_block(block)
     else:
         require(block is None, "no_inference")
+    if deadline is not None:
+        require(action=="native" and data["shared"] and data["wake_turns"] and
+                limits.private_shell(block["system"]),"window_clock")
+        clock = codex_rpc.IdleClock(seconds,deadline)
+        try:
+            with clock:
+                reply = codex_rpc.provider(cli,env,block,exact(data["pin"]),native=True,
+                                            wake_turns=data["wake_turns"],shared=True,
+                                            effort=data["effort"],progress=clock)
+        except codex_rpc.ProtocolError as exc:
+            require(str(exc) in ("idle_timeout","window_deadline"),"deadline")
+            reply = dict(ok=False,phase="response",category=str(exc),turns=0,client_retries=0)
+        reply.update(progress_events=clock.events,
+                     quiet_ms=max(0,int((time.monotonic()-clock.last)*1000)))
+        emit(reply)
+        return
     if action == "native":
         # Leave time for the native adapter to record an actual failure, for
         # the worker to exit, and for the controller to checkpoint. An alarm
@@ -121,15 +138,21 @@ def provider(action, auth):
 
 
 def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None,
-           timeout=limits.WORKER_SECONDS):
+           timeout=limits.WORKER_SECONDS, deadline=None):
     action = "native" if native else "catalog" if block is None else "turn"
     if native:
         timeout = limits.worker_timeout(block["system"], shared, wake_turns, timeout)
     else:
         require(timeout == limits.WORKER_SECONDS, "diagnostic_timeout")
-    with auth["restricted_route"](model=True,worker_seconds=timeout) as endpoint:
+    budget = {}
+    if deadline is not None:
+        require(native and shared and wake_turns and limits.private_shell(block["system"]),"window_clock")
+        budget["window_seconds"]=limits.span(deadline,time.monotonic())
+    with auth["restricted_route"](model=True,worker_seconds=timeout,**budget) as endpoint:
+        if deadline is not None:
+            budget["window_seconds"]=limits.span(deadline,time.monotonic())
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint,
-                               worker_seconds=timeout)
+                               worker_seconds=timeout,**budget)
         payload = dict(pin=auth["pin"], block=block)
         if native:
             if effort is None:
@@ -139,8 +162,10 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None
             payload["wake_turns"] = wake_turns
             payload["shared"] = shared
             payload["timeout"] = timeout
+            if deadline is not None:
+                payload["deadline"]=deadline
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
-                           stderr=subprocess.DEVNULL, timeout=max(105,timeout+42))
+                           stderr=subprocess.DEVNULL, timeout=max(105,budget.get("window_seconds",timeout)+42))
     require(p.returncode == 0, "client_refused")
     result = parse(p.stdout, 32768 if native else 4096)
     require(result["phase"] in ("initialize", "initialized", "model/list", "thread/start",
@@ -148,13 +173,19 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None
     require(result.get("category") in (None, "auth", "access", "quota", "model", "schema", "network",
                                        "configuration", "provider", "protocol", "client_io",
                                        "unexpected_capability", "unexpected_item", "no_eligible_model",
-                                       "output_limit", "worker_timeout", "unmetered", "reply_rejected"),
+                                       "output_limit", "worker_timeout", "idle_timeout", "window_deadline",
+                                       "unmetered", "reply_rejected"),
             "classification")
     model = exact(result.get("model"))
     require(not result["ok"] or model and auth["pin"] in (None, model), "model")
     report = dict(phase=result["phase"], turns=int(result["turns"]), ok=result["ok"] is True,
                   model=model, pin=auth["pin"], category=result.get("category"), via_proxy=True,
                   client_retries=int(result["client_retries"]))
+    if deadline is not None:
+        for k in ("progress_events","quiet_ms"):
+            v=result[k]
+            require(type(v) is int and 0<=v<=10800000,"progress")
+            report[k]=v
     if action == "catalog":
         report["terra"] = [exact(i) for i in result["terra"] if i.endswith("-terra")]
         levels=result.get("available_efforts",[])

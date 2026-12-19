@@ -15,9 +15,10 @@ import selectors
 import socket
 import sys
 import threading
+import time
 
 from . import budget, limits
-from .codec import (Fault, Rejected, canonical, fields, hashed, number, one, parse, require)
+from .codec import (Fault, Rejected, canonical, fields, hashed, number, one, parse, require, uid)
 from .codex_rpc import ACTIVE_EFFORTS, native_prompt, native_reply
 from .diagnostic import usage
 
@@ -25,7 +26,8 @@ KEY = "HEADLONG_H01_MODEL_FDS"
 CALLS = 6
 SECONDS = 270
 OUTPUT = limits.ORDINARY_OUTPUT
-UNAVAILABLE = ("network", "worker_timeout", "output_limit")
+UNAVAILABLE = ("network", "worker_timeout", "output_limit", "idle_timeout", "window_deadline")
+STOPS = ("window_margin","operator_pause","operator_stop")
 SIMULATED = "gpt-offline-terra"
 LIMIT = 131072
 PHASES = ("bootstrap", "dispatch", "presentation", "reply", "accounting", "verification",
@@ -69,7 +71,7 @@ def model(label):
     return label
 
 
-def decode(obj, limit, *, operator=False, shared=False):
+def decode(obj, limit, *, operator=False, shared=False, span=None):
     # The model provides text only. The operator adds a closed, typed pair
     # after the client has returned, never as part of its requested schema.
     fields(obj, ("response", "usage"), ("observed",) if operator else ())
@@ -79,9 +81,12 @@ def decode(obj, limit, *, operator=False, shared=False):
     result=dict(response=reply, usage=counts)
     if "observed" in obj:
         meta=fields(obj["observed"],("effort","request_ms"))
+        maximum = limits.SHARED_METER_MS if shared else 270000
+        if span is not None:
+            require(shared and operator, "window_clock")
+            maximum = number(span,1,limits.WINDOW_SECONDS,integer=True)*1000
         result["observed"]=dict(effort=one(meta["effort"],ACTIVE_EFFORTS),
-                                request_ms=number(meta["request_ms"],0,
-                                                  limits.SHARED_METER_MS if shared else 270000,integer=True))
+                                request_ms=number(meta["request_ms"],0,maximum,integer=True))
     return result
 
 
@@ -95,7 +100,7 @@ def system_text(args):
     return system
 
 
-def exchange(args, index, *, capacity=CALLS, shared=False, timeout=limits.WORKER_SECONDS):
+def exchange(args, index, *, capacity=CALLS, shared=False, timeout=limits.WORKER_SECONDS, end_ms=None):
     handles = [int(x) for x in os.environ[KEY].split(",")]
     require(0 <= index < len(handles) == len(set(handles)) == capacity <= 180, "reservation")
     system = system_text(args)
@@ -106,9 +111,12 @@ def exchange(args, index, *, capacity=CALLS, shared=False, timeout=limits.WORKER
     with socket.socket(fileno=os.dup(handles[index])) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "model_transport")
         wait = timeout if shared and limits.private_shell(system) else limits.WORKER_SECONDS
-        fd.settimeout(limits.adapter_seconds(wait)-5)
+        span = None
+        if end_ms is not None and shared and limits.private_shell(system):
+            span = limits.span(end_ms,time.monotonic())
+        fd.settimeout(max(1,span-10) if span else limits.adapter_seconds(wait)-5)
         require(fd.send(raw) == len(raw), "short_request")
-        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True, shared=shared)
+        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True, shared=shared,span=span)
     if os.getenv("LLM_USAGE_FILE"):
         usage_record=dict(reply["usage"])
         if "observed" in reply:
@@ -125,6 +133,25 @@ def validate_request(obj, pin, seen, *, capacity=CALLS, shared=False):
     require(model(obj["model"]) == pin and index not in seen and len(seen) < capacity, "turn_denied")
     native_prompt(obj["prompt"], shared=shared)
     return index
+
+
+def boundary(control,run):
+    """Ask the existing trusted relay before reserving the next adapter slot."""
+    cap = budget.snapshot(control.directory)
+    require(cap and cap["mode"]=="private_session" and not cap["paused"],"private_session")
+    index = cap["calls_used"]
+    if index == 0:
+        return True
+    if cap["expired"] or not cap["calls_remaining"]:
+        return False
+    handles = [int(x) for x in os.environ[KEY].split(",")]
+    require(len(handles)==len(set(handles))==cap["calls_limit"]<=180,"reservation")
+    with socket.socket(fileno=os.dup(handles[index])) as fd:
+        require(fd.type==socket.SOCK_SEQPACKET,"model_transport")
+        fd.settimeout(30)
+        fd.sendall(canonical(dict(gap=uid(run),index=index)).encode())
+        reply=fields(parse(fd.recv(4097),4096),("gate",))
+        return one(reply["gate"],("continue",*STOPS))=="continue"
 
 
 class Relay:
@@ -147,6 +174,8 @@ class Relay:
             require(native.name == "pisces" and control.cfg["identity_scope"] == "single_user"
                     and not control.cfg["external_delivery_enabled"], "read_scope")
         self.interrupted = []
+        self.cut = None
+        self.gaps = set()
         self.failure = None
         # Only this thread may use the operator's framed stdin/stdout. A
         # registered, trusted responder boundary can use it between frames.
@@ -205,9 +234,24 @@ class Relay:
                         callback()
                     for entry, _ in ready:
                         conn = entry.fileobj
-                        selector.unregister(conn)
                         obj = parse(conn.recv(LIMIT+1024), LIMIT+1024)
                         cap = budget.snapshot(self.c.directory)
+                        if "gap" in obj:
+                            fields(obj,("gap","index"))
+                            index=number(obj["index"],1,self.capacity-1,integer=True)
+                            require(self.shared and not self.cut and not self.interrupted and
+                                    index==entry.data==len(self.requests)==cap["calls_used"] and
+                                    index not in self.gaps and not cap["paused"],"gap_order")
+                            self.gaps.add(index)
+                            print(canonical(dict(gap=uid(obj["gap"]),index=index)),flush=True)
+                            answer=fields(parse(sys.stdin.buffer.readline(4097),4096),("gate",))
+                            decision=one(answer["gate"],("continue",*STOPS))
+                            if decision!="continue":
+                                self.cut=decision
+                            conn.sendall(canonical(answer).encode())
+                            continue
+                        require(not self.cut,"window_closed")
+                        selector.unregister(conn)
                         if entry.data >= self.capacity:
                             from . import public_read as web
                             fields(obj, ("index", "request"))
@@ -234,7 +278,10 @@ class Relay:
                             conn.shutdown(socket.SHUT_RDWR)
                             continue
                         require(not self.interrupted, "interrupted")
-                        reply = decode(incoming, obj["prompt"]["max_output"],operator=True, shared=self.shared)
+                        duration = limits.WINDOW_SECONDS if self.shared and limits.private_shell(
+                            obj["prompt"]["system"]) else None
+                        reply = decode(incoming, obj["prompt"]["max_output"],operator=True, shared=self.shared,
+                                       span=duration)
                         conn.sendall(canonical(reply).encode())
                         self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
                                                   messages=len(obj["prompt"]["messages"]),

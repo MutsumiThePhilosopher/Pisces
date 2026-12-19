@@ -31,6 +31,9 @@ def ending(report):
         label = last.get("unavailable", "network")
         require(label in provider.UNAVAILABLE, "unknown_outage")
         return "provider_" + label
+    if report.get("cut"):
+        require(report["cut"] in provider.STOPS and not result["complete"],"invalid_boundary")
+        return report["cut"]
     if result["complete"]:
         return "final_at_limit" if last.get("wake_turns") == 1 else "voluntary_final"
     if result["counts"]["final"]:
@@ -44,9 +47,10 @@ def check_boundary(value, complete, missing):
     """Checked separately from the native ledger, which contains accepted answers only."""
     from pisces_h01.diagnostic import usage
     from pisces_h01.limits import EFFORTS
-    fields(value, ("reason", "effort", "max_output", "elapsed_ms"), ("refused_usage", "worker_seconds"))
+    fields(value, ("reason", "effort", "max_output", "elapsed_ms"),
+           ("refused_usage", "worker_seconds","window_ms","progress_events","quiet_ms"))
     success = ("voluntary_final", "final_at_limit")
-    stopped = ("final_with_error", "call_limit_without_final", "native_error", "no_final")
+    stopped = ("final_with_error", "call_limit_without_final", "native_error", "no_final",*provider.STOPS)
     rejected = tuple("provider_" + x for x in provider.UNAVAILABLE)
     require(value["reason"] in (success if complete else rejected if missing else stopped)
             and value["effort"] in EFFORTS and not (complete and missing), "boundary")
@@ -54,6 +58,13 @@ def check_boundary(value, complete, missing):
     number(value["elapsed_ms"], 0, 10800000, integer=True)
     if "worker_seconds" in value:
         number(value["worker_seconds"], 1, limits.SHARED_SECONDS, integer=True)
+    if "window_ms" in value:
+        require("worker_seconds" in value, "missing_clock")
+        number(value["window_ms"],1,10800000,integer=True)
+    if "quiet_ms" in value or "progress_events" in value:
+        require("window_ms" in value and "quiet_ms" in value and "progress_events" in value,"clock")
+        for k in ("progress_events","quiet_ms"):
+            number(value[k],0,10800000,integer=True)
     if "refused_usage" in value:
         require(missing == 1 and value["reason"] in rejected, "not_refused")
         counts = usage(value["refused_usage"])
@@ -65,8 +76,9 @@ def boundary(report):
     r, last = report["result"], report["requests"][-1]
     detail = dict(reason=ending(report), effort=last["requested_effort"],
                   max_output=last["max_output"], elapsed_ms=round(last["rtt_s"] * 1000))
-    if "worker_seconds" in last:
-        detail["worker_seconds"] = last["worker_seconds"]
+    for k in ("worker_seconds","window_ms","quiet_ms","progress_events"):
+        if k in last:
+            detail[k] = last[k]
     if "measured" in last:
         detail["refused_usage"] = last["measured"]
     return check_boundary(detail, r["complete"], len(r["interrupted"]))
@@ -131,7 +143,8 @@ def step(n, c, state):
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
                  LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0",
-                 LLM_MAX_TIME=str(limits.adapter_seconds(worker_seconds)),
+                 LLM_MAX_TIME=str(seconds if extended else limits.adapter_seconds(worker_seconds)),
+                 HEADLONG_H01_WINDOW="1" if extended else "0",
                  # The stock rollup builder can cross more than one tier
                  # boundary at once. Defer excess seals to the next wake so
                  # two calls remain for a native command and its feedback.
@@ -191,6 +204,9 @@ def step(n, c, state):
                 request_hashes=[s["sha256"] for s in bridge.requests],
                 native_exit=command.returncode, complete=(not bridge.interrupted and command.returncode == 0 and
                 counts["final"] > 0 and counts["error"] == 0 and bool(exits) and exits[-1] == 0))
+    if bridge.cut:
+        require(extended and not counts["final"] and not bridge.interrupted, "unexpected_cut")
+        data["cut"]=bridge.cut
     if grant:
         if data["complete"] and not any(exits):
             outcome=slack_native.finish(n,c,grant,prior,anchor)
@@ -202,13 +218,16 @@ def step(n, c, state):
     return data
 
 
-def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None):
+def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None,cut=None):
     """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
     number(turns,1,180,integer=True)
     fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
                   "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
                   "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"],
-                  ("slack",) if exchange else ())
+                  ("slack",) if exchange else ("cut",) if cut else ())
+    if cut:
+        require(not exchange and cut in provider.STOPS and data.get("cut")==cut and not data["complete"]
+                and not data["counts"]["final"] and not data["interrupted"],"cut_receipt")
     if exchange:
         exchange.expect(data)
     uid(data["root"])

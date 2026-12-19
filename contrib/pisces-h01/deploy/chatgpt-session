@@ -63,8 +63,11 @@ def turn(auth, probe, prompt):
         report = {k: result[k] for k in ("ok", "phase", "turns", "model", "client_retries", "effort")}
         reply = result.get("reply")
     else:
+        extra = {"deadline":probe["deadline"]} if "deadline" in probe else {}
         report, reply = probe["invoke"](auth, prompt, native=True, wake_turns=remaining,
-                                        shared=shared, effort=requested, timeout=timeout)
+                                        shared=shared, effort=requested, timeout=timeout,**extra)
+        if extra:
+            probe["progress"]={k:report[k] for k in ("progress_events","quiet_ms")}
         if not report["ok"]:
             probe["receipt"] = report
             raise Fault("provider_" + (report["category"] or "output"))
@@ -115,7 +118,7 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False, window=None,exchange=None, controls=None):
+           public_trial=False, window=None,exchange=None, controls=None, check_window=None):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
@@ -131,6 +134,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
     limit = model.CALLS
     seconds = model.SECONDS
     require(window is None or (wake is not None and before_turn and not public_trial), "window")
+    require(check_window is None or window is not None and callable(check_window),"window_guard")
     if local is not None:
         from sandbox import vault
         location, new, content = local
@@ -196,6 +200,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             prefix[1:1] = ["-p", "ReadWritePaths="+str(parent/"checkpoints")]
         cmd = [*prefix[:1], "--unit="+unit, *prefix[1:], *control]
     seen = set()
+    gaps = set()
     with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           env=dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", TZ="UTC")) as p:
         try:
@@ -222,7 +227,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                             "controller_status")
                     if wake is not None:
                         report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit,
-                                                 exchange=exchange)
+                                                 exchange=exchange,cut=report.get("cut"))
                         report["ending"] = ending(report)
                     elif local is not None:
                         res = vault.result(obj["result"], pin, report["requests"],exchange=exchange)
@@ -231,6 +236,20 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     else:
                         report["result"] = audited(obj["result"], pin, report["requests"])
                     break
+                if "gap" in obj:
+                    fields(obj,("gap","index"))
+                    uid(obj["gap"])
+                    index=number(obj["index"],1,limit-1,integer=True)
+                    require(window is not None and index==len(seen) and index not in gaps
+                            and "cut" not in report and len(report["requests"])==index,"gap")
+                    gaps.add(index)
+                    reason = check_window() if check_window else None
+                    if not reason and seconds-(time.monotonic()-started) < limits.admission(controls.shared_timeout):
+                        reason="window_margin"
+                    if reason:
+                        report["cut"]=one(reason,model.STOPS)
+                    send(dict(gate=reason or "continue"))
+                    continue
                 if "private_dm" in obj:
                     require(exchange and seen and left>5 and not broker,"no_private_grant")
                     result=exchange.submit(fields(obj,("private_dm",))["private_dm"])
@@ -244,7 +263,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     continue
                 query = fields(obj, ("turn",))["turn"]
                 index = model.validate_request(query, pin, seen, capacity=limit, shared=window is not None)
-                require(index < limit and len(seen) < limit, "turn_denied")
+                require(index < limit and len(seen) < limit and "cut" not in report, "turn_denied")
                 require(time.monotonic()-started + (120 if auth else 16) < seconds,
                         "remaining_budget")
                 seen.add(index)
@@ -269,15 +288,15 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     # keeps its own instructions and consumes a normal turn.
                     call = dict(probe)
                     if wake is not None and req["hint"] == "monolith":
+                        # A small time margin is not the last request. Only
+                        # the verified gap, or an actual deadline, can end it.
                         req["wake_turns"] = limit - len(seen) + 1
-                        if window is not None and seconds-(time.monotonic()-started) < 235:
-                            req["wake_turns"] = 1
                         call = dict(probe, wake_turns=req["wake_turns"], shared=window is not None)
                     call["requested_effort"] = controls.effort("wake_turns" in req)
                     call["worker_seconds"] = controls.shared_timeout if shared_shell else limits.WORKER_SECONDS
-                    if auth and shared_shell:
-                        call["worker_seconds"] = limits.remaining_timeout(
-                            controls.shared_timeout, seconds-(time.monotonic()-started))
+                    if shared_shell:
+                        call["deadline"]=limits.window_deadline(started,seconds)
+                        req["window_ms"]=number(call["deadline"]-int(time.monotonic()*1000),1,10800000,integer=True)
                     req["worker_seconds"] = call["worker_seconds"]
                     req["requested_effort"] = call["requested_effort"]
                     invoked = time.monotonic()
@@ -295,7 +314,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         if "measured" in rec:
                             req["measured"] = rec["measured"]
                         report["client_retries"] += rec["client_retries"]
-                    outage = str(exc) in ("provider_network", "provider_worker_timeout")
+                    outage = str(exc) in ("provider_network", "provider_worker_timeout") or (
+                        shared_shell and str(exc) in ("provider_idle_timeout","provider_window_deadline"))
                     # A refused private shared-window output did not reach
                     # shellm. Preserve the previous successful blocks and
                     # stop, without claiming delivery or refunding the call.
@@ -309,6 +329,9 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     req["unavailable"] = str(exc)[len("provider_"):]
                     send({"unavailable":req["unavailable"]})
                     continue
+                finally:
+                    if "progress" in call:
+                        req.update(call["progress"])
                 req["rtt_s"] = round(time.monotonic()-before, 3)
                 report["client_retries"] += retries
                 req["usage"] = reply["usage"]

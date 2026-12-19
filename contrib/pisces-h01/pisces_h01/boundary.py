@@ -60,6 +60,12 @@ def main():
             and Path(os.environ["LLM_ADAPTER"]).resolve() == budget.GATE
             and budget.snapshot(c.directory), "restricted_provider_required")
     phase = sys.argv[1]
+    if phase=="gap":
+        from .native_model import boundary
+        require(len(sys.argv)==3 and os.environ.get("HEADLONG_H01_WINDOW")=="1","private_window")
+        if not boundary(c,sys.argv[2]):
+            sys.exit(78)
+        return
     require(phase in ("before", "after"), "phase")
     ref = sys.stdin.read(128).strip()
     delay, success = 0, True

@@ -235,11 +235,14 @@ def device(action, routed):
     return 0 if logged else 3
 
 
-def service(user, mode, action, *, endpoint_file=None, unit=None, worker_seconds=63):
+def service(user, mode, action, *, endpoint_file=None, unit=None, worker_seconds=63, window_seconds=None):
     check(type(worker_seconds) is int and 1 <= worker_seconds <= 300)
     check(worker_seconds <= 63 or (mode, action) in (("route","model-route"), ("provider","native")))
-    lifetime = worker_seconds+37
-    if action == "model-route" and worker_seconds > 63:
+    if window_seconds is not None:
+        check(type(window_seconds) is int and 1<=window_seconds<=10800
+              and (user,mode,action) in (("ph01-net","route","model-route"), ("ph01-codex","provider","native")))
+    lifetime = (window_seconds or worker_seconds)+37
+    if action == "model-route" and (worker_seconds > 63 or window_seconds is not None):
         lifetime += 20
     args = ["/usr/bin/systemd-run", "--quiet", "--wait", "--collect", "--expand-environment=no",
             "--pty" if action == "login" else "--pipe"]
@@ -277,7 +280,7 @@ def service(user, mode, action, *, endpoint_file=None, unit=None, worker_seconds
 
 
 @contextlib.contextmanager
-def restricted_route(*, model=False, worker_seconds=63):
+def restricted_route(*, model=False, worker_seconds=63, window_seconds=None):
     root_owned(NODE, private=True)
     root_owned(CORE.resolve())
     unit = "ph01-auth-route-" + secrets.token_hex(8) + ".service"
@@ -287,7 +290,7 @@ def restricted_route(*, model=False, worker_seconds=63):
             sock.bind(("127.0.0.1", 0))
             path.write_text(json.dumps({"port": sock.getsockname()[1], "nonce": secrets.token_hex(24)}))
         cmd = service("ph01-net", "route", "model-route" if model else "route",
-                      endpoint_file=path, unit=unit, worker_seconds=worker_seconds)
+                      endpoint_file=path, unit=unit, worker_seconds=worker_seconds,window_seconds=window_seconds)
         with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as p:
             try:
                 with selectors.DefaultSelector() as sel:

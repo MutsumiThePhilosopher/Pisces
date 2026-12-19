@@ -16,6 +16,37 @@ SHARED_OUTPUT = 10000
 WORKER_SECONDS = 63
 SHARED_SECONDS = 300
 SHARED_METER_MS = 390000
+WINDOW_SECONDS = 10800
+# Leave room for the route and worker to exit and for the isolated HOME
+# to be verified and committed before the operator's absolute deadline.
+COMMIT_SECONDS = 90
+
+
+def admission(idle):
+    """Don't enter an expensive new request just before stopping."""
+    number(idle, 1, SHARED_SECONDS, integer=True)
+    return max(150, idle + COMMIT_SECONDS)
+
+
+def window_deadline(start, seconds):
+    """Absolute monotonic deadline, shared by the trusted Linux workers."""
+    number(seconds, 130, WINDOW_SECONDS, integer=True)
+    return int((start + seconds - COMMIT_SECONDS) * 1000)
+
+
+def span(deadline, now):
+    remaining = number(deadline, 1, integer=True)-int(now*1000)
+    return number((remaining+999)//1000, 1, WINDOW_SECONDS, integer=True)
+
+
+def exit_for(reason):
+    if reason in ("window_margin","provider_window_deadline"):
+        return "time_margin"
+    if reason in ("operator_pause","operator_stop"):
+        return reason
+    return "incomplete"
+
+
 # Only the complete, release-pinned shellm system prompt in an operator
 # window is eligible. Neither a role hint nor history can opt in.
 MONOLITH = "3bae52381c49a84c2f03799af511e3b236b9d91d675da5ecb49fa087582b99ac"
@@ -33,7 +64,7 @@ def worker_timeout(system, shared, turns, seconds):
 
 
 def remaining_timeout(seconds, remaining):
-    """Fit the alarm inside the grant, including transport and checkpoint slack."""
+    """Legacy non-streaming diagnostic cutoff. Do not use as a live idle clock."""
     number(seconds, 1, SHARED_SECONDS, integer=True)
     require(remaining > 90, "remaining_budget")
     return min(seconds, max(1, int(remaining) - 90))

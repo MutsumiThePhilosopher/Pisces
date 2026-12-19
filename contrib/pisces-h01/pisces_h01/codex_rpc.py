@@ -7,8 +7,10 @@ raw HTTP requests, account switching or general-purpose request endpoint.
 import json
 from pathlib import Path
 import re
+import signal
 import subprocess
 import tempfile
+import time
 
 from .codec import Rejected, canonical, fields, number, one, parse, public_data, require
 from .limits import EFFORTS as ACTIVE_EFFORTS
@@ -147,6 +149,64 @@ class ProtocolError(Exception):
     """Fixed labels only. Provider error strings can include private material."""
 
 
+class IdleClock:
+    """Single-use app-server worker. Progress cannot move the absolute deadline.
+
+    Only count the presence of new content or growth in billed output for
+    this turn. Do not collect, reconstruct or export the content of deltas.
+    """
+    def __init__(self,seconds,deadline,*,clock=time.monotonic,timer=signal.setitimer):
+        self.seconds = number(seconds,1,limits.SHARED_SECONDS,integer=True)
+        self.clock,self.timer = clock,timer
+        self.last = self.clock()
+        self.deadline = number(deadline,1,integer=True)/1000
+        require(self.deadline-self.last <= limits.WINDOW_SECONDS,"clock_limit")
+        self.events = self.output = 0
+
+    def checked_now(self):
+        now = self.clock()
+        if now >= self.deadline:
+            raise ProtocolError("window_deadline")
+        if now-self.last >= self.seconds:
+            raise ProtocolError("idle_timeout")
+        return now
+
+    def arm(self,*_):
+        now = self.checked_now()
+        self.timer(signal.ITIMER_REAL,max(.0001,min(self.deadline,self.last+self.seconds)-now))
+
+    def note(self,method,data,thread,turn,output=None):
+        if data.get("threadId")!=thread or data.get("turnId")!=turn:
+            return
+        if method=="thread/tokenUsage/updated":
+            if type(output) is not int or output<=self.output:
+                return
+            self.output=output
+        elif method in ("item/agentMessage/delta","item/reasoning/textDelta",
+                        "item/reasoning/summaryTextDelta"):
+            if not isinstance(data.get("delta"),str) or not data["delta"].strip():
+                return
+        else:
+            return
+        # A late event may not revive an expired grant or a stalled turn.
+        self.last=self.checked_now()
+        self.events+=1
+        self.arm()
+
+    def __enter__(self):
+        self.prev=signal.signal(signal.SIGALRM,self.arm)
+        try:
+            self.arm()
+        except BaseException:
+            signal.signal(signal.SIGALRM,self.prev)
+            raise
+        return self
+
+    def __exit__(self,*_):
+        self.timer(signal.ITIMER_REAL,0)
+        signal.signal(signal.SIGALRM,self.prev)
+
+
 def category(obj):
     s = str(obj).lower()
     for name, patterns in (
@@ -165,8 +225,9 @@ def category(obj):
 
 
 class Client:
-    def __init__(self, process):
+    def __init__(self, process, progress=None):
         self.p = process
+        self.progress = progress
         self.pending = []
         self.remaining = 4*1024*1024
         self.started = 0
@@ -265,6 +326,8 @@ class Client:
                 counts = usage(dict(in_tok=v["inputTokens"], out_tok=v["outputTokens"],
                                     think_tok=v["reasoningOutputTokens"]))
                 self.measured = counts
+            if self.progress is not None:
+                self.progress.note(m,data,self.thread,tid,counts.get("out_tok"))
             if m == "turn/completed" and data["turn"]["id"] == tid:
                 if data["turn"]["status"] != "completed":
                     raise ProtocolError(category(data["turn"].get("error")))
@@ -284,7 +347,7 @@ class Client:
         return dict(result=validate(parse(messages[0], 1024)), usage=counts)
 
 
-def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=False, effort=None):
+def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=False, effort=None, progress=None):
     # The dedicated login service owns CODEX_HOME, never the H01 agent. No
     # shell, workspace, durable thread, project config, MCP or arbitrary RPC.
     extra = wake_instructions(wake_turns, shared=shared)
@@ -294,7 +357,7 @@ def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=Fa
     with tempfile.TemporaryDirectory() as d:
         with subprocess.Popen([cli, *FLAGS, "--log-dir", d], env=env, cwd=d, stdin=subprocess.PIPE,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as p:
-            rpc = Client(p)
+            rpc = Client(p,progress)
             result = {}
             try:
                 instructions = RULE

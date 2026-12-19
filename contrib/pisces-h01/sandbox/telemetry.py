@@ -42,12 +42,15 @@ def total(rows,key,limit=10**7):
     return sum(number(r[key],0,limit,integer=True) for r in rows)
 
 
-def usage(rows, *, shared=False):
+def usage(rows, *, shared=False,window=None):
     require(not any(r.get("estimated",False) for r in rows),"estimated_usage")
     efforts=[one(r["h01_effort"],EFFORTS) if "h01_effort" in r else None for r in rows]
+    max_ms = SHARED_METER_MS if shared else 270000
+    if shared and window and "seconds_left" in window:
+        max_ms = number(window["seconds_left"],130,10800,integer=True)*1000
     return dict(calls=len(rows),in_tok=total(rows,"in_tok"),out_tok=total(rows,"out_tok"),
                 think_tok=total(rows,"think_tok"),efforts=efforts,
-                request_ms=total(rows,"h01_request_ms",SHARED_METER_MS if shared else 270000))
+                request_ms=total(rows,"h01_request_ms",max_ms))
 
 
 def measure(rec,steps,rows,runs):
@@ -56,7 +59,7 @@ def measure(rec,steps,rows,runs):
     turns=[s for s in steps if s["type"] in ("reasoning","final") and
            s.get("run_id") in runs and "llm_s" in s]
     outputs=[s for s in steps if s["type"]=="shell-output" and s.get("run_id") in runs]
-    native=usage(primary, shared=rec["state"]=="follow" and "session" in rec)
+    native=usage(primary, shared=rec["state"]=="follow" and "session" in rec,window=rec.get("session"))
     # Retain the only historical evidence for initial, single-wake runs.
     if rec.get("efforts") and len(rec["efforts"])==len(primary):
         if native["efforts"]==[None]*len(primary):
@@ -88,6 +91,9 @@ def checked(rows,records):
                     require(n,"orphan_usage")
                     shared = item is row["native"] and rec["state"]=="follow" and "session" in rec
                     bound = SHARED_METER_MS if shared else 270000
+                    if shared and "seconds_left" in rec["session"] and k=="request_ms":
+                        bound = number(rec["session"]["seconds_left"],130,10800,integer=True)*1000
+                        require(item[k]<=bound,"window_usage")
                     number(item[k],0,n*(bound if k=="request_ms" else 10**7),integer=True)
             for label in array(item["efforts"],n,n):
                 if label is not None:

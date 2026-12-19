@@ -105,7 +105,8 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
         vault.sync_dir(p)
         try:
             trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn,
-                            window=window, controls=period.controls if period else None)
+                            window=window, controls=period.controls if period else None,
+                            check_window=period.between if period else None)
             require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
                     "checkpoint_not_saved")
             if follow:

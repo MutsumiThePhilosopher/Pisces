@@ -270,9 +270,12 @@ class Connected(focus.Period):
                         why="rounds"
                         break
                     gap=max(0,self.due-self.elapsed())
-                    if self.left()<gap+focus.MINIMUM and not can_poll:
-                        why="time_margin"
-                        break
+                    if self.left()<gap+self.minimum:
+                        if not can_poll:
+                            why="time_margin"
+                            break
+                        wait(min(2,max(.01,self.poll_due-self.elapsed())))
+                        continue
                     if gap:
                         wait(min(2,gap,max(.01,self.poll_due-self.elapsed())) if can_poll else min(2,gap))
                         continue
@@ -287,7 +290,7 @@ class Connected(focus.Period):
                     item=self.finish(report)
                     emit(item)
                     if not item["complete"]:
-                        why="incomplete"
+                        why=limits.exit_for(item.get("boundary",{}).get("reason"))
                         break
             finally:
                 self.active=False

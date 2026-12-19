@@ -29,7 +29,8 @@ def failure_receipt(report):
                "period_stopped","remaining_budget","inspection_failed","checkpoint_not_saved",
                "follow_reconciliation","KeyboardInterrupt","TimeoutExpired","client_refused",
                "unmatched_context","usage_mismatch","classification","effort","output_ceiling"}
-    allowed.update("provider_"+c for c in ("network","worker_timeout","output","auth","access","quota","model","schema",
+    allowed.update("provider_"+c for c in ("network","worker_timeout","idle_timeout","window_deadline",
+                   "output","auth","access","quota","model","schema",
                    "configuration","provider","protocol","client_io","unexpected_capability",
                    "unexpected_item","no_eligible_model","output_limit","unmetered","reply_rejected"))
     failure = report.get("failure")
@@ -68,6 +69,19 @@ class Period:
         self.closed=night_review.closed_marker(self.control)
         self.path=base/f"period-{self.seq:02}"
 
+    @property
+    def minimum(self):
+        return max(MINIMUM,limits.admission(self.controls.shared_timeout)+50)
+
+    def between(self):
+        require(self.active and self.index==self.completed+1,"not_in_wake")
+        cause=self.cause()
+        if cause in ("operator_stop","operator_pause"):
+            return cause
+        if cause or self.left()<limits.admission(self.controls.shared_timeout)+30:
+            return "window_margin"
+        return None
+
     def left(self):
         return min(self.until-self.clock(),self.deadline-self.elapsed())
 
@@ -94,7 +108,7 @@ class Period:
 
     def begin(self,seq):
         require(self.active and not self.cause() and self.elapsed()>=self.due
-                and self.left()>=MINIMUM-30 and self.index<self.limit
+                and self.left()>=self.minimum-30 and self.index<self.limit
                 and seq==self.seq+self.index and self.completed==self.index,"round_inactive")
         self.index+=1
         self.prior=self.used
@@ -157,7 +171,7 @@ class Period:
                         why="rounds"
                         break
                     gap=max(0,self.due-self.elapsed())
-                    if self.left()<gap+MINIMUM:
+                    if self.left()<gap+self.minimum:
                         why="time_margin"
                         break
                     if gap:
@@ -174,7 +188,7 @@ class Period:
                     item=self.finish(report)
                     emit(item)
                     if not item["complete"]:
-                        why="incomplete"
+                        why=limits.exit_for(item.get("boundary",{}).get("reason"))
                         break
                     if not self.real and self.completed>=offline_rounds:
                         # The offline operator command defaults to one complete rehearsal.
@@ -315,6 +329,12 @@ def brief(state):
             info=rows[-1]["boundary"]
             outputs.append(f'结束原因 {info["reason"]}。最后一次请求档位 {info["effort"]}，'
                            f'接收上限 {info["max_output"]}，用时 {info["elapsed_ms"]} 毫秒。')
+            if "window_ms" in info:
+                outputs.append(f'连续无进展上限 {info["worker_seconds"]} 秒。'
+                               f'提交时距模型硬截止 {info["window_ms"]} 毫秒。')
+            if "progress_events" in info:
+                outputs.append(f'收到有效进展 {info["progress_events"]} 次，'
+                               f'结束时距上次进展或计时开始 {info["quiet_ms"]} 毫秒。')
             if "refused_usage" in info:
                 u=info["refused_usage"]
                 outputs.append(f'另有未执行的返回，输入 {u.get("in_tok","未知")}，'

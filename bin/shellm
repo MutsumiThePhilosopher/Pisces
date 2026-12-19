@@ -2917,6 +2917,12 @@ run_loop() {
     # Spin/stall guard state (see SHELLM_MAX_*_FAILURES).
     local _consec_fail=0 _repeat_fail=0 _prev_fail_code=""
     while [[ -z "$SHELLM_MAX_ITERATIONS" || "$iteration" -lt "$SHELLM_MAX_ITERATIONS" ]]; do
+        if [[ "${HEADLONG_H01_COGNITION:-}" == 1 && "${HEADLONG_H01_WINDOW:-}" == 1 ]]; then
+            local gate_rc=0
+            "${HEADLONG_H01_HOOK:?}" gap "$_run_step_id" || gate_rc=$?
+            if [[ "$gate_rc" -eq 78 ]]; then return 0; fi
+            if [[ "$gate_rc" -ne 0 ]]; then return "$gate_rc"; fi
+        fi
         iteration=$((iteration + 1))
         local iter_label
         if [[ -n "$SHELLM_MAX_ITERATIONS" ]]; then
