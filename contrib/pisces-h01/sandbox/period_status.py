@@ -105,6 +105,7 @@ class Pulse:
             data=dict(self.state,at=now,grant=a.grant.id,drain=a.draining,
                 computing=bool(item and item.presented and not item.stopped),
                 current=a.p.used if item else 0,progress=item.last if item else 0,
+                focus_thread=uid(item.e["thread"]) if item else None,
                 web=len(a.web.seen) if a.web else 0,done=final,
                 mail={k:getattr(m,k) for k in MAIL} if m else {})
             await asyncio.to_thread(slack_pair.atomic,a.p.path/"pulse",canonical(data).encode())
@@ -311,6 +312,10 @@ def snapshot(base,current_period,*,display=False):
         messages=m,counters=counts,unresolved=sum(not x["resolved"] for x in entries),
         metered=sum(x["sample"]["out_tok"] is not None for x in entries),
         usage=totals,withdrawn=sum(x["withdrawn"] for x in entries))
+    if not display:
+        flags.update(active_provider=working["provider"] if live and working else None,
+                     pending_request=working["id"] if working else None,
+                     focus_thread=uid(pulse["focus_thread"]) if current and pulse.get("focus_thread") else None)
     if "deepseek" in g.backends:
         flags["providers"]={}
         for key,b in g.backends.items():

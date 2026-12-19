@@ -61,10 +61,18 @@ def audit(home, mode, info):
         require(view.checksum()==info["state"] and root==info["root"]
                 and cv.anchor(c)==info["prefix"],"changed_checkpoint")
         return dict(root=root,epoch=view.epoch)
-    require(mode=="audit" and not any(home.iterdir()),"preflight")
+    require(mode in ("audit","diagnose") and not any(home.iterdir()),"preflight")
     files,size=vault._copy(DATA/f"v{count}",home,personal=personal,wide=wide)
     c=Control(home/"private")
     require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
+    if mode=="diagnose":
+        from pisces_h01.continuity.diagnostics import describe
+        require(os.statvfs(DATA).f_flag & os.ST_RDONLY,"readonly_image")
+        view=replay(c)
+        cv.check_guard(c,guard,view)
+        require(c.root==info["root"] and view.checksum()==info["state"] and view.epoch==info["epoch"],
+                "diagnostic_replay")
+        return describe(view,info["operation"],info["selector"])
     result=cv.inspect(c,guard,count)
     view=replay(c)
     if personal:

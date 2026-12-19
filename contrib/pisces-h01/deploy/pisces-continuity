@@ -9,11 +9,20 @@ import sys
 sys.dont_write_bytecode=True
 BASE=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(BASE))
-from pisces_h01.codec import Fault,Rejected,canonical,one,require
+from pisces_h01.codec import Fault,Rejected,canonical,one,require,uid
+from sandbox import period_diagnostics as diagnostic
 from sandbox import managed_period,period_controller,period_service,sealed,vault
 
 HELP="""pisces-continuity MODE SLOT
   --status          counters only on a running or stopped period. No HOME contents
+  --providers | --capabilities | --budget | --units   current grant receipts only
+  --threads          latest sealed checkpoint, up to 64 threads, no text
+  --inspect-context  SLOT [request UUID] verified input times, sources and workspace refs
+  --jobs             SLOT [action UUID]  executions, effect receipts and stale rejections
+  --replay           last sealed state and checksum, never resume
+  --inspect-thread | --inspect-session | --inspect-unit   SLOT [UUID], last sealed only
+  --explain-focus | --explain-provider   SLOT [request UUID], last sealed only
+  --migration-report SLOT [thread UUID]   up to 32 verified transitions and failures
   --drain           request end of admissions on this period only
   --halt            revoke this period and request interruption. Check --status
   --preflight       inspect a stopped defensive copy, no execution
@@ -61,7 +70,11 @@ def main(args):
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--extend-archive","--extend-image","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
+    selected=[]
+    if len(args)==3 and args[0] in diagnostic.SELECT:
+        selected=[uid(args[2])]
+        args=args[:2]
+    if len(args)!=2 or args[0] not in (*diagnostic.OPTIONS,"--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--extend-archive","--extend-image","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -79,15 +92,17 @@ def main(args):
             base,_=vault.layout(slot)
             if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--reconcile","--verify-closed","--seal-closed"):
                 args=lab["unit"](360)[:-2]
-                if mode not in ("--preflight","--shadow","--status","--check-return"):
+                if mode not in (*diagnostic.OPTIONS,"--preflight","--shadow","--status","--check-return"):
                     args.extend(["-p","ReadWritePaths="+str(base)])
                 return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
-                                       "--sealed",mode,slot],env=sealed.BASE_ENV,
+                                       "--sealed",mode,slot,*selected],env=sealed.BASE_ENV,
                                       stdin=subprocess.DEVNULL).returncode
             require(period_service.parent(base,None),"operator_required")
     else:
         require(not internal,"invalid_mode")
-    if mode in ops:
+    if mode in diagnostic.OPTIONS:
+        result=diagnostic.read(slot,mode[2:],*selected)
+    elif mode in ops:
         from sandbox import period_status
         result=period_status.control(slot,mode[2:])
     else:

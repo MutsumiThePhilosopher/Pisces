@@ -71,7 +71,7 @@ def sealed_args(folder, origin, guard, mode, *, pipe=None, channels=(),source=No
     i=initial.index(str(home))
     require(initial[i-1]=="--bind" and initial[i+1]==str(home),"fixed_mount")
     initial[i]=str(folder)
-    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute","save","recover"))]
+    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute","save","recover","diagnose"))]
     if worker:
         suffix.extend(str(v) for v in (pipe,*channels))
     return [*initial[:initial.index(str(sealed.PROGRAM))],*suffix]

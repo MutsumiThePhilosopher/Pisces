@@ -82,6 +82,21 @@ class TransferTest(AsyncCase):
                 self.assertEqual(len(j.items("action")),3)
                 self.assertEqual(len(j.items("unit")),5)
                 self.assertEqual(len(j.items("thread")),1)
+                from pisces_h01.continuity.diagnostics import describe
+                report=describe(j,"migration-report",t)
+                for historical in (previous,row):
+                    archived=describe(j,"inspect-session",historical["id"])
+                    self.assertFalse(archived["latest_binding"] or archived["live_resume_verified"])
+                    self.assertEqual(archived["provider"],historical["provider"])
+                    self.assertEqual(archived["generation"],historical["generation"])
+                    self.assertNotIn(private,canonical(archived))
+                self.assertTrue(describe(j,"inspect-session")["latest_binding"])
+                commits=[x for x in report["events"] if x["status"]=="committed"]
+                self.assertEqual([(x["source"],x["target"]) for x in commits],
+                                 [("deepseek","codex"),("codex","deepseek")])
+                self.assertTrue(all(x["verified"] and x["material"]=="full_workset" for x in commits))
+                for hidden in (first,second,private,topic):
+                    self.assertNotIn(hidden,canonical(report))
                 self.assertNotIn(private,canonical(self.native.rows()))
                 self.assertNotIn(private,canonical([r.data for r in j.items("migration").values()]))
         self.drive(test,respond=mock,extra=(Provider(profile()),))
