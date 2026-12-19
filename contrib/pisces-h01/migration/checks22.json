@@ -1,0 +1,29 @@
+{
+  "artifacts": {
+    "synthetic-handoff.json": "6a672922ecbaff539d61490c4ab61d0fd83aaf24f1cfdadfbb03a20c0cd6b968",
+    "synthetic-terra-inputs.json": "e26425de778ff0a012f4c16e182aee729b638de17226c5ced95b79a5b39e7a68",
+    "transfer-pair.json": "1289194f97fe17fa155b99c87c801cbe67faa161655116a194fca8b5b3008768"
+  },
+  "changes": {
+    "test_period_echo.py": "842cf7d2e476f4816453973ee993484f0cf4fbf879aa032547aef02f3fdab52b",
+    "test_terra_compat.py": "9526942678d935c43b8bdfab27e7ecef1321e09e4bdb2b656a9066ffa55f7d28",
+    "test_transfer.py": "8e2baaff27f8f69081209960081979a3e7c6802c63ad80c8276ccf8428731706",
+    "test_transfer_pair.py": "7423a1e2426dd53cbf4654203c7464fc20ee3d09327b302c32b5c662e4e8bf6d"
+  },
+  "exit": 0,
+  "external": false,
+  "log_sha256": "5522c40470a57518f36c79b11a50149b8ca1dd2201e4d3192ea9f4e0cfa5e504",
+  "passed": [
+    "test_transfer_pair.PairedTransfer.test_M01_M08_M09_X2_X3_two_direction_detail_ablation",
+    "test_period_echo.ClosedProof.test_C11_M05_M09_C17_reject_changed_guard_binding_receipt_or_expired_grant",
+    "test_period_echo.Crossing.test_C01_M01_M05_D02_delivered_words_cross_once_and_change_the_next_native_action",
+    "test_terra_compat.LegacyService.test_M13_C14_C18_real_ephemeral_native_and_oversize_denial",
+    "test_transfer.TransferTest.test_M01_M08_M09_M10_X2_bidirectional_actual_read_and_action",
+    "test_transfer.TransferTest.test_M08_revision_frozen_failed_read_and_correction",
+    "test_transfer.TransferTest.test_M09_denied_before_proposal_even_for_derived_summary",
+    "test_transfer.TransferTest.test_X1_X3_same_model_generation_and_abbreviation"
+  ],
+  "provider": "synthetic",
+  "run": 8,
+  "seconds": 117.54
+}

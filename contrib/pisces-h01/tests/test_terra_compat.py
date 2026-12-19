@@ -7,14 +7,22 @@ import runpy
 from native import BASE
 from continuity_fixture import AsyncCase, invoke
 from pisces_h01.continuity.native import Host
-from pisces_h01.continuity.providers.compat import Ephemeral
+from pisces_h01.continuity.providers.compat import Ephemeral,render
 
 
 class LegacyService(AsyncCase):
     def test_M13_C14_C18_real_ephemeral_native_and_oversize_denial(self):
         async def check(j,t,g,p):
             probe=runpy.run_path(str(BASE/"deploy/chatgpt-probe"))
-            receiver=g.providers["codex"]=Ephemeral(g.grant,probe,None)
+            captured=[]
+            class Observed(Ephemeral):
+                async def run(self,packet,activity):
+                    result=await super().run(packet,activity)
+                    if result.state=="completed":
+                        system,body=render(packet,g.grant,False)
+                        captured.append(dict(system=system,input=json.loads(body)))
+                    return result
+            g.providers["codex"]=Observed(g.grant,probe,None)
             outcome=await g.submit(invoke(t))
             self.assertFalse(outcome.usable)
             self.assertEqual(outcome.receipt.reason,"private_prompt")
@@ -35,8 +43,15 @@ class LegacyService(AsyncCase):
                     self.assertIsNotNone(unit["receipt"]["first_ms"])
                     self.assertIsNotNone(unit["presented"])
                 self.assertFalse(p.calls)
+                self.assertEqual(len(captured),2)
+                self.assertIn("[Pisces continuity data]",captured[0]["input"][-1]["content"])
+                self.assertTrue(all("10000 output tokens" in c["system"] for c in captured))
+                self.assertEqual(g.grant.purpose,"synthetic")
                 self.assertEqual(len(j.items("action")),2)
                 if os.environ.get("H01_EVIDENCE"):
+                    (Path(os.environ["H01_EVIDENCE"])/"synthetic-terra-inputs.json").write_text(
+                        json.dumps(dict(simulated=True,external=False,prompts=captured),
+                                   ensure_ascii=False,indent=2,sort_keys=True)+"\n")
                     report=dict(simulated=True,stopped_after=True,calls=len(rows),results=[
                        dict(state=x["state"],inactivity_ms=x["inactivity_ms"],receive=x["receive"],
                             elapsed_ms=x["elapsed_ms"],receipt=x["receipt"]) for x in rows])

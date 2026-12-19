@@ -2,8 +2,8 @@
 import asyncio
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
-import secrets
 import tempfile
 import unittest
 
@@ -16,6 +16,7 @@ from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.journal import uuid4,replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.providers.deepseek import DeepSeek
+from pisces_h01.continuity.providers.compat import render
 from sandbox import period_echo as echo,period_span as span,period_status as status
 from sandbox.managed_period import read,save
 from sandbox.native import Native
@@ -94,12 +95,19 @@ class Crossing(AsyncCase):
     count=direct.Direct.count
 
     def test_C01_M01_M05_D02_delivered_words_cross_once_and_change_the_next_native_action(self):
-        a,b=secrets.token_hex(5),direct.nonce(6)
+        a,b=direct.nonce(5),direct.nonce(6)
         async def run():
             question="Try the color "+a
             answer="I can check "+b
+            prompt=[]
             async def reply(packet,active,q):
-                return answer if packet.envelope["role"]=="responder" else "A suggestion."
+                if packet.envelope["role"]!="responder":
+                    return "A suggestion."
+                system,body=render(packet,g.grant,False)
+                self.assertIn(question,body)
+                self.assertNotIn(answer,body)
+                prompt.append(dict(system=system,input=json.loads(body)))
+                return answer
             async with self.env(paired_dm=True,respond=reply) as (j,t,g,p):
                 async with Host(g,self.native) as h:
                     dm=Paired(h,self.store,self.start)
@@ -152,4 +160,20 @@ class Crossing(AsyncCase):
                     self.assertEqual(self.count(),1)
                     self.assertEqual(len(j.items("reply")),1)
                     self.assertEqual(replay(self.control).checksum(),j.checksum())
+                    self.assertEqual(len(prompt),1)
+                    self.assertEqual(g.grant.purpose,"synthetic")
+                    self.assertFalse(service.external)
+                    wire=service.calls[0]
+                    self.assertNotIn("reasoning_content",canonical(wire))
+                    self.assertNotIn("reasoning_content",canonical(prompt))
+                    if os.environ.get("H01_EVIDENCE"):
+                        product=dict(schema="pisces.synthetic.handoff/1",external=False,
+                            native=True,peer="simulated",slack="simulated",
+                            question=question,answer=answer,reply_input=prompt[0],
+                            autonomous_input=wire,complete_presentation=receipt["state"]=="presented",
+                            simulated_posts=self.count(),replay_matches=True,
+                            file_value=(n.work/"choice").read_text(),autonomous_calls=len(service.calls))
+                        path=Path(os.environ["H01_EVIDENCE"])/"synthetic-handoff.json"
+                        body=json.dumps(product,ensure_ascii=False,indent=2,sort_keys=True)
+                        path.write_text(body.replace(str(self.home),"<synthetic-home>")+"\n")
         asyncio.run(asyncio.wait_for(run(),100))

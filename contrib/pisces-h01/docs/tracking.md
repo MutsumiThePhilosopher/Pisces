@@ -4,6 +4,8 @@
 
 本页中的文件名相对于 [pisces_h01](../pisces_h01)，原生路径相对于 [Headlong 根](../../..)。每个 T 号对应[具体命令、方法名和结果](verification.md)。可同时对照[完整运行输出](../evidence/mechanisms/results.txt)、[独立重放快照](../evidence/audits)和[原生回归](../evidence/native)。B 号见[独立实验协议](experiments.md)，其离线结果仅验证流程。
 
+[持续认知与双后端附录](dual-verification.md)单列后续实现和证据。以下 G0–G5 沿用最初 H01 闸门编号，与后续 GPT 专项 G01–G07 无关。
+
 ## 实施闸门
 
 | 闸门 | 状态 | 实际入口、测试和证据 | 范围 |
@@ -34,10 +36,10 @@
 | 需求 | 状态 | 已有模块与具体证据 | 未覆盖或不能推出 |
 |---|---|---|---|
 | PS-01 持续运行与连续性 | PARTIAL | 原生 `bin/thinkers`、`traj`、[vault.py](../sandbox/vault.py)，T01/T02/T11、[接续测试](../tests/test_vault.py)及[离线长测](../evidence/extended/long-run.jsonl) | 验证了原生短循环、[时段到对话的接续](../evidence/night/ubuntu.json) 和两次启动，未验证长期稳定性 |
-| PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 没有 token 级中断、严格全双工保证。H03 |
+| PS-02 异步全双工 | PARTIAL | 原生 `responder` 独立收件，`store.consume` 在边界跟进。T11 [忙碌时到达](../evidence/mechanisms/t11-busy.json) | 持续版 [M02/M07](dual-verification.md) 可并行收件和等待工具，受已授单槽约束。没有 token 级中断或严格全双工保证 |
 | PS-03 时间与未发生事件 | IMPLEMENTED_AND_TESTED | `predict.py`，T06 [覆盖片段与迟到修订](../evidence/audits/T06_coverage_fragments_late_revision_duplicate_and_after_grace.json) | 仅有可靠覆盖时推断缺失 |
 | PS-04 持续内部状态 | IMPLEMENTED_AND_TESTED | `runtime.py`、`belief.py`、`attention.py`，T02/T08 [历史差异](../evidence/mechanisms/t08-comparison.json) | 有机制因果影响，B05 真实泛化未测 |
-| PS-05 异构与多时间尺度 | PARTIAL | [固定间隔与原生定时器](../evidence/cadence/t09-fixed-cadence.json)、`boundary.py` 的处理限额、到期窗口，T09/T11 | 动态异构过程管理留 H03 |
+| PS-05 异构与多时间尺度 | PARTIAL | [固定间隔与原生定时器](../evidence/cadence/t09-fixed-cadence.json)、`boundary.py` 的处理限额、到期窗口，T09/T11 | [M03/M11](dual-verification.md) 已有双后端、独立计量与会话亲和。自主动态匹配未验证 |
 | PS-06 非明文认知 | DEFERRED | T08 仅验证显式符号背景和语言模型配合 | 未执行原潜空间或非明文实验，H05 |
 | PS-07 多种记忆 | IMPLEMENTED_AND_TESTED | 保留 `bin/mem` 与 `bin/recap`，新增 `belief.explain` 与 `experience.episodes`。T04/T10、原生记忆脚本 | 没有以摘要替代原始证据 |
 | PS-08 非明文印象 | DEFERRED | T08 [背景消融](../evidence/mechanisms/t08-background.json) 和 B05 设计只检验功能影响 | 显式投影不满足禁止明文的原实验 |
@@ -57,7 +59,7 @@
 | PS-22 世界模型自省与惊奇 | IMPLEMENTED_AND_TESTED | `belief.explain`、`issues.py`、`predict.report`，T04/T05/T08 | 限于可计算冲突、误差与问题，不推断体验 |
 | PS-23 预测驱动的模式切换 | PARTIAL | `attention.py` 改变选择机会。T08/T09 | 内生无聊和完整模式动力学留 H02/H03 |
 | PS-24 自传式反刍 | PARTIAL | `experience.episodes` 原文链接与后续修正、`candidates.py`。T08/T10、B03。见[一次真实模型主动打开两段合成经历](../evidence/cognition/paired/association/new) | 有相关记忆索引提示，未证明自然长期反刍 |
-| PS-25 全局工作空间 | DEFERRED | T08 测得的是有限提示投影，原生模块各自运行 | 没有跨局部过程的广播竞争，H03 |
+| PS-25 全局工作空间 | PARTIAL | T08 的有限提示投影，持续版 [M12/C09](dual-verification.md) 加入有限广播。见[启用](../migration/board-on.json)和[关闭](../migration/board-off.json)两类消费者的实测差异 | 只验证受限工作空间。完整 H03 竞争和自然行为尚未验证 |
 | PS-26 内感知 | PARTIAL | `soma.py` 真实与未知分离，低资源缩减候选。T09 [运行时采样](../evidence/audits/T09_actual_limits_pause_resume_and_concurrent_callers.json)、[资源误差和行动](../evidence/extended/t09-resource-chain.json) | 完整内部预测留 H02 |
 | PS-27 自我维持 | PARTIAL | `budget.py`、原生停止权、`vault.py` 私有检查点。T09/T11/T12 | 由外部操作者管理。没有内生稳态或自行延长授权 |
 | PS-28 自我与身体边界 | PARTIAL | `events.py`、`config.py`、[隔离槽](../sandbox/slots.py)，T07/T09/T12 | 已区分运行时、身份、权限与来源。完整因果归属和迁移未研究 |

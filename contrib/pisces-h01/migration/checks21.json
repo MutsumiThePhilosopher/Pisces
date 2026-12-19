@@ -1,0 +1,129 @@
+{
+  "browser": {
+    "archive_states": 5,
+    "chromium": "156.0.8078.79",
+    "combined_budget": true,
+    "continuity": true,
+    "denied": true,
+    "filters": 4,
+    "foreground": true,
+    "interrupted": true,
+    "literal_markup": true,
+    "live": true,
+    "manual_lock": true,
+    "paired": true,
+    "prior_attachment": true,
+    "providers": 2,
+    "refusal_binding": true,
+    "reloaded": true,
+    "revoked": true,
+    "role_limits": true,
+    "stale": true,
+    "stopped": true,
+    "stream_frames": 2,
+    "widths": [
+      320,
+      360,
+      390,
+      430,
+      768,
+      1280
+    ]
+  },
+  "denial": {
+    "exit": 0,
+    "log_sha256": "ccc3bc7bf3245035d8a66af6011e51bd7a532b327d80f861ff3d5b91d7fa9c1c",
+    "passed": [
+      "test_tool_denial.Denied.test_D02_M06_deletion_and_hidden_path_do_not_leak_partial_results",
+      "test_tool_denial.Denied.test_M01_M06_M13_D02_protected_name_returns_sealed_denial_then_safe_write",
+      "test_period_refusal.ClosedRefusal.test_D02_M06_C13_feedback_across_real_controller_and_one_seal",
+      "test_deep_tools.Tools.test_D01_D05_M11_model_sees_error_and_revises_without_executing_proposal",
+      "test_deep_tools.Tools.test_D01_M11_repeat_invalid_never_spins",
+      "test_deep_tools.Tools.test_D02_D04_M13_complete_protocol_real_feedback",
+      "test_deep_tools.Tools.test_D05_D06_C13_length_never_executes_partial_tool_or_drains",
+      "test_deep_tools.Tools.test_D05_cannot_execute_incomplete_stream",
+      "test_managed_native.EffectRecovery.test_C06_C12_sensitive_concurrent_file_change_and_timeout"
+    ],
+    "run": 9,
+    "seconds": 150.249
+  },
+  "gates": {
+    "codes": {
+      "compatibility": 0,
+      "count": 0,
+      "evidence": 0,
+      "parse": 0,
+      "scan": 0,
+      "shellcheck": 0,
+      "trials": 0,
+      "trials2": 0
+    },
+    "commit": "c4e1ba06f00c202e26a989ce34d3e8b81e63fe58",
+    "limit": 12500,
+    "loc": 12360,
+    "logs": {
+      "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+      "count": "5be3782efe23d584730f293c57bdde8527e6599b93e9b0b7686b564d0d0429c3",
+      "evidence": "1c098b98bfa00686ed53da91edc6a746c1573bf489bc3b00f5f4d7442a49e014",
+      "parse": "62c77adebb8e9c0e728d779fc541f12183a8445d50f28fb00dff298d52af1bab",
+      "scan": "c346e705c9efea50e176ef2908360c77a4bada7086b28b7422bcbdc9b9d9f825",
+      "shellcheck": "602a71b38b7fbce7eb2ee33a72312c282bea74a264fc573d29a31134bb69a300",
+      "trials": "440ff3098de6506c2002002b8570ed7c2ea267c9156c7070c818c1aa9fd4bd3e",
+      "trials2": "61bdbd81403fa14511e34b89ebd530f802de8e4d1d259740395c067717ca995d"
+    },
+    "tree": "22560b6d98469b4ce0523fe34950b71a1120673c",
+    "whitespace_errors": false
+  },
+  "legacy": {
+    "exit": 0,
+    "log_sha256": "35d25db3ac5de47032d9d448102a6823ef1e6147684bfd7e492c791d5672f4fe",
+    "passed": [
+      "test_period_review.LegacySeal.test_C13_M11_M13_failed_historical_tool_does_not_turn_into_success",
+      "test_period_span.SpanTests.test_C10_D06_recount_withdrawal_truncation_no_double_count",
+      "test_period_span.SpanTests.test_C13_no_restart_after_stop_ambiguity_recovery_or_fault",
+      "test_period_span.SpanTests.test_D06_M07_M11_token_price_and_ancestry",
+      "test_flash_long.FlashScope.test_D02_D05_large_stream_accepted_only_with_long_profile_and_clean_end",
+      "test_flash_long.FlashScope.test_D06_C13_successor_locked_to_sealed_parent_and_original_deadline",
+      "test_flash_long.FlashScope.test_D06_M09_https_worker_revalidates_exact_wire_without_touching_credentials",
+      "test_period_observer.Protected.test_M12_D06_same_device_previous_block_requires_immutable_chain",
+      "test_period_observer.Protected.test_M12_owner_projection_filter_terminal_binding_and_revocation",
+      "test_period_observer.Protected.test_M12_words_and_delimiters",
+      "test_period_controls.During.test_C13_M07_live_drain_and_cli",
+      "test_period_controls.During.test_C13_M07_live_halt_and_no_late_effect",
+      "test_period_controls.During.test_C14_M13_same_receipt_for_rejected_response"
+    ],
+    "run": 13,
+    "seconds": 118.298
+  },
+  "monitored": {
+    "exit": 0,
+    "log_sha256": "c190036811ccc0f31710e1256b83c2971e89ebad86d39f56eeac2789e9a4f922",
+    "passed": [
+      "test_period_refusal.ClosedRefusal.test_D02_M06_C13_feedback_across_real_controller_and_one_seal",
+      "test_period_observer.Protected.test_M12_D06_same_device_previous_block_requires_immutable_chain",
+      "test_period_observer.Protected.test_M12_owner_projection_filter_terminal_binding_and_revocation",
+      "test_period_observer.Protected.test_M12_words_and_delimiters",
+      "test_period_diagnostics.Inspect.test_M01_M05_M11_M12_C17_closed_readouts_have_no_side_effects",
+      "test_monitor.Monitor.test_T08_T12_inline_visibility_and_idle_not_total_time",
+      "test_monitor.Monitor.test_T09_T10_direct_grant_receipts_and_margins",
+      "test_monitor.Monitor.test_T09_T11_active_pending_and_closed_are_distinct",
+      "test_monitor.Monitor.test_T09_T12_per_call_allowlist_and_consistency",
+      "test_monitor.Monitor.test_T09_T12_projection_interruption_and_resumption_do_not_reset_grant",
+      "test_monitor.Monitor.test_T12_explicit_notes_only_no_prompts_credentials_or_dialog",
+      "test_monitor.Monitor.test_T12_key_scope_single_read_expiry_revocation",
+      "test_monitor.Monitor.test_T12_mask_citations_before_excerpt_and_keep_authored_notes",
+      "test_monitor.Monitor.test_T12_real_http_private_route_and_one_proof",
+      "test_period_mail.PairedPeriod.test_D06_D07_M11_metered_no_provider_subquota",
+      "test_period_mail.PairedPeriod.test_D06_M11_sealed_combined_limits",
+      "test_period_mail.PairedPeriod.test_D06_M11_sealed_long_tools_and_ordinary_reply",
+      "test_period_mail.PairedPeriod.test_M05_C10_C11_M13_explicit_product_only",
+      "test_period_mail.PairedPeriod.test_M05_M06_M10_C17_sealed_first_two_followups_and_initiative",
+      "test_period_mail.PairedPeriod.test_M05_M09_M11_M13_D02_D04_sealed_dual_provider_one_ledger",
+      "test_period_mail.PairedPeriod.test_M13_M14_maximum_slot_count_same_effects",
+      "test_period_race.CrossedAck.test_C01_C05_M05_M11_no_dispatch_after_changed_readset",
+      "test_period_race.CrossedAck.test_M09_M11_crossed_native_tool_continuation"
+    ],
+    "run": 23,
+    "seconds": 584.051
+  }
+}

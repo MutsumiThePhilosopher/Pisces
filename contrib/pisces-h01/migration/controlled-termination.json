@@ -1,0 +1,108 @@
+{
+  "drain": {
+    "blocked_reuse": true,
+    "owner_scope": "synthetic",
+    "result": {
+      "automatic_resume": false,
+      "bytes": 303259,
+      "channels": 6,
+      "charged": 0,
+      "epoch": 1,
+      "executions": 1,
+      "external": false,
+      "failures": [],
+      "files": 113,
+      "generation": 2,
+      "mode": "synthetic",
+      "new_checkpoints": 1,
+      "ok": true,
+      "pending": {
+        "action": 0,
+        "migration": 0,
+        "part": 0,
+        "reply": 0,
+        "unit": 0,
+        "unmetered": 0
+      },
+      "provider_turns": 0,
+      "reason": "drain",
+      "replay_matches": true,
+      "schema": "pisces.handover/2",
+      "simulated": 1,
+      "stopped": true
+    },
+    "terminal": "completed"
+  },
+  "format": {
+    "blocked_reuse": true,
+    "owner_scope": "synthetic",
+    "result": {
+      "automatic_resume": false,
+      "bytes": 284906,
+      "channels": 6,
+      "charged": 0,
+      "epoch": 1,
+      "executions": 0,
+      "external": false,
+      "failures": [
+        "rejected"
+      ],
+      "files": 103,
+      "generation": 2,
+      "mode": "synthetic",
+      "new_checkpoints": 1,
+      "ok": false,
+      "pending": {
+        "action": 0,
+        "migration": 0,
+        "part": 0,
+        "reply": 0,
+        "unit": 0,
+        "unmetered": 0
+      },
+      "provider_turns": 0,
+      "reason": "segment_failed",
+      "replay_matches": true,
+      "schema": "pisces.handover/2",
+      "simulated": 1,
+      "stopped": true
+    },
+    "terminal": "rejected"
+  },
+  "halt": {
+    "blocked_reuse": true,
+    "owner_scope": "synthetic",
+    "result": {
+      "automatic_resume": false,
+      "bytes": 296922,
+      "channels": 6,
+      "charged": 0,
+      "epoch": 1,
+      "executions": 0,
+      "external": false,
+      "failures": [
+        "revoked"
+      ],
+      "files": 108,
+      "generation": 2,
+      "mode": "synthetic",
+      "new_checkpoints": 1,
+      "ok": false,
+      "pending": {
+        "action": 0,
+        "migration": 0,
+        "part": 0,
+        "reply": 0,
+        "unit": 0,
+        "unmetered": 0
+      },
+      "provider_turns": 0,
+      "reason": "stop",
+      "replay_matches": true,
+      "schema": "pisces.handover/2",
+      "simulated": 1,
+      "stopped": true
+    },
+    "terminal": "completed"
+  }
+}

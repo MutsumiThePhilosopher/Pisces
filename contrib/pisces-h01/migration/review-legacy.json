@@ -1,0 +1,18 @@
+{
+  "automatic_resume": false,
+  "baseline": "a427be3bd4af193f7cb71175e28199c38855ceb4",
+  "direct_reopen_refused": true,
+  "external": false,
+  "new_calls": 0,
+  "new_effects": 0,
+  "ok": false,
+  "previous_terminal": "segment_failed",
+  "reason": "protected_name",
+  "relay": [
+    "unverified_tool"
+  ],
+  "replay_matches": true,
+  "review_replayed": true,
+  "simulated_provider": true,
+  "worker_rc": 0
+}

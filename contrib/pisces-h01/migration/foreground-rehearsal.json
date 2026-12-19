@@ -1,0 +1,233 @@
+{
+  "admission": {
+    "automatic_resume": false,
+    "channels": 180,
+    "charged": 0,
+    "executions": 7,
+    "external": false,
+    "new_checkpoints": 1,
+    "pending": {
+      "action": 0,
+      "migration": 0,
+      "part": 0,
+      "reply": 0,
+      "unit": 0,
+      "unmetered": 0
+    },
+    "provider_turns": 0,
+    "replay_matches": true,
+    "simulated": 10
+  },
+  "commands": {
+    "budget": {
+      "exit": 0,
+      "sha256": "fbd6dbbbd6dc5d6ffbdc5ca33c27ee8e58a6c49973796ed49106590c40726bfd"
+    },
+    "capabilities": {
+      "exit": 0,
+      "sha256": "37fe54cda122050e125d33200f5952979d5cfa8e766574435e0348d7c11d3b3a"
+    },
+    "check-return": {
+      "exit": 0,
+      "sha256": "8b4d92bade2374ee1e60efe4252a566d4a85dd6e495163dbeaf2c4b9cfcbec14"
+    },
+    "explain-focus": {
+      "exit": 0,
+      "sha256": "651743af29e6f94075f6faa0a9c36e9b6f9445d19f98e247bf9095e710254b96"
+    },
+    "explain-provider": {
+      "exit": 0,
+      "sha256": "bedca85b988f825e21ddc69f5b946c183eeba42b4009ed99644486b41d6a25f2"
+    },
+    "extend-archive": {
+      "exit": 0,
+      "sha256": "bd8d37184a08449d5b417b2a6df5abafa92c47638583123bcbe00ab3e3fac395"
+    },
+    "extend-image": {
+      "exit": 0,
+      "sha256": "8864d86adb6d7aa8314cb0cd7aa98f04d04efec8ac5003bde96078d12337572a"
+    },
+    "initial": {
+      "exit": 0,
+      "sha256": "d7eb4657176e0b467191a40bfcdf8731a27eb06eb4e537fcb63c69807abdcd1e"
+    },
+    "inspect-context": {
+      "exit": 0,
+      "sha256": "ee7dff94e840b340f748283b06fdc87266b1ff481ff52486adf09d7638613e33"
+    },
+    "inspect-session": {
+      "exit": 0,
+      "sha256": "a9691722b457966b5ccbb2d096a6e6ffeb3372e15445da8acfd056eba1267c9c"
+    },
+    "inspect-thread": {
+      "exit": 0,
+      "sha256": "6fb19bbe3b3d8f40df39ba4e1f65233f14518cb4a54883b76e3106d64b625124"
+    },
+    "inspect-unit": {
+      "exit": 0,
+      "sha256": "fb095d9037510fd1a3ea52444fd82769c2d5b61b98481406230d2454c35dd876"
+    },
+    "jobs": {
+      "exit": 0,
+      "sha256": "0e648a48be04868a84a55991d0857719d52b9d34db87a245151c1a4cda068c87"
+    },
+    "migration-report": {
+      "exit": 0,
+      "sha256": "ba4b404719be1f213a5b7663ff3eb51f81cd3b288a6a804e72411e6c46bd4ccf"
+    },
+    "offline-long": {
+      "exit": 0,
+      "sha256": "9dd00151ce7b211a29ac96599bdfb3e2a78dd53ad39f6a0183fab64a2e6ba458"
+    },
+    "preflight": {
+      "exit": 0,
+      "sha256": "b059cc1ec2c9034f6aa82ebd98c88b42b189362fa9184d5e07a04e0bbea845c7"
+    },
+    "providers": {
+      "exit": 0,
+      "sha256": "8625052943f735ec0626380965801cd027225336be2932b619a799f417bd1d79"
+    },
+    "replay": {
+      "exit": 0,
+      "sha256": "19eff9ce0e9b1b5462b68e59977e049371d2e92a82c8779c26be845ba3be8cae"
+    },
+    "return-off": {
+      "exit": 0,
+      "sha256": "ba94397b6881545ebb56fed4af1c7e4c357efe3b91c17e61dc8b6af98bdf7f84"
+    },
+    "shadow": {
+      "exit": 0,
+      "sha256": "0510e11c96891562e73eb91d3cc91a3b88c19d4ecda2808ed2f5aab185222845"
+    },
+    "status": {
+      "exit": 0,
+      "sha256": "b1d0bace5cc5549a67f17e3c86f4c7a4460bfd12ab6b151a4b23cfb984daaec9"
+    },
+    "threads": {
+      "exit": 0,
+      "sha256": "20311b19a1dd6591240076b1c3180d506a1b3cc57fe69bd90295e240f1d65db6"
+    },
+    "units": {
+      "exit": 0,
+      "sha256": "9c174c3b257a7a575eeb3cd1bf426925c78369b75d61db92c365c6522ab5a124"
+    }
+  },
+  "commit": "c4e1ba06f00c202e26a989ce34d3e8b81e63fe58",
+  "handback": {
+    "automatic_resume": false,
+    "generation": 2,
+    "mode": "off",
+    "new_calls": 0,
+    "new_effects": 0,
+    "ok": true,
+    "replay_matches": true,
+    "stopped": true
+  },
+  "image": {
+    "already": false,
+    "automatic_resume": false,
+    "bytes": 268435456,
+    "calls": 0,
+    "deleted": 0,
+    "effects": 0,
+    "existing": 1,
+    "files": 65536,
+    "limit": 96,
+    "mode": "storage-image",
+    "new_checkpoints": 0,
+    "ok": true,
+    "started": false
+  },
+  "rehearsal": "unprivileged synthetic only",
+  "replay": {
+    "actions": 7,
+    "cursor": 227,
+    "digest": "276ac96f40d3f91d414b91c6a945d3405433fdb8399022636952a97cb81aad7b",
+    "epoch": 1,
+    "events": 129,
+    "replay_matches": true,
+    "threads": 3,
+    "units": 10
+  },
+  "shadow": {
+    "actions": 0,
+    "at": 1797693717370,
+    "compute": 0,
+    "deliveries": 0,
+    "epoch": 0,
+    "may_start": false,
+    "mode": "shadow",
+    "mutations": 0,
+    "overflow": 0,
+    "pending": {
+      "action": 0,
+      "migration": 0,
+      "part": 0,
+      "reply": 0,
+      "unit": 0,
+      "unmetered": 0
+    },
+    "proposed": null,
+    "queued": 0,
+    "reason": "no_ready",
+    "state": "ba77b39bc60e91ead85dfd82db71250add7151f82e4e1ec5eb7ab846996fb38d",
+    "steps": 24,
+    "tasks": 0,
+    "threads": {},
+    "would_explore": true
+  },
+  "status": {
+    "active": false,
+    "archived": true,
+    "automatic_resume": false,
+    "messages": {
+      "answer": 2,
+      "delivered": 0,
+      "failed": 0,
+      "fault": false,
+      "last_poll": 1797693761,
+      "polls": 21,
+      "received": 1,
+      "reply": 1,
+      "share": 1,
+      "simulated": 4,
+      "skipped": 0,
+      "unconfirmed": 0,
+      "unknown": false,
+      "visible_posts": 4
+    },
+    "metered": 10,
+    "providers": {
+      "codex": {
+        "calls": 6,
+        "cap_micro": null,
+        "estimated_micro": null,
+        "limit": 180,
+        "model": "gpt-offline-terra",
+        "monolith_receive": 15000,
+        "pending_tokens": 0,
+        "prior_tokens": 12000,
+        "reserved_micro": null,
+        "tariff": null,
+        "token_limit": 100000000,
+        "total_tokens": 12120
+      },
+      "deepseek": {
+        "calls": 4,
+        "cap_micro": 50000000,
+        "committed_micro": 4060,
+        "estimated_micro": 3560,
+        "limit": 180,
+        "max_next_micro": 251072,
+        "model": "deepseek-flash",
+        "monolith_receive": 15000,
+        "only_amount": true,
+        "prior_paid_micro": 500,
+        "reserved_micro": 1004288,
+        "tariff": "CNY-peak"
+      }
+    },
+    "reserved": 10,
+    "unresolved": 0
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "blocked_effects": 0,
+  "calls": 3,
+  "manual_retry": false,
+  "network": false,
+  "observed": "49446dd121a9da684154e24c3ef76b6fc49e0614ca1aaf7daf8b1950649aff04",
+  "real_sandbox": true,
+  "real_write": "49446dd121a9da684154e24c3ef76b6fc49e0614ca1aaf7daf8b1950649aff04",
+  "reason": "protected_name",
+  "receipt_rc": 125,
+  "replay_matches": true,
+  "simulated_provider": true,
+  "terminal": "local_final",
+  "unknown": 0,
+  "worker_rc": 0
+}

@@ -1,0 +1,638 @@
+{
+  "active": false,
+  "bytes": 147055,
+  "children": true,
+  "end": "2026-12-19T15:27:13Z",
+  "excluded_nested": [
+    "test_fixture.sh"
+  ],
+  "failed": 0,
+  "failed_scripts": [],
+  "harness_sha256": "18df8c989d8049365f2086061b1ae2730bdbc0a7aefe68d94e34961d694b2fd1",
+  "kernel": "6.8.0-139-generic",
+  "last": "test_workspace_runtime.sh",
+  "network": "loopback-only",
+  "passed": 122,
+  "raw_sections": 123,
+  "rc": 0,
+  "sha": "0c8d0623465e993dd5276026e89de6219fe58f2c",
+  "shallow": true,
+  "skipped_actual_uid": 1,
+  "start": "2026-12-19T15:11:40Z",
+  "stock_command": "tests/run-all.sh",
+  "tests": [
+    {
+      "name": "test_bridge_env.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_broker_compose_containment.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_chat_history_index.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_chat_index_concurrent.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_chat_index_lock.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_chat_index_rebuild.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_chat_json_action_guard.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_chat_react.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_chat_send_file.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_chat_sent.sh",
+      "outcome": "ok",
+      "seconds": 7
+    },
+    {
+      "name": "test_chat_target_validation.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_context.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_context_block_limit.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_contrib_opencode.sh",
+      "outcome": "ok",
+      "seconds": 174
+    },
+    {
+      "name": "test_deploy_update.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_dispatcher_cleanup.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_dispatcher_single_owner.sh",
+      "outcome": "ok",
+      "seconds": 147
+    },
+    {
+      "name": "test_env_image_identity.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_exec_termination.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_explore_report_argv.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_extract_code_notice.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_identity_export_import.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_identity_sync_thinkers.sh",
+      "outcome": "ok",
+      "seconds": 5
+    },
+    {
+      "name": "test_inactivity_beacon.sh",
+      "outcome": "ok",
+      "seconds": 33
+    },
+    {
+      "name": "test_install_secret_argv.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_installer_prompt_defaults.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_key_var_resolution.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_killall_brokers.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_llm_adapter.sh",
+      "outcome": "ok",
+      "seconds": 14
+    },
+    {
+      "name": "test_llm_json_schema.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_llm_openai_compatible.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_llm_openrouter_routing.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_llm_provider_env.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_llm_retry.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_llm_stop_after_code_block.sh",
+      "outcome": "ok",
+      "seconds": 15
+    },
+    {
+      "name": "test_llm_usage_positions.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_local_llm_setup.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_mem_add_flags.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_mem_edit_flags.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_mem_flag_summary_warning.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_mem_frontmatter.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_mem_prefilter_literals.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_mem_redaction.sh",
+      "outcome": "ok",
+      "seconds": 8
+    },
+    {
+      "name": "test_mem_search.sh",
+      "outcome": "ok",
+      "seconds": 7
+    },
+    {
+      "name": "test_mem_search_adapter_bound.sh",
+      "outcome": "ok",
+      "seconds": 9
+    },
+    {
+      "name": "test_mem_search_orphan.sh",
+      "outcome": "ok",
+      "seconds": 6
+    },
+    {
+      "name": "test_mem_summary_derivation.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_metrics_busy_overlap.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_monolith_backoff.sh",
+      "outcome": "ok",
+      "seconds": 42
+    },
+    {
+      "name": "test_monolith_request_model.sh",
+      "outcome": "ok",
+      "seconds": 13
+    },
+    {
+      "name": "test_monolith_run_capture.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_monolith_wake_sections.sh",
+      "outcome": "ok",
+      "seconds": 12
+    },
+    {
+      "name": "test_output_size_watchdog.sh",
+      "outcome": "ok",
+      "seconds": 19
+    },
+    {
+      "name": "test_oversized_argv_records.sh",
+      "outcome": "ok",
+      "seconds": 5
+    },
+    {
+      "name": "test_persona_bugreport.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_persona_chat_exit.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_prompt_file.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_prompt_redaction.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_prompt_section_failure.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_recap.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_recap_context_upgrade.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_recap_render_cache.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_recap_response_validation.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_recent_stream_filter.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_redact_sensitive.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_related_fresh_threshold.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_related_memories.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_responder_card_redaction.sh",
+      "outcome": "ok",
+      "seconds": 5
+    },
+    {
+      "name": "test_responder_deferral.sh",
+      "outcome": "ok",
+      "seconds": 27
+    },
+    {
+      "name": "test_responder_idempotency.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_responder_metrics.sh",
+      "outcome": "ok",
+      "seconds": 5
+    },
+    {
+      "name": "test_responder_person_notes.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_responder_reply_guard.sh",
+      "outcome": "ok",
+      "seconds": 16
+    },
+    {
+      "name": "test_responder_thread_context.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_retrieval_thinker.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_rollup_model_precedence.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_rollup_namer_limits.sh",
+      "outcome": "ok",
+      "seconds": 9
+    },
+    {
+      "name": "test_rollup_namer_read_half.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_rollup_refusal.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_rollup_supersession_prompt.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_run_all_identity_env.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_run_all_shards.sh",
+      "outcome": "ok",
+      "seconds": 7
+    },
+    {
+      "name": "test_runtime_boundary_line.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_sandbox_gate.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_sandbox_symlink_mounts.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_scheduled_goals.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_send_window_dedup_matrix.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_shellm_context_scope.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_shellm_empty_response_retry.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_shellm_mount_coverage.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_shellm_prompt_markup.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_shellm_retry_feedback.sh",
+      "outcome": "ok",
+      "seconds": 6
+    },
+    {
+      "name": "test_shellm_run_tmpdir.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_skill_compiler.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_skill_compiler_install.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_skills_split.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_split_bridge_env.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_status.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_thinker_env_fallback.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_thinker_set_coupling.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_thinker_tool_coupling.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_thinkers_drain.sh",
+      "outcome": "ok",
+      "seconds": 12
+    },
+    {
+      "name": "test_thinkers_fifo_location.sh",
+      "outcome": "ok",
+      "seconds": 11
+    },
+    {
+      "name": "test_thinkers_pending.sh",
+      "outcome": "ok",
+      "seconds": 55
+    },
+    {
+      "name": "test_thinkers_sandbox.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_thinkers_silence_alert.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_thinkers_stuck_step.sh",
+      "outcome": "ok",
+      "seconds": 66
+    },
+    {
+      "name": "test_thinkers_tmp_reaper.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_thinkers_trajectory_swap.sh",
+      "outcome": "ok",
+      "seconds": 22
+    },
+    {
+      "name": "test_thinkers_wake_at.sh",
+      "outcome": "ok",
+      "seconds": 46
+    },
+    {
+      "name": "test_traj_append_lock.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_traj_cycle_reads.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_traj_formatted_filter.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_traj_recursive_tree.sh",
+      "outcome": "ok",
+      "seconds": 3
+    },
+    {
+      "name": "test_traj_redaction.sh",
+      "outcome": "ok",
+      "seconds": 13
+    },
+    {
+      "name": "test_traj_search.sh",
+      "outcome": "ok",
+      "seconds": 4
+    },
+    {
+      "name": "test_traj_search_concat.sh",
+      "outcome": "ok",
+      "seconds": 1
+    },
+    {
+      "name": "test_traj_tail_filter.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_uninstall.sh",
+      "outcome": "ok",
+      "seconds": 7
+    },
+    {
+      "name": "test_unit_name_couplings.sh",
+      "outcome": "ok",
+      "seconds": 0
+    },
+    {
+      "name": "test_var_secrets.sh",
+      "outcome": "ok",
+      "seconds": 2
+    },
+    {
+      "name": "test_workspace_runtime.sh",
+      "outcome": "ok",
+      "seconds": 0
+    }
+  ],
+  "tree": "dcc6be7ec8a08a4da43d2ea7eda8e6c232f37c13",
+  "uid": 65534,
+  "verified": true
+}

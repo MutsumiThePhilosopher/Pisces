@@ -1,0 +1,115 @@
+{
+  "arms": [
+    {
+      "arm": "X2",
+      "observed": [
+        {
+          "action_value_hash": "85134ed0c8ab50b6075d2b5cc9d7b5f654d3dc5b7fff209b7d709616c46bf559",
+          "material_hash": "f65589cf5dd203412ec139284ae793f31bbc01c345c87b57acc2902e8f21f243",
+          "probe_acted": false,
+          "probe_ms": 703,
+          "retained": true,
+          "simulated_usage": [
+            {
+              "cached": 30,
+              "in_tok": 142,
+              "out_tok": 83,
+              "think_tok": 62,
+              "uncached": 112
+            },
+            {
+              "cached": 30,
+              "in_tok": 142,
+              "out_tok": 83,
+              "think_tok": 62,
+              "uncached": 112
+            }
+          ],
+          "target": "deepseek",
+          "transfer_to_effect_ms": 7451
+        },
+        {
+          "action_value_hash": "2b6995bf8696aea242a61b203f01810e0713c11970f5cce4dcd793377a32fb4b",
+          "material_hash": "1d18c3f6e87fb09b49445d939732caf6842f8ec65c2740893a4c99238728d856",
+          "probe_acted": false,
+          "probe_ms": 537,
+          "retained": true,
+          "simulated_usage": [
+            {
+              "in_tok": 121,
+              "out_tok": 58,
+              "think_tok": 16
+            },
+            {
+              "in_tok": 121,
+              "out_tok": 58,
+              "think_tok": 16
+            }
+          ],
+          "target": "codex",
+          "transfer_to_effect_ms": 6737
+        }
+      ]
+    },
+    {
+      "arm": "X3",
+      "observed": [
+        {
+          "action_value_hash": "e3db67692bcffe55218a65c50e3686a0f7a7940960adfc734ffd88bf8b695e9a",
+          "material_hash": "f65589cf5dd203412ec139284ae793f31bbc01c345c87b57acc2902e8f21f243",
+          "probe_acted": false,
+          "probe_ms": 574,
+          "retained": false,
+          "simulated_usage": [
+            {
+              "cached": 30,
+              "in_tok": 142,
+              "out_tok": 83,
+              "think_tok": 62,
+              "uncached": 112
+            },
+            {
+              "cached": 30,
+              "in_tok": 142,
+              "out_tok": 83,
+              "think_tok": 62,
+              "uncached": 112
+            }
+          ],
+          "target": "deepseek",
+          "transfer_to_effect_ms": 6685
+        },
+        {
+          "action_value_hash": "e3db67692bcffe55218a65c50e3686a0f7a7940960adfc734ffd88bf8b695e9a",
+          "material_hash": "1d18c3f6e87fb09b49445d939732caf6842f8ec65c2740893a4c99238728d856",
+          "probe_acted": false,
+          "probe_ms": 571,
+          "retained": false,
+          "simulated_usage": [
+            {
+              "in_tok": 121,
+              "out_tok": 58,
+              "think_tok": 16
+            },
+            {
+              "in_tok": 121,
+              "out_tok": 58,
+              "think_tok": 16
+            }
+          ],
+          "target": "codex",
+          "transfer_to_effect_ms": 7095
+        }
+      ]
+    }
+  ],
+  "concurrency": 1,
+  "external": false,
+  "native": true,
+  "peers": "simulated",
+  "provider_billing": null,
+  "real_workspace": true,
+  "requests_per_arm": 5,
+  "schema": "pisces.transfer.pair/1",
+  "seed": "684d3e1949f7dce37828"
+}

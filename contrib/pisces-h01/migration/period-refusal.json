@@ -1,0 +1,36 @@
+{
+  "calls": 3,
+  "external": false,
+  "first_effects": 0,
+  "next_effects": 1,
+  "original_unchanged": true,
+  "pending": {
+    "action": 0,
+    "migration": 0,
+    "part": 0,
+    "reply": 0,
+    "unit": 0,
+    "unmetered": 0
+  },
+  "remote_peers": "synthetic",
+  "replay_matches": true,
+  "results": [
+    [
+      "sandbox_job",
+      125
+    ],
+    [
+      "sandbox_job",
+      0
+    ]
+  ],
+  "schema": "pisces.denial.test/1",
+  "single_use_workers": true,
+  "stage_absent": true,
+  "tool_history": [
+    0,
+    1,
+    2
+  ],
+  "verified_file": "12aff05139e917c8d6fe0daaa3e2191c2ee3434e51a6a5b5f67e001847ebd5aa"
+}
