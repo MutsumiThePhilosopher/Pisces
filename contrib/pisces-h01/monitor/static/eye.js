@@ -273,7 +273,8 @@ const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"�
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};
 function actionLine(x){
   if(x.reason==="unknown_tool")return "工具未注册，这次提案未执行，调用已计量";
-  if(x.reason==="output_limit")return "本次输出达到或超过接收上限，未执行不完整的提案，未保存的正文无法恢复";
+  if(x.reason==="output_limit")return "本次输出达到或超过接收上限"+(x.cap?"（"+fmt(x.cap)+" token）":"")+"，未执行不完整的提案，未保存的正文无法恢复";
+  if(x.incident==="protected_refusal")return "模型已返回。受保护的路径阻止了文件写入，旧适配器无法核对拒绝回执，本段停止。";
   if(x.state==="not_submitted")return "发送前对话已更新，旧请求已撤销";
   const text=[];
   if(x.state==="pending")text.push("已预留，等待模型回执");
@@ -281,8 +282,12 @@ function actionLine(x){
   if(x.carried_tools)text.push("上下文有 "+x.carried_tools+" 项工具结果");
   if(x.proposed)text.push("提出 "+x.proposed+" 项工具调用");
   const kinds={sandbox_job:"沙箱命令",staged_local:"沙箱命令",memory_read:"读取记忆",world_query:"查询世界模型",local:"本地工具"};
-  for(const [kind,rc] of x.actions||[]){
-    text.push((kinds[kind]||"工具")+(rc==null?" · 退出码未知":rc===0?"执行成功":"退出码 "+rc));
+  const refused=new Map(x.refusals||[]);
+  const why={protected:"路径受保护",delete:"禁止删除",screened:"内容未通过检查",changed:"文件已变化",capacity:"文件或数量超限",shape:"名称或文件类型不受支持"};
+  for(const [i,[kind,rc]] of (x.actions||[]).entries()){
+    const reason=why[refused.get(i)];
+    if(kind==="sandbox_job"&&rc===125&&reason)text.push("沙箱拒绝写入 · "+reason+"，本次文件变更未提交");
+    else text.push((kinds[kind]||"工具")+(rc==null?" · 退出码未知":rc===0?"执行成功":"退出码 "+rc));
   }
   if(!x.actions?.length&&x.proposed)text.push("没有逐项执行回执");
   for(const [op,status] of x.posts||[])text.push("Slack "+postLabel[op]+" · "+(resultLabel[status]||"待核对"));
@@ -299,7 +304,8 @@ function callRow(x){
   const meta=node("div","call-usage");
   const elapsed=x.request_ms==null?"":(x.request_ms/1000).toFixed(1)+" 秒 · ";
   meta.append(node("span","",elapsed+tokenLine(x)));
-  line.append(head,node("p",x.state==="completed"?"call-result":"call-result waiting",actionLine(x)));
+  const normal=x.state==="completed"&&!x.incident&&!x.actions?.some(([,rc])=>rc!=null&&rc!==0);
+  line.append(head,node("p",normal?"call-result":"call-result waiting",actionLine(x)));
   if(x.reply_texts)line.append(node("p","muted","本次请求已带入 "+x.reply_texts+" 条经核对的 Slack 发信原文。"));
   if(x.state!=="pending")line.append(meta);
   if(x.entry){
@@ -472,7 +478,7 @@ function card(r,first){
   d.ontoggle=()=>{if(d.isConnected)expanded.set(r.checkpoint,d.open);};
   const h=node("summary"),tag=node("div","tagline");
   const bad=r.complete===false||["failed","unconfirmed","reply-failed"].includes(r.result);
-  const badge=resultLabel[r.result]||(r.complete?"已完成":"未完成");
+  const badge=r.result==="failed"&&r.kind!=="dialog"?"活动中断":resultLabel[r.result]||(r.complete?"已完成":"未完成");
   tag.append(node("strong","",nameOf(r)),node("span","pill "+(bad?"warn":r.result==="no-reply"?"":"good"),badge));
   const meta=node("div","meta");
   for(const v of [clock(r.start),seconds(r.finished-r.start),r.calls+" 次调用",fmt(r.out_tok)+" 输出"])meta.append(node("span","",v));
@@ -547,6 +553,10 @@ function paint(s){
   if(s.v2&&!s.active&&!s.archived){
     $("banner").hidden=false;
     set("banner","时段已停止，缺少封存回执。未确认的调用和消息须人工核对。");
+  }
+  if(s.v2&&s.status==="review"&&!s.active&&s.archived){
+    $("banner").hidden=false;
+    set("banner","第 "+(s.before+1)+" 份已封存。"+(s.messages?.unknown?"未确认的消息不会自动重发。":s.linked?"停止期间不查收 Slack。":"结束状态需核对。"));
   }
   if(s.checked===false){$("banner").hidden=false;set("banner","正在核对原生轨迹。未核对的文字与分项用量暂不展示。");}
   hero(s,s.now);set("sync","刚刚同步");set("timebase",date(s.start)+" · 北京时间");
@@ -629,7 +639,15 @@ function ownerHero(s,now){
   const roles={responder:"正在写回复",monolith:"正在思考",notes:"正在整理对话",recap:"正在回顾经历"};
   const live=s.active&&["wake","dialog"].includes(s.status),c=s.counters;
   let title=phases[s.status]||"等待状态更新",info;
-  if(s.status==="review")info="停止回执需要核对。未确认的消息不会自动重发。";
+  if(s.status==="review"){
+    const last=s.calls?.at(-1);
+    if(s.archived&&s.stop==="segment_failed"){
+      title="活动已中断";
+      info=last?.state==="completed"&&last.proposed>0&&!last.actions?.length?
+        "第 "+last.n+" 次调用已返回，提出 "+last.proposed+" 项工具调用。观察站缺少逐项工具回执，须查封存记录。":
+        "活动未正常结束。可在下方查看模型调用和投递回执。";
+    }else info="停止回执需要核对。未确认的消息不会自动重发。";
+  }
   else if(!s.active)info=(s.ended?clock(s.ended)+" · ":"")+(stopLabel[s.stop]||"时段已关闭")+"。";
   else if(s.status==="stale")info=s.updated?"最后一次控制端更新在 "+clock(s.updated)+"，正在核对运行状态。":"正在恢复已封存的经历，等待控制端首次更新。";
   else if(s.status==="saving")info="正在核对本时段的用量、投递回执和历史。";
@@ -680,6 +698,7 @@ function ownerNumbers(s,stat){
     const ds=s.providers.deepseek;
     const terra=s.providers.codex;
     row("budget",s.block?"Terra 本段调用":"Terra 调用",terra.calls+" 次");
+    if(terra.monolith_receive)row("budget","Terra 自主单次接收上限",fmt(terra.monolith_receive)+" token");
     if(Number.isSafeInteger(terra.total_tokens)){
       row("budget","Terra 累计输入与输出",fmt(terra.total_tokens)+" token");
       if(terra.pending_tokens)row("budget","Terra 在途预留",fmt(terra.pending_tokens)+" token");
@@ -688,6 +707,7 @@ function ownerNumbers(s,stat){
       bar.setAttribute("aria-label","Terra 已计量用量");$("budget").append(bar);
     }
     row("budget",s.block?"DeepSeek 本段调用":"DeepSeek 调用",ds.only_amount?ds.calls+" 次 · 无独立次数限制":ds.calls+" / "+ds.limit+" 次");
+    if(ds.monolith_receive)row("budget","DeepSeek 单次接收上限",fmt(ds.monolith_receive)+" token");
     row("budget",s.block?"本段峰价估算":"DeepSeek 峰价估算",Number.isSafeInteger(ds.estimated_micro)?"¥"+(ds.estimated_micro/1e6).toFixed(4):"等待完整回执");
     if(s.carried?.prior_flash){
       row("budget","DeepSeek 累计占用",(s.carried.prior_flash+ds.calls)+(ds.only_amount?"":" / "+(s.carried.prior_flash+ds.limit))+" 次");

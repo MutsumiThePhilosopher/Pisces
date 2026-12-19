@@ -55,8 +55,17 @@ class Link:
                 and self.checkpoint(sid) and self.meta[sid]["waiting"]==len(proofs)>0,
                 "feedback_scope")
         rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs)
+        # Only the networkless broker can attest to a refusal. A command
+        # returning 125 on its own must never be attributed to file policy.
+        refusals=[]
+        with suppress(Exception):
+            from pisces_h01.continuity.actions import verified_denial
+            for i,(ident,raw) in enumerate(proofs):
+                record=gate.j.get("action",ident,required=True).data
+                if verified_denial(record,raw):
+                    refusals.append([i,record["reason"]])
         self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
-                             epoch=e["epoch"],session=sid,rows=rows)
+                             epoch=e["epoch"],session=sid,rows=rows,refusals=refusals)
         self.meta[sid]["waiting"]=0
 
     async def withdraw(self,packet):
@@ -70,7 +79,7 @@ class Link:
 
 
 def feedback(authority,row):
-    fields(row,("op","request","grant","epoch","session","rows"))
+    fields(row,("op","request","grant","epoch","session","rows"),("refusals",))
     require(authority.grant.policy_version==MIXED and row["grant"]==authority.grant.id
             and row["epoch"]==authority.admission["epoch"]+1 and
             type(row["rows"]) is list and row["rows"],"feedback_authority")
@@ -95,8 +104,20 @@ def feedback(authority,row):
             data=parse(msg["content"],16384)
             rc=data.get("rc")
             actions.append([call["function"]["name"],rc if type(rc) is int and 0<=rc<=255 else None])
-        authority.p.record(f"actions-{n:03}",dict(grant=authority.grant.id,request=request,
-                           receipt=authority.totals[n-1],actions=actions,proof=hashed(actions)))
+        item=dict(grant=authority.grant.id,request=request,receipt=authority.totals[n-1],
+                  actions=actions,proof=hashed(actions))
+        if row.get("refusals"):
+            with suppress(Exception):
+                from pisces_h01.continuity.actions import stage_denial
+                notes=row["refusals"]
+                require(0<len(notes)<=len(actions) and len({i for i,_ in notes})==len(notes),
+                        "refusal_count")
+                for i,reason in notes:
+                    require(type(i) is int and 0<=i<len(actions) and actions[i]==["sandbox_job",125]
+                            and parse(row["rows"][i]["content"],16384)==stage_denial(reason),
+                            "refusal_binding")
+                item.update(refusals=notes,refusal_proof=hashed([item,notes]))
+        authority.p.record(f"actions-{n:03}",item)
 
 
 class Service:

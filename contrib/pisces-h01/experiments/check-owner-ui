@@ -284,6 +284,33 @@ def run(folder,shots,binary):
                 if archived:
                     assert "第 8 份" in page.locator("#budget").inner_text()
                 assert "等待完整回执" in page.locator("#budget").inner_text()
+            # A sealed failed run differs from an absent seal, and a failed
+            # autonomous segment must not appear as a Slack delivery failure.
+            incident=dict(live,status="review",active=False,archived=True,role=None,
+                computing=False,work=None,stop="segment_failed",eligible=False,ended=live["now"],
+                rows=[dict(activity,result="failed",complete=False,posts=[])],
+                providers=dict(codex=dict(providers["codex"],monolith_receive=15000),
+                               deepseek=dict(providers["deepseek"],monolith_receive=4096)),
+                calls=[dict(live["calls"][3],n=1,actions=[["sandbox_job",125]],refusals=[[0,"protected"]]),
+                       dict(live["calls"][3],n=2,actions=[["sandbox_job",125]]),
+                       dict(live["calls"][3],n=3,actions=[])])
+            current[0]=json.dumps(incident).encode()
+            page.click("#reload")
+            page.locator("#phase").get_by_text("活动已中断",exact=True).wait_for()
+            assert "第 8 份已封存" in page.locator("#banner").inner_text()
+            assert "缺少逐项工具回执" in page.locator("#sub").inner_text()
+            assert "停止期间不查收 Slack" in page.locator("#banner").inner_text()
+            assert page.locator("#calls > ol > li .call-result.waiting").count()==2
+            assert "活动中断" in page.locator("#feed").inner_text()
+            assert "投递失败" not in page.locator("#feed").inner_text()
+            calls=page.locator("#calls").inner_text()
+            assert calls.count("路径受保护")==calls.count("退出码 125")==1
+            assert "15,000 token" in page.locator("#budget").inner_text()
+            assert "4,096 token" in page.locator("#budget").inner_text()
+            page.set_viewport_size(dict(width=390,height=844))
+            assert page.evaluate("document.body.scrollWidth<=innerWidth")
+            if shots:
+                page.screenshot(path=str(shots/"v2-reviewed-390.png"),full_page=True)
             page.click("#hide")
             assert not page.locator("#calls *").count()
             assert "分段到达" not in page.content()
@@ -323,7 +350,8 @@ def run(folder,shots,binary):
             print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
                   foreground=True,manual_lock=True,stream_frames=len(attachments),
                   widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
-                  interrupted=True,stopped=True,continuity=True,stale=True,archive_states=4,providers=2,combined_budget=True,prior_attachment=True)))
+                  interrupted=True,stopped=True,continuity=True,stale=True,archive_states=5,providers=2,combined_budget=True,prior_attachment=True,
+                  refusal_binding=True,role_limits=True)))
             browser.close()
     finally:
         server.shutdown()

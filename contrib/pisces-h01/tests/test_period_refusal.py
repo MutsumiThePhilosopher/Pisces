@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from deep_fixture import call,chat
-from monitor.readout import Readout
+from monitor.readout import Readout,publication_refusals
 from pisces_h01.codec import hashed
 from sandbox import managed_period as owner,period_flash,sealed
 from test_dual_vault import old_checkout
@@ -88,7 +88,21 @@ class ClosedRefusal(unittest.TestCase):
             target,=image.rglob(filename)
             self.assertEqual(target.read_text(),"fixed")
             self.assertFalse(list(image.rglob("."+suffix)))
-            rows=json.loads(Readout(str(slot)).snapshot())["calls"]
+            display=json.loads(Readout(str(slot)).snapshot())
+            rows=display["calls"]
+            self.assertEqual(display["providers"]["deepseek"]["monolith_receive"],4096)
+            self.assertEqual({x["cap"] for x in rows if x["provider"]=="deepseek"},{4096})
+            item,=[x for x in rows if x.get("refusals")]
+            self.assertEqual(item["refusals"],[[0,"protected"]])
+            self.assertNotIn(secret,json.dumps(display))
+            self.assertNotIn(suffix,json.dumps(item))
+            self.assertNotIn("protected_name",json.dumps(display))
+            stage=owner.read(path/("actions-%03d"%item["n"]))
+            self.assertEqual(publication_refusals(stage),[(0,"protected")])
+            for bad in (dict(grant=hashed("other")),dict(request="stale"),dict(receipt="tampered"),
+                        dict(refusals=[[0,"secret"]]),dict(refusals=None),dict(refusal_proof=None),
+                        dict(actions=[["sandbox_job",0]])):
+                self.assertFalse(publication_refusals(dict(stage,**bad)))
             results=[x for row in rows for x in row.get("actions",[]) if row["provider"]=="deepseek"]
             self.assertEqual(results,[["sandbox_job",125],["sandbox_job",0]])
             if os.environ.get("H01_EVIDENCE"):

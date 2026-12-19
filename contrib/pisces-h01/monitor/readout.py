@@ -416,6 +416,31 @@ def action_summary(items):
     return out
 
 
+def publication_refusals(record):
+    """No filenames, stderr or worker output. A nonzero exit code alone proves nothing."""
+    categories={"protected_name":"protected","protected_file":"protected","stage_link":"protected",
+                "deletion_denied":"delete","sensitive":"screened","file_conflict":"changed",
+                "file_readset_changed":"changed","stage_size":"capacity","stage_entries":"capacity",
+                "stage_quota":"capacity","changes_limit":"capacity","stage_type":"shape","stage_name":"shape"}
+    notes=record.get("refusals")
+    if not notes:
+        return []
+    binding={k:record[k] for k in ("grant","request","receipt","actions","proof")}
+    if (type(notes) is not list or len(notes)>len(record["actions"])
+            or record.get("refusal_proof")!=hashed([binding,notes])):
+        return []
+    out={}
+    for note in notes:
+        if type(note) is not list or len(note)!=2:
+            return []
+        n,kind=note
+        if not (type(n) is int and 0<=n<len(record["actions"]) and n not in out
+                and record["actions"][n]==["sandbox_job",125] and type(kind) is str and kind in categories):
+            return []
+        out[n]=categories[kind]
+    return sorted(out.items())
+
+
 def entry_key(grant,n,request):
     return hashed(["owner-entry/1",grant,n,request])
 
@@ -559,7 +584,7 @@ def call_log(current,active):
         p=rec.get("protocol") or {}
         count=(p.get("counts") or {}).get("calls")
         feedback=(p.get("manifest") or {}).get("tools")
-        item=dict(x["sample"],n=n,at=x["start"]//1000,provider=x["provider"],
+        item=dict(x["sample"],n=n,at=x["start"]//1000,provider=x["provider"],cap=x["cap"],
                   group_start=starts.setdefault(x["segment"],n),
                   posts=[list(t) for t in posts.get(x["id"],())],
                   proposed=count if type(count) is int and 0<=count<=32 else None,
@@ -582,6 +607,9 @@ def call_log(current,active):
                         and info_action["proof"]==hashed(info_action["actions"])
                         and len(info_action["actions"])==item["proposed"]):
                     item["actions"]=action_summary(info_action["actions"])
+                    refusals=publication_refusals(info_action)
+                    if refusals:
+                        item["refusals"]=refusals
             except (OSError,ValueError,RuntimeError,KeyError,TypeError):
                 pass
         if rec.get("reason") in ("inactivity","timeout","time_margin","output_limit",
@@ -630,6 +658,11 @@ def call_view(view,current):
         for older,frame in prior_periods(current):
             prev,old,prior=older
             items=call_log(older,False)
+            # prior_periods accepted this failed predecessor only after checking
+            # the explicit handoff and the exact sealed terminal receipt.
+            if (items and frame.get("summary",{}).get("phase")=="segment_failed"
+                    and owner.read(prev/"sealed")["ok"] is False):
+                items[-1]["incident"]="protected_refusal"
             access=bool(access and old.get("carry",{}).get("target")==target
                         and not (prev/"owner-revoked").exists())
             if not access:

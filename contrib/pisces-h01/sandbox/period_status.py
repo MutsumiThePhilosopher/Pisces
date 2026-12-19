@@ -329,6 +329,7 @@ def snapshot(base,current_period,*,display=False):
             rows=[x for x in entries if x["provider"]==key]
             values=[r["charge"] for r in rows]
             flags["providers"][key]=dict(model=b.model,calls=len(rows),limit=b.limit,
+                monolith_receive=g.choices(key,"monolith")["receive"] if "monolith" in b.roles else None,
                 reserved_micro=sum(x["held"] for x in rows) if b.tariff else None,
                 estimated_micro=sum(values) if b.tariff and None not in values else None,
                 cap_micro=b.cost_cap,tariff="CNY-peak" if b.tariff else None)
