@@ -646,7 +646,11 @@ def validate_personal(p, report):
                        last_seal(p.base))+p.rest
     else:
         pending,history=latest(p.base,p.info)
-        require(not pending and history and max(history)==p.seq and history[p.seq]["ok"]
+        from .period_span import Span
+        span=getattr(getattr(p,"continuity",None),"span",None)
+        require(not pending and history and max(history)==p.seq and
+                (history[p.seq]["ok"] or p.real and type(span) is Span and
+                 span.reviewed_parent(report,history[p.seq]))
                 and not history[p.seq]["mail"]["unknown"],"incomplete_handoff")
         if p.real:
             from .compat_history import last_seal

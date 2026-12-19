@@ -56,6 +56,9 @@ def periods(base,live,returning=None):
     require(bool(returning)==os.path.lexists(base/"continuity.owner"),"owner_not_returned")
     entries={}
     last=max(past)
+    plans=[owner.read(p/"grant") for p in paths]
+    children={x["previous"]:x for x in plans}
+    from .period_review import linked
     for path in paths:
         plan,frame=owner.receipts(path)
         g=Grant.load(plan["authority"])
@@ -65,7 +68,9 @@ def periods(base,live,returning=None):
         require(proof and proof["schema"]==FORMAT and g.paired_dm and live==(g.purpose=="private")
                 and plan["original_guard"]==hashed(guard) and plan["instance"]==guard["instance"]
                 and result["root"]==plan["root"] and proof["grant"]==g.id
-                and not period_service.held(path/"grant") and result["ok"] and result["stopped"]
+                and not period_service.held(path/"grant") and result["stopped"]
+                and (result["ok"] or live and seq in children and
+                     linked(path,plan,frame,result,children[seq]))
                 and result["replay_matches"] and not result["automatic_resume"]
                 and not any(result["pending"].values()) and not frame["report"]["pending"]
                 and not frame["mail"]["unknown"] and not frame["mail"]["fault"],"mixed_unverified")

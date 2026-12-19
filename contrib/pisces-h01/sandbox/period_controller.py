@@ -86,6 +86,11 @@ def audit(home, mode, info):
                   conversation_version=conv.version if conv else 0,confirmed_hash=posts(view),
                   last_grant=view.grant,proofs=[hashed(v.data["receipt"])
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
+    if personal:
+        from .period_review import incident
+        finding=incident(view,result)
+        if finding:
+            result["fault_review"]=finding
     return result
 
 

@@ -427,7 +427,8 @@ HISTORY = 4
 def prior_periods(current):
     """Verify immutable predecessors, including shortened or extended blocks of one span."""
     from sandbox import managed_period as owner,period_status
-    from sandbox.period_span import MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW
+    from sandbox.period_span import MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME
+    from sandbox.period_review import linked
     path,info,g=current
     for _ in range(HISTORY):
         carry=info.get("carry")
@@ -444,7 +445,8 @@ def prior_periods(current):
                 older["previous"]+1==info["previous"]==seal["generation"] and
                 seal["root"]==info["root"] and
                 info["previous_digest"]==seal["digest"]==frame["digest"] and
-                seal["ok"] and seal["replay_matches"] and seal["stopped"] and
+                (seal["ok"] or linked(prev,older,frame,seal,info)) and
+                seal["replay_matches"] and seal["stopped"] and
                 not any(seal["pending"].values()) and not frame["mail"]["unknown"] and
                 carry["origin"]<=older["start"]<=info["start"]<info["end"],"predecessor")
         if "span" in carry:
@@ -458,7 +460,10 @@ def prior_periods(current):
                         and (block>1 or older["carry"]["span"]==obj["predecessor_span"]
                         and older["carry"]["until"]==obj["until"] and seal["reason"]=="drain"),
                         "successor_history")
-            require(block>0 and g.terra_spent is not None and obj["schema"] in (SCHEMA,SUCCESSOR) and
+            if obj["schema"]==REVIEW:
+                require(obj["allow"]==RESUME and g.backends["deepseek"].max_output==obj["flash_output"]
+                        and (block>1 or seal["ok"] is False),"incident_history")
+            require(block>0 and g.terra_spent is not None and obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW) and
                     auth["stamp"]==carry["authority"]==hashed(obj) and
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and
