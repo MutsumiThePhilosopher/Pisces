@@ -25,6 +25,8 @@ Read: status | doctor | world query | belief explain UUID | predict list [STATE]
       episode query | relation query ACCOUNT | inspect context [SELECTION] | receipt REQUEST
 Private wake only: shelf list | shelf info | shelf read PAGE | shelf find WORD
       web list | web read SOURCE [EDITION] | web compare SOURCE [EDITION] | web find WORD
+      web search (JSON query on stdin) | web open (JSON url and optional page on stdin)
+      Only when explicitly granted. Anonymous public HTTPS, no personal data or private excerpts.
       files list | files read NAME [PAGE] | files create NAME | files append NAME
       Files use .md .txt .json .csv in the working directory. Write UTF-8 text via stdin.
       Public snapshots: geomagnetic, seismic, weather and opt-in science. No URL input or upload.
@@ -226,6 +228,13 @@ def main(args):
     if args[0] in ("shelf", "web", "files"):
         from .library import files, library_command, SHELF
         require(isinstance(c, View) and SHELF.is_dir() and len(args) >= 2, "private_wake_only")
+        if verb in ("web search", "web open"):
+            from .public_read import request
+            with reading(c):
+                require(len(args) == 2, "usage")
+                req = request(args[1], stdin())
+            # Never hold a projection reader lock over a network trip.
+            return channel.read_public(req)
         with reading(c):
             if args[0] == "files":
                 return files(verb, args[2:], Path("/lab/notes"))

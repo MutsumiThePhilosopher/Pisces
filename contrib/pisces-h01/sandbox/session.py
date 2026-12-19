@@ -102,7 +102,8 @@ def run_trial(n, c, state, *, local=False):
     private = local and n.name == "pisces"
     required = ["model", "calls", "seconds"] + (["edition"] if private else [])
     header = fields(parse(sys.stdin.buffer.readline(limit), limit), required,
-                    ["message", "book"] if private else ["message"] if local else ["overlap"])
+                    ["message", "book", "public_reads"] if private else ["message"] if local else ["overlap"])
+    reads = header.pop("public_reads", 0) if private else 0
     if private:
         edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
         book = header.pop("book", None)
@@ -132,7 +133,7 @@ def run_trial(n, c, state, *, local=False):
         n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
         with session(c) as r:
             r.drain()
-            library.offer(r, None, [], edition, dialog=True, book=book)
+            library.offer(r, None, [], edition, dialog=True, book=book, public_reads=reads)
     if not local:
         prior, observed, current = changing_output(n, c)
     def new_rows(kind):
@@ -141,7 +142,7 @@ def run_trial(n, c, state, *, local=False):
     def presented():
         return any(s.get("kind") == "h01.attention.presented" for s in new_rows("h01"))
 
-    with provider.Relay(n, c, label) as bridge:
+    with provider.Relay(n, c, label, public_reads=reads) as bridge:
         def wait(predicate, phase):
             while time.monotonic() - start < provider.SECONDS - 6:
                 if bridge.failure:

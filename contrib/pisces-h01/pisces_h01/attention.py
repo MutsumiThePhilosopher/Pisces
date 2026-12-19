@@ -119,7 +119,8 @@ def prepare(r, trigger=""):
         from .library import context
         reading = context(r)
         if reading:
-            while reading.get("untrusted_opening") and tokens(render(sid, [], reading)) > budget//2:
+            opening_budget = budget*3//4 if reading.get("public_reads") else budget//2
+            while reading.get("untrusted_opening") and tokens(render(sid, [], reading)) > opening_budget:
                 reading["untrusted_opening"] = reading["untrusted_opening"][:-16]
             if not reading.get("untrusted_opening") or CARD.search(canonical(reading)):
                 reading.pop("untrusted_opening", None)

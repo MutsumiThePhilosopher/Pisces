@@ -107,7 +107,8 @@ def audited(result, pin, checks):
     return result
 
 
-def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None):
+def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
+           public_trial=False):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
@@ -139,9 +140,17 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         options = dict(edition=edition, draft=draft, feeds=feeds)
         limit = TURNS
         report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit)
+    broker = None
     if dialog is not None or wake is not None:
         from sandbox.shelf import options_for
+        from sandbox.web_gate import Reads
         options.update(options_for(location))
+        require(not public_trial or (auth is None and wake and edition == 1 and not os.geteuid()),
+                "isolated_trial")
+        broker = Reads(location, started, live=bool(auth), trial=public_trial)
+        if broker.limit:
+            options["public_reads"] = broker.limit
+            report["public_status"] = []
     cmd = [str(HERE.parent/"sealed-lab"), *control]
     # A unique, bounded unit. Only the stdio pipes reach the operator. No
     # authority to start a model service is visible inside either sandbox.
@@ -192,6 +201,12 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     else:
                         report["result"] = audited(obj["result"], pin, report["requests"])
                     break
+                if "public_read" in obj:
+                    require(broker and broker.limit and seen, "no_web_grant")
+                    packet = broker.perform(fields(obj, ("public_read",))["public_read"])
+                    report["public_status"].append(packet["status"])
+                    send(packet)
+                    continue
                 query = fields(obj, ("turn",))["turn"]
                 index = model.validate_request(query, pin, seen)
                 require(index < limit and len(seen) < limit, "turn_denied")

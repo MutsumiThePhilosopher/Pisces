@@ -51,7 +51,19 @@ for line in sys.stdin:
         if "Choose ONE function for this wakeup" in req:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
-            if '"library":{' in req and "pisces-h01 shelf read PAGE" in req:
+            if '"library":{' in req and '"public_reads":' in req and "pisces-h01 web search" in req:
+                if len(history)==1:
+                    code = """test -z "${HEADLONG_H01_PUBLIC_FD-}" || exit 80
+test -z "${HEADLONG_H01_MODEL_FDS-}" || exit 81
+echo '{"query":"rainbow optics"}' | pisces-h01 web search"""
+                elif "web open" not in history[-2]["content"]:
+                    assert '"untrusted":true' in history[-1]["content"] and '"receipt":' in history[-1]["content"]
+                    code = """echo '{"url":"https://example.org/"}' | pisces-h01 web open"""
+                else:
+                    assert '"untrusted":true' in history[-1]["content"] and '"receipt":' in history[-1]["content"]
+                    code = """traj append --field type=thought --field source=monolith --field content='Checked two anonymous read receipts.'
+FINAL='Public read test ended.'"""
+            elif '"library":{' in req and "pisces-h01 shelf read PAGE" in req:
                 # Exercise the actual read-only mount and writable workspace.
                 # Only test data is supplied to this offline process.
                 if len(history)==1:

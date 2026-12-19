@@ -107,11 +107,16 @@ def validate_request(obj, pin, seen):
 class Relay:
     """One bounded control thread for the adapter transport. No cognitive state."""
 
-    def __init__(self, native, control, label, *, allow_outage=False):
+    def __init__(self, native, control, label, *, allow_outage=False, public_reads=0):
         self.n, self.c, self.pin = native, control, model(label)
         self.stack = ExitStack()
         self.requests = []
         self.allow_outage = allow_outage
+        from .public_read import MAX_READS
+        self.reads = number(public_reads, 0, MAX_READS, integer=True)
+        if self.reads:
+            require(native.name == "pisces" and control.cfg["identity_scope"] == "single_user"
+                    and not control.cfg["external_delivery_enabled"], "read_scope")
         self.interrupted = []
         self.failure = None
         self.stop = threading.Event()
@@ -120,7 +125,7 @@ class Relay:
         try:
             self.server = []
             handles = []
-            for _ in range(CALLS):
+            for _ in range(CALLS + self.reads):
                 one, two = socket.socketpair(socket.AF_UNIX, socket.SOCK_SEQPACKET)
                 self.server.append(self.stack.enter_context(one))
                 with two:
@@ -128,7 +133,10 @@ class Relay:
                     self.stack.callback(os.close, fd)
                     handles.append(fd)
             self.n.lab_fds += tuple(handles)
-            self.n.env[KEY] = ",".join(str(fd) for fd in handles)
+            self.n.env[KEY] = ",".join(str(fd) for fd in handles[:CALLS])
+            if self.reads:
+                from .public_read import KEY as PUBLIC
+                self.n.env[PUBLIC] = ",".join(str(fd) for fd in handles[CALLS:])
             self.thread = threading.Thread(target=self.process, daemon=True)
             self.thread.start()
             return self
@@ -154,8 +162,18 @@ class Relay:
                         conn = entry.fileobj
                         selector.unregister(conn)
                         obj = parse(conn.recv(LIMIT+1024), LIMIT+1024)
-                        index = validate_request(obj, self.pin, seen)
                         cap = budget.snapshot(self.c.directory)
+                        if entry.data >= CALLS:
+                            from . import public_read as web
+                            fields(obj, ("index", "request"))
+                            require(obj["index"] == entry.data-CALLS and cap["calls_used"] > 0
+                                    and not cap["paused"] and not cap["expired"], "control_denied")
+                            web.validate(obj["request"])
+                            print(canonical(dict(public_read=obj)), flush=True)
+                            incoming = parse(sys.stdin.buffer.readline(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
+                            conn.sendall(canonical(web.result(incoming)).encode())
+                            continue
+                        index = validate_request(obj, self.pin, seen)
                         require(index == entry.data and cap["calls_used"] > index and not cap["paused"]
                                 and not cap["expired"], "control_denied")
                         seen.add(index)

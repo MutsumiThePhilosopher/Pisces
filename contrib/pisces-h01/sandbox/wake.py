@@ -43,7 +43,8 @@ def run_private(n, c):
 
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
-                    ("model", "calls", "seconds", "edition", "draft", "feeds"), ["book"])
+                    ("model", "calls", "seconds", "edition", "draft", "feeds"), ["book", "public_reads"])
+    reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     require(header["calls"] == TURNS and header["seconds"] == provider.SECONDS and
             n.name == "pisces" and c.cfg["h01_enabled"] and not c.cfg["external_delivery_enabled"]
@@ -65,11 +66,12 @@ def step(n, c, state):
     edition = number(header["edition"], 1, 48, integer=True)
     with session(c) as r:
         r.drain()
-        ref = library.offer(r, header["draft"], header["feeds"], edition, book=header.get("book"))
+        ref = library.offer(r, header["draft"], header["feeds"], edition,
+                            book=header.get("book"), public_reads=reads)
     del header
     state["phase"] = "dispatch"
     try:
-        with provider.Relay(n, c, pin, allow_outage=True) as bridge:
+        with provider.Relay(n, c, pin, allow_outage=True, public_reads=reads) as bridge:
             # One operator interval uses the stock foreground step. A concurrent
             # dispatcher would arm its own timer and exceed the interval grant.
             command = n.call("setsid", "--wait", "thinkers", "step", "monolith", timeout=255, check=False)

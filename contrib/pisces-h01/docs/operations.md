@@ -172,3 +172,44 @@ versioned offer. The selected card goes into the actual Monolith prompt and
 `pisces-h01 shelf info` inside the isolated Bash environment. Prior offers
 remain auditable. Supplying a card does not start a model, count as reading,
 turn the book into direct observations or require the reader to take an action.
+
+### Search and browse public text
+
+On the verified Linux operator installation use `deploy/pisces-web --enable SLOT`.
+This grants at most four anonymous public reads per subsequent separately authorized
+personal session. It creates no dispatcher or paid grant. `--status SLOT` reports
+the cap. `--disable SLOT` revokes future requests even during a session. A request
+already sent to a destination cannot be recalled. Disabled by default. Independent
+of the fixed public snapshot imports. Real access is never implicit in offline
+tests. Explicit diagnostics without ChatGPT or existing identities are
+`--allow-public-check` (two URLs) and `--allow-public-trial` (a fresh synthetic
+identity, the native Monolith, a simulated provider and real internet reads).
+They return 0 on success, 4 on incomplete coverage, 2 on invalid operation.
+
+Inside an authorized Headlong Bash block:
+
+    printf '%s\n' '{"query":"how do rainbows form"}' | pisces-h01 web search
+    printf '%s\n' '{"url":"https://example.org/","page":1}' | pisces-h01 web open
+
+The existing block supervisor validates each request, binds its budget to the
+current offer and run, then records a signed `web.requested` event. Each request
+can consume one dedicated descriptor in the sealed controller. Only a typed
+query passes to the operator's one-shot reader. There is no inbound listener.
+A `web.received` receipt authenticates status and result digest. The actual
+untrusted text comes back as native shell output. A receipt is evidence of a
+fetch attempt, not of a page's claims. Replay cannot perform a fetch. At most
+two calls per Bash block. Use one for slow sites. Timeouts consume reservations.
+
+No browser profile, cookies, JavaScript, forms, authenticated pages, local addresses,
+IP literals, proxy configuration or non-HTTPS ports. All DNS answers are checked
+at every hop, direct IPv4 connections are pinned with normal TLS hostname checks.
+Up to two redirects. Only bounded HTML, JSON, Markdown and text are read (512 KiB,
+up to 12 pages of 2200 characters, eight links). Search sends terms to Bing.
+Requests disclose their query or path and public source address to third parties.
+The read worker runs with an empty environment apart from the fixed executable path,
+locale and time zone, absent private mounts and dropped privileges. No private
+text is automatically coupled to the URL. Filters for suspect credentials, long
+numbers and excerpts from the draft or messages can miss paraphrases or short
+identifiers. These checks do not make arbitrary egress private. Use a trusted
+single-user identity and switch off public reads for sensitive work. A failed
+read, challenge or empty result provides no evidence of absence.

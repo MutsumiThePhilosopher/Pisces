@@ -42,6 +42,9 @@ class Projection:
             from .library import validate_meta
             validate_meta(b["payload"])
             require(b["branch_id"] == b["identity_id"] and b["producer"] == "operator", "library_scope")
+        elif kind in ("web.requested", "web.received"):
+            from .public_read import verify_event
+            verify_event(store, b, kind)
         elif kind == "prediction.registered":
             predict.register(db, b, seq)
         elif kind == "prediction.cancelled":

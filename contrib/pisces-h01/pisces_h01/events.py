@@ -18,11 +18,11 @@ PROPOSALS = {
     "episode": "episode.linked", "relation": "relation.changed",
     "imagine": "counterfactual.proposed", "respond": "attention.response",
 }
-OBSERVERS = {"observation.recorded", "soma.sampled", "clock.advanced"}
+OBSERVERS = {"observation.recorded", "soma.sampled", "clock.advanced", "web.received"}
 OPERATIONS = {
     "branch.bound", "branch.indexed", "authority.changed", "rule.changed",
     "entity.mapped", "evidence.changed", "relation.changed", "predicate.proposed",
-    "prediction.cancelled", "request.refused", "library.offered",
+    "prediction.cancelled", "request.refused", "library.offered", "web.requested",
 }
 EFFECTS = {"belief.revised", "prediction.resolved", "issue.changed"}
 ATTENTION = {"attention.selected", "attention.presented", "attention.wake"}

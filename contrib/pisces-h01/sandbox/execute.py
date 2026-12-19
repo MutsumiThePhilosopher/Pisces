@@ -1,6 +1,7 @@
 """Per-block, fail-closed lab containment for the pinned native Bash executor.
 
-Only the original traj append command crosses the boundary. The log and view
+The existing append descriptor also accepts a typed, budgeted public read
+only when separately authorized. The log and view
 are read-only, output and work files are scoped to one disposable identity.
 There is no listener, shell on the host, path parameter, credential or daemon.
 """
@@ -121,9 +122,8 @@ def _submit(raw, c, run, repo, enabled):
 
 
 def _supervise(proc, sock, c, run, repo, enabled):
-    # A SOCK_SEQPACKET pair has no address. Every request goes directly to
-    # native append, returning only its id (or a fixed refusal code).
-    count = 0
+    # No address, credentials, arbitrary forwarding, or general network socket.
+    count, reads = 0, 0
     with selectors.DefaultSelector() as selector:
         selector.register(sock, selectors.EVENT_READ)
         while proc.poll() is None:
@@ -135,7 +135,14 @@ def _supervise(proc, sock, c, run, repo, enabled):
             count += 1
             try:
                 require(count <= 16, "per_block_limit")
-                reply = {"id": _submit(raw, c, run, repo, enabled)}
+                row = parse(raw, MAX_REQUEST)
+                if type(row) is dict and row.get("type") == "public.read":
+                    from .public_io import call
+                    reads += 1
+                    require(reads <= 2 and len(raw) <= 2048, "per_block_web_limit")
+                    reply = call(c, run, row, enabled)
+                else:
+                    reply = {"id": _submit(raw, c, run, repo, enabled)}
             except Rejected as e:
                 reply = {"refused": str(e)}
             except Exception:
