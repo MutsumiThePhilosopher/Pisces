@@ -57,7 +57,7 @@ class Paired:
         self.host, self.g, self.j = host,host.g,host.g.j
         self.n, self.c = host.n,host.c
         self.store, self.start, self.real = store,period_start,real
-        self.route = route or (lambda _: ((), ()))
+        self.route = route or self.recent_focus
         self.after_durable = after_durable
         self.reader = slack.Inbox()
         self.writer = slack.Inbox()
@@ -84,6 +84,15 @@ class Paired:
         self.g.controls.check("responder")
         require(self.g.grant.paired_dm and not os.path.lexists(self.store.disabled),
                 "slack_disabled")
+
+    def recent_focus(self, _):
+        """A DM can inform current work. It is not itself a command to change that work."""
+        focus = self.j.get("runtime",self.j.grant)
+        prior = focus.data.get("subject") if focus else None
+        ids = [job.thread for job in self.host.launches.values() if job.role=="monolith"]
+        if prior and prior not in ids:
+            ids.append(prior)
+        return tuple(ids[:15]), ()
 
     def web_allowed(self):
         # Be conservative across disabled readers and cursor gaps.
@@ -113,7 +122,7 @@ class Paired:
                 result = await asyncio.to_thread(self._poll,asyncio.get_running_loop())
                 self.error = None
                 self.pending_dm = False
-                if result:
+                if result or self.ready():
                     self.queued.set()
                 return result
             except (Fault,Rejected) as e:
@@ -123,7 +132,7 @@ class Paired:
 
     async def collect(self):
         """An absolute lower bound on each poll. Never page past a history gap."""
-        while self.g.controls.status("responder") is None:
+        while not self.g.draining and self.g.controls.status("responder") is None:
             try:
                 await self.poll()
             except (Fault,Rejected) as exc:
@@ -134,7 +143,10 @@ class Paired:
                     if category in ("binding_changed","different_identity","slack_disabled",
                                     "history_gap","scope_mismatch"):
                         break
-            await asyncio.sleep(slack.INTERNAL_POLL)
+            try:
+                await asyncio.wait_for(self.g.drain_requested.wait(), timeout=slack.INTERNAL_POLL)
+            except TimeoutError:
+                pass
 
     async def ingest(self, ticket, text, when):
         self.allowed()
@@ -227,7 +239,7 @@ class Paired:
                         dependencies=(CONVERSATION,),sources=(self.j.get("reply",job.id).ref,))
 
     async def serve(self):
-        while not self.g.controls.status("responder") and self.g.ledger.remaining():
+        while not self.g.draining and not self.g.controls.status("responder") and self.g.ledger.remaining():
             self.queued.clear()
             if self.ready() and not self.pending_dm and not self.error:
                 await self.respond()

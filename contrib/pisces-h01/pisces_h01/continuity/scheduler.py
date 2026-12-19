@@ -24,6 +24,9 @@ class Scheduling:
     workspace_tokens: int = 1200
     broadcast_ms: int = 300_000
     fresh_ms: int = 120_000
+    projection_ms: int = 5000
+    repeat_limit: int = 2
+    exploration: bool = True
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -39,7 +42,9 @@ class Scheduling:
         integer(self.workspace_tokens, 16, min(4096, self.context_bytes))
         integer(self.broadcast_ms, 1, 3_600_000)
         integer(self.fresh_ms, 1, 3_600_000)
-        for attr in ("retain_focus", "broadcast", "worksets"):
+        integer(self.projection_ms, 250, 60_000)
+        integer(self.repeat_limit, 2, 10)
+        for attr in ("retain_focus", "broadcast", "worksets", "exploration"):
             flag(getattr(self, attr))
 
     @property

@@ -87,7 +87,7 @@ class Activity:
             now = self.gate.controls.monotonic()
             left = min(self.gate.controls.deadline-now,
                        self.stamp+self.e["inactivity_ms"]/1000-now, self.gate.controls.left()/1000)
-            if left <= 0:
+            if left <= 0 or self.stopped or self.gate.controls.status(self.e["role"]):
                 return None
             wake = asyncio.create_task(self.signal.wait())
             try:
@@ -115,7 +115,8 @@ class Gateway:
         self.arbiter = Arbiter(self.cfg, prior.data if prior else None)
         self.queue, self.active, self.runner = [], None, None
         self.wake, self.mutations = asyncio.Event(), asyncio.Lock()
-        self.closing = self.admitting = False
+        self.closing = self.admitting = self.draining = False
+        self.drain_requested = asyncio.Event()
         self.detached = set()
         self.control_log = []
 
@@ -154,7 +155,7 @@ class Gateway:
 
     def enqueue(self, invocation):
         require(type(invocation) is Invocation and self.runner and not self.runner.done()
-                and not self.closing, "closed")
+                and not self.closing and not self.draining, "closed")
         self.controls.check(invocation.role)
         require(len(self.queue) < self.cfg.queue, "queue_full")
         require(self.ledger.remaining() > 0, "budget_exhausted")
@@ -169,7 +170,7 @@ class Gateway:
     def _pick(self):
         first = {}
         for x in self.queue[:]:
-            if x.future.cancelled() or self.controls.status(x.invocation.role):
+            if self.draining or x.future.cancelled() or self.controls.status(x.invocation.role):
                 self.queue.remove(x)
                 if not x.future.done():
                     x.future.set_exception(Rejected("not_permitted"))
@@ -271,9 +272,9 @@ class Gateway:
                 self.detached.add(task)
                 task.add_done_callback(lambda t: self._detach(t, elapsed))
                 task.cancel()
-        async with self.mutations:
-            row = await asyncio.to_thread(self.ledger.settle, rec, elapsed)
         self.arbiter.settle(inv.thread, elapsed)
+        async with self.mutations:
+            row = await asyncio.to_thread(self.ledger.settle, rec, elapsed, self.arbiter.snapshot())
         usable = self.valid(e) and not active.stopped
         if active.steered:
             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
@@ -300,6 +301,7 @@ class Gateway:
 
     async def _interrupt(self, a, reason):
         a.stopped = True
+        a.signal.set()
         async with self.mutations:
             changed = await asyncio.to_thread(self.ledger.cancel, a.e["request"])
         if not changed or a.terminal:
@@ -351,12 +353,24 @@ class Gateway:
                                 status,intent)
         return status
 
+    async def drain(self):
+        """Stop admitting and keep the current compute/commit under its original deadline."""
+        if self.draining:
+            return
+        self.draining = True
+        self.drain_requested.set()
+        self.wake.set()
+        await asyncio.to_thread(self.j.emit,"runtime.drain",facts=dict(
+            queued=len(self.queue), active=self.active.e["request"] if self.active else None))
+
     async def control(self, reason, role=None):
         """No queue, file or wire operation precedes revocation."""
         self.controls.stop(reason, role)
+        if not role:
+            self.drain_requested.set()
         a = self.active
         self.wake.set()
-        if a and (not role or role == a.e["role"]) and reason != "drain":
+        if a and (not role or self.controls.status(a.e["role"])) and reason != "drain":
             a.stopped = True
             await self._interrupt(a, reason)
         await asyncio.to_thread(self.j.emit, "runtime.control", facts=dict(
@@ -366,7 +380,8 @@ class Gateway:
         if self.closing:
             return
         self.closing = True
-        await self.control("force" if force else "drain")
+        if not self.controls.reason:
+            await self.control("force" if force else "drain")
         self.wake.set()
         if self.runner:
             done, _ = await asyncio.wait([self.runner], timeout=seconds)

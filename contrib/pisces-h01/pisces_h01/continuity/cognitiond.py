@@ -1,0 +1,412 @@
+"""The foreground owner inside the existing grant. No resident daemon, no auto-renewal.
+
+This is the policy layer of Connected's v2 execution, not a second agent.
+Only Headlong steps can run, via Host and the existing dispatcher. Between
+opportunities the controller waits on real input, job termination, operator
+state and the next resource/forecast deadline. No mock-time flag in the CLI.
+"""
+from __future__ import annotations
+
+import asyncio
+from collections import Counter
+
+from .. import boundary, experience, soma
+from ..codec import Fault, Rejected, hashed, key, require
+from ..runtime import session
+from ..store import value
+from .journal import change, replay
+from .scheduler import Arbiter, Ready, Scheduling
+from .threads import Threads
+
+
+def correspondence(j):
+    return key("operator.private",j.control.root,j.instance)
+
+
+def ordinary(j, now):
+    """Ignore the dedicated conversation thread, open effects and frozen transfers."""
+    direct = correspondence(j)
+    effects = {r.data["thread"] for r in j.items("action").values()
+               if r.data["state"] not in ("finished","rejected","cancelled","failed")}
+    for tid,t in j.items("thread").items():
+        frozen = j.get("migration",tid)
+        if (t.data["state"]!="runnable" or t.data["waiting"] or tid==direct or tid in effects
+                or frozen and frozen.data["state"]=="prepared"
+                or t.data.get("eligible_at") and now<t.data["eligible_at"]):
+            continue
+        yield tid
+
+
+def shadow(control, *, now, cfg=Scheduling()):
+    """Pure read of a stopped snapshot. No writer, opener, credential, socket or step."""
+    j = replay(control)
+    from sandbox.continuity_vault import unsettled
+    pending = unsettled(j)
+    offered = list(ordinary(j,now))
+    ready = [Ready(x) for x in offered[:cfg.queue]]
+    prior = j.get("focus","period")
+    policy=Arbiter(cfg).snapshot()["policy"]
+    arbiter = Arbiter(cfg, prior.data if prior and prior.data.get("policy")==policy else None)
+    selection = arbiter.decide(ready)
+    eligible = not any(pending.values())
+    return dict(mode="shadow", at=now, steps=j.cursor, epoch=j.epoch, state=j.checksum(),
+                tasks=len(ready), overflow=max(0,len(offered)-len(ready)),
+                threads=dict(Counter(x.data["state"] for x in j.items("thread").values())),
+                queued=sum(x.data["state"]=="queued" for x in j.items("reply").values()),
+                pending={k:len(v) for k,v in pending.items()}, may_start=False,
+                proposed=selection["winner"] if eligible else None,
+                reason=selection["reason"] if eligible else "reconcile",
+                would_explore=eligible and not ready and cfg.exploration,
+                compute=0, actions=0, deliveries=0, mutations=0)
+
+
+def measure(j, tid):
+    """Fingerprints bound repetition. Change alone is never evidence of semantic novelty."""
+    t,w=Threads(j).get(tid)
+    return hashed([t.data["topic"],t.data["entities"],t.data["goal"],
+                   t.data["next_action"],w.data["material"]])
+
+
+def maintenance(j, cfg, controls):
+    """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
+    controls.check("monolith")
+    with session(j.control,now=j.clock) as r:
+        r.allowance = r.cfg["work_items_per_cycle"]
+        advanced=r.sync(cfg.batch)
+        if not advanced:
+            return dict(backlog=True,deadline=None,watermark=value(r.db,"SELECT n FROM cursor"))
+        require(not experience.quarantined(r.db),"identity_quarantined")
+        controls.check("monolith")
+        soma.sample(r)
+        boundary.probe_pending(r)
+        r.tick()
+        deadline=value(r.db,"SELECT min(p.deadline) FROM predictions p JOIN decisions d "
+                       "ON d.prediction=p.id WHERE d.status='pending' AND p.deadline>?",(r.now(),))
+        return dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+
+
+class Cognition:
+    """One lifetime per new operator grant. No implicit recovery of effects or payment."""
+    def __init__(self, host, *, direct=None, notify=None, wait=None):
+        self.h, self.g = host, host.g
+        self.j, self.cfg = self.g.j, self.g.cfg
+        self.dm, self.notify = direct, notify
+        self.controls, self.grant = self.g.controls,self.g.grant
+        self.board = self.g.compiler.workspace
+        self.pauses = self.wait_for_event if wait is None else wait
+        require(self.board and self.grant.mode=="active" and
+                self.grant.paired_dm==(direct is not None) and
+                (not direct or direct.host is host) and
+                (wait is None or self.grant.purpose=="synthetic"),"period_configuration")
+        self.until_rest = self.next_tick = self.controls.monotonic()
+        self.next_open = self.until_rest
+        self.current = None
+        self.started = self.ended = self.opened = 0
+        self.foreground = self.projection = None
+        self.inputs = self.collecting = self.delivering = None
+        prior = self.j.get("focus","period")
+        previous = prior.data if prior and prior.data.get("policy")==Arbiter(self.cfg).snapshot()["policy"] else None
+        self.arbiter = Arbiter(self.cfg, previous)
+        self.failures = []
+        self.allowed = set()
+        self.previous = host.authorize
+        self.done = None
+        self.last_view = None
+        self.frontier = 0
+
+    def authorize(self, thread, role):
+        if self.previous:
+            self.previous(thread,role)
+        if role in ("responder","notes"):
+            require(self.dm and thread==self.dm.thread,"unpaired")
+        else:
+            require(thread in self.allowed, "no_autonomous_lease")
+
+    def status(self):
+        active = self.g.active
+        now = self.controls.monotonic()
+        code = self.controls.status()
+        if self.done or code:
+            phase = self.done or code
+        elif self.g.draining:
+            phase = "draining"
+        elif active:
+            phase = "cancelling" if active.stopped else ("provider" if active.presented else "submitting")
+        elif self.h.broker.running:
+            phase = "tool"
+        elif self.foreground or self.h.launches:
+            phase = "native"
+        elif self.until_rest>now:
+            phase = "rest"
+        else:
+            phase = "waiting"
+        return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,
+                    controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
+                    started=self.started, ended=self.ended, exploratory=self.opened,
+                    role=active.e["role"] if active else None, mailbox=len(self.dm.ready()) if self.dm else 0,
+                    inflight=int(active is not None), tools=len(self.h.broker.running),
+                    queued=len(self.g.queue), projection=self.frontier, computing=bool(active and
+                        active.presented and not active.terminal and not active.stopped),
+                    remaining=self.g.ledger.remaining(), failures=list(self.failures))
+
+    async def wait_for_event(self, seconds):
+        signal=self.h.wake
+        if not signal.is_set():
+            try:
+                await asyncio.wait_for(signal.wait(),timeout=max(.001,seconds))
+            except TimeoutError:
+                pass
+        signal.clear()
+
+    async def route(self, ident, record):
+        obs = record.data["observation"]
+        if obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and self.grant.steering:
+            a = self.g.active
+            if a and a.e["thread"] in obs["threads"] and a.presented and not a.stopped:
+                if ident not in a.packet.manifest["shown"] and ident not in a.steered:
+                    try:
+                        await self.g.steer(ident)
+                    except Rejected:
+                        # Not accepted. The input remains eligible at the next safe boundary.
+                        pass
+        if obs["phase"] in ("final","edited"):
+            for tid in obs["threads"]:
+                t=self.j.get("thread",tid)
+                if (t and t.data["state"]=="dormant" and not t.data.get("eligible_at")
+                        and tid!=correspondence(self.j)):
+                    try:
+                        await asyncio.to_thread(Threads(self.j).transition,tid,t.version,
+                           "runnable","linked_input",refs=[record.ref])
+                    except Rejected as e:
+                        if str(e) not in ("stale_revision","migration_frozen"):
+                            raise
+        self.h.wake.set()
+
+    async def project_inputs(self):
+        while not self.g.draining and not self.controls.status():
+            self.g.inbox.changed.clear()
+            count=await self.g.inbox.project(self.route)
+            if count:
+                await asyncio.sleep(0)
+            else:
+                await self.g.inbox.changed.wait()
+
+    async def project(self):
+        result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
+        self.frontier = result["watermark"]
+        if not result["backlog"]:
+            await self.board.update()
+        deadlines = self.board.deadlines()
+        if result["deadline"]:
+            deadlines.append(result["deadline"])
+        delay = min([self.cfg.projection_ms]+[max(1,t-self.j.clock()+1) for t in deadlines])
+        self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
+        self.h.wake.set()
+
+    def candidates(self):
+        ready = list(ordinary(self.j,self.j.clock()))
+        # A local lease is a grant for one native stretch. Within that
+        # stretch, permits continue to compete with other requests.
+        return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
+
+    async def opportunity(self):
+        now = self.controls.monotonic()
+        available = self.grant
+        if (self.foreground or self.g.draining or self.controls.status("monolith") or
+                now<self.until_rest or self.started>=available.rounds or
+                not self.g.ledger.remaining() or self.g.ledger.pending() or
+                self.dm and (self.dm.pending_dm or self.dm.ready())):
+            return
+        if self.projection and not self.projection.done():
+            return
+        tickets, total = self.candidates()
+        if not tickets:
+            if not self.cfg.exploration or now<self.next_open:
+                return
+            # This is open, with no synthetic obligation or attributed memory.
+            tid = await asyncio.to_thread(Threads(self.j).open)
+            self.opened += 1
+            self.next_open = now+self.cfg.idle_ms/1000
+            tickets, total = [Ready(tid)], 1
+        decision = self.arbiter.decide(tickets)
+        tid = decision["winner"]
+        self.controls.check("monolith")
+        wake = self.started+1
+        previous = self.j.get("runtime",self.grant.id)
+        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
+                   ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
+                   phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
+        await asyncio.to_thread(self.j.emit,"focus.arbitration",
+              [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
+              dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
+        self.controls.check("monolith")
+        require(not self.g.draining, "drain")
+        self.arbiter.commit(decision)
+        self.started = wake
+        self.current = (tid,measure(self.j,tid))
+        self.allowed.add(tid)
+        self.foreground = asyncio.create_task(self.h.step(tid))
+        self.foreground.add_done_callback(lambda _:self.h.wake.set())
+
+    async def finish(self):
+        tid, prior = self.current
+        self.allowed.discard(tid)
+        task, self.foreground = self.foreground,None
+        end = self.controls.monotonic()
+        self.until_rest = end+self.grant.rest_ms/1000
+        self.next_open = max(self.next_open,self.until_rest)
+        try:
+            stretch=task.result()
+        except Rejected as exc:
+            self.failures.append(str(exc))
+            self.done="not_admitted"
+            return
+        self.ended += 1
+        j = self.j
+        rows=[j.get("unit",u,required=True).data for u in stretch.units]
+        service=sum(v.get("elapsed_ms",0) for v in rows)
+        self.arbiter.settle(tid,service)
+        prior_run=j.get("queue",tid)
+        t,w=Threads(j).get(tid)
+        digest=measure(j,tid)
+        previous=prior_run.data if prior_run else {}
+        has_input=any(r["manifest"]["shown"] for r in rows if r["role"]=="monolith")
+        repeat=(digest==prior and digest==previous.get("material") and
+                not has_input and stretch.finish=="local_final")
+        streak=previous.get("repeat",0)+1 if repeat else 0
+        dormant=streak>=self.cfg.repeat_limit and t.data["state"]=="runnable"
+        if dormant:
+            self.arbiter.yield_focus(tid)
+        state=dict(at=j.clock(),through=stretch.id,material=digest,repeat=streak,
+                   changed=digest!=prior,attempted=len(rows),finish=stretch.finish,
+                   provider_ms=service, rest_until=j.clock()+self.grant.rest_ms)
+        runtime=j.get("runtime",self.grant.id,required=True)
+        service_ref=j.get("service",stretch.id,required=True)
+        await asyncio.to_thread(j.emit,"runtime.clock",[
+            change("queue",tid,prior_run,state),
+            change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
+            change("runtime",self.grant.id,runtime,dict(runtime.data,ended=self.ended,
+                   state="released",phase="rest",rest_until=state["rest_until"]))],
+            [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
+                   semantic_change="unassessed",workset_changed=state["changed"]))
+        if dormant:
+            await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
+                                    "repeated_material",refs=[service_ref.ref])
+        if stretch.finish not in ("local_final","budget","drain","yield"):
+            self.failures.append(stretch.finish)
+            self.done=self.controls.status() or "segment_failed"
+        if any(u["state"]=="unknown" for u in rows):
+            self.done="reconciliation_required"
+        self.current=None
+
+    def stop_reason(self):
+        if self.done:
+            return self.done
+        if self.controls.status():
+            return self.controls.status()
+        if self.g.draining:
+            return "drain"
+        if self.foreground or self.h.launches or self.g.active or self.g.admitting:
+            return None
+        if self.g.ledger.pending():
+            return "reconciliation_required"
+        if not self.g.ledger.remaining():
+            return "budget"
+        if self.started>=self.grant.rounds:
+            return "rounds"
+        if self.controls.status("monolith") and not self.dm:
+            return "monolith_stopped"
+        if not self.dm:
+            if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
+                return "time_margin"
+            if not self.cfg.exploration and not self.candidates()[0]:
+                return "quiet"
+        return None
+
+    async def publish(self):
+        if self.notify:
+            status=self.status()
+            head=tuple(status[k] for k in ("phase","role","remaining","started","ended","tools","mailbox"))
+            if head!=self.last_view:
+                self.last_view=head
+                await self.notify(status)
+
+    async def run(self):
+        """Never entered from a tool, replay or shadow. All timing ends at the outer ceiling."""
+        require(self.h.watcher and not self.h.closed and not self.done and not self.started
+                and not self.j.get("runtime",self.grant.id) and
+                not self.j.get("grant",self.grant.id),"period_used")
+        self.h.authorize = self.authorize
+        try:
+            if self.dm:
+                await self.dm.recover()
+                require(not any(r.data["state"]=="unknown" for r in self.j.items("reply").values()),
+                        "reply_reconciliation")
+                self.collecting = asyncio.create_task(self.dm.collect())
+                self.delivering = asyncio.create_task(self.dm.serve())
+            self.inputs = asyncio.create_task(self.project_inputs())
+            while True:
+                if self.foreground and self.foreground.done():
+                    await self.finish()
+                for task in (self.inputs,self.collecting,self.delivering,self.projection):
+                    if task and task.done():
+                        task.result()
+                reason=self.stop_reason()
+                if reason:
+                    self.done=reason
+                    break
+                now = self.controls.monotonic()
+                if now>=self.next_tick and not self.controls.status("monolith"):
+                    if not self.projection or self.projection.done():
+                        self.projection=asyncio.create_task(self.project())
+                        self.projection.add_done_callback(lambda _:self.h.wake.set())
+                await self.opportunity()
+                await self.publish()
+                if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
+                    await self.wait_for_event(.1)
+                else:
+                    pauses = [self.cfg.projection_ms/1000,self.controls.left()/1000]
+                    pauses += [t-now for t in (self.until_rest,self.next_open,self.next_tick) if t>now]
+                    await self.pauses(min(pauses))
+        except (Fault,Rejected) as e:
+            self.failures.append(str(e))
+            self.done = self.controls.status() or ("drain" if self.g.draining else "controller_error")
+            if not self.controls.status() and not self.g.draining:
+                await self.g.control("force")
+        finally:
+            await self.shutdown()
+        await self.publish()
+        return self.status()
+
+    async def shutdown(self):
+        """No new work. Resolve acknowledged operations. Never infer success from cancellation."""
+        g = self.g
+        await g.drain()
+        self.g.inbox.changed.set()
+        if self.dm:
+            self.dm.queued.set()
+        # Finish a receipt already under way. Operator revocation bypasses this grace.
+        jobs = [t for t in (self.foreground,self.delivering,self.inputs,self.projection,
+                             self.collecting) if t]
+        if jobs:
+            grace = max(0,min(g.controls.left()/1000, 2 if self.controls.status() else
+                              self.grant.inactivity_ms/1000+self.grant.tool_seconds+4))
+            _,pending = await asyncio.wait(jobs,timeout=grace)
+            if pending:
+                if not self.controls.reason:
+                    await g.control("force")
+                await self.h.broker.stop()
+                for task in pending:
+                    task.cancel()
+                self.failures.append("incomplete_drain")
+            await asyncio.gather(*jobs,return_exceptions=True)
+        if self.foreground and not self.foreground.cancelled() and not self.foreground.exception():
+            await self.finish()
+        self.h.authorize = self.previous
+        self.allowed.clear()
+        self.done = self.done or "interrupted"
+        await self.board.drain()
+        await asyncio.to_thread(self.j.emit,"runtime.closed",facts=dict(
+            reason=self.done,attempted=self.started,returned=self.ended,
+            reserved=g.ledger.report()["used"],blocked=bool(g.ledger.pending()),
+            blockers=self.failures,automatic_resume=False))

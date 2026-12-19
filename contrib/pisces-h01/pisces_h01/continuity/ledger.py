@@ -204,7 +204,7 @@ class Ledger:
                     state="cancelling", cancel_at=self.j.clock()))], [row.ref], dict(request=request))
         return True
 
-    def settle(self, receipt, elapsed_ms):
+    def settle(self, receipt, elapsed_ms, focus=None):
         raw = receipt.wire()
         req = receipt.request
         row = self.j.get("unit", req, required=True)
@@ -244,7 +244,13 @@ class Ledger:
         x = dict(old, state=status, receipt=raw, ended_at=self.j.clock(),
                  elapsed_ms=integer(elapsed_ms), accounting=("partial" if measured else "unknown")
                  if not known or status=="unknown" else "known", amount=amount)
-        self.j.emit(event, [change("unit", req, row, x)], [row.ref],
+        updates = [change("unit", req, row, x)]
+        if focus is not None:
+            prior = self.j.get("focus", self.grant.id, required=True)
+            require(old["grant"] == self.grant.id and old["epoch"] == self.j.epoch and
+                    prior.data["count"] == focus["count"], "focus_epoch")
+            updates.append(change("focus", self.grant.id, prior, focus))
+        self.j.emit(event, updates, [row.ref],
                     dict(request=req, state=status, late=old["epoch"] != self.j.epoch))
         return self.j.get("unit", req, required=True)
 

@@ -13,6 +13,7 @@ from native import Native
 from pisces_h01.codec import Rejected, canonical
 from pisces_h01.config import Control, write_private
 from pisces_h01.continuity.direct import Paired
+from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.threads import Threads
@@ -52,6 +53,66 @@ class Direct(AsyncCase):
 
     def count(self):
         return len(list(self.store.root.glob("reserved-*")))
+
+    def test_M01_C01_C13_C17_inbox_replies_during_rest_focus_inherits(self):
+        from support import Clock
+        from pisces_h01.codec import millis
+        from pisces_h01.continuity.journal import Journal
+        from pisces_h01.continuity.scheduler import Scheduling
+        clock=Clock()
+        clock.t=millis()
+        mono=lambda:clock.t/1000
+        journal=Journal(self.control,clock=clock,monotonic=mono)
+        marker="grape"+secrets.token_hex(8)
+        async def scenario(j,t,g,p):
+            roles=[]
+            async def mock(pkt,a,q):
+                role=pkt.envelope["role"]
+                roles.append(role)
+                if role=="responder":
+                    self.assertIn(marker,pkt.raw.decode())
+                    return "The other book is here."
+                if role=="notes":
+                    return "They brought a second version."
+                if role=="recap":
+                    return canonical(dict(summary="A second book.",themes=[],step_ids=[]))
+                if roles.count("monolith")==1:
+                    return bash("FINAL='page one'")
+                item=json.loads(q["messages"][-1]["content"].split("\n",1)[1])
+                rows=[x["content"] for x in item["deltas"] if x["source"]=="paired.dm"]
+                self.assertEqual(rows,[marker])
+                return bash("printf %s '"+rows[0]+"' > inherited\nFINAL='page two'")
+            p.respond=mock
+            receipts=[]
+            async with Host(g,self.native) as h:
+                dm=Paired(h,self.store,self.start)
+                async def wait(seconds):
+                    if not receipts:
+                        self.assertEqual(owner.ended,1)
+                        ident=self.post(marker)
+                        await until(lambda:j.get("reply",ident) and
+                                    j.get("reply",ident).data["state"]=="simulated",32)
+                        receipts.append(j.get("reply",ident).data)
+                        self.assertEqual(owner.started,1)
+                        self.assertGreater(owner.status()["rest_ms"],0)
+                        await until(lambda:not h.launches)
+                    clock.advance(max(1,round(seconds*1000)))
+                    await asyncio.sleep(0)
+                owner=Cognition(h,direct=dm,wait=wait)
+                result=await owner.run()
+                self.assertEqual(result["phase"],"rounds",result)
+                self.assertEqual((result["failures"],result["mailbox"]),([],0))
+                self.assertEqual(len(receipts),1)
+                self.assertEqual(self.count(),1)
+                self.assertEqual((self.native.work/"inherited").read_text(),marker)
+                self.assertEqual([x for x in roles if x!="recap"],
+                                 ["monolith","responder","notes","monolith"])
+                self.assertEqual(g.arbiter.snapshot(),j.get("focus",j.grant).data)
+                self.assertEqual(owner.arbiter.snapshot(),j.get("focus","period").data)
+                self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),
+                   clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                   scheduling=Scheduling(projection_ms=60000))
 
     def test_M03_M06_C10_C11_cursor_loss_claim_and_immediate_delivery(self):
         async def run(j,t,g,p):

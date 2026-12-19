@@ -216,7 +216,9 @@ class Host:
         role = "responder" if reply else "monolith"
         self.g.controls.check(role)
         t, w = Threads(self.g.j).get(thread)
-        require(t.data["state"]=="runnable" and len(self.launches)<self.g.cfg.admitted and
+        require(not self.g.draining and t.data["state"]=="runnable" and
+                sum(s.role==role for s in self.launches.values())<
+                (1 if reply else self.g.cfg.admitted) and
                 all(x.thread != thread for x in self.launches.values()), "not_admitted")
         if reply:
             require(trigger and trigger.get("type")=="message" and
@@ -249,6 +251,7 @@ class Host:
         finally:
             self.g.mirror = self.outer
             self.g.controls.lifecycle = self.lifecycle
+            await asyncio.to_thread(budget.pause,self.c.directory)
 
 
 class Launch:
@@ -328,9 +331,10 @@ class Launch:
             require(self.run in (None, uid(args[0])) and not body, "run_changed")
             self.run = args[0]
             t, _ = Threads(self.j).get(self.thread)
-            stop = not self.g.ledger.remaining() or t.data["state"] != "runnable"
+            stop = self.g.draining or not self.g.ledger.remaining() or t.data["state"] != "runnable"
             if stop:
-                self.finish = "budget" if not self.g.ledger.remaining() else "yield"
+                self.finish = "drain" if self.g.draining else (
+                    "budget" if not self.g.ledger.remaining() else "yield")
             return dict(stop=stop)
         if op=="complete":
             require(not self.run or body==self.run, "run_changed")
