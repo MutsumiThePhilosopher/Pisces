@@ -98,3 +98,32 @@ interruption. Exit 4 means timeout, 2 means a failed check. Neither a
 remembered account nor a disappearing QR proves who signed in. No message is
 read or sent by these commands. This is an explicit exception for one
 dedicated, non-shared desktop, not a fallback in the relay.
+
+### Optional local console handoff
+
+`deploy/qq-console --check` requires Ubuntu 24.04 x86-64, an idle VT7, the
+verified current account form, a 1024×768 framebuffer, and a single private
+operator with exclusive access to the machine console. It checks a read-only
+RFB greeting inside a fresh loopback-only network namespace. It does not
+switch displays, request a framebuffer or read any credential. The QQ
+window must match the unit's owner, PID and geometry. This check is
+insufficient to certify the cloud provider's mobile VNC experience.
+
+Only the operator should run `--show` from their own foreground terminal.
+It switches the machine console to VT7. Use the cloud provider's authenticated
+graphical console to interact directly with the stock QQ window. Never enter
+a password in the web terminal or this chat. Do not use on a shared or
+recorded console. If a verification popup or the keyboard is unavailable,
+close the viewer. Ctrl+Q, interruption or the 240-second limit returns to
+the previous VT. No request to log in, send an SMS, accept an agreement or
+send chat text is made by this program. A closed viewer proves no login.
+The viewer can only be used on an exclusive, trusted host. No listener is
+bound in the host network namespace. No signed-in display is persisted.
+
+Dependencies in the operator-managed directory
+`/opt/pisces-h01/gateway/console-display-v1` are extracted, root-owned
+Ubuntu packages verified against the signed index, without setuid/setgid
+bits. Use x11vnc 0.9.16-10, libvncclient1 and libvncserver1 0.9.14+dfsg-1ubuntu0.2,
+directvnc 0.7.8-1build2 and libdirectfb-1.7-7t64 1.7.7-11.1ubuntu2.
+The two program SHA-256 pins are in the command. If any checks fail, keep
+the authenticated route closed. The ordinary QQ desktop is not restarted.
