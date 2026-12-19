@@ -86,7 +86,7 @@ def main(args):
     if mode == "--status":
         with vault.locked(slot, None) as (p, info):
             print(canonical(dict(ok=True, model=model.model(info["profile"]), algorithm=info["version"],
-                                 checkpoints=vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS),
+                                 checkpoints=vault.generation(p/"checkpoints", vault.classic_limit(p)),
                                  external_delivery=False,
                                  pending=(p/"incomplete").exists(), live_calls=0)))
         return 0
@@ -108,7 +108,7 @@ def main(args):
         target = vault._path(slot, True)
         require(not os.path.lexists(target.parent/(target.name+".interval")), "private_identity")
     with vault.locked(slot, pin, new) as (p, info):
-        limit = vault.WAKE_CHECKPOINTS if dialog else vault.MAX_CHECKPOINTS
+        limit = vault.classic_limit(p) if dialog else vault.MAX_CHECKPOINTS
         seq = vault.generation(p/"checkpoints", limit)
         require(seq < limit and new == (seq == 0), "checkpoint_required")
         interval = p.parent/(p.name+".interval")

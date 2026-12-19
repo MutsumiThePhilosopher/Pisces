@@ -28,7 +28,8 @@ HELP="""pisces-continuity MODE SLOT
   --check-terra     stopped private slot, verify a one-period policy on stdin. No network
   --allow-terra     exercise that explicit one-period authority. Root operator only
   --reconcile       finish a drained, verified archive only. No retries or new calls
-  --return-off      hand verified synthetic history back to the original owner
+  --check-return    verify complete receipt history and eligibility for classic H01
+  --return-off      hand back to this release's classic H01 path. Never starts it
 Preflight and shadow are read-only. Extending storage grants no compute permission.
 No automatic resumption or takeover. Only --allow-terra can start a private period.
 Root must use a verified release and an existing private slot name. Non-root tests
@@ -49,7 +50,7 @@ def main(args):
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--extend-archive","--reconcile","--return-off",*gated,*ops):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--extend-archive","--reconcile","--return-off","--check-return",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -67,7 +68,7 @@ def main(args):
             base,_=vault.layout(slot)
             if mode not in (*gated,"--offline-paired","--offline-scale","--reconcile"):
                 args=lab["unit"](360)[:-2]
-                if mode not in ("--preflight","--shadow","--status"):
+                if mode not in ("--preflight","--shadow","--status","--check-return"):
                     args.extend(["-p","ReadWritePaths="+str(base)])
                 return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
                                        "--sealed",mode,slot],env=sealed.BASE_ENV,

@@ -32,7 +32,7 @@ DROP = ["/usr/bin/setpriv", "--reuid=65534", "--regid=65534", "--clear-groups",
         "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all", "--no-new-privs"]
 
 
-def controller(home, mode, fds=None, *, checkpoints=None, save=False):
+def controller(home, mode, fds=None, *, checkpoints=None, save=False, extended=False):
     cmd = ["/usr/bin/bwrap", *(NS if not os.geteuid() else NAMESPACES),
            "--new-session", "--die-with-parent", "--hostname", "sealed-lab",
            "--perms", "0755", "--dir", "/usr", "--perms", "0755", "--dir", "/etc"]
@@ -42,6 +42,9 @@ def controller(home, mode, fds=None, *, checkpoints=None, save=False):
         require(fds is None, "no_state_in_session")
         cmd += ["--bind" if save else "--ro-bind", str(checkpoints), "/checkpoints"]
     phase = "--save" if save else ("--init" if fds is None else "--run")
+    if extended:
+        require(mode in PERSONAL and checkpoints is not None and fds is None,"extended_private")
+        phase+="-extended"
     return [*cmd, "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
             "--symlink", "usr/lib64", "/lib64", "--ro-bind", "/etc/alternatives", "/etc/alternatives",
             "--dev", "/dev", "--proc", "/proc", "--ro-bind", str(ROOT), "/repo",
@@ -132,7 +135,11 @@ def trial(mode, count=4, *, stdio=False, slot=None, duration=None):
             os.chown(home, 65534, 65534)
         env = dict(BASE_ENV, HOME=str(home), TMPDIR="/tmp")
         # No privileged code ever receives paths from the controller.
-        p = subprocess.run(controller(home, mode, checkpoints=checkpoints), env=env, stdin=subprocess.DEVNULL,
+        from . import archive_policy, vault
+        extended=bool(mode in PERSONAL and checkpoints and
+                      vault.classic_limit(checkpoints.parent)==archive_policy.EXTENDED)
+        p = subprocess.run(controller(home, mode, checkpoints=checkpoints,extended=extended),
+                           env=env, stdin=subprocess.DEVNULL,
                            stdout=subprocess.PIPE, timeout=30)
         require(not p.returncode and len(p.stdout) == 37, "scratch_initialization")
         c = untrusted_mounts(home, p.stdout.decode().strip(), personal=mode in PERSONAL)
@@ -155,6 +162,6 @@ def trial(mode, count=4, *, stdio=False, slot=None, duration=None):
         rc = proc.wait(timeout=320) if duration is None else workers.run(proc,duration)
         stack.close()
         if checkpoints is not None and not rc:
-            rc = subprocess.call(controller(home, mode, checkpoints=checkpoints, save=True),
+            rc = subprocess.call(controller(home, mode, checkpoints=checkpoints, save=True,extended=extended),
                                  env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, timeout=20)
         return rc

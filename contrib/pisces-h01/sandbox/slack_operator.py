@@ -53,8 +53,8 @@ def operate(slot, kind, *, live, period=None):
     pin="gpt-6.1-terra" if live else native_model.SIMULATED
     with (vault.locked(slot,None if live else pin) if period is None else period.writer(slot,pin)) as (p,info):
         require((info["profile"]!=native_model.SIMULATED) is live,"provider_mismatch")
-        seq=vault.generation(p/"checkpoints",vault.WAKE_CHECKPOINTS)
-        require(0<seq<vault.WAKE_CHECKPOINTS,"capacity")
+        seq=vault.generation(p/"checkpoints",vault.classic_limit(p))
+        require(0<seq<vault.classic_limit(p),"capacity")
         guard=p/"incomplete"
         folder=p.parent/(p.name+".interval")
         def permitted():
@@ -107,7 +107,7 @@ def operate(slot, kind, *, live, period=None):
             else:
                 trial["launch"](auth,probe,report,wake=(slot,seq+1,None,[]),
                                 before_turn=exchange.check,exchange=exchange)
-            require(vault.generation(p/"checkpoints",vault.WAKE_CHECKPOINTS)==seq+1,"checkpoint_not_saved")
+            require(vault.generation(p/"checkpoints",vault.classic_limit(p))==seq+1,"checkpoint_not_saved")
             result=report["result"]
             status=exchange.expect(result)
             if kind=="reply":

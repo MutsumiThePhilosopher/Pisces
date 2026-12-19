@@ -389,6 +389,9 @@ def commit(base,guard,path,seq):
     if "mail" in frame:
         require(result["confirmed_hash"]==frame["confirmed_hash"] and
                 result["conversation_version"]==frame["mail"]["version"], "archived_mail")
+        from . import compat_history
+        public["compatibility"]=dict(schema=compat_history.FORMAT,grant=frame["grant"],
+                                      prefix=result["prefix"],usage=result["usage_anchor"])
         public["mail"]=frame["mail"]
         public["ok"]=public["ok"] and not any(frame["mail"][k] for k in ("fault","unknown"))
     save(path,"sealed",public)
@@ -501,17 +504,27 @@ def entry(action,slot,raw=None):
                 return period_grant.describe(period.continuity.grant)
             trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
             return period.run_joined(trial["launch"],emit=lambda _:None)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale"))
-                and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        if action=="return-off":
+        if action in ("return-off","check-return"):
+            require(report["ready"] and (guard["profile"]==native_model.SIMULATED or
+                    not os.geteuid() and report["personal"] and guard["profile"]==period_grant.LIVE),
+                    "ineligible_transition")
             require(report["owner"]=="continuity","not_owner")
             last=report["last_grant"]
             dest=private(base/("v2-"+uid(last)),True)
             require(not os.path.lexists(dest/"returned"),"duplicate_return")
+            if report["personal"]:
+                audit=night_review.review(slot,True,returning=report)
+                require(audit["closed"] and audit["verified"] and
+                        not audit["reconciled"]["slack_unconfirmed"],"compat_history")
+            if action=="check-return":
+                return dict(ok=True,mode="check-return",ready=True,generation=report["generation"],
+                            stopped=True,new_calls=0,new_effects=0,automatic_resume=False)
             ownership(base,guard,report)
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale"))
+                and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
         require(action in ("offline","offline-compat","offline-paired","offline-scale"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
@@ -533,14 +546,17 @@ def validate_personal(p, report):
         if old.get("start"):
             require(old["closed"] and not old["active"] and not old["pending"] and not old["issue"]
                     and old["real"] is p.real and old["closed"]["ended"]<=p.clock(),"old_owner")
-            if p.real:
-                return old["closed"]["ended"]+p.rest
+        if p.real:
+            from .compat_history import last_seal
+            return max(old["closed"]["ended"] if old.get("start") else 0,
+                       last_seal(p.base))+p.rest
     else:
         pending,history=latest(p.base,p.info)
         require(not pending and history and max(history)==p.seq and history[p.seq]["ok"]
                 and not history[p.seq]["mail"]["unknown"],"incomplete_handoff")
         if p.real:
-            return int((p.base/("v2-"+uid(report["last_grant"]))/"sealed").stat().st_mtime)+p.rest
+            from .compat_history import last_seal
+            return last_seal(p.base)+p.rest
     return 0
 
 

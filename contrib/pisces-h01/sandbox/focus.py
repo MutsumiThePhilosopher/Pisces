@@ -54,10 +54,11 @@ class Period:
         self.real=real
         self.control=base.parent/(base.name+".interval")
         self.clock,self.elapsed=clock,elapsed
-        capacity=vault.WAKE_CHECKPOINTS
+        capacity=vault.classic_limit(base)
         if continuity:
             from . import archive_policy
             capacity=archive_policy.limit(base,info)
+        self.capacity=capacity
         self.seq=vault.generation(base/"checkpoints",capacity)
         self.controls = limits.operator()
         self.requests = self.controls.shared_requests
@@ -369,6 +370,6 @@ def brief(state):
 def launch(slot,live,wake,emit):
     require(type(live) is bool and (not live or not os.geteuid()),"operator_only")
     with vault.locked(slot,"gpt-6.1-terra" if live else native_model.SIMULATED) as (base,info):
-        before=vault.generation(base/"checkpoints",vault.WAKE_CHECKPOINTS)
+        before=vault.generation(base/"checkpoints",vault.classic_limit(base))
         night_review.authorize_dialog(slot,live,before)
         return Period(slot,base,info,real=live).run(wake,emit=emit)

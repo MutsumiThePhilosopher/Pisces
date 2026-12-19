@@ -62,6 +62,11 @@ def audit(home, mode, info):
     require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
     result=cv.inspect(c,guard,count)
     view=replay(c)
+    if personal:
+        from . import compat_history,night_review
+        usage=c.identity/"usage/llm.jsonl"
+        result["usage_anchor"]=compat_history.anchor(night_review.checked_file(usage)
+                                                      if os.path.lexists(usage) else b"")
     conv=view.get("dependency","paired.conversation")
     result.update(bytes=size,files=files,shadow=shadow(c,now=millis()),
                   conversation_version=conv.version if conv else 0,confirmed_hash=posts(view),
@@ -145,9 +150,10 @@ async def run(home, file, channels):
                                 except (Fault,Rejected):
                                     # The collector handles outages. No send or read until a good poll.
                                     dm.error="first_poll"
+                                # One immutable edition per snapshot even if public reads are disabled.
+                                await asyncio.to_thread(renew_shelf,c,grant.web_reads)
                                 if grant.web_reads:
                                     from pisces_h01.continuity.public import ReadLease
-                                    await asyncio.to_thread(renew_shelf,c,grant.web_reads)
                                     h.broker.public=ReadLease(g,backend.mail,paired=dm)
                                     g.compiler.horizon.public=h.broker.public
                             from .period_status import project

@@ -83,8 +83,8 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
     feeds = public_read(articles) if public else []
     report = dict(ok=False, public_sources=[o["source"] for o in feeds])
     with (vault.locked(slot, pin, new) if period is None else period.writer(slot, pin)) as (p, info):
-        seq = vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS)
-        require(seq < vault.WAKE_CHECKPOINTS and new == (seq == 0), "checkpoint_required")
+        seq = vault.generation(p/"checkpoints", vault.classic_limit(p))
+        require(seq < vault.classic_limit(p) and new == (seq == 0), "checkpoint_required")
         guard = p/"incomplete"
         require(not guard.exists(), "inspect_interruption")
         window = None
@@ -111,7 +111,7 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
             trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn,
                             window=window, controls=period.controls if period else None,
                             check_window=period.between if period else None, channel=channel)
-            require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
+            require(vault.generation(p/"checkpoints", vault.classic_limit(p)) == seq+1,
                     "checkpoint_not_saved")
             if follow:
                 night_review.commit_follow(p, seq+1, real, report, window)
@@ -149,7 +149,7 @@ def main(args):
     if mode == "--status":
         with vault.locked(slot, None) as (p, info):
             print(canonical(dict(ok=True,model=model.model(info["profile"]),
-                  checkpoints=vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS),
+                  checkpoints=vault.generation(p/"checkpoints", vault.classic_limit(p)),
                   pending=(p/"incomplete").exists(), external_delivery=False, live_calls=0)))
         return 0
     new = mode.endswith("-new")

@@ -14,7 +14,7 @@ import subprocess
 from pisces_h01 import adapter, attention, library
 from pisces_h01.codex_rpc import RECORDED_EFFORTS
 from pisces_h01.codec import (canonical, fields, number, parse, require, uid)
-from . import interval, report_review, sealed, vault
+from . import archive_policy, compat_history, interval, report_review, sealed, vault
 from .wake import ACTIVITY, boundary, check_boundary
 
 
@@ -206,7 +206,7 @@ def check_reads(steps, offer, totals):
 
 def reconcile(folder, pulses, *, measured=False):
     require(os.geteuid()>0, "unprivileged_reader")
-    require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
+    require(1<=len(pulses)<=archive_policy.EXTENDED, "checkpoints")
     previous,prev_usage,previous_offer,root=b"",b"",None,None
     night,day,extra=Counter(),Counter(),Counter()
     reads=Counter()
@@ -216,7 +216,8 @@ def reconcile(folder, pulses, *, measured=False):
     for i,rec in enumerate(pulses,1):
         dialog=rec["state"]=="dialog"
         follow=rec["state"]=="follow"
-        require(rec["checkpoint"]==i and ((dialog or follow) and i>1 or
+        mixed=rec["state"]=="continuity"
+        require(rec["checkpoint"]==i and ((dialog or follow or mixed) and i>1 or
                 rec["state"] in ("partial","completed") and i<=interval.MAX_WAKES
                 and not day and not extra),"sequence")
         totals=day if dialog else extra if follow else night
@@ -229,6 +230,17 @@ def reconcile(folder, pulses, *, measured=False):
         data=checked_file(log)
         require(data.startswith(previous) and len(data)>len(previous) and data.endswith(b"\n"),"log_prefix")
         steps=[parse(line,adapter.LINE_MAX) for line in data[len(previous):].splitlines()]
+        if mixed:
+            ledger=identity/"usage/llm.jsonl"
+            usage=checked_file(ledger) if os.path.lexists(ledger) else b""
+            offer=entry(steps,"library.offered")
+            compat_history.verify_unprivileged(rec,previous_offer,offer,previous,data,root,usage,prev_usage)
+            previous_offer,previous,prev_usage=offer,data,usage
+            extra["continuity_periods"]+=1
+            extra["continuity_calls"]+=rec["reserved"]
+            if measured:
+                measurements.append(rec["measure"])
+            continue
         previous=data
         if i==1:
             # Exclude stock identity bootstrap records from autonomous counts.
@@ -326,6 +338,7 @@ def reconcile(folder, pulses, *, measured=False):
     counts["dialogs"]=day["dialogs"]
     counts.update({k:exchanges[k] for k in SLACK_COUNTS})
     counts.update({k:extra[k] for k in FOLLOW_CHOICES.values()})
+    counts.update(continuity_calls=extra["continuity_calls"],continuity_periods=extra["continuity_periods"])
     counts.update(follows=extra["follows"], follow_calls=extra["metered"], follow_rest=extra["follow_rest"],
                   public_attempts=reads["attempts"],
                   public_ok=reads["ok"], book_presentations=reads["books"])
@@ -338,21 +351,26 @@ SLACK_COUNTS=("slack_exchanges","slack_received","slack_delivered","slack_simula
               "slack_failed","slack_skipped","slack_silent","slack_reply_failed")
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
          *SLACK_COUNTS,
-         "follows","follow_calls","follow_rest",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
+         "continuity_periods","continuity_calls","follows","follow_calls","follow_rest",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
          "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES,
          "stdout_wakes","stderr_wakes",*report_review.METRICS)
 
 
-def inspect(slot, records, *, pending=None, measured=False):
+def inspect(slot, records, *, pending=None, measured=False, returning=None):
     # Committed generations are immutable. Never take the live writer's lock.
     # A new generation can race the check without changing the inspected prefix.
     root,_=vault.layout(slot)
-    if pending is None:
+    if returning:
+        marker=interval.read(root,"continuity.owner")
+        require(pending is None and marker==interval.read(root,"incomplete") and
+                returning["generation"]==len(records) and marker["root"]==returning["root"]
+                and marker["guard"]==returning["guard_digest"],"return_incomplete")
+    elif pending is None:
         require(not os.path.lexists(root/"incomplete"),"pending")
     else:
         require(interval.read(root,"incomplete")==pending and pending["previous"]==len(records),
                 "moving_guard")
-    require(vault.generation(root/"checkpoints",vault.WAKE_CHECKPOINTS)==len(records),
+    require(vault.generation(root/"checkpoints",vault.classic_limit(root))==len(records),
             "moving_snapshot")
     cmd=["/usr/bin/bwrap",*(sealed.NS if not os.geteuid() else sealed.NAMESPACES),
          "--new-session","--die-with-parent","--hostname","h01-review",
@@ -463,7 +481,7 @@ def closed_marker(folder):
     return folder/("closed" if not continued else "closed-"+continued[-1].stem.split("-")[-1])
 
 
-def review(slot, audit=False, *, measured=False, pending=None):
+def review(slot, audit=False, *, measured=False, pending=None, returning=None):
     require(audit or not measured,"metrics_require_audit")
     base=vault._path(slot,False)
     folder=base.parent/(base.name+".interval")
@@ -510,8 +528,8 @@ def review(slot, audit=False, *, measured=False, pending=None):
             require(note["next_slot"] in interval.slots(status["start"],status["until"])
                     and all(x["scheduled"]>=note["next_slot"] for x in receipts[event["index"]:]),
                     "reused_window")
-        more=continuations(base, status, result["closed"])
-        result["reconciled"]=inspect(slot,ready+more,measured=measured,pending=pending)
+        more=continuations(base, status, result["closed"],returning=returning)
+        result["reconciled"]=inspect(slot,ready+more,measured=measured,pending=pending,returning=returning)
         stats=result["reconciled"]
         require(sum(stats[k] for k in WAKE_CHOICES)==len(ready) and
                 sum(stats[k] for k in FOLLOW_CHOICES.values())==stats["follows"],"activity_counts")
@@ -524,7 +542,8 @@ def authorize_dialog(slot, live, seq, *, pending=None):
     s=review(slot, True, pending=pending)
     require(s["closed"] and not s["running"] and not s["paused"] and not s["stop_requested"]
             and s["real"] is live and s["verified"] and s["completed"]>0
-            and seq==s["checkpoints"]+s["reconciled"]["dialogs"]+s["reconciled"]["follows"],
+            and seq==s["checkpoints"]+s["reconciled"]["dialogs"]+s["reconciled"]["follows"]
+            +s["reconciled"]["continuity_periods"],
             "dialog_not_authorized")
     return s["reconciled"]
 
@@ -565,13 +584,21 @@ def commit_follow(base, seq, live, report, window=None):
     vault.sync_dir(base)
 
 
-def continuations(base, status, closed):
+def continuations(base, status, closed, *, returning=None):
     paths=sorted([*base.glob("dialog-*.json"), *base.glob("follow-*.json")],
                  key=lambda p:p.name.split("-",1)[-1])
-    require(not paths or (closed and not status["running"] and len(paths)+status["checkpoints"]
-                           <=vault.WAKE_CHECKPOINTS), "unclosed")
+    mixed=compat_history.periods(base,status["real"],returning=returning)
+    count=len(paths)+len(mixed)
+    require(not count or (closed and not status["running"] and count+status["checkpoints"]
+                           <=vault.classic_limit(base)), "unclosed")
     entries=[]
-    for i,path in enumerate(paths,status["checkpoints"]+1):
+    classic=iter(paths)
+    for i in range(status["checkpoints"]+1,status["checkpoints"]+count+1):
+        if i in mixed:
+            entries.append(mixed[i])
+            continue
+        path=next(classic,None)
+        require(path is not None,"missing_receipt")
         if path.name==f"follow-{i:02}.json":
             x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
                      "complete","counts","shell_exits","unmetered","in_tok","out_tok"),

@@ -154,6 +154,15 @@ def sync_dir(path):
         os.close(fd)
 
 
+def classic_limit(base):
+    """Classic path only. The global default and unextended slots keep their old limit."""
+    from . import archive_policy
+    if not os.path.lexists(base/archive_policy.POLICY):
+        return WAKE_CHECKPOINTS
+    guard=parse(private(base/"guard").read_bytes(),2048)
+    return archive_policy.limit(base,guard)
+
+
 def _capacity(personal, extended):
     if extended:
         from .archive_policy import EXTENDED

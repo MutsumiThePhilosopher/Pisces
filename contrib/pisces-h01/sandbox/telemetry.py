@@ -5,6 +5,7 @@ from pisces_h01.codec import Rejected, array, fields, flag, native_time, number,
 
 from pisces_h01.codex_rpc import RECORDED_EFFORTS as EFFORTS
 from pisces_h01.limits import SHARED_METER_MS
+from .archive_policy import EXTENDED
 DURATIONS=("decision_ms","reply_ms","delivery_ms","ack_ms","remaining_ms")
 COUNTS=("calls","in_tok","out_tok","think_tok","request_ms")
 OUTCOMES=("delivered","failed","skipped","unconfirmed","simulated","no-reply")
@@ -85,12 +86,14 @@ def checked(rows,records):
     for i,(row,rec) in enumerate(zip(array(rows,len(records),len(records)),records),1):
         fields(row,("checkpoint","kind","native","auxiliary","unmetered","llm_s","exec_s","latency"),
                ("inline",) if "inline" in rec else ())
+        if rec["state"]=="continuity":
+            require(row==rec["measure"],"mixed_measurement")
         if "inline" in rec:
             from .inline import validate
             require(rec["state"]=="follow" and "session" in rec and row.get("inline")==rec["inline"],
                     "inline_metrics")
             validate(row["inline"],rec["real"],rec["reserved"])
-        require(number(row["checkpoint"],1,48,integer=True)==i==rec["checkpoint"]
+        require(number(row["checkpoint"],1,EXTENDED,integer=True)==i==rec["checkpoint"]
                 and row["kind"]==rec["state"] and
                 number(row["unmetered"],0,1,integer=True)==rec.get("unmetered",0),"metrics_binding")
         for item in (row["native"],row["auxiliary"]):

@@ -120,6 +120,9 @@ class Connected(focus.Period):
                         "inspect_prior_period")
                 if real and old.get("last"):
                     self.due=elapsed()+max(0,old["last"]["finished"]+self.rest+1-clock())
+            if real:
+                from .compat_history import last_seal
+                self.due=max(self.due,elapsed()+last_seal(base)+self.rest-clock())
             self.guard=self.dialog=None
             self.abandoned=self.used=self.received=self.rehearsed=self.polls=0
             self.inbox=slack_gate.Inbox()
@@ -208,7 +211,7 @@ class Connected(focus.Period):
         # A last permitted request is allowed to finish, never to start another request.
         require(self.active and self.cause() in ("","requests") and self.left()>10 and
                 self.index==self.completed and seq==self.seq+self.completed
-                and seq<vault.WAKE_CHECKPOINTS,"period_stopped")
+                and seq<self.capacity,"period_stopped")
 
     def begin_dialog(self,seq,*,wait_ms=None):
         self.allowed(seq)
@@ -319,7 +322,7 @@ class Connected(focus.Period):
                     why=self.cause()
                     if why:
                         break
-                    if self.seq+self.completed>=vault.WAKE_CHECKPOINTS:
+                    if self.seq+self.completed>=self.capacity:
                         why="capacity"
                         break
                     if not self.real and self.rehearsed and self.completed>=self.initial.get("completed",0)+offline_rounds:
@@ -447,7 +450,7 @@ def start(slot,real,wake,emit,*,check=False,window_raw=None):
         if window_raw is not None:
             from pisces_h01.codec import parse
             policy=fields(parse(window_raw,512),("previous","until","shared_max_output","shared_timeout"))
-            require(number(policy.pop("previous"),1,vault.WAKE_CHECKPOINTS,integer=True)==p.seq,
+            require(number(policy.pop("previous"),1,p.capacity,integer=True)==p.seq,
                     "wrong_checkpoint")
             end=number(policy["until"],p.started+DM_MARGIN,p.until,integer=True)
             p.controls=limits.for_recovery(p.controls,end,focus.canonical(policy).encode())
@@ -528,7 +531,7 @@ def _segment(base,state,path,*,detailed,priority):
         require(priority and config["priority"] is True and type(config["real"]) is bool and
                 path.name==f'period-{config["previous"]:02}' and
                 200<=config["until"]-config["start"]<=focus.SECONDS,"priority_grant")
-        number(config["previous"],1,vault.WAKE_CHECKPOINTS-1,integer=True)
+        number(config["previous"],1,vault.classic_limit(base)-1,integer=True)
         number(config["requests"],1,focus.SUBMISSIONS,integer=True)
         number(config["rest_seconds"],focus.REST,focus.SECONDS,integer=True)
         number(config["limit"],1,focus.ROUNDS,integer=True)

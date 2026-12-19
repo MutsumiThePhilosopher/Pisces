@@ -17,7 +17,7 @@ from pisces_h01.codec import Fault, fields, number, parse, require
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest, value
 from .profile import install
-from . import vault
+from . import archive_policy, vault
 
 
 def changing_output(n, c):
@@ -108,7 +108,7 @@ def run_trial(n, c, state, *, local=False):
     maximum = number(header.pop("max_output", provider.OUTPUT), 1, provider.OUTPUT, integer=True)
     reads = header.pop("public_reads", 0) if private else 0
     if private:
-        edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
+        edition = number(header.pop("edition"), 2, archive_policy.EXTENDED, integer=True)
         book = header.pop("book", None)
     msg = (vault.message(header.pop("message", None)) if local else
            "This is a local chat test. Can you acknowledge this message briefly?")

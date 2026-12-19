@@ -213,7 +213,8 @@ def sealed(records, previous):
     cards, calls = {}, {}
     prior=max((r["checkpoint"] for r in records[:previous] if "session" in r),default=0)
     for rec in records:
-        idx = count(rec["checkpoint"], 48)
+        from sandbox.archive_policy import EXTENDED
+        idx = count(rec["checkpoint"], EXTENDED)
         identity = folder/f"v{idx}"/"ids/pisces"
         header = night_review.checked_file(identity/"info.txt", 16384).decode()
         root = uid(dict(line.split("=",1) for line in header.splitlines())["root_trajectory"])
@@ -255,7 +256,7 @@ def details(slot, end, previous):
     rs = [interval.read(folder, p.name) for p in sorted(folder.glob("pulse-*.json"))]
     rs = [x for x in rs if x["state"] in ("partial","completed")]
     rs += night_review.continuations(base,state,night_review.closed_marker(folder).is_file())
-    require(len(rs) >= end and 1 <= end <= 48, "incomplete")
+    require(len(rs) >= end and 1 <= end <= vault.classic_limit(base), "incomplete")
     rs = rs[:end]
     # The reader receives trusted control receipts, never a request from a browser.
     result = subprocess.run(["/usr/bin/python3","-ISB",str(HERE/"readout.py"),"--sealed"],
@@ -360,7 +361,7 @@ POLLS = (*inline.OUTCOMES, "no-new-message", "slack_busy", "slack_disabled",
          "slack_unconfirmed", "slack_ratelimited", "cooldown", "history_gap")
 
 
-def build(s, now, work, extra):
+def build(s, now, work, extra, capacity=vault.WAKE_CHECKPOINTS):
     rows = sorted(s.get("rounds", [])+s.get("dialogs", []), key=lambda r:r["checkpoint"])
     last = s.get("last")
     since = count(last["finished"]) if last else count(s.get("discarded_end",0) or 0)
@@ -371,7 +372,7 @@ def build(s, now, work, extra):
     active = bool(s["active"] and not s["closed"] and now < s["until"])
     left, calls = s["until"]-now, s["requests"]-s["reserved"]
     eligible = (active and dm and left >= connected.DM_MARGIN and
-                calls >= native_model.CALLS and len(rows)+s["previous"]<vault.WAKE_CHECKPOINTS)
+                calls >= native_model.CALLS and len(rows)+s["previous"]<capacity)
     # The release doesn't record the applied idle policy in a fresh grant.
     # Use the most conservative admission margin until there is a receipt.
     boundary = (last or {}).get("boundary",{})
@@ -380,7 +381,7 @@ def build(s, now, work, extra):
     gap_ok = (eligible and work and work["kind"]=="wake" and s.get("priority")
               and calls >= inline.MIN_CALLS and left >= max(inline.MIN_SECONDS,admission+30))
     safe_wake = (active and not work and not s["pending"] and calls and
-                 s["attempted"] < s["limit"] and s["previous"]+len(rows)<vault.WAKE_CHECKPOINTS
+                 s["attempted"] < s["limit"] and s["previous"]+len(rows)<capacity
                  and max(now,due)+max(focus.MINIMUM,admission+50) <= s["until"])
     status = ("review" if s["issue"] or (s["pending"] and not active) else
               "stopped" if not active else work["kind"] if work else
@@ -427,7 +428,8 @@ class Readout:
         s = focus.status(self.slot,detailed=True)
         if s.get("started") is False:
             return b'{"status":"empty"}'
-        end = count(s["previous"]+s["completed"]+len(s.get("dialogs",[])),48)
+        capacity=vault.classic_limit(base)
+        end = count(s["previous"]+s["completed"]+len(s.get("dialogs",[])),capacity)
         key = guard["instance"],end,s["previous"]
         if self.cached and self.cached[0] != key[0]:
             self.extra, self.cached, self.retry = {}, None, 0
@@ -439,7 +441,7 @@ class Readout:
             except Exception:
                 self.retry = time.monotonic()+30
         now = int(time.time())
-        state = build(s,now,live_work(base,s,end),self.extra)
+        state = build(s,now,live_work(base,s,end),self.extra,capacity)
         state["checked"] = self.cached == key
         if self.cached and self.cached[2]==s["previous"]:
             prior=max((i for i,x in self.extra.items() if i<=s["previous"] and x.get("notes")),default=0)

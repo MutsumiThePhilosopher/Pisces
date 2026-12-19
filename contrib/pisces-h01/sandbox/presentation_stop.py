@@ -72,7 +72,7 @@ def inspect(slot, base, path, state, guard):
     receipt = proof(path, state, guard)
     seq = receipt["previous"]
     require(state["pending"] and state["resumptions"] == int(bool(state.get("abandoned")))
-            and vault.generation(base/"checkpoints", vault.WAKE_CHECKPOINTS) == seq
+            and vault.generation(base/"checkpoints", vault.classic_limit(base)) == seq
             and not any(os.path.lexists(base/f"{k}-{seq+1:02}.json") for k in ("follow", "dialog")),
             "uncertain_checkpoint")
     prefix = night_review.review(slot, True, measured=True, pending=guard)

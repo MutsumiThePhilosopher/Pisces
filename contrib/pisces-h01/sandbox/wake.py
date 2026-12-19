@@ -10,7 +10,7 @@ from pisces_h01 import attention, budget, library, limits, native_model as provi
 from pisces_h01.codec import (Fault, canonical, fields, number, parse, require, uid)
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest
-from . import vault
+from . import archive_policy, vault
 from .profile import install
 from .session import ledger_count
 
@@ -172,7 +172,7 @@ def step(n, c, state):
                  ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS="" if extended else str(turns),
                  SHELLM_MAX_TOKENS=str(shared_output),
                  MONOLITH_SHARE_HINT_EVERY="0")
-    edition = number(header["edition"], 1, vault.WAKE_CHECKPOINTS, integer=True)
+    edition = number(header["edition"], 1, archive_policy.EXTENDED, integer=True)
     with session(c) as r:
         r.drain()
         ref = library.offer(r, header["draft"], header["feeds"], edition,

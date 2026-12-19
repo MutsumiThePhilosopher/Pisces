@@ -59,4 +59,4 @@ def configure(slot, op, data=None):
         options = options_for(slot)
         return dict(ok=True, assigned=bool(options), pages=draft["pages"], started=False,
                     entrances=len(options["book"]["card"]["starts"]) if options else 0,
-                    checkpoints=vault.generation(base/"checkpoints", vault.WAKE_CHECKPOINTS))
+                    checkpoints=vault.generation(base/"checkpoints", vault.classic_limit(base)))
