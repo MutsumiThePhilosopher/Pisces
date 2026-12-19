@@ -178,6 +178,9 @@ class Store:
     def ref(self, sid, actual=True):
         row = self.db.execute("SELECT * FROM steps WHERE id=?", (uid(sid),)).fetchone()
         require(row and row["visible"], "unavailable_ref")
+        # A native step ID alone authenticates no continuity event. Only
+        # the dedicated reader may promote a verified, typed observation.
+        require(row["kind"] != "continuity.event", "unverified_continuity_ref")
         if actual and row["branch"] != self.control.root:
             require(value(self.db, "SELECT mode FROM branches WHERE id=?",
                           (row["branch"],)) == "actual", "imagined_ref")
