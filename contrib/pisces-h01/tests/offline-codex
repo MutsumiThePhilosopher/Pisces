@@ -72,9 +72,11 @@ for line in sys.stdin:
                 else:
                     code="FINAL='The letter changed my reading.'"
                 body=fence+"bash\n"+code+"\n"+fence
-            elif marker["role"]=="monolith" and any("continuity share" in m["content"]
+            elif marker["role"]=="monolith" and any(
+                    "continuity "+kind in m["content"] for kind in ("share","answer")
                     for m in history if m["role"]=="assistant"):
-                body=""+chr(96)*3+"bash\nFINAL='At rest.'\n"+chr(96)*3
+                assert "communication" not in marker and "simulated" in req
+                body=chr(96)*3+"bash\nFINAL='At rest.'\n"+chr(96)*3
             elif marker["role"]=="monolith":
                 fence=chr(96)*3
                 if not any(m["role"]=="assistant" for m in history):

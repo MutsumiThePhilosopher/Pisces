@@ -81,6 +81,7 @@ class Correspondence(AsyncCase):
                         self.time+=4
                         return bash(literal("answer",detail))
                     self.assertIn("simulated",pkt.raw.decode())
+                    self.assertNotIn("communication",info(q))
                     return bash("FINAL='The new edition differs.'")
                 p.respond=model
                 short=await dm.respond()
