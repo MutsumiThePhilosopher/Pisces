@@ -82,3 +82,19 @@ sudo /opt/pisces-h01/bin/qq-scan --verify-login
 可选的第三方客户端可能依赖单独的签名服务。以 [上游公开的接入说明](https://github.com/LagrangeDev/SignApiGuide) 为准。接受上游签名服务并不提供服务端授权。涉及个人账户、密钥登记或向第三方沟通的步骤须由相应账户所有者处理。程序不注册外部账号、不导出桌面登录资料、不切换其他来源的签名端点。平台的官方机器人身份也不能冒充已指定的普通 QQ 账号。
 
 测试证据见 [终端和隔离回归](../tests/test_qr.py)、[空配置档检查](../evidence/night/login.json) 和 [完整失败记录](verification.md)。撤回此功能时先停止专用服务，再移除操作者入口。保留现有客户端、私有配对、登录数据和先前身份。
+
+### Already running dedicated client
+
+With the operator's permission, `deploy/qq-current --status` checks only the
+dedicated pisces-qq.service. Use `--show` from the operator's own foreground
+TTY (at least 47 columns by 24 rows). It will not launch, quit, replace, or log
+out a client. Do not redirect, forward or record that terminal. A locked-down
+operator policy is required, as for qq-scan. Only use the designated phone.
+An expired official QR can be refreshed in place. `--check` reports geometry
+only. `--refresh-check` additionally permits a single expired-code refresh.
+The original login form must remember exactly the pinned account before a
+scan area is sampled. The screen is cleared on transition, timeout, or
+interruption. Exit 4 means timeout, 2 means a failed check. Neither a
+remembered account nor a disappearing QR proves who signed in. No message is
+read or sent by these commands. This is an explicit exception for one
+dedicated, non-shared desktop, not a fallback in the relay.

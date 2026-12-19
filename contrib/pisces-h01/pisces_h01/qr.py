@@ -1,7 +1,7 @@
 """Local QR image geometry only. No payload extraction, URI handling or network calls.
 
 The camera is a private official-client login screen. Callers must never persist
-a frame or a terminal image, or use an existing desktop as input.
+a frame or a terminal image, or use an unrelated window as input.
 """
 from __future__ import annotations
 

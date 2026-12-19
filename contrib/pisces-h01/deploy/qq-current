@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""Re-use an existing dedicated official QQ login. No launch, profile writes or chat access."""
+import fcntl
+import os
+from pathlib import Path
+import resource
+import runpy
+import signal
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+BASE = HERE.parents[1]
+sys.path.insert(0, str(BASE))
+from pisces_h01 import current_qq as current, qq
+from pisces_h01.config import private
+from pisces_h01.codec import canonical, parse
+from pisces_h01.qr import Unavailable, check
+
+scan = runpy.run_path(str(HERE.with_name("qq-scan")))
+OPTIONS = ("--show", "--check", "--refresh-check", "--status")
+
+
+def worker(op, binding):
+    window = current.Window(binding)
+    if op == "--show":
+        result = window.show(scan["console"])
+        print("二维码已收起。请在手机上核对登录设备并确认。" if result == "transition"
+              else "二维码已超时。可以重新执行本命令。")
+        return 0 if result == "transition" else 4
+    check(op in OPTIONS, "usage")
+    if op == "--status":
+        try:
+            _, _, expired = window.login()
+            screen = "login_expired" if expired else "login_required"
+        except Unavailable:
+            screen = "not_confirmed"
+        print(canonical(dict(surface=screen, account_verified=False, delivery=False)))
+        return 0
+    grid, _ = window.capture(op == "--refresh-check")
+    print(canonical(dict(login_account_matches=True, scannable=True, delivery=False,
+                         min_columns=len(grid)+10, min_rows=(len(grid)+9)//2+1)))
+    return 0
+
+
+def main(args):
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if args == ["--help"]:
+        print("qq-current --show | --status | --check | --refresh-check\n"
+              "Operator's interactive terminal only for --show. Uses the existing dedicated client.\n"
+              "Only --show and --refresh-check may press the official expired-code refresh button.")
+        return 0
+    if len(args) == 3 and args[0] == "--child":
+        check(os.geteuid() != 0 and args[1] in OPTIONS, "usage")
+        with os.fdopen(int(args[2]), "rb") as book:
+            binding = qq.policy(parse(book.read(4097), 4096))
+        return worker(args[1], binding)
+    check(len(args) == 1 and args[0] in OPTIONS, "usage")
+    if args == ["--show"]:
+        scan["console"]()
+    check(os.geteuid() == 0, "operator_only")
+    scan["verify"]()
+    for path in (HERE, BASE/"pisces_h01/current_qq.py", scan["POLICY"].parent):
+        scan["trusted"](path)
+    current.service()
+    with private(scan["POLICY"]).open("rb") as policy:
+        fcntl.flock(policy, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        command = ["/usr/bin/setpriv", "--reuid="+current.ACCOUNT, "--regid="+current.ACCOUNT,
+                   "--clear-groups", "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all",
+                   "--no-new-privs", "/usr/bin/python3", "-IB", str(HERE), "--child", args[0],
+                   str(policy.fileno())]
+        return subprocess.run(command, env=current.environment(), cwd="/",
+                              pass_fds=(policy.fileno(),), timeout=100).returncode
+
+
+if __name__ == "__main__":
+    def stop(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGHUP, signal.SIGTERM):
+        signal.signal(sig, stop)
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Exception, KeyboardInterrupt) as error:
+        reason = str(error) if isinstance(error, Unavailable) else type(error).__name__
+        print(canonical(dict(ok=False, category=reason, delivery=False)), file=sys.stderr)
+        sys.exit(2)
