@@ -1,0 +1,171 @@
+{
+  "artifact_sha256": "d0521a0ed0bfaa8ef4e83cacea542fe68184353561fca76605b27c5faeab70a1",
+  "baseline_tree": "3912e83fb625f68e16b09b8b9a82ebc61504fdec",
+  "command": "PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest discover -v -s tests",
+  "delivered_messages": 0,
+  "earlier": [
+    {
+      "commit": "d122ab9bb23c864b3ce6ebca3e0f03271bfde06f",
+      "diagnostics": {},
+      "elapsed": 2416.297,
+      "end": "2026-12-19T12:49:27Z",
+      "exceptions": {},
+      "exit": 0,
+      "log_sha256": "7ae6b20f5a68f2826e034c5382a1b7645bf0bf38f0bcfc9ed6c9e937e3a0db3d",
+      "passed": 281,
+      "run": 281,
+      "start": "2026-12-19T12:09:10Z",
+      "tree": "f6c40348bfe9b29c34513ea3fd8200902c250d8c"
+    },
+    {
+      "commit": "a75a6e3fcade46d122152d8485ae086064b6d051",
+      "diagnostics": {},
+      "elapsed": 2633.715,
+      "end": "2026-12-19T13:33:46Z",
+      "exceptions": {
+        "test_association.Reminders.test_C16_page_echo_or_forged_and_ablated": "FAIL"
+      },
+      "exit": 1,
+      "log_sha256": "dead1d074171c9b1709d6e8a6fd469b1a61f2512b493b6fb085f840473484bab",
+      "passed": 284,
+      "run": 285,
+      "start": "2026-12-19T12:49:52Z",
+      "tree": "5dbfbaaa164481e0e90f8d36c8572a92dea35e62"
+    },
+    {
+      "commit": "1b1a5c078a8da4972dce2b468e82649532dc8558",
+      "diagnostics": {},
+      "elapsed": 2806.806,
+      "end": "2026-12-19T14:04:40Z",
+      "exceptions": {
+        "test_association.Reminders.test_C16_page_echo_or_forged_and_ablated": "ERROR",
+        "test_managed_messages.Correspondence.test_M05_C15_no_capability_from_model_handoffs_or_repeated_text": "FAIL",
+        "test_workspace.Board.test_C05_projection_change_during_model_fences_proposal": "FAIL"
+      },
+      "exit": 1,
+      "log_sha256": "f1119f071cd4a0b2a698255bafa402b82d9ab446476897cd231711ea4903afad",
+      "passed": 287,
+      "run": 290,
+      "start": "2026-12-19T13:17:53Z",
+      "tree": "e95398a2888882a305d06c1d1ecefa5e58c81b4c"
+    },
+    {
+      "commit": "a427be3bd4af193f7cb71175e28199c38855ceb4",
+      "diagnostics": {},
+      "elapsed": 3143.974,
+      "end": "2026-12-19T14:36:19Z",
+      "exceptions": {
+        "test_managed_messages.Correspondence.test_M05_C15_no_capability_from_model_handoffs_or_repeated_text": "FAIL"
+      },
+      "exit": 1,
+      "log_sha256": "2bb286cd9868027b2b0cfffb796d924fb1128676841e0f1b9191d1e8cf437d67",
+      "passed": 296,
+      "run": 297,
+      "start": "2026-12-19T13:43:54Z",
+      "tree": "0e9368f5f73b872d7eccac6a789f84de039169c1"
+    },
+    {
+      "commit": "3b3ff2ef94beea3b434a1ccbabd9812883e21baf",
+      "diagnostics": {},
+      "elapsed": 3139.625,
+      "end": "2026-12-19T14:48:02Z",
+      "exceptions": {
+        "test_managed_direct.Direct.test_M02_M04_M06_C01_C02_C03_C04_C10_complete_native_timeline": "FAIL"
+      },
+      "exit": 1,
+      "log_sha256": "042122458ae14ce53341ebd785961f21f9d5827a76fb6ceb5ec7bd22f97b512d",
+      "passed": 298,
+      "run": 299,
+      "start": "2026-12-19T13:55:42Z",
+      "tree": "55c6cd3c607838ff5705f3147f10903cd41242f2"
+    },
+    {
+      "commit": "0392aca46000783c2cfa85870af8ecbb9fbf305e",
+      "diagnostics": {},
+      "elapsed": 3179.02,
+      "end": "2026-12-19T15:08:31Z",
+      "exceptions": {
+        "test_feedback.Exchanges.test_M05_C11_body_requires_receipt_and_visible_budget": "FAIL"
+      },
+      "exit": 1,
+      "log_sha256": "022fd6ffd9779f42d1be542056bca8358fa0b72c4971780dc5fbbc6ed3a0f16d",
+      "passed": 305,
+      "run": 306,
+      "start": "2026-12-19T14:15:31Z",
+      "tree": "1d92b87ab021c992602c03b6553f1597fa503694"
+    },
+    {
+      "commit": "0c8d0623465e993dd5276026e89de6219fe58f2c",
+      "diagnostics": {},
+      "elapsed": 3421.609,
+      "end": "2026-12-19T16:00:50Z",
+      "exceptions": {},
+      "exit": 0,
+      "log_sha256": "f037fb8b80dc9f5c698bed4f609241ce89b5bf176de27163b419c6d07dfb7558",
+      "passed": 315,
+      "run": 315,
+      "start": "2026-12-19T15:03:47Z",
+      "tree": "dcc6be7ec8a08a4da43d2ea7eda8e6c232f37c13"
+    },
+    {
+      "commit": "c4e1ba06f00c202e26a989ce34d3e8b81e63fe58",
+      "diagnostics": {
+        "test_period_recovery.Closure.test_M05_M06_M10_M11_refusal_is_not_an_unknown_remote_call": [
+          {
+            "automatic_resume": false,
+            "category": "replay_mismatch",
+            "ok": false
+          }
+        ]
+      },
+      "elapsed": 3348.899,
+      "end": "2026-12-19T16:19:16Z",
+      "exceptions": {},
+      "exit": 0,
+      "log_sha256": "b55acd1ab3929c2370a60a5d6a5567044c4706b3d80c8037b913df37fed8e8d8",
+      "passed": 315,
+      "run": 315,
+      "start": "2026-12-19T15:23:27Z",
+      "tree": "22560b6d98469b4ce0523fe34950b71a1120673c"
+    }
+  ],
+  "end_gates": "2026-12-19T15:47:05Z",
+  "gates": {
+    "codes": {
+      "compatibility": 0,
+      "count": 0,
+      "evidence": 0,
+      "parse": 0,
+      "scan": 0,
+      "shellcheck": 0,
+      "trials": 0,
+      "trials2": 0
+    },
+    "commit": "396d861d8e96ebb0ee42ada78028a73cc2c1e252",
+    "limit": 12500,
+    "loc": 12360,
+    "logs": {
+      "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+      "count": "17318fbba573c3c9dcccf3509506bd61f781426d82cae8ae0257cc0bf72c1c1c",
+      "evidence": "1c098b98bfa00686ed53da91edc6a746c1573bf489bc3b00f5f4d7442a49e014",
+      "parse": "62c77adebb8e9c0e728d779fc541f12183a8445d50f28fb00dff298d52af1bab",
+      "scan": "87ec237ef4cbc5310aa04da9f2576451eada0f38c92bc7fc6b7837ff9ab2bb9b",
+      "shellcheck": "602a71b38b7fbce7eb2ee33a72312c282bea74a264fc573d29a31134bb69a300",
+      "trials": "440ff3098de6506c2002002b8570ed7c2ea267c9156c7070c818c1aa9fd4bd3e",
+      "trials2": "61bdbd81403fa14511e34b89ebd530f802de8e4d1d259740395c067717ca995d"
+    },
+    "tree": "56fdb6740e748529c2d7d1f63400065462c43ea3",
+    "whitespace_errors": false
+  },
+  "live_calls": 0,
+  "manifest_sha256": "a935195e376e91bda5d7676bac669ce0361870aa7dca6918f20a39e97d729f87",
+  "native_base": "0c8d0623465e993dd5276026e89de6219fe58f2c",
+  "native_paths_verified_unchanged": true,
+  "paired_experiment_sha256": "4243d0b1138ab4bf180fe4d602a0628e9a6453fdc548da526dee07a320b35766",
+  "real_behavior_verified": false,
+  "schema": "pisces.release.offline/1",
+  "source_sha256": "7981d48db85f1146f3ac9ef4f02f8ec28b3289fe38893067b7751b213487e903",
+  "start_gates": "2026-12-19T15:46:01Z",
+  "suite_sha256": "01f8b289ccc3cb488075a6042d4bc77450a627c7851fa3e08b052404ac356802",
+  "upstream": "5948e8eb9f56a50a0db58ffb427a06090552fd47"
+}

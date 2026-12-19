@@ -24,7 +24,7 @@ H01 研究一个可检验的问题。数字环境改变、一项事前预测失�
 
 ## 从干净副本开始
 
-以下命令使用 Linux 普通用户，在仓库根执行。需要 Git、Bash、Python 3.10+、含 JSON 功能的 SQLite 3.38+、jq、Perl、GNU coreutils、util-linux、Bubblewrap、libseccomp2 和 openssl。需可用的非特权用户及网络命名空间。若系统限制这些能力，请看[受限主机安装](docs/operations.md)，不要放宽系统安全策略。
+以下命令使用 Linux 普通用户，在仓库根执行。需要 Git、Bash、Python（持续认知和完整验收使用 3.12，旧基础命令支持 3.10+）、含 JSON 功能的 SQLite 3.38+、jq、Perl、GNU coreutils、util-linux、Bubblewrap、libseccomp2 和 openssl。需可用的非特权用户及网络命名空间。若系统限制这些能力，请看[受限主机安装](docs/operations.md)，不要放宽系统安全策略。
 
 ```bash
 git status -sb

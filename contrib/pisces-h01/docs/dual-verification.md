@@ -5,7 +5,7 @@
 ## 版本与复验
 
 - 固定 H00 `5948e8eb9f56a50a0db58ffb427a06090552fd47`，同树公开根 `1bec519005db0d7c61d1dd8efb9ce545e79df8eb`。迁移起点 `94d2c670024983debfaa21b6bff3812d1bf9accb`。独立分支 `pisces/h01-dual`，保留原 `pisces/h01` 及 N 系列。详见 [M0](../migration/M0.md) 与 [发行指纹](../migration/baseline.json)。
-- 两台主机运行原生 `tests/run-all.sh` 的固定提交为 `0c8d0623465e993dd5276026e89de6219fe58f2c`。其后 `6300a37` 提交了隔离回归入口，`c4e1ba06f00c202e26a989ce34d3e8b81e63fe58` 细分观察站工具回执和实际接收量。这两个提交都没有改动原生脚本。用 `git diff 0c8d062 c4e1ba0 -- bin thinkers tests` 在仓库根核实。
+- 两台主机运行原生 `tests/run-all.sh` 的固定提交为 `0c8d0623465e993dd5276026e89de6219fe58f2c`。其后 `6300a37` 提交了隔离回归入口，`c4e1ba06f00c202e26a989ce34d3e8b81e63fe58` 细分观察站工具回执和实际接收量。从 `0c8d062` 到受测发行版 `396d861` 的改动均在扩展目录。用 `git diff 0c8d062 396d861 -- bin thinkers tests` 在仓库根核实。
 - [开发机](../migration/native-cloud20.json) Linux 6.18.64，119 个脚本成功，3 个失败，退出 1。[固定 H00](../migration/h00-cloud.json) 也出现相同三项失败。该内核没有 `/proc/thread-self/children`，`test_exec_termination.sh` 与 `test_oversized_argv_records.sh` 在终止后观察到后代仍在写入。另有 `test_thinkers_pending.sh` 观察到 A、C、B。后者在[早期 H01](../migration/h01-cloud.json)曾通过，时序不稳定，未修改原测试或降低断言。
 - [Ubuntu 6.8](../migration/native-ubuntu20.json) 122 个脚本全部成功，退出 0。两边都跳过了需要真正 root、sudo 和专用 shellm 账号的内部 UID 检查。原生 `test_run_all_identity_env.sh` 会创建一份内层 `test_fixture.sh`，计数只纳入外层脚本。Ubuntu 用 [regress-image](../tests/regress-image) 重建精确同树浅提交，UID 65534、只读挂载、独立网络和进程空间。参数为已校验的发行 SHA、源码树 SHA 与发行清单 SHA-256，标准输入为该 SHA 的原始 commit 对象，拒绝不一致的内容。不会挂载个人 HOME、网络或服务套接字。未复测 macOS CI。
 - [c4e1ba0 发行检查](../migration/checks21.json) 含扫描、LOC、ShellCheck、Bash 3.2 解析、兼容检查、旧实验核验的退出码和输出摘要，另有 23 项控制器、UI 和消息测试。核心 12360 / 12500，未变更宪章和上限。浏览器观察测试用真实 Chromium 与本地合成数据覆盖 320–1280 像素、设备校验、返回前台、手动锁定、匿名拒绝、撤权、原文转义、跨段、流式显示与中断。
@@ -33,6 +33,45 @@ export H01_TRANSFER_SEED="$(python3 -B -c 'import json; print(json.load(open("mi
 python3 -B tests/reap.py python3 -B -m unittest -v \
   test_transfer_pair test_period_echo test_terra_compat test_transfer \
   test_tool_denial test_period_refusal test_period_review test_period_controls test_clock_boundaries
+```
+
+### 如何核对发行版
+
+[受测提交 `396d861`](https://github.com/MutsumiThePhilosopher/Pisces/commit/396d861d8e96ebb0ee42ada78028a73cc2c1e252) 的 Git 树为 `56fdb6740e748529c2d7d1f63400065462c43ea3`。安装清单中的 `tree` 字段记录未改造 H00 的树，不能用它代替受测提交的树。发行清单 SHA-256 为 `a935195e376e91bda5d7676bac669ce0361870aa7dca6918f20a39e97d729f87`。部署目录与单独解包的副本均通过该摘要和文件检查。完整验收请使用 Git 检出，历史兼容测试需要两份旧提交。
+
+[逐条结果](../migration/m23-suite.json)记录本次受控回归、唯一测试名、原始日志摘要和退出码。[发行检查](../migration/checks23.json)保留八项检查、八次早期全量回归的结果与反例、受测路径摘要及实验入口。日期用 UTC。测试入口和单独核验程序均不会自动开启正式服务。以下结果只描述本地机制。
+
+| 提交 | 成功 / 执行 | 秒 | 退出码 | 范围 |
+|---|---:|---:|---:|---|
+| `0c8d062` | 315 / 315 | 3421.609 | 0 | 已封存拒绝的限定复核 |
+| `c4e1ba0` | 315 / 315 | 3348.899 | 0 | 观察站显示工具拒绝与供应商上限 |
+| `396d861` | 319 / 319 | 3212.923 | 0 | 时钟、双向交接及以上全部路径 |
+
+早期全量运行 `a75a6e3`、`1b1a5c0`、`a427be3`、`3b3ff2e` 和 `0392aca` 都有失败，各次的具体标识在发行检查的 `earlier` 内。曾观察到联想引用不稳定、版本授权指纹差异、过期提案断言不符、跨步骤投递与随机回执失败。关联对象与普通文本分开校验见 `3b3ff2e`、`d4aa579`，正常消息及数字串拒绝样本见 `ce33967`。修复后的通过不能替代原始失败记录。
+
+`c4e1ba0` 的 `test_period_recovery.Closure` 在模拟授权被撤销时有一条子进程诊断 `replay_mismatch`，记录在 `diagnostics`。该处检查重放摘要与计费镜像是否均相符，故障注入令一次内部登记未到达外部预留。正常关闭路径拒绝确认。测试随后用受限恢复入口核实未提交 1 次，外部预留、发送尝试和计量均为 0，旧副本未改变。子进程的拒绝和测试方法最终的 `ok` 独立记录。核验器不把不可识别输出改写成成功。
+
+在当前交付检出中可执行以下只读核对。可选 `--case` 会列出对应的用例和源码行号，比如 `T08`、`C15`、`M05`、`G02` 或 `D08`。`T` 项只给出离线用例，范围另见 [H01 追踪矩阵](tracking.md)。`G02` 的离线模拟不提高真实实验状态。`D08` 是按原规格未启用的可选分组。
+
+```bash
+cd contrib/pisces-h01
+python3 -B tests/check_release.py
+python3 -B tests/check_release.py --case M05
+python3 -B tests/check_release.py --case D08
+```
+
+复跑时在独立的临时 `H01_EVIDENCE` 目录保存完整日志。校验覆盖原生 bin、thinkers、tests 以及扩展的入口、控制面、监控、沙箱、核心和测试目录。它比较这些目录的源码和可执行位，核对测试标识、结果、两档交错试验和对照范围。新日志中时间、单次摘要及注入故障时子进程的诊断可能变化。建议使用受支持的 Python 3.12、SQLite JSON、Git、Bash、jq、Bubblewrap 及[沙箱依赖](operations.md)。运行结束须保留原退出状态。
+
+```bash
+set -eu
+umask 077
+export PYTHONPATH=tests
+export H01_EVIDENCE="$(mktemp -d)"
+rc=0
+python3 -B tests/reap.py python3 -B -m unittest discover -v -s tests > "$H01_EVIDENCE/test.log" 2>&1 || rc=$?
+tail -n 8 "$H01_EVIDENCE/test.log"
+[ "$rc" -eq 0 ] || exit "$rc"
+python3 -B tests/check_release.py --compare "$H01_EVIDENCE/test.log"
 ```
 
 ## 各阶段

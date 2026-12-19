@@ -37,7 +37,7 @@ git rev-parse HEAD
 git rev-parse '1bec519005db0d7c61d1dd8efb9ce545e79df8eb^{tree}'
 ```
 
-预期基线树为 `3912e83fb625f68e16b09b8b9a82ebc61504fdec`。来源与原版提交的关系见[核验记录](upstream_mapping.md)。用受支持的 Python 3，导出需要已回补 `tarfile.data_filter` 的版本。建议使用 Ubuntu 24.04 的 Python 3.12 或等效依赖。普通用户可先在本地导出和验证。
+预期基线树为 `3912e83fb625f68e16b09b8b9a82ebc61504fdec`。来源与原版提交的关系见[核验记录](upstream_mapping.md)。用受支持的 Python 3，导出需要已回补 `tarfile.data_filter` 的版本。双后端和完整回归使用 Python 3.12。`asyncio.timeout` 及 `BaseException.add_note` 从 3.11 起提供，旧版基础命令的 3.10 说明不涵盖这些路径。下面用 Ubuntu 24.04 的系统 Python 或等效依赖。普通用户可先在本地导出和验证。
 
 ```bash
 sha=$(git rev-parse HEAD)
