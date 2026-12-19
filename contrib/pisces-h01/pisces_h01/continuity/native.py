@@ -286,6 +286,24 @@ class Launch:
         if self.host.authorize:
             self.host.authorize(self.thread, role)
 
+    def truncate(self, unit):
+        """Tell the adapter to close this run without producing an assistant message."""
+        require(terminal_limit(unit) and self.role=="monolith" and not self.authorized,
+                "limit_not_terminal")
+        self.finish="output_limit"
+        return dict(request=unit["request"],role=self.role,boundary=self.finish,
+                    effective=unit["receipt"]["effort"],elapsed_ms=unit["elapsed_ms"],
+                    usage=unit["receipt"]["usage"])
+
+    def yield_proposal(self,unit):
+        from .providers.deep_wire import correctable
+        require(correctable(unit["receipt"]) and self.role=="monolith" and not self.authorized,
+                "invalid_yield")
+        self.finish="proposal_rejected"
+        return dict(request=unit["request"],role=self.role,boundary=self.finish,
+                    effective=unit["receipt"]["effort"],elapsed_ms=unit["elapsed_ms"],
+                    usage=unit["receipt"]["usage"])
+
     async def call(self, req):
         fields(req, ("role","model","prompt"))
         require(req["model"]==ALIAS, "native_model_pin")
@@ -311,11 +329,14 @@ class Launch:
         self.units.append(outcome.id)
         u = self.j.get("unit", outcome.id, required=True).data
         self.latest[role] = u
+        from .providers.deep_wire import correctable
+        if not outcome.usable and role=="monolith" and correctable(u["receipt"]):
+            return await self.tools(outcome,inv)
         if not outcome.usable:
             self.finish = ("stale" if outcome.state=="completed" or
                            u.get("accounting")=="withdrawn" else outcome.state)
             if terminal_limit(u):
-                self.finish="output_limit"
+                return self.truncate(u)
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
             return await self.tools(outcome,inv)

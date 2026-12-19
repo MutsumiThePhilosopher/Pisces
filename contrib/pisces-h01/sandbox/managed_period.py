@@ -404,12 +404,20 @@ def commit(base,guard,path,seq):
     generation=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
     recovered="recovery" in frame
     stage=path/("recovered" if recovered else "stage")
+    extra=[]
+    if recovered:
+        extra=frame["refused_proof"]
+        if type(extra) is str:
+            extra=[extra]
+        require(type(extra) is list and len(extra)==frame["recovery"]["local_slots"] and
+                len(extra)==frame["report"]["refused_local"] and
+                1<=len(extra)<=2,"reconcile_count")
     if generation==seq:
         execute(stage,base,guard,"save",generation=seq)
     result=check(base,guard)
     require(result["generation"]==seq+1 and result["root"]==info["root"] and
             result["continuity_digest"]==frame["digest"] and result["last_grant"]==frame["grant"]
-            and result["proofs"]==frame["proof"]+([frame["refused_proof"]] if recovered else [])
+            and result["proofs"]==frame["proof"]+extra
             and result["epoch"]==frame["epoch"],
             "sealed_replay")
     summary=frame["summary"]
@@ -433,7 +441,8 @@ def commit(base,guard,path,seq):
         public["ok"]=public["ok"] and not any(frame["mail"][k] for k in ("fault","unknown"))
     if recovered:
         public.update(recovered=True,interrupted=True,prior_phase=frame["recovery"]["prior_phase"],
-                      unsubmitted=1,new_calls=0,new_effects=0,
+                      unsubmitted=len(extra),new_calls=0,new_effects=0,
+                      invalid_tool=bool(frame["recovery"].get("invalid_tool")),
                       output_limit=bool(frame["recovery"].get("limit")))
     save(path,"sealed",public)
     # The stage contains the same private data plus transient IPC artifacts.

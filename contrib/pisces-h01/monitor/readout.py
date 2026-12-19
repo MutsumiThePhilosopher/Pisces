@@ -511,6 +511,8 @@ def call_log(current,active):
         if rec.get("reason") in ("inactivity","timeout","time_margin","output_limit",
                 "transport_or_schema","usage_incomplete","interrupt_unconfirmed","changed_before_send"):
             item["reason"]=rec["reason"]
+        if rec.get("reason")=="unknown_tool" and p.get("tail")=="tool_calls":
+            item["reason"]="unknown_tool"
         if rec.get("reason")=="incomplete_length" and p.get("tail")=="length":
             item["reason"]="output_limit"
         rows.append(item)
@@ -567,7 +569,7 @@ def call_view(view,current):
             for x in items:
                 x.pop("entry",None)
             local=frame.get("recovery",{}).get("local_slots",0)
-            require(type(local) is int and local in (0,1),"local_slots")
+            require(type(local) is int and local in (0,1,2),"local_slots")
             view["history"].append(dict(at=older["start"],calls=items,
                 missing_local=local-int(bool(frame.get("recovery",{}).get("outer")))))
             path,info,g=prev,older,prior

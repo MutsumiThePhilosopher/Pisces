@@ -272,6 +272,7 @@ function tokenLine(x){
 const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"整理对话笔记",recap:"整理上下文"};
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};
 function actionLine(x){
+  if(x.reason==="unknown_tool")return "工具未注册，这次提案未执行，调用已计量";
   if(x.reason==="output_limit")return "本次输出超过接收上限，已截断，不执行未核准的内容";
   if(x.state==="not_submitted")return "发送前对话已更新，旧请求已撤销";
   const text=[];

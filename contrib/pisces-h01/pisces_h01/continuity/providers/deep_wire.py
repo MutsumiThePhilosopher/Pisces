@@ -27,6 +27,25 @@ TOOLS={
 }
 
 
+# These are semantic refusals of a completely received proposal. None can
+# stand for an interrupted transport, a duplicate, or a metering failure.
+TOOL_ERRORS=frozenset(("unknown_tool","argument","memory_id","arguments","object",
+                       "missing_field","unexpected_field","invalid_json","json_size",
+                       "duplicate_key","name","tool_kind","tool_index","duplicate_tool"))
+
+
+def correctable(receipt):
+    p=receipt.get("protocol") or {}
+    u=receipt.get("usage") or {}
+    return bool(receipt.get("provider")=="deepseek" and receipt.get("state")=="rejected"
+                and receipt.get("reason") in TOOL_ERRORS and p.get("tail")=="tool_calls"
+                and (p.get("counts") or {}).get("calls",0)>0 and receipt.get("activity_hash")
+                and receipt.get("calls")==1 and receipt.get("retries")==0
+                and receipt.get("remote_end") and receipt.get("harness_end")
+                and u.get("out_tok",0)>0 and u.get("in_tok",0)>0 and "cached" in u
+                and u["cached"]+u.get("uncached",-1)==u["in_tok"])
+
+
 def definitions():
     return [dict(type="function",function=dict(name=key,description=help_text,
         parameters=dict(type="object",properties={arg:dict(type="string",description=doc)},

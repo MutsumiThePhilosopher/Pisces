@@ -75,17 +75,27 @@ def native_exchange(args):
     invocation = dict(model=name(args[1]), role=os.environ.get("HEADLONG_H01_ROLE"),
                       prompt=dict(system=system_text(args), messages=parse(raw, MAX),
                                   max_output=integer(int(args[3]), 1, 2**20)))
-    result = fields(request("model", invocation),
-                    ("response", "request", "usage", "effective", "elapsed_ms", "role"))
-    require(invocation["role"] == result["role"] and isinstance(result["response"], str)
-            and 0 < len(result["response"].encode()) <= 65536, "response_role")
+    result = request("model", invocation)
+    limited = "boundary" in result
+    fields(result, ("boundary" if limited else "response", "request", "usage",
+                    "effective", "elapsed_ms", "role"))
+    require(invocation["role"] == result["role"], "response_role")
+    if limited:
+        require(result["boundary"] in ("output_limit","proposal_rejected") and result["role"]=="monolith"
+                and os.getenv("LLM_USAGE_FILE") and result["usage"],"invalid_boundary")
+    else:
+        require(isinstance(result["response"], str) and
+                0 < len(result["response"].encode()) <= 65536, "response_role")
     if os.getenv("LLM_USAGE_FILE"):
         record = dict(usage(result["usage"]) or {}, h01_request=uid(result["request"]),
                       h01_request_ms=integer(result["elapsed_ms"]))
         if result["effective"]:
             record["h01_effort"] = name(result["effective"])
+        if limited:
+            record["h01_boundary"]=result["boundary"]
         Path(os.environ["LLM_USAGE_FILE"]).write_text(canonical(record)+"\n")
-    print(result["response"])
+    if not limited:
+        print(result["response"])
 
 
 def native_hook(args):

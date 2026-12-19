@@ -2979,6 +2979,13 @@ run_loop() {
         fi
         rm -f "$thinking_file"
 
+        # A managed, fully metered local stop has no executable output.
+        # The trusted adapter sets this tag in the fresh usage file, never in model text.
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&
+            jq -e '.h01_boundary == "output_limit" or .h01_boundary == "proposal_rejected"' "$usage_file" >/dev/null 2>&1; then
+            return 0
+        fi
+
         # Retry on empty response: feed captured thinking back as assistant
         # context so the model continues from where it left off (max_tokens
         # gets hit during thinking before any visible output is emitted).

@@ -14,6 +14,82 @@ from test_managed_native import bash
 
 
 class Tools(AsyncCase):
+    def test_D01_D05_M11_model_sees_error_and_revises_without_executing_proposal(self):
+        invalid=call("go_somewhere","printf no > escaped")
+        attempted=call("sandbox_job","touch also_forbidden")
+        valid=call("sandbox_job","printf worked > valid")
+        def serve(calls):
+            if len(calls)==1:
+                return chat(tools=[attempted,invalid])
+            last=calls[-1]["messages"][-1]
+            user=json.loads(last["content"])["input"][-1]
+            ctx=json.loads(user["content"].split("\n",1)[1])
+            if len(calls)==2:
+                feedback=ctx["tool_feedback"]
+                self.assertEqual((feedback["reason"],feedback["executed"]),("unknown_tool",False))
+                self.assertEqual(set(feedback["allowed"]),{"memory_read","world_query","sandbox_job"})
+                for untrusted in ("go_somewhere","escaped","also_forbidden",invalid["id"]):
+                    self.assertNotIn(untrusted,canonical(calls[-1]))
+                return chat(tools=[valid])
+            self.assertNotIn("tool_feedback",ctx)
+            return chat(bash("FINAL='New evidence.'"))
+        async def run(j,t,g,p):
+            link=HTTP(serve)
+            g.providers["deepseek"]=DeepSeek(p.profile,link)
+            async with Host(g,self.native) as host:
+                segment=await host.step(t)
+                if link.failure:
+                    raise link.failure
+                self.assertEqual((segment.finish,segment.code),("local_final",0),segment)
+                self.assertEqual(len(link.calls),3)
+                self.assertTrue((self.native.work/"valid").is_file())
+                self.assertFalse((self.native.work/"escaped").exists())
+                self.assertFalse((self.native.work/"also_forbidden").exists())
+                units=[row for row in g.ledger.current().values()]
+                self.assertEqual([row.data["state"] for row in units],["rejected","completed","completed"])
+                refs=[v["refs"] for v in units[1].data["manifest"]["included"] if v["kind"]=="tool_feedback"]
+                self.assertEqual(refs,[[units[0].ref]])
+                self.assertEqual(g.ledger.report()["providers"]["deepseek"]["known"]["out_tok"],249)
+                self.assertFalse(g.draining)
+        self.drive(run,profile=profile())
+
+    def test_D01_M11_repeat_invalid_never_spins(self):
+        async def run(j,t,g,p):
+            link=HTTP([chat(tools=[call("bogus","test")]) for _ in range(2)])
+            g.providers["deepseek"]=DeepSeek(p.profile,link)
+            async with Host(g,self.native) as host:
+                segment=await host.step(t)
+                self.assertEqual((segment.finish,segment.code),("proposal_rejected",0),segment)
+                self.assertEqual(len(link.calls),2)
+                self.assertFalse(j.items("action"))
+                self.assertFalse(g.draining)
+        self.drive(run,profile=profile())
+
+    def test_D05_D06_C13_length_never_executes_partial_tool_or_drains(self):
+        async def scenario(j,t,g,p):
+            prior=call("sandbox_job","printf saved > previous")
+            rejected=call("sandbox_job","printf unexpected > forbidden")
+            link=HTTP([chat(tools=[prior]),chat(tools=[rejected],finish="length"),
+                       chat(bash("cat previous > resumed\nFINAL='Still here.'"))])
+            g.providers["deepseek"]=DeepSeek(p.profile,link)
+            async with Host(g,self.native) as host:
+                stopped=await host.step(t)
+                self.assertEqual((stopped.finish,stopped.code,stopped.errors),("output_limit",0,[]))
+                self.assertEqual(len(link.calls),2)
+                self.assertFalse(g.ledger.pending())
+                self.assertEqual(len(j.items("action")),1)
+                self.assertEqual((self.native.work/"previous").read_text(),"saved")
+                self.assertFalse((self.native.work/"forbidden").exists())
+                bill=g.ledger.report()["providers"]["deepseek"]
+                self.assertEqual((bill["units"],bill["known"]["out_tok"],bill["unsettled"]),(2,166,0))
+                restarted=await host.step(t)
+                self.assertEqual((restarted.finish,restarted.code),("local_final",0))
+                self.assertEqual(len(link.calls),3)
+                self.assertNotIn(rejected["id"],canonical(link.calls[-1]))
+                self.assertEqual((self.native.work/"resumed").read_text(),"saved")
+        self.drive(scenario,profile=profile())
+
+
     def test_D02_D04_M13_complete_protocol_real_feedback(self):
         nonce=secrets.token_hex(12)
         title="object"+secrets.token_hex(4)

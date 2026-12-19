@@ -85,7 +85,10 @@ class Reminders(AsyncCase):
 
     def test_C16_page_echo_or_forged_and_ablated(self):
         needle="渡船与泊位"
-        marker="p"+secrets.token_hex(6)
+        # The random sentinel is ordinary book text. Long digit runs must
+        # still be removed before admission, even when the test generated them.
+        marker="p"+"".join(secrets.choice("abcdefghijklmnopqrstuvwxyz") for _ in range(14))
+        self.assertEqual(library.prepare("示例 123456789".encode())[1],1)
         book="一段关于"+needle+"的文字。"+marker
         n=self.native
         (n.id/"library/draft.md").unlink()  # the synthetic fixture only

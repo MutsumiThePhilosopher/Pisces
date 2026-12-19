@@ -38,9 +38,11 @@ def outer(base,guard,path,info):
     count=len(list(path.glob("receipt-*")))
     limited=bool(mixed and info.get("carry",{}).get("manual") is True
                  and g.flash_paid_micro is None and 0<count==len(files))
-    require(len(files)==count+int(mixed and not limited) and count<g.calls and
+    auxiliary=bool(mixed and info.get("carry",{}).get("monetary") is True
+                   and g.flash_paid_micro is not None and 0<count==len(files))
+    require(len(files)==count+int(mixed and not (limited or auxiliary)) and count<g.calls and
             (not mixed or 0<count<=len(files)<=g.calls) and
-            (limited or not list(path.glob("mail-*"))),"missing_terminal")
+            (limited or auxiliary or not list(path.glob("mail-*"))),"missing_terminal")
     tickets=[]
     unused=None
     for n,entry in enumerate(files,1):
@@ -56,6 +58,13 @@ def outer(base,guard,path,info):
             break
         r=read(path/f"receipt-{n:03}")
         truncated=limited and n==count
+        invalid=auxiliary and n==count
+        if invalid:
+            from pisces_h01.continuity.providers.deep_wire import correctable
+            require(b["role"]=="monolith" and b["provider"]=="deepseek" and
+                    correctable(r) and r["reason"]=="unknown_tool" and
+                    r["usage"]["in_tok"]<=g.backends["deepseek"].max_input and
+                    r["usage"]["out_tok"]<=b["receive"],"unverified_refusal")
         if truncated:
             require(b["provider"]=="codex" and b["role"]=="monolith" and
                     b["receive"]==g.receive and r.get("reason")=="output_limit" and
@@ -65,11 +74,11 @@ def outer(base,guard,path,info):
                 b["grant"]==g.id and b["policy"]==g.fingerprint and
                 r["grant"]==g.id and r["request"]==b["request"] and r["epoch"]==b["epoch"]
                 and r["provider"]==b["provider"] and r["model"]==b["model"]
-                and r["harness_end"] and r["remote_end"] and r["state"]==("rejected" if truncated else "completed") and r["usage"]
+                and r["harness_end"] and r["remote_end"] and r["state"]==("rejected" if truncated or invalid else "completed") and r["usage"]
                 and {"in_tok","out_tok"}<=r["usage"].keys(),"receipt_mismatch")
         tickets.append([uid(r["request"]),n,b["hash"],hashed(r)])
     confirmed={}
-    if limited:
+    if limited or auxiliary:
         # A post is irrevocable. Match each earlier reply against the exact
         # request and output id in the sandbox before permitting any handoff.
         for entry in path.glob("mail-attempt-*"):
@@ -85,7 +94,7 @@ def outer(base,guard,path,info):
         require(len(list(path.glob("mail-*")))==2*len(confirmed),"mail_unsettled")
     return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
                 prefix=info["prefix"],tickets=tickets,unused=unused,
-                limit=tickets[-1][0] if limited else None,confirmed=confirmed)
+                limit=tickets[-1][0] if limited else None,confirmed=confirmed,auxiliary=auxiliary)
 
 
 def copied(home,source,body):
@@ -98,6 +107,8 @@ def copied(home,source,body):
     expected=body["tickets"]
     unused=body.get("unused")
     mixed=g.policy_version==MIXED
+    if body.get("auxiliary"):
+        return auxiliary_close(c,g,body)
     limit=body.get("limit")
     confirmed=body.get("confirmed",{})
     require(mixed==bool(unused or limit) and not (unused and limit)
@@ -236,6 +247,117 @@ def copied(home,source,body):
                   fault=False,proof=hashed(status)))
 
 
+def auxiliary_close(c,g,body):
+    """A fully metered bad tool call followed only by local, unsubmitted maintenance.
+
+    Verify the outside ledger, the inner mirror, the inbox and all posted replies
+    independently. A missing final checkpoint is admissible only at runtime.stopped.
+    No delivery ticket, unanswered question or authorization is transferred.
+    """
+    from pisces_h01.continuity.providers.deep_wire import correctable
+    from .period_controller import posts
+    v=replay(c)
+    stage=cv.inspect(c,body["guard"],body["generation"])
+    expected=body["tickets"]
+    confirmed=body["confirmed"]
+    previous=v.get("checkpoint","latest",required=True)
+    pending=stage["pending"]
+    require(g.flash_paid_micro is not None and g.policy_version==MIXED and
+            v.grant==g.id and stage["root"]==body["root"] and
+            cv.anchor(c,body["prefix"]["bytes"])==body["prefix"] and
+            v.get("grant",g.id,required=True).data["fingerprint"]==g.fingerprint and
+            previous.data["generation"]+1==body["generation"] and
+            v.events[v.frontier]["kind"]=="runtime.stopped" and
+            v.events[v.frontier]["grant"]==g.id and pending["unmetered"]==2 and
+            not any(n for k,n in pending.items() if k!="unmetered"),"auxiliary_frontier")
+    events=[v.detail(ref)["facts"] for ref in v.order if v.events[ref]["grant"]==g.id
+            and v.events[ref]["kind"]=="runtime.closed"]
+    rows=[r for r in v.items("unit").values() if r.data["grant"]==g.id]
+    require(len(rows)==len(expected)+2<=g.calls and len(events)==1 and
+            events[0]["reason"]=="ownership_loss" and not events[0]["blocked"] and
+            events[0]["attempted"]==events[0]["returned"] and
+            events[0]["reserved"]==len(rows) and events[0]["blockers"]==["revoked"] and
+            all(x.data["state"]=="closed" for x in v.items("service").values()
+                if x.data["owner"]==v.epoch),"auxiliary_stop")
+    for item,row in zip(expected,rows):
+        x=row.data
+        require(x["epoch"]==v.epoch and x["accounting"]=="known" and
+                x.get("presented") and x["request"]==item[0] and x["payload_hash"]==item[2]
+                and hashed(x["receipt"])==item[3] and x["mirror"]["ordinal"]==item[1]
+                and (x["state"]=="completed" if item!=expected[-1] else
+                     x["state"]=="rejected" and correctable(x["receipt"])),"auxiliary_receipt")
+    denied=rows[-2:]
+    for row,role in zip(denied,("notes","recap")):
+        x=row.data
+        r=x["receipt"]
+        require(x["epoch"]==v.epoch and x["provider"]=="codex" and x["role"]==role and
+                x["accounting"]=="unknown" and x["state"]==r["state"]=="rejected" and
+                r["reason"]=="before_dispatch" and r["activity_hash"] is None and r["usage"] is None
+                and r["remote_end"] and r["harness_end"] and r["calls"] is None and
+                not x.get("presented") and not x.get("mirror") and not x.get("wire_hash")
+                and x["request"] not in {t[0] for t in expected},"auxiliary_dispatch")
+    # The local mirror is written before reserve is attempted across the
+    # socket. Only the recap reached this stage. Neither reached the host.
+    local=denied[-1].data
+    with closing(connect(c.directory/budget.FILENAME,read_only=True)) as db:
+        mirror=[list(x) for x in db.execute("SELECT id,ordinal,sha FROM mirror ORDER BY ordinal")]
+        require(tuple(db.execute("SELECT id,policy FROM owner").fetchone())==(g.id,g.fingerprint)
+                and mirror==[list(t[:3]) for t in expected]+[
+                     [local["request"],len(expected)+1,local["payload_hash"]]]
+                and budget.snapshot(c.directory)["calls_used"]==len(mirror),"auxiliary_mirror")
+    prior_state="sent" if g.purpose=="private" else "simulated"
+    status={k:("delivered" if g.purpose=="private" else "simulated") for k in confirmed}
+    post_hash=hashed({k:prior_state for k in confirmed})
+    version=v.get("dependency","paired.conversation",required=True).version
+    jobs=[x.data for x in v.items("reply").values() if x.data["grant"]==g.id]
+    require(all(x["state"]==prior_state and x["ticket"]["instance"]==x["id"]
+                and x["version"]<=version for x in jobs) and
+            {x["id"]:[x["unit"],x["out"],x["version"]] for x in jobs}==confirmed and
+            posts(v)==post_hash and all(x.data["grant"]!=g.id for x in v.items("part").values())
+            and not any(x.data["state"] in ("queued","running") for x in v.items("followup").values()),
+            "auxiliary_messages")
+    actions=[x.data for x in v.items("action").values() if x.data.get("grant")==g.id]
+    require(all(a["request"] in {t[0] for t in expected[:-1]} and not a.get("pending") and
+            a["state"]=="finished" and a["rc"]==0 for a in actions),"auxiliary_effects")
+    mark=dict(schema="pisces.maintenance-close/1",invalid_tool=expected[-1][0],
+              proof=hashed([expected,confirmed,mirror]),old_epoch=v.epoch,
+              refused=[uid(x.data["request"]) for x in denied],prior_digest=v.checksum(),
+              attempted=events[0]["attempted"],prior_phase=events[0]["reason"],
+              prior_failure_count=len(events[0]["blockers"]),local_slots=len(denied))
+    j=Journal(c)
+    with j.owner(v.instance,g.id,domain=g.purpose,policy=dict(recovery_only=True)):
+        for item in denied:
+            x=item.data
+            require(j.epoch==v.epoch+1 and j.get("unit",x["request"]).ref==item.ref,"changed_unit")
+            j.emit("compute.reconciled",[change("unit",x["request"],item,
+                   dict(x,accounting="not_submitted",evidence=mark["proof"]))],
+                   [item.ref,v.frontier,previous.ref],mark)
+        require(not any(cv.unsettled(j).values()),"reconciliation_incomplete")
+        j.emit("runtime.closed",facts=dict(reason="recovery_only",new_calls=0,new_effects=0))
+        cv.checkpoint(j,body["guard"],body["generation"],g.policy_version,
+                      list(g.profiles[0].domains),allowed=tuple(g.backends))
+        signature=j.checksum()
+        account=Ledger(j,Controls(g)).report()
+        lane=account["providers"]["codex"]
+        require(account["used"]==len(rows) and not account["pending"] and lane["unsettled"]==2
+                and not account["providers"]["deepseek"]["unsettled"],"auxiliary_account")
+        account.update(used=len(expected),remaining=g.calls-len(rows),refused_local=2)
+        lane.update(units=lane["units"]-2,unsettled=0,refused_local=2)
+    require(replay(c).checksum()==signature and posts(j)==post_hash,"recovery_changed")
+    kinds=("staged_local","sandbox_job","memory_read","world_query")
+    activity=[[[a["capability"] if a.get("capability") in kinds else "local",a["rc"]]
+               for a in actions if a["request"]==t[0]] for t in expected]
+    return dict(grant=g.id,epoch=j.epoch,digest=signature,root=c.root,recovery=mark,activity=activity,
+        summary=dict(phase="recovered",grant=g.id,failures=[],started=mark["attempted"],
+                     ended=mark["attempted"],inflight=0,tools=0,mailbox=0,unanswered=0),
+        report=account,channels=g.calls,confirmed_hash=post_hash,actions=len(actions),
+        proof=[t[3] for t in expected],refused_proof=[hashed(t.data["receipt"]) for t in denied],
+        mail=dict(version=version,received=sum(not x.get("prior_job") for x in jobs),attempts=len(status),
+                  sent=list(status.values()).count("delivered"),
+                  simulated=list(status.values()).count("simulated"),unknown=False,
+                  fault=False,proof=hashed(status)))
+
+
 def inspect(base,guard,path,mode):
     from . import managed_period as owner
     info=owner.read(path/"grant")
@@ -271,8 +393,9 @@ def start(base,guard,mode):
     proof=review("verify-closed")
     if mode=="verify-closed":
         return dict(ok=True,mode=mode,previous=info["previous"],stopped=True,
-                    reserved=len(proof["proof"]),unsubmitted=1,attempts=proof["mail"]["attempts"],executions=proof["actions"],
+                    reserved=len(proof["proof"]),unsubmitted=proof["recovery"]["local_slots"],attempts=proof["mail"]["attempts"],executions=proof["actions"],
                     output_limit=bool(proof["recovery"].get("limit")),
+                    invalid_tool=bool(proof["recovery"].get("invalid_tool")),
                     new_calls=0,new_effects=0,automatic_resume=False)
     require(mode=="seal-closed" and not os.path.lexists(path/"recovered"),"review_only")
     owner.provision(path/"recovered")

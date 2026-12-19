@@ -17,6 +17,7 @@ from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
 from pisces_h01.continuity.ledger import Receipt,bound_receipt
 from pisces_h01.continuity.policy import Controls,MIXED
+from pisces_h01.continuity.providers.deep_wire import correctable
 
 MAX_FRAME=256*1024
 
@@ -302,7 +303,7 @@ class Authority:
         use=proof["usage"] or {}
         if withdrawn:
             actual=0
-        elif ((proof["state"]=="completed" or
+        elif ((proof["state"]=="completed" or correctable(proof) or
                 (proof["state"]=="rejected" and proof.get("reason")=="incomplete_length" and
                  (proof.get("protocol") or {}).get("tail")=="length"))
                 and proof["remote_end"] and proof["harness_end"]

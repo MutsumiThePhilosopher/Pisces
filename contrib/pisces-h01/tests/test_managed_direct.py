@@ -161,6 +161,8 @@ class Direct(AsyncCase):
                         item=[u.data for u in j.items("unit").values() if u.data["state"]=="rejected"]
                         self.assertEqual(len(item),1)
                         self.assertTrue(terminal_limit(item[0]))
+                        seal=j.get("service",item[0]["segment"],required=True).data
+                        self.assertEqual((seal["code"],seal["errors"],seal["reason"]),(0,[],"output_limit"))
                         for change in (dict(accounting="unknown"),dict(presented=None),
                                  dict(receipt=dict(item[0]["receipt"],remote_end=False)),
                                  dict(receipt=dict(item[0]["receipt"],reason="invalid_response"))):

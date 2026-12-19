@@ -10,7 +10,7 @@ from .. import belief
 from ..codec import Rejected, canonical, hashed, one, public_data, require
 from ..runtime import session
 from .actions import Result, limited
-from .providers.deep_wire import TOOLS
+from .providers.deep_wire import TOOLS,correctable
 from .policy import MIXED
 from .stage import content, stamp
 
@@ -66,12 +66,32 @@ async def native_tools(launch, outcome, invocation):
     """A previous permit has settled. Reacquire for every follow-up, never for a tool."""
     g,j=launch.g,launch.j
     segment=invocation.segment
-    while outcome.receipt.tools:
+    while outcome.receipt.tools or correctable(outcome.receipt.wire()):
         unit=j.get("unit",outcome.id,required=True).data
         require(launch.role==unit["role"]=="monolith" and unit["segment"]==segment
                 and unit["mode"]=="tools" and unit["provider"]=="deepseek"
                 and (g.grant.purpose=="synthetic" or g.grant.policy_version==MIXED)
                 and launch.run,"tool_binding")
+        if not outcome.usable:
+            # No tool frames from this reply enter the transcript or broker.
+            # A new opportunity includes a typed failure and uses its own permit.
+            launch.check("monolith")
+            if (invocation.invalid_proposal or not g.valid(unit,allow_pending=True)
+                    or not g.controls.room("monolith") or not g.ledger.remaining()
+                    or g.draining or not g.ledger.report()["providers"]["deepseek"]["left"]):
+                return launch.yield_proposal(unit)
+            invocation=replace(invocation,invalid_proposal=unit["request"])
+            outcome=await g.submit(invocation)
+            launch.units.append(outcome.id)
+            latest=j.get("unit",outcome.id,required=True).data
+            launch.latest["monolith"]=latest
+            if not outcome.usable and not correctable(latest["receipt"]):
+                from .native import terminal_limit
+                if terminal_limit(latest):
+                    return launch.truncate(latest)
+                launch.finish="stale" if outcome.state=="completed" or latest.get("accounting")=="withdrawn" else outcome.state
+                raise Rejected("correction_withheld")
+            continue
         provider=g.providers["deepseek"]
         proofs=[]
         refs=[]
@@ -89,17 +109,17 @@ async def native_tools(launch, outcome, invocation):
                 not g.ledger.report()["providers"]["deepseek"]["left"]):
             launch.finish="drain" if g.draining else "budget"
             raise Rejected("tool_budget_boundary")
-        invocation=replace(invocation,sources=tuple(dict.fromkeys([*invocation.sources,*refs])))
+        invocation=replace(invocation,invalid_proposal=None,sources=tuple(dict.fromkeys([*invocation.sources,*refs])))
         outcome=await g.submit(invocation)
         launch.units.append(outcome.id)
         latest=j.get("unit",outcome.id,required=True).data
         launch.latest["monolith"]=latest
-        if not outcome.usable:
+        if not outcome.usable and not correctable(latest["receipt"]):
             launch.finish=("stale" if outcome.state=="completed" or
                            latest.get("accounting")=="withdrawn" else outcome.state)
             from .native import terminal_limit
             if terminal_limit(latest):
-                launch.finish="output_limit"
+                return launch.truncate(latest)
             raise Rejected("tool_continuation_withheld")
     return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",
                 effective=outcome.receipt.effort,elapsed_ms=latest["elapsed_ms"],usage=outcome.receipt.usage)

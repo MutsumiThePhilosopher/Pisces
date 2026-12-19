@@ -36,11 +36,14 @@ class Invocation:
     sources: tuple = ()
     domains: tuple = ()
     retry_of: str | None = None
+    invalid_proposal: str | None = None
 
     def __post_init__(self):
         one(self.role, ROLES)
         uid(self.thread)
         uid(self.segment)
+        if self.invalid_proposal is not None:
+            uid(self.invalid_proposal)
         if self.retry_of is not None:
             uid(self.retry_of)
         for value in self.depends:
@@ -131,6 +134,28 @@ class Compiler:
                 "role": inv.role, "orientation": dict(observed_ms=j.clock(), remaining=remaining,
                 grant_ms=self.control.left(), scope=g.purpose, role=inv.role),
                 "deltas": [], "broadcast": []}
+        if inv.invalid_proposal:
+            from .providers.deep_wire import TOOLS,correctable
+            refused=j.get("unit",inv.invalid_proposal,required=True)
+            old=refused.data
+            require(primary and b.provider==old["provider"]=="deepseek" and old["mode"]=="tools"
+                    and old["state"]=="rejected" and old["accounting"]=="known"
+                    and old["epoch"]==j.epoch and old["grant"]==g.id
+                    and old["thread"]==inv.thread and old["segment"]==inv.segment
+                    and old["session"]==binding["id"] and correctable(old["receipt"]),
+                    "unbound_tool_error")
+            message=dict(status="tool_error",reason=old["receipt"]["reason"],executed=False,
+                         allowed={k:v[1] for k,v in TOOLS.items()},
+                         detail="The previous proposal was rejected in full. No tool ran. "
+                              "Use only the listed function names and argument keys. Bash commands "
+                              "belong in sandbox_job.code. You can revise the proposal, change "
+                              "direction or finish. No automatic retry was made.")
+            data["tool_feedback"]=message
+            refs.add(refused.ref)
+            labels.update(refused.domains)
+            b.allows(labels,inv.role)
+            included.append(dict(kind="tool_feedback",refs=[refused.ref],hash=hashed(message),
+                                 domains=sorted(refused.domains)))
         probe = bool(binding.get("read_test"))
         if g.paired_dm and not probe:
             from .communication import CONVERSATION, offer
