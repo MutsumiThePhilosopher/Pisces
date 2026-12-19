@@ -2,7 +2,8 @@
 
 The synthetic trial accepts no user text or history. The separate local
 operator command uses a private, version-bound slot and one stdin message.
-Neither mode can deliver an external message or import a production identity.
+Both are closed to external delivery. Only a separate private DM grant can
+hand one validated native reply to an operator outside the namespace.
 """
 import json
 from collections import Counter
@@ -102,7 +103,7 @@ def run_trial(n, c, state, *, local=False):
     private = local and n.name == "pisces"
     required = ["model", "calls", "seconds"] + (["edition"] if private else [])
     header = fields(parse(sys.stdin.buffer.readline(limit), limit), required,
-                    ["message", "book", "public_reads"] if private else ["message"] if local else ["overlap"])
+                    ["message", "book", "public_reads","slack"] if private else ["message"] if local else ["overlap"])
     reads = header.pop("public_reads", 0) if private else 0
     if private:
         edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
@@ -114,6 +115,12 @@ def run_trial(n, c, state, *, local=False):
     offset = ledger_count(n)
     label = provider.model(header["model"])
     fake = label == provider.SIMULATED
+    grant=None
+    if private and "slack" in header:
+        from . import slack_gate,slack_native
+        grant=slack_gate.ticket(header.pop("slack"),not fake)
+        require(grant["kind"]=="reply" and not reads,"reply_only")
+        sender=grant["address"]
     overlap = header.pop("overlap", False)
     require((overlap is False or (overlap is True and fake))
             and header == dict(model=label, calls=provider.CALLS, seconds=provider.SECONDS)
@@ -133,7 +140,10 @@ def run_trial(n, c, state, *, local=False):
         n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
         with session(c) as r:
             r.drain()
-            library.offer(r, None, [], edition, dialog=True, book=book, public_reads=reads)
+            library.offer(r, None, [], edition, dialog=True, book=book, public_reads=reads,
+                          slack="reply" if grant else None)
+            if grant:
+                anchor=slack_native.at_root(r,grant)
     if not local:
         prior, observed, current = changing_output(n, c)
     def new_rows(kind):
@@ -161,7 +171,8 @@ def run_trial(n, c, state, *, local=False):
                 state["phase"] = "presentation"
                 first = wait(presented, "missing_receipt")
             state["phase"] = "reply"
-            n.call("chat", "send", "--from", sender, "--to", n.name, data=msg)
+            stamp=["--key","slack."+anchor] if grant else []
+            n.call("chat", "send", "--from", sender, "--to", n.name, *stamp, data=msg)
             source = next(row for row in new_rows("message") if row["from"] == sender)
             require(source["content"] == msg and source["to"] == n.name, "chat_boundary")
             incoming = source["step_id"]
@@ -173,7 +184,9 @@ def run_trial(n, c, state, *, local=False):
             if local:
                 with session(c) as r:
                     r.drain()
-                    r.attest(incoming, "local", sender)
+                    if grant:
+                        require(source.get("key")=="slack."+anchor,"unverified_sender")
+                    r.attest(incoming, slack_native.transport(grant) if grant else "local", sender)
                 def decisions():
                     return [s["decision"] for s in new_rows("observation")
                             if s.get("trigger_step") == incoming and s.get("source") == "responder"
@@ -203,7 +216,7 @@ def run_trial(n, c, state, *, local=False):
     require((not local or decisions() == [decision]) and len(responses) == int(decision == "replied")
             and all(s["to"] == sender and s["from"] == n.name for s in responses)
             and len(new_rows("message")) == 1+len(responses)
-            and not n.rows("delivery") and not new_rows("error"), "chat_boundary")
+            and not new_rows("delivery") and not new_rows("error"), "chat_boundary")
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
             and budget.snapshot(c.directory)["paused"],
             "not_stopped")
@@ -220,7 +233,7 @@ def run_trial(n, c, state, *, local=False):
         if local:
             require(len(selection) == len(new_rows("shellm-run")) and all(q["receipt"] for q in selection),
                     "missing_receipt")
-            return dict(stopped=True, paused=True, drained=True, model=label, root=c.root,
+            result=dict(stopped=True, paused=True, drained=True, model=label, root=c.root,
                         incoming=incoming, incoming_hash=vault.digest(msg), decision=decision,
                         reply=responses[0]["step_id"] if responses else None,
                         reply_text=vault.message(responses[0]["content"]) if responses else None,
@@ -228,18 +241,24 @@ def run_trial(n, c, state, *, local=False):
                         request_hashes=[q["sha256"] for q in bridge.requests],
                         prior_steps=prior_steps, steps=len(n.rows()), replay_matches=match,
                         presentations=len(selection), shell_exits=exits, sent_external=False)
-        follow = r.db.execute("""SELECT p.id,d.status FROM predictions p JOIN decisions d
-                             ON p.id=d.prediction WHERE p.object=?""", (current,)).fetchone()
-        if fake:
-            if overlap:
-                require(any("<redacted:card>" in item.get("content","") and ref not in item["content"]
-                            for item in new_rows("prompt")), "fixture_feedback")
-            require(follow and follow["status"] == "verified" and len(exits) >= 2
-                    and all(code == 0 for code in exits)
-                    and any(item["messages"] > 1 for item in bridge.requests), "fixture_feedback")
-        return dict(stopped=True, paused=True, drained=True, model=label, simulation=fake, synthetic=True,
-                    usage_simulated=fake, calls=used, usage=totals, ledger_matches=True,
-                    provider_inputs=bridge.requests, replay_matches=match, selections=selection,
-                    prior=prior, observation=observed, subsequent=(dict(follow) if follow else None),
-                    shell_exits=exits, local_replies=len(responses), sent_external=False,
-                    first_cycle_s=first, reply_s=round(second-first, 3), seconds=round(time.monotonic()-start, 3))
+            if not grant:
+                return result
+        else:
+            follow = r.db.execute("""SELECT p.id,d.status FROM predictions p JOIN decisions d
+                                 ON p.id=d.prediction WHERE p.object=?""", (current,)).fetchone()
+            if fake:
+                if overlap:
+                    require(any("<redacted:card>" in item.get("content","") and ref not in item["content"]
+                                for item in new_rows("prompt")), "fixture_feedback")
+                require(follow and follow["status"] == "verified" and len(exits) >= 2
+                        and all(code == 0 for code in exits)
+                        and any(item["messages"] > 1 for item in bridge.requests), "fixture_feedback")
+            return dict(stopped=True, paused=True, drained=True, model=label, simulation=fake, synthetic=True,
+                        usage_simulated=fake, calls=used, usage=totals, ledger_matches=True,
+                        provider_inputs=bridge.requests, replay_matches=match, selections=selection,
+                        prior=prior, observation=observed, subsequent=(dict(follow) if follow else None),
+                        shell_exits=exits, local_replies=len(responses), sent_external=False,
+                        first_cycle_s=first, reply_s=round(second-first, 3), seconds=round(time.monotonic()-start, 3))
+    outcome=slack_native.finish(n,c,grant,prior_steps,anchor,incoming=incoming,
+                                 out=responses[0] if responses else None)
+    return dict(result,slack=outcome,sent_external=outcome=="delivered",steps=len(n.rows()))

@@ -165,7 +165,7 @@ class Period:
         return status(self.slot)
 
 
-def status(slot):
+def status(slot,*,detailed=False):
     base,_=vault.layout(slot)
     dirs=sorted(base.glob("period-*"))
     if not dirs:
@@ -186,8 +186,18 @@ def status(slot):
     for i in range(1,header["limit"]+1):
         if not (path/f"result-{i:02}").is_file():
             break
-        item=interval.read(path,f"result-{i:02}")
-        began=interval.read(path,f"begin-{i:02}")
+        item=fields(interval.read(path,f"result-{i:02}"),
+                    ("round","checkpoint","finished","calls","used","submitted","retries","unmetered",
+                     "complete","outcome","rest","web","web_ok","activities","bad_exits","in_tok","out_tok"))
+        began=fields(interval.read(path,f"begin-{i:02}"),("start","session"))
+        fields(item["activities"],("thought","observation","action","idle","shell-output","final",
+                                  "h01.request","message","delivery"))
+        require(item["outcome"] in night_review.WAKE_CHOICES and type(item["complete"]) is bool and
+                type(item["rest"]) is bool and 0<=item["web_ok"]<=item["web"]<=4,"period_activity")
+        for field in ("retries","unmetered","in_tok","out_tok","bad_exits","web","web_ok"):
+            number(item[field],0,10**9,integer=True)
+        for count in item["activities"].values():
+            number(count,0,10**6,integer=True)
         window=library.validate_window(began["session"])
         used=result[-1]["used"] if result else 0
         require(item["round"]==window["round"]==i and item["checkpoint"]==header["previous"]+i
@@ -212,11 +222,50 @@ def status(slot):
     if closed and not running:
         require(closed["completed"]==len(result) and closed["reserved"]==reserved,"closed_counts")
     issue=interval.read(path,"interruption") if (path/"interruption").is_file() else None
-    return dict(**header,active=running,closed=closed,completed=len(result),reserved=reserved,issue=issue,
+    state=dict(**header,active=running,closed=closed,completed=len(result),reserved=reserved,issue=issue,
                 attempted=len(list(path.glob("begin-*"))),sent_external=False,
                 pending=(base/"incomplete").exists(),last=result[-1] if result else None,
                 totals={k:sum(x[k] for x in result) for k in
                         ("calls","submitted","unmetered","in_tok","out_tok","web","web_ok","retries")})
+    if detailed:
+        state["rounds"]=result
+        state["complete_rounds"]=sum(x["complete"] for x in result)
+        state["recorded_rounds"]=sum(x["outcome"]=="recorded_wakes" for x in result)
+        state["bad_exits"]=sum(x["bad_exits"] for x in result)
+        state["rest_gaps"]=[y["start"]-x["finished"] for x,y in zip(result,result[1:])]
+    return state
+
+
+def brief(state):
+    """Current period totals, without importing the historical one-wake grant."""
+    from datetime import datetime,timedelta,timezone
+    def display(t):
+        return datetime.fromtimestamp(t,timezone(timedelta(hours=8))).strftime("%m-%d %H:%M:%S")
+    if "start" not in state:
+        return "没有连续运行时段。"
+    if state["active"]:
+        label="本轮执行中" if state["pending"] else "轮间休息中"
+    elif state["closed"]:
+        label="已结束"
+    else:
+        label="运行器已退出，待核对"
+    counts=state["totals"]
+    rows=state["rounds"]
+    outputs=[f'当前时段{label}。北京时间 {display(state["start"])} 开始，最晚 {display(state["until"])} 停止。',
+             f'启动 {state["attempted"]} 轮，已封存 {len(rows)} 轮，完整 {state["complete_rounds"]} 轮，'
+             f'其中有活动记录 {state["recorded_rounds"]} 轮。',
+             f'共享额度已预留 {state["reserved"]}/{state["requests"]} 次。已封存的真实提交 {counts["submitted"]} 次，'
+             f'未确认用量 {counts["unmetered"]} 次。',
+             f'已计量输入 {counts["in_tok"]} tokens，输出 {counts["out_tok"]} tokens。金额未知。',
+             f'公开读取成功 {counts["web_ok"]}/{counts["web"]} 次。命令非零退出 {state["bad_exits"]} 次。',
+             '此时段关闭消息收发。其他时段、私聊和当前未封存数据另计。']
+    if state["rest_gaps"]:
+        outputs.append(f'已完成的轮间休息最短 {min(state["rest_gaps"])} 秒。')
+    if rows:
+        outputs.append(f'上轮在 {display(rows[-1]["finished"])} 封存，调用模型 {rows[-1]["calls"]} 次。')
+    if state["issue"] or state["pending"] and not state["active"]:
+        outputs.append('检测到中断。请先核对检查点与预算记录。')
+    return "\n".join(outputs)
 
 
 def launch(slot,live,wake,emit):

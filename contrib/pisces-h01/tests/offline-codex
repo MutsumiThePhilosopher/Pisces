@@ -51,7 +51,11 @@ for line in sys.stdin:
         if "Choose ONE function for this wakeup" in req:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
-            if '"library":{' in req and '"public_reads":' in req and "pisces-h01 web search" in req:
+            if '"slack":"note"' in req and "type=slack-draft" in req:
+                code = """traj append --field type=slack-draft --field content='A short synthetic greeting.'
+traj append --field type=thought --field source=monolith --field content='Proposed a greeting.'
+FINAL='Left a draft.'"""
+            elif '"library":{' in req and '"public_reads":' in req and "pisces-h01 web search" in req:
                 if len(history)==1:
                     code = """test -z "${HEADLONG_H01_PUBLIC_FD-}" || exit 80
 test -z "${HEADLONG_H01_MODEL_FDS-}" || exit 81
@@ -89,6 +93,8 @@ FINAL='Read a page. May continue later.'"""
             # Give different incoming messages distinct acknowledgements.
             # The stock chat repeat guard must remain active across resumes.
             body = "Local receipt. " + hashlib.sha256(history[-1]["content"].encode()).hexdigest()[:12]
+            if "slack-U" in req:
+                body = "A synthetic acknowledgement."
         elif "AI agent whose life log" in instructions:
             body = '{"summary":"Offline trial","themes":[],"step_ids":[]}'
         else:

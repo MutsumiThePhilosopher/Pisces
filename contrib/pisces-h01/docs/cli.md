@@ -118,3 +118,9 @@ printf '%s\n' '{"hypothesis":"The next report may be missing."}' | "$cli" imagin
 [限时运行](night.md) 列出 `deploy/pisces-night`、`deploy/pisces-wake`、`deploy/pisces-review`、`deploy/local-run --offline-dialog` 的可执行命令、状态、退出码、停止方法和独立授权要求。模型端仅在个人工作区增加 `shelf`、`files` 和 `web`，均以 `pisces-h01` 为前缀。`web read` 只取已获授权的定点快照，不能接受任意 URL 或发送正文。`web list` 列出本版可用来源，`web compare SOURCE [EDITION]` 对照相邻两版，`web find WORD` 只检查本地已取得的公开新闻摘要。三者不联网。
 
 [扫码工具](qq.md) 由管理员在私有前台终端调用。`--check-profile` 和 `--check` 只输出状态，不显示二维码。登录界面的 `transition` 不授予数字账号或外发权限。它与 `admin/headlong-h01-qq` 的签名网关检验分别工作。
+
+## 连续运行与单人 Slack
+
+`deploy/pisces-focus --brief SLOT` 给出连续运行当前状态，`--timeline` 给出已封存的每轮开始、结束、共享额度、工具退出、token 与公开网页计数。`--status` 保留短 JSON。`deploy/pisces-review --verify SLOT` 对照全部已提交检查点、账本和事件，用于轮间或结束后复核。两项读取的时段范围不同。
+
+[Slack 操作命令](slack.md)在操作端单独部署。模型没有这些命令的权限。真实回复、单条自选短讯、撤销、配对和只读检查分开。外发开关的默认值仍为关闭。

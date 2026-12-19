@@ -6,6 +6,8 @@ H01 研究一个可检验的问题。数字环境改变、一项事前预测失�
 
 ## 单用户运行入口
 
+使用 [Slack 私聊](docs/slack.md) 可以为同一个人单独授权一次回复或一次自选短讯。没有自动投递或常驻服务。使用 `deploy/pisces-focus --brief SLOT` 查看最近一个共享预算的连续时段，`--timeline` 输出逐轮计数。这两个命令不触发思考。
+
 [限时运行说明](docs/night.md) 提供 15 分钟固定间隔、私有阅读、公开数据快照、隔离文件和停止后的手动接续。已校验的发行版可运行 `examples/reading.py` 验证合成身份从自主步骤到对话的连续性，全程不使用外部模型。真实运行必须另行授权，每次授权结束自动退出。默认不发消息。[官方 QQ 扫码](docs/qq.md) 单独启用，在主机的私有终端生成新码，未核实登录账号及对端前不得投递。
 
 [追加验收](docs/extended.md)给出长会话的故障复现、独立核验、资源误差与数字账号归属如何改变下一步工具选择。要读某个时段已经核验的中文摘要，使用 `deploy/pisces-review --brief SLOT`。这条命令不会唤醒模型。
@@ -37,7 +39,7 @@ bin/pisces-h01 doctor
 
 ## 直接验证
 
-在本目录的完整 Git checkout 运行。所有命令均不需要账号或密钥。
+在本目录的完整 Git checkout 运行。所有命令均不需要账号或密钥。完整套件还需要 Node.js 18+ 的 Web Crypto 和 Python 的 cryptography，用来核对离线配对页。生产 Slack 控制器使用系统 Python 的 cryptography，Monolith 和其他工具无需它。
 
 ```bash
 python3 tests/check_evidence.py
@@ -58,6 +60,7 @@ experiments/run --plan | jq '{h00,h00_checkout,h01,trials:(.trials|length)}'
 | 数据、时态、证据和评分 | [schema.md](docs/schema.md) |
 | 安装、启用、暂停、检查、回滚、模型与通信边界 | [operations.md](docs/operations.md) |
 | 授权时段、阅读、文件、接续与独立审计 | [night.md](docs/night.md) |
+| Slack 私聊、离线配对与单次授权 | [slack.md](docs/slack.md) |
 | 官方 QQ 扫码与单一好友边界 | [qq.md](docs/qq.md) |
 | 原版对照、实验预算、字段及未运行项 | [experiments.md](docs/experiments.md) |
 | 测试命令、原始结果索引、失败与复现限制 | [verification.md](docs/verification.md) |

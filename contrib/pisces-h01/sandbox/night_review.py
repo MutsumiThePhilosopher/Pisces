@@ -70,6 +70,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     require(library["ref"]==offer["step_id"] and library["edition"]==index
             and library.get("book")==p.get("book")
             and library.get("session")==p.get("session")
+            and library.get("slack")==p.get("slack")
             and library.get("public_reads")==p.get("public_reads")
             and ("untrusted_opening" in library) is (index==1), "different_edition")
     return len(rendered["candidates"])
@@ -202,6 +203,7 @@ def reconcile(folder, pulses):
     previous,prev_usage,previous_offer,root=b"",b"",None,None
     night,day,extra=Counter(),Counter(),Counter()
     reads=Counter()
+    exchanges=Counter()
     reports=[]
     for i,rec in enumerate(pulses,1):
         dialog=rec["state"]=="dialog"
@@ -231,12 +233,20 @@ def reconcile(folder, pulses):
         totals["steps"]+=len(steps)
         totals["web_snapshots"]+=len(prior_offer["payload"]["sources"])
         actual=Counter(s["type"] for s in steps)
-        require(not actual["delivery"], "unexpected_delivery")
+        handle=None
+        if "slack" in rec:
+            require((dialog or follow) and prior_offer["payload"].get("slack")==("reply" if dialog else "note")
+                    and not any(k in prior_offer["payload"] for k in ("public_reads","session")),
+                    "wrong_transport")
+            handle=check_exchange(steps,rec,exchanges)
+        else:
+            require(not actual["delivery"] and not actual["slack-draft"] and
+                    "slack" not in prior_offer["payload"], "unexpected_delivery")
         if dialog:
-            check_dialog(steps,actual,rec)
+            check_dialog(steps,actual,rec,handle or "local-operator")
             day["dialogs"]+=1
         elif follow:
-            require(not actual["message"] and actual["shellm-run"]==1 and
+            require((not actual["message"] or handle) and actual["shellm-run"]==1 and
                     rec["counts"]=={k:actual[k] for k in ACTIVITY}, "follow_events")
             if rec["complete"]:
                 require(actual["final"] and not actual["error"] and not rec.get("unmetered"),
@@ -291,6 +301,7 @@ def reconcile(folder, pulses):
     counts.update(report_review.scores(reports,root))
     counts["dialog_calls"]=day["metered"]
     counts["dialogs"]=day["dialogs"]
+    counts.update({k:exchanges[k] for k in SLACK_COUNTS})
     counts.update({k:extra[k] for k in FOLLOW_CHOICES.values()})
     counts.update(follows=extra["follows"], follow_calls=extra["metered"], follow_rest=extra["follow_rest"],
                   public_attempts=reads["attempts"],
@@ -298,7 +309,10 @@ def reconcile(folder, pulses):
     return counts
 
 
+SLACK_COUNTS=("slack_exchanges","slack_received","slack_delivered","slack_simulated","slack_unconfirmed",
+              "slack_failed","slack_skipped","slack_silent")
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
+         *SLACK_COUNTS,
          "follows","follow_calls","follow_rest",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
          "idle_within_run","idle_other","note_files","note_bytes","run_metered","other_metered","web_comparisons",*WAKE_CHOICES,
          "stdout_wakes","stderr_wakes",*report_review.METRICS)
@@ -340,6 +354,8 @@ def inspect(slot, records, *, pending=None):
             number(metrics[k],0,10**8,integer=True)
     require(metrics["report_registered"]==sum(metrics[k] for k in (
         "report_verified","report_contradicted","report_unscored")),"report_counts")
+    require(metrics["slack_exchanges"]==sum(metrics[k] for k in SLACK_COUNTS[2:]) and
+            metrics["slack_received"]<=metrics["slack_exchanges"],"slack_counts")
     return metrics
 
 
@@ -490,6 +506,8 @@ def commit_dialog(base, seq, live, report):
     item=dict(state="dialog", checkpoint=seq, real=live, reserved=r["calls"],
               submitted=report["provider_turns"], decision=r["decision"],
               presentations=r["presentations"], shell_exits=r["shell_exits"], **r["usage"])
+    if "slack" in r:
+        item["slack"]=r["slack"]
     vault.write_private(base/f"dialog-{seq:02}.json",canonical(item).encode())
     vault.sync_dir(base)
 
@@ -503,6 +521,9 @@ def commit_follow(base, seq, live, report, window=None):
               unmetered=len(r["interrupted"]), shell_exits=r["shell_exits"], **r["usage"])
     if window is not None:
         item["session"] = window
+    if "slack" in r:
+        require(window is None,"private_exchange")
+        item["slack"]=r["slack"]
     vault.write_private(base/f"follow-{seq:02}.json",canonical(item).encode())
     vault.sync_dir(base)
 
@@ -516,7 +537,7 @@ def continuations(base, status, closed):
     for i,path in enumerate(paths,status["checkpoints"]+1):
         if path.name==f"follow-{i:02}.json":
             x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
-                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session",))
+                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session","slack"))
             require(x["state"]=="follow" and x["real"] is status["real"] and x["checkpoint"]==i
                     and x["submitted"]==(x["reserved"] if status["real"] else 0)
                     and type(x["complete"]) is bool, "bad_follow")
@@ -529,7 +550,7 @@ def continuations(base, status, closed):
             continue
         require(path.name==f"dialog-{i:02}.json","unexpected_dialog")
         x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
-            "decision","presentations","shell_exits","in_tok","out_tok"))
+            "decision","presentations","shell_exits","in_tok","out_tok"),("slack",))
         require(x["state"]=="dialog" and x["real"] is status["real"] and x["checkpoint"]==i
                 and x["submitted"]==(x["reserved"] if status["real"] else 0)
                 and x["decision"] in ("replied","no-reply"), "bad_dialog")
@@ -539,14 +560,14 @@ def continuations(base, status, closed):
     return entries
 
 
-def check_dialog(steps,counts,rec):
+def check_dialog(steps,counts,rec,sender="local-operator"):
     messages=[s for s in steps if s["type"]=="message"]
     require(len(messages)==1+int(rec["decision"]=="replied")
             and counts["shellm-run"]==rec["presentations"]==sum(
                 s.get("kind")=="h01.attention.presented" for s in steps)
             and not counts["error"],"dialog_events")
     first=messages[0]
-    require(first["from"]=="local-operator" and first["to"]=="pisces", "sender")
+    require(first["from"]==sender and first["to"]=="pisces", "sender")
     decisions=[s["decision"] for s in steps if s["type"]=="observation"
                and s.get("trigger_step")==first["step_id"] and s.get("source")=="responder"
                and s.get("decision") in ("replied","no-reply","reply-failed")]
@@ -554,4 +575,64 @@ def check_dialog(steps,counts,rec):
     if len(messages)==2:
         out=messages[1]
         require(out["reply_to"]==first["step_id"] and out["from"]=="pisces"
-                and out["to"]=="local-operator","unbound_reply")
+                and out["to"]==sender,"unbound_reply")
+
+
+def check_exchange(steps,rec,counts):
+    """No Slack client or secret is needed to reconcile a single frozen exchange."""
+    import re
+    from pisces_h01 import experience
+    state=rec["slack"]
+    dialog=rec["state"]=="dialog"
+    network="slack" if rec["real"] else "slack-sim"
+    require(state in (("delivered","failed","unconfirmed","skipped","no-reply") if rec["real"] else
+                      ("simulated","skipped","no-reply")), "slack_status")
+    intent="reply" if dialog else "note"
+    def signals(topic):
+        return [s for s in steps if s.get("kind")=="h01.observation.recorded" and
+                s["payload"].get("detail",{}).get("topic")==network+"."+topic]
+    start,=signals(intent)
+    handle=start["payload"]["object"]
+    require(re.fullmatch(r"slack-U[A-P]{15}-D[A-P]{15}",handle) and
+            start["payload"]["detail"]["value"]=="reserved", "slack_scope")
+    account=experience.account_id(network,handle)
+    msgs=[s for s in steps if s["type"]=="message"]
+    deliveries=[s for s in steps if s["type"]=="delivery"]
+    controls=[s for s in steps if s.get("kind")=="h01.authority.changed"]
+    drafts=[s for s in steps if s["type"]=="slack-draft"]
+    out=state!="no-reply"
+    require(len(msgs)==int(dialog)+int(out) and len(deliveries)==int(out)
+            and len(controls)==2*int(out) and len(drafts)<=int(not dialog)
+            and all(s.get("source")=="chat" for s in msgs), "slack_steps")
+    if dialog:
+        parent=msgs[0]
+        attested=[s["payload"] for s in steps if s.get("kind")=="h01.relation.changed"
+                  and s["payload"].get("op")=="attest"]
+        require(parent["key"]=="slack."+start["step_id"] and len(attested)==1
+                and attested[0]["step"]==parent["step_id"] and attested[0]["account"]==account
+                and attested[0]["network"]==network and attested[0]["handle"]==handle,"slack_author")
+        counts["slack_received"]+=1
+    elif out:
+        require(len(drafts)==1 and drafts[0]["source"]=="monolith" and
+                drafts[0]["run_id"]==next(s["step_id"] for s in steps if s["type"]=="shellm-run")
+                and drafts[0]["content"]==msgs[0]["content"] and "reply_to" not in msgs[0],"slack_draft")
+    if out:
+        outbound=msgs[-1]
+        post,=deliveries
+        approved,=signals("out")
+        result,=signals("result")
+        require(outbound["from"]=="pisces" and outbound["to"]==handle and
+                all(k["payload"]["account"]==account and k["payload"]["contact"] is v and
+                    k["producer"]=="operator" for k,v in zip(controls,(True,False))) and
+                post["status"]==("skipped" if state=="simulated" else state) and post["to"]==handle
+                and post["transport"]=="slack" and post["source"]=="slack-bridge"
+                and post["trigger_step"]==outbound["step_id"]
+                and approved["causal_refs"]==[start["step_id"],outbound["step_id"],controls[0]["step_id"]]
+                and result["causal_refs"]==[approved["step_id"],post["step_id"]]
+                and result["payload"]["detail"]["value"]==state and
+                all(s["payload"]["object"]==handle for s in (approved,result)),"slack_delivery")
+    else:
+        require(not signals("out") and not signals("result"),"unexpected_post")
+    counts["slack_exchanges"]+=1
+    counts["slack_"+(state if out else "silent")]+=1
+    return handle

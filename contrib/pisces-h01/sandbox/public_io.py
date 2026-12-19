@@ -76,4 +76,4 @@ def call(c, run, row, enabled):
     with session(c, timeout=.5) as r:
         event = r.record("web.received", "observer", dict(status=packet["status"], digest=hashed(packet)),
                          [reservation])
-    return dict(id=event, web=packet)
+    return dict(id=event, web=packet, remaining=len(handles)-index-1)

@@ -109,7 +109,7 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False, window=None):
+           public_trial=False, window=None,exchange=None):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
@@ -150,14 +150,22 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             control = ["--session", location, str(limit), str(seconds)]
         report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit, wall_cap=seconds)
     broker = None
+    if exchange is not None:
+        from sandbox import slack_gate
+        grant=slack_gate.ticket(exchange.grant,auth is not None)
+        require(before_turn and not public_trial and window is None and not overlap and
+                ((grant["kind"]=="reply" and dialog is not None) or
+                 (grant["kind"]=="note" and wake and edition>1)),"private_exchange")
+        options["slack"]=grant
     if dialog is not None or wake is not None:
         from sandbox.shelf import options_for
         from sandbox.web_gate import Reads
         options.update(options_for(location))
         require(not public_trial or (auth is None and wake and edition == 1 and not os.geteuid()),
                 "isolated_trial")
-        broker = Reads(location, started, live=bool(auth), trial=public_trial, duration=seconds)
-        if broker.limit:
+        if not exchange:
+            broker = Reads(location, started, live=bool(auth), trial=public_trial, duration=seconds)
+        if broker and broker.limit:
             options["public_reads"] = broker.limit
             report["public_status"] = []
     cmd = [str(HERE.parent/"sealed-lab"), *control]
@@ -202,14 +210,20 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     require(p.wait(timeout=min(25, max(1, seconds-(time.monotonic()-started)))) == 0,
                             "controller_status")
                     if wake is not None:
-                        report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit)
+                        report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit,
+                                                 exchange=exchange)
                     elif local is not None:
-                        res = vault.result(obj["result"], pin, report["requests"])
+                        res = vault.result(obj["result"], pin, report["requests"],exchange=exchange)
                         require(res["incoming_hash"] == vault.digest(content), "input_mismatch")
                         report["result"] = res
                     else:
                         report["result"] = audited(obj["result"], pin, report["requests"])
                     break
+                if "private_dm" in obj:
+                    require(exchange and seen and left>5 and not broker,"no_private_grant")
+                    result=exchange.submit(fields(obj,("private_dm",))["private_dm"])
+                    send(dict(post=result))
+                    continue
                 if "public_read" in obj:
                     require(broker and broker.limit and seen, "no_web_grant")
                     packet = broker.perform(fields(obj, ("public_read",))["public_read"])

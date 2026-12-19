@@ -1,0 +1,14 @@
+test_T02_T11_T12_exclusive_cursor_reserve_once_check_before_emission (test_slack_native.Operator.test_T02_T11_T12_exclusive_cursor_reserve_once_check_before_emission) ... ok
+test_T08_T10_T11_T12_upstream_operator_dm_then_separate_optional_note (test_slack_native.Operator.test_T08_T10_T11_T12_upstream_operator_dm_then_separate_optional_note) ... ok
+test_T11_provider_fds_do_not_escape_after_relay_close (test_slack_native.Operator.test_T11_provider_fds_do_not_escape_after_relay_close) ... ok
+test_T12_gate_never_accepts_a_new_target_or_delegated_permission (test_slack_native.Operator.test_T12_gate_never_accepts_a_new_target_or_delegated_permission) ... ok
+test_T02_T12_filtered_history_and_unknown_response (test_slack_pair.Pairing.test_T02_T12_filtered_history_and_unknown_response) ... ok
+test_T12_fail_closed_permissions_and_owner_pin (test_slack_pair.Pairing.test_T12_fail_closed_permissions_and_owner_pin) ... ok
+test_T12_manifest_scopes_and_interoperability_no_credentials_in_output (test_slack_pair.Pairing.test_T12_manifest_scopes_and_interoperability_no_credentials_in_output) ... ok
+test_T12_no_redirection_or_external_diagnostics (test_slack_pair.Pairing.test_T12_no_redirection_or_external_diagnostics) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 31.942s
+
+OK
+Reaped 42 adopted children

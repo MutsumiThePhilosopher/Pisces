@@ -1,0 +1,30 @@
+test_T08_T12_native_challenge_simulated_response_and_no_credentials (test_provider_probe.Diagnostic.test_T08_T12_native_challenge_simulated_response_and_no_credentials) ... ok
+test_T12_closed_grammar_and_one_turn_gate (test_provider_probe.Diagnostic.test_T12_closed_grammar_and_one_turn_gate) ... ok
+test_T12_protocol_one_reply_no_tool_or_echo (test_provider_probe.Diagnostic.test_T12_protocol_one_reply_no_tool_or_echo) ... ok
+test_explicit_model_requires_a_visible_offer_and_exact_response (test_provider_probe.Diagnostic.test_explicit_model_requires_a_visible_offer_and_exact_response) ... ok
+test_operator_shared_window_is_distinct_even_for_the_last_three_blocks (test_provider_probe.Diagnostic.test_operator_shared_window_is_distinct_even_for_the_last_three_blocks) ... ok
+test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions (test_provider_probe.Diagnostic.test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions) ... ok
+test_T08_T09_T11_T12_one_native_run_seven_blocks_without_worker_reuse (test_focus.Focus.test_T08_T09_T11_T12_one_native_run_seven_blocks_without_worker_reuse) ... ok
+test_T08_T11_two_rounds_wait_after_completion_and_charge_original_ledger (test_focus.Focus.test_T08_T11_two_rounds_wait_after_completion_and_charge_original_ledger) ... ok
+test_T09_T11_foreground_cli_persists_shared_budget_and_stops (test_focus.Focus.test_T09_T11_foreground_cli_persists_shared_budget_and_stops) ... ok
+test_T11_shared_and_temporal_guards (test_focus.Focus.test_T11_shared_and_temporal_guards) ... ok
+test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable (test_wake_activity.WakeChoice.test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable) ... ok
+test_T12_disallow_misattributing_other_runs_and_metadata_as_actions (test_wake_activity.WakeChoice.test_T12_disallow_misattributing_other_runs_and_metadata_as_actions) ... ok
+test_single_wake_reports_fallback_instead_of_claiming_an_activity (test_wake_activity.WakeChoice.test_single_wake_reports_fallback_instead_of_claiming_an_activity) ... ok
+test_T05_T12_numeric_reports_only (test_wake.Reading.test_T05_T12_numeric_reports_only) ... ok
+test_T08_T11_T12_private_read_file_write_and_checkpoint (test_wake.Reading.test_T08_T11_T12_private_read_file_write_and_checkpoint) ... ok
+test_T09_fixed_intervals_and_unspendable_stop (test_wake.Reading.test_T09_fixed_intervals_and_unspendable_stop) ... ok
+test_T12_local_screening_pagination_and_paths (test_wake.Reading.test_T12_local_screening_pagination_and_paths) ... ok
+test_T08_T11_T12_offline_app_server_full_native_feedback_and_reply (test_model.NativeModel.test_T08_T11_T12_offline_app_server_full_native_feedback_and_reply) ... ok
+test_T09_T11_delayed_concurrent_reply_drains_to_ledger (test_model.NativeModel.test_T09_T11_delayed_concurrent_reply_drains_to_ledger) ... ok
+test_T09_T12_no_implicit_provider_or_budget_increase (test_model.NativeModel.test_T09_T12_no_implicit_provider_or_budget_increase) ... ok
+test_T11_T12_masked_header_is_inert_only_in_native_input (test_model.NativeModel.test_T11_T12_masked_header_is_inert_only_in_native_input) ... ok
+test_T12_closed_failure_telemetry (test_model.NativeModel.test_T12_closed_failure_telemetry) ... ok
+test_T12_closed_prompt_reply_and_compulsory_ledger (test_model.NativeModel.test_T12_closed_prompt_reply_and_compulsory_ledger) ... ok
+test_T02_T09_T11_failed_model_call_is_not_an_answer_or_a_retry (test_outage.NetworkLoss.test_T02_T09_T11_failed_model_call_is_not_an_answer_or_a_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 195.512s
+
+OK
+Reaped 240 adopted children

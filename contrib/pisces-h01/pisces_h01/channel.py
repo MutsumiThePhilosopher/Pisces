@@ -2,7 +2,7 @@
 import os
 import socket
 
-from .codec import Rejected, canonical, parse, require, uid
+from .codec import Rejected, canonical, fields, number, parse, require, uid
 
 MAX_REQUEST = 24 * 1024
 
@@ -32,4 +32,8 @@ def read_public(req):
         obj = parse(fd.recv(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
     if "refused" in obj:
         raise Rejected(obj["refused"])
-    return dict(web.result(obj["web"]), receipt=uid(obj["id"]))
+    fields(obj,("web","id","remaining","block_remaining"))
+    left=number(obj["remaining"],0,web.MAX_READS-1,integer=True)
+    block=number(obj["block_remaining"],0,min(1,left),integer=True)
+    return dict(web.result(obj["web"]), receipt=uid(obj["id"]),
+                web_reads_left=left, block_reads_left=block)

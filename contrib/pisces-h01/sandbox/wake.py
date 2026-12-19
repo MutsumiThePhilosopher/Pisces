@@ -45,10 +45,16 @@ def run_private(n, c):
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
-                    ["book", "public_reads", "session"])
+                    ["book", "public_reads", "session", "slack"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     extended="session" in header
+    grant=None
+    if "slack" in header:
+        from . import slack_gate,slack_native
+        grant=slack_gate.ticket(header["slack"],pin!=provider.SIMULATED)
+        require(grant["kind"]=="note" and not reads and not extended and header["edition"]>1,
+                "one_note_only")
     window=library.validate_window(header["session"]) if extended else {}
     turns=window.get("requests_left", TURNS)
     seconds=window.get("seconds_left", provider.SECONDS)
@@ -74,7 +80,10 @@ def step(n, c, state):
     with session(c) as r:
         r.drain()
         ref = library.offer(r, header["draft"], header["feeds"], edition,
-                            book=header.get("book"), public_reads=reads, window=header.get("session"))
+                            book=header.get("book"), public_reads=reads, window=header.get("session"),
+                            slack="note" if grant else None)
+        if grant:
+            anchor=slack_native.at_root(r,grant)
     del header
     state["phase"] = "dispatch"
     try:
@@ -112,7 +121,7 @@ def step(n, c, state):
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
             and cap["paused"], "not_stopped")
     exits = [i["exit"] for i in new if i["type"] == "shell-output"]
-    return dict(model=pin, root=n.root, prior_steps=prior, steps=len(n.rows()), edition=edition,
+    data=dict(model=pin, root=n.root, prior_steps=prior, steps=len(n.rows()), edition=edition,
                 draft_opening=meta["draft_opening"], presented=True, ledger_matches=True,
                 replay_matches=True, paused=True, stopped=True, sent_external=False,
                 calls=cap["calls_used"], usage=usage, counts=counts, shell_exits=exits,
@@ -120,19 +129,31 @@ def step(n, c, state):
                 request_hashes=[s["sha256"] for s in bridge.requests],
                 native_exit=command.returncode, complete=(not bridge.interrupted and command.returncode == 0 and
                 counts["final"] > 0 and counts["error"] == 0 and bool(exits) and exits[-1] == 0))
+    if grant:
+        if data["complete"] and not any(exits):
+            outcome=slack_native.finish(n,c,grant,prior,anchor)
+        else:
+            outcome="no-reply"
+        new=n.rows()[prior:]
+        counts.update({k:sum(i["type"]==k for i in new) for k in ("message","delivery")})
+        data.update(slack=outcome,sent_external=outcome=="delivered",steps=len(n.rows()))
+    return data
 
 
-def audit(data, pin, requests, edition, *, turns=TURNS):
+def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None):
     """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
     number(turns,1,180,integer=True)
     fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
                   "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
-                  "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"])
+                  "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"],
+                  ("slack",) if exchange else ())
+    if exchange:
+        exchange.expect(data)
     uid(data["root"])
     require(number(data["steps"], 1, integer=True) > number(data["prior_steps"], integer=True)
             and data["edition"] == edition and data["draft_opening"] is (edition == 1), "continuity")
     require(all(data[k] is True for k in ("presented","ledger_matches","replay_matches","paused","stopped"))
-            and data["sent_external"] is False, "permissions")
+            and (exchange is not None or data["sent_external"] is False), "permissions")
     interrupted = [x["sha256"] for x in requests if x.get("unavailable") == "network"]
     valid = [x for x in requests if "usage" in x]
     require(len(interrupted) <= 1 and len(interrupted)+len(valid)==len(requests)
@@ -145,7 +166,8 @@ def audit(data, pin, requests, edition, *, turns=TURNS):
     counts = fields(data["counts"], ACTIVITY)
     for n in counts.values():
         number(n, 0, 256, integer=True)
-    require(not counts["delivery"] and not counts["message"] and counts["shellm-run"] == 1, "scope")
+    expected=int(exchange is not None and data["slack"]!="no-reply")
+    require(counts["delivery"]==counts["message"]==expected and counts["shellm-run"] == 1, "scope")
     codes = data["shell_exits"]
     require(type(codes) is list and len(codes) == counts["shell-output"] <= turns, "execution")
     for code in codes:

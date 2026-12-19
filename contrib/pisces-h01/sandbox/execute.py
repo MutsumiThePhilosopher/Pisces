@@ -101,6 +101,10 @@ def _submit(raw, c, run, repo, enabled):
     require(isinstance(row, dict), "append")
     if row.get("type") == "message":
         return _local_message(row, c, run, repo)
+    if row.get("type") == "slack-draft":
+        require(enabled, "disabled")
+        from sandbox.slack_native import propose_draft
+        return propose_draft(row,c,run,repo)
     if row.get("type") == "h01.request":
         require(enabled, "disabled")
         # No raw access to the identity, key or signer. This is the same
@@ -141,6 +145,7 @@ def _supervise(proc, sock, c, run, repo, enabled):
                     reads += 1
                     require(reads <= 2 and len(raw) <= 2048, "per_block_web_limit")
                     reply = call(c, run, row, enabled)
+                    reply["block_remaining"] = min(2-reads,reply["remaining"])
                 else:
                     reply = {"id": _submit(raw, c, run, repo, enabled)}
             except Rejected as e:

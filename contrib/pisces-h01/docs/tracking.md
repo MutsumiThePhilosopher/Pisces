@@ -1,6 +1,6 @@
 # 实施追踪矩阵
 
-**判读方式**　日期为 2026-12-18 UTC。结论只适用于列出的版本和执行边界。`IMPLEMENTED_AND_TESTED` 表示有真实实现和所列验收证据。`IMPLEMENTED_NOT_VERIFIED` 表示代码可检查但该路径尚未实测。`PARTIAL` 表示已有可用部分和明确缺口。`BLOCKED` 表示当前外部条件不满足。`DEFERRED` 表示按研究阶段或授权范围保留。
+**判读方式**　更新于 2026-12-19 UTC。结论只适用于列出的版本和执行边界。`IMPLEMENTED_AND_TESTED` 表示有真实实现和所列验收证据。`IMPLEMENTED_NOT_VERIFIED` 表示代码可检查但该路径尚未实测。`PARTIAL` 表示已有可用部分和明确缺口。`BLOCKED` 表示当前外部条件不满足。`DEFERRED` 表示按研究阶段或授权范围保留。
 
 本页中的文件名相对于 [pisces_h01](../pisces_h01)，原生路径相对于 [Headlong 根](../../..)。每个 T 号对应[具体命令、方法名和结果](verification.md)。可同时对照[完整运行输出](../evidence/mechanisms/results.txt)、[独立重放快照](../evidence/audits)和[原生回归](../evidence/native)。B 号见[独立实验协议](experiments.md)，其离线结果仅验证流程。
 
@@ -82,3 +82,6 @@
 | T03/T05/T06/T08/T11 模拟来源中断 | IMPLEMENTED_AND_TESTED | [长时段测试](../tests/long_session.py)和[44 轮缺测记录](../evidence/reports/interval.jsonl)，缺少相邻证据不判断变化 |
 | T02/T09/T11/T12 失败后人工接续 | IMPLEMENTED_AND_TESTED | [独立旧版进程与连续故障](../tests/recovery_upgrade.py)、[结果](../evidence/recovery/dual.txt)、[受限条件](night.md)。只支持可核对的未提交账本失败 |
 | T12 扫码目录隔离 | IMPLEMENTED_AND_TESTED | [启动入口](../deploy/qq-scan)，[两种真实空窗口自检](../evidence/desktop/isolated.json)。不涵盖登录后的真实消息操作 |
+| T08/T09/T11/T12 整段共享预算 | IMPLEMENTED_AND_TESTED | [前台控制](../sandbox/focus.py)，[额度边界](../evidence/private-dm/limits.txt)与[时间、工具反馈](../evidence/private-dm/focus.txt)。仅说明有限时段机制 |
+| T02/T08/T10/T11/T12 单一 Slack 私聊 | IMPLEMENTED_AND_TESTED | [单次原生交换](slack.md)、[模拟消息链](../evidence/private-dm/receipts.json)、[配对和边界测试](../evidence/private-dm/slack.txt)。真实第三方服务由独立测试端点替代，未实际投递 |
+| Slack 真实消息 | IMPLEMENTED_NOT_VERIFIED | [受限传输](../sandbox/slack_api.py)由操作者独立配对、单次授权。离线回执及公开 API 可达不证明实际送达 |

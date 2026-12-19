@@ -17,6 +17,15 @@ from sandbox.slack_page import render
 
 HELP="""pisces-slack --status | --prepare | --public | --page | --pair | --check
              --disable | --enable | --forget
+             --offline-reply SLOT | --offline-note SLOT
+             --allow-one-reply SLOT | --allow-one-note SLOT
+--offline-* uses a previously closed synthetic slot, no network, no sends.
+--allow-one-reply permits one NEW private operator DM to reach Headlong and
+ChatGPT and one possible answer to that same DM. Up to 6 requests and 270s.
+--allow-one-note permits one private Monolith wake and at most one optional
+DM to the same operator after a prior verified exchange. Up to 3 requests,
+270s. Both require a closed and verified personal slot. No polling loop.
+The subscription can be metered. No currency cap or remote retry guarantee.
 --status does not contact Slack. No automatic sends or background service.
 --prepare reads one JSON recipient (workspace URL, user ID) on standard input.
 It fixes the operator once. --public returns the public key. --page produces
@@ -66,6 +75,14 @@ def main(args):
     if args==["--render-page"]:
         print(render(parse(sys.stdin.buffer.read(4097),4096)),end="")
         return 0
+    if len(args)==2 and args[0] in ("--allow-one-reply","--allow-one-note",
+                                   "--offline-reply","--offline-note"):
+        if not os.geteuid():
+            runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
+        from sandbox.slack_operator import operate
+        result=operate(args[1],args[0].rsplit("-",1)[1],live=args[0].startswith("--allow-one-"))
+        print(canonical(result))
+        return 0 if result["ok"] else 4
     require(len(args)==1 and args[0] in ("--prepare","--public","--page","--pair","--check",
                                       "--status","--disable","--enable","--forget"),"usage")
     require(os.geteuid()==0, "verified_operator_host_required")

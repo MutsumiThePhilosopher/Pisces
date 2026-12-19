@@ -139,10 +139,18 @@ class Relay:
                     fd = fcntl.fcntl(two.fileno(), fcntl.F_DUPFD_CLOEXEC, 320 if self.capacity>CALLS else 96)
                     self.stack.callback(os.close, fd)
                     handles.append(fd)
+            # Only the running relay owns these descriptors. A later native
+            # helper (e.g. chat send after FINAL) must not inherit closed or
+            # recycled provider and public-read descriptors.
+            self.stack.callback(setattr,self.n,"lab_fds",self.n.lab_fds)
             self.n.lab_fds += tuple(handles)
+            require(KEY not in self.n.env,"unexpected_handles")
+            self.stack.callback(self.n.env.pop,KEY,None)
             self.n.env[KEY] = ",".join(str(fd) for fd in handles[:self.capacity])
             if self.reads:
                 from .public_read import KEY as PUBLIC
+                require(PUBLIC not in self.n.env,"unexpected_handles")
+                self.stack.callback(self.n.env.pop,PUBLIC,None)
                 self.n.env[PUBLIC] = ",".join(str(fd) for fd in handles[self.capacity:])
             self.thread = threading.Thread(target=self.process, daemon=True)
             self.thread.start()

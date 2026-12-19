@@ -204,12 +204,14 @@ def save(home, data, *, personal=False):
     sync_dir(data)
 
 
-def result(obj, pin, checks):
+def result(obj, pin, checks, *, exchange=None):
     """Validate anonymized control receipts and the operator's own requested local reply."""
     fields(obj, ("root", "incoming", "reply", "reply_text", "decision", "model", "calls",
                  "prior_steps", "steps", "presentations", "shell_exits", "usage", "stopped",
                  "paused", "drained", "ledger_matches", "replay_matches", "sent_external",
-                 "incoming_hash", "request_hashes"))
+                 "incoming_hash", "request_hashes"),("slack",) if exchange else ())
+    if exchange:
+        exchange.expect(obj)
     uid(obj["root"])
     uid(obj["incoming"])
     if obj["decision"] == "replied":
@@ -219,7 +221,7 @@ def result(obj, pin, checks):
         require(obj["decision"] == "no-reply" and obj["reply"] is obj["reply_text"] is None,
                 "chat_boundary")
     require(all(obj[k] is True for k in ("stopped", "paused", "drained", "ledger_matches",
-                                         "replay_matches")) and obj["sent_external"] is False,
+                                         "replay_matches")) and (exchange is not None or obj["sent_external"] is False),
             "trial_incomplete")
     require(obj["model"] == pin and obj["request_hashes"] == [x["sha256"] for x in checks] and
             number(obj["calls"], 1, 6, integer=True) == len(checks)

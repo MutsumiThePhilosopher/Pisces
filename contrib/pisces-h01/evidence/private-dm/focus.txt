@@ -1,0 +1,28 @@
+test_T08_T09_T11_T12_one_native_run_seven_blocks_without_worker_reuse (test_focus.Focus.test_T08_T09_T11_T12_one_native_run_seven_blocks_without_worker_reuse) ... ok
+test_T08_T11_two_rounds_wait_after_completion_and_charge_original_ledger (test_focus.Focus.test_T08_T11_two_rounds_wait_after_completion_and_charge_original_ledger) ... ok
+test_T09_T11_foreground_cli_persists_shared_budget_and_stops (test_focus.Focus.test_T09_T11_foreground_cli_persists_shared_budget_and_stops) ... ok
+test_T11_shared_and_temporal_guards (test_focus.Focus.test_T11_shared_and_temporal_guards) ... ok
+test_T02_T09_T11_interval_command_and_read_only_history_reconciliation (test_night_review.Review.test_T02_T09_T11_interval_command_and_read_only_history_reconciliation) ... ok
+test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps (test_night_review.Review.test_T02_T11_prefix_and_ledger_integrity_over_two_real_steps) ... ok
+test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback (test_night_review.Review.test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback) ... ok
+test_observation_is_visible_even_with_zero_thought_and_action (test_night_review.Review.test_observation_is_visible_even_with_zero_thought_and_action) ... ok
+test_single_foreground_wake_uses_fresh_slot_and_only_one_grant (test_night_review.Review.test_single_foreground_wake_uses_fresh_slot_and_only_one_grant) ... ok
+test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable (test_wake_activity.WakeChoice.test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable) ... ok
+test_T12_disallow_misattributing_other_runs_and_metadata_as_actions (test_wake_activity.WakeChoice.test_T12_disallow_misattributing_other_runs_and_metadata_as_actions) ... ok
+test_single_wake_reports_fallback_instead_of_claiming_an_activity (test_wake_activity.WakeChoice.test_single_wake_reports_fallback_instead_of_claiming_an_activity) ... ok
+test_T08_T12_native_challenge_simulated_response_and_no_credentials (test_provider_probe.Diagnostic.test_T08_T12_native_challenge_simulated_response_and_no_credentials) ... ok
+test_T12_closed_grammar_and_one_turn_gate (test_provider_probe.Diagnostic.test_T12_closed_grammar_and_one_turn_gate) ... ok
+test_T12_protocol_one_reply_no_tool_or_echo (test_provider_probe.Diagnostic.test_T12_protocol_one_reply_no_tool_or_echo) ... ok
+test_explicit_model_requires_a_visible_offer_and_exact_response (test_provider_probe.Diagnostic.test_explicit_model_requires_a_visible_offer_and_exact_response) ... ok
+test_operator_shared_window_is_distinct_even_for_the_last_three_blocks (test_provider_probe.Diagnostic.test_operator_shared_window_is_distinct_even_for_the_last_three_blocks) ... ok
+test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions (test_provider_probe.Diagnostic.test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions) ... ok
+test_T08_T12_native_read_receipts_budget_and_no_replay (test_public_read.Browse.test_T08_T12_native_read_receipts_budget_and_no_replay) ... ok
+test_T08_T12_sealed_command_reaches_operator_and_observes_refusal (test_public_read.Browse.test_T08_T12_sealed_command_reaches_operator_and_observes_refusal) ... ok
+test_inert_search_and_article_output (test_public_read.Browse.test_inert_search_and_article_output) ... ok
+test_public_routes_and_denials (test_public_read.Browse.test_public_routes_and_denials) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 148.039s
+
+OK
+Reaped 220 adopted children

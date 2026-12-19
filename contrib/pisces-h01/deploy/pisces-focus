@@ -12,7 +12,7 @@ sys.path.insert(0,str(HERE.parents[1]))
 from pisces_h01.codec import Fault, Rejected, canonical, require
 from sandbox import focus
 
-HELP="""pisces-focus --offline | --allow-chatgpt | --status SLOT
+HELP="""pisces-focus --offline | --allow-chatgpt | --status | --brief | --timeline SLOT
 Run --offline once on a closed synthetic slot before any deployment.
 --allow-chatgpt authorizes one foreground period on an operator-approved
 private identity. 3 hours, 180 requests SHARED, up to 36 Monolith steps.
@@ -27,10 +27,11 @@ def main(args):
     if args in ([],["--help"],["-h"]):
         print(HELP)
         return 0
-    require(len(args)==2 and args[0] in ("--status","--offline","--allow-chatgpt"),"usage")
+    require(len(args)==2 and args[0] in ("--status","--timeline","--brief","--offline","--allow-chatgpt"),"usage")
     action,slot=args
-    if action=="--status":
-        print(canonical(focus.status(slot)))
+    if action in ("--status","--brief","--timeline"):
+        state=focus.status(slot,detailed=action!="--status")
+        print(focus.brief(state) if action=="--brief" else canonical(state))
         return 0
     if os.geteuid()==0:
         runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()

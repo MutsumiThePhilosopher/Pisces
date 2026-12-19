@@ -92,6 +92,7 @@ class Browse(unittest.TestCase):
                 x.sendall(canonical(web.failure("offline")).encode())
                 res = public_io.call(c, run, row, True)
                 self.assertEqual(res["web"],web.failure("offline"))
+                self.assertEqual(res["remaining"],0)
                 self.assertEqual(parse(x.recv(2048)),dict(index=0,request=row["request"]))
                 with self.assertRaisesRegex(Rejected, "web_limit"):
                     public_io.call(c, run, row, True)
@@ -162,6 +163,10 @@ class Browse(unittest.TestCase):
                             prompt = msg["turn"]["prompt"]
                             if turns:
                                 self.assertIn('"status":"denied"', prompt["messages"][-1]["content"])
+                                for key in ("web_reads_left","block_reads_left"):
+                                    self.assertIn('"'+key+'":'+str(2-turns),prompt["messages"][-1]["content"])
+                            else:
+                                self.assertIn("at most two per Bash block",prompt["messages"][0]["content"])
                             _, reply = trial["turn"](None, dict(probe, wake_turns=3-turns), prompt)
                             send(reply)
                             turns += 1

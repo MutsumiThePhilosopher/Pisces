@@ -166,9 +166,15 @@ class Store:
             private(self.creds)
         pending=configured and not paired and self.key.is_file()
         expires=int(private(self.key).stat().st_mtime)+LIFETIME if pending else None
+        outcomes=dict.fromkeys(("delivered","unconfirmed","failed","reserved","simulated"),0)
+        if present:
+            for path in self.root.glob("reserved-*"):
+                label=fields(self.read(path),("at","state"))["state"]
+                require(label in outcomes,"bad_reservation")
+                outcomes[label]+=1
         return dict(recipient_fixed=configured, paired=paired, pending=bool(pending and self.clock()<expires),
                     expires=expires, disabled=bool(present and os.path.lexists(self.disabled)),
-                    automatic_delivery=False, listener=False)
+                    automatic_delivery=False, listener=False,attempts=outcomes)
 
     def disable(self):
         # Intentionally independent of the writer lock. Rechecked before each effect.

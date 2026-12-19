@@ -1,0 +1,46 @@
+{
+  "separateBounds01": {
+    "command": "H01_EVIDENCE=$out PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_provider_probe test_focus test_wake_activity test_wake test_model test_outage",
+    "exit": 0
+  },
+  "focusBrief01": {
+    "command": "H01_EVIDENCE=$out PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_focus test_night_review test_wake_activity test_provider_probe test_public_read",
+    "exit": 0
+  },
+  "nativeSlackTests02": {
+    "command": "H01_EVIDENCE=$out PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_slack_native test_slack_pair",
+    "exit": 0
+  },
+  "earlierBounds": {
+    "exit": 1,
+    "failed": [
+      "test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions (test_provider_probe.Diagnostic.test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions) ... FAIL"
+    ],
+    "test_summary": "Ran 126 tests in 852.408s"
+  },
+  "draftNewline": {
+    "failure": "screen_draft",
+    "ok": false
+  },
+  "earlierNote": [
+    {
+      "calls": 4,
+      "checkpoint": 2,
+      "decision": "simulated",
+      "kind": "reply",
+      "ok": true,
+      "sent_external": false,
+      "simulated": true,
+      "submitted": 0,
+      "usage": {
+        "in_tok": 52,
+        "out_tok": 28
+      },
+      "verified": true
+    },
+    {
+      "failure": "trial_failed",
+      "ok": false
+    }
+  ]
+}

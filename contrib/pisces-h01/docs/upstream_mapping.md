@@ -84,3 +84,12 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 | [只读摘要](../sandbox/night_review.py) | 对照每个检查点的原生轨迹、提示和 `usage/llm.jsonl`，按运行 ID 区分 Monolith 和其他调用，不启动第二个写者 | [逐轮计量](../evidence/extended/long-run.jsonl) |
 | [登录状态](../pisces_h01/desktop_status.py) | 单独的官方客户端自检。固定窗口状态只供操作者检查，不能作为外发凭据或原生观察来源 | [真实空会话和合成按钮](../evidence/extended/screens.json) |
 | [内存虚拟机](../deploy/kvm-lab) | 为上游 `tests/test_deploy_update.sh` 的真 UID 分支提供隔离 Linux root、Git 和 sudo。未给模型或测试进程新增宿主权限 | [失败和成功](../evidence/extended/guest-uid.json) |
+
+## 共享时段、网页和 Slack
+
+| 上游和扩展入口 | 适配与不变量 | 验收 |
+|---|---|---|
+| `thinkers step monolith`、`bin/shellm`、[focus.py](../sandbox/focus.py)、[one_shot.py](../sandbox/one_shot.py) | 前台运行器只发放时间与资源。整段共用提交次数，原生 FINAL 决定轮次结束，休息从封存后计算。每次 Bash 取得新的命名空间，禁止重复使用旧执行器 | [单轮 7 次、双轮间隔与硬上限](../tests/test_focus.py)，[回归结果](../evidence/private-dm/focus.txt) |
+| [网页反馈](../sandbox/public_io.py)、[命令描述符](../pisces_h01/channel.py) | 搜索和打开共用每轮额度。原请求的结果回到同一轮的原生工具反馈。缺失和拒绝按原状态记录，展示块内及整轮剩余额度 | [读接口及额度](../tests/test_public_read.py) |
+| [上游命名](../../../slack/src/headlong_slack/naming.py)、[原生投递](../../../slack/src/headlong_slack/outbound.py)、[受限控制器](../sandbox/slack_native.py) | 复用 `bin/chat`、responder、上游命名、游标、投递器和 delivery 轨迹。单次只开放已停止的控制器中最新的一个原生 chat 步骤。仅操作端将化名映射至已认证 DM。上游同时支持群和频道，故不直接开放全量 Slack 服务 | [独立会话链](../evidence/private-dm/receipts.json)，[测试](../tests/test_slack_native.py) |
+| [外部边界](../sandbox/slack_gate.py) 和 [Slack API](../sandbox/slack_api.py) | 手动读取一页新私聊，无服务器入口、Socket Mode 或额外应用级令牌。令牌、游标、无正文的传输预留仅属于可信控制面。禁止旧历史重发 | [权限及网页加密](../tests/test_slack_pair.py)，[操作步骤](slack.md) |
