@@ -85,7 +85,7 @@ def ledger_count(n):
     return path.read_bytes().count(b"\n") if path.exists() else 0
 
 
-def drain(n, c, bridge, wait, remaining, offset=0):
+def drain(n, c, bridge, wait, remaining, offset=0, *, active_reply=False):
     """Deactivate routing before waiting for native step and LLM accounting.
 
     A reply on a socket is not a usage receipt. The llm adapter still has to
@@ -93,7 +93,8 @@ def drain(n, c, bridge, wait, remaining, offset=0):
     shell block and responder's person notes can still be in flight, too.
     """
     require(remaining > 6, "drain_timeout")
-    n.drain_steps(max(1, min(105, int(remaining)-6)), wait=wait, timeout=min(20, remaining-1))
+    seconds=min(provider.SECONDS-12 if active_reply else 105,int(remaining)-6)
+    n.drain_steps(max(1,seconds), wait=wait, timeout=min(20, remaining-1))
     wait(lambda: ledger_count(n)-offset == len(bridge.requests) == budget.snapshot(c.directory)["calls_used"],
          "call_pending")
 
@@ -205,14 +206,23 @@ def run_trial(n, c, state, *, local=False):
                 wait(decisions, "no_local_reply")
                 require(decisions() != ["reply-failed"], "chat_boundary")
                 if grant:
-                    wait(lambda:delivered,"delivery_pending")
-                state["phase"] = "presentation"
-                wait(presented, "missing_receipt")
+                    # The subscriber's observation has triggered its one native
+                    # reaction. Stop accepting new triggers as soon as it starts.
+                    # Waiting for the post-run receipt before disabling routing
+                    # races the stock reactive step's immediate next wake.
+                    wait(lambda:new_rows("shellm-run"), "missing_receipt")
+                else:
+                    state["phase"] = "presentation"
+                    wait(presented, "missing_receipt")
             else:
                 second = wait(lambda: any(row.get("reply_to") == incoming for row in new_rows("message")),
                               "no_local_reply")
             state["phase"] = "accounting"
-            drain(n, c, bridge, wait, provider.SECONDS-(time.monotonic()-start)-6, offset)
+            drain(n, c, bridge, wait, provider.SECONDS-(time.monotonic()-start)-6, offset,
+                  active_reply=bool(grant))
+            if grant:
+                wait(lambda:delivered,"delivery_pending")
+                require(len(new_rows("shellm-run"))==1 and presented(), "missing_receipt")
         finally:
             budget.pause(c.directory)
             n.stop()

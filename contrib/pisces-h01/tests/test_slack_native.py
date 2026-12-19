@@ -140,6 +140,11 @@ class Operator(unittest.TestCase):
                 self.assertFalse(result["sent_external"])
                 self.assertEqual((result["decision"],result["submitted"]),("simulated",0))
                 receipts.append(result)
+            mid=next((root/"checkpoints/v2/ids/pisces").glob("trajectories/*/trajectory.jsonl"))
+            reaction=[json.loads(line) for line in mid.read_bytes()[len(first):].splitlines()]
+            self.assertEqual(sum(s["type"]=="shellm-run" for s in reaction),1)
+            self.assertEqual(sum(s["type"]=="final" for s in reaction),1)
+            self.assertFalse(any(s["type"]=="error" for s in reaction))
             self.assertEqual(original.read_bytes(),first)
             final=next((root/"checkpoints/v3/ids/pisces").glob("trajectories/*/trajectory.jsonl"))
             stored=final.read_bytes()
