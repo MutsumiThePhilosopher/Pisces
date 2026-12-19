@@ -88,7 +88,8 @@ def first_reply(base,old):
 class Connected(focus.Period):
     """Retain a single writer across both types of native work, even during rest."""
     def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False,
-                 resume=False, recover=False, fresh=False, projection=False, presentation=False):
+                 resume=False, recover=False, fresh=False, projection=False, presentation=False,
+                 continuity=None):
         require(type(priority) is bool and type(resume) is bool and (priority or not resume),"resume_mode")
         require(type(recover) is bool and (not recover or resume), "recover_mode")
         require(type(projection) is bool and (not projection or resume and not recover and not fresh),
@@ -99,6 +100,13 @@ class Connected(focus.Period):
         self.rejected_prompts=0
         self.unsealed=None
         super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
+        self.continuity=continuity
+        if continuity is not None:
+            from .managed_period import Window
+            require(type(continuity) is Window and not any((priority,resume,recover,fresh,
+                    projection,presentation)), "exclusive_period")
+            continuity.configure(self)
+            return
         if fresh:
             require(fresh is True and priority and not resume and not recover and
                     not self.cause() and not (base/"incomplete").exists(),"new_period")
@@ -271,6 +279,9 @@ class Connected(focus.Period):
 
     def run_joined(self,wake,*,emit,wait=time.sleep,offline_rounds=0):
         number(offline_rounds,0,2,integer=True)
+        if self.continuity is not None:
+            require(not offline_rounds and not self.active, "exclusive_period")
+            return self.continuity.run(self,wake,emit)
         require(not self.active and not self.cause() and not os.path.lexists(self.path)
                 and self.left()>=DM_MARGIN and self.used+native_model.CALLS<=self.requests,
                 "cannot_join_period")

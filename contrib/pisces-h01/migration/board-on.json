@@ -1,0 +1,45 @@
+{
+  "bytes": 849,
+  "candidates": [
+    {
+      "id": "51987ddf-1799-57e9-a5c8-33aafaa4d239",
+      "kind": "prediction_error",
+      "version": "ae921bc8-9e65-414e-864a-e484592e27f1"
+    }
+  ],
+  "competitor_visible": false,
+  "consumers": [
+    {
+      "consumer": "expectation",
+      "matched": [
+        "51987ddf-1799-57e9-a5c8-33aafaa4d239"
+      ],
+      "resumed": []
+    },
+    {
+      "consumer": "association",
+      "matched": [
+        "b71bd4ba-d3c7-442a-b7cc-c499350f1578"
+      ],
+      "resumed": [
+        "b71bd4ba-d3c7-442a-b7cc-c499350f1578"
+      ]
+    }
+  ],
+  "flags": {
+    "background": 1,
+    "broadcast": true
+  },
+  "linked": "b71bd4ba-d3c7-442a-b7cc-c499350f1578",
+  "linked_state": "runnable",
+  "observed_hash": "bbaf7a44cdd2f376e1c9b4261e77874005dac93f28afdc35dc955e4a04477e3a",
+  "projection": {
+    "observation": "b75c494f-d528-4a9d-b5af-cf6c89cd2137",
+    "prediction": "c3a4c7ae-9430-5c15-b83a-e927e0c4ed4e"
+  },
+  "request": "da795bcc-44fc-4583-98ca-73206849ea53",
+  "request_hash": "23680e8e522bfff353132050b4f98c5367030a361eef2db9f068817347567aa0",
+  "synthetic": true,
+  "thread": "9fec7bc7-7e9e-467d-a795-bf9cec218be2",
+  "written_hash": "bbaf7a44cdd2f376e1c9b4261e77874005dac93f28afdc35dc955e4a04477e3a"
+}

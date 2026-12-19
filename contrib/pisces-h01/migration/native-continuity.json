@@ -1,0 +1,44 @@
+{
+  "calls": 5,
+  "max_compute": 1,
+  "inbox": 52,
+  "thread": "34da3f81-cd25-4473-b7c4-7930b749d2fb",
+  "simulated": true,
+  "started": 1797673080743,
+  "other_started": 1797673083226,
+  "received": 1797673084093,
+  "other_returned": 1797673085158,
+  "claim": 1797673085597,
+  "submit": 1797673087131,
+  "simulated_end": 1797673087958,
+  "first_end": 1797673092760,
+  "first_state": "cancelled",
+  "resumed": 1797673093804,
+  "requests": [
+    {
+      "thread": "34da3f81-cd25-4473-b7c4-7930b749d2fb",
+      "role": "monolith",
+      "input_hash": "5be501f737e733daecde8639003b8b52d03966352a05ab2c2cf30545064b4160"
+    },
+    {
+      "thread": "09f7869f-38e8-46ac-b7e3-ebc807b3ff92",
+      "role": "monolith",
+      "input_hash": "73e2f713c62d078d6c184f2d401aebabc925ff27620aca3306a09d7221888784"
+    },
+    {
+      "thread": "1e9d934b-49a7-5ce6-8d8e-178066445991",
+      "role": "responder",
+      "input_hash": "3fbd151076c48bc8ea52c9dd1574ab61aec8db88186e743b350deef201f4223c"
+    },
+    {
+      "thread": "1e9d934b-49a7-5ce6-8d8e-178066445991",
+      "role": "notes",
+      "input_hash": "1b31f53167154398570ec39823468a7ef8ec4a338c7e4bfc27b9fdc93e3d6715"
+    },
+    {
+      "thread": "34da3f81-cd25-4473-b7c4-7930b749d2fb",
+      "role": "monolith",
+      "input_hash": "08ef72c3ab14f8456057f128f3ffa388388af3c80323acdba23a0d701eaf4b96"
+    }
+  ]
+}

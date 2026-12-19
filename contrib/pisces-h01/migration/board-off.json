@@ -1,0 +1,22 @@
+{
+  "bytes": 0,
+  "candidates": [],
+  "competitor_visible": false,
+  "consumers": [],
+  "flags": {
+    "background": 1,
+    "broadcast": false
+  },
+  "linked": "818a9f60-a932-4ad8-b788-deea29dcd180",
+  "linked_state": "dormant",
+  "observed_hash": "bbaf7a44cdd2f376e1c9b4261e77874005dac93f28afdc35dc955e4a04477e3a",
+  "projection": {
+    "observation": "9c6120df-3d52-4483-bee2-425e856f1802",
+    "prediction": "6742cefb-ccf0-5216-b3c2-f91c843c90e5"
+  },
+  "request": "fc3a5d33-61c9-48ab-827e-164a72ff7720",
+  "request_hash": "d08e750b5fa0e54b2b7463ade521703097d16a016bd1c9161d117b5ebf5e0177",
+  "synthetic": true,
+  "thread": "bfec4a73-21d9-4781-8109-c5da266e67f9",
+  "written_hash": null
+}

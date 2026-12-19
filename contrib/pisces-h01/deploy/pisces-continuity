@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -IS
+"""Opt-in transition. Never turns an old consent, grant, or CLI context into authority."""
+from pathlib import Path
+import os
+import runpy
+import subprocess
+import sys
+
+sys.dont_write_bytecode=True
+BASE=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(BASE))
+from pisces_h01.codec import Fault,Rejected,canonical,one,require
+from sandbox import managed_period,period_controller,sealed,vault
+
+HELP="""pisces-continuity MODE SLOT
+  --preflight       inspect a stopped defensive copy, no execution
+  --shadow          also compute the next admission with effects disabled
+  --offline         one synthetic period, offline ChatGPT protocol, max 6 submits
+                    on a prior local-run --offline-new slot, no model network
+  --reconcile       finish a drained, verified synthetic archive only
+  --return-off      hand verified synthetic history back to the original owner
+Only --preflight and --shadow can inspect a personal slot. They grant nothing.
+The command cannot activate, resume or take over a live identity. A root invocation
+requires a verified release and an existing private slot name. Else use an absolute
+path in a private temporary directory. No secret, prompt or provider argument."""
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([],["-h"],["--help"]):
+        print(HELP)
+        return 0
+    if args[0]=="--controller":
+        return period_controller.entry(args[1:])
+    internal=args[0]=="--sealed"
+    if internal:
+        args=args[1:]
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--reconcile","--return-off"):
+        return 2
+    mode,slot=args
+    if not os.geteuid():
+        lab=runpy.run_path(str(BASE/"deploy/sealed-lab"))
+        if internal:
+            require(os.getenv("INVOCATION_ID") and os.path.ismount("/tmp") and
+                    Path("/proc/thread-self/children").is_file(),"transient_unit_required")
+        else:
+            lab["verify"]()
+            base,_=vault.layout(slot)
+            args=lab["unit"](360)[:-2]
+            if mode not in ("--preflight","--shadow"):
+                args.extend(["-p","ReadWritePaths="+str(base)])
+            return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
+                                   "--sealed",mode,slot],env=sealed.BASE_ENV,
+                                  stdin=subprocess.DEVNULL).returncode
+    else:
+        require(not internal,"invalid_mode")
+    result=managed_period.entry(mode[2:],slot)
+    print(canonical(result))
+    return 0 if result["ok"] else 4
+
+
+if __name__=="__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Fault,Rejected,OSError,ValueError,KeyError,RuntimeError,
+            subprocess.SubprocessError,EOFError) as e:
+        print(canonical(dict(ok=False,category=str(e) if type(e) in (Fault,Rejected)
+                            else type(e).__name__,automatic_resume=False)),file=sys.stderr)
+        sys.exit(4)

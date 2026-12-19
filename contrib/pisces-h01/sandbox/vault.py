@@ -67,7 +67,7 @@ def layout(slot):
 
 
 @contextmanager
-def locked(slot, profile, create=False):
+def locked(slot, profile, create=False, *, continuity=False):
     """The operator owns the lock and bound provider. No product identity can be imported."""
     p = _path(slot, create)
     if create:
@@ -85,6 +85,9 @@ def locked(slot, profile, create=False):
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
             raise Fault("writer_busy") from exc
+        # A v2 handover protects v1 callers too. The existing guard remains byte-identical.
+        if not continuity:
+            require(not os.path.lexists(p/"continuity.owner"),"continuity_handover")
         yield p, info
 
 

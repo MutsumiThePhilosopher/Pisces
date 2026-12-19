@@ -1,0 +1,279 @@
+"""Private, bounded v2 control channel from the sealed controller to the slot owner.
+
+The gateway inside the existing sealed namespace verifies the native origin,
+compiles input and handles effects. Only the parent can reserve the outer
+budget or start a provider. Fixed socketpair, never an address or a service.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import asdict
+import socket
+import struct
+
+from pisces_h01.codec import (canonical, fields, hashed, name, one, parse,
+                              require, uid)
+from pisces_h01.continuity.context import Packet, native_request
+from pisces_h01.continuity.journal import digest, integer
+from pisces_h01.continuity.ledger import Receipt
+from pisces_h01.continuity.policy import Controls
+
+MAX_FRAME=256*1024
+
+
+class Port:
+    def __init__(self, reader, writer):
+        self.reader, self.writer = reader, writer
+
+    @classmethod
+    async def connect(cls, sock):
+        require(sock.family==socket.AF_UNIX and sock.type==socket.SOCK_STREAM, "control_descriptor")
+        sock.set_inheritable(False)
+        return cls(*(await asyncio.open_connection(sock=sock,limit=MAX_FRAME)))
+
+    async def read(self):
+        count,=struct.unpack("!I",await self.reader.readexactly(4))
+        require(0<count<=MAX_FRAME, "control_length")
+        row=parse(await self.reader.readexactly(count),MAX_FRAME)
+        require(type(row) is dict and name(row.get("op")), "control_header")
+        return row
+
+    def write(self, op, **data):
+        raw=canonical(dict(op=op,**data)).encode()
+        require(0<len(raw)<=MAX_FRAME and not self.writer.is_closing()
+                and self.writer.transport.get_write_buffer_size()<=MAX_FRAME,"control_length")
+        self.writer.write(struct.pack("!I",len(raw))+raw)
+
+    async def send(self, op, **data):
+        self.write(op,**data)
+        await self.writer.drain()
+
+    async def close(self):
+        self.writer.close()
+        await self.writer.wait_closed()
+
+
+class Remote:
+    """Inside the networkless controller. No CLI, network address, approval or secret."""
+    version="stdio.v2-0.179.0"
+    external=False
+
+    def __init__(self, port, profile):
+        self.io, self.profile=port,profile
+        self.wait=asyncio.Queue(maxsize=8)
+        self.active=self.listener=self.gate=None
+        self.closed=False
+
+    async def listen(self):
+        try:
+            while not self.closed:
+                frame=await self.io.read()
+                op=frame["op"]
+                if op=="control":
+                    reason=one(frame["reason"],("force","drain","stop","pause","expired"))
+                    if reason=="drain":
+                        await self.gate.drain()
+                    else:
+                        await self.gate.control(reason)
+                elif op=="progress":
+                    a=self.active
+                    if a and not a.terminal:
+                        a.progress(frame["request"],frame["kind"],frame["offset"])
+                else:
+                    self.wait.put_nowait(frame)
+        except Exception:
+            self.closed=True
+            self.gate.controls.stop("ownership_loss")
+            if self.active:
+                self.active.signal.set()
+            if not self.wait.full():
+                self.wait.put_nowait(dict(op="lost"))
+
+    async def receive(self, request, *allowed):
+        row=await asyncio.wait_for(self.wait.get(),max(.001,self.gate.controls.left()/1000))
+        require(row["op"] in allowed and row["request"]==request and
+                row["grant"]==self.gate.j.grant and row["epoch"]==self.gate.j.epoch, "control_binding")
+        return row
+
+    async def reserve(self, packet):
+        native=packet.validate(self.profile)
+        require(not self.active and not self.closed,"transport_busy")
+        await self.io.send("reserve",envelope=packet.envelope,manifest=packet.manifest,native=native)
+        row=await self.receive(packet.envelope["request"],"reserved")
+        require(row["hash"]==packet.envelope["payload_hash"],"mirror_hash")
+        return dict(ordinal=integer(row["ordinal"],1,self.gate.grant.calls),request=row["request"])
+
+    async def run(self, packet, activity):
+        activity.sending()
+        request=packet.envelope["request"]
+        self.active=activity
+        try:
+            await self.io.send("submit",request=request)
+            while True:
+                row=await self.receive(request,"present","terminal")
+                if row["op"]=="present":
+                    await activity.present(digest(row["digest"]))
+                    continue
+                raw=row["receipt"]
+                require(raw["request"]==request and raw["tools"]==[], "unexpected_result")
+                result=Receipt(**dict(raw,tools=()))
+                require(row["proof"]==hashed(result.wire()),"terminal_mismatch")
+                return result
+        finally:
+            self.active=None
+
+    async def interrupt(self, request):
+        if not self.active or self.closed:
+            return "unknown"
+        await self.io.send("interrupt",request=uid(request))
+        # No synchronizing the reader with itself. Only a terminal settles a unit.
+        return "unknown"
+
+    async def close(self):
+        self.closed=True
+        self.listener.cancel()
+        await asyncio.gather(self.listener,return_exceptions=True)
+
+
+class Outgoing:
+    """Adapter notifications scoped to one packet. Suppress repeated progress values."""
+    def __init__(self, owner, packet):
+        self.gate,self.packet=owner,packet
+        self.e=packet.envelope
+        self.start=owner.controls.monotonic()
+        self.seen={}
+        self.presented=self.stopped=False
+        self.binding=dict(request=self.e["request"],grant=self.e["grant"],epoch=self.e["epoch"])
+
+    def sending(self):
+        require(not self.stopped and self.gate.active is self,"stale_outgoing")
+        self.gate.controls.check(self.e["role"],self.e["fence"])
+        return self.packet.validate(self.gate.provider.profile)
+
+    async def present(self, wire_hash):
+        require(not self.presented,"double_submit")
+        self.presented=True
+        await self.gate.port.send("present",**self.binding,digest=digest(wire_hash))
+
+    def progress(self, request, kind, position):
+        if (self.stopped or request!=self.e["request"] or not self.presented or
+                integer(position)<=self.seen.get(kind,0)):
+            return False
+        self.seen[kind]=position
+        self.gate.port.write("progress",**self.binding,kind=kind,offset=position)
+        return True
+
+
+class Authority:
+    """Constructed by Connected for exactly one authenticated operator grant."""
+    def __init__(self, owner, port, grant, provider, admission):
+        self.p,self.port,self.grant,self.provider=owner,port,grant,provider
+        self.controls=Controls(grant,guard=self.permitted)
+        self.admission=admission
+        self.active=self.operation=None
+        self.seen=set()
+        self.draining=False
+        self.totals=[]
+        self.phase=None
+
+    def permitted(self):
+        return (self.p.active and self.p.cause() in ("","requests") and self.p.left()>0 and
+                self.p.used<=self.grant.calls and self.p.used<=self.p.requests)
+
+    async def reserve(self,row):
+        fields(row,("op","envelope","manifest","native"))
+        require(not self.draining and not self.active and not self.p.cause() and
+                self.p.used<self.grant.calls and self.p.used==len(self.totals)==len(self.seen)
+                and self.p.active,"outer_budget")
+        e=row["envelope"]
+        p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
+        b=self.provider.profile
+        block=p.validate(b)
+        native_request(block)
+        request=e["request"]
+        require(e["grant"]==self.grant.id and e["policy"]==self.grant.fingerprint and
+                e["epoch"]==self.admission["epoch"]+1 and e["identity"]==self.admission["root"]
+                and e["instance"]==self.p.info["instance"] and e["provider"]==self.grant.primary
+                and b==self.grant.backends[e["provider"]] and request not in self.seen
+                and e["retry_of"] is None and e["role"] in b.roles and
+                self.p.used<b.limit and not p.manifest.get("read_test"), "outer_binding")
+        expected=self.grant.choices(e["provider"],e["role"])
+        require(all(e[k]==v for k,v in expected.items() if k!="receive") and
+                e["receive"]<=expected["receive"],"outer_limits")
+        expected["receive"]=e["receive"]
+        self.controls.check(e["role"],e["fence"])
+        item=self.active=Outgoing(self,p)
+        self.seen.add(request)
+        self.p.used+=1
+        receipt=dict(**item.binding,ordinal=self.p.used,hash=e["payload_hash"])
+        await asyncio.to_thread(self.p.record,f"reservation-{self.p.used:03}",
+              dict(receipt,policy=self.grant.fingerprint,bytes=len(p.raw),role=e["role"],
+                   provider=b.provider,model=b.model,**expected))
+        item.sending()
+        await self.port.send("reserved",**receipt)
+
+    async def run_one(self,item):
+        rec=await self.provider.run(item.packet,item)
+        require(type(rec) is Receipt and all(getattr(rec,k)==v for k,v in item.binding.items())
+                and not rec.tools and rec.provider==self.grant.primary,"outer_terminal")
+        proof=rec.wire()
+        await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
+        if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
+            self.draining=True
+        self.totals.append(hashed(proof))
+        self.active=None
+        await self.port.send("terminal",**item.binding,receipt=asdict(rec),proof=self.totals[-1])
+
+    async def control(self):
+        cause=self.p.cause()
+        if not self.controls.reason:
+            if cause not in ("requests","") or not self.controls.left():
+                reason="pause" if cause=="operator_pause" else (
+                    "stop" if cause=="operator_stop" else "expired")
+                self.controls.stop(reason)
+                await self.port.send("control",reason=reason)
+            elif not self.draining and (self.p.control/"drain").exists():
+                self.draining=True
+                await self.port.send("control",reason="drain")
+
+    async def serve(self):
+        reading=None
+        try:
+            while True:
+                await self.control()
+                reading=reading or asyncio.create_task(self.port.read())
+                waits=[reading]+([self.operation] if self.operation else [])
+                await asyncio.wait(waits,timeout=.08,return_when=asyncio.FIRST_COMPLETED)
+                if self.operation and self.operation.done():
+                    self.operation.result()
+                    self.operation=None
+                if not reading.done():
+                    continue
+                row=reading.result()
+                reading=None
+                op=row["op"]
+                if op=="status":
+                    require(row["grant"]==self.grant.id and row["epoch"]==self.admission["epoch"]+1,
+                            "report_binding")
+                    self.phase=name(row["phase"])
+                elif op=="reserve":
+                    await self.reserve(row)
+                elif op in ("submit","interrupt"):
+                    require(self.active and row["request"]==self.active.e["request"],"not_reserved")
+                    if op=="submit":
+                        require(not self.operation,"single_operation")
+                        self.operation=asyncio.create_task(self.run_one(self.active))
+                    else:
+                        self.active.stopped=True
+                        await self.provider.interrupt(row["request"])
+                else:
+                    require(op=="closed" and not self.operation and not self.active and
+                            row["grant"]==self.grant.id and row["proof"]==self.totals and
+                            len(self.totals)==self.p.used,"outer_reconcile")
+                    return row
+        finally:
+            jobs=[q for q in (self.operation,reading) if q]
+            for job in jobs:
+                job.cancel()
+            await asyncio.gather(*jobs,return_exceptions=True)
+            await self.provider.close()

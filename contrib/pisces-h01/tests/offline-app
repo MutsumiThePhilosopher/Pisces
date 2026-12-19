@@ -16,6 +16,8 @@ n=0
 
 
 def action():
+    if sys.argv[1:2]==["--period-fixture"]:
+        return "period"
     return Path("state").read_text().strip()
 
 
@@ -117,8 +119,30 @@ for raw in sys.stdin:
         if mode in ("hold","race","lost_steer","cancel","lost_interrupt","late_complete"):
             continue
         first=record["turns"][0]["items"][0]["content"][0]["text"]
-        # Echo selected random material across a simulated process restart.
-        finish("received "+json.loads(first)["input"][0]["content"][-48:])
+        if mode=="period":
+            # Only the simulated provider knows the task. First preserve new
+            # distinctions. After a cold restore use the second one in a real write.
+            messages=json.loads(first)["input"]
+            view=json.loads(messages[-1]["content"].split("\n",1)[1])
+            if view["role"]=="recap":
+                finish(json.dumps(dict(summary="A branch remains.",themes=[],step_ids=[])))
+                continue
+            assert view["role"]=="monolith"
+            work=view["focus"]["workset"]["material"]
+            choices=work.get("open",[])
+            if not choices:
+                if not any(m["role"]=="assistant" and "printf '新材料 " in m["content"] for m in messages):
+                    block="printf '新材料 "+uuid.uuid4().hex+"'"
+                else:
+                    options={"open":[uuid.uuid4().hex,uuid.uuid4().hex],"page":"海面与影子"}
+                    block="printf %s '"+json.dumps(options,ensure_ascii=False)+"' | continuity keep\nFINAL='留待下次'"
+            else:
+                assert len(choices)==2 and uuid.UUID(choices[1]).hex==choices[1]
+                block="printf %s "+choices[1]+" > revisited\nFINAL='重新读过'"
+            finish(chr(96)*3+"bash\n"+block+"\n"+chr(96)*3)
+        else:
+            # Echo selected random material across a simulated process restart.
+            finish("received "+json.loads(first)["input"][0]["content"][-48:])
     elif op=="turn/steer":
         assert data["threadId"]==thread and data["expectedTurnId"]==turn
         if mode=="race":

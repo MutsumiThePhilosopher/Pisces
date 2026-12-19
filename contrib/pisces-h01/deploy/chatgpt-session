@@ -118,7 +118,14 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False, window=None,exchange=None, controls=None, check_window=None,channel=None):
+           public_trial=False, window=None,exchange=None, controls=None, check_window=None,channel=None,
+           continuity=None):
+    if continuity is not None:
+        from sandbox.managed_period import Window
+        require(type(continuity) is Window and not overlap and not public_trial and
+                all(x is None for x in (local,wake,before_turn,dialog,window,exchange,controls,
+                                        check_window,channel)), "exclusive_mode")
+        return continuity.launch(auth,probe,report)
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED

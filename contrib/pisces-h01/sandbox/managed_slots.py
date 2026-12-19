@@ -35,7 +35,7 @@ def root(home,index):
 
 class Pool:
     """Trusted outside of both sandboxes. 180 slots share pinned read-only mount sources."""
-    def __init__(self, stack, c, count, *, auxiliary=False):
+    def __init__(self, stack, c, count, *, auxiliary=False, logical_home=None):
         require(1<=count<=180 and c.identity.name in ("testfish","pisces"),"worker_count")
         self.queue=stack.enter_context(selectors.DefaultSelector())
         self.args={}
@@ -72,6 +72,14 @@ class Pool:
             execute.filter_fd(f)
             self.rules=f.read()
         require(0<len(self.rules)<65536,"filter")
+        # Staged durable storage has a private path outside the namespace.
+        # The worker always sees the original canonical HOME. Never rewrite bind sources.
+        logical_home=home if logical_home is None else Path(logical_home)
+        require(logical_home==home or (logical_home.parent==Path("/tmp") and
+                re.fullmatch("h01-[a-f0-9]{32}",logical_home.name)),"logical_home")
+        def destination(x):
+            return str(logical_home/Path(x).relative_to(home)) if Path(x).is_relative_to(home) else x
+        self.env={k:destination(v) for k,v in self.env.items()}
         location=home/"tmp"
         require(location.resolve(strict=True)==location and location.is_dir() and
                 location.stat().st_uid==owner.st_uid,"tmp_root")
@@ -91,7 +99,8 @@ class Pool:
             a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
             self.inputs.append(stack.enter_context(a))
             self.queue.register(stack.enter_context(b),selectors.EVENT_READ)
-            self.args[b]=pin(args)
+            pinned,handles=pin(args)
+            self.args[b]=([destination(x) for x in pinned],handles)
         for a in self.inputs:
             fd=fcntl.fcntl(a.fileno(),fcntl.F_DUPFD_CLOEXEC,320)
             self.fds.append(fd)
