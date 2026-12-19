@@ -34,12 +34,16 @@ def stamp(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
-def inventory(root, repo, *, copy=None):
+def inventory(root, repo, *, copy=None, prepared=False):
     tree, size = {}, 0
     for folder in FOLDERS:
         here = root/folder
         require(here.resolve(strict=True)==here and here.is_dir(), "stage_root")
-        if copy:
+        if copy and prepared:
+            target=copy/folder
+            require(target.resolve(strict=True)==target and target.is_dir()
+                    and not any(target.iterdir()),"stage_not_pristine")
+        elif copy:
             (copy/folder).mkdir(mode=0o700)
         stack = [here]
         while stack:
@@ -86,9 +90,9 @@ class Plan:
 
 
 class Stage:
-    def __init__(self, control, repo, path):
+    def __init__(self, control, repo, path, *, prepared=False):
         self.c, self.repo, self.root = control, repo, path
-        self.start = inventory(control.identity, repo, copy=path)
+        self.start = inventory(control.identity, repo, copy=path, prepared=prepared)
 
     def compare(self):
         end = inventory(self.root, self.repo)

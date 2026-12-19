@@ -1,0 +1,242 @@
+"""Strict DeepSeek Chat Completions decoder. No execution while a message is incomplete."""
+from __future__ import annotations
+
+import hashlib
+import re
+
+from ...codec import fields, hashed, one, parse, public_data, require
+from ..journal import integer
+from ..ledger import usage
+
+HOST="api.deepseek.com"
+ROUTE="/chat/completions"
+MODELS=("deepseek-flash","deepseek-v4-pro")
+WIRE=2*1024**2
+MAX_RESULT=192*1024
+MAX_ARGS=24576
+MAX_TOOLS=4
+# Local input limits are bytes and a conservative reservation, not exact BPE counts.
+TOOLS={
+    "memory_read":("Read a native personal memory by ID. Use index to see available IDs.",
+                   "memory","index or one memory ID"),
+    "world_query":("Look up an entity in this identity's H01 World. Unknown is a possible result.",
+                   "entity","H01 entity ID"),
+    "sandbox_job":("Propose one Bash computation in the restricted work area. Use stdout for results. "
+                   "No external effects, secrets, private sources or background jobs.",
+                   "code","Bash code without Markdown fences"),
+}
+
+
+def definitions():
+    return [dict(type="function",function=dict(name=key,description=help_text,
+        parameters=dict(type="object",properties={arg:dict(type="string",description=doc)},
+                        required=[arg],additionalProperties=False)))
+        for key,(help_text,arg,doc) in TOOLS.items()]
+
+
+def ident(v):
+    require(type(v) is str and re.fullmatch("[a-zA-Z0-9_-]{1,128}",v),"protocol_id")
+    return v
+
+
+def proposal(call):
+    fields(call,("id","type","function"))
+    ref=ident(call["id"])
+    require(call["type"]=="function","tool_kind")
+    fn=fields(call["function"],("name","arguments"))
+    kind=one(fn["name"],TOOLS,"unknown_tool")
+    arg=TOOLS[kind][1]
+    require(type(fn["arguments"]) is str,"arguments")
+    data=fields(parse(fn["arguments"],MAX_ARGS),(arg,))
+    value=public_data(data[arg])
+    require(type(value) is str and value.strip() and "\0" not in value,"argument")
+    if kind=="memory_read":
+        require(value=="index" or re.fullmatch("[a-zA-Z0-9_-]{1,96}",value),"memory_id")
+    if kind=="world_query":
+        from ...codec import name
+        name(value)
+    return dict(id=ref,name=kind,value=value)
+
+
+def metering(u):
+    if u is None:
+        return None
+    require(type(u) is dict, "usage")
+    x = {dst:integer(u[src]) for src,dst in
+         (("prompt_tokens","in_tok"),("completion_tokens","out_tok"),("prompt_cache_hit_tokens","cached"),
+          ("prompt_cache_miss_tokens","uncached")) if src in u}
+    extra=u.get("completion_tokens_details") or {}
+    if "reasoning_tokens" in extra:
+        x["think_tok"]=integer(extra["reasoning_tokens"])
+    detail=u.get("prompt_tokens_details") or {}
+    if "cached_tokens" in detail:
+        cached=integer(detail["cached_tokens"])
+        require(x.setdefault("cached",cached)==cached,"usage_cache")
+    if "total_tokens" in u and {"in_tok","out_tok"}<=x.keys():
+        require(integer(u["total_tokens"])==x["in_tok"]+x["out_tok"],"usage_total")
+    return usage(x)
+
+
+class Decoder:
+    """Streaming frames are private until [DONE] plus a clean transport end.
+
+    Duplicate text fragments can be legitimate. Preserve their bytes, but
+    do not grant an inactivity extension for repeated identical frames.
+    """
+    def __init__(self,model,stream,progress):
+        self.model=one(model,MODELS)
+        self.stream=stream
+        self.progress=progress
+        self.buffer=bytearray()
+        self.lines=[]
+        self.n=0
+        self.fingerprint=None
+        self.id=None
+        self.sha=hashlib.sha256()
+        self.usage=None
+        self.tail=None
+        self.done=False
+        self.eof=False
+        self.role=False
+        self.opaque=False
+        self.null_content=False
+        self.parts={"content":[],"reasoning_content":[]}
+        self.calls={}
+        self.seen=set()
+        self.size=dict(content=0,reasoning=0,tool=0)
+        self.frames=0
+
+    def note(self,kind,raw,subject=""):
+        b=raw.encode()
+        self.size[kind]+=len(b)
+        require(self.size[kind]<=MAX_RESULT,"field_limit")
+        key=hashed([kind,subject,raw])
+        if raw.strip() and key not in self.seen:
+            self.seen.add(key)
+            self.progress(kind,self.size[kind])
+
+    def feed(self,chunk):
+        require(type(chunk) is bytes and chunk and not self.eof,"stream_chunk")
+        self.n+=len(chunk)
+        require(self.n<=WIRE,"body_limit")
+        self.sha.update(chunk)
+        self.buffer.extend(chunk)
+        if self.stream:
+            while True:
+                offset=self.buffer.find(b"\n")
+                if offset<0:
+                    break
+                value=bytes(self.buffer[:offset]).removesuffix(b"\r")
+                del self.buffer[:offset+1]
+                if value.startswith(b":"):
+                    continue
+                if value==b"":
+                    if not self.lines:
+                        continue
+                    raw=b"\n".join(self.lines)
+                    self.lines.clear()
+                    if raw==b"[DONE]":
+                        require(not self.done and self.tail is not None,"missing_finish")
+                        self.done=True
+                    else:
+                        require(not self.done,"after_done")
+                        self.frame(parse(raw,WIRE))
+                else:
+                    require(value.startswith(b"data:") and len(self.lines)<256,"sse_field")
+                    self.lines.append(value[5:].removeprefix(b" "))
+
+    def finish(self):
+        require(not self.eof,"repeat_end")
+        if not self.stream:
+            self.frame(parse(bytes(self.buffer),WIRE))
+            self.buffer.clear()
+            self.done=True
+        require(self.done and self.tail and not self.lines and not self.buffer.strip(),"missing_tail")
+        self.eof=True
+
+    def frame(self,frame):
+        self.frames+=1
+        require(self.frames<=32768 and not self.tail,"frame_sequence")
+        fields(frame,("id","model","object","choices"),("created","system_fingerprint","usage",
+                                                       "service_tier"))
+        require(frame["model"]==self.model and frame["object"]==(
+                "chat.completion.chunk" if self.stream else "chat.completion"),"model_or_protocol")
+        value=ident(frame["id"])
+        if not self.id:
+            self.id=value
+            self.fingerprint=frame.get("system_fingerprint")
+        require(self.id==value and self.fingerprint==frame.get("system_fingerprint"),"mixed_completion")
+        choices=frame["choices"]
+        require(type(choices) is list and len(choices)==1,"choice_count")
+        kind="delta" if self.stream else "message"
+        choice=fields(choices[0],("index",kind,"finish_reason"),("logprobs",))
+        integer(choice["index"],0,0)
+        item=fields(choice[kind],(),("role","content","reasoning_content","tool_calls"))
+        if "role" in item and item["role"] is not None:
+            require(item["role"]=="assistant" and not self.role,"assistant_scope")
+            self.role=True
+        for k,dst in [("content","content"),("reasoning_content","reasoning")]:
+            if item.get(k) is not None:
+                require(type(item[k]) is str,"text_delta")
+                self.note(dst,item[k])
+                self.parts[k].append(item[k])
+                self.opaque |= k=="reasoning_content"
+        items=item.get("tool_calls")
+        if items is not None:
+            require(type(items) is list and len(items)<=MAX_TOOLS,"call_list")
+            for i,tool in enumerate(items):
+                if self.stream:
+                    fields(tool,("index",),("id","type","function"))
+                    i=integer(tool["index"],0,MAX_TOOLS-1)
+                else:
+                    fields(tool,("id","type","function"))
+                slot=self.calls.setdefault(i,dict(id=None,type=None,name=None,arguments=[]))
+                for k in ("id","type"):
+                    if tool.get(k) is not None:
+                        require(slot[k] is None,"tool_id_repeated")
+                        slot[k]=ident(tool[k])
+                        self.note("tool",slot[k],str(i)+k)
+                f=fields(tool.get("function",{}),(),("name","arguments"))
+                if f.get("name") is not None:
+                    require(slot["name"] is None,"function_repeated")
+                    slot["name"]=ident(f["name"])
+                    self.note("tool",slot["name"],str(i)+"name")
+                if f.get("arguments") is not None:
+                    require(type(f["arguments"]) is str,"argument_delta")
+                    slot["arguments"].append(f["arguments"])
+                    self.note("tool",f["arguments"],str(i))
+        if choice["finish_reason"] is not None:
+            self.tail=one(choice["finish_reason"],("stop","tool_calls","length","content_filter",
+                                                   "insufficient_system_resource"),"finish_reason")
+        if frame.get("usage") is not None:
+            require(self.tail and self.usage is None,"usage_order")
+            self.usage=metering(frame["usage"])
+
+    def accepted(self,tools):
+        require(self.eof and self.role,"incomplete_completion")
+        require(self.tail in ("stop","tool_calls"),"incomplete_"+self.tail)
+        require((self.tail=="tool_calls")==bool(self.calls) and (tools or not self.calls),
+                "unrequested_tool")
+        text=public_data("".join(self.parts["content"]))
+        require(self.calls or text.strip(),"empty_response")
+        message=dict(role="assistant",content=text)
+        actions=[]
+        if tools:
+            require(self.opaque,"opaque_field_missing")
+            message["reasoning_content"]="".join(self.parts["reasoning_content"])
+        if self.calls:
+            require(set(self.calls)==set(range(len(self.calls))),"tool_index")
+            for i in range(len(self.calls)):
+                part=self.calls[i]
+                call=dict(id=part["id"],type=part["type"],function=dict(name=part["name"],
+                          arguments="".join(part["arguments"])))
+                item=proposal(call)
+                require(all(a["id"]!=item["id"] for a in actions),"duplicate_tool")
+                actions.append(item)
+                message.setdefault("tool_calls",[]).append(call)
+        return message,tuple(actions)
+
+    def diagnostic(self):
+        return dict(counts=dict(**self.size,frames=self.frames,calls=len(self.calls)),
+                    wire_bytes=self.n,tail=self.tail if self.eof else "incomplete",
+                    result=self.sha.hexdigest(),usage_basis="response")

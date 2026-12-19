@@ -1,0 +1,237 @@
+"""One completion per permit, with no automatic retry or transfer of provider protocol material."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+import time
+
+from ...codec import Fault, Rejected, canonical, flag, hashed, require
+from ...codex_rpc import native_reply
+from ..journal import integer
+from ..ledger import bound_receipt, unknown
+from .deep_history import Transcript, inspect, scope, summary
+from .deep_wire import Decoder, MODELS, definitions
+
+
+@dataclass(frozen=True)
+class HTTPResult:
+    status: int
+    retry_after: int|None=None
+
+
+class DeepSeek:
+    version="chat.completions-2026-12-19"
+    def __init__(self,profile,service,*,stream=True):
+        require(profile.provider=="deepseek" and profile.model in MODELS,"deepseek_model")
+        self.profile,self.service=profile,service
+        self.stream=flag(stream)
+        self.external=service.external
+        self.active=None
+        self.transcripts={}
+        self.revoked=False
+        self.seen=set()
+        self.sequence=0
+        self.cooldown=0
+        self.cap=dict(stream="documented",tool_calls="documented",reasoning_history="documented",
+                      steer="unsupported",remote_cancel="unsupported",interrupt="unsupported",
+                      prefix="unsupported",resume="unsupported",effort="documented")
+        self.evidence=[]
+
+    def approved(self,g):
+        return (not self.revoked and g.purpose=="synthetic" and g.backends.get("deepseek")==self.profile
+                and self.service.approved(g))
+
+    def drop(self,sid,expected=None):
+        old=self.transcripts.get(sid)
+        if old and (expected is None or expected==old.sequence):
+            self.transcripts.pop(sid)
+            old.clear()
+
+    def new(self,packet,enabled):
+        self.sequence+=1
+        return Transcript(scope(packet,self.version),time.monotonic()+self.profile.buffer_seconds,
+                          enabled,tuple(packet.manifest["domains"]),self.sequence)
+
+    def select(self,packet,native):
+        e=packet.envelope
+        sid=e["session"]
+        enabled=self.profile.mode=="tools" and e["role"]=="monolith"
+        old=self.transcripts.get(sid)
+        reason=None
+        if old:
+            if old.bound!=scope(packet,self.version) or old.tools!=enabled:
+                reason="scope_changed"
+            elif time.monotonic()>=old.expiry:
+                reason="expired"
+            elif old.pending:
+                reason="feedback_incomplete"
+        if reason:
+            self.drop(sid)
+            old=None
+        segment=old or self.new(packet,enabled)
+        messages,checks=segment.delta(packet,native)
+        def encode():
+            request=dict(model=self.profile.model,thinking=dict(type="enabled"),
+                         reasoning_effort=e["effort"],max_tokens=e["receive"],messages=messages,
+                         stream=self.stream)
+            if self.stream:
+                request["stream_options"]=dict(include_usage=True)
+            if enabled:
+                request["tools"]=definitions()
+            return canonical(request).encode()
+        body=encode()
+        limit=min(self.profile.max_input,(self.profile.context_window or 2**24)-e["receive"]-512)
+        if len(body)>limit and old:
+            # Never delete part of an assistant turn, tool sequence or reasoning field to fit.
+            reason="context_boundary"
+            self.drop(sid)
+            segment=self.new(packet,enabled)
+            messages,checks=segment.delta(packet,native)
+            body=encode()
+        require(len(body)<=limit,"provider_input_limit")
+        return segment,messages,checks,body,reason
+
+    async def run(self,packet,activity):
+        e=packet.envelope
+        ident,sid=e["request"],e["session"]
+        segment=None
+        submitted=terminal=committed=False
+        first=None
+        result=dict(activity=None,usage=None,effective=None,effort_basis="unknown")
+        def progress(kind,n):
+            nonlocal first
+            if activity.progress(ident,kind,n) and first is None:
+                first=max(0,int((activity.gate.controls.monotonic()-activity.start)*1000))
+        decoder=Decoder(self.profile.model,self.stream,progress)
+        try:
+            require(not self.active and not self.revoked,"provider_unavailable")
+            self.active=ident
+            require(time.monotonic()>=self.cooldown,"cooldown")
+            native=activity.sending()
+            segment,messages,checks,body,reason=self.select(packet,native)
+            audit=summary(messages)
+            options=dict(stream=self.stream,enabled=segment.tools,max_tokens=e["receive"],
+                         effort=e["effort"])
+            wire=inspect(body,self.profile,**options)
+            require(len(self.evidence)<180,"history_limit")
+            def fence():
+                activity.sending()
+                self.profile.allows(segment.domains,e["role"])
+                require(not self.revoked and self.active==ident and scope(packet,self.version)==segment.bound
+                        and (not self.external or self.approved(activity.gate.grant)) and
+                        (not self.profile.buffer_seconds or time.monotonic()<segment.expiry)
+                        and (not segment.messages or (segment.anchor==hashed(segment.messages)
+                             and messages[:-1]==segment.messages))
+                        and inspect(body,self.profile,**options)==wire,"egress_changed")
+            async def sent():
+                nonlocal submitted
+                require(not submitted,"repeat_submission")
+                submitted=True
+                self.evidence.append(dict(profile=self.profile.mode,segment=segment.sequence,body=wire,
+                                          bytes=len(body),history=audit,scope=segment.bound,
+                                          effort=e["effort"],stream=self.stream,rollover=reason))
+                await activity.present(wire)
+            fence()
+            response=await self.service.exchange(ident,body,self.profile,options,fence,sent,decoder.feed)
+            require(type(response) is HTTPResult and submitted,"http_receipt")
+            status=integer(response.status,100,599)
+            if status!=200:
+                terminal=status in (400,401,402,403,404,405,413,422,429)
+                if status==429:
+                    after=60 if response.retry_after is None else integer(response.retry_after,0,86400)
+                    self.cooldown=time.monotonic()+after
+                    result["protocol"]=dict(retry_after=after)
+                raise Rejected("http_"+str(status))
+            decoder.finish()
+            terminal=True
+            result.update(activity=decoder.id,usage=decoder.usage,calls=1,retries=0,
+                          effective=e["effort"],effort_basis="request_ack",first_ms=first,
+                          protocol=dict(**decoder.diagnostic(),segment=segment.sequence,
+                          presentation=wire,manifest=audit,rollover=reason,
+                          effort_field="reasoning_effort",
+                          input_kind="delta" if segment.messages else "cold"))
+            if decoder.id in self.seen:
+                decoder.usage=None
+                raise Rejected("duplicate_completion")
+            self.seen.add(decoder.id)
+            require(decoder.usage and "in_tok" in decoder.usage and
+                    0<decoder.usage.get("out_tok",0)<=e["receive"],"usage_incomplete")
+            msg,tools=decoder.accepted(segment.tools)
+            response=None
+            if not tools:
+                response=native_reply(dict(response=msg["content"]),e["receive"],shared=e["role"]=="monolith")
+            require(not self.revoked,"revoked")
+            if self.profile.buffer_seconds:
+                require(time.monotonic()<segment.expiry,"buffer_expired")
+                segment.commit(packet,messages,checks,msg)
+                self.transcripts[sid]=segment
+                if not segment.timer:
+                    segment.timer=asyncio.get_running_loop().call_later(
+                        max(0,segment.expiry-time.monotonic()),self.drop,sid,segment.sequence)
+                committed=True
+            return bound_receipt(packet,"completed",response=response,tools=tools,**result)
+        except (Exception,asyncio.CancelledError) as error:
+            reason=str(error) if isinstance(error,(Fault,Rejected)) else "transport"
+            result.setdefault("protocol",decoder.diagnostic())
+            if submitted:
+                result.update(activity=decoder.id,usage=decoder.usage,first_ms=first,calls=1)
+                if not terminal:
+                    return unknown(packet,reason,**result)
+            return bound_receipt(packet,"rejected",reason=reason,**result)
+        finally:
+            self.active=None
+            if segment and not committed:
+                # Preserve the last complete boundary after a transport failure.
+                # A partial response is never appended. Unknown requests still block admission.
+                if self.transcripts.get(sid) is not segment:
+                    segment.clear()
+                if self.revoked:
+                    self.drop(sid)
+
+    def feedback(self,gate,request,proofs):
+        """A tool result can come only from a settled action with a matching origin and data hash."""
+        row=gate.j.get("unit",request,required=True)
+        e=row.data
+        gate.controls.check(e["role"],e["fence"])
+        require(not self.revoked and e["provider"]=="deepseek" and e["state"]=="completed"
+                and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
+                and gate.sessions.current(e),"feedback_authority")
+        segment=self.transcripts.get(e["session"])
+        require(segment and segment.pending and time.monotonic()<segment.expiry,"feedback_expired")
+        rows=[]
+        for key,raw in proofs:
+            action=gate.j.get("action",key,required=True)
+            v=action.data
+            require(v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
+                    and v["epoch"]==e["epoch"] and v["state"] in ("finished","failed")
+                    and v["result"]==hashed(raw),"unverified_tool")
+            self.profile.allows(set(segment.domains)|set(action.domains),e["role"])
+            payload=canonical(raw)
+            if len(payload.encode())>8192:
+                payload=canonical(dict(truncated=True,hash=hashed(raw),
+                                  prefix=payload.encode()[:4096].decode("utf-8","ignore")))
+            rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
+        segment.receipts(request,rows)
+
+    def checkpoint(self,session):
+        segment=self.transcripts.get(session)
+        if not segment or time.monotonic()>=segment.expiry:
+            return None
+        return dict(schema="deepseek.volatile/1",scope=segment.bound,sequence=segment.sequence,
+                    through=segment.watermark,waiting=len(segment.pending),**summary(segment.messages))
+
+    async def interrupt(self,request):
+        # A closed socket is not evidence of remote termination.
+        return "unsupported"
+
+    async def retire(self,session):
+        self.drop(session)
+
+    async def revoke(self):
+        self.revoked=True
+        for sid in tuple(self.transcripts):
+            self.drop(sid)
+
+    async def close(self):
+        await self.revoke()
+        await self.service.close()

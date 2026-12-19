@@ -347,11 +347,17 @@ class Job:
                 base = Path(location)
                 out, root = base/"out", base/"staged"
                 out.mkdir()
-                root.mkdir()
-                stage = await asyncio.to_thread(Stage, self.c, self.b.n.repo, root)
+                slots = getattr(self.b.n,"managed_slots",None)
+                if slots:
+                    root = slots.take()
+                else:
+                    root.mkdir()
+                stage = await asyncio.to_thread(Stage, self.c, self.b.n.repo, root,
+                                                prepared=bool(slots))
                 self.deadline = self.g.controls.monotonic()+min(self.g.grant.tool_seconds,
                                                                 self.g.controls.left()/1000)
-                report = await self.launch(stage, out, script)
+                report = (await slots.launch(self,stage,script) if slots else
+                          await self.launch(stage, out, script))
                 self.feedback = hashed(report.raw())
                 if report.stdout and not self.g.valid(self.u) and not self.g.controls.status():
                     # Stale output is still an observed *past* result. Mark it as untrusted data.

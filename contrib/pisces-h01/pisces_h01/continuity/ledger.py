@@ -234,7 +234,7 @@ class Ledger:
         known = measured is not None and {"in_tok", "out_tok"} <= measured.keys()
         amount = None
         b = self.grant.backends.get(raw["provider"])
-        if known and raw["grant"] == self.grant.id and b and b.model == raw["model"]:
+        if known and status!="unknown" and raw["grant"] == self.grant.id and b and b.model == raw["model"]:
             if measured.get("cached") is not None or b.input_price == b.cache_price:
                 amount = b.price(measured["in_tok"], measured["out_tok"], measured.get("cached", 0))
         event = ("compute.reconciled" if old["state"]=="unknown" else

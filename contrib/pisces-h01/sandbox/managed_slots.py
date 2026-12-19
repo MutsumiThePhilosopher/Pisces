@@ -1,0 +1,226 @@
+"""Sealed v2 jobs on kernels without nested unprivileged user namespaces.
+
+All bind sources and every channel are fixed before starting the controller.
+The privileged parent only watches readability and child exit. It never reads
+a path, command, status, descriptor or message from an unprivileged channel.
+Each stage is private and single-use, including after failure.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import fcntl
+import os
+from pathlib import Path
+import re
+import selectors
+import socket
+import stat
+import subprocess
+import tempfile
+import time
+
+from pisces_h01.codec import public_data, require, uid
+from pisces_h01.continuity.actions import Result, collect
+from pisces_h01.continuity.stage import FOLDERS
+from . import execute, sealed, slots
+from .native import BASE
+
+EXIT=b"job_namespace_closed"
+
+
+def root(home,index):
+    return Path(home)/"tmp"/("stage-%03d"%index)
+
+
+class Pool:
+    """Trusted outside of both sandboxes. 180 slots share pinned read-only mount sources."""
+    def __init__(self, stack, c, count, *, auxiliary=False):
+        require(1<=count<=180 and c.identity.name in ("testfish","pisces"),"worker_count")
+        self.queue=stack.enter_context(selectors.DefaultSelector())
+        self.args={}
+        self.inputs=[]
+        self.fds=[]
+        self.live={}
+        self.env=execute.block_env(c,"","/tmp/run",-1,True)
+        home=c.identity.parents[1]
+        owner=home.stat()
+        table={}
+        def pin(args):
+            result=list(args)
+            files=[]
+            for i,opt in enumerate(args):
+                if opt not in ("--ro-bind","--bind"):
+                    continue
+                path=Path(args[i+1])
+                # bwrap consumes a bind fd. One source at two destinations needs two handles.
+                key=(opt,path,args[i+2])
+                if key not in table:
+                    require(path.is_absolute() and path.resolve(strict=True)==path,"pin_path")
+                    fd=os.open(path,os.O_PATH|os.O_NOFOLLOW|os.O_CLOEXEC)
+                    stack.callback(os.close,fd)
+                    mode=os.fstat(fd).st_mode
+                    require(stat.S_ISDIR(mode) or
+                            (opt=="--ro-bind" and stat.S_ISREG(mode)),"pin_type")
+                    table[key]=fd
+                fd=table[key]
+                files.append(fd)
+                result[i:i+2]=[opt+"-fd",str(fd)]
+            require(files and not any(k in result for k in ("--bind","--ro-bind")),"mount_pin")
+            return result,tuple(set(files))
+        with tempfile.TemporaryFile(dir="/tmp") as f:
+            execute.filter_fd(f)
+            self.rules=f.read()
+        require(0<len(self.rules)<65536,"filter")
+        location=home/"tmp"
+        require(location.resolve(strict=True)==location and location.is_dir() and
+                location.stat().st_uid==owner.st_uid,"tmp_root")
+        for index in range(count):
+            stage=root(home,index)
+            for path in (stage,*(stage/d for d in FOLDERS)):
+                path.mkdir(mode=0o700)
+                if not os.geteuid():
+                    os.chown(path,owner.st_uid,owner.st_gid)
+            args=execute.block_mounts(c,sealed.ROOT,True,sealed.NS if not os.geteuid()
+                                     else execute.NAMESPACES,stage=stage,auxiliary=auxiliary)
+            args+=["--size","16777216","--perms","1777","--tmpfs",str(location),
+                   "--ro-bind",str(BASE/"sandbox/slots.py"),"/lab/one.py"]
+            # The controller's canonical skill links refer to its own /repo.
+            if str(sealed.ROOT)!="/repo":
+                args+=["--perms","0755","--dir","/repo","--ro-bind",str(sealed.ROOT/"skills"),"/repo/skills"]
+            a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
+            self.inputs.append(stack.enter_context(a))
+            self.queue.register(stack.enter_context(b),selectors.EVENT_READ)
+            self.args[b]=pin(args)
+        for a in self.inputs:
+            fd=fcntl.fcntl(a.fileno(),fcntl.F_DUPFD_CLOEXEC,320)
+            self.fds.append(fd)
+            stack.callback(os.close,fd)
+        stack.callback(self.close)
+
+    def close(self):
+        for p in self.live:
+            sealed.stop(p)
+
+    def start(self,peer):
+        self.queue.unregister(peer)
+        args,fds=self.args.pop(peer)
+        with tempfile.TemporaryFile(dir="/tmp") as f:
+            f.write(self.rules)
+            f.seek(0)
+            fd=peer.fileno()
+            argv=[*args,"--chdir",self.env["SHELLM_WORKDIR"],"--seccomp",str(f.fileno()),"--",
+                  *(sealed.DROP if not os.geteuid() else []),*execute.LIMITS,
+                  "/usr/bin/python3","-IS","/lab/one.py",str(fd)]
+            p=subprocess.Popen(argv,pass_fds=(*fds,f.fileno(),fd),stdin=subprocess.DEVNULL,
+                               env=self.env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        self.live[p]=(peer,time.monotonic())
+
+    def run(self,controller,until):
+        while controller.poll() is None:
+            require(time.monotonic()<until,"sealed_timeout")
+            for proc,(peer,started) in tuple(self.live.items()):
+                require(time.monotonic()-started<24,"worker_drain")
+                if proc.poll() is not None:
+                    with contextlib.suppress(OSError):
+                        peer.send(EXIT if not proc.returncode else b"failed",socket.MSG_DONTWAIT)
+                    peer.close()
+                    del self.live[proc]
+            for item,_ in self.queue.select(.04):
+                require(len(self.live)<4,"worker_overlap")
+                self.start(item.fileobj)
+        return controller.returncode
+
+
+async def readpipe(fd):
+    loop=asyncio.get_running_loop()
+    stream=asyncio.StreamReader()
+    io,_=await loop.connect_read_pipe(lambda:asyncio.StreamReaderProtocol(stream),
+                                      os.fdopen(fd,"rb",buffering=0))
+    try:
+        return await collect(stream)
+    finally:
+        io.close()
+
+
+class Controller:
+    """Lives inside the networkless, nonroot control namespace. No slot reaches a thinker."""
+    def __init__(self,home,channels):
+        require(0<len(channels)<=180 and len(set(channels))==len(channels) and
+                all(fd>=320 and stat.S_ISSOCK(os.fstat(fd).st_mode) for fd in channels),
+                "worker_channels")
+        self.pool={}
+        for i,fd in enumerate(channels):
+            os.set_inheritable(fd,False)
+            self.pool[root(home,i)]=socket.socket(fileno=fd)
+        self.offset=0
+        self.home=home
+
+    def take(self):
+        d=root(self.home,self.offset)
+        require(d in self.pool and d.is_dir() and d.resolve(strict=True)==d,"worker_pool_exhausted")
+        self.offset+=1
+        return d
+
+    def close(self):
+        for sock in self.pool.values():
+            sock.close()
+
+    async def launch(self,job,stage,data):
+        a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
+        result,send=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
+        peer=self.pool.pop(stage.root)
+        name=job.rundir.name
+        if not re.fullmatch(r"shellm-run\.[A-Za-z0-9]{6}",name):
+            # Provider function calls have no embedded FINAL path. The
+            # path here lives only on tmpfs in a disposable worker.
+            name="shellm-run.direct"
+        token=(uid(job.c.root)+uid(job.run)+name).encode()
+        loop=asyncio.get_running_loop()
+        tasks=[]
+        with peer,a,b,result,send,tempfile.TemporaryFile() as f:
+            for sock in (peer,a,result):
+                sock.setblocking(False)
+            f.write(data.encode())
+            f.seek(0)
+            await job.audit("dispatching",attempts=1)
+            job.check()
+            out,wo=os.pipe()
+            err,we=os.pipe()
+            try:
+                require(socket.send_fds(peer,[token],[f.fileno(),wo,we,b.fileno(),send.fileno()])
+                        ==len(token),"worker_handoff")
+            finally:
+                os.close(wo)
+                os.close(we)
+                b.close()
+                send.close()
+            tasks=[asyncio.create_task(readpipe(v)) for v in (out,err)]
+            async def receive():
+                require(await loop.sock_recv(peer,64)==slots.READY,"worker_ready")
+                raw=await loop.sock_recv(result,slots.PACKET.size+65537)
+                require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+65536,"worker_reply")
+                # Do not validate/publish until the PID namespace, including descendants, exited.
+                require(await loop.sock_recv(peer,64)==EXIT,"worker_exit")
+                return raw
+            try:
+                await job.audit(started=job.j.clock())
+                tasks.extend([asyncio.create_task(receive()),asyncio.create_task(job.serve(a))])
+                while any(not t.done() for t in tasks):
+                    require(not job.cancelled and not job.g.controls.status("monolith"),"job_cancelled")
+                    require(job.g.controls.monotonic()<job.deadline,"tool_timeout")
+                    await asyncio.wait([t for t in tasks if not t.done()],timeout=.04)
+                    for t in tasks:
+                        if t.done() and t.exception():
+                            raise t.exception()
+                (text,size),(stderr,esize),raw,_=await asyncio.gather(*tasks)
+                job.sizes=dict(stdout=size,stderr=esize,truncated=max(size,esize)>24576)
+            finally:
+                result.close()
+                for t in tasks:
+                    if not t.done():
+                        t.cancel()
+                await asyncio.gather(*tasks,return_exceptions=True)
+        code,has_final=slots.PACKET.unpack_from(raw)
+        final=public_data(raw[slots.PACKET.size:].decode()) if has_final and not code else None
+        return Result(code if code>=0 else 128-code,text,stderr,final)

@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -ISB
+"""deploy/continuity-lab --offline   Run a disposable native worker chain without any external API."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from pisces_h01.codec import require, one
+from sandbox import continuity_lab as lab
+
+
+def main(args):
+    if args in ([],["--help"]):
+        print(__doc__)
+        return 0
+    if args==["--offline"]:
+        return subprocess.run(lab.command("check",150,5),timeout=180).returncode
+    case=one(args[1],("check","dry","paid"))
+    if args[0]=="--controller":
+        return lab.inner(case,tuple(map(int,args[2:])))
+    require(args[0]=="--sealed" and len(args)==4,"options")
+    return lab.outer(case,int(args[2]),int(args[3]),pipe=case!="check")
+
+
+if __name__=="__main__":
+    sys.exit(main(sys.argv[1:]))

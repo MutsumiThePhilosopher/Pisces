@@ -1,0 +1,18 @@
+#!/usr/bin/python3 -ISB
+"""Restricted one-request HTTPS unit. Binary pipe only. Fail closed without a credential mount."""
+from pathlib import Path
+import resource
+import sys
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from pisces_h01.continuity.providers.secure_http import worker
+
+if __name__=="__main__":
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    if len(sys.argv)!=1 or sys.stdin.isatty() or sys.stdout.isatty():
+        sys.exit(64)
+    try:
+        worker(sys.stdin.buffer,sys.stdout.buffer)
+    except BaseException:
+        sys.exit(70)

@@ -1,0 +1,41 @@
+"""Operator-pinned quotes. Integer accounting, no price lookup during a model call."""
+from datetime import date,datetime,timezone
+import hashlib
+from pathlib import Path
+
+from ...codec import name, one,parse,require
+from ..policy import Backend
+from .deep_wire import HOST,ROUTE,MODELS
+
+TITLE="70dd0037dfb7f7ba5dbdbdb6968beb7eac0504d119b47c891867f4366b5d2c8a"
+
+
+def catalog(*,today=None):
+    raw=(Path(__file__).resolve().parents[3]/"migration/deepseek-catalog.json").read_bytes()
+    require(hashlib.sha256(raw).hexdigest()==TITLE,"quote_changed")
+    info=parse(raw)
+    require(info["host"]==HOST and info["route"]==ROUTE,"unknown_host")
+    if today is not None:
+        age=(today-date.fromisoformat(info["checked_utc"])).days
+        require(0<=age<7,"refresh_provider_quote")
+    return info
+
+
+def quoted(model,mode,limit,*,currency="CNY",cap,buffer_seconds=600,max_input=65536,
+           max_output=4096,live=False):
+    q=catalog(today=datetime.now(timezone.utc).date() if live else None)
+    rates=q["rates"][one(currency,q["rates"])][one(model,MODELS)]
+    cached,incoming,outgoing=map(max,zip(*rates))
+    return Backend("deepseek",model,mode,limit,("synthetic",),
+        roles=("monolith",),max_input=max_input,max_output=max_output,buffer_seconds=buffer_seconds,
+        context_window=1000000,tariff=name(currency+".peak."+TITLE),cache_price=cached,
+        input_price=incoming,output_price=outgoing,cost_cap=cap)
+
+
+def estimates(model,meter,currency="CNY"):
+    """Bounds at the published rates, not actual payments or credits."""
+    rates=catalog()["rates"][currency][model]
+    if not meter or not {"in_tok","out_tok","cached","uncached"}<=meter.keys():
+        return None
+    return [(meter["cached"]*hit+meter["uncached"]*miss+meter["out_tok"]*out+999999)//1000000
+            for hit,miss,out in rates]

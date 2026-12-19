@@ -1,0 +1,114 @@
+{
+  "checked_utc": "2026-12-19",
+  "editions": {
+    "deepseek-flash": "DeepSeek-V4.1-Flash-1214",
+    "deepseek-v4-pro": "DeepSeek-V4-Pro-0813"
+  },
+  "effort": [
+    "high",
+    "max"
+  ],
+  "host": "api.deepseek.com",
+  "order": [
+    "cached",
+    "uncached",
+    "output"
+  ],
+  "peak_windows": "Weekdays excluding Chinese public holidays, 01:00-04:00 and 06:00-10:00 UTC",
+  "periods": [
+    "off_peak",
+    "peak"
+  ],
+  "rates": {
+    "CNY": {
+      "deepseek-flash": [
+        [
+          20000,
+          1000000,
+          4000000
+        ],
+        [
+          40000,
+          2000000,
+          8000000
+        ]
+      ],
+      "deepseek-v4-pro": [
+        [
+          150000,
+          4500000,
+          13500000
+        ],
+        [
+          300000,
+          9000000,
+          27000000
+        ]
+      ]
+    },
+    "USD": {
+      "deepseek-flash": [
+        [
+          3000,
+          150000,
+          600000
+        ],
+        [
+          6000,
+          300000,
+          1200000
+        ]
+      ],
+      "deepseek-v4-pro": [
+        [
+          22000,
+          660000,
+          1980000
+        ],
+        [
+          44000,
+          1320000,
+          3960000
+        ]
+      ]
+    }
+  },
+  "reservation": "peak, all input uncached, byte ceiling; invoices not observed",
+  "route": "/chat/completions",
+  "schema": "pisces.deepseek.tariff/1",
+  "source": {
+    "https://api-docs.deepseek.com/api/create-chat-completion/": {
+      "sha256": "95a350259f6e6375c63d2214304f2ebe0643abefc4ef9ee4c8a2575bc14b7070",
+      "size": 143182
+    },
+    "https://api-docs.deepseek.com/guides/thinking_mode/": {
+      "sha256": "34b8c895e37e84b55fad7e13564ed6a32099d441f7c9ee022887389eee5321b3",
+      "size": 120818
+    },
+    "https://api-docs.deepseek.com/guides/tool_calls/": {
+      "sha256": "15aeaf44bbf569755588028e76e2574057cea22768ba60ffcbef4664f27225c8",
+      "size": 110493
+    },
+    "https://api-docs.deepseek.com/news/news261214/": {
+      "sha256": "76e364245aa1b88e8c43148f23f2082df0458f136fe93522c84377eb09710338",
+      "size": 27425
+    },
+    "https://api-docs.deepseek.com/quick_start/error_codes/": {
+      "sha256": "7bd032fa3fe21a8d4b88c7adec22e0b5b7792ecaf747e07ad4cb87a3536fb114",
+      "size": 24590
+    },
+    "https://api-docs.deepseek.com/quick_start/pricing/": {
+      "sha256": "6e125bc1b2492bb43c6b0457339500964e2023c845b162962ebf1f3cd6b201f3",
+      "size": 29608
+    },
+    "https://api-docs.deepseek.com/quick_start/rate_limit/": {
+      "sha256": "3546fa0430e0cb5dd898cc72267a22d5004790eec3797b4f71d0fcca8fabc3d1",
+      "size": 39602
+    },
+    "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/": {
+      "sha256": "c6d16c2e547d00dd07afa29ec566e606829c0b89e0667f587529324d36bb9b7b",
+      "size": 29764
+    }
+  },
+  "unit": "microcurrency per million tokens"
+}

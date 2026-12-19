@@ -1,0 +1,95 @@
+"""Real provider-native results. No model-controlled syscall surface in the supervisor."""
+from __future__ import annotations
+
+import asyncio
+import re
+import tempfile
+from dataclasses import replace
+
+from .. import belief
+from ..codec import Rejected, canonical, hashed, one, public_data, require
+from ..runtime import session
+from .actions import Result, limited
+from .providers.deep_wire import TOOLS
+from .stage import content, stamp
+
+
+def read(c,kind,value):
+    if kind=="memory_read":
+        directory=c.identity/"memories"
+        require(directory.resolve(strict=True)==directory,"memory_store")
+        ids=sorted(p.stem for p in directory.glob("*.md") if p.is_file() and not p.is_symlink()
+                   and re.fullmatch("[a-zA-Z0-9_-]{1,96}",p.stem))
+        if value=="index":
+            result=dict(ids=ids[-32:],omitted=max(0,len(ids)-32))
+        elif value in ids:
+            data=content(directory/(value+".md"))
+            result=dict(id=value,text=limited(data,6144),truncated=len(data)>6144,hash=stamp(data))
+        else:
+            result=dict(id=value,status="unknown")
+    else:
+        one(kind,("world_query",))
+        with session(c) as r:
+            r.drain()
+            result=belief.query(r.db,dict(entity=value))
+    answer=public_data(canonical(result))
+    require(len(answer.encode())<=24576,"read_too_large")
+    return Result(0,stdout=answer).raw()
+
+
+async def execute(launch,unit,item):
+    b=launch.host.broker
+    kind=one(item["name"],TOOLS)
+    value=item["value"]
+    code=value if kind=="sandbox_job" else canonical(dict(query=kind,argument=value))
+    ident=await b.propose(unit["request"],launch.run,code,call_id=item["id"])
+    launch.jobs.append(ident)
+    if kind=="sandbox_job":
+        with tempfile.TemporaryDirectory(dir=b.n.home/"tmp",prefix="shellm-run.") as directory:
+            script="set -x\n"+code+"\nset +x\n"
+            receipt=await b.execute(ident,launch.run,code,directory,script)
+    else:
+        try:
+            b.check(unit)
+            await b.record(ident,"running",capability=kind,attempts=1,started=b.j.clock())
+            receipt=await asyncio.to_thread(read,b.c,kind,value)
+            b.check(unit)
+        except Rejected:
+            await b.record(ident,"cancelled",reason="read_denied",ended=b.j.clock())
+            raise
+        await b.record(ident,"finished",rc=0,result=hashed(receipt),ended=b.j.clock())
+    return ident,receipt
+
+
+async def native_tools(launch, outcome, invocation):
+    """A previous permit has settled. Reacquire for every follow-up, never for a tool."""
+    g,j=launch.g,launch.j
+    segment=invocation.segment
+    while outcome.receipt.tools:
+        unit=j.get("unit",outcome.id,required=True).data
+        require(launch.role==unit["role"]=="monolith" and unit["segment"]==segment
+                and unit["mode"]=="tools" and unit["provider"]=="deepseek"
+                and g.grant.purpose=="synthetic" and launch.run,"tool_binding")
+        provider=g.providers["deepseek"]
+        proofs=[]
+        refs=[]
+        for item in outcome.receipt.tools:
+            launch.check("monolith")
+            require(g.valid(unit),"stale_tool")
+            ident,receipt=await execute(launch,unit,item)
+            proofs.append((ident,receipt))
+            refs.append(j.get("action",ident,required=True).ref)
+        provider.feedback(g,outcome.id,proofs)
+        await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),
+                                provider.checkpoint(unit["session"]))
+        launch.check("monolith")
+        invocation=replace(invocation,sources=tuple(dict.fromkeys([*invocation.sources,*refs])))
+        outcome=await g.submit(invocation)
+        launch.units.append(outcome.id)
+        latest=j.get("unit",outcome.id,required=True).data
+        launch.latest["monolith"]=latest
+        if not outcome.usable:
+            launch.finish="stale" if outcome.state=="completed" else outcome.state
+            raise Rejected("tool_continuation_withheld")
+    return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",
+                effective=outcome.receipt.effort,elapsed_ms=latest["elapsed_ms"],usage=outcome.receipt.usage)

@@ -282,14 +282,14 @@ class Launch:
             self.finish = "stale" if outcome.state=="completed" else outcome.state
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
-            return await self.tools(outcome)
+            return await self.tools(outcome,inv)
         return dict(request=outcome.id, response=outcome.receipt.response, role=role,
                     effective=outcome.receipt.effort, elapsed_ms=u["elapsed_ms"],
                     usage=outcome.receipt.usage)
 
-    async def tools(self, outcome):
+    async def tools(self, outcome, invocation):
         from .tools import native_tools
-        return await native_tools(self, outcome)
+        return await native_tools(self, outcome, invocation)
 
     async def handle(self, op, data):
         self.check(self.role)
