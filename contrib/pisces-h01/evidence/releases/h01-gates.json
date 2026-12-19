@@ -1,0 +1,27 @@
+{
+  "codes": {
+    "compatibility": 0,
+    "count": 0,
+    "evidence": 0,
+    "parse": 0,
+    "scan": 0,
+    "shellcheck": 0,
+    "trials": 0,
+    "trials2": 0
+  },
+  "commit": "f17713a782283b2d7cda09046a5ecd192974e2d9",
+  "limit": 12500,
+  "loc": 12245,
+  "logs": {
+    "compatibility": "2e22da2ab13713309ac75219e525b8e06ed02f3f1963b8feef203fa25827f93d",
+    "count": "3d36cf396ed6cafa990b8a0b00e51aa365d76209f2cedff2f9d8f95d17534356",
+    "evidence": "1c098b98bfa00686ed53da91edc6a746c1573bf489bc3b00f5f4d7442a49e014",
+    "parse": "9d4c6ac74f0f929c9b081fc444c679ab155b6a3ddbf90cbd06599b6017243961",
+    "scan": "37b94a8f3353acc1a81e87ab961386ebd143279cec740ad9f8a0b23cdd24b354",
+    "shellcheck": "dc06457418006dea99bb4794c1436ef48cda681615c0286f9f4f7a25f54186f5",
+    "trials": "440ff3098de6506c2002002b8570ed7c2ea267c9156c7070c818c1aa9fd4bd3e",
+    "trials2": "61bdbd81403fa14511e34b89ebd530f802de8e4d1d259740395c067717ca995d"
+  },
+  "tree": "3640f8ef486586b2b7a665b3b0ec19a0c6e10878",
+  "whitespace_errors": false
+}

@@ -8,6 +8,17 @@
 
 [追加验收](extended.md)提供资源与关系两条新链、长测跨层冲突的失败与修复、真实 UID 隔离和官方登录页实测。
 
+## 12 月 19 日固定运行版复核
+
+本表把构建、原生脚本和扩展验收分开。所有回归使用合成身份，命令、版本、时间、各项结果和日志校验值见链接。原生命令从仓库根执行 `tests/run-all.sh`，扩展从 `contrib/pisces-h01` 执行 `PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest discover -v -s tests`。这些验证没有使用模型账户、真实桥接或正式身份。
+
+| 环境 | H00 | H01 | 解释 |
+|---|---|---|---|
+| Ubuntu 6.8，回环网络，UID 65534 | [122/122](../evidence/releases/ubuntu-h00.json)，退出 0 | [122/122](../evidence/releases/ubuntu-h01.json)，退出 0 | 公开 H00 根 `1bec519` 与原版 `5948e8e` 的源树一致。H01 为 `94d2c67`。两次脚本各有一次实际不同 UID 分支跳过。第一次准备 H01 时校验包权限阻止检出，退出 128，无脚本执行。随后用同一包在私有目录提供只读副本完成复测 |
+| 云环境 6.18.64，独立命名空间 | [119/122](../evidence/releases/cloud-h00.json)，退出 1 | [120/122](../evidence/releases/cloud-h01.json)，退出 1 | 两边都缺少 `/proc/thread-self/children`，都在 `test_exec_termination.sh` 及 `test_oversized_argv_records.sh` 失败。H00 的 `test_thinkers_pending.sh` 另出现 A、C、B 次序差异，原因未定，不能将此差异归功于扩展 |
+
+审计版 `f17713a` 加入测试、实验与报告，保留上述运行版。扩展[全量结果](../evidence/releases/h01-extension.json)为 187 项通过，退出 0，耗时 1344.629 秒。[发布检查](../evidence/releases/h01-gates.json)包含 Bash 3.2、ShellCheck、泄密扫描、证据校验和两次离线重建。核心 12245 行，沿用上游 12500 行上限。这里的数字只描述覆盖与运行条件。
+
 ## 限时运行、接续与登录自检
 
 公开材料仅含合成身份、无凭据的公开来源统计、空客户端和独立许可的诊断记录。不刊登个人运行的轨迹、文档、账号或用量。各版本用量不能合并成真实行为实验。
