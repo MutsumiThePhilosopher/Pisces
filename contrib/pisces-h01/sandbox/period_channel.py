@@ -16,7 +16,7 @@ from pisces_h01.codec import (canonical, fields, hashed, millis, name, one, pars
 from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
 from pisces_h01.continuity.ledger import Receipt
-from pisces_h01.continuity.policy import Controls
+from pisces_h01.continuity.policy import Controls,MIXED
 
 MAX_FRAME=256*1024
 
@@ -101,7 +101,7 @@ class Remote:
         return row
 
     async def reserve(self, packet):
-        native=packet.validate(self.profile)
+        native=packet.validate(self.gate.grant.backends[packet.envelope["provider"]])
         require(not self.active and not self.closed,"transport_busy")
         await self.io.send("reserve",envelope=packet.envelope,manifest=packet.manifest,native=native)
         row=await self.receive(packet.envelope["request"],"reserved")
@@ -120,8 +120,13 @@ class Remote:
                     await activity.present(digest(row["digest"]))
                     continue
                 raw=row["receipt"]
-                require(raw["request"]==request and raw["tools"]==[], "unexpected_result")
-                result=Receipt(**dict(raw,tools=()))
+                e=packet.envelope
+                require(raw["request"]==request and raw["provider"]==e["provider"] and
+                        type(raw["tools"]) is list and (not raw["tools"] or
+                        self.gate.grant.policy_version==MIXED and e["provider"]=="deepseek" and
+                        e["mode"]=="tools" and e["role"]=="monolith" and not raw["response"]
+                        and raw["state"]=="completed"),"unexpected_result")
+                result=Receipt(**dict(raw,tools=tuple(raw["tools"])))
                 require(row["proof"]==hashed(result.wire()),"terminal_mismatch")
                 return result
         finally:
@@ -147,6 +152,7 @@ class Outgoing:
     def __init__(self, owner, packet):
         self.gate,self.packet=owner,packet
         self.e=packet.envelope
+        self.provider=owner.providers[self.e["provider"]]
         self.start=owner.controls.monotonic()
         self.seen={}
         self.last=0
@@ -156,7 +162,7 @@ class Outgoing:
     def sending(self):
         require(not self.stopped and self.gate.active is self,"stale_outgoing")
         self.gate.controls.check(self.e["role"],self.e["fence"])
-        return self.packet.validate(self.gate.provider.profile)
+        return self.packet.validate(self.provider.profile)
 
     async def present(self, wire_hash):
         require(not self.presented,"double_submit")
@@ -197,6 +203,13 @@ class Authority:
         if store is not None:
             from .period_mail import Mailbox
             self.mail=Mailbox(self,store)
+        self.providers={grant.primary:provider}
+        self.counts={k:0 for k in grant.backends}
+        self.hold=0
+        if grant.policy_version==MIXED:
+            from .period_flash import attach
+            self.providers["deepseek"]=attach(self)
+        require(set(self.providers)==set(grant.backends),"provider_scope")
 
     def attach_web(self,worker):
         from .web_gate import Reads
@@ -217,35 +230,43 @@ class Authority:
                 and self.p.active,"outer_budget")
         e=row["envelope"]
         p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
-        b=self.provider.profile
+        b=self.providers[one(e["provider"],self.providers)].profile
         block=p.validate(b)
         native_request(block)
         request=e["request"]
         require(e["grant"]==self.grant.id and e["policy"]==self.grant.fingerprint and
                 e["epoch"]==self.admission["epoch"]+1 and e["identity"]==self.admission["root"]
-                and e["instance"]==self.p.info["instance"] and e["provider"]==self.grant.primary
+                and e["instance"]==self.p.info["instance"] and e["provider"]==b.provider
                 and b==self.grant.backends[e["provider"]] and request not in self.seen
                 and e["retry_of"] is None and e["role"] in b.roles and
-                self.p.used<b.limit and not p.manifest.get("read_test"), "outer_binding")
+                self.counts[b.provider]<b.limit and not p.manifest.get("read_test"), "outer_binding")
         expected=self.grant.choices(e["provider"],e["role"])
         require(all(e[k]==v for k,v in expected.items() if k!="receive") and
                 e["receive"]<=expected["receive"],"outer_limits")
         expected["receive"]=e["receive"]
         self.controls.check(e["role"],e["fence"])
         item=self.active=Outgoing(self,p)
+        held=b.price(b.max_input,e["receive"])
+        if b.provider=="deepseek":
+            require(self.grant.policy_version==MIXED and held and self.hold+held<=b.cost_cap,
+                    "flash_cap")
+            self.hold+=held
+        self.counts[b.provider]+=1
         self.seen.add(request)
         self.p.used+=1
         receipt=dict(**item.binding,ordinal=self.p.used,hash=e["payload_hash"])
         await asyncio.to_thread(self.p.record,f"reservation-{self.p.used:03}",
               dict(receipt,policy=self.grant.fingerprint,bytes=len(p.raw),role=e["role"],
-                   segment=uid(e["segment"]),at=millis(),provider=b.provider,model=b.model,**expected))
+                   segment=uid(e["segment"]),at=millis(),provider=b.provider,model=b.model,held=held,**expected))
         item.sending()
         await self.port.send("reserved",**receipt)
 
     async def run_one(self,item):
-        rec=await self.provider.run(item.packet,item)
+        rec=await item.provider.run(item.packet,item)
         require(type(rec) is Receipt and all(getattr(rec,k)==v for k,v in item.binding.items())
-                and not rec.tools and rec.provider==self.grant.primary,"outer_terminal")
+                and rec.provider==item.e["provider"] and rec.model==item.e["model"]
+                and (not rec.tools or rec.provider=="deepseek" and rec.state=="completed"
+                     and item.e["mode"]=="tools" and not rec.response),"outer_terminal")
         from pisces_h01.continuity.gateway import check_native
         rec=check_native(rec,item.e)
         proof=rec.wire()
@@ -301,6 +322,9 @@ class Authority:
                 elif op in ("mail","mail.ack"):
                     require(self.mail is not None,"unpaired")
                     self.mail.receive(row)
+                elif op=="flash.results":
+                    from .period_flash import feedback
+                    feedback(self,row)
                 elif op=="reserve":
                     await self.reserve(row)
                 elif op in ("submit","interrupt"):
@@ -310,7 +334,7 @@ class Authority:
                         self.operation=asyncio.create_task(self.run_one(self.active))
                     else:
                         self.active.stopped=True
-                        await self.provider.interrupt(row["request"])
+                        await self.active.provider.interrupt(row["request"])
                 else:
                     require(op=="closed" and not self.operation and not self.active and
                             row["grant"]==self.grant.id and row["proof"]==self.totals and
@@ -326,4 +350,4 @@ class Authority:
             for job in jobs:
                 job.cancel()
             await asyncio.gather(*jobs,return_exceptions=True)
-            await self.provider.close()
+            await asyncio.gather(*(b.close() for b in self.providers.values()))

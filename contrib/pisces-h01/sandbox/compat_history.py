@@ -84,10 +84,19 @@ def periods(base,live,returning=None):
                 "accounting_required")
         measure=summary(rows,seq)
         totals={k:sum(r["sample"][k] for r in rows) for k in ("in_tok","out_tok")}
-        account=frame["report"]["providers"][g.primary]
-        require(account["units"]==len(rows) and not account["unsettled"] and
-                account["limit"]==g.calls and
-                all(account["known"].get(k,0)==v for k,v in totals.items()),"mixed_totals")
+        accounts=frame["report"]["providers"]
+        require(set(accounts)==set(g.backends),"provider_set")
+        for key,b in g.backends.items():
+            account=accounts[key]
+            selected=[r for r in rows if r["provider"]==key]
+            require(account["units"]==len(selected)<=b.limit and not account["unsettled"] and
+                    account["limit"]==b.limit and
+                    all(account["known"].get(k,0)==sum(x["sample"][k] for x in selected)
+                        for k in totals),"mixed_totals")
+            if b.tariff:
+                require(all(r["charge"] is not None and r["charge"]<=r["held"] for r in selected)
+                        and account["committed"]==sum(x["charge"] for x in selected)
+                        and sum(x["held"] for x in selected)<=b.cost_cap,"mixed_charges")
         entries[seq]=dict(state="continuity",checkpoint=seq,real=live,root=plan["root"],
             previous=plan["prefix"],prefix=proof["prefix"],usage=proof["usage"],
             measure=measure,reserved=len(rows),**totals)

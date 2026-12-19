@@ -89,6 +89,7 @@ class Paired:
         self.error = None
         self.polls = 0
         self.pending_dm = False
+        self.unanswered = None
         self.outbound = Outbound(self)
         require(not self.host.broker.messenger,"delivery_owner")
         self.host.broker.messenger=self.outbound
@@ -252,8 +253,37 @@ class Paired:
             return await asyncio.to_thread(self.j.emit, "reply."+event,
                      [change("reply",ident,row,data)], [row.ref,*refs],dict(id=ident, state=state))
 
+    async def reauthorize(self):
+        """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
+        from .policy import MIXED
+        ident=uid(self.unanswered)
+        self.unanswered=None
+        row=self.j.get("reply",ident,required=True)
+        x=row.data
+        u=self.j.get("unit",x["unit"],required=True)
+        require(self.g.grant.policy_version==MIXED and x["state"]=="failed"
+                and x["reason"]=="no_completion" and x["id"]==ident and not x.get("out")
+                and x["grant"]==u.data["grant"]!=self.j.grant and u.data["state"]=="rejected"
+                and u.data["accounting"]=="not_submitted" and not u.data.get("presented")
+                and u.data["receipt"]["reason"]=="before_dispatch" and x["thread"]==self.thread,
+                "reply_reauthorization")
+        if self.error or self.pending_dm or not self.g.inbox.deps.valid({CONVERSATION:x["version"]}):
+            return
+        if self.ready():
+            return
+        fresh=dict(x,grant=self.j.grant,epoch=self.j.epoch,state="queued",lease=None,
+                   prior_job=row.ref,reauthorized=self.j.clock())
+        for k in ("unit","claimed","updated","reason","ended"):
+            fresh.pop(k,None)
+        await asyncio.to_thread(self.j.emit,"reply.queued",[change("reply",ident,row,fresh)],
+                                [row.ref,u.ref],dict(reason="verified_not_submitted"))
+        self.private=True
+        self.queued.set()
+
     async def recover(self):
         """A past claim is neither delivery nor a reason to swallow a message."""
+        if self.unanswered:
+            await self.reauthorize()
         require(not any(x.data["state"] in ("reserved","unknown") for x in
                         self.j.items("part").values()),"part_reconciliation")
         for tid,row in self.j.items("followup").items():

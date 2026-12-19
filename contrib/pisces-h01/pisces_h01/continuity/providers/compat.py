@@ -21,7 +21,7 @@ from ...codec import Fault, Rejected, canonical, fields, hashed, one, parse, req
 from ..context import BOUNDARY, SHARED, Packet, native_request
 from ..journal import digest, integer
 from ..ledger import bound_receipt, unknown, usage
-from ..policy import Grant
+from ..policy import Grant, MIXED
 from .app_rpc import PROGRESS
 
 LIVE="gpt-6.1-terra"
@@ -31,7 +31,7 @@ RECEIPT=48*1024
 
 def validate(packet,g,live):
     e=packet.envelope
-    require(g.mode=="active" and g.primary=="codex" and len(g.profiles)==1
+    require(g.mode=="active" and g.primary=="codex" and (len(g.profiles)==1 or g.policy_version==MIXED)
             and g.purpose==("private" if live else "synthetic") and not g.steering
             and not g.auxiliary and e["role"] in ("monolith","recap","responder","notes")
             and e["grant"]==g.id and e["policy"]==g.fingerprint and
@@ -199,7 +199,7 @@ class Ephemeral:
             return grant.purpose=="synthetic" and self.profile.model==native_model.SIMULATED
         return (os.geteuid()==0 and self.auth["pin"]==self.profile.model==LIVE and
                 grant.purpose=="private" and grant.mode=="active" and
-                self.profile.provider=="codex" and len(grant.profiles)==1)
+                self.profile.provider=="codex" and (len(grant.profiles)==1 or grant.policy_version==MIXED))
 
     def command(self,resources,seconds,end):
         if not self.external:

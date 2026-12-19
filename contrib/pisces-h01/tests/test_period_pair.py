@@ -1,0 +1,102 @@
+"""Single-slot counters and explicit consent for an optional second egress."""
+from dataclasses import asdict,replace
+import json
+import unittest
+from datetime import datetime,timezone
+from unittest.mock import patch
+
+from pisces_h01 import limits
+from pisces_h01.codec import Rejected,hashed
+from pisces_h01.continuity.journal import uuid4
+from pisces_h01.continuity.policy import Grant,Backend,MIXED
+from pisces_h01.continuity.providers.tariff import quoted,companion
+from sandbox import period_grant as policy,period_pair as pair
+
+
+class DualConsent(unittest.TestCase):
+    def setUp(self):
+        self.now=1800000000
+        self.ctrl=limits.Limits(shared_max_output=10000,shared_timeout=300)
+        self.old=dict(guard_digest=hashed(uuid4()),prefix=dict(sha256=hashed(uuid4())),
+                         generation=4,remaining_snapshots=40,personal=True,ready=True)
+        self.end=self.now+10800
+        self.start=dict(schema=policy.LIVE_VERSION,id=uuid4(),guard=self.old["guard_digest"],
+              prefix=self.old["prefix"]["sha256"],generation=4,until=self.end,
+              requests=180,rounds=36,model=policy.LIVE,max_output=10000,idle=300,reply_parts=3,
+              followups=True,initiative_limit=3,coalesce_ms=350,public_reads=4,concurrency=1,
+              retention="existing-private-slot",paired_only=True,allow="one-period-with-existing-chatgpt")
+        self.first=policy.validate(self.start,self.old,policy.LIVE,self.ctrl,self.now,
+                                   policy_installed=True,reads=4)
+        self.next=dict(self.old,owner="continuity",generation=5,last_grant=self.first.id,
+                       prefix=dict(sha256=hashed(uuid4())))
+        self.now+=1250
+        self.summary=dict(grant=self.first.id,failures=[],phase="drain",inflight=0,tools=0,
+                          mailbox=0,unanswered=0,started=5)
+        self.left=self.check()
+        self.payload=dict(self.left,previous=self.first.id,study=uuid4(),schema=pair.VERSION,
+                          id=uuid4(),guard=self.old["guard_digest"],generation=5,
+                          prefix=self.next["prefix"]["sha256"],export=pair.EXPORT,allow=pair.ACTIVATE)
+
+    def check(self,spent=27,initiatives=2,**kw):
+        return pair.residual(self.first,dict(self.summary,**kw),spent,initiatives,
+                             self.end,self.now+300,self.now,self.ctrl)
+
+    def accept(self,**changes):
+        with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
+            clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+            return pair.bind(dict(self.payload,**changes),self.next,self.first,self.left,self.now,live=True)
+
+    def test_M07_M09_D06_separate_admission_and_shared_remainder(self):
+        g=self.accept()
+        self.assertEqual((g.calls,g.rounds,g.initiative_limit),(153,31,1))
+        self.assertEqual(g.until_ms,self.first.until_ms)
+        self.assertEqual(g.duration_ms,g.until_ms-self.now*1000)
+        self.assertEqual(g.policy_version,MIXED)
+        self.assertEqual(g.max_outstanding,1)
+        self.assertEqual(g.web_reads,0)
+        self.assertFalse(g.steering or g.auxiliary)
+        self.assertEqual(g,Grant.load(json.loads(json.dumps(asdict(g)))))
+        b=g.backends["deepseek"]
+        self.assertEqual(b.roles,("monolith",))
+        self.assertEqual((b.limit,b.cost_cap),(50,10_000_000))
+        self.assertLessEqual(b.price(b.max_input,b.max_output)*b.limit,b.cost_cap)
+        self.assertEqual(g.choices("deepseek","monolith"),
+                         dict(receive=4096,effort="max",inactivity_ms=300000))
+        self.assertEqual(g.choices("codex","monolith"),self.first.choices("codex","monolith"))
+        self.assertEqual(self.check(169)["flash_calls"],11)
+        self.assertEqual(self.check(27,3)["initiatives"],0)
+        with self.assertRaises(Rejected):
+            g.choices("deepseek","responder")
+        for field,value in dict(until=self.end+1,requests=154,rounds=32,initiatives=2,flash_calls=51,
+             peak_micro_cny=10000001,export="private",allow=True,previous=uuid4(),guard=hashed(uuid4()),
+             generation=4,id=self.first.id,study="..",prefix=self.start["prefix"],auto=True).items():
+            with self.subTest(key=field),self.assertRaises(Rejected):
+                self.accept(**{field:value})
+        for key,kw in dict(budget=dict(spent=180),rounds=dict(started=36),pending=dict(inflight=1),
+             failed=dict(failures=["network"]),halt=dict(phase="stop"),bad=dict(initiatives=4),
+             tool=dict(tools=1),unheard=dict(unanswered=1)).items():
+            with self.subTest(case=key),self.assertRaises(Rejected):
+                self.check(**kw)
+        self.now=self.end-500
+        with self.assertRaises(Rejected):
+            self.check()
+
+    def test_M09_D06_unknown_derived_private_and_backend_mismatch(self):
+        with self.assertRaises(Rejected):
+            Backend("deepseek","deepseek-flash","text",4,policy.PRIVATE)
+        with self.assertRaises(Rejected):
+            replace(quoted("deepseek-flash","tools",5,cap=10_000_000),domains=("private",))
+        with self.assertRaises(Rejected):
+            replace(self.first,profiles=self.first.profiles+(companion(180,"private"),))
+        g=self.accept()
+        b=g.backends["deepseek"]
+        with self.assertRaises(Rejected):
+            b.allows(("private","unknown"),"monolith")
+        for config in (dict(mode="off"),dict(steering=True),dict(web_reads=1),
+                       dict(profiles=(g.profiles[0],replace(b,input_price=1))),
+                       dict(policy_version="compat.2"),dict(purpose="synthetic")):
+            with self.assertRaises(Rejected):
+                replace(g,**config)
+        with self.assertRaises(Rejected):
+            pair.passed(dict(schema="pisces.synthetic.deepseek/1",trial=self.payload["study"],
+                synthetic=True,external=False),self.payload["study"],self.now)

@@ -84,7 +84,10 @@ def inspect(c, guard, generation):
 def checkpoint(j, guard, generation, policy_version, domains, *, allowed=("codex",)):
     """One small journal checkpoint per stage; the outer vault still saves HOME only at drain."""
     check_guard(j.control, guard, j)
-    require(tuple(allowed) == ("codex",) or (j._domain == "synthetic" and
+    from pisces_h01.continuity.policy import MIXED, PAIRED
+    require(tuple(allowed) == ("codex",) or
+            (tuple(allowed)==("codex","deepseek") and policy_version==MIXED and
+             j._domain=="private" and tuple(domains)==PAIRED) or (j._domain == "synthetic" and
             set(allowed) <= {"codex", "deepseek"}), "provider_mismatch")
     integer(generation, 1, EXTENDED)
     j.refresh()

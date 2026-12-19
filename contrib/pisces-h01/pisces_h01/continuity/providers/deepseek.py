@@ -8,6 +8,7 @@ import time
 from ...codec import Fault, Rejected, canonical, flag, hashed, require
 from ...codex_rpc import native_reply
 from ..journal import integer
+from ..policy import MIXED
 from ..ledger import bound_receipt, unknown
 from .deep_history import Transcript, inspect, scope, summary
 from .deep_wire import Decoder, MODELS, definitions
@@ -38,7 +39,8 @@ class DeepSeek:
         self.evidence=[]
 
     def approved(self,g):
-        return (not self.revoked and g.purpose=="synthetic" and g.backends.get("deepseek")==self.profile
+        return (not self.revoked and (g.purpose=="synthetic" or g.policy_version==MIXED)
+                and g.backends.get("deepseek")==self.profile
                 and self.service.approved(g))
 
     def drop(self,sid,expected=None):
@@ -198,19 +200,7 @@ class DeepSeek:
                 and gate.sessions.current(e),"feedback_authority")
         segment=self.transcripts.get(e["session"])
         require(segment and segment.pending and time.monotonic()<segment.expiry,"feedback_expired")
-        rows=[]
-        for key,raw in proofs:
-            action=gate.j.get("action",key,required=True)
-            v=action.data
-            require(v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
-                    and v["epoch"]==e["epoch"] and v["state"] in ("finished","failed")
-                    and v["result"]==hashed(raw),"unverified_tool")
-            self.profile.allows(set(segment.domains)|set(action.domains),e["role"])
-            payload=canonical(raw)
-            if len(payload.encode())>8192:
-                payload=canonical(dict(truncated=True,hash=hashed(raw),
-                                  prefix=payload.encode()[:4096].decode("utf-8","ignore")))
-            rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
+        rows=verified_results(gate,e,self.profile,segment.domains,proofs)
         segment.receipts(request,rows)
 
     def checkpoint(self,session):
@@ -235,3 +225,26 @@ class DeepSeek:
     async def close(self):
         await self.revoke()
         await self.service.close()
+
+
+def verified_results(gate,e,profile,domains,proofs):
+    """Resolve tool results only at the trusted, networkless journal owner."""
+    request=e["request"]
+    gate.controls.check(e["role"],e["fence"])
+    require(e["provider"]=="deepseek" and e["state"]=="completed"
+            and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
+            and gate.sessions.current(e),"feedback_authority")
+    rows=[]
+    for key,raw in proofs:
+        action=gate.j.get("action",key,required=True)
+        v=action.data
+        require(v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
+                and v["epoch"]==e["epoch"] and v["state"] in ("finished","failed")
+                and v["result"]==hashed(raw),"unverified_tool")
+        profile.allows(set(domains)|set(action.domains),e["role"])
+        payload=canonical(raw)
+        if len(payload.encode())>8192:
+            payload=canonical(dict(truncated=True,hash=hashed(raw),
+                              prefix=payload.encode()[:4096].decode("utf-8","ignore")))
+        rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
+    return rows

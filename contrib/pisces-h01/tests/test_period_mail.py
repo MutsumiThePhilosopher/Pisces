@@ -37,6 +37,9 @@ class PairedPeriod(unittest.TestCase):
     def test_M13_M14_maximum_slot_count_same_effects(self):
         self.exercise("offline-scale",180)
 
+    def test_M05_M09_M11_M13_D02_D04_sealed_dual_provider_one_ledger(self):
+        self.exercise("offline-dual",12)
+
     def exercise(self,action,count):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
@@ -109,6 +112,23 @@ class PairedPeriod(unittest.TestCase):
             self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
             path,=slot.glob("v2-*")
             plan,frame=managed.receipts(path)
+            if action=="offline-dual":
+                providers=frame["report"]["providers"]
+                self.assertEqual(set(providers),{"codex","deepseek"})
+                self.assertEqual(providers["deepseek"]["units"],4)
+                self.assertGreater(providers["codex"]["units"],1)
+                self.assertEqual(sum(x["units"] for x in providers.values()),stats["reserved"])
+                self.assertLessEqual(providers["deepseek"]["committed"],10_000_000)
+                self.assertGreater(providers["deepseek"]["committed"],0)
+                self.assertFalse(any(y["unsettled"] for y in providers.values()))
+                archive=slot/"checkpoints/v2"
+                check=(archive/"ids/pisces/workdir/linked-flash").read_bytes()
+                self.assertRegex(check,rb"^[a-f0-9]{28}$")
+                for file in archive.rglob("*"):
+                    if file.is_file() and not file.is_symlink():
+                        self.assertNotIn(b"volatile-protocol-test",file.read_bytes())
+                both=launch("check-return")
+                self.assertTrue(both["ready"])
             proof=frame["confirmed_hash"]
             self.assertEqual(proof,more["confirmed_hash"])
             self.assertEqual(plan["original_guard"],hashed(json.loads(guard)))
@@ -127,7 +147,8 @@ class PairedPeriod(unittest.TestCase):
                 with vault.locked(str(slot),None):
                     self.fail("duplicate owner")
             if os.getenv("H01_EVIDENCE"):
-                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-capacity.json" if count>12 else "sealed-conversation.json")
+                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-dual.json" if action=="offline-dual" else
+                       "sealed-capacity.json" if count>12 else "sealed-conversation.json")
                 result=dict(operator=one,prior_bytes=prior["bytes"],new_bytes=more["bytes"],
                     prior_generation=prior["generation"],last_generation=more["generation"],
                     unchanged_guard=True,unchanged_prefix=True,prior_epoch=prior["epoch"],

@@ -342,6 +342,10 @@ class Launch:
             if not self.g.controls.room("monolith"):
                 self.finish = "time_margin"
                 return dict(stop=True)
+            previous=self.latest.get("monolith")
+            if previous and not self.g.ledger.report()["providers"][previous["provider"]]["left"]:
+                self.finish="budget"
+                return dict(stop=True)
             stop = self.g.draining or not self.g.ledger.remaining() or t.data["state"] != "runnable"
             if stop:
                 self.finish = "drain" if self.g.draining else (
@@ -354,9 +358,20 @@ class Launch:
             return {}
         require(op=="proposal" and uid(args[0])==self.run and not self.authorized
                 and self.latest.get("monolith"), "wrong_hook")
+        if body=="":
+            # shellm checks the hook before its native no-code FINAL path.
+            # No script or execution ticket is created for an ordinary text return.
+            require(self.g.valid(self.latest["monolith"]),"stale_at_proposal")
+            return {}
         self.code = body
-        self.authorized = await self.host.broker.propose(
-            self.latest["monolith"]["request"],self.run,body)
+        try:
+            self.authorized = await self.host.broker.propose(
+                self.latest["monolith"]["request"],self.run,body)
+        except Rejected as exc:
+            if str(exc) in ("prose","stale_at_proposal"):
+                # Reject this local product. Do not drain the independent responder.
+                self.finish="proposal_rejected"
+            raise
         self.jobs.append(self.authorized)
         return {}
 

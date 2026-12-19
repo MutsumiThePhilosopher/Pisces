@@ -11,6 +11,7 @@ from ..codec import Rejected, canonical, hashed, one, public_data, require
 from ..runtime import session
 from .actions import Result, limited
 from .providers.deep_wire import TOOLS
+from .policy import MIXED
 from .stage import content, stamp
 
 
@@ -69,7 +70,8 @@ async def native_tools(launch, outcome, invocation):
         unit=j.get("unit",outcome.id,required=True).data
         require(launch.role==unit["role"]=="monolith" and unit["segment"]==segment
                 and unit["mode"]=="tools" and unit["provider"]=="deepseek"
-                and g.grant.purpose=="synthetic" and launch.run,"tool_binding")
+                and (g.grant.purpose=="synthetic" or g.grant.policy_version==MIXED)
+                and launch.run,"tool_binding")
         provider=g.providers["deepseek"]
         proofs=[]
         refs=[]
@@ -83,6 +85,10 @@ async def native_tools(launch, outcome, invocation):
         await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),
                                 provider.checkpoint(unit["session"]))
         launch.check("monolith")
+        if (not g.ledger.remaining() or g.draining or
+                not g.ledger.report()["providers"]["deepseek"]["left"]):
+            launch.finish="drain" if g.draining else "budget"
+            raise Rejected("tool_budget_boundary")
         invocation=replace(invocation,sources=tuple(dict.fromkeys([*invocation.sources,*refs])))
         outcome=await g.submit(invocation)
         launch.units.append(outcome.id)

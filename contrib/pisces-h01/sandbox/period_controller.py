@@ -14,7 +14,7 @@ from pisces_h01.continuity.cognitiond import Cognition, shadow
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
-from pisces_h01.continuity.policy import Controls, Grant
+from pisces_h01.continuity.policy import Controls, Grant, MIXED
 from . import archive_policy, continuity_vault as cv, managed_slots, period_grant, vault
 from .native import Native
 from .period_channel import Port, Remote
@@ -39,6 +39,9 @@ def audit(home, mode, info):
     extended=info["capacity"]==archive_policy.EXTENDED
     limit=vault._capacity(personal,extended)
     require(info["capacity"]==limit,"wrong_capacity")
+    if mode=="recover":
+        from . import period_recovery
+        return period_recovery.copied(home,DATA,info)
     count=vault.generation(DATA,limit)
     require(count==info["generation"] and count,"vault_generation")
     if mode=="save":
@@ -104,8 +107,8 @@ async def run(home, file, channels):
         require(grant.mode=="active" and type(personal) is bool and personal==grant.paired_dm
                 and not grant.steering and not grant.auxiliary
                 and (real or not grant.web_reads)
-                and (not real or (personal and grant.policy_version=="compat.2"))
-                and len(grant.profiles)==1 and home.name=="h01-"+guard["instance"]
+                and (not real or (personal and grant.policy_version in ("compat.2",MIXED)))
+                and (len(grant.profiles)==1 or grant.policy_version==MIXED) and home.name=="h01-"+guard["instance"]
                 and grant.primary=="codex" and len(channels)==grant.calls
                 and grant.profiles[0].mode=="codex_ephemeral"
                 and guard["profile"]==grant.profiles[0].model==
@@ -125,13 +128,17 @@ async def run(home, file, channels):
             try:
                 control=Controls(grant)
                 backend=Remote(port,grant.profiles[0])
-                if grant.policy_version=="compat.2":
+                providers={"codex":backend}
+                if grant.policy_version==MIXED:
+                    from .period_flash import Link
+                    providers["deepseek"]=Link(backend,grant.backends["deepseek"])
+                if grant.policy_version in ("compat.2",MIXED):
                     from pisces_h01.continuity.providers.compat import Ephemeral
                     backend.version=Ephemeral.version
                 journal=Journal(c)
                 with journal.owner(guard["instance"],grant.id,domain=grant.purpose,
                                    policy={"fingerprint":grant.fingerprint}):
-                    async with Gateway(journal,control,{"codex":backend},
+                    async with Gateway(journal,control,providers,
                                        mirror=backend.reserve,workspace=True) as g:
                         backend.gate=g
                         backend.listener=asyncio.create_task(backend.listen())
@@ -144,6 +151,7 @@ async def run(home, file, channels):
                                 from pisces_h01.continuity.direct import Paired
                                 backend.mail=Client(backend)
                                 dm=Paired(h,None,frame["started"],link=backend.mail,real=real)
+                                dm.unanswered=admission.get("unanswered")
                                 # Resolve the original inbox frontier before offering initiative.
                                 try:
                                     await dm.poll()
@@ -166,7 +174,7 @@ async def run(home, file, channels):
                             summary=await owner.run()
                     require(not n.running and budget.snapshot(c.directory)["paused"],"still_running")
                     cv.checkpoint(journal,guard,admission["generation"]+1,grant.policy_version,
-                                  list(grant.profiles[0].domains))
+                                  list(grant.profiles[0].domains),allowed=tuple(providers))
                     signature=journal.checksum()
                     units=list(g.ledger.current().values())
                     report=g.ledger.report()

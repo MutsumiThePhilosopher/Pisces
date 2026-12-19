@@ -4,6 +4,7 @@ from __future__ import annotations
 from ..codec import hashed, key, name, require, uid
 from .journal import change, uuid4
 from .threads import Threads
+from .policy import MIXED
 
 
 def session_key(thread, role):
@@ -70,6 +71,11 @@ class Sessions:
         k = session_key(inv.thread, inv.role)
         old = j.get("session", k)
         backend = old.data["provider"] if old else g.primary
+        if not old and g.policy_version==MIXED and inv.role=="monolith":
+            admitted=j.get("runtime",g.id)
+            if (admitted and admitted.data.get("flash_exploration")==inv.thread and
+                    admitted.data["subject"]==inv.thread and not j.get("followup",inv.thread)):
+                backend="deepseek"
         b = self.check(backend, inv.role, set(t.domains+w.domains) | set(inv.domains))
         policy = self.policy(backend,inv)
         if old:

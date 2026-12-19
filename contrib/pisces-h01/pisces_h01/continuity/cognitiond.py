@@ -16,6 +16,8 @@ from ..runtime import session
 from ..store import value
 from .journal import change, replay
 from .scheduler import Arbiter, Ready, Scheduling
+from .policy import MIXED
+from .sessions import session_key
 from .threads import Threads
 
 
@@ -110,6 +112,7 @@ class Cognition:
         self.arbiter = Arbiter(self.cfg, previous)
         self.failures = []
         self.allowed = set()
+        self.flash_exploration=None
         self.previous = host.authorize
         self.done = None
         self.last_view = None
@@ -210,6 +213,11 @@ class Cognition:
 
     def candidates(self):
         ready = list(ordinary(self.j,self.j.clock()))
+        permitted=self.g.ledger.report()["providers"]
+        def admitted(tid):
+            s=self.j.get("session",session_key(tid,"monolith"))
+            return not s or permitted.get(s.data["provider"],{}).get("left",0)>0
+        ready=[t for t in ready if admitted(t)]
         # A local lease is a grant for one native stretch. Within that
         # stretch, permits continue to compete with other requests.
         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
@@ -226,14 +234,19 @@ class Cognition:
         if self.projection and not self.projection.done():
             return
         tickets, total = self.candidates()
-        if not tickets:
+        fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
+        if not tickets or fresh:
             if not self.cfg.exploration or now<self.next_open:
                 return
             # This is open, with no synthetic obligation or attributed memory.
             tid = await asyncio.to_thread(Threads(self.j).open)
             self.opened += 1
             self.next_open = now+self.cfg.idle_ms/1000
-            tickets, total = [Ready(tid)], 1
+            if fresh:
+                # One new exploratory focus for an explicitly paired trial. Existing
+                # sessions remain contenders after this grant's initial allocation.
+                self.flash_exploration=tid
+            tickets, total = [Ready(tid)], total+1
         decision = self.arbiter.decide(tickets)
         tid = decision["winner"]
         self.controls.check("monolith")
@@ -242,6 +255,8 @@ class Cognition:
         row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
                    ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
                    phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
+        if self.flash_exploration:
+            row["flash_exploration"]=self.flash_exploration
         await asyncio.to_thread(self.j.emit,"focus.arbitration",
               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
@@ -298,7 +313,8 @@ class Cognition:
         if dormant:
             await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
                                     "repeated_material",refs=[service_ref.ref])
-        if stretch.finish not in ("local_final","budget","drain","yield","time_margin"):
+        if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
+                                  "proposal_rejected","stale"):
             self.failures.append(stretch.finish)
             self.done=self.controls.status() or "segment_failed"
         if any(u["state"]=="unknown" for u in rows):

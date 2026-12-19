@@ -1,0 +1,44 @@
+"""Synthetic Flash SSE for --offline-dual. Only the model response is simulated."""
+import json
+from pathlib import Path
+import sys
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from deep_fixture import call,chat
+
+
+class Synthetic:
+    def __init__(self):
+        self.called=0
+        self.observed=None
+
+    def respond(self,raw):
+        self.called+=1
+        data=json.loads(raw)
+        assert data["stream"] and data["tools"] and data["model"]=="deepseek-flash"
+        assert data["reasoning_effort"]=="max"
+        messages=data["messages"]
+        current=json.loads(messages[-1]["content"])["input"][-1]
+        marker=json.loads(current["content"].split("\n",1)[1])
+        assert marker["role"]=="monolith"
+        seen=[x for x in messages if x["role"]=="assistant"]
+        assert all(x.get("reasoning_content")=="volatile-protocol-test" for x in seen)
+        def answer(code):
+            tick=chr(96)*3
+            return chat(tick+"bash\n"+code+"\n"+tick,opaque="volatile-protocol-test")
+        if self.called==1:
+            return chat(tools=[call("sandbox_job","head -c 14 /dev/urandom | od -An -tx1 | tr -d ' \\n'")],
+                        opaque="volatile-protocol-test")
+        feedback=[x for x in messages if x["role"]=="tool"]
+        assert len(feedback)==1
+        if self.called==2:
+            receipt=json.loads(feedback[0]["content"])
+            assert receipt["rc"]==0
+            import re
+            self.observed=re.search(r"\b[a-f0-9]{28}\b",receipt["stdout"])[0]
+            return answer("printf %s "+self.observed+" > linked-flash")
+        if self.called==3:
+            assert self.observed in str(seen) and marker["communication"]["operation"]=="share"
+            return answer("continuity share <<'MESSAGE'\nI compared the two editions.\nMESSAGE")
+        assert self.called==4 and "I compared the two editions." in str(marker["paired_feedback"])
+        return answer("FINAL='I can return to this comparison later.'")

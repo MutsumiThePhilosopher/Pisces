@@ -17,7 +17,7 @@ import time
 
 from pisces_h01.codec import canonical, hashed, one, parse, require, uid
 from pisces_h01.config import private
-from pisces_h01.continuity.policy import Grant
+from pisces_h01.continuity.policy import Grant, MIXED
 from . import managed_slots, sealed, vault
 from .native import BASE
 
@@ -36,7 +36,7 @@ def parent(base, guard):
 def command(mode,base,period=None,seconds=360):
     require(not os.geteuid() and base.parent==vault.ROOT and vault.NAME.fullmatch(base.name),
             "operator_slot")
-    one(mode,("check","restore","compute","save"))
+    one(mode,("check","restore","compute","save","verify-closed","seal-closed"))
     lab=runpy.run_path(str(BASE/"deploy/sealed-lab"))
     args=lab["unit"](max(130,min(seconds,10800)))[:-2]
     args.extend(["-p","LimitNOFILE=4096"])
@@ -47,7 +47,11 @@ def command(mode,base,period=None,seconds=360):
         require(stage.is_dir() and stage.resolve(strict=True)==stage,"stage")
         if mode=="save":
             args.extend(["-p","ReadWritePaths="+str(base/"checkpoints")])
-        else:
+        elif mode=="seal-closed":
+            dest=path/"recovered"
+            require(dest.is_dir() and dest.resolve(strict=True)==dest,"recovery_target")
+            args.extend(["-p","ReadWritePaths="+str(dest)])
+        elif mode!="verify-closed":
             args.extend(["-p","ReadWritePaths="+str(stage)])
             if mode=="compute":
                 args.extend(["-p","ReadWritePaths="+str(private(path/"admission"))])
@@ -56,7 +60,7 @@ def command(mode,base,period=None,seconds=360):
 
 
 def snapshot(mode,base,period=None):
-    p=subprocess.run(command(one(mode,("check","restore","save")),base,period),
+    p=subprocess.run(command(one(mode,("check","restore","save","verify-closed","seal-closed")),base,period),
             stdout=subprocess.PIPE,stdin=subprocess.DEVNULL,env=sealed.BASE_ENV,timeout=240)
     require(p.returncode==0,"snapshot_"+mode)
     return parse(p.stdout,65536)
@@ -91,10 +95,15 @@ def supervise(args):
     require(grant.id==grant_id and details["schema"]==window.HANDOVER
             and details["instance"]==guard["instance"] and hashed(guard)==details["original_guard"]
             and grant.paired_dm and guard["profile"]==grant.profiles[0].model
-            and grant.policy_version=="compat.2" and grant.mode=="active"
+            and grant.policy_version in ("compat.2",MIXED) and grant.mode=="active"
             and not (path/"sealed").exists(),"period_guard")
-    if mode=="save":
-        window.receipts(path)
+    if mode in ("verify-closed","seal-closed"):
+        from . import period_recovery
+        result=period_recovery.inspect(base,guard,path,mode)
+    elif mode=="save":
+        _,frame=window.receipts(path)
+        if "recovery" in frame:
+            stage=path/"recovered"
         result=window.execute(stage,base,guard,"save",generation=seq)
     else:
         require(held(path/"grant") and not (path/"drained").exists() and

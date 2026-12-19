@@ -18,10 +18,10 @@ from . import period_service, slack_pair, vault
 PHASES=("waiting","draining","cancelling","provider","submitting","tool","native","rest",
         "quiet","expired","time_margin","budget","rounds","stop","drain","pause","force",
         "ownership_loss","reconciliation_required","operator_stop","not_admitted",
-        "controller_error","segment_failed","monolith_stopped","role_stopped","unknown")
+        "controller_error","segment_failed","monolith_stopped","role_stopped","recovered","unknown")
 ROLES=("monolith","recap","responder","notes",None)
 FINISH=("local_final","budget","drain","yield","stale","failed","revoked","cancelled",
-        "unknown","rejected","time_margin","completed")
+        "unknown","rejected","time_margin","completed","proposal_rejected")
 COUNTS=("started","ended","exploratory","tools","mailbox","queued","projection","unanswered")
 MAIL=("polls","received","last_poll","fault","unknown")
 
@@ -171,7 +171,9 @@ def usage_rows(path,g):
         at=integer(b.get("at",ticket.stat().st_mtime_ns//1000000))
         receipt=read(result) if result.exists() else {}
         if receipt:
-            require(receipt["request"]==rid and receipt["grant"]==g.id,"receipt_binding")
+            require(receipt["request"]==rid and receipt["grant"]==g.id and
+                    receipt["provider"]==b["provider"] and receipt["model"]==b["model"],
+                    "receipt_binding")
         from pisces_h01.continuity.ledger import usage,TERMINALS
         counts=usage(receipt.get("usage")) or {}
         end=result.stat().st_mtime_ns//1000000 if receipt else None
@@ -182,7 +184,15 @@ def usage_rows(path,g):
                     request_ms=max(0,end-at) if end is not None else None,
                     state=one(receipt["state"],TERMINALS) if receipt else "pending",
                     **{k:counts.get(k) for k in ("in_tok","out_tok","think_tok")})
+        provider=one(b["provider"],g.backends)
+        profile=g.backends[provider]
+        require(b["model"]==profile.model and role in profile.roles and
+                b.get("held")==profile.price(profile.max_input,b["receive"]),"provider_receipt")
+        charge=None
+        if resolved and {"in_tok","out_tok","cached"}<=counts.keys():
+            charge=profile.price(counts["in_tok"],counts["out_tok"],counts["cached"])
         yield dict(ordinal=i,id=rid,segment=uid(b.get("segment",rid)),start=at,end=end,
+                   provider=provider,held=b.get("held"),charge=charge,
                    cap=integer(b["receive"]),idle=integer(b["inactivity_ms"]),
                    resolved=resolved,sample=sample)
 
@@ -275,6 +285,19 @@ def snapshot(base,current_period,*,display=False):
         messages=m,counters=counts,unresolved=sum(not x["resolved"] for x in entries),
         metered=sum(x["sample"]["out_tok"] is not None for x in entries),
         usage=totals)
+    if "deepseek" in g.backends:
+        flags["providers"]={}
+        for key,b in g.backends.items():
+            rows=[x for x in entries if x["provider"]==key]
+            values=[r["charge"] for r in rows]
+            flags["providers"][key]=dict(model=b.model,calls=len(rows),limit=b.limit,
+                reserved_micro=sum(x["held"] for x in rows) if b.tariff else None,
+                estimated_micro=sum(values) if b.tariff and None not in values else None,
+                cap_micro=b.cost_cap,tariff="CNY-peak" if b.tariff else None)
+        if "carry" in info:
+            carry=info["carry"]
+            flags["carried"]={k:integer(carry[k]) for k in
+                       ("prior_requests","prior_rounds","prior_initiatives","prior_unsubmitted")}
     if display:
         from .period_cards import decorate
         decorate(flags,path,g,entries,posts,working,now)

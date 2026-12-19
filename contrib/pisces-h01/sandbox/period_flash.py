@@ -1,0 +1,184 @@
+"""Flash on the existing single permit. Only the parent starts a fixed credential worker.
+
+The controller receives completed text or a closed proposal, never the native
+protocol transcript. A successful tool result must make the reverse trip via
+the trusted broker and match the outstanding call order. The simulation
+branch has neither a service process nor an external credential.
+"""
+from __future__ import annotations
+
+import asyncio
+from contextlib import suppress
+import os
+import runpy
+import time
+
+from pisces_h01.codec import fields,parse,require,uid
+from pisces_h01.continuity.policy import MIXED
+from pisces_h01.continuity.providers import secure_http as wire
+from pisces_h01.continuity.providers.deep_history import inspect
+from pisces_h01.continuity.providers.deepseek import DeepSeek,HTTPResult,verified_results
+from pisces_h01.continuity.providers.tariff import companion
+from .native import BASE
+
+
+class Link:
+    """Second handle to the same channel and reader. Never creates a second slot."""
+    external=False
+    version=DeepSeek.version
+
+    def __init__(self,remote,profile):
+        self.remote,self.profile=remote,profile
+        self.meta={}
+
+    async def run(self,packet,activity):
+        result=await self.remote.run(packet,activity)
+        if result.state=="completed":
+            sid=packet.envelope["session"]
+            self.meta[sid]=dict(schema="deepseek.volatile/1",sequence=result.protocol["segment"],
+                through=packet.envelope["seq"],waiting=len(result.tools),
+                expires=time.monotonic()+self.profile.buffer_seconds,
+                manifest=result.protocol["manifest"]["hash"])
+        return result
+
+    def checkpoint(self,sid):
+        value=self.meta.get(sid)
+        # No durable session-restoration promise. A stop or a volatile miss is a cold start.
+        if value and time.monotonic()<value["expires"]:
+            return {k:v for k,v in value.items() if k!="expires"}
+        return None
+
+    def feedback(self,gate,request,proofs):
+        e=gate.j.get("unit",request,required=True).data
+        sid=e["session"]
+        require(gate is self.remote.gate and gate.grant.policy_version==MIXED
+                and self.checkpoint(sid) and self.meta[sid]["waiting"]==len(proofs)>0,
+                "feedback_scope")
+        rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs)
+        self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
+                             epoch=e["epoch"],session=sid,rows=rows)
+        self.meta[sid]["waiting"]=0
+
+    async def interrupt(self,request):
+        return await self.remote.interrupt(request)
+
+    async def close(self):
+        self.meta.clear()
+
+
+def feedback(authority,row):
+    fields(row,("op","request","grant","epoch","session","rows"))
+    require(authority.grant.policy_version==MIXED and row["grant"]==authority.grant.id
+            and row["epoch"]==authority.admission["epoch"]+1 and
+            type(row["rows"]) is list and row["rows"],"feedback_authority")
+    authority.controls.check("monolith")
+    flash=authority.providers["deepseek"]
+    segment=flash.transcripts.get(uid(row["session"]))
+    require(segment and not flash.revoked and time.monotonic()<segment.expiry
+            and segment.pending and segment.origin==uid(row["request"]),"feedback_expired")
+    for msg in row["rows"]:
+        fields(msg,("role","tool_call_id","content"))
+        require(msg["role"]=="tool" and len(msg["content"].encode())<=16384,"feedback_content")
+    segment.receipts(row["request"],row["rows"])
+
+
+class Service:
+    def __init__(self,authority):
+        self.a=authority
+        g=authority.grant
+        self.bound=g.fingerprint
+        self.external=authority.p.real
+        self.closed=False
+        self.wire=None
+        self.seen=set()
+        self.fixture=None
+        require(self.approved(g),"mixed_scope")
+        if not self.external:
+            # Load only from the immutable test tree for an offline synthetic grant.
+            self.fixture=runpy.run_path(str(BASE/"tests/paired-flash"))["Synthetic"]()
+
+    def approved(self,g):
+        return (not self.closed and self.a.grant==g and g.fingerprint==self.bound
+                and g.policy_version==MIXED and g.mode=="active" and g.paired_dm
+                and self.external==(g.purpose=="private") and
+                (not self.external or not os.geteuid()) and
+                g.backends["deepseek"]==companion(g.calls,g.purpose,live=self.external))
+
+    def verified_input(self,request,wire_hash):
+        require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")
+        return self.wire[2]
+
+    def bind(self,request,body,profile,opts):
+        g=self.a.grant
+        item=self.a.active
+        require(item and self.approved(g) and item.e["request"]==uid(request) and
+                item.e["provider"]=="deepseek" and item.e["mode"]=="tools"
+                and item.e["role"]=="monolith" and not self.wire and
+                profile==g.backends["deepseek"] and request not in self.seen
+                and len(self.seen)<profile.limit and self.a.counts["deepseek"]==len(self.seen)+1
+                and self.a.hold<=profile.cost_cap and
+                opts==dict(enabled=True,stream=True,effort=item.e["effort"],max_tokens=item.e["receive"]),
+                "flash_authority")
+        native=item.sending()
+        meta=dict(unit=request,wire=inspect(body,profile,**opts),options=opts,
+                  grant=self.bound,profile=profile.mode)
+        wire.verify(meta,body,live=self.external)
+        data=parse(body,wire.INPUT)
+        last=parse(data["messages"][-1]["content"],wire.INPUT)
+        require(last["segment"]==item.e["segment"] and last["through"]==item.e["seq"]
+                and last["input"][-1]==native["messages"][-1],"last_input")
+        self.seen.add(request)
+        self.wire=(request,meta["wire"],last["input"][-1]["content"])
+        return meta
+
+    async def exchange(self,request,body,profile,opts,fence,sent,feed):
+        meta=self.bind(request,body,profile,opts)
+        worker=None
+        try:
+            fence()
+            if not self.external:
+                await sent()
+                feed(self.fixture.respond(body))
+                return HTTPResult(200)
+            cap=min(1000,max(1,self.a.controls.left()//1000))
+            worker=await asyncio.create_subprocess_exec(*wire.unit_command(cap),
+                     stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
+                     stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
+            await wire.transmit(worker.stdin,b"M",meta)
+            await wire.transmit(worker.stdin,b"B",body)
+            unit=request.encode()
+            require(await wire.receive(worker.stdout)==(b"R",unit),"no_tls_ready")
+            fence()
+            require(self.approved(self.a.grant) and self.wire[:2]==(request,meta["wire"]),"changed")
+            # After release a missing response is unknown, never an automatic retry.
+            worker.stdin.write(wire.encode(b"S",unit))
+            await sent()
+            await worker.stdin.drain()
+            size=0
+            while True:
+                tag,chunk=await wire.receive(worker.stdout)
+                if tag==b"E":
+                    status=fields(parse(chunk),("status","retry_after"))
+                    require(await worker.wait()==0,"worker_exit")
+                    return HTTPResult(**status)
+                size+=len(chunk)
+                require(tag==b"D" and size<=wire.WIRE,"service_frame")
+                feed(chunk)
+        finally:
+            self.wire=None
+            if worker and worker.returncode is None:
+                with suppress(ProcessLookupError):
+                    worker.terminate()
+                with suppress(Exception):
+                    await asyncio.wait_for(worker.wait(),3)
+
+    async def close(self):
+        self.closed=True
+        self.wire=None
+
+
+def attach(authority):
+    g=authority.grant
+    require(g.policy_version==MIXED and g.primary=="codex" and authority.mail,"paired_route")
+    service=Service(authority)
+    return DeepSeek(g.backends["deepseek"],service,stream=True)

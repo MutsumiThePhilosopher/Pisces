@@ -199,7 +199,8 @@ class Mailbox:
         ex=slack.Exchange(self.store,self.instance,self.permitted,real=self.real)
         self.polls+=1
         try:
-            item=ex.begin("reply",period_start=self.p.started,inbox=self.reader,
+            start=getattr(self.p,"carry",{}).get("origin",self.p.started)
+            item=ex.begin("reply",period_start=start,inbox=self.reader,
                           before_claim=self.permitted,durable=durable,revisions=True)
             self.last_poll=int(self.p.clock())
             self.fault=False
@@ -250,6 +251,11 @@ class Mailbox:
             return
 
     def claim(self,ticket,request):
+        if (self.latest is None and not self.received and self.last_poll and
+                ticket["instance"]==getattr(self.p,"carry",{}).get("unanswered")):
+            # Only the verified unsent, unedited ticket may be re-authorized.
+            # compose() below revalidates pairing and the actual outbound reservation.
+            self.latest=slack.ticket(ticket,self.real)
         require(self.latest==ticket and not self.claimed,"unclaimed")
         version=self.version
         self.current(version)
@@ -324,10 +330,15 @@ class Mailbox:
         items={x["id"]:x for x in packet.manifest["included"] if x["kind"]=="paired_feedback"}
         if not items:
             return ()
-        require(e["role"]=="monolith" and self.g.policy_version=="compat.2","input_scope")
-        instructions,data=render(packet,self.g,self.real)
-        require(wire==hashed([instructions,data,e["model"],e["effort"]]),"wire_mismatch")
-        content=parse(data,256*1024)[-1]["content"].split("\n",1)[1]
+        from pisces_h01.continuity.policy import MIXED
+        require(e["role"]=="monolith" and self.g.policy_version in ("compat.2",MIXED),"input_scope")
+        if e["provider"]=="deepseek":
+            service=self.a.providers["deepseek"].service
+            content=service.verified_input(e["request"],wire).split("\n",1)[1]
+        else:
+            instructions,data=render(packet,self.g,self.real)
+            require(wire==hashed([instructions,data,e["model"],e["effort"]]),"wire_mismatch")
+            content=parse(data,256*1024)[-1]["content"].split("\n",1)[1]
         entries=parse(content,128*1024)["paired_feedback"]["recent"]
         matches=[]
         for x in entries:

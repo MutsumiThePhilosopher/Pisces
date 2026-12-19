@@ -22,7 +22,7 @@ from pisces_h01 import limits, native_model
 from pisces_h01.codec import canonical, hashed, millis, one, parse, require, uid
 from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
-from pisces_h01.continuity.policy import Backend, Grant
+from pisces_h01.continuity.policy import Backend, Grant, MIXED
 from pisces_h01.continuity.providers.codex_session import Codex
 from . import (archive_policy, connected, managed_slots, night_review, period_grant,
                period_service, sealed, slack_pair, vault, web_gate)
@@ -52,21 +52,26 @@ def environment(guard):
     return dict(sealed.BASE_ENV,HOME=str(home_of(guard)),TMPDIR="/tmp")
 
 
-def sealed_args(folder, origin, guard, mode, *, pipe=None, channels=()):
+def sealed_args(folder, origin, guard, mode, *, pipe=None, channels=(),source=None):
     home=home_of(guard)
     require(folder==folder.resolve(strict=True) and folder.is_dir() and
             folder.stat().st_uid==(os.geteuid() or 65534) and not folder.stat().st_mode&0o077,
             "stage_boundary")
     worker=mode=="compute"
     require(worker==(pipe is not None)==bool(channels),"worker_isolation")
-    checkpoint=None if worker else origin/"checkpoints"
+    require((mode=="recover")==bool(source),"recovery_mount")
+    if source:
+        require(source.resolve(strict=True)==source and source.parent.parent==origin
+                and source.name=="stage" and source.is_dir() and source.stat().st_uid==folder.stat().st_uid
+                and not source.stat().st_mode&0o077,"recovery_mount")
+    checkpoint=None if worker else (source or origin/"checkpoints")
     role="wake-resume" if os.path.lexists(origin.parent/(origin.name+".interval")) else "local-resume"
     initial=sealed.controller(home,role,channels if worker else None,
                               checkpoints=checkpoint,save=mode=="save")
     i=initial.index(str(home))
     require(initial[i-1]=="--bind" and initial[i+1]==str(home),"fixed_mount")
     initial[i]=str(folder)
-    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute","save"))]
+    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute","save","recover"))]
     if worker:
         suffix.extend(str(v) for v in (pipe,*channels))
     return [*initial[:initial.index(str(sealed.PROGRAM))],*suffix]
@@ -85,7 +90,8 @@ def execute(folder,base,guard,mode,**data):
         return period_service.snapshot(mode,base,uid(folder.parent.name[3:]))
     cap=archive_policy.limit(base,guard)
     data.update(capacity=cap,personal=archive_policy.personal(base))
-    p=subprocess.run(sealed_args(folder,base,guard,mode),env=environment(guard),
+    source=data.pop("source",None)
+    p=subprocess.run(sealed_args(folder,base,guard,mode,source=source),env=environment(guard),
              input=canonical(dict(data,guard=guard)).encode(),stdout=subprocess.PIPE,timeout=120)
     require(not p.returncode,"sealed_"+mode)
     return parse(p.stdout,65536) if p.stdout else {}
@@ -132,8 +138,10 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False):
         require(not scale or paired and compat and authority is None,"capacity_synthetic")
+        require(not dual or (paired and compat),"dual_scope")
+        self.dual=dual
         self.scale=scale
         self.authority=authority
         self.compat=compat
@@ -155,7 +163,9 @@ class Window:
             self.admission["after"]=validate_personal(p,self.admission)
         self.p=p
         if p.real:
-            self.grant=period_grant.authorize(p,self.admission,self.authority)
+            from . import period_pair
+            policy=period_pair if self.dual else period_grant
+            self.grant=policy.authorize(p,self.admission,self.authority)
             self.path(self.grant.id)
         else:
             self.simulation()
@@ -191,6 +201,9 @@ class Window:
                  receive=ctrl.shared_max_output,ordinary_receive=ctrl.max_output,
                  effort=ctrl.autonomous_effort,ordinary_effort=ctrl.ordinary_effort,
                  inactivity_ms=ctrl.shared_timeout*1000,rounds=p.limit,rest_ms=p.rest*1000)
+        if self.dual:
+            from .period_pair import paired
+            self.grant=paired(self.grant,live=False)
 
     async def exchange(self,probe,auth):
         p=self.p
@@ -281,7 +294,8 @@ class Window:
         p.record("grant",dict(schema=HANDOVER,authority=asdict(self.grant),instance=p.info["instance"],
                   previous=p.seq,previous_digest=self.admission["continuity_digest"],
                   prefix=self.admission["prefix"],root=self.admission["root"],
-                  original_guard=hashed(read(formal)),start=p.started,end=p.until))
+                  original_guard=hashed(read(formal)),start=p.started,end=p.until,
+                  **({"carry":p.carry} if self.dual and p.real else {})))
         with private(p.closed).open("rb") as f:
             fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
             ownership(p.base,p.info,self.admission)
@@ -316,7 +330,7 @@ def receipts(path):
     require(frame["root"]==details["root"] and frame["grant"]==g.id
             and path.name=="v2-"+g.id and (g.purpose=="synthetic" and
                 g.profiles[0].model==native_model.SIMULATED or
-                g.purpose=="private" and g.paired_dm and g.policy_version=="compat.2"
+                g.purpose=="private" and g.paired_dm and g.policy_version in ("compat.2",MIXED)
                 and g.profiles[0].model==period_grant.LIVE),"checkpoint_grant")
     proof=frame["proof"]
     require(frame.get("channels",g.calls)==g.calls and len(proof)==frame["report"]["used"]<=g.calls and
@@ -367,13 +381,15 @@ def commit(base,guard,path,seq):
             "checkpoint_guard")
     ownership(base,guard,info)
     generation=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
-    stage=path/"stage"
+    recovered="recovery" in frame
+    stage=path/("recovered" if recovered else "stage")
     if generation==seq:
         execute(stage,base,guard,"save",generation=seq)
     result=check(base,guard)
     require(result["generation"]==seq+1 and result["root"]==info["root"] and
             result["continuity_digest"]==frame["digest"] and result["last_grant"]==frame["grant"]
-            and result["proofs"]==frame["proof"] and result["epoch"]==frame["epoch"],
+            and result["proofs"]==frame["proof"]+([frame["refused_proof"]] if recovered else [])
+            and result["epoch"]==frame["epoch"],
             "sealed_replay")
     summary=frame["summary"]
     clean=result["ready"] and not frame["report"]["pending"]
@@ -394,6 +410,9 @@ def commit(base,guard,path,seq):
                                       prefix=result["prefix"],usage=result["usage_anchor"])
         public["mail"]=frame["mail"]
         public["ok"]=public["ok"] and not any(frame["mail"][k] for k in ("fault","unknown"))
+    if recovered:
+        public.update(recovered=True,interrupted=True,prior_phase=frame["recovery"]["prior_phase"],
+                      unsubmitted=1,new_calls=0,new_effects=0)
     save(path,"sealed",public)
     # The stage contains the same private data plus transient IPC artifacts.
     require(shutil.rmtree.avoids_symlink_attacks,"safe_cleanup")
@@ -490,18 +509,24 @@ def entry(action,slot,raw=None):
                      (os.geteuid() and guard["profile"]==native_model.SIMULATED)),
                     "storage_scope")
             return archive_policy.approve(base,guard)
+        if action in ("verify-closed","seal-closed"):
+            from . import period_recovery
+            return period_recovery.start(base,guard,action)
         if action=="reconcile":
             require(os.geteuid()==0 or guard["profile"]==native_model.SIMULATED,"operator_only")
             return reconcile(base,guard)
         report=status(base,guard,shadow=action=="shadow")
         if action in ("shadow","preflight"):
             return dict(report,ok=report["ready"],mode=action)
-        if action in ("check-terra","allow-terra"):
+        if action in ("check-terra","allow-terra","check-dual","allow-dual"):
+            from . import period_pair
             require(raw and not os.geteuid(),"operator_only")
+            dual=action.endswith("-dual")
             period=connected.Connected(slot,base,guard,real=True,
-                    continuity=Window(report,compat=True,paired=True,authority=raw))
-            if action=="check-terra":
-                return period_grant.describe(period.continuity.grant)
+                    continuity=Window(report,compat=True,paired=True,authority=raw,dual=dual))
+            if action.startswith("check-"):
+                policy=period_pair if dual else period_grant
+                return policy.describe(period.continuity.grant)
             trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
             return period.run_joined(trial["launch"],emit=lambda _:None)
         if action in ("return-off","check-return"):
@@ -523,12 +548,12 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale"))
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        require(action in ("offline","offline-compat","offline-paired","offline-scale"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
-                                 scale=action=="offline-scale"))
+                                 scale=action=="offline-scale",dual=action=="offline-dual"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

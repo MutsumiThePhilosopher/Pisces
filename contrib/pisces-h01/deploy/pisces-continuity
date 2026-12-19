@@ -24,14 +24,19 @@ HELP="""pisces-continuity MODE SLOT
   --offline-paired  isolated rehearsal on a synthetic pisces-night --offline slot
                     real dispatcher and sandbox, simulated model and Slack, max 12 submits
   --offline-scale   paired rehearsal, provision up to 180 single-use channels, simulated only
+  --offline-dual    sealed paired rehearsal with simulated Codex and Flash, real tools
+  --check-dual      validate separate data and price grant for a closed period's remainder
+  --allow-dual      use that remainder once, never resets the deadline or the shared cap
   --extend-archive  authorize 96 snapshots only for this stopped private slot, no deletion
   --check-terra     stopped private slot, verify a one-period policy on stdin. No network
   --allow-terra     exercise that explicit one-period authority. Root operator only
+  --verify-closed   read-only proof that a stopped controller rejected a DM before dispatch
+  --seal-closed     archive a verified closed controller on a copy with no new calls
   --reconcile       finish a drained, verified archive only. No retries or new calls
   --check-return    verify complete receipt history and eligibility for classic H01
   --return-off      hand back to this release's classic H01 path. Never starts it
 Preflight and shadow are read-only. Extending storage grants no compute permission.
-No automatic resumption or takeover. Only --allow-terra can start a private period.
+No automatic resumption or takeover. Only --allow-terra or --allow-dual can spend a grant.
 Root must use a verified release and an existing private slot name. Non-root tests
 use absolute paths in private temporary directories. Never include credentials."""
 
@@ -45,12 +50,12 @@ def main(args):
         return period_controller.entry(args[1:])
     if args[0]=="--supervise":
         return period_service.supervise(args[1:])
-    gated=("--check-terra","--allow-terra")
+    gated=("--check-terra","--allow-terra","--check-dual","--allow-dual")
     ops=("--status","--drain","--halt")
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--extend-archive","--reconcile","--return-off","--check-return",*gated,*ops):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--extend-archive","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -66,7 +71,7 @@ def main(args):
         else:
             lab["verify"]()
             base,_=vault.layout(slot)
-            if mode not in (*gated,"--offline-paired","--offline-scale","--reconcile"):
+            if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--reconcile","--verify-closed","--seal-closed"):
                 args=lab["unit"](360)[:-2]
                 if mode not in ("--preflight","--shadow","--status","--check-return"):
                     args.extend(["-p","ReadWritePaths="+str(base)])

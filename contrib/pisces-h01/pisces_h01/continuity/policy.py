@@ -16,6 +16,10 @@ MODES = {"codex": ("codex_ephemeral", "codex_session"),
 OPTIONAL = ("resume", "steer", "interrupt", "terminal_cancel", "persistent", "tools",
             "stream", "reasoning_history", "remote_cancel", "effort")
 PUBLIC = frozenset(("public", "synthetic"))
+PAIRED = ("private","workspace","slack","public")
+MIXED = "paired.flash.1"
+FLASH_MAX = 50
+FLASH_MICRO = 10_000_000
 
 
 @dataclass(frozen=True)
@@ -56,8 +60,14 @@ class Backend:
                     and set(items) <= set(options), "backend_scope")
         require("unknown" not in self.domains, "unclassified")
         if p == "deepseek":
-            # A private or mixed-history deployment is deliberately not a data source here.
-            require(set(self.domains) <= PUBLIC, "new_provider_private")
+            # No arbitrary combination of sensitive domains or third-party model.
+            # This profile is inert without the separately bound operator grant below.
+            require(set(self.domains) <= PUBLIC or
+                    self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
+                    and self.roles==("monolith",) and self.limit<=FLASH_MAX and
+                    self.buffer_seconds==450 and self.max_input==65536 and self.max_output==4096
+                    and self.cost_cap==FLASH_MICRO and self.tariff and self.tariff.startswith("CNY.peak."),
+                    "new_provider_private")
         integer(self.buffer_seconds, 0, 10800)
         integer(self.checkpoint_seconds, 0, 86400)
         require(self.mode != "tools" or self.buffer_seconds, "protocol_buffer_denied")
@@ -148,9 +158,21 @@ class Grant:
                 and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
-        if self.purpose != "synthetic":
+        if self.policy_version==MIXED:
+            require(self.mode=="active" and self.primary=="codex" and self.paired_dm and
+                    not self.steering and not self.auxiliary and not self.web_reads and
+                    tuple(self.backends)==("codex","deepseek") and
+                    self.profiles[0].mode=="codex_ephemeral" and
+                    self.profiles[0].limit==self.calls and self.initiative_limit<=3,
+                    "mixed_scope")
+            from .providers.tariff import companion
+            require(self.profiles[1]==companion(self.calls,self.purpose) and
+                    self.profiles[0].domains==self.profiles[1].domains,"mixed_tariff")
+        elif self.purpose != "synthetic":
             require(set(self.backends) == {"codex"} and self.backends["codex"].mode == "codex_ephemeral",
                     "unapproved_personal_route")
+        elif "deepseek" in self.backends:
+            require(set(self.backends["deepseek"].domains)<=PUBLIC,"new_provider_private")
         for e in (self.effort, self.ordinary_effort):
             one(e, ("high", "max"))
         for profile in self.profiles:
