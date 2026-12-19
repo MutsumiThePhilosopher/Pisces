@@ -57,7 +57,8 @@ for line in sys.stdin:
             assert marker["schema"]=="pisces.input/2"
             op=marker.get("communication",{}).get("operation")
             if op=="reply":
-                body="DEFER: Revisit the original endings.\nThe first edition is shorter."
+                body=("The preceding chapter has another ending." if "Consider the earlier chapter as well." in req
+                      else "DEFER: Revisit the original endings.\nThe first edition is shorter.")
             elif op in ("answer","share"):
                 fence=chr(96)*3
                 if op=="answer" and not any(m["role"]=="assistant" for m in history):

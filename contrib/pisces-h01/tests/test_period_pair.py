@@ -100,3 +100,39 @@ class DualConsent(unittest.TestCase):
         with self.assertRaises(Rejected):
             pair.passed(dict(schema="pisces.synthetic.deepseek/1",trial=self.payload["study"],
                 synthetic=True,external=False),self.payload["study"],self.now)
+
+    def test_M09_M11_D06_manual_continuation_is_bounded_and_not_recursive(self):
+        self.left=self.check(spent=4,initiatives=0,started=1)
+        self.payload.update(self.left)
+        grant=self.accept()
+        prior=dict(self.left,study=self.payload["study"],export=pair.EXPORT,origin=self.end-10800,
+                   prior_requests=3,prior_unsubmitted=1,prior_rounds=1,prior_initiatives=0)
+        slot=dict(self.next,last_grant=grant.id,generation=6,after=self.now+300)
+        rows=[dict(provider="deepseek" if i else "codex",id=uuid4(),withdrawn=i==44,
+                   held=163840,charge=0 if i==44 else 1000) for i in range(45)]
+        recovery=dict(outer={"ordinal":45},refused=rows[-1]["id"],local_slots=1,
+                      schema="pisces.unsubmitted/1")
+        frame=dict(summary=dict(self.summary,phase="recovered",grant=grant.id,unanswered=1,started=1),
+                   mail=dict(attempts=0),recovery=recovery)
+        obj=dict(self.payload,previous=grant.id,generation=6,id=uuid4(),schema=pair.HANDOFF,
+                 allow=pair.CONTINUE,requests=131,rounds=34,flash_calls=6)
+        def resume(**changes):
+            with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
+                clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+                return pair.continuation(grant,dict(carry=prior,end=self.end),frame,rows,slot,
+                                         dict(obj,**changes),self.now+100,self.ctrl)
+        g,carry=resume()
+        self.assertEqual((g.until_ms,g.calls,g.rounds,g.web_reads),(grant.until_ms,131,34,0))
+        self.assertEqual(g.backends["deepseek"].limit,6)
+        self.assertEqual(carry["prior_hold"],44*163840)
+        self.assertEqual(carry["prior_requests"]+carry["prior_unsubmitted"]+g.calls,180)
+        self.assertEqual(Grant.load(json.loads(json.dumps(asdict(g)))),g)
+        for key,value in dict(until=self.end+1,requests=132,rounds=35,flash_calls=7,initiatives=4,
+                              schema=pair.VERSION,id=grant.id,export="all",allow=pair.ACTIVATE).items():
+            with self.assertRaises(Rejected):
+                resume(**{key:value})
+        for d,k,v in [(rows[2],"withdrawn",True),(rows[-1],"withdrawn",False),
+                      (frame["mail"],"attempts",1),(prior,"manual",True),
+                      (rows[2],"charge",None),(recovery,"outer",None)]:
+            with patch.dict(d,{k:v}),self.assertRaises(Rejected):
+                resume()
