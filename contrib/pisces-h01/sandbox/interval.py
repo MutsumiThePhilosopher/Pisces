@@ -63,7 +63,7 @@ def state(folder):
     totals["partial"] = sum(q["state"]=="partial" for q in events)
     totals["checkpoints"] = sum("checkpoint" in q for q in events)
     totals["native_totals"] = {k:sum(q.get("counts",{}).get(k,0) for q in events)
-                               for k in ("thought","action","idle","final","error","shell-output",
+                               for k in ("thought","action","observation","idle","final","error","shell-output",
                                          "message","delivery","h01.request")}
     return dict(**g, running=running, paused=(folder/"pause").exists(), stop_requested=(folder/"stop").exists(),
                 external_messaging=False, started=len(events), completed=len(completed), reserved=turns,

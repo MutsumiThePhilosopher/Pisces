@@ -1,9 +1,14 @@
 """Vary only the simulated model's answers. Let the original Monolith add any fallback."""
 from pathlib import Path
+import contextlib
+import io
 import json
 import os
 import runpy
+import signal
+import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +18,43 @@ from pisces_h01.codec import Fault
 
 
 class WakeChoice(unittest.TestCase):
+    def test_single_wake_reports_fallback_instead_of_claiming_an_activity(self):
+        # Replace only the model. Keep the real CLI, native append, reader,
+        # immutable slot, provider accounting and exit code paths.
+        main=runpy.run_path(str(BASE/"deploy/pisces-night"))["main"]
+        start=runpy.run_path(str(BASE/"deploy/pisces-wake"))["wake"]
+        session=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
+        original={s:signal.getsignal(s) for s in (signal.SIGTERM,signal.SIGHUP)}
+        mask=os.umask(0o077)
+        self.addCleanup(os.umask,mask)
+        for s,handler in original.items():
+            self.addCleanup(signal.signal,s,handler)
+        def launch(path):
+            return {"wake":start} if Path(path).name=="pisces-wake" else runpy.run_path(str(path))
+        def provide(path):
+            return session if Path(path).name=="chatgpt-session" else runpy.run_path(str(path))
+        def answer(auth,opts,prompt):
+            self.assertIsNone(auth)
+            self.assertEqual(opts["wake_turns"],3)
+            fence=chr(96)*3
+            obj=dict(response=fence+"bash\nFINAL='No appended step.'\n"+fence,
+                     usage=dict(in_tok=9,out_tok=11,think_tok=0))
+            return 0,session["model"].decode(obj,prompt["max_output"])
+        out=io.StringIO()
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(out), \
+                patch.dict(main.__globals__,runpy=SimpleNamespace(run_path=launch)), \
+                patch.dict(start.__globals__,runpy=SimpleNamespace(run_path=provide)), \
+                patch.dict(session["launch"].__globals__,turn=answer), \
+                patch.object(sys,"stdin",SimpleNamespace(buffer=io.BytesIO(b"Synthetic only"))):
+            rc=main(["--offline",str(Path(tmp)/"isolated"),"--once"])
+            data=json.loads(out.getvalue())
+            self.assertEqual(rc,5)
+            self.assertTrue(data["verified"] and data["closed"] and not data["running"])
+            self.assertEqual(data["reserved"],1)
+            self.assertEqual(data["outcome"],"post_final_idle_wakes")
+            self.assertEqual(data["reconciled"]["recorded_wakes"],0)
+            self.assertEqual(data["reconciled"]["explicit_idle_wakes"],0)
+
     def test_T02_T09_T11_actual_work_idle_and_stock_fallback_are_not_interchangeable(self):
         session=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         probe=runpy.run_path(str(BASE/"deploy/chatgpt-probe"))

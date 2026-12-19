@@ -39,6 +39,7 @@ def report(s):
         f'其他计量 {receipts["other_metered"]} 次，未确认用量 {s["unmetered"]} 次。',
         f'已计量输入 {s["in_tok"]} tokens，输出 {s["out_tok"]} tokens。金额未知。',
         f'原生思考记录 {counts["thought"]} 条，行动记录 {counts["action"]} 条，'
+        f'观察记录 {counts["observation"]} 条，'
         f'结束标记 {counts["final"]} 次。运行内空闲 {receipts["idle_within_run"]} 次，'
         f'其他空闲标记 {receipts["idle_other"]} 次，后者可能是系统兜底。',
         f'按轮核对，有活动步骤或提案 {receipts["recorded_wakes"]} 轮，明确记录空闲 {receipts["explicit_idle_wakes"]} 轮，'

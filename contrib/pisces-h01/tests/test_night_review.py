@@ -17,6 +17,23 @@ def summary(slot, mode):
 
 
 class Review(unittest.TestCase):
+    def test_observation_is_visible_even_with_zero_thought_and_action(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)/"grant"
+            plan=interval.create(folder,500,False,False,start=0,once=True)
+            self.assertEqual(plan,[0])
+            event=dict(index=1,state="completed",started=0,ended=25,checkpoint=1,
+                       counts=dict(observation=1,final=1))
+            interval.write_private(folder/"pulse-01.json",json.dumps(event).encode())
+            s=interval.state(folder)
+            self.assertEqual([s["native_totals"][k] for k in ("thought","action","observation")],[0,0,1])
+            view=runpy.run_path(str(BASE/"deploy/pisces-review"))["report"]
+            metrics=dict.fromkeys(night_review.METRICS,0)
+            metrics.update(recorded_wakes=1,report_mean_brier_micro=None)
+            s.update(verified=True,closed=True,history=[dict(utc=0,elapsed=25)],
+                     reconciled=metrics,unsuccessful=0)
+            self.assertIn("原生思考记录 0 条，行动记录 0 条，观察记录 1 条",view(s))
+
     def test_single_foreground_wake_uses_fresh_slot_and_only_one_grant(self):
         with tempfile.TemporaryDirectory() as tmp:
             slot=Path(tmp)/"new"
