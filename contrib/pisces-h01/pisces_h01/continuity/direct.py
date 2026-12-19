@@ -144,6 +144,8 @@ class Paired:
                     result = await asyncio.to_thread(self._poll,asyncio.get_running_loop())
                 self.error = None
                 self.pending_dm = False
+                if self.unanswered:
+                    await self.reauthorize()
                 if result or self.ready() or self.outbound.ready():
                     self.queued.set()
                 return result
@@ -256,12 +258,23 @@ class Paired:
     async def reauthorize(self):
         """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
         from .policy import MIXED
+        if self.error or self.pending_dm:
+            return
         ident=uid(self.unanswered)
         self.unanswered=None
         row=self.j.get("reply",ident,required=True)
         x=row.data
-        u=self.j.get("unit",x["unit"],required=True)
-        require(self.g.grant.policy_version==MIXED and x["state"]=="failed"
+        # Only a signed reconciliation on the immediately preceding owner may
+        # identify the failed composition or interrupted autonomous reservation.
+        proofs=[self.j.detail(ref)["facts"] for ref in self.j.order
+                if self.j.events[ref]["epoch"]==self.j.epoch-1 and
+                   self.j.events[ref]["kind"]=="compute.reconciled"]
+        require(len(proofs)==1 and proofs[0].get("schema")=="pisces.unsubmitted/1"
+                and proofs[0]["incoming"]==ident,"unverified_catchup")
+        u=self.j.get("unit",uid(proofs[0]["refused"]),required=True)
+        require((x.get("unit")==u.data["request"] or
+                 (not x.get("unit") and proofs[0].get("outer") and u.data["role"]=="monolith"))
+                and self.g.grant.policy_version in (MIXED,"compat.2") and x["state"]=="failed"
                 and x["reason"]=="no_completion" and x["id"]==ident and not x.get("out")
                 and x["grant"]==u.data["grant"]!=self.j.grant and u.data["state"]=="rejected"
                 and u.data["accounting"]=="not_submitted" and not u.data.get("presented")
@@ -386,6 +399,21 @@ class Reply:
         self.allow_notes = False
         self.compose = self.delivery = None
         self.parts, self.work = (), None
+
+    def authorize_catchup(self,trigger):
+        from ..codec import native_time
+        self.check()
+        ticket=self.j.get("reply",self.id,required=True)
+        data=ticket.data
+        require(data==self.data and data["grant"]==self.j.grant and data.get("prior_job")
+                and data["epoch"]==self.j.epoch and data["state"]=="queued" and
+                data["ticket"]==self.ticket and self.ticket["instance"]==self.id
+                and trigger["step_id"]==data["incoming"] and trigger.get("source")=="chat"
+                and trigger["from"]==self.ticket["address"] and trigger["to"]==self.n.name
+                and 0<=self.j.clock()-native_time(trigger["ts"])<10_800_000
+                and data["prior_job"] in self.j.events[ticket.ref]["refs"]
+                and self.j.detail(ticket.ref)["facts"].get("reason")=="verified_not_submitted",
+                "catchup_scope")
 
     async def select(self, text, unit):
         self.check()

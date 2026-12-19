@@ -95,7 +95,8 @@ async def native_tools(launch, outcome, invocation):
         latest=j.get("unit",outcome.id,required=True).data
         launch.latest["monolith"]=latest
         if not outcome.usable:
-            launch.finish="stale" if outcome.state=="completed" else outcome.state
+            launch.finish=("stale" if outcome.state=="completed" or
+                           latest.get("accounting")=="withdrawn" else outcome.state)
             raise Rejected("tool_continuation_withheld")
     return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",
                 effective=outcome.receipt.effort,elapsed_ms=latest["elapsed_ms"],usage=outcome.receipt.usage)

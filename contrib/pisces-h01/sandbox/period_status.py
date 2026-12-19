@@ -159,6 +159,9 @@ def control(slot,op):
 def usage_rows(path,g):
     """Always count an unfinished reservation. Never invent its usage."""
     from .managed_period import read
+    recovered=None
+    if (path/"drained").exists():
+        recovered=read(path/"drained").get("recovery",{}).get("outer")
     for i in range(1,g.calls+1):
         ticket=path/f"reservation-{i:03}"
         if not ticket.exists():
@@ -170,6 +173,10 @@ def usage_rows(path,g):
         result=path/f"receipt-{i:03}"
         at=integer(b.get("at",ticket.stat().st_mtime_ns//1000000))
         receipt=read(result) if result.exists() else {}
+        local=bool(recovered and recovered["ordinal"]==i)
+        if local:
+            require(not receipt and recovered["request"]==rid and recovered["stamp"]==hashed(b),
+                    "unsubmitted_proof")
         if receipt:
             require(receipt["request"]==rid and receipt["grant"]==g.id and
                     receipt["provider"]==b["provider"] and receipt["model"]==b["model"],
@@ -177,21 +184,23 @@ def usage_rows(path,g):
         from pisces_h01.continuity.ledger import usage,TERMINALS
         counts=usage(receipt.get("usage")) or {}
         end=result.stat().st_mtime_ns//1000000 if receipt else None
-        resolved=bool(receipt and receipt["state"]!="unknown" and
+        resolved=bool(local or receipt and receipt["state"]!="unknown" and
                       receipt["harness_end"] and receipt["remote_end"])
+        withdrawn=local or bool(resolved and receipt.get("reason")=="changed_before_send" and
+                    receipt["state"]=="rejected" and receipt.get("calls")==0 and not counts)
         sample=dict(group="native" if role in ("monolith","responder") else "auxiliary",
                     effort=one(b["effort"],("high","max")),role=role,
                     request_ms=max(0,end-at) if end is not None else None,
-                    state=one(receipt["state"],TERMINALS) if receipt else "pending",
+                    state="not_submitted" if withdrawn else one(receipt["state"],TERMINALS) if receipt else "pending",
                     **{k:counts.get(k) for k in ("in_tok","out_tok","think_tok")})
         provider=one(b["provider"],g.backends)
         profile=g.backends[provider]
         require(b["model"]==profile.model and role in profile.roles and
                 b.get("held")==profile.price(profile.max_input,b["receive"]),"provider_receipt")
-        charge=None
+        charge=0 if withdrawn and profile.tariff else None
         if resolved and {"in_tok","out_tok","cached"}<=counts.keys():
             charge=profile.price(counts["in_tok"],counts["out_tok"],counts["cached"])
-        yield dict(ordinal=i,id=rid,segment=uid(b.get("segment",rid)),start=at,end=end,
+        yield dict(ordinal=i,id=rid,segment=uid(b.get("segment",rid)),start=at,end=end,withdrawn=withdrawn,
                    provider=provider,held=b.get("held"),charge=charge,
                    cap=integer(b["receive"]),idle=integer(b["inactivity_ms"]),
                    resolved=resolved,sample=sample)
@@ -284,7 +293,7 @@ def snapshot(base,current_period,*,display=False):
         role=working["sample"]["role"] if working else None,last_poll=m["last_poll"] or None,
         messages=m,counters=counts,unresolved=sum(not x["resolved"] for x in entries),
         metered=sum(x["sample"]["out_tok"] is not None for x in entries),
-        usage=totals)
+        usage=totals,withdrawn=sum(x["withdrawn"] for x in entries))
     if "deepseek" in g.backends:
         flags["providers"]={}
         for key,b in g.backends.items():
@@ -297,7 +306,8 @@ def snapshot(base,current_period,*,display=False):
         if "carry" in info:
             carry=info["carry"]
             flags["carried"]={k:integer(carry[k]) for k in
-                       ("prior_requests","prior_rounds","prior_initiatives","prior_unsubmitted")}
+                       ("prior_requests","prior_rounds","prior_initiatives","prior_unsubmitted",
+                        "prior_flash","prior_hold","prior_peak") if k in carry}
     if display:
         from .period_cards import decorate
         decorate(flags,path,g,entries,posts,working,now)

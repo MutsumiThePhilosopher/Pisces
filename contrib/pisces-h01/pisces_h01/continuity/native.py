@@ -295,7 +295,8 @@ class Launch:
         u = self.j.get("unit", outcome.id, required=True).data
         self.latest[role] = u
         if not outcome.usable:
-            self.finish = "stale" if outcome.state=="completed" else outcome.state
+            self.finish = ("stale" if outcome.state=="completed" or
+                           u.get("accounting")=="withdrawn" else outcome.state)
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
             return await self.tools(outcome,inv)
@@ -408,6 +409,11 @@ class Launch:
             with relay:
                 env.update({RELAY_FD:str(relay.fd), "HEADLONG_H01_ROLE":self.role})
                 self.check(self.role)
+                if self.reply and self.reply.data.get("prior_job"):
+                    # Only the signed, unsent ticket of this finite handoff may
+                    # outlive the native 15 minute guard. The envelope is unchanged.
+                    self.reply.authorize_catchup(trigger)
+                    env["RESPONDER_MAX_TRIGGER_AGE"]="10800"
                 self.proc = await asyncio.create_subprocess_exec(
                     "thinkers","step",self.role,env=env,cwd=n.home,pass_fds=(relay.fd,),
                     stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.DEVNULL,

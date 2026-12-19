@@ -261,8 +261,14 @@ class Gateway:
         try:
             if self.mirror:
                 active.ticket = await self.mirror(p)
-            active.sending()
-            task = asyncio.create_task(active.backend.run(p, active))
+            try:
+                active.sending()
+            except Rejected:
+                if not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
+                    raise
+                task=asyncio.create_task(active.backend.withdraw(p))
+            else:
+                task = asyncio.create_task(active.backend.run(p, active))
             rec = await active.wait(task)
             if rec is None:
                 # Timeouts cannot be renewed by keep-alives. Revoke before signalling.

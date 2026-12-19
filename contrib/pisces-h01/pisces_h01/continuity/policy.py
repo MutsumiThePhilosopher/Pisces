@@ -166,7 +166,7 @@ class Grant:
                     self.profiles[0].limit==self.calls and self.initiative_limit<=3,
                     "mixed_scope")
             from .providers.tariff import companion
-            require(self.profiles[1]==companion(self.calls,self.purpose) and
+            require(self.profiles[1]==companion(self.profiles[1].limit,self.purpose) and
                     self.profiles[0].domains==self.profiles[1].domains,"mixed_tariff")
         elif self.purpose != "synthetic":
             require(set(self.backends) == {"codex"} and self.backends["codex"].mode == "codex_ephemeral",

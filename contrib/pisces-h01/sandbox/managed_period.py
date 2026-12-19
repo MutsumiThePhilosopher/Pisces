@@ -337,9 +337,19 @@ def receipts(path):
                 g.purpose=="private" and g.paired_dm and g.policy_version in ("compat.2",MIXED)
                 and g.profiles[0].model==period_grant.LIVE),"checkpoint_grant")
     proof=frame["proof"]
+    unused=frame.get("recovery",{}).get("outer")
     require(frame.get("channels",g.calls)==g.calls and len(proof)==frame["report"]["used"]<=g.calls and
-            len(list(path.glob("reservation-*")))==len(list(path.glob("receipt-*")))==len(proof),
-            "missing_terminal")
+            len(list(path.glob("reservation-*")))==len(proof)+int(bool(unused))<=g.calls and
+            len(list(path.glob("receipt-*")))==len(proof),"missing_terminal")
+    if unused:
+        n=len(proof)+1
+        held=read(path/f"reservation-{n:03}")
+        require(g.policy_version==MIXED and frame["recovery"]["schema"]=="pisces.unsubmitted/1"
+                and frame["recovery"]["refused"]==unused["request"]==held["request"]
+                and held["grant"]==g.id and held["policy"]==g.fingerprint
+                and held["ordinal"]==n==unused["ordinal"] and held["provider"]=="deepseek"
+                and held["hash"]==unused["packet"] and hashed(held)==unused["stamp"]
+                and not os.path.lexists(path/f"receipt-{n:03}"),"invalid_unused_reservation")
     seen=set()
     for i,h in enumerate(proof,1):
         r=read(path/f"receipt-{i:03}")

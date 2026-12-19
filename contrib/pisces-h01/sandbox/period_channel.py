@@ -11,11 +11,11 @@ from dataclasses import asdict
 import socket
 import struct
 
-from pisces_h01.codec import (canonical, fields, hashed, millis, name, one, parse,
+from pisces_h01.codec import (Rejected, canonical, fields, hashed, millis, name, one, parse,
                               require, uid)
 from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
-from pisces_h01.continuity.ledger import Receipt
+from pisces_h01.continuity.ledger import Receipt,bound_receipt
 from pisces_h01.continuity.policy import Controls,MIXED
 
 MAX_FRAME=256*1024
@@ -108,8 +108,22 @@ class Remote:
         require(row["hash"]==packet.envelope["payload_hash"],"mirror_hash")
         return dict(ordinal=integer(row["ordinal"],1,self.gate.grant.calls),request=row["request"])
 
+    async def withdraw(self,packet):
+        """The outer process positively witnesses that submit has never been received."""
+        e=packet.envelope
+        require(not self.active and not self.closed,"transport_busy")
+        await self.io.send("withdraw",request=e["request"],grant=e["grant"],epoch=e["epoch"])
+        ack=await self.receive(e["request"],"withdrawn")
+        rec=bound_receipt(packet,"rejected",reason="changed_before_send",activity=None,
+                          usage=None,calls=0)
+        require(ack["proof"]==hashed(rec.wire()),"withdrawal_mismatch")
+        return rec
+
     async def run(self, packet, activity):
-        activity.sending()
+        try:
+            activity.sending()
+        except Rejected:
+            return await self.withdraw(packet)
         request=packet.envelope["request"]
         self.active=activity
         try:
@@ -205,7 +219,7 @@ class Authority:
             self.mail=Mailbox(self,store)
         self.providers={grant.primary:provider}
         self.counts={k:0 for k in grant.backends}
-        self.hold=0
+        self.hold=integer(getattr(owner,"carry",{}).get("prior_hold",0))
         if grant.policy_version==MIXED:
             from .period_flash import attach
             self.providers["deepseek"]=attach(self)
@@ -279,6 +293,19 @@ class Authority:
         self.active=None
         await self.port.send("terminal",**item.binding,receipt=asdict(rec),proof=self.totals[-1])
 
+    async def withdraw(self,row):
+        fields(row,("op","request","grant","epoch"))
+        item=self.active
+        require(item and not self.operation and not item.presented and not item.stopped
+                and all(row[k]==v for k,v in item.binding.items())
+                and self.p.used==len(self.totals)+1,"withdrawal_denied")
+        proof=bound_receipt(item.packet,"rejected",reason="changed_before_send",
+                            activity=None,usage=None,calls=0).wire()
+        await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
+        self.totals.append(hashed(proof))
+        self.active=None
+        await self.port.send("withdrawn",**item.binding,proof=self.totals[-1])
+
     async def control(self):
         cause="operator_stop" if (self.p.path/"halt").exists() else self.p.cause()
         if not self.controls.reason:
@@ -327,6 +354,8 @@ class Authority:
                     feedback(self,row)
                 elif op=="reserve":
                     await self.reserve(row)
+                elif op=="withdraw":
+                    await self.withdraw(row)
                 elif op in ("submit","interrupt"):
                     require(self.active and row["request"]==self.active.e["request"],"not_reserved")
                     if op=="submit":

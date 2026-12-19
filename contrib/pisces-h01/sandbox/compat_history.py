@@ -78,8 +78,10 @@ def periods(base,live,returning=None):
             ack=owner.read(path/"returned")
             require(ack["guard"]==hashed(guard) and ack["generation"]==seq and
                     ack["digest"]==result["digest"],"return_missing")
-        rows=list(period_status.usage_rows(path,g))
-        require(len(rows)==frame["report"]["used"] and all(r["resolved"] and
+        reservations=list(period_status.usage_rows(path,g))
+        unsubmitted=int(bool(frame.get("recovery",{}).get("outer")))
+        rows=[r for r in reservations if not r["withdrawn"]]
+        require(len(reservations)==frame["report"]["used"]+unsubmitted and all(r["resolved"] and
                 all(r["sample"][k] is not None for k in ("in_tok","out_tok")) for r in rows),
                 "accounting_required")
         measure=summary(rows,seq)
@@ -89,14 +91,15 @@ def periods(base,live,returning=None):
         for key,b in g.backends.items():
             account=accounts[key]
             selected=[r for r in rows if r["provider"]==key]
-            require(account["units"]==len(selected)<=b.limit and not account["unsettled"] and
+            held=[r for r in reservations if r["provider"]==key]
+            require(account["units"]==len(held)-(unsubmitted if key=="deepseek" else 0) and len(held)<=b.limit and not account["unsettled"] and
                     account["limit"]==b.limit and
                     all(account["known"].get(k,0)==sum(x["sample"][k] for x in selected)
                         for k in totals),"mixed_totals")
             if b.tariff:
                 require(all(r["charge"] is not None and r["charge"]<=r["held"] for r in selected)
                         and account["committed"]==sum(x["charge"] for x in selected)
-                        and sum(x["held"] for x in selected)<=b.cost_cap,"mixed_charges")
+                        and sum(x["held"] for x in held)<=b.cost_cap,"mixed_charges")
         entries[seq]=dict(state="continuity",checkpoint=seq,real=live,root=plan["root"],
             previous=plan["prefix"],prefix=proof["prefix"],usage=proof["usage"],
             measure=measure,reserved=len(rows),**totals)

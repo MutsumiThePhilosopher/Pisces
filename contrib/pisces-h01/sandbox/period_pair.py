@@ -17,6 +17,8 @@ from .native import BASE
 VERSION="pisces.paired.foreground/1"
 EXPORT="this-identity-explicit-workspace-manuscript-slack-and-derived-only"
 ACTIVATE="one-remainder-with-existing-chatgpt-and-flash"
+HANDOFF="pisces.paired.manual-continuation/1"
+CONTINUE="one-manual-remainder-after-confirmed-local-withdrawal"
 KEYS=("schema","id","guard","prefix","generation","previous","study","until","requests",
       "rounds","initiatives","flash_calls","peak_micro_cny","export","allow")
 
@@ -87,6 +89,55 @@ def bind(obj,adoption,prior,remaining,now,*,live):
                    web_reads=0,initiative_limit=remaining["initiatives"]),live=live)
 
 
+def continuation(prior,info,frame,rows,adoption,obj,start,controls,*,installed=True,live=True):
+    """New, manual consent for a single interrupted paired grant. Never a renewal."""
+    carry=info["carry"]
+    recovery=frame["recovery"]
+    require(obj["schema"]==HANDOFF and obj["allow"]==CONTINUE and
+            prior.policy_version==MIXED and not carry.get("manual") and
+            carry["until"]==info["end"] and carry["study"]==obj["study"]
+            and carry["requests"]==prior.calls and carry["rounds"]==prior.rounds
+            and carry["initiatives"]==prior.initiative_limit and
+            0<info["end"]-carry["origin"]<=controls.shared_seconds and
+            carry["prior_requests"]+carry["prior_unsubmitted"]+prior.calls<=controls.shared_requests
+            and carry["prior_rounds"]+prior.rounds<=controls.shared_rounds and
+            carry["prior_initiatives"]+prior.initiative_limit<=3 and
+            recovery.get("outer") and recovery["schema"]=="pisces.unsubmitted/1" and
+            recovery["local_slots"]==1 and frame["mail"]["attempts"]==0 and
+            rows and rows[-1]["withdrawn"] and rows[-1]["id"]==recovery["refused"]
+            and sum(x["withdrawn"] for x in rows)==1,"manual_authority")
+    # Re-evaluate the original constraints with the remaining wall time.
+    base=replace(prior,profiles=(prior.profiles[0],),policy_version="compat.2")
+    left=residual(base,frame["summary"],len(rows),0,info["end"],adoption["after"],
+                  start,controls,installed=installed,recovered=True)
+    flash=prior.backends["deepseek"]
+    spent=[x for x in rows if x["provider"]=="deepseek"]
+    n=min(left["requests"],flash.limit-len(spent))
+    require(n>0 and all(x["charge"] is not None and 0<=x["charge"]<=x["held"] for x in spent)
+            and flash.limit==carry["flash_calls"]<=FLASH_MAX and
+            sum(x["held"] for x in spent)+n*flash.price(flash.max_input,flash.max_output)
+               <=carry["peak_micro_cny"]==FLASH_MICRO,"manual_flash_budget")
+    left["flash_calls"]=n
+    fields(obj,KEYS)
+    require(obj["previous"]==prior.id==adoption["last_grant"] and
+            uid(obj["id"])!=prior.id and obj["guard"]==adoption["guard_digest"] and
+            obj["prefix"]==adoption["prefix"]["sha256"] and obj["export"]==carry["export"]==EXPORT
+            and integer(obj["generation"],1)==adoption["generation"] and
+            adoption["owner"]=="continuity" and adoption["personal"] and adoption["ready"]
+            and adoption["remaining_snapshots"]>=1 and
+            all(integer(obj[k])==v for k,v in left.items()),"manual_scope")
+    primary=replace(prior.profiles[0],limit=left["requests"])
+    g=replace(prior,id=obj["id"],duration_ms=prior.until_ms-start*1000,calls=left["requests"],
+              profiles=(primary,companion(n,prior.purpose,live=live)),rounds=left["rounds"])
+    return g,dict(previous=prior.id,manual=True,study=carry["study"],export=EXPORT,
+                  origin=carry["origin"],prior_requests=carry["prior_requests"]+len(rows)-1,
+                  prior_unsubmitted=carry["prior_unsubmitted"]+1,
+                  prior_rounds=carry["prior_rounds"]+frame["summary"]["started"],
+                  prior_initiatives=carry["prior_initiatives"],prior_flash=len(spent),
+                  prior_hold=sum(x["held"] for x in spent),
+                  prior_peak=sum(x["charge"] for x in spent),**left)
+
+
 def authorize(p,adoption,raw):
     from . import deep_trial,managed_period as window,period_service,period_status
     require(not os.geteuid() and p.real and hashed(p.info)==adoption["guard_digest"]
@@ -117,22 +168,28 @@ def authorize(p,adoption,raw):
             not any(seal["pending"].values()) and not frame["report"]["pending"] and
             not frame["mail"]["unknown"] and not frame["mail"]["fault"],"handoff_not_closed")
     rows=list(period_status.usage_rows(path,prior))
-    require(len(rows)==frame["report"]["used"] and all(r["resolved"] and
-            all(r["sample"][k] is not None for k in ("in_tok","out_tok")) for r in rows),
+    manual=prior.policy_version==MIXED
+    require(len(rows)==frame["report"]["used"]+int(manual) and all(r["resolved"] and
+            (r["withdrawn"] and manual or all(r["sample"][k] is not None for k in ("in_tok","out_tok"))) for r in rows),
             "prior_meter")
     attempts=[window.read(x) for x in path.glob("mail-attempt-*")]
     groups={uid(x["request"]) for x in attempts if x["purpose"]=="share"}
     withheld=1 if recovery else 0
-    left=residual(prior,frame["summary"],len(rows)+withheld,len(groups),info["end"],
-                  adoption["after"],p.started,p.controls,installed=os.path.lexists(limits.PATH),
-                  recovered=bool(recovery))
-    g=bind(obj,adoption,prior,left,p.started,live=True)
+    if manual:
+        require(recovery and not attempts,"manual_proof")
+        g,p.carry=continuation(prior,info,frame,rows,adoption,obj,p.started,p.controls,
+                              installed=os.path.lexists(limits.PATH))
+    else:
+        left=residual(prior,frame["summary"],len(rows)+withheld,len(groups),info["end"],
+                      adoption["after"],p.started,p.controls,installed=os.path.lexists(limits.PATH),
+                      recovered=bool(recovery))
+        g=bind(obj,adoption,prior,left,p.started,live=True)
+        p.carry=dict(previous=prior.id,prior_requests=len(rows),prior_rounds=frame["summary"]["started"],
+                     prior_initiatives=len(groups),prior_unsubmitted=withheld,origin=info["start"],
+                     study=ident,export=EXPORT,**left)
     require(not os.path.lexists(p.base/("v2-"+g.id)),"period_used")
     p.limit,p.requests,p.until=g.rounds,g.calls,info["end"]
     p.deadline=min(p.deadline,p.elapsed()+p.until-p.clock())
-    p.carry=dict(previous=prior.id,prior_requests=len(rows),prior_rounds=frame["summary"]["started"],
-                 prior_initiatives=len(groups),prior_unsubmitted=withheld,origin=info["start"],
-                 study=ident,export=EXPORT,**left)
     if recovery:
         p.carry["unanswered"]=uid(recovery["incoming"])
         adoption["unanswered"]=p.carry["unanswered"]

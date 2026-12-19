@@ -18,7 +18,7 @@ from pisces_h01.codec import hashed,require,uid
 from pisces_h01.config import Control,private
 from pisces_h01.continuity.journal import Journal,change,replay
 from pisces_h01.continuity.ledger import Ledger
-from pisces_h01.continuity.policy import Controls,Grant
+from pisces_h01.continuity.policy import Controls,Grant,MIXED
 from pisces_h01.store import connect
 from . import continuity_vault as cv,period_grant,period_service,vault
 
@@ -28,27 +28,40 @@ def outer(base,guard,path,info):
     from .managed_period import read
     g=Grant.load(info["authority"])
     require(path.name=="v2-"+g.id and info["original_guard"]==hashed(guard) and
-            info["instance"]==guard["instance"] and g.policy_version=="compat.2" and g.paired_dm
+            info["instance"]==guard["instance"] and g.policy_version in ("compat.2",MIXED) and g.paired_dm
             and guard["profile"]==g.profiles[0].model==(
                 period_grant.LIVE if g.purpose=="private" else native_model.SIMULATED)
             and not period_service.held(path/"grant") and
             all(not os.path.lexists(path/k) for k in ("drained","sealed","halt","returned"))
             and not list(path.glob("mail-*")),"unreviewed_effect")
     files=sorted(path.glob("reservation-*"))
-    require(len(files)==len(list(path.glob("receipt-*")))<g.calls,"missing_terminal")
+    mixed=g.policy_version==MIXED
+    count=len(list(path.glob("receipt-*")))
+    require(len(files)==count+int(mixed) and count<g.calls and
+            (not mixed or 0<count<len(files)<=g.calls),"missing_terminal")
     tickets=[]
+    unused=None
     for n,entry in enumerate(files,1):
         b=read(entry)
+        require(entry.name==f"reservation-{n:03}" and b["ordinal"]==n and
+                b["grant"]==g.id and b["policy"]==g.fingerprint and b["provider"] in g.backends
+                and b["model"]==g.backends[b["provider"]].model,"reservation_mismatch")
+        if n>count:
+            require(mixed and b["provider"]=="deepseek" and b["role"]=="monolith"
+                    and not os.path.lexists(path/f"receipt-{n:03}"),"outer_not_refused")
+            unused=dict(request=uid(b["request"]),ordinal=n,packet=b["hash"],stamp=hashed(b),
+                        epoch=b["epoch"],segment=uid(b["segment"]))
+            break
         r=read(path/f"receipt-{n:03}")
         require(entry.name==f"reservation-{n:03}" and b["ordinal"]==n and
                 b["grant"]==g.id and b["policy"]==g.fingerprint and
                 r["grant"]==g.id and r["request"]==b["request"] and r["epoch"]==b["epoch"]
-                and r["provider"]==b["provider"]=="codex" and r["model"]==b["model"]==guard["profile"]
+                and r["provider"]==b["provider"] and r["model"]==b["model"]
                 and r["harness_end"] and r["remote_end"] and r["state"]=="completed" and r["usage"]
                 and {"in_tok","out_tok"}<=r["usage"].keys(),"receipt_mismatch")
         tickets.append([uid(r["request"]),n,b["hash"],hashed(r)])
     return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
-                prefix=info["prefix"],tickets=tickets)
+                prefix=info["prefix"],tickets=tickets,unused=unused)
 
 
 def copied(home,source,body):
@@ -59,6 +72,9 @@ def copied(home,source,body):
     c=Control(home/"private")
     g=Grant.load(body["grant"])
     expected=body["tickets"]
+    unused=body.get("unused")
+    mixed=g.policy_version==MIXED
+    require(mixed==bool(unused),"recovery_scope")
     v=replay(c)
     cv.check_guard(c,body["guard"],v)
     stage=cv.inspect(c,body["guard"],body["generation"])
@@ -72,10 +88,11 @@ def copied(home,source,body):
             v.get("grant",g.id,required=True).data["fingerprint"]==g.fingerprint,
             "closed_checkpoint_required")
     cap=budget.snapshot(c.directory)
-    require(cap["paused"] and cap["calls_used"]==len(expected),"local_mirror")
+    require(cap["paused"] and cap["calls_used"]==len(expected)+int(mixed),"local_mirror")
     with closing(connect(c.directory/budget.FILENAME,read_only=True)) as db:
         mirror=[list(x) for x in db.execute("SELECT id,ordinal,sha FROM mirror ORDER BY ordinal")]
-        require([list(t[:3]) for t in expected]==mirror and
+        tail=[[unused["request"],unused["ordinal"],unused["packet"]]] if mixed else []
+        require([list(t[:3]) for t in expected]+tail==mirror and
                 tuple(db.execute("SELECT id,policy FROM owner").fetchone())==(g.id,g.fingerprint),
                 "local_mirror")
     events=[v.detail(x)["facts"] for x in v.order if v.events[x]["grant"]==g.id
@@ -94,51 +111,80 @@ def copied(home,source,body):
     denied=rows[-1]
     u=denied.data
     r=u["receipt"]
-    require(u["epoch"]==v.epoch and u["role"]=="responder" and u["state"]=="rejected"
+    require(u["epoch"]==v.epoch and u["role"]==("monolith" if mixed else "responder") and u["state"]=="rejected"
             and u["accounting"]=="unknown" and not u.get("presented") and not u.get("mirror")
             and not u.get("wire_hash") and u["request"] not in {t[0] for t in expected}
             and r["state"]=="rejected" and r["reason"]=="before_dispatch" and r["usage"] is None
             and r["activity_hash"] is None and r["calls"] is None and r["remote_end"] and r["harness_end"],
             "not_proven_unsent")
     jobs=[r for r in v.items("reply").values() if r.data["grant"]==g.id]
-    require(len(jobs)==1 and not any(r.data["grant"]==g.id for r in v.items("part").values()),
+    require(jobs and all(r.data["state"]=="failed" and r.data.get("reason")=="no_completion"
+            and not r.data.get("out") and r.data["ticket"]["instance"]==r.data["id"]
+            for r in jobs) and not any(r.data["grant"]==g.id for r in v.items("part").values()),
             "outbound_review")
-    x=jobs[0].data
-    require(x["state"]=="failed" and x.get("reason")=="no_completion" and
-            x.get("unit")==u["request"] and not x.get("out") and
-            x["version"]==v.get("dependency","paired.conversation",required=True).version and
-            x["ticket"]["instance"]==x["id"] and x["source"] in u["manifest"]["shown"],
-            "composition_review")
-    require(all(a.data["state"]=="finished" and a.data["request"] in {t[0] for t in expected}
-                for a in v.items("action").values() if a.data.get("grant")==g.id),
-                "action_review")
+    version=v.get("dependency","paired.conversation",required=True).version
+    current=[job for job in jobs if job.data["version"]==version]
+    require(len(current)==1,"composition_review")
+    x=current[0].data
+    if mixed:
+        # Only the gateway's *local* task-is-None branch can emit before_dispatch.
+        # Both mirrors must independently identify the same last unused reservation.
+        require(u["provider"]=="deepseek" and u["request"]==unused["request"]
+                and u["payload_hash"]==unused["packet"] and u["segment"]==unused["segment"]
+                and u["epoch"]==unused["epoch"] and unused["ordinal"]==len(rows)
+                and all(not job.data.get("unit") for job in jobs)
+                and u["readset"].get("paired.conversation")==version-1
+                and x["source"] not in u["manifest"]["shown"]
+                and v.get("inbox",x["source"],required=True).data["observation"]["source"]=="paired.dm"
+                and all(job.data["id"]==x["id"] or job.data["version"]<version for job in jobs),
+                "unsubmitted_interrupt")
+    else:
+        require(len(jobs)==1 and x.get("unit")==u["request"] and x["source"] in u["manifest"]["shown"],
+                "composition_review")
+    units={t[0] for t in expected}
+    actions=[a.data for a in v.items("action").values() if a.data.get("grant")==g.id]
+    require(all(a["request"] in units and not a.get("pending") and
+                (a["state"]=="finished" or (mixed and a["state"]=="failed"
+                 and a.get("reason")=="command_error" and type(a.get("rc")) is int and a["rc"]>0
+                 and not a.get("effects"))) for a in actions),"action_review")
     # New audit epoch with no execution authority. The rejected receipt remains identical.
     j=Journal(c)
     mark=dict(schema="pisces.unsubmitted/1",proof=hashed(expected),old_epoch=v.epoch,
               refused=uid(u["request"]),prior_digest=v.checksum(),incoming=uid(x["id"]),
               attempted=events[0]["attempted"],prior_phase=events[0]["reason"],
               prior_failure_count=len(events[0]["blockers"]),local_slots=1)
+    if mixed:
+        mark["outer"]=unused
+        mark["proof"]=hashed([expected,unused])
     with j.owner(v.instance,g.id,domain=g.purpose,policy=dict(recovery_only=True)):
         require(j.epoch==v.epoch+1 and j.get("unit",u["request"]).ref==denied.ref,"changed_unit")
         j.emit("compute.reconciled",[change("unit",u["request"],denied,
                dict(u,accounting="not_submitted",evidence=mark["proof"]))],
-               [denied.ref,jobs[0].ref,latest.ref],mark)
+               [denied.ref,current[0].ref,latest.ref],mark)
         j.emit("runtime.closed",facts=dict(reason="recovery_only",new_calls=0,new_effects=0))
         require(not any(cv.unsettled(j).values()),"reconciliation_incomplete")
         signature=j.checksum()
         account=Ledger(j,Controls(g)).report()
         require(account["used"]==len(rows) and not account["pending"]
-                and account["providers"]["codex"]["unsettled"]==1,"accounting_review")
+                and account["providers"][u["provider"]]["unsettled"]==1,"accounting_review")
         # The external receipt ledger contains admitted requests only. The denied
         # local slot stays visible and is deducted separately from any successor.
         account.update(used=len(expected),remaining=g.calls-len(rows),refused_local=1)
-        account["providers"]["codex"].update(units=len(expected),unsettled=0,refused_local=1)
-        actions=sum(r.data.get("grant")==g.id for r in j.items("action").values())
+        lane=account["providers"][u["provider"]]
+        lane.update(units=lane["units"]-1,unsettled=0,refused_local=1)
+        if mixed:
+            lane["committed"]-=u["held"]
+        executed=sum(a["state"]=="finished" for a in actions)
     require(replay(c).checksum()==signature and posts(j)==hashed({}),"recovery_changed")
+    # Export only the terminal class and exit status. No command or result text.
+    kinds=("staged_local","sandbox_job","memory_read","world_query")
+    activity=[[[a["capability"] if a.get("capability") in kinds else "local",a.get("rc")]
+               for a in actions if a["request"]==t[0]] for t in expected]
     return dict(grant=g.id,epoch=j.epoch,digest=signature,root=c.root,recovery=mark,
+        activity=activity,
         summary=dict(phase="recovered",grant=g.id,failures=[],started=mark["attempted"],
                      ended=mark["attempted"],inflight=0,tools=0,mailbox=0,unanswered=1),
-        report=account,channels=g.calls,confirmed_hash=hashed({}),actions=actions,
+        report=account,channels=g.calls,confirmed_hash=hashed({}),actions=executed,
         proof=[t[3] for t in expected],refused_proof=hashed(r),
         mail=dict(version=x["version"],received=len(jobs),attempts=0,sent=0,
                   simulated=0,unknown=False,fault=False,proof=hashed({})))

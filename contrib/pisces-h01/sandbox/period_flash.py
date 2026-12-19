@@ -59,6 +59,9 @@ class Link:
                              epoch=e["epoch"],session=sid,rows=rows)
         self.meta[sid]["waiting"]=0
 
+    async def withdraw(self,packet):
+        return await self.remote.withdraw(packet)
+
     async def interrupt(self,request):
         return await self.remote.interrupt(request)
 
@@ -102,7 +105,7 @@ class Service:
                 and g.policy_version==MIXED and g.mode=="active" and g.paired_dm
                 and self.external==(g.purpose=="private") and
                 (not self.external or not os.geteuid()) and
-                g.backends["deepseek"]==companion(g.calls,g.purpose,live=self.external))
+                g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,live=self.external))
 
     def verified_input(self,request,wire_hash):
         require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")

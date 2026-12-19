@@ -129,7 +129,7 @@ class Ledger:
             units = [v.data for v in rows.values() if v.data["provider"] == k]
             meters = [u["receipt"]["usage"] or {} for u in units if u.get("receipt")]
             providers[k] = dict(limit=b.limit, units=len(units), left=b.limit-len(units),
-                                unsettled=sum(u["accounting"] != "known" for u in units),
+                                unsettled=sum(u["accounting"] not in ("known","withdrawn") for u in units),
                                 known={field: sum(m[field] for m in meters if field in m)
                                        for field in USAGE_KEYS if any(field in m for m in meters)},
                                 billed=sum(u.get("amount") or 0 for u in units)
@@ -246,6 +246,10 @@ class Ledger:
         x = dict(old, state=status, receipt=raw, ended_at=self.j.clock(),
                  elapsed_ms=integer(elapsed_ms), accounting=("partial" if measured else "unknown")
                  if not known or status=="unknown" else "known", amount=amount)
+        if (status=="rejected" and raw["reason"]=="changed_before_send" and raw["calls"]==0
+                and not measured and not old.get("presented") and not raw["activity_hash"]
+                and raw["remote_end"] and raw["harness_end"] and old["state"]=="reserved"):
+            x.update(accounting="withdrawn",amount=0 if b.tariff else None)
         updates = [change("unit", req, row, x)]
         if focus is not None:
             prior = self.j.get("focus", self.grant.id, required=True)
