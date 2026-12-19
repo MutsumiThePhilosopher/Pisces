@@ -15,7 +15,7 @@ from pisces_h01 import adapter, attention, library
 from pisces_h01.codex_rpc import RECORDED_EFFORTS
 from pisces_h01.codec import (canonical, fields, number, parse, require, uid)
 from . import interval, report_review, sealed, vault
-from .wake import ACTIVITY
+from .wake import ACTIVITY, boundary, check_boundary
 
 
 def checked_file(path, maximum=vault.MAX_BYTES):
@@ -531,6 +531,7 @@ def commit_follow(base, seq, live, report, window=None):
               unmetered=len(r["interrupted"]), shell_exits=r["shell_exits"], **r["usage"])
     if window is not None:
         item["session"] = window
+        item["boundary"] = boundary(report)
     if "slack" in r:
         require(window is None,"private_exchange")
         item["slack"]=r["slack"]
@@ -547,7 +548,7 @@ def continuations(base, status, closed):
     for i,path in enumerate(paths,status["checkpoints"]+1):
         if path.name==f"follow-{i:02}.json":
             x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
-                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session","slack"))
+                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session","slack","boundary"))
             require(x["state"]=="follow" and x["real"] is status["real"] and x["checkpoint"]==i
                     and x["submitted"]==(x["reserved"] if status["real"] else 0)
                     and type(x["complete"]) is bool, "bad_follow")
@@ -555,6 +556,9 @@ def continuations(base, status, closed):
                      interval.PER_WAKE)
             number(x["reserved"],1,maximum,integer=True)
             number(x["unmetered"],0,int(not x["complete"]),integer=True)
+            if "boundary" in x:
+                require("session" in x and "slack" not in x, "not_private")
+                check_boundary(x["boundary"], x["complete"], x["unmetered"])
             fields(x["counts"],ACTIVITY)
             entries.append(x)
             continue

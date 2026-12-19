@@ -16,9 +16,12 @@ HELP="""pisces-focus --offline | --allow-chatgpt | --status | --brief | --timeli
 pisces-focus --join-slack | --offline-join SLOT
 pisces-focus --prioritize-slack | --offline-priority SLOT
 pisces-focus --resume-priority | --offline-resume-priority SLOT
-pisces-focus --check-priority-recovery | --recover-priority | --offline-recover-priority SLOT
+pisces-focus --check-priority-recovery | --recover-priority | --offline-recover-priority SLOT [--window-policy]
 Only for a separately authorized, interrupted first private request on a resumed
 period. Verify first. Never recovers a DM, retries a request or returns its budget.
+With explicit operator permission and no installed policy, --window-policy reads
+one JSON object with until (original Unix deadline), shared_max_output and
+shared_timeout. Applies only during this invocation to private Monolith requests.
 pisces-focus --controls | --validate-controls < cognition.json
 Inspect defaults or the operator file, or check JSON from stdin without installation.
 --resume-priority requires operator approval for a previously paused priority
@@ -53,7 +56,7 @@ def main(args):
         policy=limits.operator() if args==["--controls"] else limits.read(sys.stdin.buffer.read(2049))
         print(canonical(dict(controls=asdict(policy),started=False,provider_output_cap=False)))
         return 0
-    if len(args)==2 and args[0] in ("--check-priority-recovery","--recover-priority","--offline-recover-priority"):
+    if len(args) in (2,3) and args[0] in ("--check-priority-recovery","--recover-priority","--offline-recover-priority"):
         from sandbox import connected
         check=args[0]=="--check-priority-recovery"
         live=not os.geteuid()
@@ -61,7 +64,10 @@ def main(args):
         if live:
             runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
         wake=None if check else runpy.run_path(str(HERE.with_name("pisces-wake")))["wake"]
-        state=connected.join(args[1],live,wake,lambda _:None,priority=True,resume=True,recover=True,check=check)
+        require(args[2:] in ([],["--window-policy"]), "usage")
+        policy=sys.stdin.buffer.read(513) if args[2:] else None
+        state=connected.join(args[1],live,wake,lambda _:None,priority=True,resume=True,recover=True,
+                             check=check,window_raw=policy)
         print(canonical(state))
         return 0 if check or not state["issue"] and not state["pending"] and state["closed"]["reason"] in (
             "requests","time_margin","deadline","rounds","capacity","offline","operator_stop","operator_pause") else 4

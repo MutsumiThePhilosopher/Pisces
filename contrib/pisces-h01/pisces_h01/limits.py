@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+import hashlib
 import os
 from pathlib import Path
 
@@ -10,14 +11,34 @@ from .config import private
 
 PATH = Path("/etc/pisces-h01/cognition.json")
 EFFORTS = ("high", "max")
+ORDINARY_OUTPUT = 2048
+SHARED_OUTPUT = 4096
+WORKER_SECONDS = 63
+SHARED_SECONDS = 85
+# Only the complete, release-pinned shellm system prompt in an operator
+# window is eligible. Neither a role hint nor history can opt in.
+MONOLITH = "3bae52381c49a84c2f03799af511e3b236b9d91d675da5ecb49fa087582b99ac"
+
+
+def private_shell(system):
+    return isinstance(system, str) and hashlib.sha256(system.encode()).hexdigest() == MONOLITH
+
+
+def worker_timeout(system, shared, turns, seconds):
+    require(type(shared) is bool, "scope")
+    number(turns, 0, 180 if shared else 3, integer=True)
+    elevated = shared and turns and private_shell(system)
+    return number(seconds, 1, SHARED_SECONDS if elevated else WORKER_SECONDS, integer=True)
 
 
 @dataclass(frozen=True)
 class Limits:
     ordinary_effort: str = "high"
     autonomous_effort: str = "max"
-    max_output: int = 2048
+    max_output: int = ORDINARY_OUTPUT
     ordinary_blocks: int = 3
+    shared_max_output: int = ORDINARY_OUTPUT
+    shared_timeout: int = WORKER_SECONDS
     shared_requests: int = 180
     shared_seconds: int = 10800
     shared_rounds: int = 36
@@ -26,7 +47,9 @@ class Limits:
     def __post_init__(self):
         for effort in (self.ordinary_effort, self.autonomous_effort):
             one(effort, EFFORTS, "effort")
-        for value, lo, hi in ((self.max_output, 1, 2048), (self.ordinary_blocks, 1, 3),
+        for value, lo, hi in ((self.max_output, 1, ORDINARY_OUTPUT), (self.ordinary_blocks, 1, 3),
+                              (self.shared_max_output, 1, SHARED_OUTPUT),
+                              (self.shared_timeout, 1, SHARED_SECONDS),
                               (self.shared_requests, 1, 180), (self.shared_seconds, 200, 10800),
                               (self.shared_rounds, 1, 36), (self.rest_seconds, 300, 10800)):
             number(value, lo, hi, integer=True)
@@ -48,6 +71,14 @@ class Limits:
 
 def read(raw):
     return Limits(**fields(parse(raw, 2048), (), asdict(Limits())))
+
+
+def for_recovery(current, until, raw):
+    """One explicit foreground invocation. Never override an installed operator policy."""
+    require(current == Limits() and (os.geteuid() or not os.path.lexists(PATH)), "installed_policy")
+    data = fields(parse(raw, 512), ("until", "shared_max_output", "shared_timeout"))
+    require(number(data.pop("until"), 1, 2**53, integer=True) == until, "wrong_period")
+    return replace(current, **data)
 
 
 def operator():

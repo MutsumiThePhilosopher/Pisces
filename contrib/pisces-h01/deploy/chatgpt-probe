@@ -92,12 +92,13 @@ def provider(action, auth):
     require(auth["status"](env), "no_official_login")
     limit = 140000 if action == "native" else 12288
     data = parse(sys.stdin.buffer.readline(limit+1), limit)
-    require(set(data) == ({"pin", "block", "wake_turns", "shared", "effort"} if action == "native" else {"pin", "block"}),
+    require(set(data) == ({"pin", "block", "wake_turns", "shared", "effort", "timeout"} if action == "native" else {"pin", "block"}),
             "request")
     block = data["block"]
     if action == "native":
         require(exact(data["pin"]), "missing_pin")
-        codex_rpc.native_prompt(block)
+        codex_rpc.native_prompt(block, shared=data["shared"])
+        seconds = limits.worker_timeout(block["system"], data["shared"], data["wake_turns"], data["timeout"])
         require(data["effort"] in limits.EFFORTS, "effort")
     elif action == "turn":
         validate_block(block)
@@ -108,9 +109,9 @@ def provider(action, auth):
         # the worker to exit, and for the controller to checkpoint. An alarm
         # never starts another request. It cannot change the outside 100s cap.
         def deadline(*_):
-            raise codex_rpc.ProtocolError("network")
+            raise codex_rpc.ProtocolError("worker_timeout")
         signal.signal(signal.SIGALRM, deadline)
-        signal.alarm(63)
+        signal.alarm(seconds)
     try:
         emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native",
                                 wake_turns=data.get("wake_turns", 0), shared=data.get("shared", False),
@@ -119,7 +120,8 @@ def provider(action, auth):
         signal.alarm(0)
 
 
-def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None):
+def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None,
+           timeout=limits.WORKER_SECONDS):
     action = "native" if native else "catalog" if block is None else "turn"
     with auth["restricted_route"](model=True) as endpoint:
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
@@ -131,6 +133,7 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None
             payload["effort"] = effort
             payload["wake_turns"] = wake_turns
             payload["shared"] = shared
+            payload["timeout"] = limits.worker_timeout(block["system"], shared, wake_turns, timeout)
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=105)
     require(p.returncode == 0, "client_refused")
@@ -140,7 +143,7 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None
     require(result.get("category") in (None, "auth", "access", "quota", "model", "schema", "network",
                                        "configuration", "provider", "protocol", "client_io",
                                        "unexpected_capability", "unexpected_item", "no_eligible_model",
-                                       "output_limit", "unmetered", "reply_rejected"),
+                                       "output_limit", "worker_timeout", "unmetered", "reply_rejected"),
             "classification")
     model = exact(result.get("model"))
     require(not result["ok"] or model and auth["pin"] in (None, model), "model")

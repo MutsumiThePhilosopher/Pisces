@@ -29,7 +29,7 @@ def failure_receipt(report):
                "period_stopped","remaining_budget","inspection_failed","checkpoint_not_saved",
                "follow_reconciliation","KeyboardInterrupt","TimeoutExpired","client_refused",
                "unmatched_context","usage_mismatch","classification","effort","output_ceiling"}
-    allowed.update("provider_"+c for c in ("network","output","auth","access","quota","model","schema",
+    allowed.update("provider_"+c for c in ("network","worker_timeout","output","auth","access","quota","model","schema",
                    "configuration","provider","protocol","client_io","unexpected_capability",
                    "unexpected_item","no_eligible_model","output_limit","unmetered","reply_rejected"))
     failure = report.get("failure")
@@ -42,7 +42,7 @@ def failure_receipt(report):
         if last.get("requested_effort") in limits.EFFORTS:
             issue["requested_effort"]=last["requested_effort"]
         if "max_output" in last:
-            issue["max_output"]=number(last["max_output"],1,2048,integer=True)
+            issue["max_output"]=number(last["max_output"],1,limits.SHARED_OUTPUT,integer=True)
     return issue
 
 
@@ -121,6 +121,7 @@ class Period:
                 r["ledger_matches"] and r["replay_matches"] and not r["sent_external"],"period_ledger")
         self.completed+=1
         record=dict(round=self.index,checkpoint=report["checkpoint"],finished=int(self.clock()),
+                    boundary=night_review.boundary(report),
                     calls=r["calls"],used=self.used,submitted=report["provider_turns"],
                     retries=report["client_retries"],unmetered=len(r["interrupted"]),
                     complete=r["complete"],outcome=report["outcome"],rest=report["requested_rest"],
@@ -213,7 +214,8 @@ def status(slot,*,detailed=False,original=False):
             break
         item=fields(interval.read(path,f"result-{i:02}"),
                     ("round","checkpoint","finished","calls","used","submitted","retries","unmetered",
-                     "complete","outcome","rest","web","web_ok","activities","bad_exits","in_tok","out_tok"))
+                     "complete","outcome","rest","web","web_ok","activities","bad_exits","in_tok","out_tok"),
+                    ("boundary",))
         began=fields(interval.read(path,f"begin-{i:02}"),("start","session"))
         fields(item["activities"],("thought","observation","action","idle","shell-output","final",
                                   "h01.request","message","delivery"))
@@ -238,6 +240,7 @@ def status(slot,*,detailed=False,original=False):
             require(event["round"]==i and began["start"]<=event["at"]<=item["finished"] and
                     event["at"]<header["until"],"period_time")
         follow=interval.read(base,f'follow-{item["checkpoint"]:02}.json')
+        verify_boundary(item,follow)
         require(follow["session"]==window and follow["reserved"]==item["calls"] and
                 all(follow[k]==item[k] for k in ("in_tok","out_tok","complete","submitted","unmetered"))
                 and all(follow["counts"][k]==v for k,v in item["activities"].items()),"period_history")
@@ -262,6 +265,12 @@ def status(slot,*,detailed=False,original=False):
     return state
 
 
+def verify_boundary(item,follow):
+    require(item.get("boundary")==follow.get("boundary"),"boundary_match")
+    if "boundary" in item:
+        night_review.check_boundary(item["boundary"],item["complete"],item["unmetered"])
+
+
 def brief(state):
     """Current period totals, without importing the historical one-wake grant."""
     from datetime import datetime,timedelta,timezone
@@ -281,8 +290,8 @@ def brief(state):
              f'启动 {state["attempted"]} 轮，已封存 {len(rows)} 轮，完整 {state["complete_rounds"]} 轮，'
              f'其中有活动记录 {state["recorded_rounds"]} 轮。',
              f'共享额度已预留 {state["reserved"]}/{state["requests"]} 次。已封存的真实提交 {counts["submitted"]} 次，'
-             f'未确认用量 {counts["unmetered"]} 次。',
-             f'已计量输入 {counts["in_tok"]} tokens，输出 {counts["out_tok"]} tokens。金额未知。',
+             f'缺少原生用量记录 {counts["unmetered"]} 次。',
+             f'原生账本输入 {counts["in_tok"]} tokens，输出 {counts["out_tok"]} tokens。金额未知。',
              f'公开读取成功 {counts["web_ok"]}/{counts["web"]} 次。命令非零退出 {state["bad_exits"]} 次。',
              '其他时段和当前未封存的数据另计。']
     if state.get("abandoned"):
@@ -302,6 +311,14 @@ def brief(state):
         outputs.append(f'已完成的轮间休息最短 {min(state["rest_gaps"])} 秒。')
     if rows:
         outputs.append(f'上轮自主思考在 {display(rows[-1]["finished"])} 封存，调用模型 {rows[-1]["calls"]} 次。')
+        if "boundary" in rows[-1]:
+            info=rows[-1]["boundary"]
+            outputs.append(f'结束原因 {info["reason"]}。最后一次请求档位 {info["effort"]}，'
+                           f'接收上限 {info["max_output"]}，用时 {info["elapsed_ms"]} 毫秒。')
+            if "refused_usage" in info:
+                u=info["refused_usage"]
+                outputs.append(f'另有未执行的返回，输入 {u.get("in_tok","未知")}，'
+                               f'输出 {u.get("out_tok","未知")}，其中推理 {u.get("think_tok","未知")}。')
     if state["issue"] or state["pending"] and not state["active"]:
         outputs.append('检测到中断。请先核对检查点与预算记录。')
     return "\n".join(outputs)

@@ -12,6 +12,7 @@ import tempfile
 
 from .codec import Rejected, canonical, fields, number, one, parse, public_data, require
 from .limits import EFFORTS as ACTIVE_EFFORTS
+from . import limits
 from .diagnostic import KEYS, usage, validate
 
 DISABLED = ("shell_tool", "unified_exec", "shell_snapshot", "multi_agent", "multi_agent_v2",
@@ -94,7 +95,7 @@ def _body(s, maximum):
     return s
 
 
-def native_prompt(obj):
+def native_prompt(obj, *, shared=False):
     fields(obj, ("system", "messages", "max_output"))
     _body(obj["system"], 65536)
     public_data(obj["system"])
@@ -116,25 +117,29 @@ def native_prompt(obj):
             value = value.replace("<redacted:card>", "[MASKED_CARD]")
         public_data(value)
     require(history[-1]["role"] == "user", "message_order")
-    number(obj["max_output"], 1, 2048, integer=True)
+    require(type(shared) is bool, "scope")
+    ceiling = limits.SHARED_OUTPUT if shared and limits.private_shell(obj["system"]) else limits.ORDINARY_OUTPUT
+    number(obj["max_output"], 1, ceiling, integer=True)
     return obj
 
 
-def render(request, extra):
+def render(request, extra, *, shared=False):
     """The exact non-secret application envelope, shared by dispatch and synthetic audits."""
-    native_prompt(request)
+    native_prompt(request, shared=shared)
+    require(not shared or bool(extra), "shared_wake")
     maximum = request["max_output"]
     ceiling = (f"The receiver accepts at most {maximum} output tokens in this response, "
                "including model reasoning. Over-limit responses cannot run.\n\n") if extra else ""
     return NATIVE_RULE + extra + ceiling + request["system"], canonical(request["messages"])
 
 
-def native_reply(obj, maximum):
+def native_reply(obj, maximum, *, shared=False):
     # This is an acceptance limit, not a guarantee of billed tokens.
     fields(obj, ("response",))
     data = public_data(_body(obj["response"], 16384))
     require(data.strip(), "empty_response")
-    require(len(data.encode()) <= number(maximum, 1, 2048, integer=True)*4, "output_limit")
+    bound = limits.SHARED_OUTPUT if shared is True else limits.ORDINARY_OUTPUT
+    require(len(data.encode()) <= number(maximum, 1, bound, integer=True)*4, "output_limit")
     return data
 
 
@@ -230,7 +235,7 @@ class Client:
         self.thread = response["thread"]["id"]
         return model
 
-    def run(self, block, *, maximum=None):
+    def run(self, block, *, maximum=None, shared=False):
         schema = TEXT_SCHEMA if maximum is not None else SCHEMA
         choose = self.call(4, "turn/start", threadId=self.thread, effort=self.effort, outputSchema=schema,
                            input=[dict(type="text", text=block)])
@@ -272,7 +277,7 @@ class Client:
             if counts["out_tok"] > maximum:
                 raise ProtocolError("output_limit")
             try:
-                answer = native_reply(parse(messages[0], 32768), maximum)
+                answer = native_reply(parse(messages[0], 32768), maximum, shared=shared)
             except Rejected as exc:
                 raise ProtocolError("output_limit" if str(exc) == "output_limit" else "reply_rejected") from None
             return dict(response=answer, usage=counts)
@@ -296,7 +301,7 @@ def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=Fa
                 maximum = None
                 if native:
                     require(pin is not None, "model_required")
-                    instructions, text = render(block, extra)
+                    instructions, text = render(block, extra, shared=shared)
                     maximum = block["max_output"]
                     block = text
                 result["model"] = rpc.prepare(d, pin, instructions=instructions, reflective=bool(extra),
@@ -305,7 +310,7 @@ def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=Fa
                 if block is None:
                     result["available_efforts"]=rpc.available_efforts
                 if block is not None:
-                    result["reply"] = rpc.run(block, maximum=maximum)
+                    result["reply"] = rpc.run(block, maximum=maximum, shared=shared)
                 result["ok"] = True
             except ProtocolError as e:
                 result.update(ok=False, category=str(e))

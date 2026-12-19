@@ -36,8 +36,9 @@ def simulated():
     require(os.geteuid() and Path.cwd() == Path("/tmp") and socket.gethostname() == "h01-check"
             and {n for i, n in socket.if_nameindex()} <= {"lo"}, "isolated_fixture")
     envelope = fields(parse(sys.stdin.buffer.readline(model.LIMIT+129), model.LIMIT+128),
-                      ("prompt", "wake_turns", "shared", "effort"))
-    request = codex_rpc.native_prompt(envelope["prompt"])
+                      ("prompt", "wake_turns", "shared", "effort", "timeout"))
+    request = codex_rpc.native_prompt(envelope["prompt"], shared=envelope["shared"])
+    limits.worker_timeout(request["system"], envelope["shared"], envelope["wake_turns"], envelope["timeout"])
     with tempfile.TemporaryDirectory() as home:
         env = dict(PATH="/usr/bin:/bin", HOME=home, CODEX_HOME=home, TZ="UTC", LANG="C.UTF-8")
         env["H01_TEST_EFFORT"] = one(envelope["effort"], limits.EFFORTS)
@@ -48,11 +49,14 @@ def simulated():
 
 def turn(auth, probe, prompt):
     remaining = probe.get("wake_turns", 0)
+    shared = probe.get("shared", False)
+    timeout = limits.worker_timeout(prompt["system"], shared, remaining,
+                                    probe.get("worker_seconds", limits.WORKER_SECONDS))
     requested = one(probe.get("requested_effort", limits.EFFORTS[int(bool(remaining))]), limits.EFFORTS)
     if auth is None:
         cmd = probe["namespace"]()
         cmd[-2:] = ["/repo/contrib/pisces-h01/deploy/chatgpt-session", "--simulate-turn"]
-        envelope = dict(prompt=prompt, wake_turns=remaining, shared=probe.get("shared", False), effort=requested)
+        envelope = dict(prompt=prompt, wake_turns=remaining, shared=shared, effort=requested, timeout=timeout)
         proc = subprocess.run(cmd, input=canonical(envelope).encode(), capture_output=True, timeout=16)
         require(proc.returncode == 0, "offline_fixture")
         result = parse(proc.stdout, 32768)
@@ -60,14 +64,14 @@ def turn(auth, probe, prompt):
         reply = result.get("reply")
     else:
         report, reply = probe["invoke"](auth, prompt, native=True, wake_turns=remaining,
-                                        shared=probe.get("shared", False), effort=requested)
+                                        shared=shared, effort=requested, timeout=timeout)
         if not report["ok"]:
             probe["receipt"] = report
             raise Fault("provider_" + (report["category"] or "output"))
     require(report["ok"] and report["turns"] == 1 and report["model"] ==
             (auth["pin"] if auth else model.SIMULATED), "provider_output")
     probe["effort"] = one(report["effort"], (requested,))
-    return report["client_retries"], model.decode(reply, prompt["max_output"])
+    return report["client_retries"], model.decode(reply, prompt["max_output"], shared=shared)
 
 
 def audited(result, pin, checks):
@@ -149,6 +153,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         if window is not None:
             from pisces_h01 import library
             options["session"] = library.validate_window(window)
+            options["shared_output"] = controls.shared_max_output
             seconds,limit = window["seconds_left"],window["requests_left"]
             require(edition>1 and 130<=seconds<=10800 and draft is None and not feeds,"session_window")
             control = ["--session", location, str(limit), str(seconds)]
@@ -237,7 +242,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     send(packet)
                     continue
                 query = fields(obj, ("turn",))["turn"]
-                index = model.validate_request(query, pin, seen, capacity=limit)
+                index = model.validate_request(query, pin, seen, capacity=limit, shared=window is not None)
                 require(index < limit and len(seen) < limit, "turn_denied")
                 require(time.monotonic()-started + (120 if auth else 16) < seconds,
                         "remaining_budget")
@@ -245,7 +250,10 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 req = dict(index=index, sha256=hashed(query["prompt"]),
                            hint=model.task_hint(query["prompt"]))
                 req["max_output"] = query["prompt"]["max_output"]
-                require(req["max_output"] <= options.get("max_output", model.OUTPUT), "output_ceiling")
+                shared_shell = (window is not None and req["hint"] == "monolith"
+                                and limits.private_shell(query["prompt"]["system"]))
+                maximum = controls.shared_max_output if shared_shell else options.get("max_output", model.OUTPUT)
+                require(req["max_output"] <= maximum, "output_ceiling")
                 report["requests"].append(req)
                 before = time.monotonic()
                 if before_turn:
@@ -265,6 +273,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                             req["wake_turns"] = 1
                         call = dict(probe, wake_turns=req["wake_turns"], shared=window is not None)
                     call["requested_effort"] = controls.effort("wake_turns" in req)
+                    call["worker_seconds"] = controls.shared_timeout if shared_shell else limits.WORKER_SECONDS
+                    req["worker_seconds"] = call["worker_seconds"]
                     req["requested_effort"] = call["requested_effort"]
                     invoked = time.monotonic()
                     retries, reply = turn(auth, call, query["prompt"])
@@ -281,12 +291,19 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         if "measured" in rec:
                             req["measured"] = rec["measured"]
                         report["client_retries"] += rec["client_retries"]
-                    if wake is None or str(exc) != "provider_network":
+                    outage = str(exc) in ("provider_network", "provider_worker_timeout")
+                    # A refused private shared-window output did not reach
+                    # shellm. Preserve the previous successful blocks and
+                    # stop, without claiming delivery or refunding the call.
+                    refused = (window is not None and not exchange and
+                               str(exc) == "provider_output_limit" and
+                               req.get("refusal") == "output_limit" and req.get("phase") == "decode")
+                    if wake is None or not (outage or refused):
                         raise
                     # Preserve the reservation and the absence of a reply.
                     # Never synthesize text, token usage, or a successful step.
-                    req["unavailable"] = "network"
-                    send({"unavailable":"network"})
+                    req["unavailable"] = str(exc)[len("provider_"):]
+                    send({"unavailable":req["unavailable"]})
                     continue
                 req["rtt_s"] = round(time.monotonic()-before, 3)
                 report["client_retries"] += retries

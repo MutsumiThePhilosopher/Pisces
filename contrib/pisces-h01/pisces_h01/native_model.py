@@ -16,7 +16,7 @@ import socket
 import sys
 import threading
 
-from . import budget
+from . import budget, limits
 from .codec import (Fault, Rejected, canonical, fields, hashed, number, one, parse, require)
 from .codex_rpc import ACTIVE_EFFORTS, native_prompt, native_reply
 from .diagnostic import usage
@@ -24,7 +24,8 @@ from .diagnostic import usage
 KEY = "HEADLONG_H01_MODEL_FDS"
 CALLS = 6
 SECONDS = 270
-OUTPUT = 2048
+OUTPUT = limits.ORDINARY_OUTPUT
+UNAVAILABLE = ("network", "worker_timeout", "output_limit")
 SIMULATED = "gpt-offline-terra"
 LIMIT = 131072
 PHASES = ("bootstrap", "dispatch", "presentation", "reply", "accounting", "verification",
@@ -68,11 +69,11 @@ def model(label):
     return label
 
 
-def decode(obj, limit, *, operator=False):
+def decode(obj, limit, *, operator=False, shared=False):
     # The model provides text only. The operator adds a closed, typed pair
     # after the client has returned, never as part of its requested schema.
     fields(obj, ("response", "usage"), ("observed",) if operator else ())
-    reply = native_reply({"response": obj["response"]}, limit)
+    reply = native_reply({"response": obj["response"]}, limit, shared=shared)
     counts = usage(obj["usage"])
     require("in_tok" in counts and 0 < counts.get("out_tok", 0) <= limit, "usage")
     result=dict(response=reply, usage=counts)
@@ -83,24 +84,29 @@ def decode(obj, limit, *, operator=False):
     return result
 
 
-def exchange(args, index, *, capacity=CALLS):
-    handles = [int(x) for x in os.environ[KEY].split(",")]
-    require(0 <= index < len(handles) == len(set(handles)) == capacity <= 180, "reservation")
+def system_text(args):
     system = ""
     if "--system-prompt-file" in args:
         path = Path(args[args.index("--system-prompt-file")+1])
         require(path.parent.name.startswith("llm-adapter.") and not path.is_symlink(), "prompt_file")
         with path.open("rb") as f:
             system = f.read(65537).decode()
+    return system
+
+
+def exchange(args, index, *, capacity=CALLS, shared=False):
+    handles = [int(x) for x in os.environ[KEY].split(",")]
+    require(0 <= index < len(handles) == len(set(handles)) == capacity <= 180, "reservation")
+    system = system_text(args)
     messages = parse(sys.stdin.buffer.read(LIMIT+1), LIMIT)
-    prompt = native_prompt(dict(system=system, messages=messages, max_output=int(args[3])))
+    prompt = native_prompt(dict(system=system, messages=messages, max_output=int(args[3])), shared=shared)
     request = dict(index=index, model=model(args[1]), prompt=prompt)
     raw = canonical(request).encode()
     with socket.socket(fileno=os.dup(handles[index])) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "model_transport")
         fd.settimeout(100)
         require(fd.send(raw) == len(raw), "short_request")
-        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True)
+        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True, shared=shared)
     if os.getenv("LLM_USAGE_FILE"):
         usage_record=dict(reply["usage"])
         if "observed" in reply:
@@ -110,12 +116,12 @@ def exchange(args, index, *, capacity=CALLS):
     print(reply["response"])
 
 
-def validate_request(obj, pin, seen, *, capacity=CALLS):
+def validate_request(obj, pin, seen, *, capacity=CALLS, shared=False):
     fields(obj, ("index", "model", "prompt"))
     number(capacity, 1, 180, integer=True)
     index = number(obj["index"], 0, capacity-1, integer=True)
     require(model(obj["model"]) == pin and index not in seen and len(seen) < capacity, "turn_denied")
-    native_prompt(obj["prompt"])
+    native_prompt(obj["prompt"], shared=shared)
     return index
 
 
@@ -128,6 +134,7 @@ class Relay:
         self.requests = []
         self.allow_outage = allow_outage
         self.capacity = CALLS
+        self.shared = session_calls is not None
         if session_calls is not None:
             require(native.name=="pisces" and control.cfg["identity_scope"]=="single_user"
                     and not control.cfg["external_delivery_enabled"] and allow_outage, "session_scope")
@@ -209,7 +216,7 @@ class Relay:
                             incoming = parse(sys.stdin.buffer.readline(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
                             conn.sendall(canonical(web.result(incoming)).encode())
                             continue
-                        index = validate_request(obj, self.pin, seen, capacity=self.capacity)
+                        index = validate_request(obj, self.pin, seen, capacity=self.capacity, shared=self.shared)
                         require(index == entry.data and cap["calls_used"] > index and not cap["paused"]
                                 and not cap["expired"], "control_denied")
                         seen.add(index)
@@ -218,14 +225,14 @@ class Relay:
                             callback()
                         print(canonical(dict(turn=obj)), flush=True)
                         incoming = parse(sys.stdin.buffer.readline(32769), 32768)
-                        if self.allow_outage and incoming == {"unavailable": "network"}:
+                        if self.allow_outage and any(incoming == {"unavailable": k} for k in UNAVAILABLE):
                             # No content reaches the native adapter. Its nonzero exit
                             # is recorded by shellm. Keep every earlier successful turn.
                             self.interrupted.append(hashed(obj["prompt"]))
                             conn.shutdown(socket.SHUT_RDWR)
                             continue
                         require(not self.interrupted, "interrupted")
-                        reply = decode(incoming, obj["prompt"]["max_output"],operator=True)
+                        reply = decode(incoming, obj["prompt"]["max_output"],operator=True, shared=self.shared)
                         conn.sendall(canonical(reply).encode())
                         self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
                                                   messages=len(obj["prompt"]["messages"]),

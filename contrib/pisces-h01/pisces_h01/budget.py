@@ -9,6 +9,7 @@ import time
 
 from .codec import (Fault, Rejected, flag, millis, name, number, one, require, text)
 from .config import private
+from . import limits
 from .store import connect, value
 
 BASE = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ FILENAME = "budget.sqlite"
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
            weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False,
-           private_session=False):
+           private_session=False, shared_output=None):
     """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
@@ -27,6 +28,9 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     number(max_output, 1, 16384, integer=True)
     number(max_seconds, 1, 86400, integer=True)
     number(seed, 0, 2**31-1, integer=True)
+    if shared_output is not None:
+        require(private_session is True, "not_private_session")
+        number(shared_output, 1, limits.SHARED_OUTPUT, integer=True)
     if private_session:
         require(private_session is True and authorized is True and not native_trial and not challenge
                 and weights is None and interpreter is None and model in ("gpt-6.1-terra","gpt-offline-terra")
@@ -58,14 +62,14 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
         db.executescript("""
             CREATE TABLE cap (model TEXT, mode TEXT, max_calls INTEGER, max_output INTEGER,
                               started INTEGER, expires INTEGER, paused INTEGER, seed INTEGER,
-                              weights TEXT, interpreter TEXT, monotonic_end INTEGER);
+                              weights TEXT, interpreter TEXT, monotonic_end INTEGER, shared_output INTEGER);
             CREATE TABLE reservations (n INTEGER PRIMARY KEY, ts INTEGER, run TEXT, prompt_bytes INTEGER,
                                        max_output INTEGER);
         """)
-        db.execute("INSERT INTO cap VALUES(?,?,?,?,?,?,0,?,?,?,?)",
+        db.execute("INSERT INTO cap VALUES(?,?,?,?,?,?,0,?,?,?,?,?)",
                    (model, mode, max_calls, max_output, millis(), millis()+max_seconds*1000,
                     seed, str(weights or ""), str(interpreter or ""),
-                    time.monotonic_ns()//1000000+max_seconds*1000))
+                    time.monotonic_ns()//1000000+max_seconds*1000, shared_output))
 
 
 def snapshot(directory):
@@ -88,7 +92,7 @@ def pause(directory, state=True):
         db.execute("UPDATE cap SET paused=?", (flag(state),))
 
 
-def reserve(directory, model, requested_output, prompt_bytes, run):
+def reserve(directory, model, requested_output, prompt_bytes, run, *, adapter_args=None):
     with closing(connect(Path(directory) / FILENAME)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         cap = dict(db.execute("SELECT * FROM cap").fetchone())
@@ -97,7 +101,12 @@ def reserve(directory, model, requested_output, prompt_bytes, run):
         require(not cap["paused"], "paused")
         require(n < cap["max_calls"] and millis() < cap["expires"] and
                 time.monotonic_ns()//1000000 < cap["monotonic_end"], "budget_exhausted")
-        maximum = min(cap["max_output"], number(requested_output, 1, integer=True))
+        ceiling = cap["max_output"]
+        if cap["mode"] == "private_session" and cap.get("shared_output") and adapter_args:
+            from .native_model import system_text
+            if limits.private_shell(system_text(adapter_args)):
+                ceiling = number(cap["shared_output"], 1, limits.SHARED_OUTPUT, integer=True)
+        maximum = min(ceiling, number(requested_output, 1, integer=True))
         db.execute("INSERT INTO reservations VALUES(?,?,?,?,?)",
                    (n+1, millis(), text(run, 128, empty=True), prompt_bytes, maximum))
         return cap, maximum, n
@@ -114,12 +123,12 @@ def adapter():
         prompt_bytes += os.stat(args[args.index("--system-prompt-file")+1]).st_size
     require(0 < prompt_bytes <= 2*1024*1024, "input_limit")
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
-    cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run)
+    cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run, adapter_args=args)
     args[3] = str(output)
     if cap["mode"] == "private_session":
         from .native_model import exchange
-        require(0 <= n < cap["max_calls"] <= 180 and output <= 2048, "private_cap")
-        exchange(args, n, capacity=cap["max_calls"])
+        require(0 <= n < cap["max_calls"] <= 180 and output <= limits.SHARED_OUTPUT, "private_cap")
+        exchange(args, n, capacity=cap["max_calls"], shared=True)
         sys.exit(0)
     if cap["mode"] == "native_trial":
         from .native_model import exchange

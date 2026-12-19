@@ -9,7 +9,7 @@ import fcntl
 import os
 import time
 
-from pisces_h01 import library, native_model
+from pisces_h01 import library, limits, native_model
 from pisces_h01.codec import Fault, Rejected, fields, number, require
 from pisces_h01.config import private
 from . import focus, interval, night_review, slack_gate, slack_operator, slack_pair, vault
@@ -298,14 +298,19 @@ class Connected(focus.Period):
         return status(self.slot)
 
 
-def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=False):
+def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=False,window_raw=None):
     require(type(real) is bool and (not real or os.geteuid()==0),"operator_only")
     with vault.locked(slot,"gpt-6.1-terra" if real else native_model.SIMULATED) as (base,info):
         period = Connected(slot,base,info,real=real,priority=priority,resume=resume,recover=recover)
+        if window_raw is not None:
+            require(recover, "not_recovery")
+            period.controls=limits.for_recovery(period.controls,period.until,window_raw)
         if check:
             require(recover and not period.cause() and period.left()>=DM_MARGIN and
                     period.used+native_model.CALLS<=period.requests, "period_stopped")
             return dict(verified=True,started=False,until=period.until,reserved=period.used,
+                        shared_max_output=period.controls.shared_max_output,
+                        shared_timeout=period.controls.shared_timeout,
                         previous=period.guard["previous"],abandoned=period.abandoned)
         return period.run_joined(wake,emit=emit)
 
@@ -382,6 +387,7 @@ def _segment(base,state,path,*,detailed,priority):
             dialogs.append(dict(start=start["start"],queue_ms=start.get("queue_ms"),**item))
         else:
             seq=item["round"]
+            focus.verify_boundary(item,entry)
             start=interval.read(path,f"begin-{seq:02}")
             window=library.validate_window(start["session"])
             require(seq==len(rows)+1==window["round"] and window["limit"]==state["limit"]

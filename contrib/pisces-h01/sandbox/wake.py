@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from collections import Counter
 
-from pisces_h01 import budget, library, native_model as provider
+from pisces_h01 import budget, library, limits, native_model as provider
 from pisces_h01.codec import (Fault, canonical, fields, number, parse, require, uid)
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest
@@ -28,7 +28,9 @@ def ending(report):
     if not result:
         return report.get("failure", "no_checkpoint")
     if result["interrupted"]:
-        return "provider_network"
+        label = last.get("unavailable", "network")
+        require(label in provider.UNAVAILABLE, "unknown_outage")
+        return "provider_" + label
     if result["complete"]:
         return "final_at_limit" if last.get("wake_turns") == 1 else "voluntary_final"
     if result["counts"]["final"]:
@@ -36,6 +38,38 @@ def ending(report):
     if result["calls"] >= report["calls_limit"]:
         return "call_limit_without_final"
     return "native_error" if result["counts"]["error"] or result["native_exit"] else "no_final"
+
+
+def check_boundary(value, complete, missing):
+    """Checked separately from the native ledger, which contains accepted answers only."""
+    from pisces_h01.diagnostic import usage
+    from pisces_h01.limits import EFFORTS
+    fields(value, ("reason", "effort", "max_output", "elapsed_ms"), ("refused_usage", "worker_seconds"))
+    success = ("voluntary_final", "final_at_limit")
+    stopped = ("final_with_error", "call_limit_without_final", "native_error", "no_final")
+    rejected = tuple("provider_" + x for x in provider.UNAVAILABLE)
+    require(value["reason"] in (success if complete else rejected if missing else stopped)
+            and value["effort"] in EFFORTS and not (complete and missing), "boundary")
+    number(value["max_output"], 1, limits.SHARED_OUTPUT, integer=True)
+    number(value["elapsed_ms"], 0, 10800000, integer=True)
+    if "worker_seconds" in value:
+        number(value["worker_seconds"], 1, limits.SHARED_SECONDS, integer=True)
+    if "refused_usage" in value:
+        require(missing == 1 and value["reason"] in rejected, "not_refused")
+        counts = usage(value["refused_usage"])
+        require(counts.get("think_tok", 0) <= counts.get("out_tok", 0), "refusal_usage")
+    return value
+
+
+def boundary(report):
+    r, last = report["result"], report["requests"][-1]
+    detail = dict(reason=ending(report), effort=last["requested_effort"],
+                  max_output=last["max_output"], elapsed_ms=round(last["rtt_s"] * 1000))
+    if "worker_seconds" in last:
+        detail["worker_seconds"] = last["worker_seconds"]
+    if "measured" in last:
+        detail["refused_usage"] = last["measured"]
+    return check_boundary(detail, r["complete"], len(r["interrupted"]))
 
 
 def run_private(n, c):
@@ -63,7 +97,7 @@ def run_private(n, c):
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
-                    ["book", "public_reads", "session", "slack", "max_output"])
+                    ["book", "public_reads", "session", "slack", "max_output", "shared_output"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     extended="session" in header
@@ -75,6 +109,9 @@ def step(n, c, state):
                 "one_note_only")
     window=library.validate_window(header["session"]) if extended else {}
     maximum = number(header.get("max_output",provider.OUTPUT), 1, provider.OUTPUT, integer=True)
+    require(extended or "shared_output" not in header, "not_a_session")
+    shared_output = number(header.get("shared_output",maximum), 1,
+                           limits.SHARED_OUTPUT if extended else provider.OUTPUT, integer=True)
     turns = window["requests_left"] if extended else number(header["calls"],1,TURNS,integer=True)
     seconds=window.get("seconds_left", provider.SECONDS)
     require(header["calls"] == turns and header["seconds"] == seconds and seconds >= 130 and
@@ -86,7 +123,8 @@ def step(n, c, state):
     prior = len(n.rows())
     offset = ledger_count(n)
     budget.create(c.directory, pin, max_calls=turns, max_output=maximum, max_seconds=seconds,
-                  native_trial=not extended, private_session=extended, authorized=True)
+                  native_trial=not extended, private_session=extended, authorized=True,
+                  shared_output=shared_output if extended else None)
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
                  LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="105",
@@ -94,7 +132,7 @@ def step(n, c, state):
                  # boundary at once. Defer excess seals to the next wake so
                  # two calls remain for a native command and its feedback.
                  ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS="" if extended else str(turns),
-                 SHELLM_MAX_TOKENS=str(maximum),
+                 SHELLM_MAX_TOKENS=str(shared_output),
                  MONOLITH_SHARE_HINT_EVERY="0")
     edition = number(header["edition"], 1, vault.WAKE_CHECKPOINTS, integer=True)
     with session(c) as r:
@@ -174,7 +212,7 @@ def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None):
             and data["edition"] == edition and data["draft_opening"] is (edition == 1), "continuity")
     require(all(data[k] is True for k in ("presented","ledger_matches","replay_matches","paused","stopped"))
             and (exchange is not None or data["sent_external"] is False), "permissions")
-    interrupted = [x["sha256"] for x in requests if x.get("unavailable") == "network"]
+    interrupted = [x["sha256"] for x in requests if x.get("unavailable") in provider.UNAVAILABLE]
     valid = [x for x in requests if "usage" in x]
     require(len(interrupted) <= 1 and len(interrupted)+len(valid)==len(requests)
             and data["interrupted"] == interrupted
