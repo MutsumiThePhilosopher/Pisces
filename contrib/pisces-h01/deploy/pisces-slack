@@ -1,0 +1,116 @@
+#!/usr/bin/python3 -IB
+"""An operator-only, explicitly authorized, single-direct-message bridge."""
+import os
+from pathlib import Path
+import resource
+import runpy
+import select
+import signal
+import sys
+import termios
+
+HERE=Path(__file__).resolve()
+sys.path.insert(0,str(HERE.parents[1]))
+from pisces_h01.codec import Fault, Rejected, canonical, parse, require
+from sandbox import slack_pair
+from sandbox.slack_page import render
+
+HELP="""pisces-slack --status | --prepare | --public | --page | --pair | --check
+             --disable | --enable | --forget
+--status does not contact Slack. No automatic sends or background service.
+--prepare reads one JSON recipient (workspace URL, user ID) on standard input.
+It fixes the operator once. --public returns the public key. --page produces
+an offline page for that key. --render-page uses only public JSON on stdin.
+--pair accepts one PH1 encrypted packet on stdin. Never paste a raw token.
+It checks auth.test, exact bot scopes and conversations.open for the pinned
+single operator. --check repeats this check. Neither reads or sends a message.
+--disable blocks subsequent operations including in-progress pre-send checks.
+--enable removes that stop only. --forget requires --disable and removes local
+keys only. Revoke any previous token at Slack as well. No account switching."""
+
+
+def read_packet(store):
+    import time
+    mark=store.challenge()["fingerprint"]
+    print("指纹 "+mark+"  请核对后只粘贴 PH1 密文，按回车。禁止粘贴明文令牌。",flush=True)
+    attrs=None
+    if os.isatty(0):
+        attrs=termios.tcgetattr(0)
+        mode=attrs.copy()
+        mode[3]&=~(termios.ECHO|termios.ECHONL)
+        termios.tcsetattr(0,termios.TCSAFLUSH,mode)
+    try:
+        until=time.monotonic()+600
+        data=bytearray()
+        while len(data)<550:
+            left=until-time.monotonic()
+            require(left>0 and select.select([0],[],[],left)[0], "pairing_timeout")
+            byte=os.read(0,1)
+            if byte in (b"",b"\n"):
+                break
+            data+=byte
+        require(0<len(data)<550 and data.isascii(),"encrypted_packet_required")
+        return data.decode().strip()
+    finally:
+        if attrs is not None:
+            termios.tcsetattr(0,termios.TCSAFLUSH,attrs)
+        print(flush=True)
+
+
+def main(args):
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+    if args in ([],["-h"],["--help"]):
+        print(HELP)
+        return 0
+    if args==["--render-page"]:
+        print(render(parse(sys.stdin.buffer.read(4097),4096)),end="")
+        return 0
+    require(len(args)==1 and args[0] in ("--prepare","--public","--page","--pair","--check",
+                                      "--status","--disable","--enable","--forget"),"usage")
+    require(os.geteuid()==0, "verified_operator_host_required")
+    if args!=["--disable"]:
+        runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
+    cmd=args[0]
+    store=slack_pair.Store()
+    if cmd=="--status":
+        result=store.status()
+    elif cmd=="--disable":
+        result=store.disable()
+    else:
+        with store.locked(creating=cmd=="--prepare"):
+            if cmd=="--prepare":
+                result=store.prepare(parse(sys.stdin.buffer.readline(1025),1024))
+            elif cmd=="--public":
+                result=store.challenge()
+            elif cmd=="--page":
+                print(render(store.challenge()),end="")
+                return 0
+            elif cmd=="--pair":
+                result=store.pair(read_packet(store))
+            elif cmd=="--check":
+                store.verify()
+                result=dict(verified=True, **store.status())
+            elif cmd=="--enable":
+                result=store.enable()
+            elif cmd=="--forget":
+                result=store.forget()
+            else:
+                raise Rejected("usage")
+    print(canonical(result))
+    return 0
+
+
+if __name__=="__main__":
+    def stop(*_):
+        raise KeyboardInterrupt
+    for sig in (signal.SIGHUP,signal.SIGTERM):
+        signal.signal(sig,stop)
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Rejected,Fault) as exc:
+        print(canonical(dict(ok=False,failure=str(exc))),file=sys.stderr)
+        sys.exit(2)
+    except (Exception,KeyboardInterrupt) as exc:
+        print(canonical(dict(ok=False,failure=type(exc).__name__)),file=sys.stderr)
+        sys.exit(4)

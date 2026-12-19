@@ -72,14 +72,16 @@ block with FINAL set to a short handoff. FINAL alone records no step.
 """
 
 
-def wake_instructions(remaining):
-    """Count includes the current block. The hard counter remains outside the model."""
-    number(remaining, 0, 180, integer=True)
+def wake_instructions(remaining, *, shared=False):
+    """An ordinary wake retains its three-block ceiling. Only the operator's
+    shared focus window has the larger count. The hard counter is external."""
+    require(type(shared) is bool, "private_wake")
+    number(remaining, 1 if shared else 0, 180 if shared else 3, integer=True)
     if not remaining:
         return ""
     return (WAKE_RULE + f"Available Bash turns including this one: {remaining}. "
             + ("The current session shares this upper bound across rounds. End this round with FINAL "
-               "when you choose. There is no need to use the allowance. " if remaining > 3 else "")
+               "when you choose. There is no need to use the allowance. " if shared else "")
             + ("This is the last block. Finish in it." if remaining == 1 else
                "You have a turn available after checking a source.") + "\n\n")
 
@@ -256,10 +258,10 @@ class Client:
         return dict(result=validate(parse(messages[0], 1024)), usage=counts)
 
 
-def provider(cli, env, block, pin=None, *, native=False, wake_turns=0):
+def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=False):
     # The dedicated login service owns CODEX_HOME, never the H01 agent. No
     # shell, workspace, durable thread, project config, MCP or arbitrary RPC.
-    extra = wake_instructions(wake_turns)
+    extra = wake_instructions(wake_turns, shared=shared)
     require(not extra or native, "private_wake")
     home = Path(env["CODEX_HOME"])
     require(not (home / "config.toml").exists() and not (home / "hooks.json").exists(), "unexpected_config")

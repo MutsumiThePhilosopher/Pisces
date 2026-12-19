@@ -36,12 +36,12 @@ def simulated():
     require(os.geteuid() and Path.cwd() == Path("/tmp") and socket.gethostname() == "h01-check"
             and {n for i, n in socket.if_nameindex()} <= {"lo"}, "isolated_fixture")
     envelope = fields(parse(sys.stdin.buffer.readline(model.LIMIT+129), model.LIMIT+128),
-                      ("prompt", "wake_turns"))
+                      ("prompt", "wake_turns", "shared"))
     request = codex_rpc.native_prompt(envelope["prompt"])
     with tempfile.TemporaryDirectory() as home:
         env = dict(PATH="/usr/bin:/bin", HOME=home, CODEX_HOME=home, TZ="UTC", LANG="C.UTF-8")
         answer = codex_rpc.provider(BASE / "tests/offline-codex", env, request, model.SIMULATED,
-                                    native=True, wake_turns=envelope["wake_turns"])
+                                    native=True, wake_turns=envelope["wake_turns"], shared=envelope["shared"])
         print(canonical(answer), flush=True)
 
 
@@ -50,14 +50,15 @@ def turn(auth, probe, prompt):
     if auth is None:
         cmd = probe["namespace"]()
         cmd[-2:] = ["/repo/contrib/pisces-h01/deploy/chatgpt-session", "--simulate-turn"]
-        envelope = dict(prompt=prompt, wake_turns=remaining)
+        envelope = dict(prompt=prompt, wake_turns=remaining, shared=probe.get("shared", False))
         proc = subprocess.run(cmd, input=canonical(envelope).encode(), capture_output=True, timeout=16)
         require(proc.returncode == 0, "offline_fixture")
         result = parse(proc.stdout, 32768)
         report = {k: result[k] for k in ("ok", "phase", "turns", "model", "client_retries", "effort")}
         reply = result.get("reply")
     else:
-        report, reply = probe["invoke"](auth, prompt, native=True, wake_turns=remaining)
+        report, reply = probe["invoke"](auth, prompt, native=True, wake_turns=remaining,
+                                        shared=probe.get("shared", False))
         if not report["ok"] and report["category"] == "network":
             raise Fault("provider_network")
     require(report["ok"] and report["turns"] == 1 and report["model"] ==
@@ -240,7 +241,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         req["wake_turns"] = limit - len(seen) + 1
                         if window is not None and seconds-(time.monotonic()-started) < 235:
                             req["wake_turns"] = 1
-                        call = dict(probe, wake_turns=req["wake_turns"])
+                        call = dict(probe, wake_turns=req["wake_turns"], shared=window is not None)
                     retries, reply = turn(auth, call, query["prompt"])
                     if call is not probe and "effort" in call:
                         req["effort"] = call["effort"]

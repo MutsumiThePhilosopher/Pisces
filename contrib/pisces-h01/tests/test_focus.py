@@ -124,6 +124,7 @@ class Focus(unittest.TestCase):
             self.assertIn('"requests_left":180',messages[0]["content"])
             i=len(prev)+1
             self.assertEqual(probe["wake_turns"],181-i)
+            self.assertIs(probe["shared"],True)
             if prev:
                 self.assertIn("confirmed"+str(i-1),messages[-1]["content"])
             code="""test ! -e /tmp/earlier || exit 91

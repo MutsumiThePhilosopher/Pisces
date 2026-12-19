@@ -28,6 +28,17 @@ class Diagnostic(unittest.TestCase):
         with self.assertRaisesRegex(Rejected,"private_wake"):
             codex_rpc.provider(None, {}, None, wake_turns=2)
 
+    def test_operator_shared_window_is_distinct_even_for_the_last_three_blocks(self):
+        for value in (1, 3, 4, 180):
+            self.assertIn("shares this upper bound",codex_rpc.wake_instructions(value,shared=True))
+        for value in (0, -1, 181, "180", True, 3.8):
+            with self.assertRaises(Rejected):
+                codex_rpc.wake_instructions(value,shared=True)
+        with self.assertRaisesRegex(Rejected,"private_wake"):
+            codex_rpc.provider(None, {}, None, wake_turns=4,shared=True)
+        with self.assertRaisesRegex(Rejected,"private_wake"):
+            codex_rpc.wake_instructions(2,shared="True")
+
     def test_explicit_model_requires_a_visible_offer_and_exact_response(self):
         desired = "gpt-1.0-terra"
         def fake(visible=True, response=desired):
