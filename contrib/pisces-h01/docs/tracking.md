@@ -85,9 +85,10 @@
 | T08/T09/T11/T12 整段共享预算 | IMPLEMENTED_AND_TESTED | [前台控制](../sandbox/focus.py)，[额度边界](../evidence/private-dm/limits.txt)与[时间、工具反馈](../evidence/private-dm/focus.txt)。仅说明有限时段机制 |
 | T02/T08/T10/T11/T12 单一 Slack 私聊 | IMPLEMENTED_AND_TESTED | [单次原生交换](slack.md)、[模拟消息链](../evidence/private-dm/receipts.json)、[配对和边界测试](../evidence/private-dm/slack.txt)。真实第三方服务由独立测试端点替代，未实际投递 |
 | Slack 真实消息 | PARTIAL | [受限传输](../sandbox/slack_api.py)需单独配对。已有操作者批准的投递确认，接收计数和结果仅留在受控主机。服务器回执不能证明已读。轮中插入在合成私信上验证，不能外推为真实私信均能即刻到达 |
-| T01/T08/T09/T11/T12 按需加载认知提示 | IMPLEMENTED_AND_TESTED | [配置与入口](cognition.md)、[原生切换](../tests/test_cognition.py)、[调用和阈值](../tests/test_controlled_stop.py)、[渲染](../evidence/cognition/window-example.json)。仅在受信隔离配置启用 |
+| T01/T08/T09/T11/T12 按需加载认知提示 | IMPLEMENTED_AND_TESTED | [配置与入口](cognition.md)、[原生切换](../tests/test_cognition.py)、[调用和阈值](../tests/test_controlled_stop.py)、[渲染](../evidence/cognition/unicode/window-example.json)。仅在受信隔离配置启用 |
 | T02/T08/T09/T11/T12 单次无进展时钟 | IMPLEMENTED_AND_TESTED | [实际信号与边界](../tests/test_inactivity.py)、[394 秒真实等待](../tests/check_long_turn.py)和[固定源码结果](../evidence/cognition/operator-check.json)。慢响应的模型为替身 |
-| T02/T08/T10/T11/T12 同轮收到私信 | IMPLEMENTED_AND_TESTED | [轮中处理](../sandbox/inline.py)、[单条、连续消息与中断](../tests/test_inline.py)、[四次请求的完整内容](../evidence/cognition/inline-example.json)。使用模拟传输，不外发 |
+| T02/T08/T10/T11/T12 同轮收到私信 | IMPLEMENTED_AND_TESTED | [轮中处理](../sandbox/inline.py)、[单条、连续消息与中断](../tests/test_inline.py)、[四次请求的完整内容](../evidence/cognition/unicode/inline-example.json)。使用模拟传输，不外发 |
 | T02/T08/T09/T11 资源压力下的来源与封存 | IMPLEMENTED_AND_TESTED | [低资源回执](../tests/test_low_context.py)、[跨版本接续](../experiments/check-projection-stop)、[失败与修复](../evidence/cognition/operator-check.json)。不恢复丢弃的内容 |
 | 真实 Terra 新旧版认知比较 | PARTIAL | [五组材料](cognition-study.md)、[逐次请求](../evidence/cognition/paired)、[指标](../evidence/cognition/measures.json)。共五段未完成，不给出稳定的偏好或改善结论 |
 | T08/T09/T12 单设备观测 | IMPLEMENTED_AND_TESTED | [只读站点](../monitor/README.md)、[签名与回执检查](../tests/test_monitor.py)、[浏览器](../experiments/check-owner-ui) 和 [隔离与 HTTPS 结果](../evidence/observation/checks.json)。设备登录测试使用临时浏览器密钥。部署后还需核对本人设备指纹，不公开实例数据 |
+| T02/T08/T10/T12 UTF-8 输入与证据核对 | IMPLEMENTED_AND_TESTED | [跨缓冲区的字符](../tests/test_text_transport.py)、[核对提交前中止](../tests/test_presentation_stop.py)、[归档防篡改](../tests/test_prompt_archive.py)及[合成请求全文](../evidence/cognition/unicode)。复核命令见[认知对照](cognition-study.md) |

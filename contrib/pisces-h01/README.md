@@ -63,7 +63,7 @@ experiments/run --plan | jq '{h00,h00_checkout,h01,trials:(.trials|length)}'
 
 | 需要查什么 | 入口 |
 |---|---|
-| 原始 SHA、公开树的来历、版本差异、两处核心入口 | [upstream_mapping.md](docs/upstream_mapping.md) |
+| 原始 SHA、公开树的来历、版本差异、四处按需启用的核心改动 | [upstream_mapping.md](docs/upstream_mapping.md) |
 | 配置、命令、输入样例、返回码 | [cli.md](docs/cli.md) |
 | 数据、时态、证据和评分 | [schema.md](docs/schema.md) |
 | 安装、启用、暂停、检查、回滚、模型与通信边界 | [operations.md](docs/operations.md) |
