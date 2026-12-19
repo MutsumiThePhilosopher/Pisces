@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 
 from pisces_h01 import adapter, attention, library
+from pisces_h01.codex_rpc import RECORDED_EFFORTS
 from pisces_h01.codec import (canonical, fields, number, parse, require, uid)
 from . import interval, report_review, sealed, vault
 from .wake import ACTIVITY
@@ -197,7 +198,7 @@ def check_reads(steps, offer, totals):
     totals["attempts"] += len(requested)
 
 
-def reconcile(folder, pulses):
+def reconcile(folder, pulses, *, measured=False):
     require(os.geteuid()>0, "unprivileged_reader")
     require(1<=len(pulses)<=vault.WAKE_CHECKPOINTS, "checkpoints")
     previous,prev_usage,previous_offer,root=b"",b"",None,None
@@ -205,6 +206,7 @@ def reconcile(folder, pulses):
     reads=Counter()
     exchanges=Counter()
     reports=[]
+    measurements=[]
     for i,rec in enumerate(pulses,1):
         dialog=rec["state"]=="dialog"
         follow=rec["state"]=="follow"
@@ -294,6 +296,9 @@ def reconcile(folder, pulses):
         require(len(rows)+rec.get("unmetered",0)==rec["reserved"] and
                 all(sum(q[k] for q in rows)==rec[k] for k in ("in_tok","out_tok")), "ledger")
         run_ids={s["step_id"] for s in steps if s["type"]=="shellm-run"}
+        if measured:
+            from . import telemetry
+            measurements.append(telemetry.measure(rec,steps,rows,run_ids))
         totals["run_metered"]+=sum(row.get("run_id") in run_ids for row in rows)
         totals["other_metered"]+=sum(row.get("run_id") not in run_ids for row in rows)
         totals["metered"]+=len(rows)
@@ -306,6 +311,8 @@ def reconcile(folder, pulses):
     counts.update(follows=extra["follows"], follow_calls=extra["metered"], follow_rest=extra["follow_rest"],
                   public_attempts=reads["attempts"],
                   public_ok=reads["ok"], book_presentations=reads["books"])
+    if measured:
+        counts["measurements"]=measurements
     return counts
 
 
@@ -318,7 +325,7 @@ METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","can
          "stdout_wakes","stderr_wakes",*report_review.METRICS)
 
 
-def inspect(slot, records, *, pending=None):
+def inspect(slot, records, *, pending=None, measured=False):
     # Committed generations are immutable. Never take the live writer's lock.
     # A new generation can race the check without changing the inspected prefix.
     root,_=vault.layout(slot)
@@ -339,11 +346,15 @@ def inspect(slot, records, *, pending=None):
           "--dev","/dev","--proc","/proc","--ro-bind",str(sealed.ROOT),"/repo",
           "--ro-bind",str(root/"checkpoints"),"/snapshots","--chdir","/snapshots",
           "--",*(sealed.DROP if not os.geteuid() else []),"/usr/bin/python3","-IS",
-          "/repo/contrib/pisces-h01/deploy/pisces-review","--reader"]
+          "/repo/contrib/pisces-h01/deploy/pisces-review","--reader-metrics" if measured else "--reader"]
     p=subprocess.run(cmd,input=canonical(records).encode(),capture_output=True,timeout=85,
                      env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",TZ="UTC"))
     require(p.returncode==0,"inspection_failed")
-    metrics=fields(parse(p.stdout,2048),METRICS)
+    metrics=fields(parse(p.stdout,65536 if measured else 2048),
+                   (*METRICS,"measurements") if measured else METRICS)
+    if measured:
+        from . import telemetry
+        telemetry.checked(metrics["measurements"],records)
     for k in METRICS:
         if k=="report_mean_brier_micro":
             if metrics["report_verified"]==metrics["report_contradicted"]==0:
@@ -416,7 +427,7 @@ def grant_integrity(folder, status, records):
         n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
         if "efforts" in x:
             require(quota==interval.PER_WAKE and type(x["efforts"]) is list
-                    and 1<=len(x["efforts"])<=n and all(e in ("low","medium") for e in x["efforts"]),
+                    and 1<=len(x["efforts"])<=n and all(e in RECORDED_EFFORTS for e in x["efforts"]),
                     "effort_levels")
         number(x["web_reads"],0,sources,integer=True)
         number(x.get("unmetered",0),0,int(x["state"]=="partial"),integer=True)
@@ -433,7 +444,8 @@ def closed_marker(folder):
     return folder/("closed" if not continued else "closed-"+continued[-1].stem.split("-")[-1])
 
 
-def review(slot, audit=False):
+def review(slot, audit=False, *, measured=False):
+    require(audit or not measured,"metrics_require_audit")
     base=vault._path(slot,False)
     folder=base.parent/(base.name+".interval")
     status=interval.state(folder)
@@ -480,7 +492,7 @@ def review(slot, audit=False):
                     and all(x["scheduled"]>=note["next_slot"] for x in receipts[event["index"]:]),
                     "reused_window")
         more=continuations(base, status, result["closed"])
-        result["reconciled"]=inspect(slot,ready+more)
+        result["reconciled"]=inspect(slot,ready+more,measured=measured)
         stats=result["reconciled"]
         require(sum(stats[k] for k in WAKE_CHOICES)==len(ready) and
                 sum(stats[k] for k in FOLLOW_CHOICES.values())==stats["follows"],"activity_counts")

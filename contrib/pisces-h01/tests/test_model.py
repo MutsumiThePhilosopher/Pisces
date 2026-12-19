@@ -46,6 +46,14 @@ class NativeModel(unittest.TestCase):
                 codex_rpc.native_prompt(dict(prompt, **change))
         data = dict(response="hello\nthere", usage=dict(in_tok=16, out_tok=8))
         self.assertEqual(native_model.decode(data, 10), data)
+        measured=dict(data,observed=dict(effort="max",request_ms=9294))
+        with self.assertRaises(Rejected):
+            native_model.decode(measured,10)
+        self.assertEqual(native_model.decode(measured,10,operator=True),measured)
+        for value in [dict(request_ms=-1),dict(effort="custom"),dict(debug="unsafe"),
+                      dict(effort="low"),dict(effort="medium"),dict(effort="xhigh")]:
+            with self.assertRaises(Rejected):
+                native_model.decode(dict(measured,observed=dict(measured["observed"],**value)),10,operator=True)
         for change in (dict(response=""), dict(response="Bearer "+"z"*22), dict(usage={}),
                        dict(response="X"*41), dict(usage=dict(in_tok=5, out_tok=11)),
                        dict(response=dict(role="assistant"))):

@@ -28,7 +28,8 @@ HELP = """deploy/chatgpt-probe --offline | --catalog [MODEL] | --allow-one-turn 
 --allow-one-turn: authorize ONE synthetic Codex turn via ChatGPT sign-in.
 No arbitrary input. Only the rendered test candidate is sent. No QQ or live identity.
 An optional exact model name overrides the operator's /etc/pisces-h01/provider.json.
-An unavailable pin fails closed. Only visible models with low effort are eligible.
+The selected model must explicitly offer high for ordinary turns and max for
+private Monolith wakes. --catalog reports these literal names without inference.
 Requires a verified Linux release, bubblewrap, systemd, and a configured route
 for the two online modes. The official client may retry network transport.
 There is no provider-side hard token or currency cap in this diagnostic API."""
@@ -141,8 +142,12 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False):
                   client_retries=int(result["client_retries"]))
     if action == "catalog":
         report["terra"] = [exact(i) for i in result["terra"] if i.endswith("-terra")]
+        levels=result.get("available_efforts",[])
+        require(type(levels) is list and levels==[k for k in codex_rpc.ACTIVE_EFFORTS if k in levels],
+                "effort_catalog")
+        report["available_efforts"]=levels
     if native and report["ok"]:
-        require(result["effort"] in ("low", "medium"), "effort")
+        require(result["effort"]==codex_rpc.ACTIVE_EFFORTS[int(bool(wake_turns))], "effort")
         report["effort"] = result["effort"]
     return report, result.get("reply")
 

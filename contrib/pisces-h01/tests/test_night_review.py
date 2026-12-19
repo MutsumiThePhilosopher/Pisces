@@ -48,7 +48,7 @@ class Review(unittest.TestCase):
             self.assertTrue(out["verified"] and out["closed"] and not out["running"])
             self.assertEqual([out[k] for k in ("started","planned","completed","model_calls")],[1,1,1,3])
             self.assertEqual(out["outcome"],"recorded_wakes")
-            self.assertEqual(out["last"]["efforts"],["medium","medium"])
+            self.assertEqual(out["last"]["efforts"],["max","max"])
             self.assertEqual(out["last"]["think_tok"],0)
             self.assertEqual(out["last"]["shell_exits"],[0,0])
             self.assertFalse(out["external_messaging"])

@@ -50,7 +50,9 @@ def first_reply(base,old):
 
 class Connected(focus.Period):
     """Retain a single writer across both types of native work, even during rest."""
-    def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False):
+    def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False,
+                 resume=False):
+        require(type(priority) is bool and type(resume) is bool and (priority or not resume),"resume_mode")
         super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
         old=focus.status(slot,detailed=True,original=not priority)
         require(old.get("closed") and old["real"] is real and not old["active"] and
@@ -62,9 +64,14 @@ class Connected(focus.Period):
         self.path=self.base/f'period-{old["previous"]:02}'/"connected"
         self.inbox=slack_gate.Inbox() if priority else None
         if priority:
-            require("private_dm" in old and not old.get("priority") and
+            require("private_dm" in old and old.get("priority") is resume and
                     old["private_dm"]["received"]==len(old["dialogs"]),"joined_only")
             self.path=self.path/"priority"
+            if resume:
+                # The preceding writer's sealed receipts stay immutable. A
+                # manual software handover can spend only the original grant.
+                nxt=number(old["resumptions"]+1,1,vault.WAKE_CHECKPOINTS,integer=True)
+                self.path=self.path/f"resume-{nxt:02}"
         first=first_reply(base,old) if not priority else None
         prior_dm=len(old.get("dialogs",[]))+int(bool(first))
         require(self.seq==old["previous"]+old["completed"]+prior_dm,"unexpected_checkpoint")
@@ -232,10 +239,10 @@ class Connected(focus.Period):
         return status(self.slot)
 
 
-def join(slot,real,wake,emit,*,priority=False):
+def join(slot,real,wake,emit,*,priority=False,resume=False):
     require(type(real) is bool and (not real or os.geteuid()==0),"operator_only")
     with vault.locked(slot,"gpt-6.1-terra" if real else native_model.SIMULATED) as (base,info):
-        return Connected(slot,base,info,real=real,priority=priority).run_joined(wake,emit=emit)
+        return Connected(slot,base,info,real=real,priority=priority,resume=resume).run_joined(wake,emit=emit)
 
 def status(slot,*,detailed=False):
     """Validate the pre-join prefix and each committed operation against the native ledger."""
@@ -245,7 +252,19 @@ def status(slot,*,detailed=False):
     priority=(path/"priority"/"grant").is_file()
     state=_segment(base,state,path,detailed=detailed or priority,priority=False)
     if priority:
-        state=_segment(base,state,private(path/"priority",True),detailed=detailed,priority=True)
+        root=private(path/"priority",True)
+        tails=sorted(root.glob("resume-*"))
+        require(len(tails)<=vault.WAKE_CHECKPOINTS and all(
+                p.name==f"resume-{i:02}" and (p/"grant").is_file()
+                for i,p in enumerate(tails,1)),"handover_order")
+        for i,p in enumerate([root,*tails]):
+            if i:
+                require(state["closed"] and state["closed"]["reason"]==
+                        ("operator_pause" if state["real"] else "offline")
+                        and not state["issue"] and state["attempted"]==state["complete_rounds"]
+                        and state["totals"]["calls"]==state["reserved"],"handover_prefix")
+            state=_segment(base,state,private(p,True),detailed=detailed or i<len(tails),priority=True)
+        state["resumptions"]=len(tails)
     return state
 
 

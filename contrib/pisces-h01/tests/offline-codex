@@ -28,7 +28,7 @@ for line in sys.stdin:
     elif call == "model/list":
         offer(id=obj["id"], result=dict(data=[dict(model=MODEL, isDefault=True, hidden=False,
                                                    supportedReasoningEfforts=[dict(reasoningEffort=k)
-                                                                              for k in ("low","medium")])]))
+                                                                              for k in ("low","medium","high","xhigh","max")])]))
     elif call == "thread/start":
         assert params["ephemeral"] and params["model"] == MODEL and params["sandbox"] == "read-only"
         assert params["approvalPolicy"] == "never"
@@ -39,13 +39,13 @@ for line in sys.stdin:
     elif call == "turn/start":
         assert params["threadId"] == "demo" and params["outputSchema"]["required"] == ["response"]
         if "Available Bash turns including this one:" in instructions:
-            assert params["effort"] == "medium"
+            assert params["effort"] == "max"
             assert "The outer client is read-only" in instructions
             assert "Headlong's separate sandbox" in instructions
             assert "FINAL alone records no step" in instructions
             assert "No messaging or direct network access" in instructions
         else:
-            assert params["effort"] == "low"
+            assert params["effort"] == "high"
         history = json.loads(params["input"][0]["text"])
         req = "\n".join(m["content"] for m in history)
         if "Choose ONE function for this wakeup" in req:

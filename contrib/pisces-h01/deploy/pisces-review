@@ -69,21 +69,30 @@ def report(s):
 
 def main(args):
     if args in ([],["--help"]):
-        print("deploy/pisces-review --timeline | --verify | --brief SLOT\n"
+        print("deploy/pisces-review --timeline | --verify | --brief | --metrics | --latency SLOT\n"
               "Operator only. --timeline uses control receipts. --verify checks native trajectory, "
               "ledger prefixes and presentations in a networkless reader between steps. --brief gives a Chinese summary.\n"
+              "--metrics separates shellm usage, other model calls and private DM latency. "
+              "--latency returns DM times only. Null indicates unavailable evidence.\n"
               "No document, thought, command, argument, partner or message text in the result. "
               "Totals are for this slot only. Unconfirmed calls may have been billed.")
         return
-    if args==["--reader"]:
+    if args in (["--reader"],["--reader-metrics"]):
         require(os.geteuid() and Path.cwd()==Path("/snapshots") and socket.gethostname()=="h01-review"
                 and {n for i,n in socket.if_nameindex()}<={"lo"} and os.statvfs("/snapshots").f_flag & os.ST_RDONLY,
                 "private_reader")
         data=parse(sys.stdin.buffer.read(131073),131072)
-        print(canonical(night_review.reconcile(Path.cwd(),data)))
+        print(canonical(night_review.reconcile(Path.cwd(),data,measured=args==["--reader-metrics"])))
         return
-    require(len(args)==2 and args[0] in ("--timeline","--verify","--brief"),"usage")
-    status=night_review.review(args[1],args[0]!="--timeline")
+    measured=len(args)==2 and args[0] in ("--metrics","--latency")
+    require(len(args)==2 and (measured or args[0] in ("--timeline","--verify","--brief")),"usage")
+    status=night_review.review(args[1],args[0]!="--timeline",measured=measured)
+    if measured:
+        rows=status["reconciled"]["measurements"]
+        if args[0]=="--latency":
+            rows=[dict(checkpoint=q["checkpoint"],**q["latency"]) for q in rows if q["latency"]]
+        print(canonical(dict(verified=status["verified"],real=status["real"],rows=rows)))
+        return
     print(report(status) if args[0]=="--brief" else canonical(status))
 
 

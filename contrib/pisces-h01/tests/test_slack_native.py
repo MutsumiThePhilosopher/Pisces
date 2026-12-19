@@ -168,6 +168,26 @@ class Operator(unittest.TestCase):
             self.assertEqual([check["slack_"+k] for k in ("exchanges","received","delivered","simulated")],
                              [2,1,0,2])
             self.assertEqual(cli("pisces-review","--verify",root),original_review)
+            metrics=json.loads(cli("pisces-review","--metrics",root))
+            self.assertTrue(metrics["verified"])
+            self.assertFalse(metrics["real"])
+            init,dm,note=metrics["rows"]
+            self.assertEqual([v["kind"] for v in metrics["rows"]],["completed","dialog","follow"])
+            self.assertEqual(set(init["native"]["efforts"]),{"max"})
+            self.assertEqual(set(dm["auxiliary"]["efforts"]),{"high"})
+            for group in [init["native"],dm["native"],dm["auxiliary"],note["native"]]:
+                self.assertGreater(group["request_ms"],0)
+                self.assertEqual(group["think_tok"],0)
+                self.assertEqual(group["out_tok"],7*group["calls"])
+            self.assertTrue(dm["latency"]["before_final"])
+            self.assertIsNone(dm["latency"]["ack_ms"])
+            self.assertIsNone(note["latency"])
+            timing=json.loads(cli("pisces-review","--latency",root))
+            self.assertEqual(timing["rows"],[dict(checkpoint=2,**dm["latency"])])
+            self.assertGreaterEqual(timing["rows"][0]["reply_ms"],0)
+            self.assertEqual(timing["rows"][0]["result"],"simulated")
+            for phrase in ("Independent test","slack-U","synthetic","Local receipt.","/tmp/"):
+                self.assertNotIn(phrase,canonical(metrics))
             self.assertEqual(final.read_bytes(),stored)
             # Inspect a modified in-memory view only, leaving history untouched.
             rows=[json.loads(x) for x in stored.splitlines()]

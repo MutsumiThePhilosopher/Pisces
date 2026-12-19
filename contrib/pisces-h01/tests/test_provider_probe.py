@@ -41,11 +41,11 @@ class Diagnostic(unittest.TestCase):
 
     def test_explicit_model_requires_a_visible_offer_and_exact_response(self):
         desired = "gpt-1.0-terra"
-        def fake(visible=True, response=desired):
+        def fake(visible=True, response=desired, levels=("low","medium","high","xhigh","max")):
             entries = [dict(model=desired, hidden=not visible, isDefault=False,
-                            supportedReasoningEfforts=[{"reasoningEffort": "low"}]),
+                            supportedReasoningEfforts=[{"reasoningEffort": k} for k in levels]),
                        dict(model="gpt-default", hidden=False, isDefault=True,
-                            supportedReasoningEfforts=[{"reasoningEffort": "low"}])]
+                            supportedReasoningEfforts=[{"reasoningEffort":k} for k in ("high","max")])]
             return client(dict(id=1, result={}), dict(id=2, result=dict(data=entries)),
                           dict(id=3, result=dict(modelProvider="openai", model=response,
                                approvalPolicy="never", thread=dict(id="demo", ephemeral=True),
@@ -54,9 +54,17 @@ class Diagnostic(unittest.TestCase):
         self.assertEqual(rpc.prepare("/tmp", desired), desired)
         self.assertEqual(rpc.terra, [desired])
         self.assertEqual(rpc.started, 0)
-        fallback = fake()
-        fallback.prepare("/tmp", desired, reflective=True)
-        self.assertEqual(fallback.effort, "low")
+        self.assertEqual(rpc.effort,"high")
+        self.assertEqual(rpc.available_efforts,["high","max"])
+        reflective = fake(levels=("max","low","xhigh","high","medium"))
+        reflective.prepare("/tmp", desired, reflective=True)
+        self.assertEqual(reflective.effort,"max")
+        for mode,levels in ((True,("high","medium","low","xhigh")),(False,("low","medium","max"))):
+            unsupported=fake(levels=levels)
+            with self.assertRaisesRegex(codex_rpc.ProtocolError, "no_eligible_model"):
+                unsupported.prepare("/tmp",desired,reflective=mode)
+            self.assertNotIn(b"thread/start",unsupported.p.stdin.getvalue())
+            self.assertEqual(unsupported.started,0)
         with self.assertRaisesRegex(codex_rpc.ProtocolError, "no_eligible_model"):
             fake(False).prepare("/tmp", desired)
         with self.assertRaisesRegex(Rejected, "policy"):

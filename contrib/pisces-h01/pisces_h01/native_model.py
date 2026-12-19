@@ -17,8 +17,8 @@ import sys
 import threading
 
 from . import budget
-from .codec import (Fault, Rejected, canonical, fields, hashed, number, parse, require)
-from .codex_rpc import native_prompt, native_reply
+from .codec import (Fault, Rejected, canonical, fields, hashed, number, one, parse, require)
+from .codex_rpc import ACTIVE_EFFORTS, native_prompt, native_reply
 from .diagnostic import usage
 
 KEY = "HEADLONG_H01_MODEL_FDS"
@@ -65,12 +65,19 @@ def model(label):
     return label
 
 
-def decode(obj, limit):
-    fields(obj, ("response", "usage"))
+def decode(obj, limit, *, operator=False):
+    # The model provides text only. The operator adds a closed, typed pair
+    # after the client has returned, never as part of its requested schema.
+    fields(obj, ("response", "usage"), ("observed",) if operator else ())
     reply = native_reply({"response": obj["response"]}, limit)
     counts = usage(obj["usage"])
     require("in_tok" in counts and 0 < counts.get("out_tok", 0) <= limit, "usage")
-    return dict(response=reply, usage=counts)
+    result=dict(response=reply, usage=counts)
+    if "observed" in obj:
+        meta=fields(obj["observed"],("effort","request_ms"))
+        result["observed"]=dict(effort=one(meta["effort"],ACTIVE_EFFORTS),
+                                request_ms=number(meta["request_ms"],0,270000,integer=True))
+    return result
 
 
 def exchange(args, index, *, capacity=CALLS):
@@ -90,9 +97,13 @@ def exchange(args, index, *, capacity=CALLS):
         require(fd.type == socket.SOCK_SEQPACKET, "model_transport")
         fd.settimeout(100)
         require(fd.send(raw) == len(raw), "short_request")
-        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"])
+        reply = decode(parse(fd.recv(32769), 32768), prompt["max_output"],operator=True)
     if os.getenv("LLM_USAGE_FILE"):
-        Path(os.environ["LLM_USAGE_FILE"]).write_text(canonical(reply["usage"])+"\n")
+        usage_record=dict(reply["usage"])
+        if "observed" in reply:
+            usage_record.update(h01_effort=reply["observed"]["effort"],
+                                h01_request_ms=reply["observed"]["request_ms"])
+        Path(os.environ["LLM_USAGE_FILE"]).write_text(canonical(usage_record)+"\n")
     print(reply["response"])
 
 
@@ -211,7 +222,7 @@ class Relay:
                             conn.shutdown(socket.SHUT_RDWR)
                             continue
                         require(not self.interrupted, "interrupted")
-                        reply = decode(incoming, obj["prompt"]["max_output"])
+                        reply = decode(incoming, obj["prompt"]["max_output"],operator=True)
                         conn.sendall(canonical(reply).encode())
                         self.requests.append(dict(index=index, sha256=hashed(obj["prompt"]),
                                                   messages=len(obj["prompt"]["messages"]),

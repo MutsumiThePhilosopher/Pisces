@@ -30,6 +30,10 @@ RULE = ("You are checking a machine-generated H01 observation for an isolated di
 SCHEMA = dict(type="object", required=list(KEYS), additionalProperties=False,
               properties={k: dict(type="string") for k in KEYS})
 ALLOWED_ITEMS = ("agentMessage", "userMessage", "reasoning", "plan")
+# These are literal app-server wire values. Do not substitute xhigh, rely on
+# catalog order, change the model, or silently reduce unavailable effort.
+ACTIVE_EFFORTS=("high","max")
+RECORDED_EFFORTS=("low","medium",*ACTIVE_EFFORTS)
 TEXT_SCHEMA = dict(type="object", required=["response"], additionalProperties=False,
                    properties=dict(response=dict(type="string")))
 NATIVE_RULE = ("You are the text model for a sandboxed Headlong research trial. "
@@ -158,7 +162,8 @@ class Client:
         self.started = 0
         self.phase = "initialize"
         self.retries = 0
-        self.effort = "low"
+        self.effort = ACTIVE_EFFORTS[0]
+        self.available_efforts = []
 
     def read(self):
         raw = self.p.stdout.readline(1024*1024)
@@ -200,15 +205,17 @@ class Client:
         self.terra = sorted(k for k in visible if k.endswith("-terra"))
         preferred = [pin] if pin else ["gpt-5.4-mini", "gpt-5.5"] + [
             k for k, v in visible.items() if v["isDefault"]]
+        require(type(reflective) is bool,"effort_mode")
+        self.effort=ACTIVE_EFFORTS[int(reflective)]
         for model in preferred:
-            if model in visible and any(x["reasoningEffort"] == "low"
-                                        for x in visible[model]["supportedReasoningEfforts"]):
+            if model not in visible:
+                continue
+            levels={x["reasoningEffort"] for x in visible[model]["supportedReasoningEfforts"]}
+            self.available_efforts=[k for k in ACTIVE_EFFORTS if k in levels]
+            if self.effort in self.available_efforts:
                 break
         else:
             raise ProtocolError("no_eligible_model")
-        if reflective and any(x["reasoningEffort"] == "medium"
-                              for x in visible[model]["supportedReasoningEfforts"]):
-            self.effort = "medium"
         response = self.call(3, "thread/start", approvalPolicy="never", sandbox="read-only",
                              cwd=str(cwd), ephemeral=True, baseInstructions=instructions, model=model)
         require(response["modelProvider"] == "openai" and response["model"] == model
@@ -283,6 +290,8 @@ def provider(cli, env, block, pin=None, *, native=False, wake_turns=0, shared=Fa
                     block = canonical(request["messages"])
                 result["model"] = rpc.prepare(d, pin, instructions=instructions, reflective=bool(extra))
                 result["effort"] = rpc.effort
+                if block is None:
+                    result["available_efforts"]=rpc.available_efforts
                 if block is not None:
                     result["reply"] = rpc.run(block, maximum=maximum)
                 result["ok"] = True

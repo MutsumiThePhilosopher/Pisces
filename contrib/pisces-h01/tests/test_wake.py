@@ -118,7 +118,7 @@ class Reading(unittest.TestCase):
                 self.assertEqual(result["provider_turns"],0)
                 own = [r for r in result["requests"] if r["hint"]=="monolith"]
                 self.assertEqual(len(own),2)
-                self.assertEqual([r["effort"] for r in own],["medium","medium"])
+                self.assertEqual([r["effort"] for r in own],["max","max"])
                 self.assertEqual([r["wake_turns"] for r in own], [3-r["index"] for r in own])
                 self.assertTrue(all("wake_turns" not in r for r in result["requests"]
                                     if r["hint"]!="monolith"))

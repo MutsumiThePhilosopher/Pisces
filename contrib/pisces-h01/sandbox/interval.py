@@ -191,7 +191,8 @@ class Grant:
                                 # Labels are strictly bounded. Never store any provider text.
                                 calls = report.get("requests", [])
                                 levels = [x.get("effort") for x in calls if x.get("hint")=="monolith"]
-                                if levels and all(k in ("low","medium") for k in levels):
+                                from pisces_h01.codex_rpc import ACTIVE_EFFORTS
+                                if levels and all(k in ACTIVE_EFFORTS for k in levels):
                                     record["efforts"] = levels
                                 if calls and all("think_tok" in x.get("usage",{}) for x in calls):
                                     record["think_tok"] = sum(number(x["usage"]["think_tok"],0,10**7,

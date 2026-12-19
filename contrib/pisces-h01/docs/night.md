@@ -39,7 +39,23 @@ deploy/pisces-night --stop "$slot"
 
 单轮 `--once` 不接受已有身份。一轮内的多次模型调用用于接收工具反馈，共享一次硬预算。主进程在封存后用独立只读进程复核。返回码 0 表示原生流程完成且有主动步骤或明确休息，5 表示只有兜底空闲或无法归类。2 表示输入或前置条件未通过，4 表示执行或核验失败。请同时看 `outcome`、`native_totals`、`last.shell_exits` 和 `reconciled`。正常退出、生成 token、留下一个步骤都不能单独证明有新认识。
 
-仅当控制器运行私人 Monolith 步骤时，模型接入层会说明两处权限的区别，并附上包含当前回合在内的剩余次数。外层 Codex 保持临时只读，内部 Bash 仍由 Headlong 的隔离执行器检查。书架文字、网页、工具回显和历史都没有授权能力。模型可自行选择问题、核对材料、留下简短结论，也可主动休息。只在型号公布支持时使用 `medium` 档，否则沿用 `low`。摘要、对话、诊断沿用原档。单轮的 `last.efforts` 记录所请求的档位，`last.think_tok` 只在所有调用均有对应计量时给出，并与用量账本复核。缺失值未知。
+仅当控制器运行私人 Monolith 步骤时，模型接入层会说明两处权限的区别，并附上包含当前回合在内的剩余次数。外层 Codex 保持临时只读，内部 Bash 仍由 Headlong 的隔离执行器检查。书架文字、网页、工具回显和历史都没有授权能力。模型可自行选择问题、核对材料、留下简短结论，也可主动休息。
+
+### 推理档位和只读计量
+
+本版把原来使用 `medium` 的私人自主思考请求改为 `max`，把原来使用 `low` 的普通请求改为 `high`。普通请求包括 responder、人物笔记、对话里的后续工作、摘要和合成诊断。依据官方 `model/list` 的精确名称，不将 `xhigh` 当作 `max`，也不在档位缺失时自动降低要求。该选择只适用于 H01 的官方客户端接入，保留原版 provider。它没有加长请求、输出或时间的硬限制。较高档位可能带来更高的资源消耗、更长等待或提前中止。
+
+```bash
+./deploy/chatgpt-probe --catalog
+./deploy/pisces-review --metrics SLOT
+./deploy/pisces-review --latency SLOT
+```
+
+第一条使用隔离登录通道核对目录。确认 `turns=0`、`available_efforts` 同时含 `high` 和 `max`。其余两条不联网，只在当前步骤已完成时运行。返回 0 表示核对通过，4 表示检查点正在变化、记录不完整或校验失败。不会发消息、触发模型或输出文本内容。
+
+`--metrics` 逐个核对原生用量账和轨迹。按 shellm 运行编号区分 `native` 和其他调用 `auxiliary`。输出 `calls`、`in_tok`、`out_tok`、其中的 `think_tok`、逐次请求档位 `efforts` 和客户端累计耗时 `request_ms`。推理 token 不再与输出相加。`llm_s` 是原生 shellm 记录的模型往返秒数，`exec_s` 是命令用时，二者都是整数近似。调用可有并行或额外开销。不能把 token 数量当成认知质量。原有档位仅供读取旧账。未记录的档位或计时为 null，绝不从新配置反推历史。
+
+`--latency` 仅列单人私聊，字段以毫秒计。`reply_ms` 从原生收件到生成回复，`delivery_ms` 到写入投递结果所用的额外时间，`ack_ms` 仅在 Slack 确认成功时表示从原生收件到该回执的总时长。`before_final` 标示回执是否早于本轮最后一个 FINAL。`remaining_ms` 到本轮轨迹结束。`decision_ms` 包含选择不回复时的决定用时。队列等待另看 `pisces-focus --timeline SLOT`，不能从 Slack 确认推断对端已读。
 
 | 入口 | 效果与上限 |
 |---|---|

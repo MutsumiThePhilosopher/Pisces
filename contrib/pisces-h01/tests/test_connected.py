@@ -121,3 +121,20 @@ class Joined(unittest.TestCase):
                 self.assertEqual([x["checkpoint"] for x in detail["dialogs"]],[3,5])
                 with self.assertRaises(Rejected):
                     connected.Connected(slot,base,info,real=False,clock=get,elapsed=get,priority=True)
+                resume=connected.Connected(slot,base,info,real=False,clock=get,elapsed=get,
+                                           priority=True,resume=True)
+                self.assertEqual(resume.used,updated["reserved"])
+                self.assertEqual(resume.until,updated["until"])
+                final=resume.run_joined(wake,wait=wait,emit=lambda _:None,offline_rounds=1)
+                self.assertEqual(final["resumptions"],1)
+                self.assertEqual(final["completed"],4)
+                self.assertEqual(final["reserved"],final["totals"]["calls"])
+                self.assertEqual(final["until"],old["until"])
+                self.assertEqual(final["private_dm"]["received"],3)
+                final=focus.status(slot,detailed=True)
+                self.assertEqual([x["checkpoint"] for x in final["dialogs"]],[3,5,7])
+                self.assertEqual([x["checkpoint"] for x in final["rounds"]],[2,4,6,8])
+                self.assertGreaterEqual(min(final["rest_gaps"]),300)
+                (resume.path/"call-{:03}".format(final["reserved"])).rename(resume.path/"missing")
+                with self.assertRaises((Rejected,OSError)):
+                    focus.status(slot)
