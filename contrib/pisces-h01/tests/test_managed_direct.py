@@ -23,6 +23,11 @@ from test_slack_pair import FakeWeb, OWNER, BINDING, synthetic
 from test_managed_native import bash, until
 
 
+def nonce(size):
+    """Independent random letters. Digit runs are a separately tested outbound refusal."""
+    return secrets.token_hex(size).translate(str.maketrans("0123456789","ghijklmnop"))
+
+
 class Direct(AsyncCase):
     def setUp(self):
         d = tempfile.TemporaryDirectory()
@@ -294,7 +299,7 @@ class Direct(AsyncCase):
             x,y = secrets.token_hex(4),secrets.token_hex(4)
             Threads(j).revise(t,1,dict(open=[x,y]))
             color = secrets.token_hex(4)
-            outcome = "The revision is "+secrets.token_hex(5)+"."
+            outcome = "The revision is "+nonce(5)+"."
             trip = asyncio.Event()
             release = asyncio.Event()
             async def mock(pkt,a,q):

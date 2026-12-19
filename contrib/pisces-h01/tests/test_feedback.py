@@ -1,5 +1,4 @@
 """No inference about delivery from an authored draft, even in private."""
-import secrets
 import unittest
 
 from continuity_fixture import AsyncCase, invoke
@@ -15,6 +14,16 @@ from test_workspace import continuity
 
 
 class Outcomes(unittest.TestCase):
+    def test_M05_C11_numeric_identifiers_never_leave_in_a_reply(self):
+        from sandbox.slack_api import safe_text
+        for value in ("The visitor prefers 12345678.","The revision is 12a3456789."):
+            with self.assertRaisesRegex(Rejected,"outbound_filter"):
+                safe_text(value,sending=True)
+        for size in (4,5,6):
+            value=direct.nonce(size)
+            self.assertEqual(len(value),size*2)
+            self.assertEqual(safe_text(value,sending=True),value)
+
     def test_M05_C11_only_an_ack_can_attach_words(self):
         for phase in ("queued","composing","composed","reserved","delivering",
                       "unknown","failed","dropped","no_reply","skipped"):
@@ -31,7 +40,7 @@ class Exchanges(AsyncCase):
     count=direct.Direct.count
 
     def test_M05_C11_body_requires_receipt_and_visible_budget(self):
-        answer="The visitor prefers "+secrets.token_hex(4)+"."
+        answer="The visitor prefers "+direct.nonce(4)+"."
         async def run(j,t,g,p):
             async def model(pkt,a,q):
                 self.assertNotIn("paired_feedback",continuity(q))
