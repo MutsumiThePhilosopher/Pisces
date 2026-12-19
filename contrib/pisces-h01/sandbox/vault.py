@@ -154,9 +154,17 @@ def sync_dir(path):
         os.close(fd)
 
 
-def restore(home, data, creating, *, personal=False):
+def _capacity(personal, extended):
+    if extended:
+        from .archive_policy import EXTENDED
+        require(personal and extended is True,"private_slot_only")
+        return EXTENDED
+    return WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
+
+
+def restore(home, data, creating, *, personal=False, extended=False):
     require(os.geteuid() and not any(home.iterdir()), "scratch_required")
-    limit = WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
+    limit = _capacity(personal,extended)
     seq = generation(data, limit)
     require((seq == 0) == creating and seq < limit, "checkpoint_required")
     if creating:
@@ -189,9 +197,9 @@ def restore(home, data, creating, *, personal=False):
     return n.root
 
 
-def save(home, data, *, personal=False):
+def save(home, data, *, personal=False, extended=False):
     require(os.geteuid(), "nonroot_checkpoint")
-    limit = WAKE_CHECKPOINTS if personal else MAX_CHECKPOINTS
+    limit = _capacity(personal,extended)
     seq = generation(data, limit)
     c = Control(home/"private")
     require(c.identity.name == ("pisces" if personal else "testfish"), "identity_role")

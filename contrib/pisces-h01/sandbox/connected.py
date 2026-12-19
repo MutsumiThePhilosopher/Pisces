@@ -99,7 +99,8 @@ class Connected(focus.Period):
         self.rejected_prompt=None
         self.rejected_prompts=0
         self.unsealed=None
-        super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
+        super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed,
+                         continuity=continuity is not None)
         self.continuity=continuity
         if continuity is not None:
             from .managed_period import Window

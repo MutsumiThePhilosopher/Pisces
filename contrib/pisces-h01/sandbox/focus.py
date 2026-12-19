@@ -48,16 +48,21 @@ def failure_receipt(report):
 
 
 class Period:
-    def __init__(self, slot, base, info, *, real, clock=time.time, elapsed=time.monotonic):
+    def __init__(self, slot, base, info, *, real, clock=time.time, elapsed=time.monotonic,
+                 continuity=False):
         self.slot,self.base,self.info=slot,base,info
         self.real=real
         self.control=base.parent/(base.name+".interval")
         self.clock,self.elapsed=clock,elapsed
-        self.seq=vault.generation(base/"checkpoints",vault.WAKE_CHECKPOINTS)
+        capacity=vault.WAKE_CHECKPOINTS
+        if continuity:
+            from . import archive_policy
+            capacity=archive_policy.limit(base,info)
+        self.seq=vault.generation(base/"checkpoints",capacity)
         self.controls = limits.operator()
         self.requests = self.controls.shared_requests
         self.rest = self.controls.rest_seconds
-        self.limit=min(self.controls.shared_rounds,vault.WAKE_CHECKPOINTS-self.seq)
+        self.limit=min(self.controls.shared_rounds,capacity-self.seq)
         require(self.limit>0,"capacity")
         self.used=self.index=0
         self.completed=0

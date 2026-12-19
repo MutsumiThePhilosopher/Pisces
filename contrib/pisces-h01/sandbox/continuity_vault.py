@@ -14,6 +14,7 @@ from pisces_h01.adapter import Adapter, plain_file
 from pisces_h01.codec import fields, hashed, name, require
 from pisces_h01.continuity.journal import change, integer, replay
 from pisces_h01.runtime import replay as h01_replay
+from .archive_policy import EXTENDED
 
 VERSION = "pisces.continuity.manifest/1"
 TERMINAL = {"unit": {"completed", "rejected", "cancelled", "failed", "refused"},
@@ -56,7 +57,7 @@ def check_guard(c, guard, view):
 
 def inspect(c, guard, generation):
     """Call on a stopped defensive copy. Old and new projections are discarded."""
-    integer(generation, 1, 48)
+    integer(generation, 1, EXTENDED)
     cap = budget.snapshot(c.directory)
     require(cap and cap["paused"] and not (c.identity/"run/dispatcher.token").exists()
             and not (c.identity/"run/step_pids").exists(), "not_stopped")
@@ -85,7 +86,7 @@ def checkpoint(j, guard, generation, policy_version, domains, *, allowed=("codex
     check_guard(j.control, guard, j)
     require(tuple(allowed) == ("codex",) or (j._domain == "synthetic" and
             set(allowed) <= {"codex", "deepseek"}), "provider_mismatch")
-    integer(generation, 1, 48)
+    integer(generation, 1, EXTENDED)
     j.refresh()
     prior = j.get("checkpoint", "latest")
     require(not prior or prior.data["generation"] < generation, "checkpoint_generation")

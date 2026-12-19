@@ -24,7 +24,7 @@ from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
 from pisces_h01.continuity.policy import Backend, Grant
 from pisces_h01.continuity.providers.codex_session import Codex
-from . import connected, managed_slots, night_review, sealed, vault
+from . import archive_policy, connected, managed_slots, night_review, sealed, vault
 from .native import BASE
 from .period_channel import Port, Authority
 
@@ -65,9 +65,7 @@ def sealed_args(folder, origin, guard, mode, *, pipe=None, channels=()):
     i=initial.index(str(home))
     require(initial[i-1]=="--bind" and initial[i+1]==str(home),"fixed_mount")
     initial[i]=str(folder)
-    if mode=="save":
-        return initial
-    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute"))]
+    suffix=[PROGRAM,"--controller",one(mode,("audit","restore","compute","save"))]
     if worker:
         suffix.extend(str(v) for v in (pipe,*channels))
     return [*initial[:initial.index(str(sealed.PROGRAM))],*suffix]
@@ -80,6 +78,8 @@ def provision(path):
 
 
 def execute(folder,base,guard,mode,**data):
+    cap=archive_policy.limit(base,guard)
+    data.update(capacity=cap,personal=archive_policy.personal(base))
     p=subprocess.run(sealed_args(folder,base,guard,mode),env=environment(guard),
              input=canonical(dict(data,guard=guard)).encode(),stdout=subprocess.PIPE,timeout=120)
     require(not p.returncode,"sealed_"+mode)
@@ -88,7 +88,7 @@ def execute(folder,base,guard,mode,**data):
 
 def check(base,guard):
     personal=os.path.lexists(base.parent/(base.name+".interval"))
-    seq=vault.generation(base/"checkpoints",vault.WAKE_CHECKPOINTS if personal else vault.MAX_CHECKPOINTS)
+    seq=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
     require(seq>0,"no_checkpoint")
     with tempfile.TemporaryDirectory(prefix="h01-audit-",dir="/tmp") as scratch:
         target=Path(scratch)/"image"
@@ -134,9 +134,10 @@ class Window:
     def configure(self,p):
         require(not p.real and p.info["profile"]==native_model.SIMULATED and
                 os.path.lexists(p.control)==self.paired and self.admission["generation"]==p.seq and
-                p.seq<(vault.WAKE_CHECKPOINTS if self.paired else vault.MAX_CHECKPOINTS)
+                p.seq<archive_policy.limit(p.base,p.info)
                 and self.admission["ready"] and self.admission["personal"]==self.paired
                 and (not self.paired or self.compat) and self.p is None,"ineligible_transition")
+        archive_policy.room(p.base)
         if self.paired:
             require(os.geteuid() and not p.cause(),"paired_scope")
             validate_personal(p,self.admission)
@@ -317,10 +318,10 @@ def commit(base,guard,path,seq):
             and info["instance"]==guard["instance"] and not os.path.lexists(path/"sealed"),
             "checkpoint_guard")
     ownership(base,guard,info)
-    generation=vault.generation(base/"checkpoints",vault.WAKE_CHECKPOINTS)
+    generation=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
     stage=path/"stage"
     if generation==seq:
-        execute(stage,base,guard,"save")
+        execute(stage,base,guard,"save",generation=seq)
     result=check(base,guard)
     require(result["generation"]==seq+1 and result["root"]==info["root"] and
             result["continuity_digest"]==frame["digest"] and result["last_grant"]==frame["grant"]
@@ -358,7 +359,7 @@ def latest(base,guard):
             continue
         result=read(path/"sealed")
         previous,frame=receipts(path)
-        seq=integer(result["generation"],2,vault.WAKE_CHECKPOINTS)
+        seq=integer(result["generation"],2,archive_policy.limit(base,guard))
         require(previous["original_guard"]==hashed(guard) and frame["digest"]==result["digest"]
                 and previous["previous"]==seq-1 and seq not in past,"grant_history")
         if "mail" in frame:
@@ -398,8 +399,8 @@ def status(base,guard,*,shadow=False):
     event["owner"]="continuity" if handover else "compat"
     event["old_incomplete"]=old
     event["pending_periods"]=len(unresolved)
-    event["remaining_snapshots"]=(vault.WAKE_CHECKPOINTS if event["personal"] else
-                                   vault.MAX_CHECKPOINTS)-event["generation"]
+    event["capacity"]=archive_policy.limit(base,guard)
+    event["remaining_snapshots"]=event["capacity"]-event["generation"]
     event["ready"]=event["ready"] and not old and not unresolved
     event["switch_approved"]=False
     event["live"]=False
@@ -429,6 +430,12 @@ def restore_owner(base,guard,report,dest):
 
 def entry(action,slot):
     with vault.locked(slot,None,continuity=True) as (base,guard):
+        if action=="extend-archive":
+            require(archive_policy.personal(base) and
+                    ((not os.geteuid() and guard["profile"]=="gpt-6.1-terra") or
+                     (os.geteuid() and guard["profile"]==native_model.SIMULATED)),
+                    "storage_scope")
+            return archive_policy.approve(base,guard)
         if action=="reconcile":
             require(not os.path.lexists(base.parent/(base.name+".interval")),"personal_disabled")
             return reconcile(base,guard)

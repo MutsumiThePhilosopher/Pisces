@@ -15,7 +15,7 @@ from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Controls, Grant
-from . import continuity_vault as cv, managed_slots, vault
+from . import archive_policy, continuity_vault as cv, managed_slots, vault
 from .native import Native
 from .period_channel import Port, Remote
 
@@ -36,11 +36,20 @@ def audit(home, mode, info):
     personal=info["personal"]
     require(type(personal) is bool and DATA.is_mount() and
             home.name=="h01-"+guard["instance"],"vault_boundary")
-    count=vault.generation(DATA,vault.WAKE_CHECKPOINTS if personal else vault.MAX_CHECKPOINTS)
+    extended=info["capacity"]==archive_policy.EXTENDED
+    limit=vault._capacity(personal,extended)
+    require(info["capacity"]==limit,"wrong_capacity")
+    count=vault.generation(DATA,limit)
     require(count==info["generation"] and count,"vault_generation")
+    if mode=="save":
+        c=Control(home/"private")
+        require(c.identity.name==("pisces" if personal else "testfish"),"identity_role")
+        cv.check_guard(c,guard,replay(c))
+        vault.save(home,DATA,personal=personal,extended=extended)
+        return {"generation":count+1}
     if mode=="restore":
         require(guard["profile"]==native_model.SIMULATED,"offline_identity")
-        root=vault.restore(home,DATA,False,personal=personal)
+        root=vault.restore(home,DATA,False,personal=personal,extended=extended)
         c=Control(home/"private")
         view=replay(c)
         require(view.checksum()==info["state"] and root==info["root"]

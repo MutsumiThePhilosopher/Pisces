@@ -20,9 +20,10 @@ HELP="""pisces-continuity MODE SLOT
   --offline-compat  same grant and sandbox, original ephemeral client with v2 envelopes
   --offline-paired  isolated non-root rehearsal on a synthetic pisces-night --offline slot
                     real dispatcher and sandbox, simulated model and Slack, max 12 submits
+  --extend-archive  authorize 96 snapshots only for this stopped private slot, no deletion
   --reconcile       finish a drained, verified synthetic archive only
   --return-off      hand verified synthetic history back to the original owner
-Only --preflight and --shadow can inspect a personal slot. They grant nothing.
+Preflight and shadow are read-only. Extending storage grants no compute permission.
 The command cannot activate, resume or take over a live identity. A root invocation
 requires a verified release and an existing private slot name. Else use an absolute
 path in a private temporary directory. No secret, prompt or provider argument."""
@@ -38,7 +39,7 @@ def main(args):
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--reconcile","--return-off"):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--extend-archive","--reconcile","--return-off"):
         return 2
     mode,slot=args
     if not os.geteuid():
