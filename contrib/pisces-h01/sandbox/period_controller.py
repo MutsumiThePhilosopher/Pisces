@@ -80,6 +80,9 @@ async def run(home, file, channels):
             try:
                 control=Controls(grant)
                 backend=Remote(port,grant.profiles[0])
+                if grant.policy_version=="compat.2":
+                    from pisces_h01.continuity.providers.compat import Ephemeral
+                    backend.version=Ephemeral.version
                 journal=Journal(c)
                 with journal.owner(guard["instance"],grant.id,domain="synthetic",
                                    policy={"fingerprint":grant.fingerprint}):

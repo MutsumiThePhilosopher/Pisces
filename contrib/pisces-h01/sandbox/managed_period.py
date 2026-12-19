@@ -19,8 +19,7 @@ import tempfile
 
 
 from pisces_h01 import limits, native_model
-from pisces_h01.codec import (canonical, hashed,
-                              one, parse, require, uid)
+from pisces_h01.codec import canonical, hashed, millis, one, parse, require, uid
 from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
 from pisces_h01.continuity.policy import Backend, Grant
@@ -125,7 +124,8 @@ class ModelStub:
 
 class Window:
     """Synthetic exercise of the complete life cycle under the original writer lock."""
-    def __init__(self, admission):
+    def __init__(self, admission, *, compat=False):
+        self.compat=compat
         self.admission=admission
         self.p=self.grant=None
 
@@ -150,6 +150,7 @@ class Window:
                   roles=("monolith","recap"),max_output=max(ctrl.max_output,ctrl.shared_max_output))
         self.grant=Grant(period,(p.until-limits.COMMIT_SECONDS)*1000,
                  (duration-limits.COMMIT_SECONDS)*1000,p.requests,"codex",(b,),mode="active",
+                 policy_version="compat.2" if self.compat else "v1",
                  receive=ctrl.shared_max_output,ordinary_receive=ctrl.max_output,
                  effort=ctrl.autonomous_effort,ordinary_effort=ctrl.ordinary_effort,
                  inactivity_ms=ctrl.shared_timeout*1000,rounds=p.limit,rest_ms=p.rest*1000)
@@ -177,7 +178,9 @@ class Window:
                                       pass_fds=(fd,*pool.fds))
             stack.callback(sealed.stop,proc)
             port=await Port.connect(server)
-            boss=Authority(p,port,g,Codex(g.profiles[0],ModelStub(probe)),self.admission)
+            from pisces_h01.continuity.providers.compat import Ephemeral
+            provider=Ephemeral(g,probe,None) if self.compat else Codex(g.profiles[0],ModelStub(probe))
+            boss=Authority(p,port,g,provider,self.admission)
             following=asyncio.create_task(asyncio.to_thread(pool.run,proc,p.deadline-30))
             stream=None
             try:
@@ -323,7 +326,14 @@ def latest(base,guard):
 
 def reconcile(base,guard):
     """Only a drained, synthetically verified successor is eligible. Never restart."""
-    pending,_=latest(base,guard)
+    pending,prior=latest(base,guard)
+    if not pending and os.path.lexists(base/"continuity.owner") and prior:
+        report=check(base,guard)
+        dest=private(base/("v2-"+uid(report["last_grant"])),True)
+        if os.path.lexists(dest/"returned"):
+            require(report["ready"] and prior.get(report["generation"],{}).get("digest")==
+                    report["continuity_digest"],"replay_changed")
+            return restore_owner(base,guard,report,dest)
     require(len(pending)==1 and os.path.lexists(base/"continuity.owner"),"no_pending_period")
     path=pending[0]
     require((path/"drained").is_file(),"external_review_required")
@@ -356,6 +366,24 @@ def status(base,guard,*,shadow=False):
     return event
 
 
+def restore_owner(base,guard,report,dest):
+    """Close the two legacy interlocks. Safe if killed after either durable rename."""
+    receipt=read(dest/"returned")
+    marker=dict(schema=HANDOVER,guard=hashed(guard),root=report["root"])
+    require(receipt["guard"]==hashed(guard) and receipt["generation"]==report["generation"]
+            and receipt["digest"]==report["continuity_digest"],"return_marker")
+    for src in ("incomplete","continuity.owner"):
+        if os.path.lexists(dest/src):
+            require(not os.path.lexists(base/src) and read(dest/src)==marker,"conflicting_marker")
+        else:
+            require(read(base/src)==marker,"missing_interlock")
+            (base/src).rename(dest/src)
+            vault.sync_dir(dest)
+            vault.sync_dir(base)
+    return dict(ok=True,mode="off",generation=report["generation"],stopped=True,
+                replay_matches=True,new_calls=0,new_effects=0,automatic_resume=False)
+
+
 def entry(action,slot):
     with vault.locked(slot,None,continuity=True) as (base,guard):
         if action=="reconcile":
@@ -374,13 +402,9 @@ def entry(action,slot):
             ownership(base,guard,report)
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
-            for src in ("incomplete","continuity.owner"):
-                (base/src).rename(dest/src)
-                vault.sync_dir(dest)
-                vault.sync_dir(base)
-            return dict(ok=True,mode="off",generation=report["generation"],stopped=True,
-                        replay_matches=True,new_calls=0,new_effects=0,automatic_resume=False)
-        require(action=="offline","unsupported")
-        period=connected.Connected(slot,base,guard,real=False,continuity=Window(report))
+            return restore_owner(base,guard,report,dest)
+        require(action in ("offline","offline-compat"),"unsupported")
+        period=connected.Connected(slot,base,guard,real=False,
+               continuity=Window(report,compat=action=="offline-compat"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)

@@ -50,7 +50,24 @@ for line in sys.stdin:
             assert params["effort"] == os.environ.get("H01_TEST_EFFORT","high")
         history = json.loads(params["input"][0]["text"])
         req = "\n".join(m["content"] for m in history)
-        if "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
+        if os.getenv("H01_TEST_COMPAT"):
+            assert "The outer client is read-only" in instructions
+            marker=json.loads(history[-1]["content"].split("\n",1)[1])
+            assert marker["conditions"]["effort"]==params["effort"]
+            assert marker["schema"]=="pisces.input/2"
+            if marker["role"]=="monolith":
+                fence=chr(96)*3
+                if not any(m["role"]=="assistant" for m in history):
+                    code="printf 'feedback.世界'"
+                else:
+                    assert "feedback.世界" in req
+                    code="printf %s 'echo.世界' > compat\nFINAL='The other account remains.'"
+                body=fence+"bash\n"+code+"\n"+fence
+            elif marker["role"]=="recap":
+                body='{"summary":"An observation","themes":[],"step_ids":[]}'
+            else:
+                body="Your note arrived." if marker["role"]=="responder" else "A short note."
+        elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
             if '"slack":"note"' in req and "type=slack-draft" in req:

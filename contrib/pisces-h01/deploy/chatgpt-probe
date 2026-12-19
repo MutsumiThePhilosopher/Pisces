@@ -90,8 +90,14 @@ def provider(action, auth):
     env = auth["client_env"]("status", True)
     cli = auth["CLI"]
     require(auth["status"](env), "no_official_login")
-    limit = 140000 if action == "native" else 12288
-    data = parse(sys.stdin.buffer.readline(limit+1), limit)
+    from pisces_h01.continuity.providers import compat
+    limit = compat.MAX if action == "native" else 12288
+    raw = sys.stdin.buffer.readline(limit+1)
+    data = parse(raw,limit)
+    if action=="native" and data.get("frame")=="pisces.compat/2":
+        compat.serve(data,cli,env,emit,live=True)
+        return
+    require(len(raw)<=140000,"legacy_frame")
     deadline = data.pop("deadline",None)
     require(set(data) == ({"pin", "block", "wake_turns", "shared", "effort", "timeout"} if action == "native" else {"pin", "block"}),
             "request")
@@ -271,6 +277,17 @@ def main(args):
     os.umask(0o077)
     if args in ([], ["-h"], ["--help"]):
         print(HELP)
+        return 0
+    if args==["--simulate-compat"]:
+        import tempfile
+        from pisces_h01.continuity.providers import compat
+        require(os.geteuid() and Path.cwd()==Path("/tmp") and socket.gethostname()=="h01-check"
+                and {n for i,n in socket.if_nameindex()}<={"lo"},"isolation")
+        data=parse(sys.stdin.buffer.readline(compat.MAX+1),compat.MAX)
+        with tempfile.TemporaryDirectory() as tmp:
+            env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",HOME=tmp,CODEX_HOME=tmp,
+                     H01_TEST_EFFORT=data["envelope"]["effort"],H01_TEST_COMPAT="1")
+            compat.serve(data,BASE/"tests/offline-codex",env,emit,live=False)
         return 0
     if args == ["--native"]:
         native()
