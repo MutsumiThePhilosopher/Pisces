@@ -8,7 +8,7 @@ import fcntl
 import os
 import time
 
-from pisces_h01 import library, native_model
+from pisces_h01 import library, native_model, limits
 from pisces_h01.codec import canonical, fields, number, require
 from pisces_h01.config import private, write_private
 from . import interval, night_review, vault
@@ -22,6 +22,30 @@ ROUNDS=36
 MINIMUM=200
 
 
+def failure_receipt(report):
+    """Keep refusals distinct from voluntary pauses without copying exceptions or content."""
+    from pisces_h01.diagnostic import usage
+    allowed = {"trial_failed","controller_exit","controller_status","trial_timeout",
+               "period_stopped","remaining_budget","inspection_failed","checkpoint_not_saved",
+               "follow_reconciliation","KeyboardInterrupt","TimeoutExpired","client_refused",
+               "unmatched_context","usage_mismatch","classification","effort","output_ceiling"}
+    allowed.update("provider_"+c for c in ("network","output","auth","access","quota","model","schema",
+                   "configuration","provider","protocol","client_io","unexpected_capability",
+                   "unexpected_item","no_eligible_model","output_limit","unmetered","reply_rejected"))
+    failure = report.get("failure")
+    issue = dict(category=failure if failure in allowed else "unclassified",
+                 submitted=number(report.get("provider_turns",0),0,SUBMISSIONS,integer=True))
+    if report.get("requests"):
+        last=report["requests"][-1]
+        if "measured" in last:
+            issue["refused_usage"]=usage(last["measured"])
+        if last.get("requested_effort") in limits.EFFORTS:
+            issue["requested_effort"]=last["requested_effort"]
+        if "max_output" in last:
+            issue["max_output"]=number(last["max_output"],1,2048,integer=True)
+    return issue
+
+
 class Period:
     def __init__(self, slot, base, info, *, real, clock=time.time, elapsed=time.monotonic):
         self.slot,self.base,self.info=slot,base,info
@@ -29,13 +53,16 @@ class Period:
         self.control=base.parent/(base.name+".interval")
         self.clock,self.elapsed=clock,elapsed
         self.seq=vault.generation(base/"checkpoints",vault.WAKE_CHECKPOINTS)
-        self.limit=min(ROUNDS,vault.WAKE_CHECKPOINTS-self.seq)
+        self.controls = limits.operator()
+        self.requests = self.controls.shared_requests
+        self.rest = self.controls.rest_seconds
+        self.limit=min(self.controls.shared_rounds,vault.WAKE_CHECKPOINTS-self.seq)
         require(self.limit>0,"capacity")
         self.used=self.index=0
         self.completed=0
         self.started=int(clock())
-        self.until=self.started+SECONDS
-        self.deadline=elapsed()+SECONDS
+        self.until=self.started+self.controls.shared_seconds
+        self.deadline=elapsed()+self.controls.shared_seconds
         self.due=elapsed()
         self.active=False
         self.closed=night_review.closed_marker(self.control)
@@ -49,7 +76,7 @@ class Period:
             return "operator_stop"
         if (self.control/"pause").exists():
             return "operator_pause"
-        if self.used>=SUBMISSIONS:
+        if self.used>=self.requests:
             return "requests"
         if self.left()<=0:
             return "deadline"
@@ -71,8 +98,8 @@ class Period:
                 and seq==self.seq+self.index and self.completed==self.index,"round_inactive")
         self.index+=1
         self.prior=self.used
-        window=library.validate_window(dict(round=self.index,limit=self.limit,rest_seconds=REST,
-                   seconds_left=int(self.left())-30,requests_left=SUBMISSIONS-self.used))
+        window=library.validate_window(dict(round=self.index,limit=self.limit,rest_seconds=self.rest,
+                   seconds_left=int(self.left())-30,requests_left=self.requests-self.used))
         self.record(f"begin-{self.index:02}",dict(start=int(self.clock()),session=window))
         return window
 
@@ -104,7 +131,7 @@ class Period:
                     bad_exits=sum(v!=0 for v in r["shell_exits"]), **r["usage"])
         self.record(f"result-{self.index:02}",record)
         # Completion is measured after native FINAL, replay and durable checkpointing.
-        self.due=self.elapsed()+REST
+        self.due=self.elapsed()+self.rest
         return record
 
     def run(self,wake, *, wait=time.sleep, emit=lambda stats:None, offline_rounds=1):
@@ -115,7 +142,7 @@ class Period:
         self.path.mkdir(mode=0o700)
         vault.sync_dir(self.base)
         self.record("grant",dict(start=self.started,until=self.until,real=self.real,limit=self.limit,
-                     previous=self.seq,requests=SUBMISSIONS,rest_seconds=REST))
+                     previous=self.seq,requests=self.requests,rest_seconds=self.rest))
         with private(self.path/"grant").open("rb") as f:
             fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
             self.active=True
@@ -138,13 +165,7 @@ class Period:
                     why="failed"
                     report=wake(self.slot,False,self.real,None,False,follow=True,period=self)
                     if not report.get("ok"):
-                        failure=report.get("failure")
-                        safe=("trial_failed","controller_exit","controller_status","trial_timeout",
-                              "provider_network","provider_output","provider_auth","period_stopped",
-                              "remaining_budget","inspection_failed","checkpoint_not_saved",
-                              "follow_reconciliation","KeyboardInterrupt","TimeoutExpired")
-                        issue=dict(category=failure if failure in safe else "unclassified",
-                                   submitted=report.get("provider_turns",0))
+                        issue=failure_receipt(report)
                         if "controller" in report:
                             issue["controller"]=native_model.failure_report(report["controller"])
                         self.record("interruption",issue)
@@ -175,8 +196,9 @@ def status(slot,*,detailed=False,original=False):
         from .connected import status as connected_status
         return connected_status(slot,detailed=detailed)
     header=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests","rest_seconds"))
-    require(path.name==f'period-{header["previous"]:02}' and header["until"]-header["start"]==SECONDS
-            and header["requests"]==SUBMISSIONS and header["rest_seconds"]==REST
+    require(path.name==f'period-{header["previous"]:02}' and 200<=header["until"]-header["start"]<=SECONDS
+            and number(header["requests"],1,SUBMISSIONS,integer=True)
+            and number(header["rest_seconds"],REST,SECONDS,integer=True)
             and type(header["real"]) is bool,"period_grant")
     number(header["limit"],1,ROUNDS,integer=True)
     with private(path/"grant").open("rb") as fd:
@@ -204,11 +226,12 @@ def status(slot,*,detailed=False,original=False):
         window=library.validate_window(began["session"])
         used=result[-1]["used"] if result else 0
         require(item["round"]==window["round"]==i and item["checkpoint"]==header["previous"]+i
-                and item["calls"]==item["used"]-used>0 and item["used"]<=SUBMISSIONS
-                and window["requests_left"]==SUBMISSIONS-used and window["limit"]==header["limit"]
+                and item["calls"]==item["used"]-used>0 and item["used"]<=header["requests"]
+                and window["requests_left"]==header["requests"]-used and window["limit"]==header["limit"]
+                and window["rest_seconds"]==header["rest_seconds"]
                 and item["submitted"]==(item["calls"] if header["real"] else 0)
                 and item["activities"]["message"]==item["activities"]["delivery"]==0
-                and began["start"]>= (result[-1]["finished"]+REST if result else header["start"])
+                and began["start"]>= (result[-1]["finished"]+header["rest_seconds"] if result else header["start"])
                 and began["start"]<=item["finished"] and began["start"]<header["until"],"period_order")
         for j in range(used+1,item["used"]+1):
             event=interval.read(path,f"call-{j:03}")
@@ -220,7 +243,7 @@ def status(slot,*,detailed=False,original=False):
                 and all(follow["counts"][k]==v for k,v in item["activities"].items()),"period_history")
         result.append(dict(start=began["start"],**item))
     reserved=len(list(path.glob("call-*")))
-    require((result[-1]["used"] if result else 0)<=reserved<=SUBMISSIONS,"period_reservations")
+    require((result[-1]["used"] if result else 0)<=reserved<=header["requests"],"period_reservations")
     closed=interval.read(path,"closed") if (path/"closed").is_file() else None
     if closed and not running:
         require(closed["completed"]==len(result) and closed["reserved"]==reserved,"closed_counts")
@@ -262,6 +285,8 @@ def brief(state):
              f'已计量输入 {counts["in_tok"]} tokens，输出 {counts["out_tok"]} tokens。金额未知。',
              f'公开读取成功 {counts["web_ok"]}/{counts["web"]} 次。命令非零退出 {state["bad_exits"]} 次。',
              '其他时段和当前未封存的数据另计。']
+    if state.get("abandoned"):
+        outputs.append(f'中断时已预留但未封存的调用 {state["abandoned"]} 次，仍计入上限。')
     if "private_dm" in state:
         dm=state["private_dm"]
         outputs.append(f'本时段已核对 {dm["received"]} 条本人私信，Slack 确认 {dm["delivered"]} 条回复，'

@@ -72,7 +72,7 @@ def exchange(directory, args):
     body = parse(messages, 131072)
     require(len(body) == 1 and body[0]["role"] == "user", "diagnostic_messages")
     content = body[0]["content"]
-    require("Choose ONE function for this wakeup" in content, "monolith_required")
+    require("Follow what holds your interest, or pause here." in content, "monolith_required")
     system = Path(args[args.index("--system-prompt-file")+1]).read_bytes()
     require(system.startswith(b"You are running in shellm") and len(system) <= 65536, "system")
     block, expected = selected(content)
@@ -95,6 +95,7 @@ def exchange(directory, args):
 def trial(home, send):
     """Run inside an isolated tmpfs. The only possible output program is a literal assignment."""
     from sandbox.native import BASE, Native
+    from sandbox.profile import render_tree
     from .runtime import replay
     with Native(home) as n:
         c = Control.create(n.home / "private", n.id, n.root,
@@ -107,6 +108,7 @@ def trial(home, send):
                      LLM_ADAPTER=str(budget.GATE), SHELLM_MODEL="h01-diagnostic",
                      THINK_MODEL="h01-diagnostic", SHELLM_MAX_ITERATIONS="1",
                      SHELLM_EMPTY_RESPONSE_RETRIES="0", LLM_MAX_TIME="95")
+        render_tree(n)
         target = "sample" + secrets.token_hex(10)
         exists = bool(secrets.randbits(1))
         area = n.work / c.cfg["probe_dir"]

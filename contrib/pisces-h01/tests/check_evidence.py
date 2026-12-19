@@ -110,7 +110,7 @@ def verify_block(request, report):
     require(request["run"] == report["native_run"], "wrong provider run")
     text = request["messages"][0]["content"]
     match, = attention.PATTERN.finditer(text)
-    block = text[match.start()-len(attention.INTRO)-1:match.end()]
+    (_, block), = attention.blocks(text)
     require(json.loads(match.group(1)) == report["rendered"], "actual provider block")
     sel = report["selection"]
     require(report["input"] in text and attention.sha(block) == sel["block_hash"]
@@ -397,7 +397,7 @@ def native_prompt_for(path, evidence, sha):
     require(request["run"]==evidence["run"], "provider run")
     text = request["messages"][0]["content"]
     match, = attention.PATTERN.finditer(text)
-    block = text[match.start()-len(attention.INTRO)-1:match.end()]
+    (_, block), = attention.blocks(text)
     require(json.loads(match.group(1))==evidence["rendered"]
             and attention.sha(block)==sha, "provider request")
     return request

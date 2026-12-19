@@ -53,7 +53,10 @@ def task_hint(prompt):
         return "recap"
     if "Check before you answer:" in prompt["system"]:
         return "responder"
-    if "Choose ONE function for this wakeup" in prompt["messages"][0]["content"]:
+    if prompt["system"].startswith("You are running in shellm, the Bash loop for Headlong's Monolith."):
+        return "monolith"
+    if ("Choose ONE function for this wakeup" in prompt["messages"][0]["content"]
+            and prompt["system"].startswith("You are running in shellm")):
         return "monolith"
     if "Output the rewritten notes." in prompt["messages"][0]["content"]:
         return "notes"

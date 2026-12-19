@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve()
 BASE = HERE.parents[1]
 REPO = BASE.parents[1]
 sys.path.insert(0, str(BASE))
-from pisces_h01 import attention, codex_rpc, diagnostic
+from pisces_h01 import attention, codex_rpc, diagnostic, limits
 from pisces_h01.codec import Rejected, canonical, parse, require
 
 MODEL = Path("/etc/pisces-h01/provider.json")
@@ -92,12 +92,13 @@ def provider(action, auth):
     require(auth["status"](env), "no_official_login")
     limit = 140000 if action == "native" else 12288
     data = parse(sys.stdin.buffer.readline(limit+1), limit)
-    require(set(data) == ({"pin", "block", "wake_turns", "shared"} if action == "native" else {"pin", "block"}),
+    require(set(data) == ({"pin", "block", "wake_turns", "shared", "effort"} if action == "native" else {"pin", "block"}),
             "request")
     block = data["block"]
     if action == "native":
         require(exact(data["pin"]), "missing_pin")
         codex_rpc.native_prompt(block)
+        require(data["effort"] in limits.EFFORTS, "effort")
     elif action == "turn":
         validate_block(block)
     else:
@@ -112,17 +113,22 @@ def provider(action, auth):
         signal.alarm(63)
     try:
         emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native",
-                                wake_turns=data.get("wake_turns", 0), shared=data.get("shared", False)))
+                                wake_turns=data.get("wake_turns", 0), shared=data.get("shared", False),
+                                effort=data.get("effort")))
     finally:
         signal.alarm(0)
 
 
-def invoke(auth, block, *, native=False, wake_turns=0, shared=False):
+def invoke(auth, block, *, native=False, wake_turns=0, shared=False, effort=None):
     action = "native" if native else "catalog" if block is None else "turn"
     with auth["restricted_route"](model=True) as endpoint:
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
         payload = dict(pin=auth["pin"], block=block)
         if native:
+            if effort is None:
+                effort = limits.operator().effort(bool(wake_turns))
+            require(effort in limits.EFFORTS, "effort")
+            payload["effort"] = effort
             payload["wake_turns"] = wake_turns
             payload["shared"] = shared
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
@@ -133,7 +139,8 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False):
                                 "turn/start", "response", "decode"), "protocol")
     require(result.get("category") in (None, "auth", "access", "quota", "model", "schema", "network",
                                        "configuration", "provider", "protocol", "client_io",
-                                       "unexpected_capability", "unexpected_item", "no_eligible_model"),
+                                       "unexpected_capability", "unexpected_item", "no_eligible_model",
+                                       "output_limit", "unmetered", "reply_rejected"),
             "classification")
     model = exact(result.get("model"))
     require(not result["ok"] or model and auth["pin"] in (None, model), "model")
@@ -146,8 +153,10 @@ def invoke(auth, block, *, native=False, wake_turns=0, shared=False):
         require(type(levels) is list and levels==[k for k in codex_rpc.ACTIVE_EFFORTS if k in levels],
                 "effort_catalog")
         report["available_efforts"]=levels
+    if native and not report["ok"] and "measured" in result:
+        report["measured"] = diagnostic.usage(result["measured"])
     if native and report["ok"]:
-        require(result["effort"]==codex_rpc.ACTIVE_EFFORTS[int(bool(wake_turns))], "effort")
+        require(result["effort"] == effort, "effort")
         report["effort"] = result["effort"]
     return report, result.get("reply")
 

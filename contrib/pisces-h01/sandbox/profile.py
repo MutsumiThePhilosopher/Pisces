@@ -3,16 +3,48 @@ import hashlib
 import os
 from pathlib import Path
 import shutil
+import tempfile
 
 from pisces_h01.budget import BASE, GATE
 from pisces_h01.codec import require
 
-SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
+H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
+SHELLM = "b11d1d9c7c54e243cc6f498f8952c62ac4b395b8a29f510c882350e4aeb7dfd7"
+STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
+PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
+STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
 TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
 
 
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def render_tree(native):
+    """Use the live subscriptions and personal files without rewriting a saved thinker.
+
+    identity new copies templates. On restore even HEAD advances leave those
+    copies untouched. Only known stock code can be overlaid automatically.
+    tmp is excluded from every persistent checkpoint.
+    """
+    source = native.id / "thinkers"
+    require(source.resolve(strict=True) == source and not any(p.is_symlink() for p in source.rglob("*")),
+            "thinker_tree")
+    require(digest(source/"monolith/step") in (STEP, PREVIOUS_STEP)
+            and digest(source/"monolith/prompt.md") == STOCK_PROMPT
+            and not (source/"monolith/shellm.md").exists(), "custom_thinker_review")
+    step = native.repo/"thinkers/monolith/step"
+    require(digest(step) == STEP, "unreviewed_step")
+    overlay = Path(tempfile.mkdtemp(dir=native.home/"tmp", prefix="run-"))/"thinkers"
+    shutil.copytree(source, overlay)
+    shutil.copy2(step, overlay/"monolith/step")
+    for name in ("prompt.md", "shellm.md"):
+        shutil.copy2(BASE/"thinkers/monolith"/name, overlay/"monolith"/name)
+    native.env.update(THINKERS_DIR=str(overlay), HEADLONG_H01_COGNITION="1")
+
+
 def install(native, control, *, integrated=True):
-    """Only for a fresh, authorized synthetic trial; never for a general user environment."""
+    """Only for an authorized sealed or synthetic HOME, never a general user environment."""
     env = native.env
     require(not control.cfg["external_delivery_enabled"]
             and env["SHELLM_ENV"] == "local" and env["SHELLM_THINKER_ENV"] == "local"
@@ -20,9 +52,8 @@ def install(native, control, *, integrated=True):
             and native.home == Path(env["HOME"]) and not (native.home / ".env").exists(),
             "lab_required")
     repo = native.repo
-    for tool, digest in (("shellm", SHELLM), ("traj", TRAJ)):
-        require(hashlib.sha256((repo / "bin" / tool).read_bytes()).hexdigest() == digest,
-                "unpinned_shellm")
+    allowed = (SHELLM,) if integrated else (SHELLM, H00_SHELLM)
+    require(digest(repo/"bin/shellm") in allowed and digest(repo/"bin/traj") == TRAJ, "unpinned_shellm")
     require(shutil.which("bwrap") and os.access(BASE / "sandbox/bash", os.X_OK), "sandbox_required")
     env.update(PATH=f"{repo}/bin:{BASE}/sandbox:{repo}/tools:/usr/bin:/bin",
                HEADLONG_H01_CONTROL=str(control.directory),
@@ -32,6 +63,7 @@ def install(native, control, *, integrated=True):
     require(shutil.which("bash", path=env["PATH"]) == str(BASE / "sandbox/bash")
             and shutil.which("traj", path=env["PATH"]) == str(repo / "bin/traj"), "sandbox_path")
     if integrated and control.cfg["h01_enabled"]:
+        render_tree(native)
         env["HEADLONG_H01_HOOK"] = str(BASE / "admin/headlong-h01-boundary")
         # Use the native nonblocking dispatcher timer. Every resting level,
         # including a restored high level, has the same five-second delay.

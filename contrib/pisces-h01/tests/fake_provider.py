@@ -22,7 +22,7 @@ if sys_prompt.startswith("You are the AI agent whose life log this is."):
 elif "Analyze the context and goal of this shellm run." in req:
     role = "summary"
     reply = '{"tldr":"Offline run","full_summary":null}'
-elif "Choose ONE function for this wakeup" in req:
+elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
     role = "monolith"
     code = decision(req, os.getenv("OFFLINE_MODE", ""), not any(capture.glob("*-monolith.json")),
                     feedback=msgs[-1]["content"] if len(msgs) > 1 and msgs[-1]["role"] == "user" else None)

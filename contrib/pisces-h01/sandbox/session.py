@@ -103,7 +103,8 @@ def run_trial(n, c, state, *, local=False):
     private = local and n.name == "pisces"
     required = ["model", "calls", "seconds"] + (["edition"] if private else [])
     header = fields(parse(sys.stdin.buffer.readline(limit), limit), required,
-                    ["message", "book", "public_reads","slack"] if private else ["message"] if local else ["overlap"])
+                    ["message", "book", "public_reads","slack", "max_output"] if private else ["message"] if local else ["overlap"])
+    maximum = number(header.pop("max_output", provider.OUTPUT), 1, provider.OUTPUT, integer=True)
     reads = header.pop("public_reads", 0) if private else 0
     if private:
         edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
@@ -127,7 +128,7 @@ def run_trial(n, c, state, *, local=False):
             and not c.cfg["external_delivery_enabled"] and c.cfg["identity_scope"] == "single_user",
             "limits")
     require(fake or Path("/proc/thread-self/children").is_file(), "termination_required")
-    budget.create(c.directory, label, max_calls=provider.CALLS, max_output=provider.OUTPUT,
+    budget.create(c.directory, label, max_calls=provider.CALLS, max_output=maximum,
                   max_seconds=provider.SECONDS, native_trial=True, authorized=True)
     install(n, c)
     n.env.update(SHELLM_MODEL=label, THINK_MODEL=label, LLM_MODEL=label, SHELLM_FAST_MODEL=label,
@@ -137,7 +138,7 @@ def run_trial(n, c, state, *, local=False):
     start = time.monotonic()
     if private:
         from pisces_h01 import library
-        n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
+        n.env.update(SHELLM_MAX_TOKENS=str(maximum), SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
         with session(c) as r:
             r.drain()
             library.offer(r, None, [], edition, dialog=True, book=book, public_reads=reads,

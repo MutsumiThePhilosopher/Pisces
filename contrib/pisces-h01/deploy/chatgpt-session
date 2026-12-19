@@ -16,7 +16,7 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve()
 BASE = HERE.parents[1]
 sys.path.insert(0, str(BASE))
-from pisces_h01 import codex_rpc, native_model as model
+from pisces_h01 import codex_rpc, limits, native_model as model
 from pisces_h01.codec import Fault, Rejected, array, canonical, fields, hashed, number, one, parse, require, uid
 
 HELP = """deploy/chatgpt-session --offline | --offline-overlap | --allow-synthetic-trial
@@ -36,21 +36,23 @@ def simulated():
     require(os.geteuid() and Path.cwd() == Path("/tmp") and socket.gethostname() == "h01-check"
             and {n for i, n in socket.if_nameindex()} <= {"lo"}, "isolated_fixture")
     envelope = fields(parse(sys.stdin.buffer.readline(model.LIMIT+129), model.LIMIT+128),
-                      ("prompt", "wake_turns", "shared"))
+                      ("prompt", "wake_turns", "shared", "effort"))
     request = codex_rpc.native_prompt(envelope["prompt"])
     with tempfile.TemporaryDirectory() as home:
         env = dict(PATH="/usr/bin:/bin", HOME=home, CODEX_HOME=home, TZ="UTC", LANG="C.UTF-8")
-        answer = codex_rpc.provider(BASE / "tests/offline-codex", env, request, model.SIMULATED,
+        env["H01_TEST_EFFORT"] = one(envelope["effort"], limits.EFFORTS)
+        answer = codex_rpc.provider(BASE / "tests/offline-codex", env, request, model.SIMULATED, effort=envelope["effort"],
                                     native=True, wake_turns=envelope["wake_turns"], shared=envelope["shared"])
         print(canonical(answer), flush=True)
 
 
 def turn(auth, probe, prompt):
     remaining = probe.get("wake_turns", 0)
+    requested = one(probe.get("requested_effort", limits.EFFORTS[int(bool(remaining))]), limits.EFFORTS)
     if auth is None:
         cmd = probe["namespace"]()
         cmd[-2:] = ["/repo/contrib/pisces-h01/deploy/chatgpt-session", "--simulate-turn"]
-        envelope = dict(prompt=prompt, wake_turns=remaining, shared=probe.get("shared", False))
+        envelope = dict(prompt=prompt, wake_turns=remaining, shared=probe.get("shared", False), effort=requested)
         proc = subprocess.run(cmd, input=canonical(envelope).encode(), capture_output=True, timeout=16)
         require(proc.returncode == 0, "offline_fixture")
         result = parse(proc.stdout, 32768)
@@ -58,12 +60,13 @@ def turn(auth, probe, prompt):
         reply = result.get("reply")
     else:
         report, reply = probe["invoke"](auth, prompt, native=True, wake_turns=remaining,
-                                        shared=probe.get("shared", False))
-        if not report["ok"] and report["category"] == "network":
-            raise Fault("provider_network")
+                                        shared=probe.get("shared", False), effort=requested)
+        if not report["ok"]:
+            probe["receipt"] = report
+            raise Fault("provider_" + (report["category"] or "output"))
     require(report["ok"] and report["turns"] == 1 and report["model"] ==
             (auth["pin"] if auth else model.SIMULATED), "provider_output")
-    probe["effort"] = one(report["effort"], (codex_rpc.ACTIVE_EFFORTS[int(bool(remaining))],))
+    probe["effort"] = one(report["effort"], (requested,))
     return report["client_retries"], model.decode(reply, prompt["max_output"])
 
 
@@ -108,10 +111,12 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False, window=None,exchange=None):
+           public_trial=False, window=None,exchange=None, controls=None):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
+    controls = controls if controls is not None else limits.operator()
+    require(type(controls) is limits.Limits, "limits")
     started = time.monotonic()
     report.update(model=pin, mode="authorized_synthetic" if auth else "offline",
                   wall_cap=model.SECONDS, calls_limit=model.CALLS,
@@ -135,12 +140,12 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             report["mode"] = "authorized_dialog" if auth else "offline_dialog"
     if wake is not None:
         from sandbox import vault
-        from sandbox.wake import audit, TURNS
+        from sandbox.wake import audit, ending, TURNS
         require(local is None and not overlap, "private_mode")
         location, edition, draft, feeds = wake
         control = ["--local", "wake-new" if edition == 1 else "wake-resume", location]
         options = dict(edition=edition, draft=draft, feeds=feeds)
-        limit = TURNS
+        limit = min(TURNS, controls.ordinary_blocks)
         if window is not None:
             from pisces_h01 import library
             options["session"] = library.validate_window(window)
@@ -157,6 +162,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                  (grant["kind"]=="note" and wake and edition>1)),"private_exchange")
         options["slack"]=grant
     if dialog is not None or wake is not None:
+        options["max_output"] = controls.max_output
         from sandbox.shelf import options_for
         from sandbox.web_gate import Reads
         options.update(options_for(location))
@@ -211,6 +217,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     if wake is not None:
                         report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit,
                                                  exchange=exchange)
+                        report["ending"] = ending(report)
                     elif local is not None:
                         res = vault.result(obj["result"], pin, report["requests"],exchange=exchange)
                         require(res["incoming_hash"] == vault.digest(content), "input_mismatch")
@@ -237,6 +244,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 seen.add(index)
                 req = dict(index=index, sha256=hashed(query["prompt"]),
                            hint=model.task_hint(query["prompt"]))
+                req["max_output"] = query["prompt"]["max_output"]
+                require(req["max_output"] <= options.get("max_output", model.OUTPUT), "output_ceiling")
                 report["requests"].append(req)
                 before = time.monotonic()
                 if before_turn:
@@ -255,6 +264,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         if window is not None and seconds-(time.monotonic()-started) < 235:
                             req["wake_turns"] = 1
                         call = dict(probe, wake_turns=req["wake_turns"], shared=window is not None)
+                    call["requested_effort"] = controls.effort("wake_turns" in req)
+                    req["requested_effort"] = call["requested_effort"]
                     invoked = time.monotonic()
                     retries, reply = turn(auth, call, query["prompt"])
                     if "effort" in call:
@@ -262,6 +273,14 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                         reply["observed"] = dict(effort=call["effort"],
                                                   request_ms=round(1000*(time.monotonic()-invoked)))
                 except Fault as exc:
+                    req["rtt_s"] = round(time.monotonic()-before, 3)
+                    if "receipt" in call:
+                        rec = call["receipt"]
+                        req["refusal"] = rec["category"]
+                        req["phase"] = rec["phase"]
+                        if "measured" in rec:
+                            req["measured"] = rec["measured"]
+                        report["client_retries"] += rec["client_retries"]
                     if wake is None or str(exc) != "provider_network":
                         raise
                     # Preserve the reservation and the absence of a reply.
@@ -278,6 +297,14 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             if p.poll() is None:
                 if unit:
                     subprocess.run(["/usr/bin/systemctl", "stop", unit], capture_output=True, timeout=12)
+                elif not auth:
+                    # The offline supervisor owns its scratch directory.
+                    # On a simulated provider crash allow EOF to reach the
+                    # controller so its cleanup runs before the next restore.
+                    try:
+                        p.wait(timeout=12)
+                    except subprocess.TimeoutExpired:
+                        pass
                 if p.poll() is None:
                     p.terminate()
                     try:

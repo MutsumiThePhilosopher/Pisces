@@ -84,7 +84,9 @@ class WakeChoice(unittest.TestCase):
         def controlled(auth, _, prompt):
             self.assertIsNone(auth)
             stream=prompt["messages"]
-            self.assertTrue(any("Choose ONE function for this wakeup" in x["content"] for x in stream))
+            self.assertEqual(model.task_hint(prompt), "monolith")
+            self.assertTrue(any("Follow what holds your interest" in x["content"] for x in stream))
+            self.assertFalse(any("Choose ONE function for this wakeup" in x["content"] for x in stream))
             self.assertTrue(any("pisces-h01 shelf read PAGE" in x["content"] for x in stream))
             issued.append(1)
             if code is None:

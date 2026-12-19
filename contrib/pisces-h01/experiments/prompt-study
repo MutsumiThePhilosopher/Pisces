@@ -1,0 +1,355 @@
+#!/usr/bin/python3 -IS
+"""One paired synthetic study. Never reads an operator slot, user text, or custom prompts."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import random
+import re
+import runpy
+import secrets
+import signal
+import subprocess
+import sys
+import time
+import traceback
+
+sys.dont_write_bytecode=True
+HERE=Path(__file__).resolve()
+NEW=HERE.parents[3]
+EXT=Path("contrib/pisces-h01")
+OLD_SHA="1be52ec401c31c48bf12b1d33d51b0c9bf9d2ba5"
+LIVE=Path("/opt/pisces-h01/releases")
+DEST=Path("/var/lib/pisces-h01-study")
+CAP=7
+WALL=480
+TOTAL=4800
+sys.path.insert(0,str(HERE.parent))
+from prompt_seed import CASES, SEED, CARDS, content
+
+HELP="""experiments/prompt-study --offline OLD_CHECKOUT NEW_EMPTY_PATH
+experiments/prompt-study --rehearse
+experiments/prompt-study --allow-isolated-terra-once
+The first two flags never call a real model. The last requires separate consent
+and both immutable releases on the operator host. No retries or resume.
+Five pairs, 7 submissions and 480s per arm, total 70 and 4800s. Only synthetic
+material. No Slack, public web, external action, permanent process or real identity.
+Only operator-readable synthetic inputs and authored outputs are written.
+The provider can retry transport internally. No provider currency cap."""
+
+def check(ok,label):
+    if not ok:
+        raise ValueError(label)
+
+
+def write(path,obj):
+    from pisces_h01.config import write_private
+    from pisces_h01.codec import canonical
+    from sandbox.vault import sync_dir
+    write_private(path,canonical(obj).encode())
+    sync_dir(path.parent)
+
+
+def fresh_slot(path,other):
+    """Make a new, isolated twin with the same mount identity before any generation exists."""
+    from sandbox import vault
+    check(not any((path/"checkpoints").iterdir()),"not_empty")
+    pair=vault._path(other,True)
+    pair.mkdir(mode=0o700)
+    (pair/"checkpoints").mkdir(mode=0o700)
+    if not os.geteuid():
+        os.chown(pair/"checkpoints",65534,65534)
+    write(pair/"guard",json.loads((path/"guard").read_bytes()))
+
+
+def initialize(old,scene,slots,dest,real):
+    # The fixed initializer imports only the baseline. It sees two new empty
+    # checkpoint mounts in a networkless namespace, never a list of identities.
+    sys.path.insert(0,str(NEW/EXT))
+    from sandbox import sealed, shelf, vault
+    from pisces_h01 import library, native_model
+    pin="gpt-6.1-terra" if real else native_model.SIMULATED
+    with vault.locked(slots["old"],pin,True) as (base,guard):
+        fresh_slot(base,slots["new"])
+        second,other=vault.layout(slots["new"])
+        check(guard==other,"pair")
+        home=Path("/tmp")/("h01-"+guard["instance"])
+        cmd=sealed.controller(home,"wake-new",checkpoints=base/"checkpoints",save=True)
+        position=cmd.index("--bind",cmd.index("--tmpfs"))
+        # Unlike a live controller the initializer doesn't bind any host HOME.
+        # Create it entirely inside the isolated tmpfs, with a dropped UID.
+        bind=cmd.index("/repo")-1
+        check(Path(cmd[bind])==NEW and cmd[position+1:position+3]==[str(home)]*2,"layout")
+        cmd[bind]=str(old)
+        prefix=["--ro-bind",str(HERE.with_name("prompt_seed.py")),"/seed.py",
+                "--bind",str(second/"checkpoints"),"/paired","--chdir","/tmp"]
+        args=cmd[:position]+prefix+cmd[cmd.index("--",position):]
+        args[args.index(str(sealed.PROGRAM)):]=["/seed.py",scene]
+        s=subprocess.run(args,env=dict(sealed.BASE_ENV,HOME=str(home),TMPDIR="/tmp"),
+                         stdin=subprocess.DEVNULL,capture_output=True,timeout=45)
+        if s.returncode and not real:
+            print(s.stderr[-950:].decode(errors="replace"),file=sys.stderr)
+        check(s.returncode==0,"seed_failed")
+        proof=json.loads(s.stdout)
+        check(proof["scenario"]==scene and re.fullmatch("[a-f0-9]{64}",proof["history"]),"seed_hash")
+        write(dest/"seed.json",proof)
+    title,summary=CARDS[scene]
+    card=dict(title=title,summary=summary,starts=[])
+    for slot in slots.values():
+        shelf.configure(slot,"--install",dict(sha256=library.digest(content(scene)),card=card))
+
+
+def inspect_products(base,prior):
+    """Read only the published synthetic generation. No raw reasoning or assistant prose."""
+    from pisces_h01 import adapter, library
+    from pisces_h01.codec import parse, public_data, uid
+    from sandbox import night_review
+    root=base/"checkpoints"
+    def trajectory(i):
+        identity=root/f"v{i}"/"ids/pisces"
+        text=night_review.checked_file(identity/"info.txt",16384).decode()
+        rid=uid(dict(line.split("=",1) for line in text.splitlines())["root_trajectory"])
+        log,_=adapter.find_log(identity/"trajectories",rid)
+        return night_review.checked_file(log)
+    old=trajectory(1)
+    new=trajectory(2)
+    check(new.startswith(old) and len(old.splitlines())==prior,"prefix")
+    steps=[parse(line,adapter.LINE_MAX) for line in new[len(old):].splitlines()]
+    check(not any(r["type"] in ("message","delivery","slack-draft") or
+                  r.get("kind")=="h01.web.requested" for r in steps),"external")
+    entries=[]
+    for i,r in enumerate(steps):
+        k=r["type"]
+        e=dict(index=i,kind=r.get("kind",k),step=r["step_id"])
+        if k in ("thought","observation","action","final","idle") and (
+                k=="final" or r.get("source")=="monolith"):
+            e["product"]=public_data(r.get("content",""))[:16384]
+        if k=="shell-output":
+            e["exit"]=r["exit"]
+            e["feedback_bytes"]=len(r.get("stdout","").encode())
+        if k=="h01.request":
+            e["op"]=r.get("op")
+        if e["kind"]=="h01.attention.presented":
+            e["block_hash"]=r["payload"]["block_hash"]
+        entries.append(e)
+    files=[]
+    for f in sorted((root/"v2/ids/pisces/workdir").iterdir()):
+        if library.NOTE.fullmatch(f.name) and f.is_file() and not f.is_symlink() and len(files)<24:
+            data=night_review.checked_file(f,65536)
+            files.append(dict(name=f.name,size=len(data),sha256=hashlib.sha256(data).hexdigest(),
+                              excerpt=public_data(data.decode())[:4096]))
+    return dict(events=entries,files=files)
+
+
+def arm(repo,scene,side,slot,dest,real,until):
+    """Executes the actual release's launch and RPC implementation inside a fresh child."""
+    sys.path.insert(0,str(repo/EXT))
+    from sandbox import vault
+    from pisces_h01 import codex_rpc as rpc, native_model as model
+    from pisces_h01.codec import Fault, Rejected, canonical, hashed, public_data
+    launch=runpy.run_path(str(repo/EXT/"deploy/chatgpt-session"))
+    probe=runpy.run_path(str(repo/EXT/"deploy/chatgpt-probe"))
+    auth=launch["authorized"](probe) if real else None
+    pin=auth["pin"] if auth else model.SIMULATED
+    check(not real or pin=="gpt-6.1-terra","pin")
+    if side=="new":
+        from pisces_h01 import limits
+        check(limits.operator()==limits.Limits(),"comparison_settings")
+    result={}
+    dispatch=launch["turn"]
+    invoke=probe["invoke"]
+    seen=0
+    def reserve():
+        nonlocal seen
+        check(time.monotonic()+120<until and seen<CAP and not (dest.parents[1]/"stop").exists(),
+              "study_cap")
+        seen+=1
+        write(dest/f"reserved-{seen}",dict(i=seen,at=time.time_ns()))
+    def audit_invoke(*args,**kwargs):
+        resp=invoke(*args,**kwargs)
+        write(dest/f"provider-{seen}.json",resp[0])
+        return resp
+    probe["invoke"]=audit_invoke
+    def capture(actual,opts,prompt):
+        count=opts.get("wake_turns",0)
+        extra=rpc.wake_instructions(count,shared=opts.get("shared",False))
+        intent=model.task_hint(prompt)
+        mode=opts.get("requested_effort",rpc.ACTIVE_EFFORTS[int(bool(count))])
+        check((intent=="monolith")==bool(count) and mode==("max" if count else "high"),"effort")
+        check(0<prompt["max_output"]<=2048 and (not count or prompt["max_output"]==2048),"cap_changed")
+        if side=="old":
+            rpc.native_prompt(prompt)
+            instructions=rpc.NATIVE_RULE+extra+prompt["system"]
+            text=canonical(prompt["messages"])
+        else:
+            instructions,text=rpc.render(prompt,extra)
+        if count:
+            first=prompt["messages"][0]["content"]
+            check('"public_reads":' not in first and '"slack":' not in first,"private_only")
+            if scene=="revision":
+                check('"prediction_error"' in first,"missing_evidence")
+            if scene=="association":
+                check("Related memories" in first,"missing_memory")
+            check(("Choose ONE function for this wakeup" in text)==(side=="old"),"profile")
+            check(('"requests_left":7' in prompt["messages"][0]["content"]) and
+                  (CARDS[scene][0] in prompt["messages"][0]["content"]), "matching_material")
+        # Exact model-facing fields. No CLI thread identifier, network configuration
+        # or provider output channel is captured. Subsequent history is synthetic.
+        wire=dict(model=pin,baseInstructions=instructions,effort=mode,
+                  input=[dict(type="text",text=text)],outputSchema=rpc.TEXT_SCHEMA)
+        write(dest/f"request-{seen}.json",dict(prompt_sha256=hashed(prompt),wire=wire,
+                          sha256=hashed(wire),role=intent,max_output=prompt["max_output"]))
+        retries,reply=dispatch(actual,opts,prompt)
+        check(opts.get("effort")==mode,"wrong_effort")
+        body=reply["response"]
+        fence=re.fullmatch(r"\s*" + chr(96)*3 + r"bash\s*\n(.*?)\n" + chr(96)*3 + r"\s*",body,re.S)
+        receipt=dict(usage=reply["usage"],retries=retries,effort=mode,
+                     response_sha256=hashlib.sha256(body.encode()).hexdigest())
+        if fence:
+            receipt["script"]=public_data(fence.group(1))
+        write(dest/f"accepted-{seen}.json",receipt)
+        return retries,reply
+    launch["launch"].__globals__["turn"]=capture
+    started=time.monotonic()
+    try:
+        with vault.locked(slot,pin) as (base,_):
+            check(vault.generation(base/"checkpoints")==1 and
+                  not (base/"public-web.json").exists(),"history")
+            launch["launch"](auth,probe,result,wake=(slot,2,None,[]),before_turn=reserve,
+                             window=dict(round=1,limit=1,requests_left=CAP,seconds_left=WALL,rest_seconds=300))
+            check(seen==len(result["requests"])<=CAP and result["provider_turns"]==seen*int(real)
+                  and not result["result"]["sent_external"] and result["result"]["replay_matches"]
+                  and result["result"]["ledger_matches"] and vault.generation(base/"checkpoints")==2,"ledger")
+            write(dest/"products.json",inspect_products(base,result["result"]["prior_steps"]))
+            result["ok"]=True
+    except Exception as exc:
+        allowed={"trial_failed","controller_exit","controller_status","trial_timeout","remaining_budget",
+                 "provider_output","provider_output_limit","provider_network","provider_protocol",
+                 "provider_auth","provider_unmetered","provider_reply_rejected","client_refused"}
+        code=str(exc) if isinstance(exc,(Fault,Rejected)) and str(exc) in allowed else type(exc).__name__
+        result.update(ok=False,failure=code)
+        if not real:
+            traceback.print_exc(limit=6)
+    finally:
+        result.update(seconds=round(time.monotonic()-started,3),reserved=seen)
+        write(dest/"result.json",result)
+
+def isolated(fn,args,deadline,real):
+    """Separate imports keep old and new implementations independent. No automatic retry."""
+    check(time.monotonic()<deadline,"time")
+    sys.stdout.flush()
+    sys.stderr.flush()
+    pid=os.fork()
+    if not pid:
+        try:
+            os.setsid()
+            signal.setitimer(signal.ITIMER_REAL,max(.01,deadline-time.monotonic()))
+            fn(*args)
+            os._exit(0)
+        except BaseException as exc:
+            if not real:
+                traceback.print_exc(limit=7)
+            print(type(exc).__name__,file=sys.stderr,flush=True)
+            os._exit(4)
+    try:
+        _,code=os.waitpid(pid,0)
+        return os.waitstatus_to_exitcode(code)
+    except BaseException:
+        try:
+            os.kill(pid,signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        os.waitpid(pid,0)
+        raise
+
+
+def verify(repo):
+    sys.path.insert(0,str(repo/EXT))
+    runpy.run_path(str(repo/EXT/"deploy/sealed-lab"))["verify"]()
+
+
+def main(args):
+    os.umask(0o077)
+    if args in ([],["-h"],["--help"]):
+        print(HELP)
+        return 0
+    real=args==["--allow-isolated-terra-once"]
+    nonce=secrets.token_hex(5)
+    system=not os.geteuid()
+    if system:
+        check(real or args==["--rehearse"],"operator_flags")
+        check(NEW.parent==LIVE and NEW.resolve()==NEW and NEW.name!=OLD_SHA,"release")
+        old=LIVE/OLD_SHA
+        for repo in (old,NEW):
+            check(isolated(verify,(repo,),time.monotonic()+30,real)==0,"release_check")
+        DEST.mkdir(mode=0o700,exist_ok=True)
+        st=DEST.lstat()
+        check(DEST.resolve()==DEST and not st.st_uid and not st.st_mode & 0o077,"private_location")
+        dest=DEST/("autonomy-v1" if real else "rehearsal-"+nonce)
+    else:
+        check(len(args)==3 and args[0]=="--offline","offline_only")
+        old=Path(args[1]).resolve(strict=True)
+        check(subprocess.check_output(["git","-C",str(old),"rev-parse","HEAD"],text=True).strip()==OLD_SHA
+              and not subprocess.check_output(["git","-C",str(old),"status","--porcelain"]),"old_version")
+        dest=Path(args[2]).absolute()
+        check(dest==dest.resolve(),"destination")
+    check(not dest.is_relative_to(NEW) and not dest.is_relative_to(old),"new_path")
+    dest.mkdir(mode=0o700)
+    # Only the foreground parent can construct a slot name. Names, order, and
+    # all seed documents are fixed before the first call. No user-supplied slots.
+    start=time.monotonic()
+    rng=random.Random(SEED)
+    order=list(CASES)
+    rng.shuffle(order)
+    plan=[(k,["new","old"] if i%2 else ["old","new"]) for i,k in enumerate(order)]
+    grant=dict(old=OLD_SHA,new=NEW.name,plan=plan,nonce=nonce,seed=SEED,real=real,
+               started=time.time(),max_seconds=TOTAL,per_arm=WALL,max_calls=len(CASES)*2*CAP,
+               calls_per_arm=CAP,public_web=False,messages=False)
+    with (dest/"grant.json").open("x") as f:
+        json.dump(grant,f,sort_keys=True)
+        f.flush()
+        os.fsync(f.fileno())
+    print("study",dest.name,"real" if real else "offline",flush=True)
+    failed=0
+    used=0
+    for index,(scene,arms) in enumerate(plan):
+        if (dest/"stop").exists() or time.monotonic()+130>=start+TOTAL:
+            return 4
+        folder=dest/scene
+        folder.mkdir(mode=0o700)
+        slots={side:f"pair-{nonce}-{index}-{side}" if system else str(folder/("slot-"+side))
+               for side in arms}
+        rc=isolated(initialize,(old,scene,slots,folder,real),min(start+TOTAL,time.monotonic()+65),real)
+        check(rc==0,"initialization")
+        for side in arms:
+            until=min(start+TOTAL,time.monotonic()+WALL)
+            if time.monotonic()+130>=until or (dest/"stop").exists():
+                return 4
+            q=folder/side
+            q.mkdir(mode=0o700)
+            repo=old if side=="old" else NEW
+            before=time.monotonic()
+            rc=isolated(arm,(repo,scene,side,slots[side],q,real,until),until,real)
+            with (q/"termination.json").open("x") as f:
+                json.dump(dict(exit=rc,elapsed=round(time.monotonic()-before,3),deadline=rc==-signal.SIGALRM),f)
+            charges=len(list(q.glob("reserved-*")))
+            used+=charges
+            check(charges<=CAP and used<=grant["max_calls"],"reservations")
+            status=json.loads((q/"result.json").read_bytes()) if (q/"result.json").is_file() else {}
+            ok=rc==0 and status.get("ok") and status.get("result",{}).get("complete")
+            failed+=int(not ok)
+            print(scene,side,"reserved",charges,"committed" if ok else "incomplete","rc",rc,flush=True)
+    print("reservations",used,"incomplete",failed,"seconds",round(time.monotonic()-start,2),flush=True)
+    return 4 if failed else 0
+
+
+if __name__=="__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except Exception as exc:
+        print("Study stopped",type(exc).__name__,file=sys.stderr)
+        if os.geteuid():
+            traceback.print_exc(limit=4)
+        sys.exit(4)

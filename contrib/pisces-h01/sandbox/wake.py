@@ -20,6 +20,24 @@ ACTIVITY = ("action", "observation", "thought", "idle", "final", "error", "shell
             "h01.request", "shellm-run", "message", "delivery")
 
 
+def ending(report):
+    """Use receipts, not the model's explanation. Preserve uncertainty at a ceiling."""
+    result = report.get("result", {})
+    requests = report.get("requests", [])
+    last = requests[-1] if requests else {}
+    if not result:
+        return report.get("failure", "no_checkpoint")
+    if result["interrupted"]:
+        return "provider_network"
+    if result["complete"]:
+        return "final_at_limit" if last.get("wake_turns") == 1 else "voluntary_final"
+    if result["counts"]["final"]:
+        return "final_with_error"
+    if result["calls"] >= report["calls_limit"]:
+        return "call_limit_without_final"
+    return "native_error" if result["counts"]["error"] or result["native_exit"] else "no_final"
+
+
 def run_private(n, c):
     state = {"phase": "bootstrap"}
     try:
@@ -45,7 +63,7 @@ def run_private(n, c):
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
-                    ["book", "public_reads", "session", "slack"])
+                    ["book", "public_reads", "session", "slack", "max_output"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     extended="session" in header
@@ -56,7 +74,8 @@ def step(n, c, state):
         require(grant["kind"]=="note" and not reads and not extended and header["edition"]>1,
                 "one_note_only")
     window=library.validate_window(header["session"]) if extended else {}
-    turns=window.get("requests_left", TURNS)
+    maximum = number(header.get("max_output",provider.OUTPUT), 1, provider.OUTPUT, integer=True)
+    turns = window["requests_left"] if extended else number(header["calls"],1,TURNS,integer=True)
     seconds=window.get("seconds_left", provider.SECONDS)
     require(header["calls"] == turns and header["seconds"] == seconds and seconds >= 130 and
             (not extended or header["edition"]>1 and header["draft"] is None and not header["feeds"]) and
@@ -66,7 +85,7 @@ def step(n, c, state):
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists(), "not_stopped")
     prior = len(n.rows())
     offset = ledger_count(n)
-    budget.create(c.directory, pin, max_calls=turns, max_output=provider.OUTPUT, max_seconds=seconds,
+    budget.create(c.directory, pin, max_calls=turns, max_output=maximum, max_seconds=seconds,
                   native_trial=not extended, private_session=extended, authorized=True)
     install(n, c)
     n.env.update(SHELLM_MODEL=pin, THINK_MODEL=pin, LLM_MODEL=pin, SHELLM_FAST_MODEL=pin,
@@ -74,7 +93,8 @@ def step(n, c, state):
                  # The stock rollup builder can cross more than one tier
                  # boundary at once. Defer excess seals to the next wake so
                  # two calls remain for a native command and its feedback.
-                 ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS="" if extended else str(TURNS),
+                 ROLLUP_MAX_SEALS="1", SHELLM_MAX_ITERATIONS="" if extended else str(turns),
+                 SHELLM_MAX_TOKENS=str(maximum),
                  MONOLITH_SHARE_HINT_EVERY="0")
     edition = number(header["edition"], 1, vault.WAKE_CHECKPOINTS, integer=True)
     with session(c) as r:

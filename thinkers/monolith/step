@@ -3,9 +3,8 @@ set -euo pipefail
 
 # monolith/step — The whole mind in one thinker.
 #
-# Runs the router: every wakeup is one shellm agentic run whose prompt is a
-# function menu (think / act / learn / recall / goals / values / idle). The
-# model picks one function and carries it out in the same run.
+# A wake is a single shellm run. The stock router and the optional
+# sealed H01 profile use the same dispatcher, context and state.
 #
 # Chat replies are NOT the monolith's job — a dedicated `responder` thinker owns
 # immediate replies (see thinkers/responder/step). The monolith reasons over the
@@ -27,6 +26,7 @@ set -euo pipefail
 
 THINKER_NAME="monolith"
 h01_hook="${HEADLONG_H01_HOOK:-}"
+h01_cognition="${HEADLONG_H01_COGNITION:-0}"
 SCRIPT_DIR="$(cd "$(dirname "$(realpath "$0")")" && pwd)"
 
 # shellcheck disable=SC1091
@@ -181,9 +181,26 @@ esac
 next_delay=$(_delay_for_level "$level")
 
 # ---------------------------------------------------------------------------
-# ROUTER path — one agentic run over the function menu
+# ROUTER path — assemble a single native run
 # ---------------------------------------------------------------------------
-system_prompt=$(_build_system_prompt)
+if [[ "$h01_cognition" == 1 ]]; then
+    # The controller provides a temporary thinker tree with the reviewed
+    # profile. Keep personal identity text intact when one was supplied.
+    [[ -s "$SCRIPT_DIR/shellm.md" && -x "$h01_hook" ]] || exit 1
+    system_prompt="You are $IDENTITY_NAME. Your identity, memories and skills continue across wakes."
+    if [[ -f "$IDENTITY_DIR/core_identity_prompt.md" ]]; then
+        system_prompt=$(_prompt_section identity identity prompt)
+    fi
+    system_prompt="$system_prompt
+
+Local skill references are available through skills show. Their descriptions do not authorize access to any service."
+    SHARE_HINT_EVERY=0
+    GOAL_REVIEW_DAYS=0
+    closing="Follow what holds your interest, or pause here."
+else
+    system_prompt=$(_build_system_prompt)
+    closing="Choose ONE function for this wakeup and carry it out now."
+fi
 
 recent_context=""
 if traj exists 2>/dev/null; then
@@ -198,7 +215,7 @@ if printf '%s' "$recent_context" | tail -n 1 | jq -e 'select(.type == "action")'
     hints="${hints}- The most recent step is an ACTION that has no observation yet — it may need carrying out (act).
 "
 fi
-if [[ $(printf '%s\n' "$last_three" | jq -r '.type' 2>/dev/null | sort -u | tr '\n' ' ') == "thought " ]]; then
+if [[ "$h01_cognition" != 1 && $(printf '%s\n' "$last_three" | jq -r '.type' 2>/dev/null | sort -u | tr '\n' ' ') == "thought " ]]; then
     hints="${hints}- The last few steps are all thoughts — the stream may be circling; consider acting, recalling, or advancing decisively.
 "
 fi
@@ -221,7 +238,10 @@ PENDING_MAX_AGE="${MONOLITH_PENDING_MAX_AGE:-14d}"
 PENDING_OVERDUE_S="${MONOLITH_PENDING_OVERDUE_S:-14400}"
 PENDING_LIST_MAX="${MONOLITH_PENDING_LIST_MAX:-5}"
 pending_req=""
-if command -v chat >/dev/null 2>&1; then
+if [[ "$h01_cognition" == 1 ]]; then
+    pending_req=$(chat pending --json --max-age "$PENDING_MAX_AGE" 2>/dev/null | jq -c \
+        --argjson max "$PENDING_LIST_MAX" '.[0:$max][] | {pending:.request, age_s}' 2>/dev/null) || pending_req=""
+elif command -v chat >/dev/null 2>&1; then
     pending_req=$(chat pending --json --max-age "$PENDING_MAX_AGE" 2>/dev/null | jq -r \
         --argjson overdue "$PENDING_OVERDUE_S" --argjson max "$PENDING_LIST_MAX" '
         def age_text: if . < 3600 then "\(. / 60 | floor) min"
@@ -264,11 +284,21 @@ fi
 # The query for related memories is the wake's own material: the real hints
 # (before the placeholder below) and the last three stream steps.
 related_query="$hints $(printf '%s\n' "$recent_context" | tail -n 3 | jq -r '.content // ""' 2>/dev/null | cut -c1-600 | tr '\n' ' ')"
-[[ -z "$hints" ]] && hints="- (no special signals — pick what best serves the mind right now)"
+if [[ -z "$hints" ]]; then
+    if [[ "$h01_cognition" == 1 ]]; then
+        hints="- No special signals."
+    else
+        hints="- (no special signals — pick what best serves the mind right now)"
+    fi
+fi
 # Clock and scheduled-goal windows go first, after the placeholder test and
 # the related-memories query: they are present on every wake and are not the
 # wake's topic (design/scheduled_goals.md).
 _sched=$(_prompt_section schedule _schedule_signals "$MEM_DIR") || _sched=""
+if [[ "$h01_cognition" == 1 ]]; then
+    # A scheduled goal is still visible, never an instruction to send.
+    _sched=$(printf '%s\n' "$_sched" | sed 's/\. Send it once, this wake, with:.*$/. No delivery grant./')
+fi
 [[ -n "$_sched" ]] && hints="$_sched
 $hints"
 
@@ -284,6 +314,9 @@ shellm_flags=()
 while IFS= read -r _flag; do
     [[ -n "$_flag" ]] && shellm_flags+=("$_flag")
 done < <(_build_shellm_flags "$IDENTITY_DIR" "$run_dir")
+if [[ "$h01_cognition" == 1 ]]; then
+    shellm_flags+=(--system-prompt-file "$SCRIPT_DIR/shellm.md")
+fi
 
 # Tiered "life so far" memory (on by default; set MONOLITH_TIERED_MEMORY=0 to
 # disable). recap --context builds rollups only GOING FORWARD from first use, so
@@ -318,13 +351,34 @@ fi
 # Runtime line + workspace map: stable across wakes (cached prefix), and they
 # remove the reason for the pwd/ls/find opening and the per-wake re-grep of
 # bin/ and thinkers/ that took ~64% of reasoning steps on 2026-09-04.
-runtime_line=$(_prompt_section runtime _runtime_line) || runtime_line=""
+if [[ "$h01_cognition" == 1 ]]; then
+    runtime_line="Runtime: Headlong H01, isolated Bash workers. Operator controls and hard limits apply across responses."
+else
+    runtime_line=$(_prompt_section runtime _runtime_line) || runtime_line=""
+fi
 workspace_section=$(_prompt_section workspace _workspace_section "$run_dir") || workspace_section=""
 # Sent section: outbound messages of the last day with their delivery state,
 # so "did I already send this" is answered by the prompt, not by memory
 # (design/outbound_delivery.md, part 5). Sits after the recent stream, so the
 # cached prefix does not change when a send lands.
 outbound_section=$(_prompt_section outbound _outbound_section) || outbound_section=""
+if [[ "$h01_cognition" == 1 ]]; then
+    # The stock helper offers housekeeping and follow-up delivery. Keep the
+    # data and replace those headings, without rewriting personal entries.
+    if [[ ! -f "$run_dir/WORKSPACE.md" ]]; then
+        workspace_section=${workspace_section%$'\n'No WORKSPACE.md yet:*}
+    fi
+    if [[ -n "$outbound_section" ]]; then
+        outbound_section="Delivery history. No retry or contact is authorized by this record.
+${outbound_section#*$'\n'}"
+    fi
+    if [[ -n "$related_section" ]]; then
+        related_section="Related memories. Use mem show to revisit an entry in context.
+$_rm
+
+"
+    fi
+fi
 
 # Optional operator-owned contribution. Its output is data inside the
 # prompt, never shell input. A missing or slow contribution cannot own
@@ -356,7 +410,7 @@ $hints
 $think_prompt
 </context>
 
-Choose ONE function for this wakeup and carry it out now."
+$closing"
 
 # Work probe: compare the last REAL-WORK step id before/after the run. Real work
 # is thought/action/observation/merge/message (NOT idle — a fallback idle is not

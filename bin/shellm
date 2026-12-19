@@ -2124,6 +2124,9 @@ NOTICE
 printf '%s\n' '[shellm: your reply had no ```bash code block, so your whole message was run as one shell command and most likely failed. Put commands inside a ```bash block. To END the run, set FINAL="your handoff sentence" inside a ```bash block. Do not finish with a bare sentence outside a block.]' >&2
 NOTICE
 )
+        if [[ "${HEADLONG_H01_COGNITION:-}" == "1" ]]; then
+            nofence_notice="printf '%s\\n' '[shellm] Use a fenced bash block. Set FINAL inside the block when pausing.' >&2"
+        fi
         code="$nofence_notice"$'\n'"$code"
     fi
 
@@ -2139,6 +2142,13 @@ build_system_prompt() {
     local docker_active="${2:-0}"
     local rundir="${3:-}"
 
+    # The opt-in sealed Monolith supplies the entire sandbox-specific
+    # prompt. Appending generic host, package and Docker advice would
+    # misdescribe this runtime. This changes text only, never permissions.
+    if [[ "${HEADLONG_H01_COGNITION:-}" == "1" && -n "${SHELLM_SYSTEM_PROMPT:-}" && "$docker_active" -eq 0 ]]; then
+        printf '%s\n' "$SHELLM_SYSTEM_PROMPT"
+        return 0
+    fi
     if [[ -n "${SHELLM_SYSTEM_PROMPT:-}" ]]; then
         printf '%s\n' "$SHELLM_SYSTEM_PROMPT"
     else

@@ -62,9 +62,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
              and k.get("run_id")==r["run"]]
     require(len(prompts)==1,"prompt")
     body=prompts[0]["content"]
-    prefix=len(attention.INTRO)+1
-    matches=[m for m in attention.PATTERN.finditer(body) if m.start()>=prefix
-             and attention.sha(body[m.start()-prefix:m.end()])==s["block_hash"]]
+    matches=[m for m, block in attention.blocks(body) if attention.sha(block)==s["block_hash"]]
     require(len(matches)==1,"unmatched_context")
     rendered=parse(matches[0][1],32768)
     library=rendered["library"]
@@ -444,7 +442,7 @@ def closed_marker(folder):
     return folder/("closed" if not continued else "closed-"+continued[-1].stem.split("-")[-1])
 
 
-def review(slot, audit=False, *, measured=False):
+def review(slot, audit=False, *, measured=False, pending=None):
     require(audit or not measured,"metrics_require_audit")
     base=vault._path(slot,False)
     folder=base.parent/(base.name+".interval")
@@ -492,7 +490,7 @@ def review(slot, audit=False, *, measured=False):
                     and all(x["scheduled"]>=note["next_slot"] for x in receipts[event["index"]:]),
                     "reused_window")
         more=continuations(base, status, result["closed"])
-        result["reconciled"]=inspect(slot,ready+more,measured=measured)
+        result["reconciled"]=inspect(slot,ready+more,measured=measured,pending=pending)
         stats=result["reconciled"]
         require(sum(stats[k] for k in WAKE_CHOICES)==len(ready) and
                 sum(stats[k] for k in FOLLOW_CHOICES.values())==stats["follows"],"activity_counts")
@@ -500,9 +498,9 @@ def review(slot, audit=False, *, measured=False):
     return result
 
 
-def authorize_dialog(slot, live, seq):
+def authorize_dialog(slot, live, seq, *, pending=None):
     """No inheritance of an interval's consent. The caller must also hold the slot lock."""
-    s=review(slot, True)
+    s=review(slot, True, pending=pending)
     require(s["closed"] and not s["running"] and not s["paused"] and not s["stop_requested"]
             and s["real"] is live and s["verified"] and s["completed"]>0
             and seq==s["checkpoints"]+s["reconciled"]["dialogs"]+s["reconciled"]["follows"],

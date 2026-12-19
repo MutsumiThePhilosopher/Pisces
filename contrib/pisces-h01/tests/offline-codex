@@ -2,6 +2,7 @@
 """Offline stdio fixture. Only the model and its wire-format server are simulated."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 
@@ -39,16 +40,16 @@ for line in sys.stdin:
     elif call == "turn/start":
         assert params["threadId"] == "demo" and params["outputSchema"]["required"] == ["response"]
         if "Available Bash turns including this one:" in instructions:
-            assert params["effort"] == "max"
+            assert params["effort"] == os.environ.get("H01_TEST_EFFORT","max")
             assert "The outer client is read-only" in instructions
             assert "Headlong's separate sandbox" in instructions
-            assert "FINAL alone records no step" in instructions
+            assert "FINAL alone records no separate thought" in instructions
             assert "No messaging or direct network access" in instructions
         else:
-            assert params["effort"] == "high"
+            assert params["effort"] == os.environ.get("H01_TEST_EFFORT","high")
         history = json.loads(params["input"][0]["text"])
         req = "\n".join(m["content"] for m in history)
-        if "Choose ONE function for this wakeup" in req:
+        if "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
             if '"slack":"note"' in req and "type=slack-draft" in req:
