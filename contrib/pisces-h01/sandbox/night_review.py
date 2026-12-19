@@ -239,6 +239,10 @@ def reconcile(folder, pulses, *, measured=False):
                     and not any(k in prior_offer["payload"] for k in ("public_reads","session")),
                     "wrong_transport")
             handle=check_exchange(steps,rec,exchanges)
+        elif "inline" in rec:
+            require(follow and "session" in rec and "slack" not in prior_offer["payload"],
+                    "inline_private")
+            handle=check_inline(steps,rec,exchanges)
         else:
             require(not actual["delivery"] and not actual["slack-draft"] and
                     "slack" not in prior_offer["payload"], "unexpected_delivery")
@@ -294,6 +298,14 @@ def reconcile(folder, pulses, *, measured=False):
         require(len(rows)+rec.get("unmetered",0)==rec["reserved"] and
                 all(sum(q[k] for q in rows)==rec[k] for k in ("in_tok","out_tok")), "ledger")
         run_ids={s["step_id"] for s in steps if s["type"]=="shellm-run"}
+        for item in rec.get("inline",[]):
+            i=item["index"]
+            sub=rows[i:i+item["calls"]]
+            missing=rec.get("unmetered",0) if i+item["calls"]==rec["reserved"] else 0
+            require(len(sub)+missing==item["calls"] and rows[i-1].get("run_id") in run_ids and
+                    all(q.get("run_id") not in run_ids for q in sub) and
+                    (i+len(sub)>=len(rows) or rows[i+len(sub)].get("run_id") in run_ids),
+                    "inline_ledger")
         if measured:
             from . import telemetry
             measurements.append(telemetry.measure(rec,steps,rows,run_ids))
@@ -315,7 +327,7 @@ def reconcile(folder, pulses, *, measured=False):
 
 
 SLACK_COUNTS=("slack_exchanges","slack_received","slack_delivered","slack_simulated","slack_unconfirmed",
-              "slack_failed","slack_skipped","slack_silent")
+              "slack_failed","slack_skipped","slack_silent","slack_reply_failed")
 METRICS=("steps","shell_blocks","bad_shell_exits","metered","web_snapshots","candidates","dialogs","dialog_calls",
          *SLACK_COUNTS,
          "follows","follow_calls","follow_rest",*FOLLOW_CHOICES.values(),"public_attempts","public_ok","book_presentations",
@@ -348,7 +360,8 @@ def inspect(slot, records, *, pending=None, measured=False):
     p=subprocess.run(cmd,input=canonical(records).encode(),capture_output=True,timeout=85,
                      env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",TZ="UTC"))
     require(p.returncode==0,"inspection_failed")
-    metrics=fields(parse(p.stdout,65536 if measured else 2048),
+    extra=sum(len(canonical(r.get("inline",[]))) for r in records if "inline" in r)
+    metrics=fields(parse(p.stdout,65536+extra+32*len(records) if measured else 2048),
                    (*METRICS,"measurements") if measured else METRICS)
     if measured:
         from . import telemetry
@@ -535,6 +548,11 @@ def commit_follow(base, seq, live, report, window=None):
     if "slack" in r:
         require(window is None,"private_exchange")
         item["slack"]=r["slack"]
+    if "inline" in r:
+        from .inline import validate
+        require(window and "slack" not in r,"inline_private")
+        validate(r["inline"],live,r["calls"])
+        item["inline"]=r["inline"]
     vault.write_private(base/f"follow-{seq:02}.json",canonical(item).encode())
     vault.sync_dir(base)
 
@@ -548,7 +566,8 @@ def continuations(base, status, closed):
     for i,path in enumerate(paths,status["checkpoints"]+1):
         if path.name==f"follow-{i:02}.json":
             x=fields(interval.read(base,path.name),("state","checkpoint","real","reserved","submitted",
-                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),("session","slack","boundary"))
+                     "complete","counts","shell_exits","unmetered","in_tok","out_tok"),
+                     ("session","slack","boundary","inline"))
             require(x["state"]=="follow" and x["real"] is status["real"] and x["checkpoint"]==i
                     and x["submitted"]==(x["reserved"] if status["real"] else 0)
                     and type(x["complete"]) is bool, "bad_follow")
@@ -559,6 +578,10 @@ def continuations(base, status, closed):
             if "boundary" in x:
                 require("session" in x and "slack" not in x, "not_private")
                 check_boundary(x["boundary"], x["complete"], x["unmetered"])
+            if "inline" in x:
+                from .inline import validate
+                require("boundary" in x,"inline_private")
+                validate(x["inline"],x["real"],x["reserved"])
             fields(x["counts"],ACTIVITY)
             entries.append(x)
             continue
@@ -599,7 +622,8 @@ def check_exchange(steps,rec,counts):
     state=rec["slack"]
     dialog=rec["state"]=="dialog"
     network="slack" if rec["real"] else "slack-sim"
-    require(state in (("delivered","failed","unconfirmed","skipped","no-reply") if rec["real"] else
+    require((state=="reply-failed" and rec.get("inline") is True and dialog) or
+            state in (("delivered","failed","unconfirmed","skipped","no-reply") if rec["real"] else
                       ("simulated","skipped","no-reply")), "slack_status")
     intent="reply" if dialog else "note"
     def signals(topic):
@@ -614,7 +638,7 @@ def check_exchange(steps,rec,counts):
     deliveries=[s for s in steps if s["type"]=="delivery"]
     controls=[s for s in steps if s.get("kind")=="h01.authority.changed"]
     drafts=[s for s in steps if s["type"]=="slack-draft"]
-    out=state!="no-reply"
+    out=state not in ("no-reply","reply-failed")
     require(len(msgs)==int(dialog)+int(out) and len(deliveries)==int(out)
             and len(controls)==2*int(out) and len(drafts)<=int(not dialog)
             and all(s.get("source")=="chat" for s in msgs), "slack_steps")
@@ -648,5 +672,45 @@ def check_exchange(steps,rec,counts):
     else:
         require(not signals("out") and not signals("result"),"unexpected_post")
     counts["slack_exchanges"]+=1
-    counts["slack_"+(state if out else "silent")]+=1
+    counts["slack_"+(state if out else "reply_failed" if state=="reply-failed" else "silent")]+=1
     return handle
+
+def check_inline(steps,rec,counts):
+    """Bind each receipt to a disjoint native chat slice and the continuing run."""
+    from . import inline, telemetry
+    entries=rec["inline"]
+    posted=inline.validate(entries,rec["real"],rec["reserved"])
+    require(sum(s["type"]=="message" for s in steps)==len(entries)+posted and
+            sum(s["type"]=="delivery" for s in steps)==posted and
+            sum(s.get("kind")=="h01.authority.changed" for s in steps)==2*posted and
+            not any(s["type"]=="slack-draft" for s in steps),"inline_scope")
+    run,=[s["step_id"] for s in steps if s["type"]=="shellm-run"]
+    starts=[i for i,s in enumerate(steps) if s.get("kind")=="h01.observation.recorded" and
+            s["payload"].get("detail",{}).get("topic") in ("slack.reply","slack-sim.reply")]
+    stops=[i for i,s in enumerate(steps) if s["type"]=="feedback" and s.get("source")=="slack-bridge"]
+    require(len(starts)==len(stops)==len(entries),"inline_count")
+    last=-1
+    owner=None
+    for i,j,item in zip(starts,stops,entries):
+        require(last<i<j and any(s["type"]=="shell-output" and s.get("run_id")==run
+                for s in steps[last+1:i]) and not any(s["type"]=="final" for s in steps[:j]),
+                "inline_position")
+        piece=steps[i:j]
+        require(not any(s["type"] in ("shell-output","shellm-run") for s in piece),"inline_overlap")
+        outcome=item["decision"]
+        meta=dict(state="dialog",slack=outcome,real=rec["real"],presentations=0,inline=True,
+                  decision=outcome if outcome in inline.NO_POST else "replied")
+        sender=check_exchange(piece,meta,counts)
+        require(owner in (None,sender),"changed_pair")
+        owner=sender
+        check_dialog(piece,Counter(s["type"] for s in piece),meta,sender)
+        trigger=next(s for s in piece if s["type"]=="message")
+        timing=telemetry.latency(piece,outcome)
+        require(item["compose_ms"]==timing["reply_ms"] and item["delivery_ms"]==timing["delivery_ms"],
+                "inline_latency")
+        row=steps[j]
+        require(row.get("run_id")==run and row.get("trigger_step")==trigger["step_id"] and
+                row["content"]==inline.feedback(trigger["content"],trigger["step_id"],outcome),
+                "inline_feedback")
+        last=j
+    return owner

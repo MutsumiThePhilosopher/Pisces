@@ -104,9 +104,13 @@ def wake(slot, new, real, content, public, *, authorize=None, before_turn=None, 
         vault.write_private(guard, canonical({"previous": seq, "attempted": int(time.time())}).encode())
         vault.sync_dir(p)
         try:
+            channel=None
+            if period and getattr(period,"inbox",None) is not None:
+                from sandbox.inline import Channel
+                channel=Channel(period)
             trial["launch"](auth, probe, report, wake=(slot, seq+1, content, feeds), before_turn=before_turn,
                             window=window, controls=period.controls if period else None,
-                            check_window=period.between if period else None)
+                            check_window=period.between if period else None, channel=channel)
             require(vault.generation(p/"checkpoints", vault.WAKE_CHECKPOINTS) == seq+1,
                     "checkpoint_not_saved")
             if follow:

@@ -94,6 +94,40 @@ deploy/pisces-night --stop "$slot"
 
 少于 320 秒、剩余额度不足一次完整私聊的 6 次调用、到达 48 个检查点、已暂停或停用时，不再启动新的私聊。单条私聊实际消耗的调用计入原 180 次总预算。一次交接不能二次执行。没有后台安装、计时器、自动续期或自动重发。使用 `pisces-focus --timeline SLOT` 查看合并结果，使用 `pisces-review --verify SLOT` 核对原生记录。离线练习请先对新的合成槽运行 `pisces-night --offline SLOT --once` 和 `pisces-focus --offline SLOT`，再运行 `pisces-focus --offline-join SLOT`。详见[控制实现](../sandbox/connected.py)和[交接验收](../tests/test_connected.py)。
 
+## 新时段直接启用优先查收
+
+仅对已配对的本人私聊开放被动回复。真实身份必须事先核对上一时段已关闭、无待处理封存、无异常中断需要恢复。前台运行一次出现的日志和费用不会赋予下一次授权。正式运行前只执行检查。
+
+```bash
+cd /opt/pisces-h01/bin
+./pisces-focus --status pisces-morning
+./pisces-focus --check-priority-window pisces-morning
+./pisces-slack --status
+```
+
+`--check-priority-window` 由已封存的原身份校验能否开始新时段，不连接 Slack 或模型，不建立新授权。`previous` 是核对后的最近检查点编号。只有获得操作者另行批准时才可使用 `--allow-priority-window SLOT`。它会消耗 ChatGPT 订阅额度，可能向本人发送回复。若未安装全局策略，以下示例仅在该次授权内启用自主调用高限。起点和检查编号要与当前身份一致，过期或更换检查点后拒绝。不得将这段命令设为定时任务。
+
+```bash
+set -euo pipefail
+slot=pisces-morning
+seq=$(./pisces-focus --check-priority-window "$slot" | python3 -ISB -c 'import json,sys;print(json.load(sys.stdin)["previous"])')
+until=$(($(date +%s) + 10800))
+grant=$(printf '{"previous":%s,"until":%s,"shared_timeout":300,"shared_max_output":10000}' "$seq" "$until")
+printf '%s\n' "$grant" | ./pisces-focus --check-priority-window "$slot" --window-policy
+printf '%s\n' "$grant" | ./pisces-focus --allow-priority-window "$slot" --window-policy
+```
+
+这是一个限时进程。总共至多 180 次请求、10,800 秒。原槽的 48 个完整检查点也构成独立上限。每轮休息至少 5 分钟，休息中可处理私聊。单独对话占一份检查点，轮内私信与原轮一起封存。禁用配对、暂停、终止及失败不允许偷偷换实例。只读查看用 `pisces-focus --brief SLOT`、`--timeline SLOT` 和 `pisces-review --latency SLOT`。离线可在新建的合成槽完成 `pisces-night --offline SLOT --once` 后执行 `pisces-focus --offline-priority-window SLOT`。
+
+### 同一轮内的消息
+
+- `bin/shellm` 只在 H01 私有时段启用调用间隙检查。完成 Bash、记录原生输出，下一次 `bin/context --run` 渲染前，受信钩子在已有的模型通道上请求检查。没有私信就继续，不增加模型调用。无法改写已经提交的请求，也不会为了查收而中断在执行的工具。
+- [操作端](../sandbox/inline.py) 复用配对、作用域、去重、限制和游标。两次收件请求最少间隔约 2 秒。时段和单条上限照旧，查收前至少要有 360 秒和 7 次剩余请求，另须通过自主调用准入。一次取最早的一条，先持久化游标再推理。没有后台消息队列。每次预留都只记在当前轮内。
+- 隔离控制器将来信交给原生 `chat`，核对来源并签收，再把该原始事件作为标准输入交给发行版的 `thinkers/responder/step`。命令行 `thinkers step` 会构造手动触发器，所以不用它代替消息。回复器至多使用既有的 6 个额度，实际按提交数扣除。在原生回复决定和消息可核实后即可尝试投递，无需等待人物笔记或本轮 FINAL。主动便笺权限不变。
+- 控制器随后将原文和处理结果作为带引用的 `feedback` 写入同一运行，标明私有及不可信。禁止重复回复。本轮剩余公开读取暂停，后续轮仍按原授权。若还有可用时间，控制器会核对原文确实存在于下一次请求中，原有工具反馈仍可见。若因中止未进入下一次请求，`presented=false`。模型如何理解消息仍需行为观察。
+- `private_dm.inline` 统计轮内来信，`presented` 统计进入原轮下次请求的来信。`rounds[].inline[]` 的 `index` 是收到消息前本轮已经消耗的请求数，`calls` 为其中的回复及笔记请求子集。统计总额时不能再加一次。`no-reply`、`reply-failed`、`unconfirmed` 分别表示选择不回复、生成失败和投递状态不明。`delivered` 只说明 Slack 接纳。`queue_ms` 以 Slack 消息时间为起点，`compose_ms` 从原生入站算到原生发件，`delivery_ms` 从发件算到上游投递回执。均不能证明已读。
+- [轮内测试](../tests/test_inline.py) 使用真实隔离入口和上游订阅脚本，模拟模型与 Slack HTTP。包括倒序到达、排除未配对账号、同轮多次投递机会、拒回、网络中断、无多扣、只读重放与被篡改回执。`PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_inline test_slack_native test_connected`。
+
 ## 内部应用的优先查收
 
 仅适用于自己工作区自建的内部应用。请先核对 [Slack 当前配额](https://docs.slack.dev/reference/methods/conversations.history/)。商业分发的应用可能被限制为每分钟一次。已经获准运行的 `--join-slack` 时段可在空闲时由操作者切换一次。先用 `pisces-focus --timeline SLOT` 确认 `pending=false` 且没有正在消费的请求，再用 `pisces-night --pause SLOT`。等原进程以 `operator_pause` 正常关闭，确认已完成轮数、请求账和轨迹相符。只有原权限仍有效且操作者同意继续时才能执行以下两行。
@@ -103,7 +137,7 @@ deploy/pisces-night --stop "$slot"
 ./pisces-focus --prioritize-slack SLOT
 ```
 
-切换沿用原始根轨迹、收件游标、截止时间、总预算和自主思考间隔。空闲时每约 2 秒调用一次 `conversations.history`。完成一条对话或一轮思考后，优先检查积压来信。空查不唤醒模型。网络耗时、正在执行的原生步骤和提交检查点会增加等待。不能修改已提交给模型的请求。仅同一私聊的被动回复允许最短 3 秒发送间隔。保留重复正文、重复回复和跨收件人检查。每次收件和发送前重新核实绑定，每分钟至少更新一次空查使用的绑定。遇到 HTTP 429 遵守 `Retry-After`，停用、暂停或终止优先。
+切换沿用原始根轨迹、收件游标、截止时间、总预算和自主思考间隔。空闲时每约 2 秒调用一次 `conversations.history`。完成一条对话或一轮思考后优先检查积压来信，并在同一轮的工具调用间隙查收。空查不唤醒模型。网络耗时、正在执行的原生步骤和提交检查点会增加等待。不能修改已提交给模型的请求。仅同一私聊的被动回复允许最短 3 秒发送间隔。保留重复正文、重复回复和跨收件人检查。每次收件和发送前重新核实绑定，每分钟至少更新一次空查使用的绑定。遇到 HTTP 429 遵守 `Retry-After`，停用、暂停或终止优先。
 
 `--timeline` 中 `priority` 标记已切换，`private_dm.interval_s` 给出目标间隔。每条已封存私聊的 `queue_ms` 为从 Slack 消息时间到取件授权完成的时间差，受两端时钟误差影响。旧记录没有该值。单条空查的统计在本地替换，不写成认知事件。离线演练可在上述 `--offline-join` 完成后运行 `pisces-focus --offline-priority SLOT`。
 

@@ -209,7 +209,7 @@ def finish(n,c,g,prior,anchor,*,incoming=None,out=None):
     return dispatch(n,c,g,prior,anchor,incoming,out,early=False)
 
 
-def ready_reply(n,c,g,prior,anchor,incoming):
+def ready_reply(n,c,g,prior,anchor,incoming,*,allow_failed=False):
     """Freeze exactly one original responder decision, before the notes request."""
     steps=n.rows()[prior:]
     decisions=[s for s in steps if s["type"]=="observation" and
@@ -217,16 +217,16 @@ def ready_reply(n,c,g,prior,anchor,incoming):
                and s.get("decision") in ("replied","no-reply","reply-failed")]
     if not decisions:
         return None
-    require(len(decisions)==1 and decisions[0]["decision"]!="reply-failed" and
+    require(len(decisions)==1 and (allow_failed or decisions[0]["decision"]!="reply-failed") and
             g["kind"]=="reply" and not any(s["type"] in ("delivery","slack-draft")
                                           for s in steps),"reply_boundary")
     msgs=[s for s in steps if s["type"]=="message"]
     require(msgs and msgs[0]["step_id"]==incoming and msgs[0]["source"]=="chat" and
             msgs[0]["key"]=="slack."+anchor and msgs[0]["from"]==g["address"] and
             msgs[0]["to"]==n.name,"reply_source")
-    if decisions[0]["decision"]=="no-reply":
+    if decisions[0]["decision"] in ("no-reply","reply-failed"):
         require(len(msgs)==1,"unexpected_outbound")
-        return "no-reply"
+        return decisions[0]["decision"]
     require(len(msgs)==2 and steps.index(msgs[1])<steps.index(decisions[0]),"reply_order")
     return dispatch(n,c,g,prior,anchor,incoming,msgs[1],early=True)
 

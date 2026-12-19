@@ -118,7 +118,7 @@ def audited(result, pin, checks):
 
 
 def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_turn=None, dialog=None,
-           public_trial=False, window=None,exchange=None, controls=None, check_window=None):
+           public_trial=False, window=None,exchange=None, controls=None, check_window=None,channel=None):
     require(not overlap or auth is None, "offline_only")
     require(dialog is None or (local is not None and not local[1] and wake is None), "dialog_mode")
     pin = auth["pin"] if auth else model.SIMULATED
@@ -163,6 +163,12 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
             require(edition>1 and 130<=seconds<=10800 and draft is None and not feeds,"session_window")
             control = ["--session", location, str(limit), str(seconds)]
         report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit, wall_cap=seconds)
+    if channel is not None:
+        require(window and check_window and channel.period.real is (auth is not None) and
+                channel.period.slot==location and channel.period.info["profile"]==pin and not exchange and
+                before_turn==channel.period.reserve and check_window==channel.period.between,
+                "priority_only")
+        options["inline"]=True
     broker = None
     if exchange is not None:
         from sandbox import slack_gate
@@ -208,6 +214,14 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 p.stdin.write((canonical(obj)+"\n").encode())
                 p.stdin.flush()
 
+            def admit():
+                reason = check_window() if check_window else None
+                if not reason and seconds-(time.monotonic()-started) < limits.admission(controls.shared_timeout):
+                    reason="window_margin"
+                if reason:
+                    report["cut"]=one(reason,model.STOPS)
+                return reason
+
             send(dict(model=pin, calls=limit, seconds=seconds, **options))
             while True:
                 left = seconds - (time.monotonic()-started)
@@ -227,7 +241,7 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                             "controller_status")
                     if wake is not None:
                         report["result"] = audit(obj["result"], pin, report["requests"], edition, turns=limit,
-                                                 exchange=exchange,cut=report.get("cut"))
+                                                 exchange=exchange,cut=report.get("cut"),channel=channel)
                         report["ending"] = ending(report)
                     elif local is not None:
                         res = vault.result(obj["result"], pin, report["requests"],exchange=exchange)
@@ -243,21 +257,37 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                     require(window is not None and index==len(seen) and index not in gaps
                             and "cut" not in report and len(report["requests"])==index,"gap")
                     gaps.add(index)
-                    reason = check_window() if check_window else None
-                    if not reason and seconds-(time.monotonic()-started) < limits.admission(controls.shared_timeout):
-                        reason="window_margin"
-                    if reason:
-                        report["cut"]=one(reason,model.STOPS)
+                    reason=admit()
+                    # A recap may have spent a slot before the first command.
+                    # Only a Monolith feedback gap can receive an inline DM.
+                    if channel and not reason and report["requests"][-1]["hint"]=="monolith":
+                        pending=channel.poll(index)
+                        if pending:
+                            send(pending)
+                            continue
+                        reason=admit()
                     send(dict(gate=reason or "continue"))
                     continue
+                if "handled" in obj:
+                    require(channel and channel.pending and not report.get("cut"),"unsolicited_reply")
+                    channel.finish(fields(obj,("handled",))["handled"],len(seen))
+                    failed="unavailable" in report["requests"][-1]
+                    send(dict(gate="interrupted" if failed else admit() or "continue"))
+                    continue
                 if "private_dm" in obj:
-                    require(exchange and seen and left>5 and not broker,"no_private_grant")
-                    result=exchange.submit(fields(obj,("private_dm",))["private_dm"])
+                    active=channel.pending if channel else exchange
+                    require(active and seen and left>5 and (channel or not broker),"no_private_grant")
+                    result=active.submit(fields(obj,("private_dm",))["private_dm"])
                     send(dict(post=result))
                     continue
                 if "public_read" in obj:
                     require(broker and broker.limit and seen, "no_web_grant")
-                    packet = broker.perform(fields(obj, ("public_read",))["public_read"])
+                    request=fields(obj, ("public_read",))["public_read"]
+                    if channel and (channel.pending or channel.entries):
+                        from pisces_h01 import public_read
+                        packet=public_read.failure("denied")
+                    else:
+                        packet=broker.perform(request)
                     report["public_status"].append(packet["status"])
                     send(packet)
                     continue
@@ -269,6 +299,11 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 seen.add(index)
                 req = dict(index=index, sha256=hashed(query["prompt"]),
                            hint=model.task_hint(query["prompt"]))
+                if channel:
+                    if channel.pending:
+                        channel.authorize(index,req["hint"])
+                    else:
+                        channel.present(query)
                 req["max_output"] = query["prompt"]["max_output"]
                 shared_shell = (window is not None and req["hint"] == "monolith"
                                 and limits.private_shell(query["prompt"]["system"]))
@@ -337,6 +372,8 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
                 req["usage"] = reply["usage"]
                 send(reply)
         finally:
+            if channel:
+                channel.close()
             p.stdin.close()
             if p.poll() is None:
                 if unit:

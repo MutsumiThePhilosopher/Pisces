@@ -24,11 +24,14 @@ def latency(steps,decision):
     """The delivery notice postdates Slack acceptance. It does not indicate a read."""
     first=next(s for s in steps if s["type"]=="message")
     marker,=[s for s in steps if s["type"]=="observation" and s.get("source")=="responder"
-             and s.get("trigger_step")==first["step_id"] and s.get("decision") in ("replied","no-reply")]
+             and s.get("trigger_step")==first["step_id"] and
+             s.get("decision") in ("replied","no-reply","reply-failed")]
+    expected=decision if decision in ("no-reply","reply-failed") else "replied"
+    require(marker["decision"]==expected,"reply_decision")
     message=next((s for s in steps if s.get("reply_to")==first["step_id"] and s["type"]=="message"),None)
     note=next((s for s in steps if s["type"]=="delivery"),None)
     finals=[s for s in steps if s["type"]=="final"]
-    require((message is None)==(note is None)==(decision=="no-reply"),"delivery_timing")
+    require((message is None)==(note is None)==(decision in ("no-reply","reply-failed")),"delivery_timing")
     return dict(result=decision,decision_ms=delta(first,marker),reply_ms=delta(first,message),
                 delivery_ms=delta(message,note),ack_ms=delta(first,note) if decision=="delivered" else None,
                 remaining_ms=delta(note,steps[-1]),
@@ -67,17 +70,26 @@ def measure(rec,steps,rows,runs):
         else:
             require(native["efforts"]==rec["efforts"],"effort_mismatch")
     dm=rec["state"]=="dialog" and "slack" in rec
-    return dict(checkpoint=rec["checkpoint"],kind=rec["state"],native=native,
+    result=dict(checkpoint=rec["checkpoint"],kind=rec["state"],native=native,
                 auxiliary=usage(other),unmetered=rec.get("unmetered",0),
                 llm_s=total(turns,"llm_s",10800) if len(turns)==len(primary) else None,
                 exec_s=total(outputs,"exec_s",10800),
                 latency=latency(steps,rec["slack"]) if dm else None)
+    if "inline" in rec:
+        result["inline"]=rec["inline"]
+    return result
 
 
 def checked(rows,records):
     """Revalidate in the operator, binding each row to a committed receipt."""
     for i,(row,rec) in enumerate(zip(array(rows,len(records),len(records)),records),1):
-        fields(row,("checkpoint","kind","native","auxiliary","unmetered","llm_s","exec_s","latency"))
+        fields(row,("checkpoint","kind","native","auxiliary","unmetered","llm_s","exec_s","latency"),
+               ("inline",) if "inline" in rec else ())
+        if "inline" in rec:
+            from .inline import validate
+            require(rec["state"]=="follow" and "session" in rec and row.get("inline")==rec["inline"],
+                    "inline_metrics")
+            validate(row["inline"],rec["real"],rec["reserved"])
         require(number(row["checkpoint"],1,48,integer=True)==i==rec["checkpoint"]
                 and row["kind"]==rec["state"] and
                 number(row["unmetered"],0,1,integer=True)==rec.get("unmetered",0),"metrics_binding")

@@ -136,7 +136,12 @@ def validate_request(obj, pin, seen, *, capacity=CALLS, shared=False):
 
 
 def boundary(control,run):
-    """Ask the existing trusted relay before reserving the next adapter slot."""
+    """Ask the existing trusted relay before reserving the next adapter slot.
+
+    The last unspent socket is free to carry this preflight. An intervening
+    responder can use only earlier actual model slots. The gate never spends
+    one and never shares a reader with an active adapter.
+    """
     cap = budget.snapshot(control.directory)
     require(cap and cap["mode"]=="private_session" and not cap["paused"],"private_session")
     index = cap["calls_used"]
@@ -146,12 +151,12 @@ def boundary(control,run):
         return False
     handles = [int(x) for x in os.environ[KEY].split(",")]
     require(len(handles)==len(set(handles))==cap["calls_limit"]<=180,"reservation")
-    with socket.socket(fileno=os.dup(handles[index])) as fd:
+    with socket.socket(fileno=os.dup(handles[-1])) as fd:
         require(fd.type==socket.SOCK_SEQPACKET,"model_transport")
-        fd.settimeout(30)
+        fd.settimeout(SECONDS+45)
         fd.sendall(canonical(dict(gap=uid(run),index=index)).encode())
         reply=fields(parse(fd.recv(4097),4096),("gate",))
-        return one(reply["gate"],("continue",*STOPS))=="continue"
+        return one(reply["gate"],("continue","interrupted",*STOPS))=="continue"
 
 
 class Relay:
@@ -180,6 +185,7 @@ class Relay:
         # Only this thread may use the operator's framed stdin/stdout. A
         # registered, trusted responder boundary can use it between frames.
         self.after_reply = None
+        self.inline = None
         self.stop = threading.Event()
 
     def __enter__(self):
@@ -240,11 +246,17 @@ class Relay:
                             fields(obj,("gap","index"))
                             index=number(obj["index"],1,self.capacity-1,integer=True)
                             require(self.shared and not self.cut and not self.interrupted and
-                                    index==entry.data==len(self.requests)==cap["calls_used"] and
+                                    entry.data==self.capacity-1 and index==len(self.requests)==cap["calls_used"] and
+                                    self.after_reply is None and
                                     index not in self.gaps and not cap["paused"],"gap_order")
                             self.gaps.add(index)
                             print(canonical(dict(gap=uid(obj["gap"]),index=index)),flush=True)
-                            answer=fields(parse(sys.stdin.buffer.readline(4097),4096),("gate",))
+                            answer=parse(sys.stdin.buffer.readline(16385),16384)
+                            if answer.get("gate")=="reply":
+                                require(self.inline is not None,"no_inline_grant")
+                                self.inline.start(answer,conn,index,obj["gap"])
+                                continue
+                            fields(answer,("gate",))
                             decision=one(answer["gate"],("continue",*STOPS))
                             if decision!="continue":
                                 self.cut=decision

@@ -109,10 +109,13 @@ def run_private(n, c):
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
-                    ["book", "public_reads", "session", "slack", "max_output", "shared_output", "shared_timeout"])
+                    ["book", "public_reads", "session", "slack", "max_output", "shared_output", "shared_timeout","inline"])
     reads = header.get("public_reads", 0)
     pin = provider.model(header["model"])
     extended="session" in header
+    connected="inline" in header
+    if connected:
+        require(extended and header["inline"] is True and "slack" not in header,"priority_only")
     grant=None
     if "slack" in header:
         from . import slack_gate,slack_native
@@ -164,6 +167,10 @@ def step(n, c, state):
     try:
         with provider.Relay(n, c, pin, allow_outage=True, public_reads=reads,
                             session_calls=turns if extended else None) as bridge:
+            if connected:
+                from .inline import Responder
+                bridge.inline=Responder(bridge)
+                bridge.stack.callback(bridge.inline.close)
             # One operator interval uses the stock foreground step. A concurrent
             # dispatcher would arm its own timer and exceed the interval grant.
             command = n.call("setsid", "--wait", "thinkers", "step", "monolith",
@@ -192,7 +199,11 @@ def step(n, c, state):
                 "missing_receipt")
     new = n.rows()[prior:]
     counts = {k:sum(i["type"] == k for i in new) for k in ACTIVITY}
-    require(counts["shellm-run"] == 1 and not counts["message"] and not counts["delivery"], "chat_boundary")
+    embedded=bridge.inline.entries if connected else []
+    posted=sum(item["decision"] not in ("no-reply","reply-failed") for item in embedded)
+    require(counts["shellm-run"] == 1 and counts["message"]==len(embedded)+posted
+            and counts["delivery"]==posted and not (connected and any(s["type"]=="slack-draft" for s in new)),
+            "chat_boundary")
     require(not (n.run/"dispatcher.token").exists() and not (n.run/"step_pids").exists()
             and cap["paused"], "not_stopped")
     exits = [i["exit"] for i in new if i["type"] == "shell-output"]
@@ -207,6 +218,9 @@ def step(n, c, state):
     if bridge.cut:
         require(extended and not counts["final"] and not bridge.interrupted, "unexpected_cut")
         data["cut"]=bridge.cut
+    if embedded:
+        data["inline"]=embedded
+        data["sent_external"]=any(item["decision"]=="delivered" for item in embedded)
     if grant:
         if data["complete"] and not any(exits):
             outcome=slack_native.finish(n,c,grant,prior,anchor)
@@ -218,13 +232,18 @@ def step(n, c, state):
     return data
 
 
-def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None,cut=None):
+def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None,cut=None,channel=None):
     """Only finite numeric metrics, booleans and opaque references leave the private namespace."""
     number(turns,1,180,integer=True)
     fields(data, ["model","root","prior_steps","steps","edition","draft_opening","presented",
                   "ledger_matches","replay_matches","paused","stopped","sent_external","calls",
                   "usage","counts","shell_exits","request_hashes","native_exit","complete","interrupted"],
-                  ("slack",) if exchange else ("cut",) if cut else ())
+                  ("slack",) if exchange else (("cut",) if cut else ())+(("inline",) if channel else ()))
+    embedded=[]
+    if channel:
+        require(not exchange and channel.period.real is (pin!=provider.SIMULATED),"inline_transport")
+        channel.audited(data)
+        embedded=channel.entries
     if cut:
         require(not exchange and cut in provider.STOPS and data.get("cut")==cut and not data["complete"]
                 and not data["counts"]["final"] and not data["interrupted"],"cut_receipt")
@@ -234,7 +253,8 @@ def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None,cut=None):
     require(number(data["steps"], 1, integer=True) > number(data["prior_steps"], integer=True)
             and data["edition"] == edition and data["draft_opening"] is (edition == 1), "continuity")
     require(all(data[k] is True for k in ("presented","ledger_matches","replay_matches","paused","stopped"))
-            and (exchange is not None or data["sent_external"] is False), "permissions")
+            and (exchange is not None or data["sent_external"] is any(
+                e["decision"]=="delivered" for e in embedded)), "permissions")
     interrupted = [x["sha256"] for x in requests if x.get("unavailable") in provider.UNAVAILABLE]
     valid = [x for x in requests if "usage" in x]
     require(len(interrupted) <= 1 and len(interrupted)+len(valid)==len(requests)
@@ -248,7 +268,9 @@ def audit(data, pin, requests, edition, *, turns=TURNS,exchange=None,cut=None):
     for n in counts.values():
         number(n, 0, 256, integer=True)
     expected=int(exchange is not None and data["slack"]!="no-reply")
-    require(counts["delivery"]==counts["message"]==expected and counts["shellm-run"] == 1, "scope")
+    expected+=sum(item["decision"] not in ("no-reply","reply-failed") for item in embedded)
+    require(counts["delivery"]==expected and counts["message"]==expected+len(embedded)
+            and counts["shellm-run"] == 1, "scope")
     codes = data["shell_exits"]
     require(type(codes) is list and len(codes) == counts["shell-output"] <= turns, "execution")
     for code in codes:

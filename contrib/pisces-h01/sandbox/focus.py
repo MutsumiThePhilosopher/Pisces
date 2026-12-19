@@ -131,8 +131,14 @@ class Period:
                 report["checkpoint"]==self.seq+self.index and
                 report["provider_turns"]==(self.used-self.prior if self.real else 0),"period_commit")
         r=report["result"]
+        embedded=r.get("inline",[])
+        if "inline" in r:
+            from .inline import validate
+            require(getattr(self,"inbox",None) is not None,"priority_only")
+            validate(embedded,self.real,r["calls"])
         require(r["calls"]==self.used-self.prior and r["stopped"] and r["paused"] and
-                r["ledger_matches"] and r["replay_matches"] and not r["sent_external"],"period_ledger")
+                r["ledger_matches"] and r["replay_matches"] and
+                r["sent_external"] is any(e["decision"]=="delivered" for e in embedded),"period_ledger")
         self.completed+=1
         record=dict(round=self.index,checkpoint=report["checkpoint"],finished=int(self.clock()),
                     boundary=night_review.boundary(report),
@@ -144,6 +150,9 @@ class Period:
                     activities={k:r["counts"][k] for k in ("thought","observation","action","idle",
                                 "shell-output","final","h01.request","message","delivery")},
                     bad_exits=sum(v!=0 for v in r["shell_exits"]), **r["usage"])
+        if embedded:
+            record["inline"]=embedded
+            self.received+=len(embedded)
         self.record(f"result-{self.index:02}",record)
         # Completion is measured after native FINAL, replay and durable checkpointing.
         self.due=self.elapsed()+self.rest
@@ -207,6 +216,10 @@ def status(slot,*,detailed=False,original=False):
     if not dirs:
         return dict(active=False,started=False,sent_external=False)
     path=private(dirs[-1],True)
+    if interval.read(path,"grant").get("priority") is True:
+        from .connected import status as connected_status
+        require(not original,"already_priority")
+        return connected_status(slot,detailed=detailed,direct=path)
     if not original and (path/"connected"/"grant").is_file():
         from .connected import status as connected_status
         return connected_status(slot,detailed=detailed)
@@ -317,6 +330,10 @@ def brief(state):
                        f'失败 {dm["failed"]} 次，跳过 {dm["skipped"]} 次。')
         outputs.append(f'查收 {dm["polls"]} 次。时段内空闲时约每 {dm.get("interval_s",60)} 秒检查一次，'
                        '正在执行的任务会延长间隔。')
+        if dm.get("inline"):
+            outputs.append(f'其中 {dm["inline"]} 条在自主思考中途接入，'
+                           f'{dm["presented"]} 条已进入同一轮的下一次模型请求，'
+                           f'回复器生成失败 {dm["reply-failed"]} 次。')
         if state["active"] and (state["until"]-time.time()<320 or state["requests"]-state["reserved"]<6):
             outputs.append("时间或请求额度不足以再开始完整私聊。")
     else:

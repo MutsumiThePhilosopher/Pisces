@@ -88,10 +88,29 @@ def first_reply(base,old):
 class Connected(focus.Period):
     """Retain a single writer across both types of native work, even during rest."""
     def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False,
-                 resume=False, recover=False):
+                 resume=False, recover=False, fresh=False):
         require(type(priority) is bool and type(resume) is bool and (priority or not resume),"resume_mode")
         require(type(recover) is bool and (not recover or resume), "recover_mode")
         super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
+        if fresh:
+            require(fresh is True and priority and not resume and not recover and
+                    not self.cause() and not (base/"incomplete").exists(),"new_period")
+            for item in base.glob("period-*"):
+                require((private(item,True)/"closed").is_file(),"inspect_prior_period")
+            old=focus.status(slot)
+            if old.get("start"):
+                require(old["closed"] and not old["active"] and not old["pending"] and not old["issue"]
+                        and old["real"] is real and old["closed"]["ended"]<=clock(),
+                        "inspect_prior_period")
+                if real and old.get("last"):
+                    self.due=elapsed()+max(0,old["last"]["finished"]+self.rest+1-clock())
+            self.guard=self.dialog=None
+            self.abandoned=self.used=self.received=self.rehearsed=self.polls=0
+            self.inbox=slack_gate.Inbox()
+            self.poll_due=elapsed()
+            self.initial=dict(start=self.started,until=self.until,real=real,previous=self.seq,priority=True,
+                              requests=self.requests,rest_seconds=self.rest,limit=self.limit)
+            return
         old=focus.status(slot,detailed=True,original=not priority)
         require(old.get("closed") and old["real"] is real and not old["active"], "closed_required")
         self.guard = None
@@ -107,8 +126,12 @@ class Connected(focus.Period):
         self.inbox=slack_gate.Inbox() if priority else None
         if priority:
             require("private_dm" in old and old.get("priority") is resume and
-                    old["private_dm"]["received"]==len(old["dialogs"]),"joined_only")
+                    old["private_dm"]["received"]==len(old["dialogs"])+old["private_dm"].get("inline",0),
+                    "joined_only")
             self.path=self.path/"priority"
+            if old.get("direct"):
+                require(resume and not recover,"direct_period")
+                self.path=base/f'period-{old["previous"]:02}'
             if resume:
                 # The preceding writer's sealed receipts stay immutable. A
                 # manual software handover can spend only the original grant.
@@ -145,7 +168,7 @@ class Connected(focus.Period):
         self.initial=dict(continued=int(clock()),completed=self.completed,reserved=self.used,
                           previous=old["previous"],until=self.until,real=real)
         self.dialog=None
-        self.received=prior_dm
+        self.received=prior_dm+old.get("private_dm",{}).get("inline",0)
         self.rehearsed=int(bool(first))
         self.polls=0
 
@@ -206,7 +229,12 @@ class Connected(focus.Period):
                 raise
             status=reason
             delay=max(POLL,getattr(exc,"delay",0)) if reason!="cooldown" else 2
-        receipt=dict(start=started,finished=int(self.clock()),decision=status,calls=self.used-prior)
+        self.polled(started,status,self.used-prior,delay)
+        return dict(poll=self.polls,decision=status,submitted=self.used-prior if self.real else 0,
+                    reserved=self.used)
+
+    def polled(self,started,status,calls,delay):
+        receipt=dict(start=started,finished=int(self.clock()),decision=status,calls=calls)
         if self.inbox is not None:
             now=self.elapsed()
             last=self.inbox.last_attempt
@@ -217,8 +245,6 @@ class Connected(focus.Period):
         else:
             self.poll_due=self.elapsed()+max(1,delay,POLL+1-max(0,self.clock()-started))
             self.record(f"poll-{self.polls:03}",receipt)
-        return dict(poll=self.polls,decision=status,submitted=self.used-prior if self.real else 0,
-                    reserved=self.used)
 
     def run_joined(self,wake,*,emit,wait=time.sleep,offline_rounds=0):
         number(offline_rounds,0,2,integer=True)
@@ -250,7 +276,7 @@ class Connected(focus.Period):
                     if self.seq+self.completed>=vault.WAKE_CHECKPOINTS:
                         why="capacity"
                         break
-                    if not self.real and self.rehearsed and self.completed>=self.initial["completed"]+offline_rounds:
+                    if not self.real and self.rehearsed and self.completed>=self.initial.get("completed",0)+offline_rounds:
                         why="offline"
                         break
                     can_poll=(self.left()>=DM_MARGIN and self.used+native_model.CALLS<=self.requests
@@ -298,7 +324,7 @@ class Connected(focus.Period):
                     why="interrupted"
                 self.record("closed",dict(reason=why or "interrupted",ended=int(self.clock()),
                             reserved=self.used,completed=self.completed,received=self.received))
-        return status(self.slot)
+        return focus.status(self.slot)
 
 
 def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=False,window_raw=None):
@@ -317,15 +343,47 @@ def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=F
                         previous=period.guard["previous"],abandoned=period.abandoned)
         return period.run_joined(wake,emit=emit)
 
-def status(slot,*,detailed=False):
+def start(slot,real,wake,emit,*,check=False,window_raw=None):
+    """One new, explicit, priority grant. Never restart or extend an old one."""
+    require(type(real) is bool and (not real or not os.geteuid()),"operator_required")
+    with vault.locked(slot,"gpt-6.1-terra" if real else native_model.SIMULATED) as (base,info):
+        p=Connected(slot,base,info,real=real,priority=True,fresh=True)
+        if window_raw is not None:
+            from pisces_h01.codec import parse
+            policy=fields(parse(window_raw,512),("previous","until","shared_max_output","shared_timeout"))
+            require(number(policy.pop("previous"),1,vault.WAKE_CHECKPOINTS,integer=True)==p.seq,
+                    "wrong_checkpoint")
+            end=number(policy["until"],p.started+DM_MARGIN,p.until,integer=True)
+            p.controls=limits.for_recovery(p.controls,end,focus.canonical(policy).encode())
+            p.until=p.initial["until"]=end
+            p.deadline=min(p.deadline,p.elapsed()+end-p.clock())
+        require(not os.path.lexists(p.path) and p.left()>=DM_MARGIN and
+                p.requests>=native_model.CALLS,"period_capacity")
+        if check:
+            night_review.authorize_dialog(slot,real,p.seq)
+            return dict(verified=True,started=False,previous=p.seq,until=p.until,requests=p.requests,
+                        shared_timeout=p.controls.shared_timeout,shared_max_output=p.controls.shared_max_output,
+                        ordinary_effort=p.controls.ordinary_effort,autonomous_effort=p.controls.autonomous_effort,
+                        slack_checked=False)
+        return p.run_joined(wake,emit=emit,offline_rounds=1)
+
+
+def status(slot,*,detailed=False,direct=None):
     """Validate the pre-join prefix and each committed operation against the native ledger."""
-    state=focus.status(slot,detailed=True,original=True)
     base,_=vault.layout(slot)
-    path=private(base/f'period-{state["previous"]:02}'/"connected",True)
-    priority=(path/"priority"/"grant").is_file()
-    state=_segment(base,state,path,detailed=detailed or priority,priority=False)
+    if direct is not None:
+        path=private(direct,True)
+        root=path
+        priority=True
+        state=None
+    else:
+        state=focus.status(slot,detailed=True,original=True)
+        path=private(base/f'period-{state["previous"]:02}'/"connected",True)
+        priority=(path/"priority"/"grant").is_file()
+        state=_segment(base,state,path,detailed=detailed or priority,priority=False)
+        root=path/"priority"
     if priority:
-        root=private(path/"priority",True)
+        root=private(root,True)
         tails=sorted(root.glob("resume-*"))
         require(len(tails)<=vault.WAKE_CHECKPOINTS and all(
                 p.name==f"resume-{i:02}" and (p/"grant").is_file()
@@ -347,10 +405,25 @@ def status(slot,*,detailed=False):
 
 
 def _segment(base,state,path,*,detailed,priority):
-    head=fields(interval.read(path,"grant"),("continued","completed","reserved","previous","until","real"))
-    require(all(head[k]==state[k] for k in ("completed","previous","until","real")) and
-            state["closed"] and not state["active"] and state["closed"]["ended"]<=head["continued"]<state["until"],
-            "handover")
+    fresh=state is None
+    if fresh:
+        config=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests",
+                                                   "rest_seconds","priority"))
+        require(priority and config["priority"] is True and type(config["real"]) is bool and
+                path.name==f'period-{config["previous"]:02}' and
+                200<=config["until"]-config["start"]<=focus.SECONDS,"priority_grant")
+        number(config["previous"],1,vault.WAKE_CHECKPOINTS-1,integer=True)
+        number(config["requests"],1,focus.SUBMISSIONS,integer=True)
+        number(config["rest_seconds"],focus.REST,focus.SECONDS,integer=True)
+        number(config["limit"],1,focus.ROUNDS,integer=True)
+        head=dict(continued=config["start"],completed=0,reserved=0,until=config["until"])
+        state=dict(**config,direct=True,rounds=[],reserved=0,totals=dict.fromkeys(
+                   ("calls","submitted","unmetered","in_tok","out_tok","web","web_ok","retries"),0))
+    else:
+        head=fields(interval.read(path,"grant"),("continued","completed","reserved","previous","until","real"))
+        require(all(head[k]==state[k] for k in ("completed","previous","until","real")) and
+                state["closed"] and not state["active"] and state["closed"]["ended"]<=head["continued"]<state["until"],
+                "handover")
     with private(path/"grant").open("rb") as src:
         try:
             fcntl.flock(src,fcntl.LOCK_SH|fcntl.LOCK_NB)
@@ -358,9 +431,9 @@ def _segment(base,state,path,*,detailed,priority):
         except BlockingIOError:
             running=True
     dialogs=state.get("dialogs",[])
-    end=state["closed"]["ended"]
+    end=state["start"] if fresh else state["closed"]["ended"]
     before=state["reserved"]
-    checkpoint=max([state["last"]["checkpoint"]]+[d["checkpoint"] for d in dialogs])
+    checkpoint=max([state["previous"]+len(state["rounds"])+len(dialogs)]+[d["checkpoint"] for d in dialogs])
     first=None if priority else first_reply(base,state)
     if first:
         dialogs.append(first)
@@ -393,14 +466,22 @@ def _segment(base,state,path,*,detailed,priority):
             focus.verify_boundary(item,entry)
             start=interval.read(path,f"begin-{seq:02}")
             window=library.validate_window(start["session"])
-            require(seq==len(rows)+1==window["round"] and window["limit"]==state["limit"]
+            embedded=entry.get("inline",[])
+            posted=0
+            if "inline" in entry:
+                from .inline import validate
+                require(priority,"not_priority")
+                posted=validate(embedded,state["real"],item["calls"])
+            require(item.get("inline")==entry.get("inline") and
+                    seq==len(rows)+1==window["round"] and window["limit"]==state["limit"]
                     and window["requests_left"]==state["requests"]-used and
                     window["rest_seconds"]==state["rest_seconds"] and
-                    start["start"]>=rows[-1]["finished"]+state["rest_seconds"] and
+                    (not rows or start["start"]>=rows[-1]["finished"]+state["rest_seconds"]) and
                     entry["session"]==window and entry["complete"]==item["complete"] and
                     entry["unmetered"]==item["unmetered"] and
                     all(entry["counts"][k]==v for k,v in item["activities"].items()) and
-                    entry["counts"]["delivery"]==entry["counts"]["message"]==0,"joined_round")
+                    entry["counts"]["delivery"]==posted and
+                    entry["counts"]["message"]==len(embedded)+posted,"joined_round")
             rows.append(dict(start=start["start"],**item))
         require(end<=start["start"]<=item["finished"] and start["start"]<head["until"],"joined_order")
         for j in range(used+1,item["used"]+1):
@@ -414,9 +495,10 @@ def _segment(base,state,path,*,detailed,priority):
     reserved=before+len(list(path.glob("call-*")))
     require(used<=reserved<=state["requests"] and head["reserved"]==before,"joined_reservations")
     closed=interval.read(path,"closed") if (path/"closed").is_file() else None
+    embedded=[e for item in rows for e in item.get("inline",[])]
     if closed and not running:
         require(closed["completed"]==len(rows) and closed["reserved"]==reserved and
-                closed["received"]==len(dialogs),"joined_close")
+                closed["received"]==len(dialogs)+len(embedded),"joined_close")
     previous=state.get("private_dm",{})
     poll_count=previous.get("polls",0)+int(bool(first))
     latest=previous.get("last")
@@ -429,16 +511,18 @@ def _segment(base,state,path,*,detailed,priority):
         poll_count+=len(polls)
         if polls:
             latest=polls[-1]
-    counts={x:sum(item["decision"]==x for item in dialogs) for x in slack_gate.OUTCOMES}
-    dm=dict(**counts,received=len(dialogs),polls=poll_count,last=latest,
+    combined=dialogs+embedded
+    counts={x:sum(item["decision"]==x for item in combined) for x in (*slack_gate.OUTCOMES,"reply-failed")}
+    dm=dict(**counts,received=len(combined),polls=poll_count,last=latest,
+            inline=len(embedded),presented=sum(e["presented"] for e in embedded),
             interval_s=slack_gate.INTERNAL_POLL if priority else POLL,
-            calls=sum(d["calls"] for d in dialogs))
+            calls=sum(d["calls"] for d in combined))
     state.update(active=running,closed=closed,completed=len(rows),reserved=reserved,private_dm=dm,priority=priority,
-                 sent_external=bool(dm["delivered"]),last=rows[-1],continued=head["continued"],
+                 sent_external=bool(dm["delivered"]),last=rows[-1] if rows else None,continued=head["continued"],
                  pending=(base/"incomplete").exists(),attempted=head["completed"]+len(list(path.glob("begin-*")))+state.get("abandoned",0),
                  issue=interval.read(path,"interruption") if (path/"interruption").is_file() else None)
     for k in ("complete_rounds","recorded_rounds","bad_exits","rest_gaps","rounds"):
-        state.pop(k)
+        state.pop(k,None)
     state.pop("dialogs",None)
     if detailed:
         state.update(rounds=rows,dialogs=dialogs,complete_rounds=sum(r["complete"] for r in rows),

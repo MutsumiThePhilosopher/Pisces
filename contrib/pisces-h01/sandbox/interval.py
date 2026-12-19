@@ -43,7 +43,11 @@ def create(folder, end, live, public, *, start=None, articles=False, once=False)
 
 
 def read(folder, file):
-    return parse(private(private(folder, True)/file).read_bytes(), 8192)
+    # A shared wake has up to 180 charges including in-run conversations.
+    # Only these two typed ledger summaries can include their subranges.
+    limit=32768 if file.startswith(("follow-","result-")) else 8192
+    with private(private(folder, True)/file).open("rb") as src:
+        return parse(src.read(limit+1),limit)
 
 
 def state(folder):

@@ -8,7 +8,7 @@ import sys
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from pisces_h01.codec import canonical, parse, require
-from sandbox import night_review
+from sandbox import night_review, vault
 
 
 def report(s):
@@ -63,7 +63,8 @@ def report(s):
         f'独立 Slack 授权 {receipts["slack_exchanges"]} 次，其中收到私聊 {receipts["slack_received"]} 次。'
         f'确认送达 {receipts["slack_delivered"]} 次，模拟 {receipts["slack_simulated"]} 次，'
         f'未确认 {receipts["slack_unconfirmed"]} 次，失败 {receipts["slack_failed"]} 次，'
-        f'跳过 {receipts["slack_skipped"]} 次，未拟消息 {receipts["slack_silent"]} 次。'
+        f'跳过 {receipts["slack_skipped"]} 次，未拟消息 {receipts["slack_silent"]} 次，'
+        f'回复器生成失败 {receipts["slack_reply_failed"]} 次。'
         '连续运行状态请见 pisces-focus --brief。'))
 
 
@@ -81,7 +82,8 @@ def main(args):
         require(os.geteuid() and Path.cwd()==Path("/snapshots") and socket.gethostname()=="h01-review"
                 and {n for i,n in socket.if_nameindex()}<={"lo"} and os.statvfs("/snapshots").f_flag & os.ST_RDONLY,
                 "private_reader")
-        data=parse(sys.stdin.buffer.read(131073),131072)
+        maximum=vault.WAKE_CHECKPOINTS*32768
+        data=parse(sys.stdin.buffer.read(maximum+1),maximum)
         print(canonical(night_review.reconcile(Path.cwd(),data,measured=args==["--reader-metrics"])))
         return
     measured=len(args)==2 and args[0] in ("--metrics","--latency")
@@ -90,7 +92,17 @@ def main(args):
     if measured:
         rows=status["reconciled"]["measurements"]
         if args[0]=="--latency":
-            rows=[dict(checkpoint=q["checkpoint"],**q["latency"]) for q in rows if q["latency"]]
+            items=[]
+            for q in rows:
+                if q["latency"]:
+                    items.append(dict(checkpoint=q["checkpoint"],**q["latency"]))
+                for e in q.get("inline",[]):
+                    reply,delivery=e["compose_ms"],e["delivery_ms"]
+                    ack=reply+delivery if e["decision"]=="delivered" and None not in (reply,delivery) else None
+                    items.append(dict(checkpoint=q["checkpoint"],inline=True,index=e["index"],
+                        result=e["decision"],queue_ms=e["queue_ms"],reply_ms=reply,delivery_ms=delivery,
+                        ack_ms=ack,presented=e["presented"]))
+            rows=items
         print(canonical(dict(verified=status["verified"],real=status["real"],rows=rows)))
         return
     print(report(status) if args[0]=="--brief" else canonical(status))
