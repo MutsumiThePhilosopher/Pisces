@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 from native import BASE
-from sandbox import night_review
+from sandbox import interval, night_review
 from pisces_h01.codec import Rejected
 
 
@@ -17,6 +17,35 @@ def summary(slot, mode):
 
 
 class Review(unittest.TestCase):
+    def test_single_foreground_wake_uses_fresh_slot_and_only_one_grant(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            slot=Path(tmp)/"new"
+            with self.assertRaisesRegex(Rejected, "single_wake"):
+                interval.create(slot,1500,False,False,start=0,once=True)
+            self.assertFalse(slot.exists())
+            cmd=[BASE/"deploy/pisces-night","--offline",slot,"--once"]
+            p=subprocess.run(cmd,input=b"Synthetic page only.",capture_output=True,timeout=110)
+            self.assertEqual(p.returncode,0,p.stdout[:240])
+            self.assertNotIn(b"Synthetic page only",p.stdout)
+            out=json.loads(p.stdout)
+            self.assertTrue(out["verified"] and out["closed"] and not out["running"])
+            self.assertEqual([out[k] for k in ("started","planned","completed","model_calls")],[1,1,1,3])
+            self.assertEqual(out["outcome"],"recorded_wakes")
+            self.assertEqual(out["last"]["efforts"],["medium","medium"])
+            self.assertEqual(out["last"]["think_tok"],0)
+            self.assertEqual(out["last"]["shell_exits"],[0,0])
+            self.assertFalse(out["external_messaging"])
+            self.assertEqual(out["reconciled"]["stdout_wakes"],1)
+            self.assertEqual(out["reconciled"]["note_files"],1)
+            check=summary(slot,"--verify")
+            self.assertEqual(check.returncode,0)
+            self.assertEqual(json.loads(check.stdout)["reconciled"],out["reconciled"])
+            self.assertEqual(subprocess.run(cmd,input=b"Do not replace",capture_output=True).returncode,2)
+            receipt=slot.with_suffix(".interval")/"pulse-01.json"
+            data=json.loads(receipt.read_bytes())
+            receipt.write_text(json.dumps(dict(data,think_tok=7)))
+            self.assertEqual(summary(slot,"--verify").returncode,4)
+
     def test_T10_T11_activity_counts_only_regular_notes_and_distinguishes_fallback(self):
         with tempfile.TemporaryDirectory() as tmp:
             place=Path(tmp)/"workdir"

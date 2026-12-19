@@ -220,6 +220,9 @@ def reconcile(folder, pulses):
         require(usage.startswith(prev_usage) and (not usage or usage.endswith(b"\n")), "ledger_prefix")
         rows=[parse(line,65536) for line in usage[len(prev_usage):].splitlines()]
         prev_usage=usage
+        if "think_tok" in rec:
+            require(number(rec["think_tok"],0,3*10**7,integer=True)==sum(
+                    number(q["think_tok"],0,10**7,integer=True) for q in rows), "reasoning_usage")
         require(len(rows)+rec.get("unmetered",0)==rec["reserved"] and
                 all(sum(q[k] for q in rows)==rec[k] for k in ("in_tok","out_tok")), "ledger")
         run_ids={s["step_id"] for s in steps if s["type"]=="shellm-run"}
@@ -315,7 +318,9 @@ def recovered(folder, base, event, seq):
 def grant_integrity(folder, status, records):
     """Check individual reservations, including their order, even when totals agree."""
     plan=interval.slots(status["start"],status["until"])
-    require(status["model_calls"]==interval.MAX_CALLS and status["per_wake"]==interval.PER_WAKE
+    quota = status["model_calls"]
+    require((quota==interval.MAX_CALLS or (quota==interval.PER_WAKE and len(plan)==1))
+            and status["per_wake"]==interval.PER_WAKE
             and status["planned"]==len(plan) and type(status["real"]) is bool
             and type(status["allow_public"]) is bool and type(status.get("allow_science",False)) is bool
             and (not status.get("allow_science") or status["allow_public"]), "changed_limits")
@@ -330,6 +335,10 @@ def grant_integrity(folder, status, records):
                 "window")
         last_end=x["ended"]
         n=number(x["reserved"],1,interval.PER_WAKE,integer=True)
+        if "efforts" in x:
+            require(quota==interval.PER_WAKE and type(x["efforts"]) is list
+                    and 1<=len(x["efforts"])<=n and all(e in ("low","medium") for e in x["efforts"]),
+                    "effort_levels")
         number(x["web_reads"],0,sources,integer=True)
         number(x.get("unmetered",0),0,int(x["state"]=="partial"),integer=True)
         if x["state"]!="failed":
@@ -346,7 +355,8 @@ def review(slot, audit=False):
     status=interval.state(folder)
     receipts=[interval.read(folder,f"pulse-{i:02}.json") for i in range(1,status["started"]+1)]
     require(len(receipts)<=status["planned"]<=interval.MAX_WAKES and 0<=status["reserved"]<=
-            status["started"]*interval.PER_WAKE and status["every"]==interval.INTERVAL, "limits")
+            min(status["model_calls"],status["started"]*interval.PER_WAKE)
+            and status["every"]==interval.INTERVAL, "limits")
     history=[]
     ready=[]
     failures=[]

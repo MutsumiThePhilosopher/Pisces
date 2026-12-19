@@ -5,6 +5,7 @@ from pathlib import Path
 import runpy
 import signal
 import sys
+import time
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve()
@@ -16,6 +17,9 @@ from sandbox import interval, vault
 
 HELP = """deploy/pisces-night --allow-chatgpt SLOT END_UTC [--allow-public]
 deploy/pisces-night --offline SLOT END_UTC [--allow-public]
+Replace END_UTC with --once for exactly one foreground opportunity, 3 submissions,
+270s model session, then verify and close. No repeating timer. Exit 5 for an
+unclassified or fallback-only step. Exit 0 also permits explicitly recorded rest.
 deploy/pisces-night --status | --stop | --pause | --resume SLOT
 Append --allow-science after --allow-public to also offer NASA news excerpts.
 Use an unused slot and a UTC end time YYYY-MM-DDTHH:MM:SSZ (at most eleven hours).
@@ -51,8 +55,10 @@ def main(args):
     public = len(args) >= 4
     articles = len(args) == 5
     command = runpy.run_path(str(HERE.parent/"pisces-wake"))
-    end = interval.cutoff(args[2])
-    plan = interval.create(folder, end, live, public, articles=articles)
+    once = args[2]=="--once"
+    start = int(time.time())
+    end = start+interval.WINDOW+30 if once else interval.cutoff(args[2])
+    plan = interval.create(folder, end, live, public, start=start, articles=articles, once=once)
     def step(i, grant):
         return command["wake"](slot,i==1,live,body if i==1 else None,public,
                                authorize=lambda:grant.authorize(285),before_turn=grant.reserve,articles=articles)
@@ -61,6 +67,16 @@ def main(args):
     for sig in (signal.SIGTERM,signal.SIGHUP):
         signal.signal(sig,interrupt)
     output = interval.Grant(folder).run(plan,step)
+    if once and output["completed"]==1 and not output["failed"]:
+        from sandbox import night_review
+        verified = night_review.review(slot, True)
+        require(verified["closed"] and verified["verified"] and verified["model_calls"]==interval.PER_WAKE
+                and verified["checkpoints"]==1 and not verified["running"], "single_wake")
+        totals = verified["reconciled"]
+        choice, = [k for k in night_review.WAKE_CHOICES if totals[k]==1]
+        output.update(verified=True, closed=True, outcome=choice, reconciled=totals)
+        print(canonical(output))
+        return 0 if choice in ("recorded_wakes","explicit_idle_wakes") else 5
     print(canonical(output))
     return 0 if output["completed"] and not output["failed"] else 4
 

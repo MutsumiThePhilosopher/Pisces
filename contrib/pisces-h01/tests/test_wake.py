@@ -116,6 +116,12 @@ class Reading(unittest.TestCase):
                 result=json.loads(p.stdout)
                 self.assertTrue(result["ok"] and result["simulated"])
                 self.assertEqual(result["provider_turns"],0)
+                own = [r for r in result["requests"] if r["hint"]=="monolith"]
+                self.assertEqual(len(own),2)
+                self.assertEqual([r["effort"] for r in own],["medium","medium"])
+                self.assertEqual([r["wake_turns"] for r in own], [3-r["index"] for r in own])
+                self.assertTrue(all("wake_turns" not in r for r in result["requests"]
+                                    if r["hint"]!="monolith"))
                 data=result["result"]
                 self.assertEqual(data["shell_exits"],[0,0])
                 self.assertEqual(data["draft_opening"],new)

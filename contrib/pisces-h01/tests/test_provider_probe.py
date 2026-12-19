@@ -18,6 +18,16 @@ def client(*events):
 
 
 class Diagnostic(unittest.TestCase):
+    def test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions(self):
+        self.assertEqual(codex_rpc.wake_instructions(0),"")
+        self.assertIn("last block",codex_rpc.wake_instructions(1))
+        self.assertIn("self-directed inquiry",codex_rpc.wake_instructions(3))
+        for value in (-1, True, "2", 4, 1.5):
+            with self.assertRaises(Rejected):
+                codex_rpc.wake_instructions(value)
+        with self.assertRaisesRegex(Rejected,"private_wake"):
+            codex_rpc.provider(None, {}, None, wake_turns=2)
+
     def test_explicit_model_requires_a_visible_offer_and_exact_response(self):
         desired = "gpt-1.0-terra"
         def fake(visible=True, response=desired):
@@ -33,6 +43,9 @@ class Diagnostic(unittest.TestCase):
         self.assertEqual(rpc.prepare("/tmp", desired), desired)
         self.assertEqual(rpc.terra, [desired])
         self.assertEqual(rpc.started, 0)
+        fallback = fake()
+        fallback.prepare("/tmp", desired, reflective=True)
+        self.assertEqual(fallback.effort, "low")
         with self.assertRaisesRegex(codex_rpc.ProtocolError, "no_eligible_model"):
             fake(False).prepare("/tmp", desired)
         with self.assertRaisesRegex(Rejected, "policy"):

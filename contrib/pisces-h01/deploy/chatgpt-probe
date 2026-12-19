@@ -91,7 +91,8 @@ def provider(action, auth):
     require(auth["status"](env), "no_official_login")
     limit = 140000 if action == "native" else 12288
     data = parse(sys.stdin.buffer.readline(limit+1), limit)
-    require(set(data) == {"pin", "block"}, "request")
+    require(set(data) == ({"pin", "block", "wake_turns"} if action == "native" else {"pin", "block"}),
+            "request")
     block = data["block"]
     if action == "native":
         require(exact(data["pin"]), "missing_pin")
@@ -109,16 +110,19 @@ def provider(action, auth):
         signal.signal(signal.SIGALRM, deadline)
         signal.alarm(63)
     try:
-        emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native"))
+        emit(codex_rpc.provider(cli, env, block, exact(data["pin"]), native=action=="native",
+                                wake_turns=data.get("wake_turns", 0)))
     finally:
         signal.alarm(0)
 
 
-def invoke(auth, block, *, native=False):
+def invoke(auth, block, *, native=False, wake_turns=0):
     action = "native" if native else "catalog" if block is None else "turn"
     with auth["restricted_route"](model=True) as endpoint:
         args = auth["service"]("ph01-codex", "provider", action, endpoint_file=endpoint)
         payload = dict(pin=auth["pin"], block=block)
+        if native:
+            payload["wake_turns"] = wake_turns
         p = subprocess.run(args, input=(canonical(payload)+"\n").encode(), stdout=subprocess.PIPE,
                            stderr=subprocess.DEVNULL, timeout=105)
     require(p.returncode == 0, "client_refused")
@@ -136,6 +140,9 @@ def invoke(auth, block, *, native=False):
                   client_retries=int(result["client_retries"]))
     if action == "catalog":
         report["terra"] = [exact(i) for i in result["terra"] if i.endswith("-terra")]
+    if native and report["ok"]:
+        require(result["effort"] in ("low", "medium"), "effort")
+        report["effort"] = result["effort"]
     return report, result.get("reply")
 
 

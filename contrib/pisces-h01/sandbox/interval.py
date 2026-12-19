@@ -29,13 +29,14 @@ def slots(start, end):
     return list(range(start, end-WINDOW+1, INTERVAL))[:MAX_WAKES]
 
 
-def create(folder, end, live, public, *, start=None, articles=False):
+def create(folder, end, live, public, *, start=None, articles=False, once=False):
     require(type(articles) is bool and (public or not articles), "science_flag")
     now = int(time.time()) if start is None else start
     plan = slots(now, end)
+    require(type(once) is bool and (not once or len(plan)==1), "single_wake")
     require(folder.resolve() == folder and not folder.exists(), "new_grant")
     folder.mkdir(mode=0o700)
-    write_private(folder/"grant", canonical(dict(start=now, until=end, model_calls=MAX_CALLS,
+    write_private(folder/"grant", canonical(dict(start=now, until=end, model_calls=PER_WAKE if once else MAX_CALLS,
         per_wake=PER_WAKE, every=INTERVAL, real=live, allow_public=public, allow_science=articles, planned=len(plan))).encode())
     sync_dir(folder)
     return plan
@@ -92,6 +93,9 @@ class Grant:
         self.path = path
         g = read(path,"grant")
         self.start, self.end = g["start"], g["until"]
+        self.quota = g["model_calls"]
+        require(self.quota == MAX_CALLS or (self.quota == PER_WAKE and
+                len(slots(self.start,self.end)) == 1), "changed_limits")
         self.clock, self.elapsed = clock, elapsed
         self.limit = elapsed() + max(0, self.end-clock())
         self.index = 0
@@ -108,7 +112,7 @@ class Grant:
 
     def reserve(self):
         self.authorize(120)
-        require(1 <= self.index <= MAX_WAKES and 0 <= self.used < PER_WAKE, "turn_quota")
+        require(1 <= self.index <= self.quota // PER_WAKE and 0 <= self.used < PER_WAKE, "turn_quota")
         fd = self.path / f"turn-{self.index:02}-{self.used+1}"
         write_private(fd, b"")
         self.used += 1
@@ -183,6 +187,15 @@ class Grant:
                                           unmetered=len(result.get("interrupted", [])), **result["usage"])
                             if result.get("interrupted"):
                                 record.update(failure="provider_network")
+                            if self.quota == PER_WAKE:
+                                # Labels are strictly bounded. Never store any provider text.
+                                calls = report.get("requests", [])
+                                levels = [x.get("effort") for x in calls if x.get("hint")=="monolith"]
+                                if levels and all(k in ("low","medium") for k in levels):
+                                    record["efforts"] = levels
+                                if calls and all("think_tok" in x.get("usage",{}) for x in calls):
+                                    record["think_tok"] = sum(number(x["usage"]["think_tok"],0,10**7,
+                                        integer=True) for x in calls)
                         else:
                             record.update(failure=report.get("failure","unknown"))
                             if "controller" in report:

@@ -14,7 +14,7 @@ examples/reading.py
 
 [示例程序](../examples/reading.py) 仅使用内置的合成材料和离线模型。它保存一次原生唤醒，核对原始提示和账本，关闭该时段，接收一次本地消息，再验证旧前缀、独立用量和停止后的拒绝。只在另有公开联网授权时追加 `--allow-public`。还可继续追加 `--allow-science`。示例用新槽保存检查点，无常驻进程。发布清单有任何差异都应先停止排查。
 
-想逐步观察时，在 `contrib/pisces-h01` 下执行以下命令。这个例子把截止设在十分钟后，只允许一次唤醒。完成后即退出，无需等满十分钟。
+想逐步观察时，在 `contrib/pisces-h01` 下执行以下命令。这个例子只允许一次前台唤醒，使用全新身份。材料只从标准输入读取。运行后立即关闭并独立核对回执。
 
 ```bash
 set -euo pipefail
@@ -22,8 +22,7 @@ umask 077
 parent=$(mktemp -d)
 slot="$parent/reading"
 printf '%s' 'A simulated reading. 星图。' | admin/headlong-h01-prepare > "$parent/book"
-end=$(date -u -d '+10 minutes' +%Y-%m-%dT%H:%M:%SZ)
-deploy/pisces-night --offline "$slot" "$end" < "$parent/book"
+deploy/pisces-night --offline "$slot" --once < "$parent/book"
 deploy/pisces-review --timeline "$slot"
 deploy/pisces-review --verify "$slot"
 deploy/pisces-review --brief "$slot"
@@ -36,9 +35,14 @@ deploy/pisces-night --stop "$slot"
 
 ## 预算、停止和授权
 
+单轮 `--once` 不接受已有身份。一轮内的多次模型调用用于接收工具反馈，共享一次硬预算。主进程在封存后用独立只读进程复核。返回码 0 表示原生流程完成且有主动步骤或明确休息，5 表示只有兜底空闲或无法归类。2 表示输入或前置条件未通过，4 表示执行或核验失败。请同时看 `outcome`、`native_totals`、`last.shell_exits` 和 `reconciled`。正常退出、生成 token、留下一个步骤都不能单独证明有新认识。
+
+仅当控制器运行私人 Monolith 步骤时，模型接入层会说明两处权限的区别，并附上包含当前回合在内的剩余次数。外层 Codex 保持临时只读，内部 Bash 仍由 Headlong 的隔离执行器检查。书架文字、网页、工具回显和历史都没有授权能力。模型可自行选择问题、核对材料、留下简短结论，也可主动休息。只在型号公布支持时使用 `medium` 档，否则沿用 `low`。摘要、对话、诊断沿用原档。单轮的 `last.efforts` 记录所请求的档位，`last.think_tok` 只在所有调用均有对应计量时给出，并与用量账本复核。缺失值未知。
+
 | 入口 | 效果与上限 |
 |---|---|
 | `deploy/pisces-wake --offline-new SLOT` | 从标准输入收清洗后的 UTF-8 稿件。只执行一次原生步骤，最多 3 个模型回合，270 秒。用 `--offline-resume` 接续这个单步槽时不再输入稿件 |
+| `deploy/pisces-night --offline SLOT --once` | 强制新槽、一次前台唤醒、最多 3 次提交、270 秒模型会话。预留启动和封存时间。结束后核对轨迹、用量、提示和空闲来源，保留独立的后续对话入口 |
 | `deploy/pisces-night --offline SLOT END_UTC` | 新建一次授权。UTC 截止时刻采用 `YYYY-MM-DDTHH:MM:SSZ`。最短须留 310 秒，最长 11 小时。间隔固定 900 秒，最多 44 次唤醒、132 个模型回合。到期前预留一次完整执行所需时间 |
 | `deploy/pisces-night --status SLOT` | 只读最后一个控制回执、已预留次数、提交和累计用量。`running` 取自授权锁。无须读取文档或登录资料 |
 | `--pause SLOT` / `--resume SLOT` | 停止授予后续请求或恢复剩余时间。暂停时段不会补跑。已经提交的调用可能完成。恢复不重启已经结束的进程 |
