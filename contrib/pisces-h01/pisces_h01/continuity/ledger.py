@@ -1,0 +1,247 @@
+"""Durable permits, immutable receipts and conservative reservations. No implicit retries."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from ..codec import fields, hashed, name, one, require, uid
+from .journal import change, integer, uuid4
+from .threads import Threads
+
+PENDING = ("reserved", "running", "cancelling", "unknown")
+USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached")
+TERMINALS = ("completed", "cancelled", "failed", "rejected", "unknown")
+
+
+def usage(values):
+    if values is None:
+        return None
+    fields(values, (), USAGE_KEYS)
+    result = {k: integer(x) for k, x in values.items() if x is not None}
+    for field, parent in (("think_tok", "out_tok"), ("cached", "in_tok"), ("uncached", "in_tok")):
+        if field in result and parent in result:
+            require(result[field] <= result[parent], "usage_breakdown")
+    if {"cached", "uncached", "in_tok"} <= result.keys():
+        require(result["cached"]+result["uncached"] == result["in_tok"], "cache_accounting")
+    return result or None
+
+
+class Cumulative:
+    """Codex total can span multiple turns. Never assign a historic total to a fresh resume."""
+    def __init__(self, baseline=None, *, fresh=False):
+        self.prior = usage(baseline) if baseline is not None else ({} if fresh else None)
+        self.closed = {}
+        self.samples = {}
+
+    def note(self, activity, total, *, last=None):
+        require(activity not in self.closed, "late_total")
+        current, part = usage(total), usage(last)
+        require(current and {"in_tok", "out_tok"} <= current.keys(), "incomplete_total")
+        previous = self.samples.get(activity, (self.prior, None))[0]
+        if previous is not None:
+            require(all(current[k] >= previous[k] for k in previous if k in current),
+                    "decreasing_total")
+        if part:
+            require(all(part[k] <= current[k] for k in part if k in current), "last_total")
+        self.samples[activity] = (current, part)
+
+    def finish(self, activity):
+        if activity in self.closed:
+            return self.closed[activity]
+        total, _ = self.samples.pop(activity, (None, None))
+        result = None
+        if total is not None and self.prior is not None:
+            result = usage({k: total[k]-self.prior.get(k, 0) for k in total
+                            if not self.prior or k in self.prior})
+        self.prior = total
+        self.closed[activity] = result
+        return result
+
+
+@dataclass(frozen=True)
+class Receipt:
+    request: str
+    grant: str
+    epoch: int
+    generation: int
+    provider: str
+    model: str
+    state: str
+    effort: str | None
+    activity: str | None
+    usage: dict | None
+    response: str | None = None
+    tools: tuple = ()
+    reason: str | None = None
+    calls: int | None = None
+    remote_end: bool = True
+    harness_end: bool = True
+    first_ms: int | None = None
+    retries: int | None = None
+
+    def wire(self):
+        # No raw completion, reasoning stream, native endpoint or rollout goes to the ledger.
+        return dict(request=uid(self.request), grant=uid(self.grant), epoch=integer(self.epoch, 1),
+                    generation=integer(self.generation, 1), provider=name(self.provider),
+                    model=name(self.model), state=one(self.state, TERMINALS), effort=self.effort,
+                    activity_hash=hashed(self.activity) if self.activity else None,
+                    usage=usage(self.usage), result_hash=hashed([self.response, self.tools]),
+                    reason=name(self.reason) if self.reason else None, calls=self.calls,
+                    remote_end=self.remote_end, harness_end=self.harness_end,
+                    first_ms=self.first_ms, retries=self.retries)
+
+
+def bound_receipt(packet, state, *, effective=None, **kwargs):
+    e = packet.envelope
+    return Receipt(e["request"], e["grant"], e["epoch"], e["generation"], e["provider"],
+                   e["model"], state, effective, **kwargs)
+
+
+def unknown(packet, reason, **kwargs):
+    return bound_receipt(packet, "unknown", reason=reason, activity=kwargs.pop("activity", None),
+                         usage=kwargs.pop("usage", None), remote_end=False, harness_end=False, **kwargs)
+
+
+class Ledger:
+    def __init__(self, journal, controls):
+        self.j, self.controls, self.grant = journal, controls, controls.grant
+
+    def current(self):
+        return {k: r for k, r in self.j.items("unit").items() if r.data["grant"] == self.grant.id}
+
+    def remaining(self):
+        return self.grant.calls-len(self.current())
+
+    def pending(self):
+        return {k: r for k, r in self.j.items("unit").items() if r.data["state"] in PENDING}
+
+    def report(self):
+        rows = self.current()
+        providers = {}
+        for k, b in self.grant.backends.items():
+            units = [v.data for v in rows.values() if v.data["provider"] == k]
+            meters = [u["receipt"]["usage"] or {} for u in units if u.get("receipt")]
+            providers[k] = dict(limit=b.limit, units=len(units), left=b.limit-len(units),
+                                unsettled=sum(u["accounting"] != "known" for u in units),
+                                known={field: sum(m[field] for m in meters if field in m)
+                                       for field in USAGE_KEYS if any(field in m for m in meters)},
+                                billed=sum(u.get("amount") or 0 for u in units)
+                                       if all(u.get("amount") is not None for u in units) else None,
+                                committed=sum(u["amount"] if u.get("amount") is not None
+                                              else u.get("held") or 0 for u in units)
+                                          if b.tariff is not None else None)
+        return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
+                    remaining=self.remaining(), pending=list(self.pending()), providers=providers)
+
+    def reserve(self, packet, arbitration, scheduler_state):
+        e, m, g = packet.envelope, packet.manifest, self.grant
+        self.controls.check(e["role"], e["fence"])
+        require(g.id == e["grant"] == self.j.grant and self.j.epoch == e["epoch"]
+                and self.j.control.root == e["identity"] and e["policy"] == g.fingerprint,
+                "wrong_grant")
+        b = g.backends[e["provider"]]
+        packet.validate(b)
+        require(self.remaining() > 0 and not self.pending(), "permit_unavailable")
+        require(not self.j.get("unit", e["request"]), "duplicate_request")
+        prev = self.j.get("grant", g.id)
+        require(not prev or (prev.data["fingerprint"] == g.fingerprint
+                and prev.data["epoch"] == e["epoch"]), "grant_reuse")
+        if e["retry_of"]:
+            prior = self.j.get("unit", uid(e["retry_of"]), required=True)
+            require(prior.data["state"] in ("failed", "rejected") and
+                    prior.data["thread"] == e["thread"], "retry_not_reconciled")
+        account = self.report()["providers"][b.provider]
+        require(account["left"] > 0, "provider_exhausted")
+        held = b.price(b.max_input, e["receive"])
+        if b.cost_cap is not None:
+            require(held is not None and account["committed"]+held <= b.cost_cap,
+                    "cost_reservation")
+        last = [r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==b.provider]
+        if last and b.minimum_interval_ms:
+            require(self.j.clock() >= max(last)+b.minimum_interval_ms, "rate_limit")
+        t, _ = Threads(self.j).get(e["thread"])
+        require(t.version == e["revision"], "stale_revision")
+        phase = self.j.get("focus", g.id)
+        entry = dict(e, schema="pisces.compute_unit.v2", state="reserved", accounting="reserved",
+                     permit=uuid4(), lease=uuid4(), reserved_at=self.j.clock(),
+                     held=held, receipt=None, manifest=m)
+        update = [change("unit", e["request"], None, entry),
+                  change("focus", g.id, phase, scheduler_state),
+                  change("grant", g.id, prev, dict(fingerprint=g.fingerprint,
+                         used=g.calls-self.remaining()+1, epoch=e["epoch"]))]
+        return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
+                           dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+
+    def start(self, packet, candidates, inbox, wire_hash, *, ticket=None):
+        """Provider accepted bytes for delivery. This does not imply semantic use."""
+        e, m = packet.envelope, packet.manifest
+        before = self.j.get("unit", e["request"], required=True)
+        require(before.data["state"] in ("reserved", "cancelling")
+                and before.data["payload_hash"] == e["payload_hash"], "already_started")
+        now = self.j.clock()
+        state = "running" if before.data["state"] == "reserved" else "cancelling"
+        x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
+        changes = [change("unit", e["request"], before, x)]
+        if candidates:
+            changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
+        return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
+                           received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
+
+    def cancel(self, request):
+        row = self.j.get("unit", request, required=True)
+        if row.data["state"] not in ("reserved", "running"):
+            return False
+        self.j.emit("compute.cancel", [change("unit", request, row, dict(row.data,
+                    state="cancelling", cancel_at=self.j.clock()))], [row.ref], dict(request=request))
+        return True
+
+    def settle(self, receipt, elapsed_ms):
+        raw = receipt.wire()
+        req = receipt.request
+        row = self.j.get("unit", req, required=True)
+        old = row.data
+        require(all(raw[k] == old[k] for k in
+                    ("request", "grant", "epoch", "provider", "model", "generation")), "wrong_receipt")
+        if old["receipt"] == raw:
+            return row
+        require(old["state"] in PENDING, "conflicting_receipt")
+        require(old["state"] != "unknown" or raw["state"] != "unknown", "second_unknown")
+        require(type(raw["harness_end"]) is bool and type(raw["remote_end"]) is bool,
+                "terminal_proof")
+        if raw["calls"] is not None:
+            integer(raw["calls"])
+        if raw["retries"] is not None:
+            integer(raw["retries"])
+        if raw["first_ms"] is not None:
+            integer(raw["first_ms"])
+        measured = raw["usage"]
+        status = raw["state"]
+        if not raw["remote_end"] or not raw["harness_end"]:
+            status = "unknown"
+        elif status == "completed":
+            require(old.get("presented") is not None, "no_presentation")
+            if old.get("cancel_at") is not None or raw["effort"] != old["effort"]:
+                status = "rejected"
+            if not measured or not (0 < measured.get("out_tok", 0) <= old["receive"]):
+                status = "rejected"
+        known = measured is not None and {"in_tok", "out_tok"} <= measured.keys()
+        amount = None
+        b = self.grant.backends.get(raw["provider"])
+        if known and raw["grant"] == self.grant.id and b and b.model == raw["model"]:
+            if measured.get("cached") is not None or b.input_price == b.cache_price:
+                amount = b.price(measured["in_tok"], measured["out_tok"], measured.get("cached", 0))
+        event = ("compute.reconciled" if old["state"]=="unknown" else
+                 "compute.unknown" if status=="unknown" else "compute.terminal")
+        x = dict(old, state=status, receipt=raw, ended_at=self.j.clock(),
+                 elapsed_ms=integer(elapsed_ms), accounting=("partial" if measured else "unknown")
+                 if not known or status=="unknown" else "known", amount=amount)
+        self.j.emit(event, [change("unit", req, row, x)], [row.ref],
+                    dict(request=req, state=status, late=old["epoch"] != self.j.epoch))
+        return self.j.get("unit", req, required=True)
+
+    def recover(self):
+        """An owner change is neither a refund nor cancellation evidence."""
+        for unit, row in self.pending().items():
+            if row.data["epoch"] == self.j.epoch or row.data["state"] == "unknown":
+                continue
+            self.j.emit("compute.unknown", [change("unit", unit, row, dict(row.data, state="unknown",
+                        accounting="unknown", ended_at=None))], [row.ref], dict(reason="ownership_loss"))

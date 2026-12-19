@@ -1,0 +1,322 @@
+"""One event-loop owner, bounded admission and exactly one managed backend unit.
+
+Bash, waiting tools, Slack collection and archival never hold a compute permit.
+All blocking native writes are serialized in the journal, off the asyncio loop.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+
+from ..codec import Fault, Rejected, one, require
+from ..codex_rpc import native_reply
+from .context import Compiler, Invocation
+from .inbox import Dependencies, Inbox
+from .journal import digest, integer, uuid4
+from .ledger import Ledger, Receipt, bound_receipt, unknown
+from .scheduler import Arbiter, Ready
+from .sessions import Sessions
+
+
+@dataclass
+class Pending:
+    id: str
+    invocation: Invocation
+    future: asyncio.Future
+    queued: int
+
+
+@dataclass(frozen=True)
+class Outcome:
+    id: str
+    state: str
+    receipt: Receipt
+    usable: bool
+
+
+class Activity:
+    """Scoped notifications. No text from a stream is executable."""
+    def __init__(self, gate, packet, candidates, ticket=None):
+        self.gate, self.packet, self.candidates, self.ticket = gate, packet, candidates, ticket
+        self.e = packet.envelope
+        self.profile = gate.grant.backends[self.e["provider"]]
+        self.backend = gate.providers[self.e["provider"]]
+        self.start = self.stamp = gate.controls.monotonic()
+        self.increases = {}
+        self.presented = False
+        self.stopped = False
+        self.terminal = False
+        self.signal = asyncio.Event()
+        self.progress_count = 0
+        self.steered = {}
+
+    def sending(self):
+        """Last check immediately before the adapter dispatches the serialized request."""
+        self.gate.controls.check(self.e["role"], self.e["fence"])
+        require(not self.stopped and not self.terminal and self.gate.active is self
+                and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+        return self.packet.validate(self.profile)
+
+    async def present(self, wire_hash):
+        require(not self.presented and self.gate.active is self and not self.terminal, "late_input")
+        async with self.gate.mutations:
+            await asyncio.to_thread(self.gate.ledger.start, self.packet, self.candidates,
+                                    self.gate.inbox, digest(wire_hash), ticket=self.ticket)
+            self.presented = True
+
+    def progress(self, request, kind, position):
+        # The adapter authenticates provider activity IDs and maps semantic
+        # deltas to growing offsets. Heartbeats and repeated offsets do nothing.
+        if self.terminal or request != self.e["request"] or kind not in (
+                "content", "reasoning", "tool", "output_tokens"):
+            return False
+        if integer(position) <= self.increases.get(kind, 0):
+            return False
+        self.increases[kind] = position
+        self.stamp = self.gate.controls.monotonic()
+        self.progress_count += 1
+        self.signal.set()
+        return True
+
+    async def wait(self, task):
+        while not task.done():
+            self.signal.clear()
+            now = self.gate.controls.monotonic()
+            left = min(self.gate.controls.deadline-now,
+                       self.stamp+self.e["inactivity_ms"]/1000-now, self.gate.controls.left()/1000)
+            if left <= 0:
+                return None
+            wake = asyncio.create_task(self.signal.wait())
+            try:
+                await asyncio.wait((task, wake), timeout=left, return_when=asyncio.FIRST_COMPLETED)
+            finally:
+                wake.cancel()
+        return await task
+
+
+class Gateway:
+    def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+                 workspace=None, horizon=None):
+        self.j, self.controls, self.grant = journal, controls, controls.grant
+        self.providers, self.mirror = providers, mirror
+        self.cfg = self.grant.scheduling
+        self.ledger = Ledger(journal, controls)
+        self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
+        self.compiler = Compiler(journal, controls, self.inbox, workspace=workspace, horizon=horizon)
+        self.sessions = Sessions(journal, controls, providers)
+        prior = journal.get("focus", self.grant.id)
+        self.arbiter = Arbiter(self.cfg, prior.data if prior else None)
+        self.queue, self.active, self.runner = [], None, None
+        self.wake, self.mutations = asyncio.Event(), asyncio.Lock()
+        self.closing = False
+        self.detached = set()
+        self.control_log = []
+
+    async def __aenter__(self):
+        require(self.j.grant == self.grant.id and not self.runner and self.grant.mode == "active",
+                "inactive")
+        await asyncio.to_thread(self.ledger.recover)
+        require(not self.ledger.pending(), "reconciliation_required")
+        self.runner = asyncio.create_task(self._serve(), name="continuity-admission")
+        return self
+
+    async def __aexit__(self, typ, value, traceback):
+        await self.close(force=typ is not None)
+
+    def valid(self, e, *, allow_pending=False, effect=True):
+        role = e["role"]
+        if (e["epoch"] != self.j.epoch or e["grant"] != self.j.grant or
+                self.controls.status(role) or self.controls.fence(role) != e["fence"] or
+                not self.sessions.current(e)):
+            return False
+        unit = self.j.get("unit", e["request"])
+        thread = self.j.get("thread", e["thread"])
+        if not unit or not thread or thread.version != e["revision"]:
+            return False
+        if not allow_pending and unit.data["state"] != "completed":
+            return False
+        if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
+            return False
+        return not effect or self.inbox.deps.valid(e["readset"])
+
+    def enqueue(self, invocation):
+        require(type(invocation) is Invocation and self.runner and not self.runner.done()
+                and not self.closing, "closed")
+        self.controls.check(invocation.role)
+        require(len(self.queue) < self.cfg.queue, "queue_full")
+        require(self.ledger.remaining() > 0, "budget_exhausted")
+        future = asyncio.get_running_loop().create_future()
+        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock()))
+        self.wake.set()
+        return future
+
+    async def submit(self, invocation):
+        return await self.enqueue(invocation)
+
+    def _pick(self):
+        first = {}
+        for x in self.queue[:]:
+            if x.future.cancelled() or self.controls.status(x.invocation.role):
+                self.queue.remove(x)
+                if not x.future.done():
+                    x.future.set_exception(Rejected("not_permitted"))
+                continue
+            first.setdefault(x.invocation.thread, x)
+        plan = self.arbiter.decide([Ready(k, priority=v.invocation.role=="responder")
+                                    for k, v in first.items()])
+        return plan, first.get(plan["winner"])
+
+    async def _serve(self):
+        try:
+            while True:
+                if not self.queue:
+                    if self.closing:
+                        break
+                    self.wake.clear()
+                    await self.wake.wait()
+                plan, item = self._pick()
+                if not item:
+                    continue
+                self.queue.remove(item)
+                try:
+                    result = await self._dispatch(item, plan)
+                    if not item.future.done():
+                        item.future.set_result(result)
+                except (Fault, Rejected) as exc:
+                    if not item.future.done():
+                        # Do not hand a consumer a traceback referencing this
+                        # suspended service. A reader is allowed to clear it.
+                        item.future.set_exception(type(exc)(str(exc)))
+                    if isinstance(exc, Fault):
+                        self.controls.stop("force")
+                except Exception:
+                    if not item.future.done():
+                        item.future.set_exception(Fault("admission_failure"))
+                    self.controls.stop("force")
+        finally:
+            for x in self.queue:
+                if not x.future.done():
+                    x.future.set_exception(Rejected("stopped"))
+            self.queue.clear()
+
+    async def _dispatch(self, item, plan):
+        j, inv = self.j, item.invocation
+        require(not self.ledger.pending(), "reconciliation_required")
+        require(self.ledger.remaining() > 0, "budget_exhausted")
+        binding = await asyncio.to_thread(self.sessions.bind, inv)
+        p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining())
+        e = p.envelope
+        prior = self.arbiter.snapshot()
+        snapshot = self.arbiter.commit(plan)
+        try:
+            await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot)
+        except BaseException:
+            self.arbiter = Arbiter(self.cfg, prior)
+            raise
+        active = self.active = Activity(self, p, candidates)
+        task = None
+        rec = None
+        try:
+            if self.mirror:
+                active.ticket = await self.mirror(p)
+            active.sending()
+            task = asyncio.create_task(active.backend.run(p, active))
+            rec = await active.wait(task)
+            if rec is None:
+                # Timeouts cannot be renewed by keep-alives. Revoke before signalling.
+                await self._interrupt(active, "expired" if not self.controls.left() else "inactivity")
+                grace = max(0, min(2, self.controls.left()/1000))
+                done, _ = await asyncio.wait([task], timeout=grace)
+                rec = task.result() if done and not task.cancelled() else unknown(p, "interrupt_unconfirmed")
+            require(type(rec) is Receipt and rec.request == item.id, "wrong_activity")
+            require(all(getattr(rec, k) == e[k] for k in
+                        ("epoch", "provider", "model", "generation", "grant")), "receipt_binding")
+            rec.wire()
+            if rec.state == "completed" and not rec.tools:
+                try:
+                    native_reply({"response": rec.response}, e["receive"], shared=inv.role=="monolith")
+                except Rejected:
+                    from dataclasses import replace
+                    rec = replace(rec, state="rejected", reason="response_format")
+        except (Exception, asyncio.CancelledError) as exc:
+            # A reservation before any adapter dispatch is still counted against the local ceiling.
+            rec = (unknown(p, "transport_or_schema") if task is not None else
+                   bound_receipt(p, "rejected", reason="before_dispatch", activity=None, usage=None))
+        finally:
+            active.terminal = True
+            self.active = None
+            elapsed = max(0, int((self.controls.monotonic()-active.start)*1000))
+            if task and not task.done():
+                self.detached.add(task)
+                task.add_done_callback(lambda t: self._detach(t, elapsed))
+                task.cancel()
+        async with self.mutations:
+            row = await asyncio.to_thread(self.ledger.settle, rec, elapsed)
+        self.arbiter.settle(inv.thread, elapsed)
+        usable = self.valid(e) and not active.stopped
+        if row.data["state"] == "completed":
+            checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
+            await asyncio.to_thread(self.sessions.sync, row, checkpoint)
+        return Outcome(item.id, row.data["state"], rec, usable and self.valid(e))
+
+    def _detach(self, task, elapsed):
+        self.detached.discard(task)
+        if not task.cancelled():
+            # No automatic late action. Only an authenticated terminal can close the reservation.
+            try:
+                result = task.result()
+                if type(result) is Receipt and result.remote_end and result.harness_end:
+                    self.control_log.append(("late_receipt", result.request, result))
+            except Exception:
+                pass
+
+    async def reconcile(self, receipt, elapsed_ms=0):
+        async with self.mutations:
+            return await asyncio.to_thread(self.ledger.settle, receipt, elapsed_ms)
+
+    async def _interrupt(self, a, reason):
+        a.stopped = True
+        async with self.mutations:
+            changed = await asyncio.to_thread(self.ledger.cancel, a.e["request"])
+        if not changed or a.terminal:
+            return "raced"
+        callback = getattr(a.backend, "interrupt", None)
+        try:
+            answer = await asyncio.wait_for(callback(a.e["request"]), 1) if callback else "unsupported"
+        except Exception:
+            answer = "unknown"
+        result = one(answer, ("accepted", "unsupported", "unknown", "raced"))
+        self.control_log.append(("interrupt", a.e["request"], result))
+        await asyncio.to_thread(self.j.emit, "compute.cancel", facts=dict(request=a.e["request"],
+                                reason=reason, acknowledgement=result))
+        return result
+
+    async def control(self, reason, role=None):
+        """No queue, file or wire operation precedes revocation."""
+        self.controls.stop(reason, role)
+        a = self.active
+        self.wake.set()
+        if a and (not role or role == a.e["role"]) and reason != "drain":
+            a.stopped = True
+            await self._interrupt(a, reason)
+        await asyncio.to_thread(self.j.emit, "runtime.control", facts=dict(
+            reason=reason, role=role, epoch=self.controls.epoch, scopes=self.controls.scopes.copy()))
+
+    async def close(self, *, force=False, seconds=4):
+        if self.closing:
+            return
+        self.closing = True
+        await self.control("force" if force else "drain")
+        self.wake.set()
+        if self.runner:
+            done, _ = await asyncio.wait([self.runner], timeout=seconds)
+            if not done:
+                if self.active:
+                    await self._interrupt(self.active, "drain_deadline")
+                self.runner.cancel()
+            await asyncio.gather(self.runner, return_exceptions=True)
+        for backend in self.providers.values():
+            close = getattr(backend, "close", None)
+            if close:
+                await asyncio.wait_for(close(), timeout=max(1, seconds))
+        await asyncio.to_thread(self.j.emit, "runtime.stopped", facts=self.ledger.report())

@@ -1,0 +1,221 @@
+"""Operator-only grants. A request cannot supply a role, ceiling or domain."""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+import re
+import time
+
+from ..codec import fields, flag, hashed, millis, name, one, require, uid
+from . import DOMAINS, MODE, PROVIDERS, ROLES
+from .journal import integer
+from .scheduler import Scheduling
+
+LEVELS = ("unsupported", "documented", "probed", "verified", "degraded")
+MODES = {"codex": ("codex_ephemeral", "codex_session"),
+         "deepseek": ("text", "tools")}
+OPTIONAL = ("resume", "steer", "interrupt", "terminal_cancel", "persistent", "tools",
+            "stream", "reasoning_history", "remote_cancel", "effort")
+PUBLIC = frozenset(("public", "synthetic"))
+
+
+@dataclass(frozen=True)
+class Backend:
+    provider: str
+    model: str
+    mode: str
+    limit: int
+    domains: tuple
+    roles: tuple = ROLES
+    efforts: tuple = ("high", "max")
+    buffer_seconds: int = 0
+    checkpoint_seconds: int = 0
+    max_input: int = 120_000
+    max_output: int = 2048
+    context_window: int | None = None
+    minimum_interval_ms: int = 0
+    cache_price: int | None = None
+    input_price: int | None = None
+    output_price: int | None = None
+    tariff: str | None = None
+    cost_cap: int | None = None
+
+    def __post_init__(self):
+        p = one(self.provider, PROVIDERS)
+        one(self.mode, MODES[p])
+        require(re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,63}", name(self.model)) and
+                self.model.startswith("gpt-" if p == "codex" else "deepseek-"), "provider_model")
+        integer(self.limit, 1, 180)
+        integer(self.max_input, 512, 2**21)
+        integer(self.max_output, 1, 10000)
+        if self.context_window is not None:
+            integer(self.context_window, 1024, 2**24)
+        integer(self.minimum_interval_ms, 0, 3_600_000)
+        for items, options in [(self.roles, ROLES), (self.domains, DOMAINS),
+                               (self.efforts, ("high", "max"))]:
+            require(isinstance(items, tuple) and items and len(set(items)) == len(items)
+                    and set(items) <= set(options), "backend_scope")
+        require("unknown" not in self.domains, "unclassified")
+        if p == "deepseek":
+            # A private or mixed-history deployment is deliberately not a data source here.
+            require(set(self.domains) <= PUBLIC, "new_provider_private")
+        integer(self.buffer_seconds, 0, 10800)
+        integer(self.checkpoint_seconds, 0, 86400)
+        require(self.mode != "tools" or self.buffer_seconds, "protocol_buffer_denied")
+        require(self.mode != "codex_session" or self.checkpoint_seconds, "rollout_denied")
+        if self.input_price is not None or self.cost_cap is not None:
+            require(p == "deepseek" and self.tariff, "verified_price_required")
+            name(self.tariff)
+            for x in (self.cache_price, self.input_price, self.output_price):
+                integer(x, 0, 10**9)
+            if self.cost_cap is not None:
+                integer(self.cost_cap, 1)
+
+    def allows(self, domains, role):
+        require(role in self.roles and domains and "unknown" not in domains
+                and set(domains) <= set(self.domains), "export_denied")
+
+    def price(self, incoming, outgoing, cached=0):
+        """Integer millionths of a quoted currency, prices per million tokens. Round up."""
+        if self.input_price is None:
+            return None
+        integer(cached, 0, incoming)
+        return ((incoming-cached)*self.input_price + cached*self.cache_price
+                + outgoing*self.output_price + 999_999)//1_000_000
+
+
+@dataclass(frozen=True)
+class Grant:
+    id: str
+    until_ms: int
+    duration_ms: int
+    calls: int
+    primary: str
+    profiles: tuple
+    mode: str = "off"
+    purpose: str = "synthetic"
+    policy_version: str = "v1"
+    effort: str = "max"
+    ordinary_effort: str = "high"
+    receive: int = 2048
+    ordinary_receive: int = 2048
+    inactivity_ms: int = 63_000
+    ordinary_inactivity_ms: int = 63_000
+    max_outstanding: int = 1
+    max_actions: int = 2
+    rest_ms: int = 300_000
+    rounds: int = 1
+    paired_dm: bool = False
+    scheduling: Scheduling = field(default_factory=Scheduling)
+
+    def __post_init__(self):
+        uid(self.id)
+        integer(self.until_ms, 1)
+        integer(self.duration_ms, 1, 10800000)
+        integer(self.calls, 1, 180)
+        integer(self.rounds, 1, 36)
+        integer(self.max_actions, 1, 4)
+        integer(self.max_outstanding, 1, 1)
+        one(self.mode, MODE)
+        name(self.policy_version)
+        one(self.purpose, ("synthetic", "private"))
+        integer(self.rest_ms, 300_000, 10800000)
+        integer(self.receive, 1, 10000)
+        integer(self.ordinary_receive, 1, 2048)
+        integer(self.inactivity_ms, 1, 300000)
+        integer(self.ordinary_inactivity_ms, 1, 63000)
+        flag(self.paired_dm)
+        require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
+                and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
+        require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
+                "provider_binding")
+        if self.purpose != "synthetic":
+            require(set(self.backends) == {"codex"} and self.backends["codex"].mode == "codex_ephemeral",
+                    "unapproved_personal_route")
+        for e in (self.effort, self.ordinary_effort):
+            one(e, ("high", "max"))
+        for profile in self.profiles:
+            require(profile.limit <= self.calls, "provider_limit")
+
+    @property
+    def backends(self):
+        return {b.provider: b for b in self.profiles}
+
+    @property
+    def fingerprint(self):
+        return hashed(asdict(self))
+
+    def choices(self, backend, role):
+        one(role, ROLES)
+        b = self.backends[one(backend, self.backends)]
+        require(role in b.roles, "backend_role")
+        reflective = role == "monolith"
+        effort = self.effort if reflective else self.ordinary_effort
+        one(effort, b.efforts, "unsupported_effort")
+        return dict(effort=effort, receive=min(b.max_output,
+                    self.receive if reflective else self.ordinary_receive),
+                    inactivity_ms=self.inactivity_ms if reflective else self.ordinary_inactivity_ms)
+
+    @classmethod
+    def load(cls, obj):
+        fields(obj, ("id", "until_ms", "duration_ms", "calls", "primary", "profiles"),
+               cls.__dataclass_fields__)
+        require(type(obj["profiles"]) is list, "profiles")
+        profiles = []
+        for value in obj["profiles"]:
+            fields(value, ("provider", "model", "mode", "limit", "domains"),
+                   Backend.__dataclass_fields__)
+            b = dict(value)
+            for attr in ("roles", "domains", "efforts"):
+                if attr in b:
+                    require(type(b[attr]) is list, "profile_array")
+                    b[attr] = tuple(b[attr])
+            profiles.append(Backend(**b))
+        cfg = obj.get("scheduling", {})
+        fields(cfg, (), Scheduling.__dataclass_fields__)
+        return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))
+
+
+class Controls:
+    """Control arrives out of band and fences local starts before any cancellation RPC."""
+    def __init__(self, grant, *, now=millis, monotonic=time.monotonic, guard=lambda: True):
+        self.grant, self.now, self.monotonic, self.guard = grant, now, monotonic, guard
+        self.deadline = monotonic()+min(grant.duration_ms, max(0, grant.until_ms-now()))/1000
+        self.reason = None
+        self.epoch = 1
+        self.disabled = set()
+        self.scopes = {r: 1 for r in ROLES}
+
+    def left(self):
+        return max(0, min(self.grant.until_ms-self.now(), int((self.deadline-self.monotonic())*1000)))
+
+    def status(self, role=None):
+        if self.grant.mode != "active":
+            return self.grant.mode
+        if self.reason:
+            return self.reason
+        if not self.left():
+            return "expired"
+        if role and role in self.disabled:
+            return "role_stopped"
+        try:
+            if self.guard() is not True:
+                return "operator_stop"
+        except Exception:
+            return "control_unavailable"
+        return None
+
+    def fence(self, role):
+        one(role, ROLES)
+        return [self.epoch, self.scopes[role]]
+
+    def check(self, role, fence=None):
+        require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
+
+    def stop(self, reason, role=None):
+        one(reason, ("pause", "force", "drain", "stop", "expired", "ownership_loss", "revoked"))
+        if role:
+            self.disabled.add(one(role, ROLES))
+            self.scopes[role] += 1
+        else:
+            self.reason = reason
+            self.epoch += 1
