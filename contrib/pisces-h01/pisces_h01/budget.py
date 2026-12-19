@@ -101,7 +101,7 @@ def reserve(directory, model, requested_output, prompt_bytes, run, *, adapter_ar
         db.execute("BEGIN IMMEDIATE")
         cap = dict(db.execute("SELECT * FROM cap").fetchone())
         n = value(db, "SELECT count(*) FROM reservations")
-        require(cap["model"] == model, "model_mismatch")
+        require(cap["mode"] != "continuity" and cap["model"] == model, "model_mismatch")
         require(not cap["paused"], "paused")
         require(n < cap["max_calls"] and millis() < cap["expires"] and
                 time.monotonic_ns()//1000000 < cap["monotonic_end"], "budget_exhausted")
@@ -126,6 +126,10 @@ def adapter():
     if "--system-prompt-file" in args:
         prompt_bytes += os.stat(args[args.index("--system-prompt-file")+1]).st_size
     require(0 < prompt_bytes <= 2*1024*1024, "input_limit")
+    if os.environ.get("HEADLONG_H01_MANAGED") == "2":
+        from .continuity.transport import native_exchange
+        native_exchange(args)
+        sys.exit(0)
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
     cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run, adapter_args=args)
     args[3] = str(output)
@@ -160,3 +164,47 @@ def adapter():
     env.update(HEADLONG_H01_WEIGHTS=cap["weights"], HEADLONG_H01_SEED=str((cap["seed"]+n) % 2**31))
     python = cap["interpreter"]
     os.execve(python, [python, "-I", str(BASE / "experiments/gguf.py"), *args], env)
+
+def provision(directory, controls):
+    """Local mirror. Only gateway packets bind a v2 reservation to a provider.
+    This is a fresh runtime directory. Never reset/reinterpret an old cap.
+    """
+    g = controls.grant
+    require(g.mode == "active" and controls.left()>0, "operator_grant")
+    create(directory, "offline-h01", max_calls=g.calls, max_output=max(g.receive, g.ordinary_receive),
+           max_seconds=max(1, (controls.left()+999)//1000))
+    with closing(connect(Path(directory)/FILENAME)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("UPDATE cap SET model='h01-managed',mode='continuity',"
+                   "expires=MIN(expires,?),monotonic_end=MIN(monotonic_end,?)",
+                   (g.until_ms, time.monotonic_ns()//1000000+controls.left()))
+        db.execute("CREATE TABLE mirror (id TEXT PRIMARY KEY,ordinal INTEGER UNIQUE,policy TEXT,"
+                   "provider TEXT,model TEXT,role TEXT,sha TEXT)")
+        db.execute("CREATE TABLE owner (id TEXT PRIMARY KEY,policy TEXT)")
+        db.execute("INSERT INTO owner VALUES(?,?)", (g.id,g.fingerprint))
+
+
+def reserve_packet(directory, controls, packet):
+    e = packet.envelope
+    g = controls.grant
+    packet.validate(g.backends[e["provider"]])
+    with closing(connect(Path(directory)/FILENAME)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        cap = dict(db.execute("SELECT * FROM cap").fetchone())
+        controls.check(e["role"],e["fence"])
+        require(cap["mode"]=="continuity" and cap["model"]=="h01-managed" and
+                not cap["paused"] and millis()<cap["expires"] and
+                time.monotonic_ns()//1000000 < cap["monotonic_end"] and
+                e["grant"] == g.id and e["policy"] == g.fingerprint and
+                db.execute("SELECT 1 FROM owner WHERE id=? AND policy=?",
+                           (g.id, g.fingerprint)).fetchone(), "grant_mismatch")
+        n = value(db,"SELECT count(*) FROM reservations")+1
+        require(n <= min(cap["max_calls"], g.calls) and e["receive"] <= cap["max_output"] and
+                n == value(db,"SELECT count(*)+1 FROM mirror"), "budget_exhausted")
+        require(not db.execute("SELECT 1 FROM mirror WHERE id=?", (e["request"],)).fetchone(),
+                "duplicate_turn")
+        db.execute("INSERT INTO mirror VALUES(?,?,?,?,?,?,?)", (e["request"],n,e["policy"],
+                   e["provider"],e["model"],e["role"],e["payload_hash"]))
+        db.execute("INSERT INTO reservations VALUES(?,?,?,?,?)", (n,millis(),e["request"],
+                   len(packet.raw),e["receive"]))
+        return dict(id=e["request"], ordinal=n, bytes=len(packet.raw), sha=e["payload_hash"])

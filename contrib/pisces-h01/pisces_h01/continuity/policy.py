@@ -105,6 +105,9 @@ class Grant:
     rest_ms: int = 300_000
     rounds: int = 1
     paired_dm: bool = False
+    auxiliary: bool = False
+    tool_seconds: int = 15
+    web_reads: int = 0
     scheduling: Scheduling = field(default_factory=Scheduling)
 
     def __post_init__(self):
@@ -124,6 +127,11 @@ class Grant:
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
         flag(self.paired_dm)
+        flag(self.auxiliary)
+        require(not self.auxiliary or self.purpose=="synthetic", "operator_tool_grant")
+        integer(self.tool_seconds, 1, 90)
+        from ..public_read import MAX_READS
+        integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
@@ -180,6 +188,7 @@ class Controls:
     def __init__(self, grant, *, now=millis, monotonic=time.monotonic, guard=lambda: True):
         self.grant, self.now, self.monotonic, self.guard = grant, now, monotonic, guard
         self.deadline = monotonic()+min(grant.duration_ms, max(0, grant.until_ms-now()))/1000
+        self.lifecycle = lambda role: True
         self.reason = None
         self.epoch = 1
         self.disabled = set()
@@ -195,10 +204,11 @@ class Controls:
             return self.reason
         if not self.left():
             return "expired"
-        if role and role in self.disabled:
+        parent = {"auxiliary":"monolith","recap":"monolith","notes":"responder"}.get(role)
+        if role and (role in self.disabled or parent in self.disabled):
             return "role_stopped"
         try:
-            if self.guard() is not True:
+            if self.guard() is not True or self.lifecycle(role) is not True:
                 return "operator_stop"
         except Exception:
             return "control_unavailable"

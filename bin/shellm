@@ -1621,7 +1621,7 @@ _supervise_exec() {
     # characters, so multibyte UTF-8 code could slip past the cap.
     local code_bytes
     code_bytes=$(printf '%s' "$code" | wc -c)
-    if [[ "$code_bytes" -gt 65536 ]]; then
+    if [[ "$code_bytes" -gt 65536 || "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
         # Docker cancellation kills the supervisor too; its control directory
         # is removed by the host afterward, including this script.
         code_file=$(mktemp "${control_dir:-${TMPDIR:-/tmp}}/shellm-code.XXXXXX") || return 1
@@ -2450,7 +2450,9 @@ ${combined}"
     rm -f "$_prompt_tmp"
 
     local text
-    text=$(llm -m "$summary_model" -t 2048 \
+    local summary_role="${HEADLONG_H01_ROLE:-}"
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then summary_role=recap; fi
+    text=$(HEADLONG_H01_ROLE="$summary_role" llm -m "$summary_model" -t 2048 \
         -s "You produce concise summaries as JSON. Output only valid JSON. No markdown fences. No preamble." \
         -M "$msg_json" 2>/dev/null) || true
 
@@ -2919,7 +2921,7 @@ run_loop() {
     while [[ -z "$SHELLM_MAX_ITERATIONS" || "$iteration" -lt "$SHELLM_MAX_ITERATIONS" ]]; do
         if [[ "${HEADLONG_H01_COGNITION:-}" == 1 && "${HEADLONG_H01_WINDOW:-}" == 1 ]]; then
             local gate_rc=0
-            "${HEADLONG_H01_HOOK:?}" gap "$_run_step_id" || gate_rc=$?
+            "${HEADLONG_H01_HOOK:?}" gap "$_run_step_id" </dev/null || gate_rc=$?
             if [[ "$gate_rc" -eq 78 ]]; then return 0; fi
             if [[ "$gate_rc" -ne 0 ]]; then return "$gate_rc"; fi
         fi
@@ -3048,6 +3050,9 @@ run_loop() {
         # Extract bash code
         local code
         code=$(extract_code "$response")
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+            printf '%s' "$code" | "${HEADLONG_H01_HOOK:?}" proposal "$_run_step_id" || return 78
+        fi
 
         if [[ -z "$code" ]]; then
             debug "No code extracted, treating full response as final answer"

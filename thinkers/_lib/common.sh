@@ -662,7 +662,9 @@ _life_context() {
     # stream (the last durable steps, with a traj tail pointer), so recap's
     # raw tail only repeated it (127 lines of wake and final rows on Audel,
     # 2026-09-03). ROLLUP_RAW_TAIL still overrides.
-    recap "${ROOT_TRAJ_ID:-$TRAJ_ID}" --context \
+    local role="${HEADLONG_H01_ROLE:-}"
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then role=recap; fi
+    HEADLONG_H01_ROLE="$role" recap "${ROOT_TRAJ_ID:-$TRAJ_ID}" --context \
         --budget "${MONOLITH_CONTEXT_BUDGET:-auto}" \
         --raw-tail "${ROLLUP_RAW_TAIL:-0}" \
         ${mm[@]+"${mm[@]}"} -q 2>/dev/null || true

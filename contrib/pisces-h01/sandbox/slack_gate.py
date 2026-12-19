@@ -133,11 +133,13 @@ class Exchange:
                 raise Rejected("cooldown")
         atomic(path,canonical(dict(at=now,**(additional or {}))).encode())
 
-    def begin(self,kind,*,period_start=None,inbox=None,before_claim=None):
+    def begin(self,kind,*,period_start=None,inbox=None,before_claim=None,durable=None):
         self.check()
         require(kind in ("reply","note") and not self.claimed,"one_exchange")
         self.claimed=True
         self.priority=inbox is not None
+        require(durable is None or (self.priority and kind=="reply" and callable(durable)),
+                "durable_inbox")
         require(not self.priority or (kind=="reply" and period_start is not None and
                 type(inbox) is Inbox and callable(before_claim)), "internal_dm")
         pairing=inbox.current(self.store) if self.priority else self.store.verify()
@@ -177,8 +179,15 @@ class Exchange:
                 before_claim()
             self.wait_ms=max(0,round((self.store.clock()-float(ts))*1000))
             self.check()
-            atomic(path,canonical(dict(after=ts)).encode())
             nonce=api.exchange_id(self.binding,ts)
+            if durable is not None:
+                # The opaque id is deterministic across the crash gap. A successful
+                # callback guarantees both the signed receive and durable job.
+                pending=ticket(dict(address=address(self.seed,self.binding),instance=nonce,
+                                    kind="reply",real=self.real),self.real)
+                durable(pending,text,int(ts.split(".")[0])*1000+int(ts.split(".")[1][:3]))
+                self.check()
+            atomic(path,canonical(dict(after=ts)).encode())
         else:
             self.rate("initiative",REPEAT)
             nonce=str(uuid.uuid4())
@@ -186,6 +195,20 @@ class Exchange:
                                kind=kind,real=self.real),self.real)
         self.check()
         return (self.grant,text)
+
+    def compose(self,grant,inbox):
+        """Start a short post lease at actual admission, never at enqueue time."""
+        self.check()
+        require(type(inbox) is Inbox and not self.claimed and grant["kind"]=="reply",
+                "already_claimed")
+        self.grant=ticket(grant,self.real)
+        self.binding=inbox.current(self.store,fresh=True)["binding"]
+        origin=fields(self.store.read(self.root/"identity"),("instance","salt"))
+        self.seed=bytes.fromhex(origin["salt"])
+        require(self.instance==origin["instance"] and len(self.seed)==32 and
+                address(self.seed,self.binding)==grant["address"] and not os.path.lexists(
+                self.root/("reserved-"+key("slack.out",grant["instance"]))), "binding_changed")
+        self.priority=self.claimed=True
 
     def submit(self,data):
         """Only the sealed controller can reach this interface. It cannot set a destination."""

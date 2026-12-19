@@ -94,7 +94,7 @@ def _local_message(row, c, run, repo):
     return step
 
 
-def _submit(raw, c, run, repo, enabled):
+def _submit(raw, c, run, repo, enabled, *, fence=lambda: None):
     cap = budget.snapshot(c.directory)
     require(cap and not cap["paused"] and not cap["expired"], "paused")
     row = public_data(parse(raw, MAX_REQUEST))
@@ -116,12 +116,14 @@ def _submit(raw, c, run, repo, enabled):
             existing = r.db.execute("SELECT kind FROM steps WHERE id=?", (req["step_id"],)).fetchone()
             require(not existing or existing[0] == "h01.request", "request_collision")
             refs = list(dict.fromkeys([run, *req["refs"]]))
+            fence()
             return r.propose(req["op"], req["data"], refs, req["step_id"])
     fields(row, ["type", "content"], ["source"])
     require(row.get("source", "monolith") == "monolith", "native_source")
     one(row["type"], ("idle", "thought", "action", "observation"), "native_type")
     require(isinstance(row["content"], str) and len(row["content"].encode()) <= 8192, "content")
     data = dict(row, step_id=str(uuid.uuid4()), run_id=run, source="monolith")
+    fence()
     return append(c.trajectories, c.root, data, binary=repo / "bin/traj")
 
 
@@ -164,7 +166,7 @@ LIMITS = ["/usr/bin/prlimit", "--fsize=8388608", "--as=536870912", "--nofile=128
           "--nproc=128", "--cpu=15", "--core=0"]
 
 
-def block_mounts(c, repo, enabled, ns):
+def block_mounts(c, repo, enabled, ns, *, stage=None, auxiliary=False):
     args = ["/usr/bin/bwrap", *ns, "--new-session", "--die-with-parent",
             "--perms", "0755", "--dir", "/usr", "--perms", "0755", "--dir", "/lab",
             "--ro-bind", "/usr/bin", "/usr/bin", "--ro-bind", "/usr/lib", "/usr/lib",
@@ -198,7 +200,12 @@ def block_mounts(c, repo, enabled, ns):
     for folder in ("workdir", "memories", "skills", "kernel"):
         path = c.identity / folder
         require(path.resolve(strict=True) == path and path.is_dir(), "identity_mount")
-        args += ["--ro-bind" if folder == "kernel" else "--bind", str(path), str(path)]
+        source = stage/folder if stage and folder != "kernel" else path
+        args += ["--ro-bind" if folder == "kernel" else "--bind", str(source), str(path)]
+    if stage:
+        args += ["--ro-bind", str(BASE/"sandbox/job-tool"), "/lab/bin/continuity"]
+        if auxiliary:
+            args += ["--ro-bind", str(BASE/"sandbox/job-tool"), "/lab/bin/llm"]
     if enabled and c.view.is_file():
         args += ["--ro-bind", str(BASE / "bin"), "/lab/client/bin",
                  "--ro-bind", str(c.view.parent), "/lab/view"]
@@ -206,7 +213,7 @@ def block_mounts(c, repo, enabled, ns):
             shelf = c.identity/"library"
             require(shelf.resolve(strict=True) == shelf and shelf.is_dir(), "library_mount")
             args += ["--ro-bind", str(shelf), "/lab/library",
-                     "--bind", str(c.work), "/lab/notes"]
+                     "--bind", str(stage/"workdir" if stage else c.work), "/lab/notes"]
     return args
 
 
@@ -255,6 +262,15 @@ def run_block():
             tempfile.TemporaryDirectory() as output:
         data = sys.stdin.buffer.read(2*1024*1024+1)
         require(0 < len(data) <= 2*1024*1024, "block_size")
+        if os.environ.get("HEADLONG_H01_MANAGED") == "2":
+            from pisces_h01.continuity.transport import request
+            result = fields(request("execute", dict(run=run, rundir=str(rundir), script=data.decode())),
+                            ("rc", "stdout", "stderr", "final"))
+            if result["final"]:
+                write_private(rundir/"final", public_data(result["final"]).encode())
+            sys.stdout.write(result["stdout"])
+            sys.stderr.write(result["stderr"])
+            return result["rc"]
         script.write(data)
         script.seek(0)
         filter_fd(seccomp)

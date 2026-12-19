@@ -14,7 +14,7 @@ import tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sandbox.baseline import TREE, UPSTREAM, resolve
-from sandbox.profile import COMMON, CONTEXT, SHELLM, STEP
+from sandbox.profile import COMMON, CONTEXT, DISPATCHER, RESPONDER, SHELLM, STEP
 
 REPO = Path(__file__).resolve().parents[3]
 MANIFEST = "H01-RELEASE.json"
@@ -74,6 +74,7 @@ def install(path, expected):
     git("merge-base", "--is-ancestor", base, head)
     changes = git("diff", "--no-renames", "--name-only", base, head).splitlines()
     core = {"thinkers/monolith/step": STEP, "bin/shellm": SHELLM,
+            "bin/thinkers": DISPATCHER, "thinkers/responder/step": RESPONDER,
             "thinkers/_lib/common.sh": COMMON, "bin/context": CONTEXT}
     check({f for f in changes if not f.startswith(EXTENSION)} == set(core),
           "changes beyond the reviewed H01 boundary")

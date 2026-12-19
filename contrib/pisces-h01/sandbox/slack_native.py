@@ -119,7 +119,8 @@ class Declined(BaseException):
 
 
 class SinglePost:
-    def __init__(self,row,g,incoming):
+    def __init__(self,row,g,incoming,submit=None):
+        self.submit=submit
         self.row,self.grant,self.incoming=row,g,incoming
         self.polls=0
         self.result=None
@@ -135,8 +136,11 @@ class SinglePost:
                 and text==self.row["content"], "changed_destination")
         item=dict(out=self.row["step_id"],incoming=self.incoming,body=text,
                   instance=self.grant["instance"])
-        print(canonical(dict(private_dm=slack_gate.envelope(item,self.grant))),flush=True)
-        ack=fields(parse(sys.stdin.buffer.readline(257),256),("post",))
+        if self.submit is not None:
+            ack={"post":self.submit(slack_gate.envelope(item,self.grant))}
+        else:
+            print(canonical(dict(private_dm=slack_gate.envelope(item,self.grant))),flush=True)
+            ack=fields(parse(sys.stdin.buffer.readline(257),256),("post",))
         self.result=one(ack["post"],slack_gate.OUTCOMES[:-1])
         require(self.grant["real"] or self.result in ("skipped","simulated"),"simulated_only")
         if self.result!="delivered":
@@ -144,7 +148,7 @@ class SinglePost:
         return {}
 
 
-def bridge(n,g,row,incoming,permit):
+def bridge(n,g,row,incoming,permit,*,submit=None):
     check_reply(row,g,incoming)
     with tempfile.TemporaryDirectory(dir=n.home/"tmp") as folder:
         cfg=SimpleNamespace(serve_root=n.repo,identity_dir=n.id,identity=n.name,state_dir=Path(folder))
@@ -161,7 +165,7 @@ def bridge(n,g,row,incoming,permit):
         require(offset is not None,"missing_outbound")
         tail,_=mindlog.read_new(trail,offset)
         require([m for m in tail if m["type"]=="message"]==[row],"new_messages")
-        client=SinglePost(row,g,incoming)
+        client=SinglePost(row,g,incoming,submit)
         if permit:
             try:
                 body=verified_body(row["content"])
@@ -231,7 +235,7 @@ def ready_reply(n,c,g,prior,anchor,incoming,*,allow_failed=False):
     return dispatch(n,c,g,prior,anchor,incoming,msgs[1],early=True)
 
 
-def dispatch(n,c,g,prior,anchor,incoming,out,*,early):
+def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None):
     """This one-use ticket has no generic send capability in any worker."""
     check_reply(out,g,incoming)
     cap=budget.snapshot(c.directory)
@@ -259,7 +263,7 @@ def dispatch(n,c,g,prior,anchor,incoming,out,*,early):
         latest=budget.snapshot(c.directory)
         permit=not latest["expired"] and ((early and not latest["paused"] and g["kind"]=="reply")
                        or (not early and (enabled.cfg["external_delivery_enabled"] or not g["real"])))
-        outcome=bridge(n,g,out,incoming,permit)
+        outcome=bridge(n,g,out,incoming,permit,submit=submit)
         deliveries=[s for s in n.rows()[prior:] if s["type"]=="delivery"]
         require(len(deliveries)==1,"missing_delivery_notice")
         actual=deliveries[0]

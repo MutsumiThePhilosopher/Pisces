@@ -482,7 +482,10 @@ _ctx_jq() {
     # jq 1.7 raw slurp can split a UTF-8 code point when reading a large
     # block. The H01 receipt authenticates the exact text in this prompt.
     local -a input=(-R -s -r)
-    local start=""
+    local start="" excluded="$CTX_EXCLUDE_TYPES"
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+        excluded="${excluded:+$excluded,}continuity.event"
+    fi
     if [[ "${HEADLONG_H01_COGNITION:-0}" == 1 ]]; then
         input=(-n -r --rawfile source /dev/stdin)
         start='$source | '
@@ -499,7 +502,7 @@ _ctx_jq() {
         --argjson pins "$PINS_JSON" \
         --arg astr "$CTX_ASSISTANT_TYPES" \
         --arg ustr "$CTX_USER_TYPES" \
-        --arg estr "$CTX_EXCLUDE_TYPES" \
+        --arg estr "$excluded" \
         --arg fullstr "$CTX_FULL_TYPES" \
         --arg run "$CTX_RUN" \
         --arg elision "$CTX_ELISION_STYLE" \

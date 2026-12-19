@@ -1,0 +1,32 @@
+#!/usr/bin/python3 -ISB
+"""Inside bwrap only. Fixed parent capability. No provider authority or file access."""
+import os
+import socket
+import sys
+sys.path.insert(0, "/lab/client")
+from pisces_h01.codec import canonical, fields, parse, public_data, require
+from pisces_h01.channel import MAX_REQUEST
+
+
+def invoke():
+    nested = os.path.basename(sys.argv[0]) == "llm"
+    require(len(sys.argv) == (1 if nested else 2), "syntax")
+    op = "auxiliary" if nested else sys.argv[1]
+    raw = sys.stdin.buffer.read(MAX_REQUEST+1)
+    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read"), "syntax")
+    data = raw.decode() if nested else parse(raw, MAX_REQUEST)
+    frame = canonical(dict(type="job", op=op, data=public_data(data))).encode()
+    require(len(frame) <= MAX_REQUEST, "input")
+    with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as conn:
+        require(conn.type == socket.SOCK_SEQPACKET, "channel")
+        conn.settimeout(90)
+        conn.sendall(frame)
+        result = fields(parse(conn.recv(32769),32768), ("value",))
+        print(result["value"] if nested else canonical(result["value"]))
+
+
+try:
+    invoke()
+except Exception:
+    print("request refused or incomplete", file=sys.stderr)
+    sys.exit(75)

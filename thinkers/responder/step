@@ -214,6 +214,7 @@ fi
 # longer subscribes to message steps, and a bare claim must never suppress
 # a retry after a failed send.
 # ---------------------------------------------------------------------------
+if [[ "${HEADLONG_H01_MANAGED:-}" != 2 ]]; then
 printf '  claiming reply to %s...\n' "$msg_from" >&2
 jq -nc \
     --arg source "$THINKER_NAME" \
@@ -222,6 +223,7 @@ jq -nc \
     '{type:"reply_claim", content:("handling reply to " + $from), source:$source}
      + (if $trigger == "" then {} else {trigger_step: $trigger} end)' \
     | traj append >/dev/null || true
+fi
 
 # ---------------------------------------------------------------------------
 # Compose and send the reply
@@ -602,9 +604,27 @@ Recent conversation (UTC, oldest first; \"them\" is $person):
 $user
 
 Now: $(date -u +%Y-%m-%dT%H:%MZ). Output the rewritten notes."
-    new_body=$(llm -m "$NOTES_MODEL" -s "$system" -M "$(jq -nc --arg u "$user" '[{role:"user", content:$u}]')" 2>/dev/null | _redact_keys | head -n 20) || new_body=""
+    local before="" current="" role="${HEADLONG_H01_ROLE:-}"
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+        if [[ -n "$prev_file" ]]; then before=$(sha256sum < "$prev_file") || return 0; fi
+        rmdir "$lockdir" || return 0
+        trap - EXIT
+        role=notes
+    fi
+    new_body=$(HEADLONG_H01_ROLE="$role" llm -m "$NOTES_MODEL" -s "$system" -M "$(jq -nc --arg u "$user" '[{role:"user", content:$u}]')" 2>/dev/null | _redact_keys | head -n 20) || new_body=""
     new_body=$(printf '%s' "$new_body" | sed '/./,$!d')
     [[ -n "$new_body" ]] || return 0
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+        mkdir "$lockdir" 2>/dev/null || return 0
+        # shellcheck disable=SC2064
+        trap "rmdir '$lockdir' 2>/dev/null" EXIT
+        current=$(_person_notes_file "$key") || current=""
+        [[ "$current" == "$prev_file" ]] || return 0
+        if [[ -n "$current" ]]; then
+            [[ "$(sha256sum < "$current")" == "$before" ]] || return 0
+        fi
+        "${HEADLONG_H01_HOOK:?}" note </dev/null || return 0
+    fi
     local now summary
     now=$(date +"%Y-%m-%d %H:%M:%S")
     summary="Notes on $person: $(printf '%s' "$new_body" | head -1 | cut -c1-60)"
@@ -871,6 +891,9 @@ fi
 # confirmation numbers pass through untouched.
 reply=$(printf '%s' "$reply" | _redact_card)
 
+if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+    printf '%s' "$reply" | "${HEADLONG_H01_HOOK:?}" reply "$trigger_step_id" || exit 78
+fi
 reply_args=()
 [[ -n "$trigger_step_id" ]] && reply_args+=(--reply-to "$trigger_step_id")
 # A deferral holding line is the same sentence every time on purpose: it is
@@ -882,6 +905,9 @@ reply_args=()
 # holding line on the same inbound.
 [[ -n "$deferred_request" ]] && reply_args+=(--force)
 if [[ -n "$reply" ]] && printf '%s' "$reply" | chat reply ${reply_args[@]+"${reply_args[@]}"} "$msg_from"; then
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+        "${HEADLONG_H01_HOOK:?}" complete "$trigger_step_id" </dev/null || exit 78
+    fi
     _extra=$(_finish_metrics)
     _extra=$(printf '%s' "$_extra" | jq -c --argjson s "$structured" --arg p "$_parse" '. + {structured: ($s == 1), parse: $p}')
     if [[ -n "$deferred_request" ]]; then

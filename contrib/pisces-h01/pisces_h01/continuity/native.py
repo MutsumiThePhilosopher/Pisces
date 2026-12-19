@@ -1,0 +1,389 @@
+"""Opt-in admission for real thinkers/step, bin/llm, bin/context and bin/shellm.
+
+The existing dispatcher is the lifetime authority. In v2 its native subscription
+matches write wake *hints* to a nonblocking descriptor. Only the single owner
+can admit a step. The same root log supplies the durable cursor after lost hints.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+import fcntl
+import os
+from pathlib import Path
+import signal
+
+from sandbox import profile
+from .. import attention, budget
+from ..codec import Rejected, canonical, fields, one, parse, public_data, require, uid
+from ..runtime import session
+from .actions import Broker
+from .context import Invocation
+from .journal import change, integer, uuid4
+from .threads import Threads
+from .transport import RELAY_FD, Relay
+
+HINT = "HEADLONG_H01_HINT_FD"
+ALIAS = "h01-managed"
+PRIMARY = ("monolith", "responder")
+CLASSES = {"monolith": ("monolith", "recap"), "responder": ("responder", "notes")}
+
+
+def prepare(n, c, controls):
+    """Refuse extra entry points including start/stop scripts in an old identity."""
+    require(not n.running and not n.lab_fds and not (n.run/"dispatcher.token").exists()
+            and not (n.run/"step_pids").exists() and not (n.id/".env").exists()
+            and not (n.id/".shellm/.env").exists(), "running_or_unreviewed")
+    require(os.geteuid()!=0 and n.home.resolve(strict=True)==n.home, "lab_required")
+    require(controls.grant.purpose=="synthetic" or
+            (n.name=="pisces" and c.cfg["identity_scope"]=="single_user"
+             and Path("/proc/thread-self/children").is_file()), "private_worker")
+    profile.install(n, c)
+    overlay, stock = Path(n.env["THINKERS_DIR"]), n.repo/"thinkers"
+    require(overlay!=n.id/"thinkers", "profile_required")
+    def paths(folder):
+        return {p.relative_to(folder) for p in folder.rglob("*")}
+    custom = {Path("monolith/shellm.md"), Path("monolith/prompt.md")}
+    ledger = Path(".retired_done")
+    require((overlay/ledger).is_file() and (overlay/ledger).stat().st_size < 512, "retired_marker")
+    require(paths(overlay)==(paths(stock)-{Path("README.md")})|custom|{ledger}, "unreviewed_tree")
+    for rel in paths(overlay)-custom-{ledger}:
+        if rel.name=="subscriptions.jsonl":
+            expected = [dict(parse(x),traj_id=c.root) for x in
+                        (stock/rel).read_text().splitlines() if x]
+            actual = [parse(x) for x in (overlay/rel).read_text().splitlines() if x]
+            require(expected==actual, "subscription_changed")
+        elif (overlay/rel).is_file():
+            require(profile.digest(overlay/rel)==profile.digest(stock/rel), "unreviewed_thinker")
+    # The native overlay is temporary. Existing personas, templates and knowledge stay untouched.
+    with (overlay/"monolith/shellm.md").open("w") as output:
+        output.write((budget.BASE/"thinkers/continuous/shellm.md").read_text())
+        if controls.grant.auxiliary:
+            output.write("\nThe operator permits a bounded local analysis using stdin into llm. "
+                         "It cannot run commands. It shares this grant and may be refused.\n")
+    (overlay/"monolith/prompt.md").write_text(
+        (budget.BASE/"thinkers/continuous/prompt.md").read_text())
+    budget.provision(c.directory, controls)
+    time = str(max(1,(controls.left()+999)//1000))
+    n.env.update(HEADLONG_H01_MANAGED="2", HEADLONG_H01_WINDOW="1", THINK_MODEL=ALIAS,
+                 LLM_MODEL=ALIAS, SHELLM_MODEL=ALIAS, SHELLM_FAST_MODEL=ALIAS,
+                 MONOLITH_REPLY_MODEL=ALIAS, RESPONDER_NOTES_MODEL=ALIAS,
+                 SHELLM_MAX_ITERATIONS="", LLM_RETRIES="0", SHELLM_EMPTY_RESPONSE_RETRIES="0",
+                 LLM_MAX_TIME=time, RESPONDER_MAX_TIME=time, RESPONDER_STRUCTURED="0",
+                 RESPONDER_PERSON_NOTES_SYNC="1", MONOLITH_SHARE_HINT_EVERY="0",
+                 SHELLM_MAX_TOKENS=str(controls.grant.receive), ROLLUP_MAX_SEALS="1",
+                 RESPONDER_MAX_TOKENS=str(controls.grant.ordinary_receive),
+                 SHELLM_MAX_EXEC_TIME=str(controls.grant.tool_seconds+8),
+                 SHELLM_INACTIVITY_TIMEOUT=str(controls.grant.tool_seconds+5))
+
+
+def presented(control, run):
+    with session(control) as r:
+        r.drain()
+        return attention.presented(r, run)
+
+
+@dataclass(frozen=True)
+class Slice:
+    id: str
+    role: str
+    thread: str
+    run: str | None
+    code: int
+    units: list
+    errors: list
+    jobs: list
+    finish: str
+
+
+class Host:
+    def __init__(self, gateway, native, *, public=None, guard=None):
+        self.g, self.n, self.c = gateway, native, gateway.j.control
+        self.broker = Broker(gateway, native, public=public)
+        self.outer = self.g.mirror
+        self.old_guard = self.g.controls.guard
+        self.lifecycle = self.g.controls.lifecycle
+        self.authorize = guard
+        self.launches = {}
+        self.wake = asyncio.Event()
+        self.hints = {}
+        self.pin = self.file = self.watcher = None
+        self.closed = False
+
+    async def __aenter__(self):
+        require(self.g.runner and self.g.grant.mode=="active", "gateway_required")
+        await asyncio.to_thread(prepare, self.n, self.c, self.g.controls)
+        await self.broker.recover()
+        require(not any(x.data["state"]=="unknown" for x in self.g.j.items("action").values()),
+                "unknown_actions")
+        read, write = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
+        listener = fcntl.fcntl(write,fcntl.F_DUPFD_CLOEXEC,96)
+        os.close(write)
+        loop = asyncio.get_running_loop()
+        self.file = read
+        loop.add_reader(read, self._hint)
+        self.n.env[HINT] = str(listener)
+        self.n.lab_fds = (listener,)
+        try:
+            await asyncio.to_thread(self.n.start)
+            self.pin = (self.n.run/"dispatcher.token").read_bytes()
+        except BaseException:
+            loop.remove_reader(read)
+            os.close(read)
+            if self.n.running:
+                await asyncio.to_thread(self.n.stop)
+            raise
+        finally:
+            self.n.lab_fds = ()
+            del self.n.env[HINT]
+            os.close(listener)
+        self.g.mirror = self.before
+        self.g.controls.lifecycle = self.permitted
+        self.watcher = asyncio.create_task(self.watch())
+        return self
+
+    def _hint(self):
+        try:
+            chunk = os.read(self.file, 4096)
+        except BlockingIOError:
+            return
+        if not chunk:
+            asyncio.get_running_loop().remove_reader(self.file)
+        else:
+            for name_ in chunk.decode("ascii","ignore").splitlines():
+                if name_ in PRIMARY:
+                    self.hints[name_] = self.hints.get(name_,0)+1
+        self.wake.set()
+
+    def permitted(self, role):
+        """A named stop and dispatcher death are fences even ahead of the watcher."""
+        try:
+            lane = ("monolith" if role in ("recap", "auxiliary") else
+                    "responder" if role=="notes" else role)
+            if self.closed or (self.n.run/"dispatcher.token").read_bytes()!=self.pin:
+                return False
+            if lane and lane not in (self.n.run/"active_thinkers").read_text().splitlines():
+                return False
+            return self.lifecycle(role)
+        except OSError:
+            return False
+
+    async def before(self, p):
+        self.g.controls.check(p.envelope["role"], p.envelope["fence"])
+        binding = self.launches.get(p.envelope["segment"])
+        require(binding and p.envelope["role"] in (*CLASSES[binding.role],"auxiliary")
+                and p.envelope["thread"]==binding.thread, "unbound_origin")
+        if binding.reply:
+            await binding.reply.claim(p)
+        ticket = await asyncio.to_thread(budget.reserve_packet, self.c.directory, self.g.controls,p)
+        if self.outer:
+            ticket["outer"] = await self.outer(p)
+        return ticket
+
+    async def watch(self):
+        try:
+            while not self.closed and not self.g.controls.reason:
+                cap = await asyncio.to_thread(budget.snapshot,self.c.directory)
+                if not self.g.controls.left() or cap["expired"]:
+                    await self.g.control("expired")
+                elif not self.permitted(None):
+                    await self.g.control("ownership_loss")
+                elif cap["paused"] or not self.old_guard():
+                    await self.g.control("pause")
+                else:
+                    for lane in PRIMARY:
+                        if lane not in self.g.controls.disabled and not self.permitted(lane):
+                            await self.g.control("stop", lane)
+                if self.g.controls.reason:
+                    await self.broker.stop()
+                    self.wake.set()
+                    break
+                await asyncio.sleep(.06)
+        except Exception:
+            await self.g.control("force")
+            self.wake.set()
+
+    async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=()):
+        """Issue one local native stretch. Never directly process a model-provided role."""
+        role = "responder" if reply else "monolith"
+        self.g.controls.check(role)
+        t, w = Threads(self.g.j).get(thread)
+        require(t.data["state"]=="runnable" and len(self.launches)<self.g.cfg.admitted and
+                all(x.thread != thread for x in self.launches.values()), "not_admitted")
+        if reply:
+            require(trigger and trigger.get("type")=="message" and
+                    trigger["step_id"]==reply.incoming and self.g.grant.paired_dm, "unpaired")
+        else:
+            require(not trigger or trigger.get("type") in
+                    ("manual-trigger","observation","action","merge","monolith-wake"), "trigger")
+        runner = Launch(self, thread, role, reply, tuple(dependencies), tuple(sources))
+        self.launches[runner.segment] = runner
+        try:
+            return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+        finally:
+            self.launches.pop(runner.segment,None)
+            self.wake.set()
+
+    async def __aexit__(self, typ, value, tb):
+        self.closed = True
+        if self.watcher:
+            self.watcher.cancel()
+            await asyncio.gather(self.watcher, return_exceptions=True)
+        if self.launches:
+            await self.g.control("force" if typ else "drain")
+            await self.broker.stop()
+            for lane in list(self.launches.values()):
+                await lane.kill()
+        asyncio.get_running_loop().remove_reader(self.file)
+        os.close(self.file)
+        try:
+            await asyncio.to_thread(self.n.stop)
+        finally:
+            self.g.mirror = self.outer
+            self.g.controls.lifecycle = self.lifecycle
+
+
+class Launch:
+    def __init__(self, host, thread, role, reply, dependencies, sources):
+        self.host, self.thread, self.role, self.reply = host, thread, role, reply
+        self.dependencies, self.sources = dependencies, sources
+        self.g, self.j = host.g, host.g.j
+        self.segment, self.run, self.proc = uuid4(), None, None
+        self.latest, self.units, self.jobs = {}, [], []
+        self.authorized = self.code = None
+        self.finish = None
+
+    def check(self, role):
+        self.g.controls.check(role)
+        if self.host.authorize:
+            self.host.authorize(self.thread, role)
+
+    async def call(self, req):
+        fields(req, ("role","model","prompt"))
+        require(req["model"]==ALIAS, "native_model_pin")
+        role = one(req["role"], CLASSES[self.role])
+        self.check(role)
+        require(role!="monolith" or self.run, "run_required")
+        if role=="responder":
+            require(role not in self.latest, "already_composed")
+        if role=="notes":
+            require(self.reply and self.reply.allow_notes, "notes_order")
+        if self.reply:
+            self.reply.check(role)
+        prompt = fields(req["prompt"], ("system","max_output","messages"))
+        prompt["max_output"] = min(integer(prompt["max_output"],1),10000)
+        inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
+                         tuple(dict.fromkeys([*self.sources,*([self.run] if self.run else [])])))
+        outcome = await self.g.submit(inv)
+        self.units.append(outcome.id)
+        u = self.j.get("unit", outcome.id, required=True).data
+        self.latest[role] = u
+        if not outcome.usable:
+            self.finish = "stale" if outcome.state=="completed" else outcome.state
+            raise Rejected("unusable_result")
+        if outcome.receipt.tools:
+            return await self.tools(outcome)
+        return dict(request=outcome.id, response=outcome.receipt.response, role=role,
+                    effective=outcome.receipt.effort, elapsed_ms=u["elapsed_ms"],
+                    usage=outcome.receipt.usage)
+
+    async def tools(self, outcome):
+        from .tools import native_tools
+        return await native_tools(self, outcome)
+
+    async def handle(self, op, data):
+        self.check(self.role)
+        if op=="model":
+            return await self.call(data)
+        if op=="execute":
+            fields(data, ("run","script","rundir"))
+            require(data["run"] == self.run and self.authorized and self.code, "proposal_required")
+            current, self.authorized = self.authorized, None
+            return await self.host.broker.execute(current,self.run,self.code,data["rundir"],data["script"])
+        fields(data, ("args","body"))
+        args, body = data["args"], data["body"]
+        if self.reply:
+            return await self.reply.hook(self, op, args, body)
+        require(self.role=="monolith" and len(args)==1, "role_binding")
+        if op=="gap":
+            require(self.run in (None, uid(args[0])) and not body, "run_changed")
+            self.run = args[0]
+            t, _ = Threads(self.j).get(self.thread)
+            stop = not self.g.ledger.remaining() or t.data["state"] != "runnable"
+            if stop:
+                self.finish = "budget" if not self.g.ledger.remaining() else "yield"
+            return dict(stop=stop)
+        if op=="complete":
+            require(not self.run or body==self.run, "run_changed")
+            if self.run:
+                await asyncio.to_thread(presented, self.host.c, self.run)
+            return {}
+        require(op=="proposal" and uid(args[0])==self.run and not self.authorized
+                and self.latest.get("monolith"), "wrong_hook")
+        self.code = body
+        self.authorized = await self.host.broker.propose(
+            self.latest["monolith"]["request"],self.run,body)
+        self.jobs.append(self.authorized)
+        return {}
+
+    async def kill(self):
+        proc = self.proc
+        if proc and proc.returncode is None:
+            try:
+                os.killpg(proc.pid, signal.SIGTERM)
+            except ProcessLookupError:
+                pass
+            try:
+                await asyncio.wait_for(proc.wait(),3)
+            except TimeoutError:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                await proc.wait()
+
+    async def step(self, trigger):
+        env, n = dict(self.host.n.env), self.host.n
+        async def seal(state, **updates):
+            old = self.j.get("service", self.segment)
+            row = dict(old.data if old else {}, owner=self.j.epoch, state=state,
+                       segment=self.segment, thread=self.thread, role=self.role,
+                       at=self.j.clock(), **updates)
+            return await asyncio.to_thread(self.j.emit, "focus."+("acquired" if not old else "yielded"),
+                [change("service",self.segment,old,row)], [old.ref] if old else self.sources,
+                dict(thread=self.thread, role=self.role))
+        await seal("active")
+        relay = Relay(self.handle)
+        code = 125
+        try:
+            with relay:
+                env.update({RELAY_FD:str(relay.fd), "HEADLONG_H01_ROLE":self.role})
+                self.check(self.role)
+                self.proc = await asyncio.create_subprocess_exec(
+                    "thinkers","step",self.role,env=env,cwd=n.home,pass_fds=(relay.fd,),
+                    stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.DEVNULL,
+                    stderr=asyncio.subprocess.DEVNULL,start_new_session=True)
+                run = asyncio.create_task(self.proc.communicate(
+                    canonical(public_data(trigger)).encode()))
+                try:
+                    while not run.done():
+                        if self.g.controls.status(self.role):
+                            self.finish = "revoked"
+                            await self.kill()
+                        await asyncio.wait([run],timeout=.08)
+                    await run
+                    code = self.proc.returncode
+                finally:
+                    await self.kill()
+                    if not run.done():
+                        await asyncio.gather(run,return_exceptions=True)
+        finally:
+            await relay.joined()
+            if self.reply:
+                await self.reply.close(self,code)
+            if not self.finish:
+                self.finish = "failed" if code or relay.errors else "local_final"
+            await seal("closed", run=self.run, code=code, units=self.units,jobs=self.jobs,
+                       reason=self.finish, errors=relay.errors[:16])
+        return Slice(self.segment,self.role,self.thread,self.run,code,self.units,
+                     relay.errors,self.jobs,self.finish)

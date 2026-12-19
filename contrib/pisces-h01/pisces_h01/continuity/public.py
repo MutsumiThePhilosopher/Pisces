@@ -1,0 +1,64 @@
+"""Re-use the existing library's read reservation, guard and worker. No model network."""
+import asyncio
+
+from sandbox.public_io import guard_copy
+from .. import budget, experience, public_read as web
+from ..codec import fields, hashed, require
+from ..runtime import session
+from ..store import value
+
+
+class ReadLease:
+    def __init__(self, gate, worker, *, paired=None):
+        self.g, self.c, self.worker, self.paired = gate,gate.j.control,worker,paired
+        self.lock = asyncio.Lock()
+        require(gate.grant.web_reads and worker.limit>=gate.grant.web_reads and
+                self.c.identity.name=="pisces" and self.c.cfg["identity_scope"]=="single_user"
+                and not self.c.cfg["external_delivery_enabled"],"web_scope")
+
+    def allowed(self, check):
+        check()
+        require(not self.g.grant.paired_dm or (self.paired and self.paired.web_allowed()),
+                "private_period")
+        cap = budget.snapshot(self.c.directory)
+        require(cap and not cap["paused"] and not cap["expired"],"paused")
+
+    def reserve(self, request, run, check):
+        self.allowed(check)
+        with session(self.c) as r:
+            r.drain()
+            require(not experience.quarantined(r.db), "quarantined")
+            offer = r.db.execute("SELECT id,seq FROM events WHERE kind='library.offered' "
+                                 "ORDER BY seq DESC LIMIT 1").fetchone()
+            step = r.store.ref(run)
+            require(offer and step["kind"]=="shellm-run" and step["branch"]==self.c.root
+                    and step["seq"]>offer["seq"], "web_origin")
+            index = value(r.db,"SELECT count(*) FROM events WHERE kind='web.requested' AND seq>?",
+                          (offer["seq"],))
+            payload = r.store.adapter.original(r.db,offer["id"])["payload"]
+            require(index<self.g.grant.web_reads<=payload.get("public_reads",0),"web_limit")
+            guard_copy(request,self.c,r)
+            self.allowed(check)
+            ref = r.record("web.requested","operator", dict(operation=request["op"],index=index,
+                           digest=hashed(request)), [offer["id"],run])
+            return index,ref
+
+    def finish(self, ref, packet):
+        with session(self.c) as r:
+            return r.record("web.received","observer",
+                            dict(status=packet["status"],digest=hashed(packet)),[ref])
+
+    async def request(self,obj,unit,run,check):
+        req = web.validate(fields(obj,("type","request"))["request"])
+        require(unit["role"]=="monolith" and self.g.valid(unit),"web_role")
+        async with self.lock:
+            index,ref = await asyncio.to_thread(self.reserve,req,run,check)
+            def perform():
+                self.allowed(check)
+                return web.result(self.worker.perform(dict(index=index,request=req)))
+            try:
+                packet = await asyncio.to_thread(perform)
+            except Exception:
+                packet = web.failure("denied")
+            eid = await asyncio.to_thread(self.finish,ref,packet)
+        return dict(id=eid,web=packet,remaining=self.g.grant.web_reads-index-1)

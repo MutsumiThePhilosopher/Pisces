@@ -1,0 +1,146 @@
+"""Per-job private copy, never bind the writable identity into managed execution.
+
+The files below are *material*, not executable configuration for the supervisor.
+Only bounded regular files can be published. Deletion, links, mode changes and
+writes into a concurrent notes transaction are outside this grant.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import os
+from pathlib import Path
+import stat
+
+from ..adapter import plain_file
+from ..codec import public_data, require
+from ..config import write_private
+from .journal import sync, uuid4
+
+FOLDERS = ("workdir", "memories", "skills")
+FILE_SIZE = 8*1024**2
+MAX_TOTAL = 48*1024**2
+COUNT = 4096
+
+
+def content(path):
+    with plain_file(path) as f:
+        raw = f.read(FILE_SIZE+1)
+    require(len(raw) <= FILE_SIZE, "stage_size")
+    return raw
+
+
+def stamp(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def inventory(root, repo, *, copy=None):
+    tree, size = {}, 0
+    for folder in FOLDERS:
+        here = root/folder
+        require(here.resolve(strict=True)==here and here.is_dir(), "stage_root")
+        if copy:
+            (copy/folder).mkdir(mode=0o700)
+        stack = [here]
+        while stack:
+            for path in stack.pop().iterdir():
+                key = path.relative_to(root)
+                st = path.lstat()
+                require(len(tree)<COUNT and len(os.fsencode(key)) <= 640 and len(key.parts)<20,
+                        "stage_entries")
+                require(all(s.isprintable() for s in key.parts), "stage_name")
+                if folder == "memories" and key.parts[1]==".person-notes.lock":
+                    continue
+                if stat.S_ISLNK(st.st_mode):
+                    # Only identity-new's exact skill links. Never traverse a link when copying.
+                    target = path.readlink()
+                    require(folder == "skills" and len(key.parts)==2 and
+                            target == repo/"skills"/path.name, "stage_link")
+                    tree[key] = "link:"+stamp(os.fsencode(target))
+                    if copy:
+                        (copy/key).symlink_to(target)
+                elif stat.S_ISDIR(st.st_mode):
+                    stack.append(path)
+                    tree[key] = "directory"
+                    if copy:
+                        (copy/key).mkdir(mode=0o700)
+                else:
+                    require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1, "stage_type")
+                    data = content(path)
+                    size += len(data)
+                    require(size <= MAX_TOTAL, "stage_quota")
+                    tree[key] = stamp(data)
+                    if copy:
+                        write_private(copy/key, data)
+    return tree
+
+
+@dataclass
+class Plan:
+    key: Path
+    before: str | None
+    after: str
+
+    def receipt(self):
+        return dict(path=stamp(os.fsencode(self.key)), before=self.before, after=self.after)
+
+
+class Stage:
+    def __init__(self, control, repo, path):
+        self.c, self.repo, self.root = control, repo, path
+        self.start = inventory(control.identity, repo, copy=path)
+
+    def compare(self):
+        end = inventory(self.root, self.repo)
+        require(self.start.keys() <= end.keys(), "deletion_denied")
+        work = []
+        for key, current in end.items():
+            prior = self.start.get(key)
+            if prior == current:
+                continue
+            require(not current.startswith("link:") and not any(p.startswith(".") and
+                    p not in (".gitignore",) for p in key.parts), "protected_name")
+            require((prior is None or (len(prior)==64 and len(current)==64)) and
+                    not (key.parts[0]=="memories" and "_person-" in key.name), "protected_file")
+            if current != "directory":
+                data = content(self.root/key)
+                # The CLI, mem and files remain data. The broker never executes them.
+                public_data(data.decode("utf-8", "replace"))
+            work.append(Plan(key, prior, current))
+        require(len(work)<=128, "changes_limit")
+        return sorted(work, key=lambda x:(len(x.key.parts), x.key))
+
+    def validate(self, changes):
+        if not changes:
+            return
+        current = inventory(self.c.identity, self.repo)
+        for plan in changes:
+            require(plan.before == current.get(plan.key), "file_conflict")
+        # Arbitrary Bash can read all these directories, including names not disclosed in
+        # its output. Treat the whole initial mount as the file read set for publication.
+        require(current == self.start, "file_readset_changed")
+
+    def publish(self, plan, fence):
+        dest = self.c.identity/plan.key
+        require(dest.parent.resolve(strict=True)==dest.parent, "parent_conflict")
+        if plan.after == "directory":
+            fence()
+            dest.mkdir(mode=0o700)
+        else:
+            raw = content(self.root/plan.key)
+            require(stamp(raw)==plan.after, "stage_changed")
+            tmp = dest.with_name(".pending-"+uuid4())
+            write_private(tmp, raw)
+            try:
+                if plan.before is None:
+                    require(not os.path.lexists(dest), "create_conflict")
+                    fence()
+                    os.link(tmp, dest, follow_symlinks=False)
+                else:
+                    require(stamp(content(dest))==plan.before, "file_conflict")
+                    fence()
+                    os.replace(tmp, dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+        sync(dest.parent)
+        return plan.receipt()

@@ -18,7 +18,7 @@ from pisces_h01.runtime import replay as h01_replay
 VERSION = "pisces.continuity.manifest/1"
 TERMINAL = {"unit": {"completed", "rejected", "cancelled", "failed", "refused"},
             "action": {"rejected", "finished", "failed", "cancelled"},
-            "reply": {"sent", "no_reply", "reconciled", "skipped", "failed", "simulated"}}
+            "reply": {"sent", "no_reply", "reconciled", "skipped", "failed", "dropped", "simulated"}}
 
 
 def unsettled(view):

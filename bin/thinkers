@@ -733,6 +733,11 @@ _start_dispatcher() {
         # Launch a thinker's step in the background with the given step JSON
         _dispatch_step() {
             local _dname="$1" _djson="$2"
+            # Managed admission gets a nonblocking hint. The root log retains every trigger.
+            if [[ -n "${HEADLONG_H01_HINT_FD:-}" ]]; then
+                printf '%s\n' "$_dname" >&"$HEADLONG_H01_HINT_FD" || true
+                return 0
+            fi
             local _dscript="$THINKERS_DIR/$_dname/step"
             local _dlog="$run_dir/logs/$_dname.log"
             # SHELLM_LAUNCHED_BY lands as launched_by on any shellm-run the
@@ -1245,6 +1250,11 @@ _start_dispatcher() {
 
                 # Check if thinker is active
                 if ! grep -qx "$_name" "$run_dir/active_thinkers" 2>/dev/null; then
+                    continue
+                fi
+
+                if [[ -n "${HEADLONG_H01_HINT_FD:-}" ]]; then
+                    _dispatch_step "$_name" "$_step_json"
                     continue
                 fi
 
@@ -2131,6 +2141,12 @@ cmd_step() {
     mkdir -p "$run_dir/logs"
     local log_file="$run_dir/logs/$name.log"
 
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+        [[ "${HEADLONG_H01_ROLE:-}" == "$name" && -n "${HEADLONG_H01_RELAY:-}" ]] || return 1
+        grep -qx "$name" "$run_dir/active_thinkers" || return 1
+        SHELLM_LAUNCHED_BY="$name" "$thinker_dir/step"
+        return $?
+    fi
     # Build a synthetic trigger step
     local trigger_json
     trigger_json=$(jq -nc --arg ts "$(date -u +%Y-%m-%dT%H:%M:%S%z)" \

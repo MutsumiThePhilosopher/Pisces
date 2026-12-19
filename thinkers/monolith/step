@@ -125,6 +125,7 @@ _save_state() {
 # runtime, so a wake_at can't linger past shutdown.
 arm_wake() {
     local delay="$1"
+    [[ "${HEADLONG_H01_MANAGED:-}" != 2 ]] || return 0
     [[ -f "$state_dir/dispatcher.token" ]] || return 0
     local now
     now=$(date +%s)
@@ -664,6 +665,10 @@ if [[ -n "$h01_hook" ]]; then
     h01_run=$(cat "$run_id_file" 2>/dev/null) || h01_run=""
 fi
 rm -f "$run_id_file"
+if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+    printf '%s' "$h01_run" | "${h01_hook:?}" complete "$run_rc" || exit 75
+    exit "$run_rc"
+fi
 
 # ---------------------------------------------------------------------------
 # Backoff decision — sets next_delay for the EXIT trap.
