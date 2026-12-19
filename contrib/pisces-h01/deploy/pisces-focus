@@ -21,6 +21,12 @@ Monolith request sees the message and disposition. No initiative or catch-up.
 An optional policy on stdin must include previous (latest checkpoint), until
 (absolute Unix cutoff), shared_max_output and shared_timeout. The check action
 does not open Slack or a model. Offline uses synthetic messages only.
+pisces-focus --check-projection | --continue-projection | --offline-projection SLOT
+Read previous, reserved (all discarded calls), original until, shared_max_output
+and shared_timeout from one JSON object on stdin. Only a verified first private
+wake lost to a missing presentation receipt is eligible. The check is local.
+Continuation requires an active operator grant. No additional time or calls,
+no retry, no message claim, no prior experience modification. Never automatic.
 pisces-focus --join-slack | --offline-join SLOT
 pisces-focus --prioritize-slack | --offline-priority SLOT
 pisces-focus --resume-priority | --offline-resume-priority SLOT
@@ -64,6 +70,19 @@ def main(args):
         policy=limits.operator() if args==["--controls"] else limits.read(sys.stdin.buffer.read(2049))
         print(canonical(dict(controls=asdict(policy),started=False,provider_output_cap=False)))
         return 0
+    if len(args)==2 and args[0] in ("--check-projection","--continue-projection","--offline-projection"):
+        from sandbox import connected
+        live=not os.geteuid()
+        check=args[0]=="--check-projection"
+        require(check or live is (args[0]=="--continue-projection"),"operator_required")
+        if live:
+            runpy.run_path(str(HERE.with_name("sealed-lab")))["verify"]()
+        wake=None if check else runpy.run_path(str(HERE.with_name("pisces-wake")))["wake"]
+        state=connected.continue_projection(args[1],live,wake,lambda _:None,
+                                            sys.stdin.buffer.read(513),check=check)
+        print(canonical(state))
+        return 0 if check or not state["issue"] and not state["pending"] and state["closed"]["reason"] in (
+            "requests","time_margin","deadline","rounds","capacity","offline","operator_stop","operator_pause") else 4
     if len(args) in (2,3) and args[0] in ("--check-priority-window","--allow-priority-window",
                                         "--offline-priority-window"):
         from sandbox import connected

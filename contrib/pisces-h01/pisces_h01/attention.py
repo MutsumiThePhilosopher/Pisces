@@ -131,16 +131,15 @@ def prepare(r, trigger=""):
     items, refs = [], [source]
     reading = None
     if r.control.identity.name == "pisces":
-        from .library import context
+        from .library import book_link, concise_context, context
         reading = context(r)
         if reading:
             opening_budget = budget*3//4 if reading.get("public_reads") else budget//2
+            if tokens(render(sid, [], reading)) > budget:
+                reading = concise_context(reading)
+            if tokens(render(sid, [], reading)) > budget and "book" in reading:
+                reading["catalogue"] = book_link(reading.pop("book"))
             if pressure == "low":
-                # A short operator grant also activates Soma's low-pressure
-                # budget. Keep the actual permissions and first excerpt inside
-                # that budget before spending bytes on candidate detail.
-                if tokens(render(sid, [], reading)) > budget:
-                    reading["tools"] = "pisces-h01 help | pisces-h01 shelf read PAGE | files list"
                 opening_budget = budget
             while reading.get("untrusted_opening") and tokens(render(sid, [], reading)) > opening_budget:
                 reading["untrusted_opening"] = reading["untrusted_opening"][:-16]
@@ -177,6 +176,8 @@ def prepare(r, trigger=""):
                    pressure=pressure, cooldown=cfg["issue_cooldown_seconds"] * 1000)
     if reading:
         payload.update(library_ref=reading["ref"], draft_opening="untrusted_opening" in reading)
+        if "catalogue" in reading:
+            payload["catalogue_only"] = True
     r.record("attention.selected", "selector", payload, refs, eid=sid)
     return block
 

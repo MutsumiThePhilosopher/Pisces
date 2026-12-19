@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""Cross-version offline test. Run from the H01 tree with an exact 97ccd0c checkout."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+PREVIOUS="97ccd0c34cce74e42871d9c2ab0191bf1b6d2280"
+BASE=Path(__file__).resolve().parents[1]
+
+
+def check(ok):
+    if not ok:
+        raise RuntimeError("continuation invariant")
+
+
+def older(slot):
+    sys.path.insert(0,str(Path.cwd()/"tests"))
+    sys.path.insert(1,str(BASE/"tests"))
+    from test_low_context import seed,outage,challenge
+    from sandbox import slack_operator
+    from unittest.mock import patch
+    runs=[]
+    def model(auth,options,prompt):
+        check(auth is None and options["requested_effort"]=="max")
+        runs.append(1)
+        block="printf 'water\\n'" if len(runs)<4 else "FINAL='paused'"
+        return 0,dict(response="~~~bash\n".replace("~",chr(96))+block+"\n"+chr(96)*3,
+                      usage=dict(in_tok=23,out_tok=14,think_tok=0))
+    digest=seed(slot)
+    outage(slot)
+    seen=[]
+    with patch.object(slack_operator.Rehearsal,"begin",return_value=None):
+        result=challenge(slot,digest,seen,test_model=model)
+    check(len(runs)==4 and result["reserved"]==4 and result["pending"])
+    check(result["issue"]["controller"]["category"]=="missing_receipt")
+    check(all("ref" not in item for _,item in seen))
+    print(json.dumps(dict(reserved=4,until=result["until"],previous=result["previous"],
+                          shared_timeout=300,shared_max_output=10000)))
+
+
+def run(old):
+    old=old.resolve(strict=True)
+    def git(*args):
+        return subprocess.check_output(["git","-C",old,*args],text=True).strip()
+    check(git("rev-parse","HEAD")==PREVIOUS and not git("status","--porcelain"))
+    sys.path.insert(0,str(BASE))
+    from sandbox import interval,focus,night_review
+    with tempfile.TemporaryDirectory() as temp:
+        home=Path(temp)/"trial"
+        parent=home/"period-02"
+        env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",PYTHONDONTWRITEBYTECODE="1",HOME=temp)
+        policy=json.loads(subprocess.check_output([sys.executable,"-IB",str(Path(__file__).resolve()),
+                        "--seed",str(home)],cwd=old/"contrib/pisces-h01",timeout=180,env=env))
+        def cli(action,success=True,**kwargs):
+            proc=subprocess.run([BASE/"deploy/pisces-focus",action,str(home)],
+                       input=json.dumps(dict(policy,**kwargs)).encode(),capture_output=True,timeout=480,
+                       env=env)
+            check((proc.returncode==0) is success)
+            return json.loads(proc.stdout) if success else None
+
+        def fingerprint():
+            return {p.relative_to(home):hashlib.sha256(p.read_bytes()).hexdigest()
+                    for p in home.rglob("*") if p.is_file() and not p.is_symlink()}
+        before=fingerprint()
+        status=cli("--check-projection")
+        check(status["remaining"]==176 and not status["started"] and status["verified"])
+        check(fingerprint()==before)
+        for bad in (dict(until=policy["until"]+1),dict(reserved=3),dict(previous=1),
+                    dict(shared_max_output=10001)):
+            cli("--check-projection",False,**bad)
+        file=parent/"call-002"
+        original=file.read_bytes()
+        file.write_bytes(b'{"dialog":3,"at":2}')
+        cli("--check-projection",False)
+        file.write_bytes(original)
+        check(fingerprint()==before)
+        outcome=cli("--offline-projection")
+        state=focus.status(str(home),detailed=True)
+        check(outcome["closed"]["reason"]=="offline" and not outcome["pending"])
+        check(outcome["reserved"]==4+outcome["totals"]["calls"] and
+              outcome["until"]==policy["until"] and outcome["abandoned"]==4 and
+              outcome["attempted"]==2 and outcome["completed"]==1 and outcome["last"]["complete"])
+        check(state["private_dm"]["simulated"]==1 and not state["sent_external"] and
+              state["last"]["start"]-state["discarded_end"]>=300)
+        check(night_review.review(str(home),True,measured=True)["verified"])
+        cli("--offline-projection",False)
+        after=fingerprint()
+        for path,sha in before.items():
+            if str(path)=="incomplete":
+                path=Path("period-02/resume-01/unsealed-guard")
+            check(after[path]==sha)
+        p=parent/"resume-01/discarded"
+        p.write_text("{}")
+        try:
+            focus.status(str(home))
+        except (ValueError,RuntimeError):
+            pass
+        else:
+            raise RuntimeError("tampered loss accepted")
+        print(json.dumps(dict(source=PREVIOUS,discarded=4,remaining_at_check=176,negative_cases=7,
+              deadline_preserved=True,original_files_unchanged=True,final_reserved=outcome["reserved"],
+              sealed_calls=outcome["totals"]["calls"],after_stop_seconds=state["last"]["start"]-
+              state["discarded_end"],offline_dm=1,complete=True,real_calls=0,sent_external=False)))
+
+
+if __name__=="__main__":
+    if not os.geteuid() or not __debug__:
+        sys.exit("unprivileged offline test only")
+    if len(sys.argv)==3 and sys.argv[1]=="--seed":
+        check(subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()==PREVIOUS)
+        older(sys.argv[2])
+    elif len(sys.argv)==2:
+        run(Path(sys.argv[1]))
+    else:
+        sys.exit("usage: check-projection-stop PREVIOUS_CHECKOUT")

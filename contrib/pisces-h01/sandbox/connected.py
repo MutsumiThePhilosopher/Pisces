@@ -88,9 +88,12 @@ def first_reply(base,old):
 class Connected(focus.Period):
     """Retain a single writer across both types of native work, even during rest."""
     def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False,
-                 resume=False, recover=False, fresh=False):
+                 resume=False, recover=False, fresh=False, projection=False):
         require(type(priority) is bool and type(resume) is bool and (priority or not resume),"resume_mode")
         require(type(recover) is bool and (not recover or resume), "recover_mode")
+        require(type(projection) is bool and (not projection or resume and not recover and not fresh),
+                "projection_mode")
+        self.unsealed=None
         super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
         if fresh:
             require(fresh is True and priority and not resume and not recover and
@@ -115,9 +118,9 @@ class Connected(focus.Period):
         require(old.get("closed") and old["real"] is real and not old["active"], "closed_required")
         self.guard = None
         self.abandoned = old.get("abandoned",0)
-        if not recover:
+        if not recover and not projection:
             require(not old["pending"] and not old["issue"] and old["completed"]>0 and
-                    old["completed"]+self.abandoned==old["attempted"] and
+                    old["completed"]+int(bool(self.abandoned))==old["attempted"] and
                     old["completed"]==old["complete_rounds"] and
                     old["totals"]["calls"]+self.abandoned==old["reserved"]
                     and old["closed"]["reason"]==("operator_pause" if real else "offline"),
@@ -144,6 +147,12 @@ class Connected(focus.Period):
                             for k in ("follow","dialog")), "uncertain_checkpoint")
                     night_review.authorize_dialog(slot,real,seq,pending=self.guard)
                     self.abandoned += 1
+                if projection:
+                    from . import projection_stop
+                    require(nxt==1 and old.get("direct") and old["pending"],"projection_guard")
+                    self.guard=interval.read(base,"incomplete")
+                    self.unsealed=projection_stop.inspect(slot,base,self.path,old,self.guard)
+                    self.abandoned=self.unsealed["reserved"]
                 self.path=self.path/f"resume-{nxt:02}"
         first=first_reply(base,old) if not priority else None
         prior_dm=len(old.get("dialogs",[]))+int(bool(first))
@@ -155,13 +164,14 @@ class Connected(focus.Period):
         self.rest=old["rest_seconds"]
         self.used=first["used"] if first else old["reserved"]
         self.started,self.until=old["start"],old["until"]
-        require(old["last"]["finished"]<=old["closed"]["ended"]<=clock()<self.until and
+        last=old["closed"]["ended"] if projection else old["last"]["finished"]
+        require(last<=old["closed"]["ended"]<=clock()<self.until and
                 (not first or first["finished"]<=clock()) and
                 self.until-self.started<=self.controls.shared_seconds and self.limit<=self.controls.shared_rounds
                 and self.requests<=self.controls.shared_requests and self.rest>=self.controls.rest_seconds,
                 "outside_period")
         self.deadline=elapsed()+(self.until-clock())
-        self.due=elapsed()+max(0,old["last"]["finished"]+self.rest+1-clock())
+        self.due=elapsed()+max(0,last+self.rest+1-clock())
         if recover:
             self.due=max(self.due,elapsed()+old["closed"]["ended"]+self.rest+1-clock())
         self.poll_due=elapsed()
@@ -254,6 +264,9 @@ class Connected(focus.Period):
         night_review.authorize_dialog(self.slot,self.real,self.seq+self.completed,pending=self.guard)
         if self.real:
             with slack_pair.Store().locked() as store:
+                if self.unsealed:
+                    from . import projection_stop
+                    projection_stop.no_exchange(store,self.started)
                 store.verify()
         self.path.mkdir(mode=0o700)
         vault.sync_dir(self.path.parent)
@@ -263,7 +276,12 @@ class Connected(focus.Period):
             if self.guard is not None:
                 require(not self.cause() and self.left()>=DM_MARGIN
                         and interval.read(self.base, "incomplete")==self.guard, "guard_changed")
-                os.rename(self.base/"incomplete", self.path/"interrupted-guard")
+                name="interrupted-guard"
+                if self.unsealed:
+                    self.record("discarded",self.unsealed)
+                    name="unsealed-guard"
+                require(not os.path.lexists(self.path/name),"existing_guard")
+                os.rename(self.base/"incomplete", self.path/name)
                 vault.sync_dir(self.path)
                 vault.sync_dir(self.base)
             self.active=True
@@ -292,7 +310,7 @@ class Connected(focus.Period):
                             self.poll_due=self.elapsed()
                         if result["decision"]!="no-new-message" or self.cause():
                             continue
-                    if self.index+self.abandoned>=self.limit:
+                    if self.index+int(bool(self.abandoned))>=self.limit:
                         why="rounds"
                         break
                     gap=max(0,self.due-self.elapsed())
@@ -343,6 +361,29 @@ def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=F
                         previous=period.guard["previous"],abandoned=period.abandoned)
         return period.run_joined(wake,emit=emit)
 
+def continue_projection(slot,real,wake,emit,raw,*,check=False):
+    """Manual, scope-specific continuation, keeping the original wall-clock cutoff."""
+    from pisces_h01.codec import parse
+    require(type(real) is bool and real is (not os.geteuid()),"operator_only")
+    policy=fields(parse(raw,512),("previous","until","reserved","shared_timeout","shared_max_output"))
+    with vault.locked(slot,"gpt-6.1-terra" if real else native_model.SIMULATED) as (base,info):
+        p=Connected(slot,base,info,real=real,priority=True,resume=True,projection=True)
+        require(number(policy.pop("previous"),1,47,integer=True)==p.seq and
+                number(policy.pop("reserved"),1,180,integer=True)==p.used==p.abandoned,
+                "different_loss")
+        p.controls=limits.for_recovery(p.controls,p.until,focus.canonical(policy).encode())
+        issue=interval.read(p.path.parent,"interruption")
+        require(p.controls.shared_max_output<=issue["max_output"] and
+                p.controls.autonomous_effort==issue["requested_effort"] and not p.cause()
+                and p.left()>=DM_MARGIN and p.requests-p.used>=native_model.CALLS,
+                "period_stopped")
+        if check:
+            return dict(verified=True,started=False,until=p.until,previous=p.seq,reserved=p.used,
+                        remaining=p.requests-p.used,shared_timeout=p.controls.shared_timeout,
+                        shared_max_output=p.controls.shared_max_output,rest_seconds=p.rest)
+        return p.run_joined(wake,emit=emit,offline_rounds=1)
+
+
 def start(slot,real,wake,emit,*,check=False,window_raw=None):
     """One new, explicit, priority grant. Never restart or extend an old one."""
     require(type(real) is bool and (not real or not os.geteuid()),"operator_required")
@@ -389,7 +430,16 @@ def status(slot,*,detailed=False,direct=None):
                 p.name==f"resume-{i:02}" and (p/"grant").is_file()
                 for i,p in enumerate(tails,1)),"handover_order")
         for i,p in enumerate([root,*tails]):
-            if i and os.path.lexists(p/"interrupted-guard"):
+            if i and (os.path.lexists(p/"unsealed-guard") or os.path.lexists(p/"discarded")):
+                from . import projection_stop
+                require(i==1 and direct is not None and not os.path.lexists(p/"interrupted-guard"),
+                        "invalid_discard")
+                meta=projection_stop.proof(root,state,interval.read(p,"unsealed-guard"))
+                require(interval.read(p,"discarded")==meta,"changed_discard")
+                state["abandoned"]=meta["reserved"]
+                state["discarded_end"]=meta["ended"]
+            elif i and os.path.lexists(p/"interrupted-guard"):
+                require(i>1 and direct is None,"unexpected_guard")
                 state["resumptions"]=i-1
                 interrupted_wake(base,state,tails[i-2],interval.read(p,"interrupted-guard"))
                 state["abandoned"]=1
@@ -397,7 +447,7 @@ def status(slot,*,detailed=False,direct=None):
                 lost=state.get("abandoned",0)
                 require(state["closed"] and state["closed"]["reason"]==
                         ("operator_pause" if state["real"] else "offline")
-                        and not state["issue"] and state["attempted"]==state["complete_rounds"]+lost
+                        and not state["issue"] and state["attempted"]==state["complete_rounds"]+int(bool(lost))
                         and state["totals"]["calls"]+lost==state["reserved"],"handover_prefix")
             state=_segment(base,state,private(p,True),detailed=detailed or i<len(tails),priority=True)
         state["resumptions"]=len(tails)
@@ -473,6 +523,8 @@ def _segment(base,state,path,*,detailed,priority):
                 require(priority,"not_priority")
                 posted=validate(embedded,state["real"],item["calls"])
             require(item.get("inline")==entry.get("inline") and
+                    (not state.get("discarded_end") or start["start"]>=
+                     state["discarded_end"]+state["rest_seconds"]) and
                     seq==len(rows)+1==window["round"] and window["limit"]==state["limit"]
                     and window["requests_left"]==state["requests"]-used and
                     window["rest_seconds"]==state["rest_seconds"] and
@@ -519,7 +571,7 @@ def _segment(base,state,path,*,detailed,priority):
             calls=sum(d["calls"] for d in combined))
     state.update(active=running,closed=closed,completed=len(rows),reserved=reserved,private_dm=dm,priority=priority,
                  sent_external=bool(dm["delivered"]),last=rows[-1] if rows else None,continued=head["continued"],
-                 pending=(base/"incomplete").exists(),attempted=head["completed"]+len(list(path.glob("begin-*")))+state.get("abandoned",0),
+                 pending=(base/"incomplete").exists(),attempted=head["completed"]+len(list(path.glob("begin-*")))+int(bool(state.get("abandoned"))),
                  issue=interval.read(path,"interruption") if (path/"interruption").is_file() else None)
     for k in ("complete_rounds","recorded_rounds","bad_exits","rest_gaps","rounds"):
         state.pop(k,None)

@@ -185,6 +185,7 @@ class Relay:
         # Only this thread may use the operator's framed stdin/stdout. A
         # registered, trusted responder boundary can use it between frames.
         self.after_reply = None
+        self.check_prompt = None
         self.inline = None
         self.stop = threading.Event()
 
@@ -281,6 +282,8 @@ class Relay:
                         callback=self.after_reply
                         if callback is not None:
                             callback()
+                        if self.check_prompt is not None:
+                            self.check_prompt(obj["prompt"])
                         print(canonical(dict(turn=obj)), flush=True)
                         incoming = parse(sys.stdin.buffer.readline(32769), 32768)
                         if self.allow_outage and any(incoming == {"unavailable": k} for k in UNAVAILABLE):

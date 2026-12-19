@@ -192,3 +192,20 @@ deploy/pisces-recover --offline "$SLOT" "$N" "$END_UTC"
 - `idle_within_run` 统计同一运行的 shell 输出之前写入的 idle，`idle_other` 包含原生结束后的兜底标记。`note_files/note_bytes` 仅统计最后一个自主检查点的合规文件元数据。`dialogs/dialog_calls` 单独统计后续手动对话，不改变原时段的用量。均不能据此推断理解或内在动机。
 - 退出码 0 表示命令按约定完成，2 常见于输入、范围、权限和参数拒绝，4 表示检查中、未完成、执行中断或核验失败。控制命令返回 0 仍要检查状态字段。独立诊断禁止通过重放补发消息、补跑模型或修复历史。
 - 槽按 [检查点规则](../sandbox/vault.py) 保留最多 48 个版本，包括后续对话，每份最多 64 MiB 和 8192 个条目。恢复会先验证停止和旧预算暂停，以原始轨迹重建投影。每代都有私有内容，禁止上传。关闭扩展及回滚保留版本目录、模型设置和原始身份。不要把已升级的检查点交给不能识别其事件的旧程序。
+
+## 上一轮模型故障后的资料预算与接续
+
+模型健康记录为错误或其余资源偏低时，Soma 维持最多一个候选和 600 个估算 token 的上限。以往同时提供书卡、时段、上网说明时，缩短工具帮助仍可能放不下整块。缺少来源会使保存被拒绝。现在先缩短重复说明。若书卡仍过大，提供确切书名、`pisces-h01 shelf info` 和 `full_card_presented=false`。核验器复算完整卡是否确实超限，核对原始资料事件和实际提示的摘要。第一次 Monolith 提交之前检查真实请求，缺少来源、版本错、被脱敏改写或重复均拒绝。事后轨迹核验仍然独立执行。
+
+`--check-projection` 是不调用模型的只读检查。仅当**当前仍在授权期内**，第一次自主轮因 `projection/missing_receipt` 未封存，没有新检查点、没有任何私信领取、投递或不确定的待处理传输，而且之前的所有原生记录、预留、计量和保护记录能逐条核对时，操作者才可以在原授权中继续。没有后台重启。此路径与旧版单次首请求故障恢复分开。
+
+```bash
+# 仅在获准且原授权未到期时操作。从当前 --timeline 读取原始数值。
+policy=$(printf '{"previous":%s,"reserved":%s,"until":%s,"shared_max_output":%s,"shared_timeout":%s}' \
+  "$PREVIOUS" "$SPENT" "$UNTIL" "$OUTPUT" "$IDLE")
+printf '%s\n' "$policy" | ./deploy/pisces-focus --check-projection "$SLOT"
+# 在检查成功后，若本人授权仍有效，再手动执行
+printf '%s\n' "$policy" | ./deploy/pisces-focus --continue-projection "$SLOT"
+```
+
+控制器在原时段子目录保留 `unsealed-guard`、`discarded` 及失败段全部回执。下一次思考从最后已封存的经历出发。不会重放旧请求或补发消息，已用预留不退回。失败尝试占一轮，`abandoned` 记录相应请求数，令牌统计仅含已封存用量，缺失部分未知。休息时间从中断时刻起至少为原设定值。启用旧版单次恢复、普通暂停接续和新时段命令都不能跳过上述保护。不可手工删除 `incomplete`。静态检查失败、过期或出现其他类型的故障时保留现场。

@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from collections import Counter
 
-from pisces_h01 import budget, library, limits, native_model as provider
+from pisces_h01 import attention, budget, library, limits, native_model as provider
 from pisces_h01.codec import (Fault, canonical, fields, number, parse, require, uid)
 from pisces_h01.runtime import describe, replay, session
 from pisces_h01.store import rows, state_digest
@@ -106,6 +106,24 @@ def run_private(n, c):
         return {"failure": provider.failure_report(info)}
 
 
+def verify_context(prompt, events, reference, edition):
+    """Require the selected block in the real first Monolith request, before sending."""
+    chosen = [s for s in events if s.get("kind")=="h01.attention.selected" and
+              s.get("payload",{}).get("library_ref")==reference]
+    require(len(chosen)==1,"missing_receipt")
+    item=chosen[0]
+    meta=item["payload"]
+    matches=[m[1] for q in prompt["messages"] if q["role"]=="user"
+             for m,block in attention.blocks(q["content"])
+             if attention.sha(block)==meta["block_hash"]]
+    require(len(matches)==1,"missing_receipt")
+    data=parse(matches[0],32768)
+    reading=data.get("library") or {}
+    require(data["selection"]==attention.compact(item["step_id"]) and
+            reading.get("ref")==reference and reading.get("edition")==edition and
+            ("untrusted_opening" in reading) is (edition==1),"missing_receipt")
+
+
 def step(n, c, state):
     header = fields(parse(sys.stdin.buffer.readline(LIMIT+1), LIMIT),
                     ("model", "calls", "seconds", "edition", "draft", "feeds"),
@@ -167,6 +185,11 @@ def step(n, c, state):
     try:
         with provider.Relay(n, c, pin, allow_outage=True, public_reads=reads,
                             session_calls=turns if extended else None) as bridge:
+            def first_request(prompt):
+                if provider.task_hint(prompt)=="monolith":
+                    verify_context(prompt,n.rows("h01"),ref,edition)
+                    bridge.check_prompt=None
+            bridge.check_prompt=first_request
             if connected:
                 from .inline import Responder
                 bridge.inline=Responder(bridge)
@@ -175,6 +198,7 @@ def step(n, c, state):
             # dispatcher would arm its own timer and exceed the interval grant.
             command = n.call("setsid", "--wait", "thinkers", "step", "monolith",
                              timeout=seconds-15, check=False)
+            require(bridge.failure!="missing_receipt","missing_receipt")
             require(not bridge.failure, "provider_failed")
     finally:
         budget.pause(c.directory)
