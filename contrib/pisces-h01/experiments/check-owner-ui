@@ -161,6 +161,32 @@ def run(folder,shots,binary):
             assert not page.locator("#lastNotes").is_visible()
             assert "渡口" in page.content()
             assert not page.locator("#liveLines .tick").count()
+            counters=dict(started=2,ended=1,web=1,tools=0,mailbox=1)
+            mail=dict(reply=1,answer=2,share=1,delivered=0,simulated=4,failed=0,
+                      unconfirmed=0,received=1,skipped=0,unknown=False,fault=False)
+            activity=dict(initial["rows"][0],posts=[["share","simulated"]],result="local_final")
+            live=dict(initial,v2=True,rows=[activity],role="monolith",computing=True,archived=False,
+                      rounds=36,metered=4,unresolved=1,progress=initial["now"]-12,status="wake",
+                      counters=counters,messages=mail,usage=dict(in_tok=34567,out_tok=5234,think_tok=4072))
+            current[0]=json.dumps(live).encode()
+            page.click("#reload")
+            page.get_by_text("正在思考",exact=True).wait_for()
+            page.locator("#live summary").click()
+            page.locator("#livePoll").wait_for(state="visible",timeout=2500)
+            assert "最近成功检查 Slack" in page.locator("#livePoll").inner_text()
+            assert "进展信号" in page.locator("#liveLead").inner_text()
+            assert "主动分享" in page.locator("#feed").inner_text()
+            assert "后续补答" in page.locator("#dm").inner_text()
+            assert "4,072" in page.locator("#totals").inner_text()
+            assert "尚未封存" in page.locator("#banner").inner_text()
+            for w in (320,360,390,430,768,1280):
+                page.set_viewport_size(dict(width=w,height=820))
+                assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
+                if shots and w in (390,1280):
+                    page.screenshot(path=str(shots/f"v2-{w}.png"),full_page=True)
+            current[0]=json.dumps(dict(live,status="stale",updated=live["now"]-60)).encode()
+            page.click("#reload")
+            page.get_by_text("等待状态更新",exact=True).wait_for()
             current[0]=sample()
             page.click("#reload")
             page.wait_for_selector("#live:visible")
@@ -183,7 +209,7 @@ def run(folder,shots,binary):
             assert "渡口" not in page.content() and not errors and set(seen)=={200,401},(errors,seen)
             print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
                   widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
-                  interrupted=True,stopped=True)))
+                  interrupted=True,stopped=True,continuity=True,stale=True)))
             browser.close()
     finally:
         server.shutdown()

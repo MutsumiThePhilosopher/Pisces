@@ -88,10 +88,10 @@ def maintenance(j, cfg, controls):
 
 class Cognition:
     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
-    def __init__(self, host, *, direct=None, notify=None, wait=None):
+    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
         self.h, self.g = host, host.g
         self.j, self.cfg = self.g.j, self.g.cfg
-        self.dm, self.notify = direct, notify
+        self.dm, self.notify, self.displayed = direct, notify, displayed
         self.controls, self.grant = self.g.controls,self.g.grant
         self.board = self.g.compiler.workspace
         self.pauses = self.wait_for_event if wait is None else wait
@@ -302,6 +302,8 @@ class Cognition:
         if any(u["state"]=="unknown" for u in rows):
             self.done="reconciliation_required"
         self.current=None
+        if self.displayed:
+            await self.displayed(stretch,self.ended)
 
     def stop_reason(self):
         if self.done:

@@ -13,6 +13,9 @@ from pisces_h01.codec import Fault,Rejected,canonical,one,require
 from sandbox import managed_period,period_controller,period_service,sealed,vault
 
 HELP="""pisces-continuity MODE SLOT
+  --status          counters only on a running or stopped period. No HOME contents
+  --drain           request end of admissions on this period only
+  --halt            revoke this period and request interruption. Check --status
   --preflight       inspect a stopped defensive copy, no execution
   --shadow          also compute the next admission with effects disabled
   --offline         one synthetic period, offline ChatGPT protocol, max 6 submits
@@ -41,10 +44,11 @@ def main(args):
     if args[0]=="--supervise":
         return period_service.supervise(args[1:])
     gated=("--check-terra","--allow-terra")
+    ops=("--status","--drain","--halt")
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]
-    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--extend-archive","--reconcile","--return-off",*gated):
+    if len(args)!=2 or args[0] not in ("--preflight","--shadow","--offline","--offline-compat","--offline-paired","--extend-archive","--reconcile","--return-off",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -62,7 +66,7 @@ def main(args):
             base,_=vault.layout(slot)
             if mode not in (*gated,"--offline-paired","--reconcile"):
                 args=lab["unit"](360)[:-2]
-                if mode not in ("--preflight","--shadow"):
+                if mode not in ("--preflight","--shadow","--status"):
                     args.extend(["-p","ReadWritePaths="+str(base)])
                 return subprocess.run([*args,"--",str(BASE/"deploy/pisces-continuity"),
                                        "--sealed",mode,slot],env=sealed.BASE_ENV,
@@ -70,7 +74,11 @@ def main(args):
             require(period_service.parent(base,None),"operator_required")
     else:
         require(not internal,"invalid_mode")
-    result=managed_period.entry(mode[2:],slot,raw)
+    if mode in ops:
+        from sandbox import period_status
+        result=period_status.control(slot,mode[2:])
+    else:
+        result=managed_period.entry(mode[2:],slot,raw)
     print(canonical(result))
     return 0 if result["ok"] else 4
 

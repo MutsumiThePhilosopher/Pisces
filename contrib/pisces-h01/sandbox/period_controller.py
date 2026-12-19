@@ -150,7 +150,10 @@ async def run(home, file, channels):
                                     await asyncio.to_thread(renew_shelf,c,grant.web_reads)
                                     h.broker.public=ReadLease(g,backend.mail,paired=dm)
                                     g.compiler.horizon.public=h.broker.public
-                            owner=Cognition(h,direct=dm,notify=progress)
+                            from .period_status import project
+                            async def display(stretch,index):
+                                await project(port,grant.id,journal.epoch,n,stretch,index)
+                            owner=Cognition(h,direct=dm,notify=progress,displayed=display)
                             if real:
                                 delay=max(0,admission["after"]-control.now()/1000)
                                 owner.until_rest=owner.next_open=control.monotonic()+delay

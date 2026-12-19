@@ -157,7 +157,7 @@ class Mailbox:
         self.following=set()
         self.initiatives=set()
         self.status={}
-        self.polls=self.received=0
+        self.polls=self.received=self.last_poll=0
         self.fault=self.unknown=False
 
     def permitted(self):
@@ -200,6 +200,7 @@ class Mailbox:
         try:
             item=ex.begin("reply",period_start=self.p.started,inbox=self.reader,
                           before_claim=self.permitted,durable=durable,revisions=True)
+            self.last_poll=int(self.p.clock())
             self.fault=False
             return item[0]["instance"] if item else None
         except Exception as e:

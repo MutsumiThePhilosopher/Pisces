@@ -18,6 +18,17 @@ from .scheduler import Arbiter, Ready
 from .sessions import Sessions
 
 
+def check_native(rec,e):
+    """Use the same acceptance decision on both sides of the period socket."""
+    if rec.state == "completed" and not rec.tools:
+        try:
+            native_reply({"response":rec.response},e["receive"],shared=e["role"]=="monolith")
+        except Rejected:
+            from dataclasses import replace
+            return replace(rec,state="rejected",reason="response_format",response=None)
+    return rec
+
+
 @dataclass
 class Pending:
     id: str
@@ -254,12 +265,7 @@ class Gateway:
             require(all(getattr(rec, k) == e[k] for k in
                         ("epoch", "provider", "model", "generation", "grant")), "receipt_binding")
             rec.wire()
-            if rec.state == "completed" and not rec.tools:
-                try:
-                    native_reply({"response": rec.response}, e["receive"], shared=inv.role=="monolith")
-                except Rejected:
-                    from dataclasses import replace
-                    rec = replace(rec, state="rejected", reason="response_format")
+            rec = check_native(rec,e)
         except (Exception, asyncio.CancelledError) as exc:
             # A reservation before any adapter dispatch is still counted against the local ceiling.
             rec = (unknown(p, "transport_or_schema") if task is not None else

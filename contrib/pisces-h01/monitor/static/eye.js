@@ -88,7 +88,11 @@ const noteLabel={thought:"思考笔记",observation:"她记录的观察",action:
 Object.assign(resultLabel,{provider_idle_timeout:"持续无进展",provider_window_deadline:"到达时段安全截止线",window_margin:"预留保存时间",operator_pause:"操作者暂停",operator_stop:"操作者停止","reply-failed":"回复未生成"});
 const pollLabel={...resultLabel,"no-new-message":"暂无新消息",slack_busy:"通道占用",slack_disabled:"通道停用",slack_unconfirmed:"请求未确认",slack_ratelimited:"服务限流",cooldown:"投递冷却",history_gap:"历史有缺口"};
 const phases={ready:"等待下一轮",rest:"正在休息",saving:"正在保存",wake:"正在自主思考",dialog:"正在处理私信",review:"需要检查",stopped:"时段已结束",listening:"正在等候私信",ending:"正在结束时段"};
+Object.assign(resultLabel,{local_final:"暂时告一段落",budget:"已到调用限额",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"未获准",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
+Object.assign(stopLabel,{drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
+const postLabel={reply:"直接回复",answer:"后续补答",share:"主动分享"};
 function hero(s,now){
+  if(s.v2)return ownerHero(s,now);
   const busy=s.work,latest=s.rows.at(-1);
   $("hero").classList.toggle("active",s.active);
   set("flag",(s.real?"H01":"离线")+" · "+(s.active?"运行中":"已停止"));
@@ -125,6 +129,10 @@ function clearLive(){
 }
 function liveClock(s,now){
   if(!s.active||!s.work)return;
+  if(s.v2&&s.progress){
+    set("liveLead","上次收到模型进展信号在 "+clock(s.progress)+"，距今 "+seconds(Math.max(0,now-s.progress))+"。");
+    return;
+  }
   const t=s.work.times;
   set("liveLead",t.length?"最近一次预留在 "+clock(t.at(-1))+"，距今 "+seconds(Math.max(0,now-t.at(-1)))+"。":"还没有新的请求预留。");
 }
@@ -139,6 +147,7 @@ function timeline(s,old){
   const last=s.last_poll,now=last!=null&&last>=w.start;
   $("livePoll").hidden=!s.linked;
   set("livePoll",!last?"Slack 暂无查收回执。":(now?"本段最近一次查收":"本段开始前最后查收")+" · "+clock(last)+" · "+(pollLabel[s.poll_result]||"结果待核对"));
+  if(s.v2&&s.linked)set("livePoll",s.messages.fault?"查收中断，等待恢复。":last?"最近成功检查 Slack · "+clock(last):"等待 Slack 首次查收。");
   if(first||JSON.stringify(old.work.times)!==JSON.stringify(times)){
     const lines=$("liveLines");
     lines.replaceChildren();
@@ -171,12 +180,12 @@ function chart(rows){
       for(const [k,v] of Object.entries({x:0,y:y,width:10,height:h,fill:color}))part.setAttribute(k,v);
       svg.append(part);
     }
-    const total=Math.max(2,r.out_tok/top*100);
+    const total=r.out_tok==null?2:Math.max(2,r.out_tok/top*100);
     const t=thinking(r),amount=t==null?0:Math.min(total,t/top*100);
     rect(100-total,total-amount,t==null?"#b9c9c0":"#ef7956");
     if(amount)rect(100-amount,amount,"#237f72");
     btn.append(svg);holder.append(btn);
-    btn.onclick=()=>{mode="all";shown=48;expanded.set(r.checkpoint,true);feed(current);$("c"+r.checkpoint).scrollIntoView({block:"start"});};
+    btn.onclick=()=>{mode="all";shown=Math.max(48,current.rows.length);expanded.set(r.checkpoint,true);feed(current);$("c"+r.checkpoint).scrollIntoView({block:"start"});};
   }
 }
 function numbers(s){
@@ -185,6 +194,7 @@ function numbers(s){
   function stat(label,v,u){
     const m=node("div","stat");m.append(node("span","",label),node("strong","",fmt(v)),node("small","",u));$("stats").append(m);
   }
+  if(s.v2)return ownerNumbers(s,stat);
   stat("已封存的自主轮",s.completed,"轮");
   stat("网页读取成功",sum(rounds,"web_ok"),"/ "+sum(rounds,"web")+" 次");
   stat("思考笔记",rounds.reduce((n,r)=>n+r.activities.thought,0),"条");
@@ -220,7 +230,11 @@ function numbers(s){
   if(dm.skipped)row("dm","跳过",fmt(dm.skipped));
   set("dmhint",!s.linked?"该时段未接入私聊。":!s.active?"时段结束后停止收信。投递确认不代表已读。":inside?"当前私信的用量和投递结果将在保存后计入。":during?s.between?"在模型请求之间检查私信。正在生成的请求无法中途插入，轮中消息在封存后计入统计。":"此轮余量可能不足以接入新私信，保存后再检查。":s.eligible?"空闲时约每 "+dm.interval_s+" 秒尝试查收。投递确认不代表已读。":"当前剩余额度或时间不足以接收新的私信。");
 }
-function nameOf(r){return r.kind==="wake"?"第 "+r.num+" 轮 · 自主思考":"Slack 私聊";}
+function nameOf(r){
+  if(r.kind==="wake")return "第 "+r.num+" 轮 · 自主思考";
+  if(r.kind==="segment")return "活动 · 等待归类";
+  return r.posts?.some(([op])=>op==="answer")?"Slack · 后续补答":"Slack 私聊";
+}
 function readings(r){return r.web>0||r.notes?.some(n=>n.kind==="book"||n.kind==="web");}
 function noteList(items,previous=false){
   const notes=node("div","notes");
@@ -266,6 +280,9 @@ function card(r,first){
   h.append(tag,meta);d.append(h);
   const body=node("div","card-body");
   const info=t=>body.append(node("p","muted",t));
+  if(r.posts?.length)for(const [op,status] of r.posts){
+    info("Slack · "+postLabel[op]+" · "+(resultLabel[status]||"待核对"));
+  }
   if(r.kind==="wake"){
     for(const e of r.embedded||[]){
       const panel=node("div","inline-dm");
@@ -279,16 +296,16 @@ function card(r,first){
     if(notes.childElementCount)body.append(notes);
     else info(r.notes?"本轮没有可显示的文字记录。":"本轮的文字和推理计量尚未核实。");
     if(r.withheld)info("部分记录因隐私过滤或篇幅限制而省略。");
-    if(r.web)body.append(node("p","reading","网页读取 "+r.web+" 次，成功 "+r.web_ok+" 次。"));
+    if(r.web)body.append(node("p","reading",r.posts?"网页请求 "+r.web+" 次，可显示的网页回显 "+r.web_ok+" 条。":"网页读取 "+r.web+" 次，成功 "+r.web_ok+" 次。"));
     const states={supported:"有支持",refuted:"有反证",contested:"有争议",unknown:"未知",new:"新命题",verified:"验证通过",contradicted:"与观测不符",expired_unobserved:"到期未观测",inapplicable:"不适用",cancelled:"已撤销",invalid:"无效"};
     if(r.changes?.length)for(const [a,b] of r.changes)info(a==="forecast"?"预测判定 · "+states[b]:"命题修正 · "+states[a]+" → "+states[b]);
     const a=r.activities;
-    info("执行 "+a["shell-output"]+" 个工具块，"+r.bad+" 个退出异常。留下 "+a.thought+" 条思考、"+a.observation+" 条观察、"+a["h01.request"]+" 个提案。");
+    info("执行 "+a["shell-output"]+" 个工具块"+(r.bad==null?"。":"，"+r.bad+" 个退出异常。")+"留下 "+a.thought+" 条思考、"+a.observation+" 条观察、"+a["h01.request"]+" 个提案。");
     if(r.cap)info("末次调用接收上限 "+fmt(r.cap)+" token"+(r.wait?"，"+(r.idle_clock?"连续无进展上限 ":"等待上限 ")+r.wait+" 秒":"")+"。");
     if(r.elapsed_ms!=null)info("末次调用耗时 "+ms(r.elapsed_ms)+(r.signals_seen!=null?"，有 "+fmt(r.signals_seen)+" 次进展信号，结束前静默 "+ms(r.quiet_ms):"")+"。");
     if(!r.complete)info("这段活动未完整结束。只统计已确认的结果，缺失用量不按零计算。");
   }else{
-    info("私聊正文不展示。投递与后续整理分开计时。");
+    info(r.kind==="segment"?"没有可核对的活动卡。仅显示调用回执。":r.posts?"仅显示渠道回执和用量，隐藏私聊正文。":"私聊正文不展示。投递与后续整理分开计时。");
     const parts=[["排队",r.queue_ms],["生成回复",r.reply_ms],["提交到确认",r.delivery_ms],["确认后整理",r.remaining_ms]];
     for(const [k,n] of parts)if(n!=null)body.append(node("p","reading",k+" · "+ms(n)));
   }
@@ -308,10 +325,10 @@ function card(r,first){
   return d;
 }
 function feed(s){
-  const selected=s.rows.filter(r=>mode==="all"||(mode==="read"?readings(r):r.kind===mode||mode==="dialog"&&r.embedded?.length)).reverse();
+  const selected=s.rows.filter(r=>mode==="all"||(mode==="read"?readings(r):r.kind===mode||mode==="dialog"&&(r.embedded?.length||r.posts?.length))).reverse();
   for(const btn of document.querySelectorAll("#filters button"))btn.setAttribute("aria-pressed",String(btn.dataset.mode===mode));
   const out=$("feed");out.replaceChildren();
-  if(!selected.length)out.append(node("div","panel muted","这个时段还没有此类已封存的记录。"));
+  if(!selected.length)out.append(node("div","panel muted","这个时段还没有此类可显示的记录。"));
   for(const [i,r] of selected.slice(0,shown).entries())out.append(card(r,i===0));
   $("more").hidden=shown>=selected.length;
 }
@@ -319,6 +336,10 @@ function paint(s){
   if(s.status==="empty"){mask("还没有运行记录","等待第一个授权时段。","检查状态");return;}
   const old=current;current=s;lastFetch=Date.now();
   $("board").hidden=$("hide").hidden=false;$("banner").hidden=true;$("lock").hidden=true;
+  if(s.v2&&!s.archived){
+    $("banner").hidden=false;
+    set("banner",s.active?"当前时段尚未封存。下方按已完成的活动展示，实时用量以收到的模型回执为准。":"当前时段缺少封存回执。未确认的调用和消息须人工核对。");
+  }
   if(s.checked===false){$("banner").hidden=false;set("banner","正在核对原生轨迹。未核对的文字与分项用量暂不展示。");}
   hero(s,s.now);set("sync","刚刚同步");set("timebase",date(s.start)+" · 北京时间");
   if(!old||old.start!==s.start){expanded.clear();shown=6;mode="all";}
@@ -382,3 +403,59 @@ setInterval(()=>{
   }
 },1000);
 refresh();
+
+function ownerHero(s,now){
+  $("hero").classList.toggle("active",s.active&&s.status!=="stale");
+  set("flag",(s.real?"H01":"离线")+" · "+(s.active?"持续调度":"已停止"));
+  set("clock",date(s.now)+" "+clock(now));
+  const roles={responder:"正在写回复",monolith:"正在思考",notes:"正在整理对话",recap:"正在回顾经历"};
+  const live=s.active&&["wake","dialog"].includes(s.status),c=s.counters;
+  let title=phases[s.status]||"等待状态更新",info;
+  if(s.status==="review")info="停止回执需要核对。未确认的消息不会自动重发。";
+  else if(!s.active)info=(s.ended?clock(s.ended)+" · ":"")+(stopLabel[s.stop]||"时段已关闭")+"。";
+  else if(s.status==="stale")info=s.updated?"最后一次控制端更新在 "+clock(s.updated)+"，正在核对运行状态。":"正在恢复已封存的经历，等待控制端首次更新。";
+  else if(s.status==="saving")info="正在核对本时段的用量、投递回执和历史。";
+  else if(s.status==="ending")info=s.stop_requested?"停止请求已登记。正在核对最后的回执。":"停止接收新工作，等已提交的调用结束。";
+  else if(live){
+    title=s.computing?roles[s.role]||title:c.tools?"正在执行工具":s.role?"等待模型确认":"正在整理本轮记录";
+    info=(c.started>c.ended?"第 "+c.started+" 轮 · ":"")+(c.mailbox?c.mailbox+" 条私信待处理。":"")+
+      (s.computing&&s.progress?"上次进展距今 "+seconds(Math.max(0,now-s.progress))+"。":"正在等待下一条回执。");
+  }else if(s.status==="rest")info=s.due?"最早 "+clock(s.due)+" 可开始下一轮。"+(s.eligible?"休息时仍会查收私信。":""):"等待调度。";
+  else info="当前没有占用模型。"+(s.eligible?"可以查收私信。":"");
+  set("phase",title);set("sub",info);
+  const box=$("run");box.replaceChildren();
+  function item(label,v){const span=node("span","",label);span.append(node("b","",v));box.append(span);}
+  if(s.work)item("本段已进行",seconds(now-s.work.start));
+  else if(s.due&&s.active)item("距下轮至少",seconds(Math.max(0,s.due-now)));
+  else item("本时段",seconds((s.ended||s.now)-s.start));
+  if(s.active)item("剩余",seconds(Math.max(0,s.until-now)));
+  item("请求",s.reserved+" / "+s.requests);
+}
+function ownerNumbers(s,stat){
+  const m=s.messages,c=s.counters;
+  stat("已结束的自主轮",s.completed,"轮");
+  stat("网页请求",c.web,"次");
+  stat("已计量调用",s.metered,"/ "+s.reserved+" 次");
+  stat(s.real?"Slack 投递确认":"Slack 模拟投递",s.real?m.delivered:m.simulated,"条");
+  for(const id of ["budget","totals","dm"])$(id).replaceChildren();
+  set("grant",clock(s.start).slice(0,5)+" – "+clock(s.until).slice(0,5));
+  row("budget","已预留调用",s.reserved+" / "+s.requests);
+  const bar=node("progress");bar.max=s.requests;bar.value=s.reserved;bar.setAttribute("aria-label","时段调用额度");$("budget").append(bar);
+  row("budget","自主轮已开始",c.started+" / "+s.rounds);
+  row("budget","等待终态的调用",s.unresolved);
+  row("budget","本时段封存",s.archived?"已完成":"尚未完成");
+  chart(s.rows);
+  for(const [k,t] of [["in_tok","已计量输入"],["out_tok","已计量输出"],["think_tok","其中已知推理"]])row("totals",t,fmt(s.usage[k]));
+  if(s.metered<s.reserved)row("totals","未计入输出的调用",s.reserved-s.metered);
+  set("dmstate",!s.linked?"未接入":!s.active?"未在查收":m.unknown?"待核对":m.fault?"查收中断":!s.eligible?"等待确认":s.role==="responder"?"处理中":"可查收");
+  $("dmstate").className="pill"+(s.eligible&&!m.unknown?" good":"");
+  if(s.linked){
+    row("dm","最近成功检查",clock(s.last_poll));
+    row("dm","收到的消息和更正",fmt(m.received));
+    row("dm","待处理",fmt(c.mailbox));
+    for(const k of ["reply","answer","share"])row("dm",postLabel[k]+(s.real?"已投递":"已模拟"),fmt(m[k]));
+    row("dm","失败或未确认",fmt(m.failed+m.unconfirmed));
+    if(m.skipped)row("dm","跳过",fmt(m.skipped));
+  }
+  set("dmhint",!s.linked?"该时段未接入私聊。":!s.active?"时段结束后停止查收。":m.unknown?"存在未确认的投递，等待核对。":"模型工作时也能接收消息，当前请求结束后按新内容处理。一次来信可以有多条回复，投递确认不代表已读。");
+}

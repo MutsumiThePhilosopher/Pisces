@@ -11,7 +11,7 @@ from dataclasses import asdict
 import socket
 import struct
 
-from pisces_h01.codec import (canonical, fields, hashed, name, one, parse,
+from pisces_h01.codec import (canonical, fields, hashed, millis, name, one, parse,
                               require, uid)
 from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
@@ -149,6 +149,7 @@ class Outgoing:
         self.e=packet.envelope
         self.start=owner.controls.monotonic()
         self.seen={}
+        self.last=0
         self.presented=self.stopped=False
         self.binding=dict(request=self.e["request"],grant=self.e["grant"],epoch=self.e["epoch"])
 
@@ -160,6 +161,7 @@ class Outgoing:
     async def present(self, wire_hash):
         require(not self.presented,"double_submit")
         self.presented=True
+        self.last=millis()
         await self.gate.port.send("present",**self.binding,digest=digest(wire_hash))
 
     def progress(self, request, kind, position):
@@ -167,6 +169,7 @@ class Outgoing:
                 integer(position)<=self.seen.get(kind,0)):
             return False
         self.seen[kind]=position
+        self.last=millis()
         self.gate.port.write("progress",**self.binding,kind=kind,offset=position)
         return True
 
@@ -181,6 +184,8 @@ class Authority:
         self.seen=set()
         self.draining=False
         self.totals=[]
+        from .period_status import Pulse
+        self.pulse=Pulse(self)
         self.phase=None
         self.mail=self.web=None
         require(grant.paired_dm==(store is not None),"mail_scope")
@@ -197,7 +202,7 @@ class Authority:
         self.web=worker
 
     def permitted(self):
-        return (self.p.active and self.p.cause() in ("","requests") and self.p.left()>0 and
+        return (self.p.active and not (self.p.path/"halt").exists() and self.p.cause() in ("","requests") and self.p.left()>0 and
                 self.p.used<=self.grant.calls and self.p.used<=self.p.requests)
 
     async def reserve(self,row):
@@ -228,7 +233,7 @@ class Authority:
         receipt=dict(**item.binding,ordinal=self.p.used,hash=e["payload_hash"])
         await asyncio.to_thread(self.p.record,f"reservation-{self.p.used:03}",
               dict(receipt,policy=self.grant.fingerprint,bytes=len(p.raw),role=e["role"],
-                   provider=b.provider,model=b.model,**expected))
+                   segment=uid(e["segment"]),at=millis(),provider=b.provider,model=b.model,**expected))
         item.sending()
         await self.port.send("reserved",**receipt)
 
@@ -236,6 +241,8 @@ class Authority:
         rec=await self.provider.run(item.packet,item)
         require(type(rec) is Receipt and all(getattr(rec,k)==v for k,v in item.binding.items())
                 and not rec.tools and rec.provider==self.grant.primary,"outer_terminal")
+        from pisces_h01.continuity.gateway import check_native
+        rec=check_native(rec,item.e)
         proof=rec.wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
@@ -247,14 +254,14 @@ class Authority:
         await self.port.send("terminal",**item.binding,receipt=asdict(rec),proof=self.totals[-1])
 
     async def control(self):
-        cause=self.p.cause()
+        cause="operator_stop" if (self.p.path/"halt").exists() else self.p.cause()
         if not self.controls.reason:
             if cause not in ("requests","") or not self.controls.left():
                 reason="pause" if cause=="operator_pause" else (
                     "stop" if cause=="operator_stop" else "expired")
                 self.controls.stop(reason)
                 await self.port.send("control",reason=reason)
-            elif not self.draining and (self.p.control/"drain").exists():
+            elif not self.draining and ((self.p.control/"drain").exists() or (self.p.path/"drain").exists()):
                 self.draining=True
                 await self.port.send("control",reason="drain")
 
@@ -263,6 +270,7 @@ class Authority:
         try:
             while True:
                 await self.control()
+                await self.pulse.write()
                 if self.mail:
                     self.mail.clean()
                 reading=reading or asyncio.create_task(self.port.read())
@@ -280,6 +288,11 @@ class Authority:
                     require(row["grant"]==self.grant.id and row["epoch"]==self.admission["epoch"]+1,
                             "report_binding")
                     self.phase=name(row["phase"])
+                    self.pulse.update(row)
+                elif op=="display":
+                    require(row["grant"]==self.grant.id and row["epoch"]==self.admission["epoch"]+1,
+                            "report_binding")
+                    await self.pulse.display(row)
                 elif op in ("mail","mail.ack"):
                     require(self.mail is not None,"unpaired")
                     self.mail.receive(row)
@@ -299,6 +312,7 @@ class Authority:
                             len(self.totals)==self.p.used,"outer_reconcile")
                     if self.mail:
                         row["mail"]=self.mail.audit()
+                    await self.pulse.write(final=True)
                     return row
         finally:
             if self.mail:

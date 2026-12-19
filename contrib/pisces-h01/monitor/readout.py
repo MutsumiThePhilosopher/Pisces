@@ -414,8 +414,17 @@ class Readout:
     def snapshot(self):
         if time.monotonic() < self.fresh and self.last:
             return self.last
-        s = focus.status(self.slot,detailed=True)
         base, guard = vault.layout(self.slot)
+        if os.path.lexists(base/"continuity.owner"):
+            from sandbox import period_status
+            current=period_status.current(base,guard)
+            view=period_status.snapshot(base,current,display=True)
+            payload=canonical(view).encode()
+            require(len(payload)<CAP,"size")
+            self.last=payload
+            self.fresh=time.monotonic()+1.2
+            return payload
+        s = focus.status(self.slot,detailed=True)
         if s.get("started") is False:
             return b'{"status":"empty"}'
         end = count(s["previous"]+s["completed"]+len(s.get("dialogs",[])),48)
