@@ -1,0 +1,226 @@
+{
+  "account_test": "NOT_RUN",
+  "active_turn_test": "NOT_RUN",
+  "binary_sha256": "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316",
+  "cli": "codex-cli 0.179.0",
+  "files": 333,
+  "methods": {
+    "model/list": "probed",
+    "thread/resume": "probed",
+    "thread/start": "probed",
+    "turn/interrupt": "probed",
+    "turn/start": "probed",
+    "turn/steer": "probed"
+  },
+  "native_hidden_checkpoint": "unsupported",
+  "probe_scope": "schema-only",
+  "provider_units": 0,
+  "remote_compute_cancel_confirmed": "unsupported",
+  "schema": "pisces.codex.capabilities/1",
+  "schema_sha256": "5685964dbd480156b2383fb15777f571af3c2a761a790b83d2d4da513c62f5ef",
+  "semantic_steer": "unverified",
+  "shapes": {
+    "ModelListParams": {
+      "fields": [
+        "cursor",
+        "includeHidden",
+        "limit",
+        "modelProvider"
+      ],
+      "required": []
+    },
+    "ModelListResponse": {
+      "fields": [
+        "data",
+        "nextCursor"
+      ],
+      "required": [
+        "data"
+      ]
+    },
+    "ThreadResumeParams": {
+      "fields": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "baseInstructions",
+        "config",
+        "cwd",
+        "developerInstructions",
+        "excludeTurns",
+        "model",
+        "modelProvider",
+        "personality",
+        "sandbox",
+        "serviceTier",
+        "threadId"
+      ],
+      "required": [
+        "threadId"
+      ]
+    },
+    "ThreadResumeResponse": {
+      "fields": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "collaborationMode",
+        "cwd",
+        "disabledPluginIds",
+        "instructionSources",
+        "itemsBackwardsCursor",
+        "itemsRevision",
+        "model",
+        "modelProvider",
+        "reasoningEffort",
+        "sandbox",
+        "serviceTier",
+        "thread",
+        "turnsBackwardsCursor"
+      ],
+      "required": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "cwd",
+        "model",
+        "modelProvider",
+        "sandbox",
+        "thread"
+      ]
+    },
+    "ThreadStartParams": {
+      "fields": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "baseInstructions",
+        "config",
+        "cwd",
+        "developerInstructions",
+        "ephemeral",
+        "model",
+        "modelProvider",
+        "personality",
+        "sandbox",
+        "serviceName",
+        "serviceTier",
+        "sessionStartSource",
+        "threadSource"
+      ],
+      "required": []
+    },
+    "ThreadStartResponse": {
+      "fields": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "cwd",
+        "disabledPluginIds",
+        "instructionSources",
+        "model",
+        "modelProvider",
+        "reasoningEffort",
+        "sandbox",
+        "serviceTier",
+        "thread"
+      ],
+      "required": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "cwd",
+        "model",
+        "modelProvider",
+        "sandbox",
+        "thread"
+      ]
+    },
+    "ThreadTokenUsageUpdatedNotification": {
+      "fields": [
+        "threadId",
+        "tokenUsage",
+        "turnId"
+      ],
+      "required": [
+        "threadId",
+        "tokenUsage",
+        "turnId"
+      ]
+    },
+    "TurnCompletedNotification": {
+      "fields": [
+        "threadId",
+        "turn"
+      ],
+      "required": [
+        "threadId",
+        "turn"
+      ]
+    },
+    "TurnInterruptParams": {
+      "fields": [
+        "threadId",
+        "turnId"
+      ],
+      "required": [
+        "threadId",
+        "turnId"
+      ]
+    },
+    "TurnInterruptResponse": {
+      "fields": [],
+      "required": []
+    },
+    "TurnStartParams": {
+      "fields": [
+        "approvalPolicy",
+        "approvalsReviewer",
+        "clientUserMessageId",
+        "cwd",
+        "disabledPluginIds",
+        "effort",
+        "input",
+        "model",
+        "outputSchema",
+        "parentTurnId",
+        "personality",
+        "rootTurnId",
+        "sandboxPolicy",
+        "serviceTier",
+        "serviceTierForTurn",
+        "summary",
+        "threadId",
+        "toolOutput",
+        "turnTrigger"
+      ],
+      "required": [
+        "input",
+        "threadId"
+      ]
+    },
+    "TurnStartResponse": {
+      "fields": [
+        "turn"
+      ],
+      "required": [
+        "turn"
+      ]
+    },
+    "TurnSteerParams": {
+      "fields": [
+        "clientUserMessageId",
+        "expectedTurnId",
+        "input",
+        "threadId"
+      ],
+      "required": [
+        "expectedTurnId",
+        "input",
+        "threadId"
+      ]
+    },
+    "TurnSteerResponse": {
+      "fields": [
+        "turnId"
+      ],
+      "required": [
+        "turnId"
+      ]
+    }
+  }
+}

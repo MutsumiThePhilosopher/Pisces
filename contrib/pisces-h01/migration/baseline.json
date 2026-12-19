@@ -1,0 +1,101 @@
+{
+  "schema": "pisces.migration.baseline/1",
+  "scope": "M0; operator metadata and synthetic data only",
+  "checked_utc": "2026-12-19T07:35:29Z",
+  "source": {
+    "repository": "https://github.com/MutsumiThePhilosopher/Pisces",
+    "branch": "pisces/h01",
+    "commit": "94d2c670024983debfaa21b6bff3812d1bf9accb",
+    "tree": "58a3e5877794b23d18ea134b2366f91dee38a5c7",
+    "history_root": "1bec519005db0d7c61d1dd8efb9ce545e79df8eb",
+    "upstream": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+    "older_design": "594c9af1571e9a03d7aff75b52bc58b8ef13a975",
+    "previous_design_changes": {
+      "commits": 12,
+      "files": 222,
+      "insertions": 10234,
+      "deletions": 365
+    },
+    "isolated_branch": "pisces/h01-dual",
+    "dirty_at_fork": false,
+    "changes_vs_deployed": 0
+  },
+  "release": {
+    "root": "/opt/pisces-h01/releases/94d2c670024983debfaa21b6bff3812d1bf9accb",
+    "archive_sha256": "55fdba3be0e477e423bfec96164f28acccfe3e590e395374d8213a9411a2e9b5",
+    "local_inventory": "22f7d9464c97a8867b76d7201273d651469a49ca4f1890aa2963343f04e0ef08",
+    "inventory_check": "deploy/install --verify <release>",
+    "verified": true,
+    "checked_sha256": {
+      "codex": "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316",
+      "bin/context": "47140112d26a8a792693bd306e9948b95d6820013da5fb75bbe940d454f4e646",
+      "bin/thinkers": "d5f2e838ed66ae7474dab8374a472aab0cf7c38716c71468bf50e8d387db92d8",
+      "bin/shellm": "2f4b5ba3c171e2965386b2958106dca2f28406ae025683d8bdc37a487f84110c",
+      "thinkers/responder/step": "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325",
+      "thinkers/monolith/step": "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
+    }
+  },
+  "versions": {
+    "host": {
+      "python": "3.12.3",
+      "sqlite": "3.45.1",
+      "bash": "5.2.21",
+      "jq": "1.7",
+      "codex": "0.179.0"
+    },
+    "dev": {
+      "python": "3.12.14",
+      "sqlite": "3.53.1",
+      "bash": "5.2.37",
+      "codex_default_unused": "0.172.0-alpha.2",
+      "probed_cli": "0.179.0",
+      "schema": "codex-schema.json"
+    }
+  },
+  "observed_policy": {
+    "pin": "gpt-6.1-terra",
+    "catalog_source": "../evidence/provider-terra.json",
+    "effective_efforts": {
+      "ordinary": "high",
+      "autonomous_private": "max"
+    },
+    "ordinary_receive_tokens": 2048,
+    "ordinary_watchdog_s": 63,
+    "autonomous_shared_receive_tokens": 10000,
+    "shared_inactivity_s": 300,
+    "rest_s": 300,
+    "maximum_grant_s": 10800,
+    "submissions": 180,
+    "storage_bound": 48,
+    "previous_generations": 29,
+    "grant_attempt_bound": 19,
+    "maximum_units_inflight": 1,
+    "one_paired_dm": true,
+    "web_after_dm": false,
+    "account_cost": null,
+    "unobserved_internal_calls": null,
+    "renew": false,
+    "algorithm": "h01/2"
+  },
+  "prompts": {
+    "historical": "../evidence/cognition/paired",
+    "captured_current": "https://github.com/MutsumiThePhilosopher/Pisces/tree/f17713a782283b2d7cda09046a5ecd192974e2d9/contrib/pisces-h01/evidence/cognition/unicode",
+    "native_requests_sha256": {
+      "shared": "547c92ae50cd1336e1b8c9f8223864d6e3175c29d1f431b46444554734f103e6",
+      "inline": "80331703604270a70bf3b7317d176f041e36c08646d1195c90ecdcdbc5fd2001"
+    }
+  },
+  "evidence": {
+    "native_cloud": [
+      "h00-cloud.json",
+      "h01-cloud.json"
+    ],
+    "prompt_study_exit": 0,
+    "original_terra_arms_incomplete": 5,
+    "real_new_experiments": "NOT_RUN",
+    "check_evidence_exit": 0,
+    "shellcheck_exit": 0,
+    "core_loc": 12245,
+    "core_limit": 12500
+  }
+}

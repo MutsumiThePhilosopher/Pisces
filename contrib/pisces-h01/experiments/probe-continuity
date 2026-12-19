@@ -1,0 +1,63 @@
+#!/usr/bin/python3 -IS
+"""Inspect a pinned Codex App Server schema offline, with no provider or existing HOME."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+METHODS = {
+    "model/list": ("ModelList", set()),
+    "thread/start": ("ThreadStart", {"model", "cwd", "ephemeral", "sandbox", "approvalPolicy"}),
+    "thread/resume": ("ThreadResume", {"threadId", "model", "cwd", "sandbox", "approvalPolicy"}),
+    "turn/start": ("TurnStart", {"threadId", "input", "effort"}),
+    "turn/steer": ("TurnSteer", {"threadId", "expectedTurnId", "input"}),
+    "turn/interrupt": ("TurnInterrupt", {"threadId", "turnId"})
+}
+NOTICE = {"ThreadTokenUsageUpdatedNotification", "TurnCompletedNotification"}
+
+
+def probe(binary):
+    binary = binary.resolve(strict=True)
+    with binary.open("rb") as f:
+        sha = hashlib.file_digest(f, "sha256").hexdigest()
+    with tempfile.TemporaryDirectory() as tmp:
+        options = {"env": {"HOME": tmp, "CODEX_HOME": tmp, "PATH": "/usr/bin:/bin"},
+                   "cwd": tmp, "timeout": 45, "capture_output": True, "check": True,
+                   "stdin": subprocess.DEVNULL}
+        cli = subprocess.run([binary, "--version"], **options).stdout.decode().strip()
+        subprocess.run([binary, "app-server", "generate-json-schema", "--out", "spec"], **options)
+        root = Path(tmp)/"spec"
+        files = {str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest()
+                 for f in sorted(root.rglob("*.json"))}
+        digest = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+        fields = {}
+        def shape(item, required=()):
+            data = json.loads((root/"v2"/(item+".json")).read_bytes())
+            if data.get("type") != "object" or ("properties" not in data and item != "TurnInterruptResponse"):
+                raise ValueError("unexpected schema")
+            props = sorted(data.get("properties", {}))
+            if set(required) - set(props):
+                raise ValueError("protocol mismatch")
+            fields[item] = {"fields": props, "required": sorted(data.get("required", []))}
+        for method, (name, needs) in METHODS.items():
+            shape(name+"Params", needs)
+            shape(name+"Response")
+        for item in NOTICE:
+            shape(item, {"threadId"})
+    return {"schema": "pisces.codex.capabilities/1", "cli": cli, "binary_sha256": sha,
+            "schema_sha256": digest, "files": len(files), "shapes": fields,
+            "methods": {m: "probed" for m in METHODS}, "probe_scope": "schema-only",
+            "account_test": "NOT_RUN", "active_turn_test": "NOT_RUN",
+            "semantic_steer": "unverified", "remote_compute_cancel_confirmed": "unsupported",
+            "native_hidden_checkpoint": "unsupported", "provider_units": 0}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", required=True, type=Path)
+    args = parser.parse_args()
+    os.umask(0o077)
+    print(json.dumps(probe(args.binary), sort_keys=True, indent=2))
