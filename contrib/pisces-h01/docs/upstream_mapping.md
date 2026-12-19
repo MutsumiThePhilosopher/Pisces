@@ -25,7 +25,7 @@
 | docs/install.md、install.sh:42,436、tools/identity:151,319,889 | 安装会复制或链接 thinker 模板。已有身份可能保留旧副本。只给临时 HOME 执行无初始化安装和 identity new，不启动 dash、桥或正式身份。 |
 | design/trajectory_spec.md、bin/traj:311,401,447,1680,1753 | new 首条 trajectory 的 step_id 是轨迹 ID。append 从 stdin 接受含 type 的对象，保留指定 step_id，写 ts，可自动加 run_id，经敏感值过滤后以 mkdir 锁追加。仅 stdout/stderr 溢出写 blob。source、run_id、step_id 均可由写者设置，不能证明权限。fork/merge 只证明结构，需要额外授权与子日志核实。 |
 | design/THINKERS_spec.md、bin/thinkers:281,1016,1189,1556,2120 | start 无参数启动订阅，带名称的 start 会额外排 manual-trigger。注释和部分错误信息称 run，实际 case 仅接受 `thinkers step NAME` 同步手动入口（run 实测 rc=1）。dispatcher 读 tail -F 与 FIFO，按类型、source、active_thinkers 和忙碌状态派发。message/action 有界 FIFO，其余可合并。H01 消费日志，避免依赖每个通知必达。 |
-| design/monolith_thinker.md、design/monolith_backoff.md、thinkers/monolith/{step,prompt.md,subscriptions.jsonl} | 旧文中内联回复、trigger_self:true、阻塞 sleep 已失效。实际订阅 observation/action/merge/monolith-wake，跳过同名来源。EXIT trap 只在持有 dispatcher.token 时写 wake_at。thought 与可见工作分开。一次唤醒只路由一次，保留 act/share/think/learn/recall/goals/values/idle 和未决委托。 |
+| design/monolith_thinker.md、design/monolith_backoff.md、thinkers/monolith/{step,prompt.md,subscriptions.jsonl} | 旧文中内联回复、trigger_self:true、阻塞 sleep 已失效。实际订阅 observation/action/merge/monolith-wake，跳过同名来源。EXIT trap 只在持有 dispatcher.token 时写 wake_at。thought 与可见工作分开。H00 一次唤醒只路由一次，保留 act/share/think/learn/recall/goals/values/idle 和未决委托。 |
 | design/responder_thinker.md、thinkers/responder/step:161,187,224,665,884、bin/chat:37,117,175,796,891,938 | responder 独占 message。reply_to、decision 和新鲜 reply_claim 去重，chat reply 再作保护。旧设计所说 Monolith 与 responder 竞答不符合当前订阅。chat 写根轨迹，本地消息不证明网络投递。 |
 | design/context_assembly.md、design/tiered_memory.md、thinkers/_lib/common.sh:279,614,657、bin/context:304,409、bin/recap:189,667,918 | context 仍渲染角色消息数组。身份、skills、目标、近期流、recap --context 分层摘要、相关记忆、未决请求在 Monolith 拼装。recap 和近期流按类型筛选。未知类型在普通 context 可作为 user，故 H01 受信记录不携带 run_id，避免进入 --context-scope run。 |
 | bin/mem:224,329,550,575、bin/skills:341,450,471 | 保留记忆卡、检索、修改、技能提示与原始轨迹读取。结构化证据保留原始引用，摘要不升级为直接观察。 |
@@ -48,8 +48,9 @@ base=1bec519005db0d7c61d1dd8efb9ce545e79df8eb
 test "$(git rev-parse "$base^{tree}")" = 3912e83fb625f68e16b09b8b9a82ebc61504fdec
 git merge-base --is-ancestor "$base" HEAD
 git diff --name-only "$base" HEAD | grep -v '^contrib/pisces-h01/'
-git diff "$base" HEAD -- thinkers/monolith/step
-git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools tests
+git diff "$base" HEAD -- thinkers/monolith/step bin/shellm
+git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools tests thinkers \
+  ':(exclude)bin/shellm' ':(exclude)thinkers/monolith/step'
 ```
 
 | 比较点 | 公开 SHA | 适用范围 |
@@ -63,7 +64,7 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 
 ## 集成决定与合同差异
 
-1. **只改一个核心文件。** `thinkers/monolith/step:29,332–352,608–610,654–658`。钩子必须是受信环境中的绝对可执行路径。未设时不调用扩展。前置步骤仅附加有限块，后置步骤匹配已经生成的 prompt/run，并仅在有依据且原生运行成功时缩短已有正延时。每次调用受 `timeout -k 2 12` 保护，慢或失败则本轮不采用结果。没有添加订阅、后台思考进程或新回复器。原生层在 cloc 2.06 下从 12154 到 12172 行，增量 18，未调整 12500 的上限。
+1. **两处按需启用的原生入口。** 在初版的 `thinkers/monolith/step` 钩子之外，本次增加 `bin/shellm`。旧模式仍读上游模板，H01 由 [profile.py](../sandbox/profile.py) 选择临时 thinker 树和独立系统提示。当前 `step:186–405,662–710` 调用受信绝对路径的 `before/after`，两者有 12 秒保护和 2 秒清理时限。`bin/shellm:2127,2148,2920` 处理输出协议提示、完整系统提示和共享授权下每次请求前的 `gap`。后者在构造下一条上下文之前运行，暂停或截止能阻止下一次提交。此处可能运行受限的原生 responder，不能套用上下文拼装的 12 秒限制。CLI 直接设置环境变量不能取得受信通信、凭据或预算。没有增加订阅、后台思考进程或新回复器。cloc 2.06 在 H00 为 12154，初版 12172，`2d3f3ac` 为 12233，均使用原 12500 上限。
 2. **事件名采用封装。** 原生类型 `h01.request` 和 `h01`，后者含 `kind=h01.*`。提案与受信的签收分开。专用控制目录不进入身份或模型挂载。授权、预算、路由和认证属于控制面，不能通过重放补发。SQLite 为本地可重建投影。[schema.md](schema.md) 说明事件、算法、时间、覆盖和修正的精确定义。
 3. **模型的 Bash 保持原生。** 保留原版 `shellm` 和 Docker broker。研究配置在其本地执行边界外增加独立命名空间和受限追加通道，只有专门的实验启动器会使用。普通本地 shell 本身不受信。受限主机用预建隔离槽，模型无法决定挂载或取得控制凭据。模拟和受限实际客户端均经 `bin/llm` 的 adapter 协议。真实行为比较另用本地 GGUF，避免把个人登录当通用实验凭据。
 4. **时限和资源是实验边界。** 受信采样在决策边界进行，无法保证每个短暂变化都被采到。无覆盖就保持未观测。预算按调用预留、输出上限和墙钟执行，无法替外部服务保证金额硬上限。上下文预算按 UTF-8 字节估算，实际 tokenizer 和账本另计。保留上游真实的消息优先、有界排队、合并和背压限制。

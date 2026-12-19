@@ -84,4 +84,5 @@
 | T12 扫码目录隔离 | IMPLEMENTED_AND_TESTED | [启动入口](../deploy/qq-scan)，[两种真实空窗口自检](../evidence/desktop/isolated.json)。不涵盖登录后的真实消息操作 |
 | T08/T09/T11/T12 整段共享预算 | IMPLEMENTED_AND_TESTED | [前台控制](../sandbox/focus.py)，[额度边界](../evidence/private-dm/limits.txt)与[时间、工具反馈](../evidence/private-dm/focus.txt)。仅说明有限时段机制 |
 | T02/T08/T10/T11/T12 单一 Slack 私聊 | IMPLEMENTED_AND_TESTED | [单次原生交换](slack.md)、[模拟消息链](../evidence/private-dm/receipts.json)、[配对和边界测试](../evidence/private-dm/slack.txt)。真实第三方服务由独立测试端点替代，未实际投递 |
-| Slack 真实消息 | IMPLEMENTED_NOT_VERIFIED | [受限传输](../sandbox/slack_api.py)由操作者独立配对、单次授权。离线回执及公开 API 可达不证明实际送达 |
+| Slack 真实消息 | PARTIAL | [受限传输](../sandbox/slack_api.py)需单独配对。已有操作者批准的投递确认，接收计数和结果仅留在受控主机。服务器回执不能证明已读。轮中插入在合成私信上验证，不能外推为真实私信均能即刻到达 |
+| T08/T09/T12 单设备观测 | IMPLEMENTED_AND_TESTED | [只读站点](../monitor/README.md)、[签名与回执检查](../tests/test_monitor.py)、[浏览器](../experiments/check-owner-ui) 和 [隔离与 HTTPS 结果](../evidence/observation/checks.json)。设备登录测试使用临时浏览器密钥。部署后还需核对本人设备指纹，不公开实例数据 |

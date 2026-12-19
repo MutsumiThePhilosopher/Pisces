@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Chromium integration. Synthetic receipts + real app, isolated in a fresh network namespace."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import sys
+import tempfile
+import threading
+from urllib.parse import urlsplit
+
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from monitor import readout,web
+from playwright.sync_api import sync_playwright
+
+
+def sample():
+    t=1704070800
+    event=dict(index=1,calls=2,presented=True,decision="simulated",queue_ms=5090,compose_ms=9800,
+               delivery_ms=3400)
+    counts=dict.fromkeys(("action","thought","idle","observation","shell-output","h01.request","final"),1)
+    wake=dict(round=1,checkpoint=2,complete=True,start=t,finished=t+489,calls=4,web=1,web_ok=1,
+              activities=counts,bad_exits=0,in_tok=34567,out_tok=5234,inline=[event],
+              boundary=dict(reason="voluntary_final",max_output=10000,worker_seconds=300,
+                  window_ms=800000,progress_events=238,elapsed_ms=328000,quiet_ms=2000))
+    dm=dict(inline=1,presented=1,received=1,polls=8,interval_s=2,last=dict(
+            finished=t+790,decision="no-new-message"))
+    grant=dict(start=t,until=t+10800,completed=1,requests=180,reserved=6,rest_seconds=300,limit=12,
+               real=False,active=True,priority=True,direct=True,previous=1,rounds=[wake],
+               closed=None,pending=True,issue=None,attempted=2,private_dm=dm,last=wake)
+    work=dict(kind="wake",start=t+791,times=[t+795,t+817])
+    products=readout.products([
+        dict(type="shellm-run",step_id="run"),
+        dict(type="message",content="excluded_private"),
+        dict(type="thought",source="monolith",content="这页提到河道改向。我想起上次读的那张旧地图，两处渡口的名字没有变。",run_id="run"),
+        dict(type="observation",source="monolith",content="一行原样显示的标记 <img src=x>。",run_id="run"),
+        dict(type="shell-output",stdout=json.dumps(dict(untrusted=True,page=3,pages=8,text="雨停时，渡船刚好靠岸。")),run_id="run"),
+        dict(type="final",content="下次可以去查年代，或者再读一次。",run_id="run")])
+    extra={2:dict(**readout.recheck(products),
+        native=dict(calls=2,efforts=["max"],out_tok=4000,think_tok=3072),
+        auxiliary=dict(calls=2,efforts=["high"],out_tok=1234,think_tok=1000))}
+    snap=readout.build(grant,t+822,work,extra)
+    snap["rows"][0]["samples"]=[
+        dict(group="native",effort="max",request_ms=30010,in_tok=12345,out_tok=1300,think_tok=1100),
+        dict(group="auxiliary",effort="high",request_ms=9800,in_tok=4002,out_tok=700,think_tok=502),
+        dict(group="auxiliary",effort="high",request_ms=10400,in_tok=3890,out_tok=534,think_tok=498),
+        dict(group="native",effort="max",request_ms=328000,in_tok=14330,out_tok=2700,think_tok=1972)]
+    previous=[dict(kind="thought",at=t-4500,text="合成的旧页。")]
+    return json.dumps(dict(snap,checked=True,previous_notes=previous)).encode()
+
+
+def run(folder,shots,binary):
+    ip="192.0.2.24"
+    base="https://"+ip
+    allowed=folder/"device"
+    gate=web.Gate(ip,"100.64.12.34:8771",hashlib.sha256(b"test").hexdigest(),allowed)
+    listener=socket.socket(socket.AF_UNIX)
+    listener.bind(str(folder/"listener"))
+    listener.listen(8)
+    seen=[]
+    current=[sample()]
+    server=web.Web(listener,gate,False,lambda:current[0])
+    thread=threading.Thread(target=server.serve_forever,kwargs={"poll_interval":.02},daemon=True)
+    thread.start()
+
+    def forward(route):
+        req=route.request
+        url=urlsplit(req.url)
+        if url.scheme!="https" or url.netloc!=ip or url.query:
+            seen.append(0)
+            return route.abort()
+        body=req.post_data_buffer or b""
+        hdr=req.all_headers()
+        msg=[f"{req.method} {url.path} HTTP/1.1",f"Host: {ip}",f"Content-Length: {len(body)}"]
+        for name in ("origin","content-type","sec-fetch-site","sec-fetch-mode"):
+            if name in hdr:
+                msg.append(name+": "+hdr[name])
+        with socket.socket(socket.AF_UNIX) as c:
+            c.settimeout(4)
+            c.connect(server.server_address)
+            c.sendall(("\r\n".join(msg)+"\r\n\r\n").encode()+body)
+            with c.makefile("rb") as stream:
+                headers,raw=stream.read().split(b"\r\n\r\n",1)
+        status,*lines=headers.decode().split("\r\n")
+        code=int(status.split()[1])
+        seen.append(code)
+        route.fulfill(status=code,headers=dict(line.split(": ",1) for line in lines),body=raw)
+
+    try:
+        with sync_playwright() as p:
+            browser=p.chromium.launch(headless=True,executable_path=binary)
+            ctx=browser.new_context(locale="zh-CN",viewport={"width":390,"height":844},
+                                    service_workers="block",has_touch=True,is_mobile=True)
+            ctx.route("**/*",forward)
+            page=ctx.new_page()
+            errors=[]
+            page.on("pageerror",lambda e:errors.append(type(e).__name__))
+            page.set_default_timeout(7000)
+            page.goto(base+"/")
+            page.wait_for_selector("#finger:visible")
+            assert 401 in seen and "渡口" not in page.content()
+            fp="".join(page.locator("#finger").inner_text().split())
+            assert re.fullmatch("[a-f0-9]{32}",fp)
+            if shots:
+                page.screenshot(path=shots/"unpaired.png")
+            page.reload()
+            page.wait_for_selector("#finger:visible")
+            assert "".join(page.locator("#finger").inner_text().split())==fp
+            allowed.write_text(fp+"\n")
+            page.click("#access")
+            page.wait_for_selector("#board:visible")
+            assert page.locator("#phase").inner_text()=="正在自主思考"
+            assert "最近一次预留" in page.locator("#liveLead").inner_text()
+            page.click("#live summary")
+            assert "间隔 22 秒" in page.locator("#liveLines").inner_text()
+            assert "本段开始前" in page.locator("#livePoll").inner_text()
+            assert page.locator("#liveLines .tick").count()==3
+            assert "进入了本轮下一次" in page.locator(".inline-dm").inner_text()
+            assert "excluded_private" not in page.content()
+            assert not page.locator(".note img").count()
+            assert "<img src=x>" in page.locator(".observation").inner_text()
+            page.click(".meter summary")
+            assert page.locator(".meter tbody tr").count()==4
+            assert "328.0s" in page.locator(".meter tbody").inner_text()
+            assert page.locator("#previous").is_visible()
+            for w in (320,360,390,430,768,1280):
+                page.set_viewport_size({"width":w,"height":890})
+                assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
+                if shots and w in (390,1280):
+                    page.screenshot(path=shots/f"active-{w}.png",full_page=True)
+            for k in ("read","dialog","wake","all"):
+                page.click('[data-mode="'+k+'"]')
+                assert page.locator("#feed details.card").count()==1
+            page.click("#chart button")
+            # No mutation of browser state. Supply the next signed HTTP read
+            # with the same data contract at other lifecycle boundaries.
+            initial=json.loads(sample())
+            empty=dict(initial,rows=[],reserved=11,lost=10,completed=0,
+                       work=dict(kind="wake",start=initial["start"]+791,times=[initial["start"]+795]))
+            current[0]=json.dumps(empty).encode()
+            page.click("#reload")
+            page.wait_for_selector("#feed .panel")
+            assert "10 次" in page.locator("#budget").inner_text()
+            assert "—" in page.locator("#totals").inner_text()
+            page.locator("#previous summary").click()
+            assert page.locator("#lastNotes").is_visible()
+            stopped=dict(initial,active=False,status="stopped",ended=initial["now"],work=None,
+                         stop="time_margin",eligible=False,between=False,reserved=14,lost=10)
+            current[0]=json.dumps(stopped).encode()
+            page.click("#reload")
+            page.wait_for_selector("#live",state="hidden")
+            assert "时段已结束" in page.locator("#phase").inner_text()
+            assert "未在查收" in page.locator("#dmstate").inner_text()
+            assert not page.locator("#lastNotes").is_visible()
+            assert "渡口" in page.content()
+            assert not page.locator("#liveLines .tick").count()
+            current[0]=sample()
+            page.click("#reload")
+            page.wait_for_selector("#live:visible")
+            page.click("#hide")
+            assert "渡口" not in page.content() and "合成的旧页" not in page.content()
+            assert not page.locator("#liveLines .tick").count()
+            page.click("#access")
+            page.wait_for_selector("#board:visible")
+            second=browser.new_context(service_workers="block")
+            second.route("**/*",forward)
+            outsider=second.new_page()
+            outsider.goto(base+"/")
+            outsider.wait_for_selector("#finger:visible",timeout=7000)
+            assert "".join(outsider.locator("#finger").inner_text().split())!=fp
+            assert "渡口" not in outsider.content()
+            second.close()
+            allowed.unlink()
+            page.click("#reload")
+            page.wait_for_selector("#finger:visible")
+            assert "渡口" not in page.content() and not errors and set(seen)=={200,401},(errors,seen)
+            print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
+                  widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
+                  interrupted=True,stopped=True)))
+            browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+if __name__=="__main__":
+    if not __debug__ or not os.getuid() or any(n!="lo" for _,n in socket.if_nameindex()):
+        sys.exit("Run without -O as an unprivileged user inside an isolated network namespace.")
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--chromium",default="/usr/bin/chromium")
+    parser.add_argument("--shots",type=Path)
+    args=parser.parse_args()
+    with tempfile.TemporaryDirectory() as space:
+        run(Path(space),args.shots,args.chromium)

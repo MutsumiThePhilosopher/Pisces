@@ -1,0 +1,428 @@
+"""Owner-only, one-way view of receipts. The HTTP process never gets a slot or log path."""
+import json
+import os
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+import time
+import unicodedata
+
+HERE = Path(__file__).resolve().parent
+SOURCE = HERE.parent if (HERE.parent/"sandbox").is_dir() else Path("/run/eye/runtime/contrib/pisces-h01")
+sys.path.insert(0, str(SOURCE))
+sys.dont_write_bytecode = True
+from pisces_h01 import adapter, limits, native_model
+from pisces_h01.codec import canonical, hashed, native_time, number, parse, public_data, require, uid
+from sandbox import connected, focus, inline, interval, night_review, telemetry, vault
+
+CAP = 1024 * 1024
+KINDS = ("thought", "action", "observation", "final", "book", "web")
+STATES = ("supported","refuted","contested","unknown")
+VERDICTS = ("verified","contradicted","expired_unobserved","inapplicable","cancelled","invalid")
+SIGNS = ("h01.belief.revised", "h01.prediction.resolved", "h01.attention.presented",
+         "h01.web.requested", "h01.web.received")
+PRIVATE = re.compile(
+    r"(?i)(?:\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b|[a-z0-9+/_-]{36,}|"
+    r"https?://|(?<!\d)\d{9,}(?!\d)|密码|口令|验证码|私钥|密码重置|订阅链接|"
+    r"(?<!\w)(?:authorization|password|passphrase|secret|set-cookie|cookie|api[_-]?key|"
+    r"otp|bearer|access[_-]?token|refresh[_-]?token|session[_-]?id|credential)\b)")
+
+
+def count(n, maximum=2**45):
+    return number(n, 0, maximum, integer=True)
+
+
+def known(value, choices, default=None):
+    return value if type(value) is str and value in choices else default
+
+
+def excerpt(value, limit=1800):
+    # Only explicit, user-requested artifacts. No raw commands, hidden thought
+    # fields, arbitrary stdout, queries, links, local files or chat messages.
+    if not isinstance(value, str) or not value.strip() or len(value) > 65536:
+        return None
+    try:
+        text = unicodedata.normalize("NFKC", value)
+        public_data(text)
+        if PRIVATE.search(text):
+            return None
+        if any(unicodedata.category(c) in ("Cc", "Cf", "Cs") and c not in "\n\r\t" for c in value):
+            return None
+        return value.strip()[:limit]
+    except (ValueError, TypeError, UnicodeError, RuntimeError):
+        return None
+
+
+def page_line(line, observed):
+    if not line.startswith("{") or len(line) > 32000:
+        return
+    try:
+        x = json.loads(line)
+        if not isinstance(x, dict) or x.get("untrusted") is not True or type(x.get("page")) is not int:
+            return
+        p = count(x["page"], 100000)
+        if p < 1:
+            return
+        if set(x) == {"page","pages","text","untrusted"} and p <= count(x["pages"], 100000):
+            return "book", x["text"], p
+        if x.get("status") == "ok" and isinstance(x.get("receipt"),str):
+            rid = x.pop("receipt")
+            x.pop("web_reads_left",None)
+            x.pop("block_reads_left",None)
+            if (observed.get(rid)==hashed(x) and set(x)=={"page","status","untrusted","text",
+                                                           "title","url","links","more","truncated"}):
+                observed.pop(rid)
+                return "web", x["text"], p
+    except (ValueError, TypeError, UnicodeError, RuntimeError, RecursionError):
+        return
+
+
+def products(steps, limit=5800):
+    runs = {s["step_id"] for s in steps if s.get("type") == "shellm-run"}
+    require(len(runs) == 1, "multiple_runs")
+    rows, signals, changes, observed = [], {}, [], {}
+    withheld = False
+
+    def note(kind, text, page=None, stamp=None):
+        nonlocal limit, withheld
+        n = min(limit, 900 if page else 2400)
+        # Preserve space for a handoff even after a long reading.
+        if kind != "final":
+            n = min(n, max(0, limit-650))
+        value = excerpt(text, n)
+        if not value or len(rows) >= (15 if kind == "final" else 14):
+            withheld = True
+            return
+        limit -= len(value)
+        at = native_time(stamp)//1000 if stamp is not None else None
+        rows.append(dict(kind=kind, text=value, page=page, at=at, cut=len(value) < len(text.strip())))
+
+    for s in steps:
+        kind = s.get("type")
+        if kind == "h01" and s.get("kind") in SIGNS:
+            k = s["kind"].split(".", 1)[-1]
+            signals[k] = signals.get(k, 0)+1
+            payload = s.get("payload",{})
+            if (k=="web.received" and s.get("producer")=="observer" and s.get("mode")=="actual"
+                    and payload.get("status")=="ok"):
+                observed[s["step_id"]] = payload["digest"]
+            if k=="belief.revised":
+                for delta in payload.get("changes",[])[:8]:
+                    before = known(delta.get("before"),STATES,"new")
+                    after = known(delta.get("after"),STATES)
+                    if after and before!=after and len(changes)<16:
+                        changes.append([before,after])
+            if k=="prediction.resolved" and known(payload.get("status"),VERDICTS) and len(changes)<16:
+                changes.append(["forecast",payload["status"]])
+        if s.get("run_id") not in runs:
+            continue
+        if (kind in ("thought", "action", "observation") and s.get("source") == "monolith") or kind == "final":
+            note(kind, s.get("content"), stamp=s.get("ts"))
+        elif kind == "shell-output" and isinstance(s.get("stdout"), str):
+            for line in s["stdout"][:64000].splitlines()[:80]:
+                item = page_line(line, observed)
+                if item:
+                    note(*item, stamp=s.get("ts"))
+    return dict(notes=rows, signals=signals, changes=changes, withheld=withheld)
+
+
+def samples(steps, ledger):
+    """Extract only numeric usage and enumerated labels. Never return prompt or response fields."""
+    runs={s["step_id"] for s in steps if s["type"]=="shellm-run"}
+    return [dict(group="native" if e.get("run_id") in runs else "auxiliary",
+                 effort=known(e.get("h01_effort"),telemetry.EFFORTS),
+                 in_tok=e["in_tok"],out_tok=e["out_tok"],think_tok=e.get("think_tok"),
+                 request_ms=e.get("h01_request_ms")) for e in ledger]
+
+
+def check_samples(values, row):
+    require(type(values) is list and len(values)<=180, "meter_size")
+    result=[]
+    for e in values:
+        group=known(e["group"],("native","auxiliary"))
+        require(group,"meter_group")
+        t=e["think_tok"]
+        result.append(dict(group=group, effort=known(e.get("effort"),telemetry.EFFORTS),
+                           in_tok=count(e["in_tok"],10**7),out_tok=count(e["out_tok"],10**7),
+                           think_tok=count(t,10**7) if t is not None else None,
+                           request_ms=duration(e,"request_ms")))
+    for group in ("native","auxiliary"):
+        matching=[e for e in result if e["group"]==group]
+        require(len(matching)==row[group]["calls"],"meter_count")
+        for k in ("in_tok","out_tok","think_tok","request_ms"):
+            total=telemetry.total(matching,k,limits.WINDOW_SECONDS*1000)
+            require(total==row[group][k],"meter_total")
+    return result
+
+
+def sealed(records, previous):
+    """Run only in the networkless, dropped-UID read-only view."""
+    folder = Path("/run/eye/records")
+    require(os.getuid() == os.geteuid() == 65534 and not os.getgroups() and
+            {n for _,n in socket.if_nameindex()} <= {"lo"} and
+            os.statvfs(folder).f_flag & os.ST_RDONLY, "isolation")
+    meters = night_review.reconcile(folder, records, measured=True)["measurements"]
+    # Check each immutable generation prefix in reconcile. Extract only the
+    # matching suffix of a private Monolith wake. Never export dialog content.
+    past = spent = 0
+    cards, calls = {}, {}
+    prior=max((r["checkpoint"] for r in records[:previous] if "session" in r),default=0)
+    for rec in records:
+        idx = count(rec["checkpoint"], 48)
+        identity = folder/f"v{idx}"/"ids/pisces"
+        header = night_review.checked_file(identity/"info.txt", 16384).decode()
+        root = uid(dict(line.split("=",1) for line in header.splitlines())["root_trajectory"])
+        log,_ = adapter.find_log(identity/"trajectories",root)
+        data = night_review.checked_file(log)
+        path=identity/"usage/llm.jsonl"
+        ledger=night_review.checked_file(path) if os.path.lexists(path) else b""
+        if idx>previous or idx==prior:
+            steps=[parse(line,adapter.LINE_MAX) for line in data[past:].splitlines()]
+            if rec["state"] == "follow" and "session" in rec:
+                cards[str(idx)] = products(steps, min(5800,175000//max(1,len(records)-previous+1)))
+            if idx>previous:
+                calls[str(idx)]=samples(steps,[parse(line,65536) for line in ledger[spent:].splitlines()])
+        past = len(data)
+        spent = len(ledger)
+    print(canonical(dict(meters=meters, cards=cards, calls=calls)))
+
+
+def recheck(card):
+    safe = []
+    for e in card["notes"][:15]:
+        kind = known(e["kind"], KINDS)
+        page = count(e["page"],100000) if kind in ("book","web") else None
+        t = excerpt(e["text"], 2400)
+        if t and kind:
+            at=count(e["at"],253402300799) if e.get("at") is not None else None
+            safe.append(dict(kind=kind, page=page, at=at, text=t, cut=e.get("cut") is True))
+    return dict(notes=safe, withheld=card.get("withheld") is True or len(safe) != len(card["notes"]),
+                changes=[[a,b] for a,b in card["changes"][:16]
+                         if a in (*STATES,"new") and b in STATES or a=="forecast" and b in VERDICTS],
+                signals={k: count(v,10000) for k,v in card["signals"].items() if "h01."+k in SIGNS})
+
+
+def details(slot, end, previous):
+    base,_ = vault.layout(slot)
+    folder = base.with_name(base.name+".interval")
+    state = interval.state(folder)
+    rs = [interval.read(folder, p.name) for p in sorted(folder.glob("pulse-*.json"))]
+    rs = [x for x in rs if x["state"] in ("partial","completed")]
+    rs += night_review.continuations(base,state,night_review.closed_marker(folder).is_file())
+    require(len(rs) >= end and 1 <= end <= 48, "incomplete")
+    rs = rs[:end]
+    # The reader receives trusted control receipts, never a request from a browser.
+    result = subprocess.run(["/usr/bin/python3","-ISB",str(HERE/"readout.py"),"--sealed"],
+                            input=canonical([rs,previous]).encode(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                            timeout=35, user=65534, group=65534, extra_groups=(), cwd="/",
+                            env=dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", TZ="UTC"))
+    require(result.returncode == 0, "reader")
+    bundle = json.loads(result.stdout)
+    require(len(result.stdout) < CAP, "view_size")
+    rows = telemetry.checked(bundle["meters"], rs)
+    index = {}
+    for rec,row in zip(rs,rows,strict=True):
+        i = row["checkpoint"]
+        latency = row["latency"] or {}
+        data = {k: latency.get(k) for k in telemetry.DURATIONS}
+        for label in ("native","auxiliary"):
+            sample = row[label]
+            data[label] = dict(sample)
+        if i>previous:
+            data["samples"]=check_samples(bundle["calls"][str(i)],row)
+        if rec["state"] == "follow" and "session" in rec and str(i) in bundle["cards"]:
+            data.update(recheck(bundle["cards"][str(i)]))
+        if rec["state"] == "follow" and "session" in rec and i>previous:
+            require("notes" in data,"missing_card")
+        index[i] = data
+    return index
+
+
+def live_work(base, s, end):
+    if not s["active"] or s.get("closed"):
+        return None
+    location = base/f'period-{s["previous"]:02}'
+    if "private_dm" in s and not s.get("direct"):
+        location /= "connected"
+    if s.get("priority") and not s.get("direct"):
+        location /= "priority"
+    if s.get("resumptions"):
+        location /= f'resume-{count(s["resumptions"],48):02}'
+    claims = [(f'input-{end+1:02}',"dialog"), (f'begin-{count(s["completed"])+1:02}',"wake")]
+    for name,kind in claims:
+        if (location/name).is_file():
+            begin = interval.read(location,name)
+            stamp = count(begin["start"])
+            prior = (count(begin["previous"]) if kind == "dialog"
+                     else s["requests"]-count(begin["session"]["requests_left"]))
+            require(0 <= prior <= s["reserved"], "claim_count")
+            times = []
+            for j in range(prior+1, count(s["reserved"],180)+1):
+                item = interval.read(location,f"call-{j:03}")
+                require(item.get("dialog")==end+1 if kind=="dialog"
+                        else item.get("round")==s["completed"]+1, "claim")
+                when = count(item["at"])
+                require(stamp <= when < s["until"], "claim_time")
+                times.append(when)
+            return dict(kind=kind,start=stamp,times=times)
+    return None
+
+
+def duration(item, name):
+    t = item.get(name)
+    return count(t, limits.WINDOW_SECONDS*1000) if t is not None else None
+
+
+def during(e):
+    return dict(index=count(e["index"],179), calls=count(e["calls"],native_model.CALLS),
+                presented=e["presented"] is True, result=known(e["decision"],inline.OUTCOMES),
+                queue_ms=duration(e,"queue_ms"), compose_ms=duration(e,"compose_ms"),
+                delivery_ms=duration(e,"delivery_ms"))
+
+
+def activity(row,extra):
+    out = {k: count(row[k]) for k in ("checkpoint","start","finished","calls","in_tok","out_tok")}
+    if "decision" in row:
+        delay = row.get("queue_ms")
+        out.update(kind="dialog", queue_ms=count(delay) if delay is not None else None,
+                   result=known(row["decision"],telemetry.OUTCOMES))
+    else:
+        b = row.get("boundary") or {}
+        a = row["activities"]
+        out.update(kind="wake", num=count(row["round"]), complete=row["complete"] is True,
+                   unmetered=count(row.get("unmetered",0),1),
+                   web=count(row["web"]), web_ok=count(row["web_ok"]), bad=count(row["bad_exits"]),
+                   result=known(b.get("reason"),("voluntary_final","final_at_limit","final_with_error",
+                       "call_limit_without_final","native_error","no_final","provider_network",
+                       "provider_worker_timeout","provider_output_limit","provider_idle_timeout",
+                       "provider_window_deadline","window_margin","operator_pause","operator_stop")),
+                   embedded=[during(e) for e in row.get("inline",[])],
+                   cap=count(b["max_output"]) if "max_output" in b else None,
+                   wait=count(b["worker_seconds"]) if "worker_seconds" in b else None,
+                   idle_clock="window_ms" in b, elapsed_ms=duration(b,"elapsed_ms"),
+                   quiet_ms=duration(b,"quiet_ms"),
+                   signals_seen=count(b["progress_events"]) if "progress_events" in b else None,
+                   activities={k:count(a[k]) for k in ("action","thought","idle","observation",
+                                                       "shell-output","h01.request","final")})
+    out.update(extra.get(row["checkpoint"], {}))
+    return out
+
+
+REASONS = ("requests","time_margin","deadline","capacity","rounds","offline",
+           "operator_stop","operator_pause","incomplete","interrupted","failed")
+POLLS = (*inline.OUTCOMES, "no-new-message", "slack_busy", "slack_disabled",
+         "slack_unconfirmed", "slack_ratelimited", "cooldown", "history_gap")
+
+
+def build(s, now, work, extra):
+    rows = sorted(s.get("rounds", [])+s.get("dialogs", []), key=lambda r:r["checkpoint"])
+    last = s.get("last")
+    since = count(last["finished"]) if last else count(s.get("discarded_end",0) or 0)
+    due = since + count(s["rest_seconds"]) if since else s["start"]
+    dm = s.get("private_dm") or {}
+    poll = dm.get("last") or {}
+    last_poll = poll.get("finished")
+    active = bool(s["active"] and not s["closed"] and now < s["until"])
+    left, calls = s["until"]-now, s["requests"]-s["reserved"]
+    eligible = (active and dm and left >= connected.DM_MARGIN and
+                calls >= native_model.CALLS and len(rows)+s["previous"]<vault.WAKE_CHECKPOINTS)
+    # The release doesn't record the applied idle policy in a fresh grant.
+    # Use the most conservative admission margin until there is a receipt.
+    boundary = (last or {}).get("boundary",{})
+    seconds = boundary.get("worker_seconds",limits.SHARED_SECONDS)
+    admission = limits.admission(seconds)
+    gap_ok = (eligible and work and work["kind"]=="wake" and s.get("priority")
+              and calls >= inline.MIN_CALLS and left >= max(inline.MIN_SECONDS,admission+30))
+    safe_wake = (active and not work and not s["pending"] and calls and
+                 s["attempted"] < s["limit"] and s["previous"]+len(rows)<vault.WAKE_CHECKPOINTS
+                 and max(now,due)+max(focus.MINIMUM,admission+50) <= s["until"])
+    status = ("review" if s["issue"] or (s["pending"] and not active) else
+              "stopped" if not active else work["kind"] if work else
+              "saving" if s["pending"] else "rest" if now < due else
+              "ready" if safe_wake else "listening" if eligible else "ending")
+    d = {k: count(s[k]) for k in ("start","until","completed","requests","reserved","limit","rest_seconds")}
+    d.update(now=now,active=active,real=s["real"] is True,status=status,
+             stop=known((s.get("closed") or {}).get("reason"),REASONS),
+             interrupted=known(((s.get("issue") or {}).get("controller") or {}).get("category"),
+                               ("missing_receipt",)),
+             ended=count(s["closed"]["ended"]) if s.get("closed") else None,
+             lost=count(s.get("abandoned",0)),work=work,
+             due=due if safe_wake else None,
+             messages={k:count(dm.get(k,0)) for k in ("received","delivered","failed","no-reply",
+                                                       "unconfirmed","skipped","polls","interval_s",
+                                                       "inline","presented","reply-failed")},
+             linked=bool(dm),eligible=bool(eligible),between=bool(gap_ok),
+             poll_result=known(poll.get("decision"),POLLS),
+             last_poll=count(last_poll) if last_poll is not None else None,
+             rows=[activity(item,extra) for item in rows])
+    return d
+
+
+class Readout:
+    def __init__(self, slot):
+        self.slot = slot
+        self.cached = self.last = None
+        self.extra = {}
+        self.retry = self.fresh = 0
+
+    def snapshot(self):
+        if time.monotonic() < self.fresh and self.last:
+            return self.last
+        s = focus.status(self.slot,detailed=True)
+        base, guard = vault.layout(self.slot)
+        if s.get("started") is False:
+            return b'{"status":"empty"}'
+        end = count(s["previous"]+s["completed"]+len(s.get("dialogs",[])),48)
+        key = guard["instance"],end,s["previous"]
+        if self.cached and self.cached[0] != key[0]:
+            self.extra, self.cached, self.retry = {}, None, 0
+        if self.cached != key and time.monotonic() >= self.retry:
+            try:
+                self.extra = details(self.slot,end,s["previous"])
+                self.cached = key
+                self.retry = 0
+            except Exception:
+                self.retry = time.monotonic()+30
+        now = int(time.time())
+        state = build(s,now,live_work(base,s,end),self.extra)
+        state["checked"] = self.cached == key
+        if self.cached and self.cached[2]==s["previous"]:
+            prior=max((i for i,x in self.extra.items() if i<=s["previous"] and x.get("notes")),default=0)
+            if prior:
+                state["previous_notes"]=self.extra[prior]["notes"]
+        payload = canonical(state).encode()
+        require(len(payload) < CAP, "size")
+        self.last = payload
+        self.fresh = time.monotonic()+1.2
+        return payload
+
+
+def serve(slot):
+    require(not os.getuid() and os.environ.get("LISTEN_PID")==str(os.getpid())
+            and os.environ.get("LISTEN_FDS")=="1", "socket")
+    reader = Readout(slot)
+    with socket.socket(fileno=3) as listener:
+        listener.settimeout(120)
+        while True:
+            try:
+                conn,_ = listener.accept()
+            except TimeoutError:
+                return
+            # One-way. There is no parser for client bytes on this side.
+            with conn:
+                try:
+                    conn.settimeout(2)
+                    conn.sendall(reader.snapshot())
+                except Exception:
+                    pass
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--sealed"]:
+        sealed(*parse(sys.stdin.buffer.read(131073),131072))
+    elif len(sys.argv)==3 and sys.argv[1]=="--owner":
+        serve(sys.argv[2])
+    else:
+        sys.exit(2)

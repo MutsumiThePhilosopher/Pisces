@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 300" fill="none">
+<defs>
+  <linearGradient id="scale" x1="0" x2=".15" y1=".15" y2="1">
+    <stop stop-color="#fff8df"/><stop offset=".45" stop-color="#f6e7bf"/><stop offset="1" stop-color="#93c8bc"/>
+  </linearGradient>
+  <linearGradient id="tail" x1="0" y1="0" x2="1" y2=".8">
+    <stop stop-color="#ffb877"/><stop offset=".55" stop-color="#f9d3a4"/><stop offset="1" stop-color="#86dfcc" stop-opacity=".28"/>
+  </linearGradient>
+  <linearGradient id="red" x1=".1" y1="0" x2=".95" y2="1">
+    <stop stop-color="#ff925e"/><stop offset="1" stop-color="#e8492e"/>
+  </linearGradient>
+  <pattern id="mesh" width="11" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-29)">
+    <path d="M0 0Q11 6 0 13M5.5-6.5Q16 0 5.5 6.5T5.5 19.5" stroke="#355655" stroke-width=".65" opacity=".36"/>
+  </pattern>
+  <path id="body" d="M53 126C60 103 111 76 160 73C223 69 253 98 300 103Q312 102 323 99L326 112C286 129 246 114 212 117C146 118 123 164 66 148Q48 141 53 126Z"/>
+  <clipPath id="edge"><use href="#body"/></clipPath>
+  <g id="koi">
+    <path fill="url(#tail)" d="M302 104C394 82 350 9 445 6C417 24 407 73 375 92C426 76 446 108 465 96C441 135 387 147 314 112L302 111Z"/>
+    <path fill="url(#tail)" d="M126 96C158 33 217 59 241 28C247 57 206 77 174 85ZM123 133C177 125 170 193 204 194C161 200 136 177 126 154ZM219 113Q262 158 285 138Q262 116 248 109ZM206 86Q233 55 267 71L246 93Z"/>
+    <g stroke="#fff2d2" opacity=".58" stroke-width="1.1">
+      <path d="M320 106C405 79 372 25 432 10M320 108C394 94 406 14 423 13M320 107Q360 112 425 107T451 111M320 108Q402 147 450 110M320 106Q374 97 423 102"/>
+      <path d="M132 138C145 143 157 188 191 192M126 142Q151 193 184 191M128 139Q169 152 178 183M146 85Q173 57 207 52M151 87Q185 60 215 56"/>
+    </g>
+    <use href="#body" fill="url(#scale)"/>
+    <g clip-path="url(#edge)">
+      <path fill="url(#red)" d="M58 92Q114 79 111 107C115 123 92 130 85 119L73 103ZM114 69C114 123 149 106 151 130Q157 146 184 141C194 105 164 105 169 91S203 75 178 55ZM178 78Q204 114 233 97Q248 92 244 77L204 60ZM233 119Q245 91 274 105L283 114L267 133ZM290 97L319 90L316 109L299 107Z"/>
+      <path fill="#153c42" d="M96 88Q106 80 123 85Q130 100 114 99T96 88M134 131Q156 105 168 120Q159 122 165 128Q148 139 134 131M187 77Q185 102 214 97Q216 87 193 76ZM210 118Q241 111 222 100L201 104Z"/>
+      <path d="M116 59H315V151H118Z" fill="url(#mesh)"/>
+      <path d="M107 109Q135 137 102 149M117 105Q122 123 146 128M72 141Q104 156 121 135" stroke="#0a4147" opacity=".32"/>
+      <path d="M69 113C145 52 202 84 256 97" stroke="#fff" opacity=".56" stroke-width="3" stroke-linecap="round"/>
+    </g>
+    <path d="M66 143Q56 153 41 142M60 122Q42 121 43 110" stroke="#f4d3a0" stroke-linecap="round"/>
+    <ellipse cx="78" cy="138" rx="4.5" ry="3" fill="#152c31" transform="rotate(16 78 138)"/>
+    <ellipse cx="66" cy="117" rx="3" ry="2" fill="#152c31"/>
+    <circle cx="77" cy="137" r="1.2" fill="white"/>
+    <path d="M122 112Q188 67 264 103C208 100 175 108 146 119Z" fill="#fff6df" opacity=".54"/>
+  </g>
+</defs>
+<g transform="translate(10 16)">
+  <g stroke="#8fcfc0" opacity=".22">
+    <ellipse cx="178" cy="142" rx="119" ry="89" transform="rotate(-16 178 142)"/>
+    <ellipse cx="178" cy="142" rx="150" ry="117" transform="rotate(-16 178 142)" stroke-dasharray="360 42 107 110"/>
+    <ellipse cx="178" cy="142" rx="134" ry="102" transform="rotate(-16 178 142)" stroke-dasharray="209 80 190 30"/>
+    <path d="M145 176C209 254 510 189 470 47M100 198C270 339 517 152 484 80"/>
+  </g>
+  <g fill="#eec99e">
+    <circle cx="55" cy="99" r="2"/><circle cx="102" cy="60" r="2"/><circle cx="72" cy="226" r="1.5"/>
+    <circle cx="113" cy="259" r="3"/><circle cx="410" cy="173" r="2.5"/><circle cx="398" cy="190" r="1.4"/>
+  </g>
+  <g stroke="#9ad7c9" opacity=".54"><circle cx="93" cy="171" r="12"/><circle cx="93" cy="171" r="7"/><circle cx="75" cy="186" r="3"/><circle cx="352" cy="133" r="6"/></g>
+  <use href="#koi" transform="translate(45 45) rotate(-15 153 117) scale(.91)"/>
+  <use href="#koi" opacity=".78" transform="translate(369 231) rotate(169) scale(.48)"/>
+</g>
+</svg>

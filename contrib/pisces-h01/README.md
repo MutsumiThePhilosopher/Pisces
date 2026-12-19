@@ -6,6 +6,8 @@ H01 研究一个可检验的问题。数字环境改变、一项事前预测失�
 
 ## 单用户运行入口
 
+[本人观测站](monitor/README.md) 可选安装。通过设备密钥登录后，查看本轮请求的预留时间、Slack 查收和封存后的行动、思考笔记、观察、网页和分页节选、逐次用量及停止原因。它不包含模型私有推理文本，不显示私信原文，无法操纵实例。运行 H01 不会自动开启网站。
+
 使用 [Slack 私聊](docs/slack.md) 可以为同一个人单独授权一次回复、一次自选短讯或一个时段内的私聊。工作区内部应用可以在空闲时每两秒查收。没有常驻服务。使用 `deploy/pisces-focus --brief SLOT` 查看最近一个共享预算的连续时段，`--timeline` 输出逐轮计数。这两个命令不触发思考。
 
 [限时运行说明](docs/night.md) 提供 15 分钟固定间隔、私有阅读、公开数据快照、隔离文件和停止后的手动接续。已校验的发行版可运行 `examples/reading.py` 验证合成身份从自主步骤到对话的连续性，全程不使用外部模型。真实运行必须另行授权，每次授权结束自动退出。默认不发消息。[官方 QQ 扫码](docs/qq.md) 单独启用，在主机的私有终端生成新码，未核实登录账号及对端前不得投递。
@@ -55,12 +57,13 @@ experiments/run --plan | jq '{h00,h00_checkout,h01,trials:(.trials|length)}'
 
 | 需要查什么 | 入口 |
 |---|---|
-| 原始 SHA、公开树的来历、版本差异、唯一核心改动 | [upstream_mapping.md](docs/upstream_mapping.md) |
+| 原始 SHA、公开树的来历、版本差异、两处核心入口 | [upstream_mapping.md](docs/upstream_mapping.md) |
 | 配置、命令、输入样例、返回码 | [cli.md](docs/cli.md) |
 | 数据、时态、证据和评分 | [schema.md](docs/schema.md) |
 | 安装、启用、暂停、检查、回滚、模型与通信边界 | [operations.md](docs/operations.md) |
 | 授权时段、阅读、文件、接续与独立审计 | [night.md](docs/night.md) |
 | Slack 私聊、离线配对与单次授权 | [slack.md](docs/slack.md) |
+| 仅本人可见的实时监控、配对、撤销、证书和停用 | [monitor/README.md](monitor/README.md) |
 | 官方 QQ 扫码与单一好友边界 | [qq.md](docs/qq.md) |
 | 原版对照、实验预算、字段及未运行项 | [experiments.md](docs/experiments.md) |
 | 测试命令、原始结果索引、失败与复现限制 | [verification.md](docs/verification.md) |

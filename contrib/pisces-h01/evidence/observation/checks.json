@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "date_utc": "2026-12-19",
+  "type": "optional single-device owner readout",
+  "code_archive_sha256": "ae1ecf6abc6351d0a62564d39d6dd62a09043a70c9c37d05bb9151dc8258a541",
+  "archive": {
+    "cwd": "monitor",
+    "command": "tar czf - --sort=name --mtime='2026-12-19 00:00Z' --owner=0 --group=0 --mode='u+rwX,go+rX,go-w' gateway.conf readout.py web.py manage static units | sha256sum",
+    "scope": "Clean tree only. Excludes docs, operator config, nginx binary, certificates, identity and device."
+  },
+  "reader_release": "2d3f3acace576215108ded0893cb7a8a576ef007",
+  "tests": {
+    "command": "PYTHONPATH=tests python3 -B tests/reap.py python3 -B -m unittest -v test_monitor",
+    "result": [
+      "test_T08_T12_inline_visibility_and_idle_not_total_time (test_monitor.Monitor.test_T08_T12_inline_visibility_and_idle_not_total_time) ... ok",
+      "test_T09_T10_direct_grant_receipts_and_margins (test_monitor.Monitor.test_T09_T10_direct_grant_receipts_and_margins) ... ok",
+      "test_T09_T11_active_pending_and_closed_are_distinct (test_monitor.Monitor.test_T09_T11_active_pending_and_closed_are_distinct) ... ok",
+      "test_T09_T12_per_call_allowlist_and_consistency (test_monitor.Monitor.test_T09_T12_per_call_allowlist_and_consistency) ... ok",
+      "test_T09_T12_projection_interruption_and_resumption_do_not_reset_grant (test_monitor.Monitor.test_T09_T12_projection_interruption_and_resumption_do_not_reset_grant) ... ok",
+      "test_T12_explicit_notes_only_no_prompts_credentials_or_dialog (test_monitor.Monitor.test_T12_explicit_notes_only_no_prompts_credentials_or_dialog) ... ok",
+      "test_T12_key_scope_single_read_expiry_revocation (test_monitor.Monitor.test_T12_key_scope_single_read_expiry_revocation) ... ok",
+      "test_T12_real_http_private_route_and_one_proof (test_monitor.Monitor.test_T12_real_http_private_route_and_one_proof) ... ok",
+      "",
+      "----------------------------------------------------------------------",
+      "Ran 8 tests in 0.057s",
+      "",
+      "OK",
+      "Reaped 0 adopted children"
+    ],
+    "exit": 0
+  },
+  "js": {
+    "command": "node --check monitor/static/eye.js",
+    "exit": 0
+  },
+  "browser": {
+    "command": "experiments/check-owner-ui --chromium /usr/lib/chromium/chromium",
+    "sandbox": "Bubblewrap, --unshare-all, Chromium binary read-only, transient profiles, no outside connection. Synthetic data, signed HTTP routed to the real Unix app.",
+    "chromium": "156.0.8078.79",
+    "paired": true,
+    "denied": true,
+    "reloaded": true,
+    "live": true,
+    "widths": [
+      320,
+      360,
+      390,
+      430,
+      768,
+      1280
+    ],
+    "filters": 4,
+    "literal_markup": true,
+    "revoked": true,
+    "interrupted": true,
+    "stopped": true,
+    "exit": 0
+  },
+  "host_self_test": {
+    "commands": [
+      "./current/manage --check",
+      "./current/manage --check-https",
+      "curl with certificate and IP verification to own public address, compare static JS digest"
+    ],
+    "exit": 0,
+    "https": [
+      "TLS and hostname verified. Login 200. Device challenge 200. Anonymous read 401.",
+      "/ 200 0",
+      "/eye.css 200 0",
+      "/eye.js 200 0",
+      "/fish.svg 200 0",
+      "/api/challenge 200 0",
+      "/api/pulse 401 0",
+      "JS matches approved edition"
+    ],
+    "unprivileged_web_process": true,
+    "verified_snapshot": true,
+    "personal_contents_exported": false,
+    "scope": "Owner host to itself. Independent server reachability through the development network was not demonstrated. No real device enrollment tested in this check."
+  },
+  "failures": [
+    "Initial check saw connection refused at startup. The gateway readiness check now waits for the listener and checks TLS and no-store on all three routes.",
+    "External development network could not validate this public origin. No verification override was used."
+  ]
+}

@@ -1,0 +1,231 @@
+#!/usr/bin/python3 -ISB
+"""Install and operate only the optional owner dashboard. Never control a Headlong identity."""
+import grp
+import hashlib
+import http.client
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import ssl
+import subprocess
+import sys
+import time
+
+BASE=Path("/opt/pisces-eye")
+CONF=Path("/etc/pisces-eye")
+UNITS=Path("/etc/systemd/system")
+HERE=Path(__file__).resolve().parent
+SERVICES=("pisces-eye-data.socket","pisces-eye-web.socket","pisces-eye-gateway.service")
+
+
+def check(test,why):
+    if not test:
+        raise ValueError(why)
+
+
+def trusted(p):
+    for item in (*p.parents,p):
+        check(item.resolve(strict=True)==item and not item.stat().st_uid and
+              not item.stat().st_mode&0o022,"unsafe operator files")
+
+
+def run(*args):
+    return subprocess.run(args,check=True,stdin=subprocess.DEVNULL,
+                          env={"PATH":"/usr/sbin:/usr/bin:/sbin:/bin","LANG":"C.UTF-8"},
+                          capture_output=True).stdout
+
+
+def write(file,data,group=None,replace=False):
+    check(replace or not os.path.lexists(file),"destination exists")
+    tmp=file.with_name(".prepare-"+secrets.token_hex(10))
+    with tmp.open("xb") as f:
+        f.write(data.encode("utf-8"))
+        if group:
+            os.fchown(f.fileno(),0,grp.getgrnam(group).gr_gid)
+        os.fchmod(f.fileno(),0o640 if group else 0o644)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp,file)
+
+
+def verified_runtime(version):
+    check(re.fullmatch("[a-f0-9]{40}",version),"version")
+    runtime=Path("/opt/pisces-h01/releases")/version/"contrib/pisces-h01"
+    trusted(runtime)
+    run(str(runtime/"deploy/install"),"--verify","--commit",version,str(runtime.parents[1]))
+    return runtime
+
+
+def update_reader(previous,version):
+    """Rebind only the projection's read-only runtime mount. Roll back on failure."""
+    src=UNITS/"pisces-eye-data.service"
+    trusted(src)
+    old=src.read_text()
+    check(re.fullmatch("[a-f0-9]{40}",previous) and previous!=version,"old version")
+    before=Path("/opt/pisces-h01/releases")/previous/"contrib/pisces-h01"
+    after=verified_runtime(version)
+    check(old.count(str(before))==1 and
+          f"BindReadOnlyPaths={before}:/run/eye/runtime/contrib/pisces-h01\n" in old,
+          "unexpected mount")
+    def reload(text):
+        write(src,text,replace=True)
+        run("/usr/bin/systemctl","daemon-reload")
+        run("/usr/bin/systemctl","try-restart","pisces-eye-data.service")
+    try:
+        reload(old.replace(str(before),str(after)))
+        check_snapshot()
+    except BaseException:
+        reload(old)
+        raise
+
+
+def prepare(slot,version,public,private):
+    check(re.fullmatch("[a-z][a-z0-9-]{0,30}",slot),"identity")
+    runtime=verified_runtime(version)
+    root=Path("/var/lib/pisces-h01-local")/slot
+    trusted(root)
+    check((root/"guard").is_file(),"no identity")
+    check(ipaddress.IPv4Address(public).is_global and
+          ipaddress.IPv4Address(private) in ipaddress.ip_network("100.64.0.0/10"),"addresses")
+    st=json.loads(run("/usr/bin/tailscale","status","--json"))
+    me=st["Self"]
+    check(not me.get("Tags") and private in me["TailscaleIPs"] and me["UserID"],"owner")
+    login=st["User"][str(me["UserID"])]["LoginName"]
+    check(login.strip() and login.isascii(),"missing owner")
+    trusted(BASE/"gateway/dist/usr/sbin/nginx")
+    cert=BASE/"acme/config/live/pisces-ip/cert.pem"
+    run("/usr/bin/openssl","x509","-in",str(cert),"-checkend","600","-noout")
+    check(b"does match certificate" in run("/usr/bin/openssl","x509","-in",str(cert),
+          "-checkip",public,"-noout"),"IP certificate")
+    check((BASE/"current").resolve()==HERE and not os.path.lexists(CONF),"initial install only")
+    units=sorted((HERE/"units").glob("pisces-eye-*"))
+    check(len(units)==5 and all(not os.path.lexists(UNITS/p.name) for p in units),"unit names")
+    for name in ("pisces-eye-read","pisces-eye-front"):
+        try:
+            grp.getgrnam(name)
+        except KeyError:
+            continue
+        raise ValueError("reserved group already exists")
+    for group in ("pisces-eye-read","pisces-eye-front"):
+        run("/usr/sbin/groupadd","--system",group)
+    CONF.mkdir()
+    CONF.chmod(0o755)
+    for k,v in (("public",public),("tailnet",private+":8771"),("owner",hashlib.sha256(login.encode()).hexdigest())):
+        write(CONF/k,v+"\n","pisces-eye-read")
+    write(CONF/"gateway.conf",(HERE/"gateway.conf").read_text().replace("@PUBLIC@",public))
+    for p in units:
+        write(UNITS/p.name,p.read_text().replace("@SLOT@",slot).replace("@RUNTIME@",str(runtime)))
+    run("/usr/bin/systemctl","daemon-reload")
+    run("/usr/bin/systemctl","start",*SERVICES[:2])
+    print("Prepared local sockets. No connection to the public gateway. No key enrolled.")
+
+
+def check_snapshot():
+    with socket.socket(socket.AF_UNIX) as s:
+        s.settimeout(45)
+        s.connect("/run/pisces-eye-data.sock")
+        with s.makefile("rb") as f:
+            raw=f.read(1048577)
+    check(0<len(raw)<1048576,"no bounded readout")
+    doc=json.loads(raw)
+    rows=doc["rows"]
+    check(doc.get("checked") is True and
+          all("native" in row and "auxiliary" in row for row in rows),"missing ledger evidence")
+    check(all("notes" not in r for r in rows if r["kind"]=="dialog"),"dialog visibility")
+    n={}
+    for r in rows:
+        for item in r.get("notes",[]):
+            kind=item["kind"]
+            check(kind in ("action","thought","final","observation","web","book"),"display type")
+            n[kind]=n.get(kind,0)+1
+    print(json.dumps(dict(status=doc["status"],records=len(rows),completed=doc["completed"],
+                          reserved=doc["reserved"],visible=n,bytes=len(raw),bound=(CONF/"device").is_file())))
+
+
+def check_https():
+    """Check the public certificate and authentication boundary on the local listener."""
+    host=str(ipaddress.IPv4Address((CONF/"public").read_text("ascii").strip()))
+    ctx=ssl.create_default_context()
+    ready=time.monotonic()+8
+    for target,expected in (("/",200),("/api/challenge",200),("/api/pulse",401)):
+        while True:
+            try:
+                sock=socket.create_connection(("127.0.0.1",443),timeout=6)
+                break
+            except ConnectionRefusedError:
+                if time.monotonic()>=ready:
+                    raise
+                time.sleep(.15)
+        with sock,ctx.wrap_socket(sock,server_hostname=host) as channel:
+            channel.sendall((f"GET {target} HTTP/1.1\r\nHost: {host}\r\n"
+                             "Connection: close\r\n\r\n").encode("ascii"))
+            with http.client.HTTPResponse(channel) as reply:
+                reply.begin()
+                check(reply.status==expected and "no-store" in reply.getheader("Cache-Control",""),
+                      "unexpected gateway result")
+                body=reply.read(65537)
+                check(0<len(body)<=65536,"invalid response size")
+                if target=="/":
+                    check(b"/eye.js" in body and b"frame-ancestors 'none'" in
+                          reply.getheader("Content-Security-Policy","").encode(),"unexpected page")
+                elif target=="/api/challenge":
+                    check(json.loads(body)["route"]=="device","unexpected route")
+                else:
+                    check(body==b"{}","not private")
+    print("TLS and hostname verified. Login 200. Device challenge 200. Anonymous read 401.")
+
+
+def main(args):
+    os.umask(0o077)
+    check(os.geteuid()==0,"operator required")
+    trusted(HERE)
+    if len(args)==5 and args[0]=="--prepare":
+        prepare(*args[1:])
+        return
+    trusted(CONF)
+    if len(args)==3 and args[0]=="--update-reader":
+        update_reader(*args[1:])
+    elif args==["--check"]:
+        check_snapshot()
+    elif args==["--check-https"]:
+        check_https()
+    elif args==["--online"]:
+        check_snapshot()
+        run("/usr/bin/systemd-analyze","verify",*[str(UNITS/p.name) for p in (HERE/"units").glob("pisces-eye-*")])
+        run("/usr/bin/systemctl","enable","--now",*SERVICES)
+        try:
+            check_https()
+        except BaseException:
+            run("/usr/bin/systemctl","disable","--now",SERVICES[-1])
+            raise
+        print("TLS gateway started. Device signature required.")
+    elif args==["--pair"]:
+        # The only accepted value is the first 128 bits of the SHA-256 public
+        # key fingerprint shown in the owner's browser. Never enter a private key.
+        value="".join(sys.stdin.readline(100).split()).lower()
+        check(re.fullmatch("[0-9a-f]{32}",value),"expected a public device fingerprint")
+        write(CONF/"device",value+"\n","pisces-eye-read")
+        print("Device approved. Refresh in the original browser.")
+    elif args==["--revoke"]:
+        check((CONF/"device").is_file(),"not enrolled")
+        os.rename(CONF/"device",CONF/("revoked-"+secrets.token_hex(8)))
+        print("Public device revoked. The private tailnet route is independent.")
+    elif args==["--offline"]:
+        run("/usr/bin/systemctl","disable","--now",*reversed(SERVICES))
+        run("/usr/bin/systemctl","stop","pisces-eye-web.service","pisces-eye-data.service")
+        print("Web sockets stopped. Remove the optional Tailscale Serve mapping separately.")
+    else:
+        raise ValueError("Use --prepare SLOT RELEASE PUBLIC_IPV4 TAIL_IPV4, --update-reader OLD NEW, --check, --check-https, --online, --pair, --revoke or --offline")
+
+
+if __name__=="__main__":
+    try:
+        main(sys.argv[1:])
+    except subprocess.CalledProcessError as e:
+        sys.exit("Operator prerequisite failed: "+Path(e.cmd[0]).name+" rc="+str(e.returncode))
+    except (ValueError,OSError) as e:
+        sys.exit(str(e) if type(e)==ValueError else type(e).__name__)

@@ -1,0 +1,46 @@
+[Unit]
+Description=Pisces HTTPS gateway - no identity or model access
+Requires=pisces-eye-web.socket
+After=network.target pisces-eye-web.socket
+[Service]
+DynamicUser=yes
+SupplementaryGroups=pisces-eye-front
+RuntimeDirectory=pisces-eye-tls
+Environment=LANG=C
+LoadCredential=certificate:/opt/pisces-eye/acme/config/live/pisces-ip/fullchain.pem
+LoadCredential=key:/opt/pisces-eye/acme/config/live/pisces-ip/privkey.pem
+ExecStartPre=/opt/pisces-eye/gateway/dist/usr/sbin/nginx -e /dev/null -t -p /run/pisces-eye-tls -c /etc/pisces-eye/gateway.conf
+ExecStart=/opt/pisces-eye/gateway/dist/usr/sbin/nginx -e /dev/null -p /run/pisces-eye-tls -c /etc/pisces-eye/gateway.conf
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_INET AF_UNIX
+InaccessiblePaths=-/var/lib/pisces-h01-local -/etc/pisces-h01 -/opt/pisces-eye/acme -/run/pisces-eye-data.sock -/etc/ssh
+MemoryMax=96M
+CPUQuota=60%
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateMounts=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0
+StandardInput=null
+StandardOutput=null
+StandardError=null
+TasksMax=32
+[Install]
+WantedBy=multi-user.target

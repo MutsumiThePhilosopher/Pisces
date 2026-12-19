@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5ef">
+<title>Pisces · 观测站</title>
+<link rel="icon" href="/fish.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/eye.css">
+<script defer src="/eye.js"></script>
+</head>
+<body>
+<header>
+  <div class="bar wrap">
+    <a class="brand" href="/" aria-label="Pisces 首页">
+      <svg width="34" height="34" viewBox="0 0 44 44" aria-hidden="true"><path d="M6 20C11 3 29 1 36 14C21 10 21 23 6 20Z" fill="#ee6946"/><path d="M38 24C33 41 15 43 8 30C23 34 23 21 38 24Z" fill="#145552"/><circle cx="11" cy="16" r="1.5" fill="white"/><circle cx="33" cy="28" r="1.5" fill="white"/></svg>
+      Pisces <span>观测站</span>
+    </a>
+    <div class="controls">
+      <span id="sync" role="status">正在连接</span>
+      <button id="reload" title="立即刷新" aria-label="立即刷新" class="icon"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg></button>
+      <button id="hide" title="隐藏记录" aria-label="隐藏记录" class="icon" hidden><svg viewBox="0 0 24 24"><path d="M3 3l18 18M4 8q-1 1-2 4 4 7 10 7 2 0 4-1M8 6q2-1 4-1 6 0 10 7-1 2-3 4M9 9a4 4 0 0 0 6 6"/></svg></button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <section class="gate" id="lock">
+    <div class="pool"><img src="/fish.svg" alt=""></div>
+    <div class="login">
+      <span class="over">PISCES &nbsp; / &nbsp; H01</span>
+      <h1 id="gateTitle">正在连接观测站</h1>
+      <p id="gateText" role="status">正在检查这台设备的身份。</p>
+      <div id="pair" hidden><label for="finger">本机公钥指纹</label><output id="finger"></output>
+      <button id="copy" class="soft">复制指纹</button></div>
+      <button id="access">重新连接</button>
+      <p class="muted" id="gateHint">仅本人访问 · 只读</p>
+    </div>
+  </section>
+  <div id="board" hidden>
+    <div class="warn" id="banner" role="status" hidden></div>
+    <section class="hero" id="hero">
+      <img src="/fish.svg" alt="">
+      <div>
+        <div class="eyebrow"><span id="dot"></span><span id="flag">H01</span><i></i><span id="clock"></span></div>
+        <h1 id="phase"></h1>
+        <p id="sub"></p>
+        <div id="run"></div>
+      </div>
+    </section>
+    <section class="strip" id="stats" aria-label="时段统计"></section>
+    <div class="layout">
+      <section class="stream">
+        <div class="heading"><h2>活动记录</h2><span id="timebase"></span></div>
+        <details id="live" class="card" hidden>
+          <summary><div class="tagline"><strong id="liveTitle"></strong><span class="pill good">本段进度</span></div>
+            <p id="liveLead" class="meta"></p></summary>
+          <div class="card-body">
+            <p class="muted" id="livePoll"></p>
+            <div id="liveLines"></div>
+            <p class="muted">预留表示控制端已记账。两次预留之间还可能执行工具或查收私信。等待时间不能用来判断模型有没有进展。文字和用量在保存并核对后更新。</p>
+          </div>
+        </details>
+        <nav aria-label="筛选活动" id="filters">
+          <button data-mode="all" aria-pressed="true">全部</button><button data-mode="wake" aria-pressed="false">自主思考</button><button data-mode="read" aria-pressed="false">阅读与上网</button><button data-mode="dialog" aria-pressed="false">Slack</button>
+        </nav>
+        <details id="previous" class="card previous" hidden>
+          <summary><strong>上个时段末轮留下的记录</strong></summary>
+          <div id="lastNotes" class="card-body"></div>
+        </details>
+        <div id="feed"></div>
+        <button id="more" class="soft" hidden>查看更多</button>
+      </section>
+      <aside>
+        <section class="panel"><div class="heading"><h2>时段用量</h2><span id="grant"></span></div>
+          <div id="budget"></div>
+          <div class="heading usage"><h3>每次活动的输出</h3><span>token</span></div>
+          <div id="chart" role="group" aria-label="点击柱子查看对应活动"></div>
+          <div id="legend"><span>推理</span><span>其他输出</span><span>未拆分</span></div>
+          <div id="totals"></div>
+        </section>
+        <section class="panel"><div class="heading"><h2>Slack 私聊</h2><span class="pill" id="dmstate"></span></div>
+          <div id="dm"></div>
+          <p id="dmhint" class="muted"></p>
+        </section>
+        <details class="panel help"><summary>这些记录来自哪里？</summary>
+          <p>运行信号来自控制端的时间和调用预留。文字和统计来自已经保存、可以核对的原生轨迹。请求开始后要等结果返回、写入检查点，才会有本轮内容。</p>
+          <p>思考笔记是她主动记录的文字。推理 token 只显示计数。分页回显可能来自书架或笔记，网页回显须与读取回执吻合。回显不证明理解。长段落会截取，疑似凭据和私聊原始消息不展示。</p>
+          <p>打开时约每 3 秒更新，在后台自动隐藏。运行中的单次调用可能超过 5 分钟，只有连续无进展才触发空闲超时。授权时段另有固定截止时间。</p>
+          <p>轮中私信与自主轮共用额度。进入后续请求表示在送往模型的上下文中找到了这条消息，不能据此判断她是否读懂。关闭页面不影响运行，打开页面不会唤醒她。</p>
+        </details>
+      </aside>
+    </div>
+    <footer><span>H01 &nbsp;/&nbsp; 只读观测</span><button id="lockScreen">隐藏并锁定</button></footer>
+  </div>
+</main>
+<noscript>此页面需要 JavaScript 验证设备和更新状态。</noscript>
+</body>
+</html>

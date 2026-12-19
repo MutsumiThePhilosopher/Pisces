@@ -1,0 +1,9 @@
+[Unit]
+Description=Pisces read-only projection socket
+[Socket]
+ListenStream=/run/pisces-eye-data.sock
+SocketGroup=pisces-eye-read
+SocketMode=0660
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target

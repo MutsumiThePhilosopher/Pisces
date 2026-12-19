@@ -1,0 +1,43 @@
+[Unit]
+Description=Pisces owner view - receive no client input
+Requires=pisces-eye-data.socket
+After=pisces-eye-data.socket
+[Service]
+ExecStart=/usr/bin/python3 -ISB /opt/pisces-eye/current/readout.py --owner @SLOT@
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+TemporaryFileSystem=/run:ro /var/lib/pisces-h01-local:ro,mode=0700
+BindReadOnlyPaths=@RUNTIME@:/run/eye/runtime/contrib/pisces-h01
+BindReadOnlyPaths=/var/lib/pisces-h01-local/@SLOT@:/var/lib/pisces-h01-local/@SLOT@
+BindReadOnlyPaths=/var/lib/pisces-h01-local/@SLOT@.interval:/var/lib/pisces-h01-local/@SLOT@.interval
+BindReadOnlyPaths=/var/lib/pisces-h01-local/@SLOT@/checkpoints:/run/eye/records
+InaccessiblePaths=-/etc/pisces-h01 -/etc/pisces-eye -/opt/pisces-eye/acme -/etc/shadow -/etc/ssh -/var/log
+MemoryMax=384M
+CPUQuota=60%
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateMounts=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectHostname=yes
+ProtectClock=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0
+StandardInput=null
+StandardOutput=null
+StandardError=null
+TasksMax=32

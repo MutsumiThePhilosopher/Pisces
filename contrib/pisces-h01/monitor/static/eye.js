@@ -1,0 +1,384 @@
+"use strict";
+const $ = id => document.getElementById(id);
+const node = (name, cls, text) => {
+  const el=document.createElement(name);
+  if (cls) el.className=cls;
+  if (text!==undefined) el.textContent=text;
+  return el;
+};
+const set = (id, text) => { $(id).textContent=text; };
+const sum = (items,field) => items.reduce((n,r)=>n+(r[field]||0),0);
+const fmt = x => x==null?"—":x.toLocaleString("en-US");
+const seconds = n => n==null?"—":n>=3600?Math.floor(n/3600)+" 时 "+Math.floor(n%3600/60)+" 分":n>=60?Math.floor(n/60)+" 分 "+Math.floor(n%60)+" 秒":Math.max(0,Math.round(n*10)/10)+" 秒";
+const ms = t => t==null?"—":seconds(t/1000);
+const tz = new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+const clock = t => t==null?"—":tz.format(new Date(t*1000));
+const date = t => new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",month:"short",day:"numeric"}).format(new Date(t*1000));
+const row = (id,label,value) => {const item=node("div","row");item.append(node("span","",label),node("strong","",value));$(id).append(item);};
+const hex = data => Array.from(new Uint8Array(data),x=>x.toString(16).padStart(2,"0")).join("");
+const request = req => new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+let fingerprint="",keyPromise=null,current=null,timer,mode="all",shown=6,epoch=0,busy=false,locked=false,lastFetch=0;
+const expanded=new Map();
+async function profile() {
+  if (!window.isSecureContext || !crypto.subtle) throw new Error("secure");
+  const ticket=indexedDB.open("pisces-device-v1",1);
+  ticket.onupgradeneeded=()=>ticket.result.createObjectStore("device");
+  const db=await request(ticket);
+  try {
+    const store=kind=>db.transaction("device",kind).objectStore("device");
+    let pair=await request(store("readonly").get("key"));
+    if(!pair){
+      pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
+      await request(store("readwrite").add(pair,"key"));
+    }
+    const point=await crypto.subtle.exportKey("raw",pair.publicKey);
+    fingerprint=hex(await crypto.subtle.digest("SHA-256",point)).slice(0,32);
+    return {key:hex(point),sign:pair.privateKey};
+  } finally { db.close(); }
+}
+async function readPulse(signal){
+  const first=await fetch("/api/challenge",{signal,cache:"no-store",credentials:"omit"});
+  if(!first.ok)throw Error(first.status===403?"route":"connection");
+  const challenge=await first.json();
+  if(challenge.route==="tailnet")return fetch("/api/pulse",{signal,credentials:"omit",cache:"no-store"});
+  if(challenge.route!=="device"||!/^[0-9a-f]{64}$/.test(challenge.nonce))throw Error("connection");
+  let keys;
+  try{keys=await (keyPromise??=profile());}catch(e){keyPromise=null;throw Error("key");}
+  const msg=new TextEncoder().encode("pisces-pulse/v1\n"+location.hostname+"\n"+challenge.nonce);
+  const sig=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},keys.sign,msg);
+  const response=await fetch("/api/pulse",{signal,method:"POST",cache:"no-store",credentials:"omit",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify({key:keys.key,nonce:challenge.nonce,proof:hex(sig)})});
+  if(response.status===401)throw Error("pair");
+  return response;
+}
+function mask(title,text,button,pair=false){
+  $("board").hidden=$("hide").hidden=true;
+  current=null;
+  $("previous").hidden=true;$("previous").open=false;$("lastNotes").replaceChildren();
+  clearLive();
+  expanded.clear();
+  for(const id of ["feed","budget","dm","totals","stats","chart","phase","sub","run","flag","clock","banner","dmhint","dmstate","grant","timebase"])$(id).replaceChildren();
+  $("lock").hidden=false;
+  $("pair").hidden=!pair;
+  set("gateTitle",title);set("gateText",text);set("access",button);
+  if(pair)set("finger",fingerprint.match(/.{4}/g).join(" "));
+  set("gateHint",pair?"私钥仅留在当前浏览器。请勿用无痕窗口或清除网站数据。":"仅本人访问 · 只读");
+}
+function lock(){
+  epoch++;locked=true;clearTimeout(timer);set("sync","已隐藏");
+  mask("记录已隐藏","使用当前设备重新验证即可查看。","验证设备");
+}
+function handleError(err){
+  if(err.message==="pair"){
+    set("sync","待绑定");
+    mask("绑定这台设备","请把下面的公钥指纹发回本次对话核对。只需首次绑定，确认后点下方按钮。","已绑定，进入观测站",true);
+  }else if(err.message==="route"||err.message==="key"){
+    set("sync","需要验证");
+    mask("设备验证不可用",err.message==="route"?"请从已获准的设备直接打开观测地址。":"请在系统浏览器打开 HTTPS 地址，允许此网站使用本地存储。","重新验证");
+  }else if(current && Date.now()-lastFetch<30000){
+    set("sync","连接中断");$("banner").hidden=false;
+    set("banner","暂时无法更新。下面是上次成功读取的快照，时间 "+clock(current.now)+"。");$("hero").classList.remove("active");
+  }else{
+    set("sync","连接中断");mask("暂时无法同步","没有读到新数据。连接恢复后可重新验证，不会触发鱼的运行。","重试");
+  }
+}
+const stopLabel={requests:"共享请求已用完",time_margin:"余下时间不足以安全启动下一轮",deadline:"已到截止时间",capacity:"检查点容量已满",rounds:"已达轮数上限",operator_stop:"操作者已停止",operator_pause:"操作者已暂停",incomplete:"最后一轮未完成",interrupted:"执行中断",failed:"控制端报告失败",offline:"离线试验结束"};
+const resultLabel={voluntary_final:"自主暂停",final_at_limit:"达到调用上限时暂停",provider_worker_timeout:"请求超时",provider_output_limit:"输出超限",provider_network:"传输中断",call_limit_without_final:"额度用尽",no_final:"未留交接",final_with_error:"有错误",native_error:"原生错误",delivered:"已投递","no-reply":"未回复",failed:"投递失败",skipped:"跳过",unconfirmed:"未确认",simulated:"离线"};
+const noteLabel={thought:"思考笔记",observation:"她记录的观察",action:"行动意向",final:"暂停时留下的话",book:"分页回显",web:"网页回显"};
+Object.assign(resultLabel,{provider_idle_timeout:"持续无进展",provider_window_deadline:"到达时段安全截止线",window_margin:"预留保存时间",operator_pause:"操作者暂停",operator_stop:"操作者停止","reply-failed":"回复未生成"});
+const pollLabel={...resultLabel,"no-new-message":"暂无新消息",slack_busy:"通道占用",slack_disabled:"通道停用",slack_unconfirmed:"请求未确认",slack_ratelimited:"服务限流",cooldown:"投递冷却",history_gap:"历史有缺口"};
+const phases={ready:"等待下一轮",rest:"正在休息",saving:"正在保存",wake:"正在自主思考",dialog:"正在处理私信",review:"需要检查",stopped:"时段已结束",listening:"正在等候私信",ending:"正在结束时段"};
+function hero(s,now){
+  const busy=s.work,latest=s.rows.at(-1);
+  $("hero").classList.toggle("active",s.active);
+  set("flag",(s.real?"H01":"离线")+" · "+(s.active?"运行中":"已停止"));
+  set("clock",date(s.now)+" "+clock(now));
+  set("phase",s.stop==="operator_pause"?"已暂停":phases[s.status]||"状态待核对");
+  let line;
+  if(s.status==="review"){
+    line=s.interrupted==="missing_receipt"?"缺少保存回执。此前已封存的经历仍在，未封存的请求仍计入额度。":"运行回执不完整，等待操作者核对。";
+  }else if(!s.active){
+    line=(s.ended?clock(s.ended)+" · ":"")+(stopLabel[s.stop]||"未检测到活跃进程");
+    if(s.stop==="incomplete"&&latest)line+="，"+(resultLabel[latest.result]||"原因待核对")+"。已保存此前的记录。";
+    else line+="。";
+  }else if(busy){
+    line=(busy.kind==="dialog"?"本次私聊":"第 "+(s.completed+1)+" 轮")+"从 "+clock(busy.start)+" 开始"+(busy.times.length?"，本次已预留 "+busy.times.length+" 次调用。":"，正在准备上下文。");
+  }else if(s.status==="rest"){
+    line=s.due?"上轮已保存。最早 "+clock(s.due)+" 可开始下一轮。":"上轮已保存，剩余时间或额度不足以继续自主思考。";
+  }else if(s.status==="listening")line="剩余时间不足以开启新的自主轮，仍可处理私信。";
+  else line="等待下一条运行回执。";
+  set("sub",line);
+  const run=$("run");run.replaceChildren();
+  function item(label,v){const a=node("span","",label);a.append(node("b","",v));run.append(a);}
+  if(busy){
+    item("已进行",seconds(now-busy.start));
+    if(busy.times.length)item("上次预留",clock(busy.times.at(-1)));
+  }else if(!s.active){
+    item("本次时段",seconds((s.ended||s.now)-s.start)); item("已保存",s.rows.length+" 段");
+  }else if(s.due)item("距下轮至少",seconds(Math.max(0,s.due-now)));
+  if(s.active)item("剩余",seconds(s.until-now));
+}
+function clearLive(){
+  $("live").hidden=true;
+  $("live").open=false;
+  for(const id of ["liveTitle","liveLead","livePoll","liveLines"])$(id).replaceChildren();
+}
+function liveClock(s,now){
+  if(!s.active||!s.work)return;
+  const t=s.work.times;
+  set("liveLead",t.length?"最近一次预留在 "+clock(t.at(-1))+"，距今 "+seconds(Math.max(0,now-t.at(-1)))+"。":"还没有新的请求预留。");
+}
+function timeline(s,old){
+  if(!s.active||!s.work){clearLive();return;}
+  const w=s.work,first=!old?.work||old.start!==s.start||old.work.start!==w.start||old.work.kind!==w.kind;
+  const times=w.times;
+  $("live").hidden=false;
+  if(first)$("live").open=!s.rows.length;
+  set("liveTitle",w.kind==="dialog"?"本次私聊":"第 "+(s.completed+1)+" 轮");
+  liveClock(s,s.now);
+  const last=s.last_poll,now=last!=null&&last>=w.start;
+  $("livePoll").hidden=!s.linked;
+  set("livePoll",!last?"Slack 暂无查收回执。":(now?"本段最近一次查收":"本段开始前最后查收")+" · "+clock(last)+" · "+(pollLabel[s.poll_result]||"结果待核对"));
+  if(first||JSON.stringify(old.work.times)!==JSON.stringify(times)){
+    const lines=$("liveLines");
+    lines.replaceChildren();
+    function add(label,t,detail){
+      const tick=node("div","tick");
+      tick.append(node("span","",label),node("time","",clock(t)),node("span","",detail));
+      lines.append(tick);
+    }
+    for(let i=times.length-1;i>=0;i--){
+      const diff=times[i]-(i>0?times[i-1]:w.start);
+      add("预留 "+(i+1),times[i],diff>=0?(i?"间隔 ":"准备 ")+seconds(diff):"—");
+    }
+    add("开始",w.start,w.kind==="dialog"?"私聊":"自主思考");
+  }
+}
+function thinking(r){
+  const groups=[r.native,r.auxiliary].filter(v=>v&&v.calls);
+  return groups.length&&groups.every(v=>v.think_tok!=null)?sum(groups,"think_tok"):null;
+}
+function chart(rows){
+  const top=Math.max(1,...rows.map(x=>x.out_tok));
+  const holder=$("chart");holder.replaceChildren();
+  for(const r of rows){
+    const title=clock(r.start)+" · "+nameOf(r)+" · "+fmt(r.out_tok)+" token";
+    const btn=node("button");btn.title=title;btn.setAttribute("aria-label",title);
+    const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    svg.setAttribute("viewBox","0 0 10 100");svg.setAttribute("preserveAspectRatio","none");
+    function rect(y,h,color){
+      const part=document.createElementNS(svg.namespaceURI,"rect");
+      for(const [k,v] of Object.entries({x:0,y:y,width:10,height:h,fill:color}))part.setAttribute(k,v);
+      svg.append(part);
+    }
+    const total=Math.max(2,r.out_tok/top*100);
+    const t=thinking(r),amount=t==null?0:Math.min(total,t/top*100);
+    rect(100-total,total-amount,t==null?"#b9c9c0":"#ef7956");
+    if(amount)rect(100-amount,amount,"#237f72");
+    btn.append(svg);holder.append(btn);
+    btn.onclick=()=>{mode="all";shown=48;expanded.set(r.checkpoint,true);feed(current);$("c"+r.checkpoint).scrollIntoView({block:"start"});};
+  }
+}
+function numbers(s){
+  const dm=s.messages,all=s.rows,rounds=all.filter(r=>r.kind==="wake");
+  $("stats").replaceChildren();
+  function stat(label,v,u){
+    const m=node("div","stat");m.append(node("span","",label),node("strong","",fmt(v)),node("small","",u));$("stats").append(m);
+  }
+  stat("已封存的自主轮",s.completed,"轮");
+  stat("网页读取成功",sum(rounds,"web_ok"),"/ "+sum(rounds,"web")+" 次");
+  stat("思考笔记",rounds.reduce((n,r)=>n+r.activities.thought,0),"条");
+  stat("Slack 投递确认",dm.delivered,"/ "+dm.received+" 条");
+  $("budget").replaceChildren();$("totals").replaceChildren();$("dm").replaceChildren();
+  set("grant",clock(s.start).slice(0,5)+" – "+clock(s.until).slice(0,5));
+  row("budget","已预留调用",s.reserved+" / "+s.requests);
+  const bar=node("progress");bar.max=s.requests;bar.value=s.reserved;bar.setAttribute("aria-label","时段调用额度");$("budget").append(bar);
+  row("budget","完整自主轮",rounds.filter(r=>r.complete).length+" / "+s.completed);
+  if(s.lost){
+    row("budget","其中中断且未封存",s.lost+" 次");
+    $("budget").append(node("p","muted","这部分已扣账，无法核实的 token 用量未计入下方统计。"));
+  }
+  chart(all);
+  row("totals","已计量输入",all.length?fmt(sum(all,"in_tok")):"—");
+  row("totals","已计量输出",all.length?fmt(sum(all,"out_tok")):"—");
+  const values=all.map(thinking);
+  if(values.some(n=>n!==null))row("totals",values.includes(null)?"其中已知推理":"其中推理",fmt(values.reduce((v,n)=>v+(n||0),0)));
+  const pending=all.filter(r=>r.unmetered).length;
+  if(pending)row("totals","缺少用量回执的活动",pending);
+  const during=s.work?.kind==="wake",inside=s.work?.kind==="dialog";
+  set("dmstate",!s.linked?"未接入":!s.active?"未在查收":inside?"处理中":during?s.between?"轮中查收":"等候间隙":s.eligible?"可查收":"接近截止");
+  $("dmstate").className="pill"+(s.eligible&&(!during||s.between)?" good":"");
+  if(s.linked){
+    row("dm","最近检查",clock(s.last_poll));
+    row("dm","最近结果",pollLabel[s.poll_result]||"尚无回执");
+    row("dm","累计检查",fmt(dm.polls)+" 次");
+  }
+  row("dm","已封存私聊",fmt(dm.received));row("dm","其中轮中接入",fmt(dm.inline));
+  row("dm","进入后续自主请求",fmt(dm.presented));
+  row("dm","已确认投递",fmt(dm.delivered));row("dm","决定不回复",fmt(dm["no-reply"]));
+  row("dm","失败或未确认",fmt(dm.failed+dm.unconfirmed+dm["reply-failed"]));
+  if(dm.skipped)row("dm","跳过",fmt(dm.skipped));
+  set("dmhint",!s.linked?"该时段未接入私聊。":!s.active?"时段结束后停止收信。投递确认不代表已读。":inside?"当前私信的用量和投递结果将在保存后计入。":during?s.between?"在模型请求之间检查私信。正在生成的请求无法中途插入，轮中消息在封存后计入统计。":"此轮余量可能不足以接入新私信，保存后再检查。":s.eligible?"空闲时约每 "+dm.interval_s+" 秒尝试查收。投递确认不代表已读。":"当前剩余额度或时间不足以接收新的私信。");
+}
+function nameOf(r){return r.kind==="wake"?"第 "+r.num+" 轮 · 自主思考":"Slack 私聊";}
+function readings(r){return r.web>0||r.notes?.some(n=>n.kind==="book"||n.kind==="web");}
+function noteList(items,previous=false){
+  const notes=node("div","notes");
+  for(const e of items||[]){
+    const section=node("div","note "+e.kind);
+    const title=node("h3","",(noteLabel[e.kind]||"记录")+(e.page?" · 第 "+e.page+" 页":"")+(e.cut?" · 节选":""));
+    if(e.at)title.append(node("small","",(previous?date(e.at)+" ":"")+clock(e.at)));
+    section.append(title,node("p","",e.text));notes.append(section);
+  }
+  return notes;
+}
+function meter(items){
+  const box=node("details","meter");
+  const durations=items.map(c=>c.request_ms).filter(n=>n!=null);
+  const label=durations.length?" · 最长已知用时 "+ms(Math.max(...durations)):"";
+  box.append(node("summary","","逐次用量"+label));
+  const table=node("table");
+  const header=table.createTHead().insertRow();
+  for(const title of ["调用","用时","输入","输出","其中推理"])header.append(node("th","",title));
+  const body=table.createTBody();
+  items.forEach((c,i)=>{
+    const tr=body.insertRow();
+    const th=node("th","",String(i+1)+(c.group==="native"?" 原生":" 辅助"));
+    th.append(node("small","",c.effort||"未知"));tr.append(th);
+    const seconds=c.request_ms==null?"—":(c.request_ms/1000).toFixed(1)+"s";
+    for(const text of [seconds,fmt(c.in_tok),fmt(c.out_tok),fmt(c.think_tok)])tr.append(node("td","",text));
+  });
+  const pane=node("div","scroll");pane.append(table);
+  box.append(pane,node("p","muted","按回执顺序列出。输出含推理，缺少计量以横线标记。"));
+  return box;
+}
+function card(r,first){
+  const d=node("details","card");d.id="c"+r.checkpoint;
+  const open=expanded.has(r.checkpoint)?expanded.get(r.checkpoint):first;
+  d.open=open;
+  d.ontoggle=()=>{if(d.isConnected)expanded.set(r.checkpoint,d.open);};
+  const h=node("summary"),tag=node("div","tagline");
+  const bad=r.complete===false||["failed","unconfirmed","reply-failed"].includes(r.result);
+  const badge=resultLabel[r.result]||(r.complete?"已完成":"未完成");
+  tag.append(node("strong","",nameOf(r)),node("span","pill "+(bad?"warn":r.result==="no-reply"?"":"good"),badge));
+  const meta=node("div","meta");
+  for(const v of [clock(r.start),seconds(r.finished-r.start),r.calls+" 次调用",fmt(r.out_tok)+" 输出"])meta.append(node("span","",v));
+  h.append(tag,meta);d.append(h);
+  const body=node("div","card-body");
+  const info=t=>body.append(node("p","muted",t));
+  if(r.kind==="wake"){
+    for(const e of r.embedded||[]){
+      const panel=node("div","inline-dm");
+      panel.append(node("strong","","第 "+e.index+" 次调用后收到私信 · "+(resultLabel[e.result]||"待核对")));
+      panel.append(node("p","",e.presented?"已核对这条私信进入了本轮下一次自主请求。":"本轮没有后续自主请求的呈现回执。"));
+      const timing=[["排队",e.queue_ms],["生成回复",e.compose_ms],["提交到确认",e.delivery_ms]].filter(([,v])=>v!=null);
+      if(timing.length)panel.append(node("p","",timing.map(([k,v])=>k+" "+ms(v)).join(" · ")));
+      body.append(panel);
+    }
+    const notes=noteList(r.notes);
+    if(notes.childElementCount)body.append(notes);
+    else info(r.notes?"本轮没有可显示的文字记录。":"本轮的文字和推理计量尚未核实。");
+    if(r.withheld)info("部分记录因隐私过滤或篇幅限制而省略。");
+    if(r.web)body.append(node("p","reading","网页读取 "+r.web+" 次，成功 "+r.web_ok+" 次。"));
+    const states={supported:"有支持",refuted:"有反证",contested:"有争议",unknown:"未知",new:"新命题",verified:"验证通过",contradicted:"与观测不符",expired_unobserved:"到期未观测",inapplicable:"不适用",cancelled:"已撤销",invalid:"无效"};
+    if(r.changes?.length)for(const [a,b] of r.changes)info(a==="forecast"?"预测判定 · "+states[b]:"命题修正 · "+states[a]+" → "+states[b]);
+    const a=r.activities;
+    info("执行 "+a["shell-output"]+" 个工具块，"+r.bad+" 个退出异常。留下 "+a.thought+" 条思考、"+a.observation+" 条观察、"+a["h01.request"]+" 个提案。");
+    if(r.cap)info("末次调用接收上限 "+fmt(r.cap)+" token"+(r.wait?"，"+(r.idle_clock?"连续无进展上限 ":"等待上限 ")+r.wait+" 秒":"")+"。");
+    if(r.elapsed_ms!=null)info("末次调用耗时 "+ms(r.elapsed_ms)+(r.signals_seen!=null?"，有 "+fmt(r.signals_seen)+" 次进展信号，结束前静默 "+ms(r.quiet_ms):"")+"。");
+    if(!r.complete)info("这段活动未完整结束。只统计已确认的结果，缺失用量不按零计算。");
+  }else{
+    info("私聊正文不展示。投递与后续整理分开计时。");
+    const parts=[["排队",r.queue_ms],["生成回复",r.reply_ms],["提交到确认",r.delivery_ms],["确认后整理",r.remaining_ms]];
+    for(const [k,n] of parts)if(n!=null)body.append(node("p","reading",k+" · "+ms(n)));
+  }
+  const t=thinking(r);
+  const split=node("div","split");
+  for(const [k,v] of [["输入",r.in_tok],["输出（含推理）",r.out_tok],["其中推理",t]]){
+    const item=node("div");item.append(node("small","",k),node("strong","",fmt(v)));split.append(item);
+  }
+  body.append(split);
+  for(const [title,g] of [["原生调用",r.native],["辅助调用",r.auxiliary]]){
+    if(!g?.calls)continue;
+    const efforts=[...new Set(g.efforts.filter(Boolean))].join(" / ");
+    info(title+" "+g.calls+" 次"+(efforts?" · "+efforts:"")+" · 输出 "+fmt(g.out_tok)+" · 推理 "+fmt(g.think_tok));
+  }
+  if(r.samples?.length)body.append(meter(r.samples));
+  d.append(body);
+  return d;
+}
+function feed(s){
+  const selected=s.rows.filter(r=>mode==="all"||(mode==="read"?readings(r):r.kind===mode||mode==="dialog"&&r.embedded?.length)).reverse();
+  for(const btn of document.querySelectorAll("#filters button"))btn.setAttribute("aria-pressed",String(btn.dataset.mode===mode));
+  const out=$("feed");out.replaceChildren();
+  if(!selected.length)out.append(node("div","panel muted","这个时段还没有此类已封存的记录。"));
+  for(const [i,r] of selected.slice(0,shown).entries())out.append(card(r,i===0));
+  $("more").hidden=shown>=selected.length;
+}
+function paint(s){
+  if(s.status==="empty"){mask("还没有运行记录","等待第一个授权时段。","检查状态");return;}
+  const old=current;current=s;lastFetch=Date.now();
+  $("board").hidden=$("hide").hidden=false;$("banner").hidden=true;$("lock").hidden=true;
+  if(s.checked===false){$("banner").hidden=false;set("banner","正在核对原生轨迹。未核对的文字与分项用量暂不展示。");}
+  hero(s,s.now);set("sync","刚刚同步");set("timebase",date(s.start)+" · 北京时间");
+  if(!old||old.start!==s.start){expanded.clear();shown=6;mode="all";}
+  timeline(s,old);
+  if(!old||JSON.stringify(old.previous_notes)!==JSON.stringify(s.previous_notes)){
+    $("previous").hidden=!s.previous_notes?.length;
+    $("lastNotes").replaceChildren(noteList(s.previous_notes,true));
+    $("previous").open=!s.rows.length;
+  }
+  if(old&&!old.rows.length&&s.rows.length)$("previous").open=false;
+  if(!old||old.start!==s.start||JSON.stringify(old.rows)!==JSON.stringify(s.rows))feed(s);
+  numbers(s);
+}
+async function refresh(manual=false){
+  if(busy||document.hidden||locked&&!manual)return;
+  if(manual)locked=false;
+  clearTimeout(timer);busy=true;
+  const before=epoch,abort=new AbortController();
+  const timeout=setTimeout(()=>abort.abort(),22000);
+  set("sync","同步中");
+  let delay=5000;
+  try{
+    const res=await readPulse(abort.signal);
+    if(!res.ok)throw Error("connection");
+    const data=await res.json();
+    if(before===epoch){paint(data);delay=data.active?3000:15000;}
+  }catch(e){
+    if(before===epoch)handleError(e);
+    if(["pair","key","route"].includes(e.message))delay=0;
+    else delay=10000;
+  }finally{
+    clearTimeout(timeout);busy=false;
+    if(before===epoch&&delay&&!locked&&!document.hidden)timer=setTimeout(refresh,delay);
+    else if(before!==epoch&&!locked&&!document.hidden)timer=setTimeout(refresh,200);
+  }
+}
+$("access").onclick=$("reload").onclick=()=>refresh(true);
+$("lockScreen").onclick=$("hide").onclick=lock;
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(fingerprint);set("copy","指纹已复制");}catch(e){set("copy","请长按上方指纹复制");}};
+$("filters").onclick=ev=>{if(ev.target.dataset.mode&&current){mode=ev.target.dataset.mode;shown=6;feed(current);}};
+$("more").onclick=()=>{shown+=8;feed(current);};
+document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(timer);if(current||busy)lock();}else if(!locked)refresh();});
+window.addEventListener("pagehide",()=>{if(current||busy)lock();});
+setInterval(()=>{
+  if(!current||document.hidden)return;
+  const elapsed=Date.now()-lastFetch;
+  if(elapsed>=30000){
+    set("sync","等待更新");
+    mask("快照已过期","重新验证后读取最新数据。","重试");
+    return;
+  }
+  if(elapsed<6000&&current.active){
+    const instant=current.now+Math.max(0,Math.floor(elapsed/1000));
+    if(instant>=current.until){
+      set("phase","授权时间已到");
+      set("flag","等待控制端确认");set("sub","正在核对时段停止回执。");
+      $("hero").classList.remove("active");clearLive();$("run").replaceChildren();
+      return;
+    }
+    hero(current,instant);liveClock(current,instant);
+  }
+},1000);
+refresh();

@@ -1,0 +1,10 @@
+[Unit]
+Description=Pisces private gateway sockets
+[Socket]
+ListenStream=/run/pisces-eye-public.sock
+ListenStream=/run/pisces-eye-tail.sock
+SocketGroup=pisces-eye-front
+SocketMode=0660
+RemoveOnStop=yes
+[Install]
+WantedBy=sockets.target
