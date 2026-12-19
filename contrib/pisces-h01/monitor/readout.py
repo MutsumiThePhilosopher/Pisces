@@ -405,6 +405,105 @@ def build(s, now, work, extra, capacity=vault.WAKE_CHECKPOINTS):
     return d
 
 
+def action_summary(items):
+    """Only fixed capability labels and bounded exit codes may reach the dashboard."""
+    allowed=("staged_local","sandbox_job","memory_read","world_query","local")
+    out=[]
+    require(type(items) is list and len(items)<=32,"tool_count")
+    for kind,rc in items:
+        require(kind in allowed and (rc is None or type(rc) is int and -255<=rc<=255),"action")
+        out.append([kind,rc])
+    return out
+
+
+def call_log(current,active):
+    """Operator-side receipts, including work that has not yielded a display card."""
+    from sandbox import managed_period as owner, period_status
+    path,info,g=current
+    posts=period_status.messages(path,g,{})[1]
+    evidence=[]
+    if (path/"drained").exists():
+        frame=owner.read(path/"drained")
+        if frame.get("activity") is not None:
+            _,frame=owner.receipts(path)
+            evidence=frame["activity"]
+            require(type(evidence) is list and len(evidence)==len(frame["proof"]),"activity_binding")
+    rows=[]
+    starts={}
+    for x in period_status.usage_rows(path,g):
+        n=x["ordinal"]
+        rec=owner.read(path/f"receipt-{n:03}") if x["end"] is not None else {}
+        p=rec.get("protocol") or {}
+        count=(p.get("counts") or {}).get("calls")
+        feedback=(p.get("manifest") or {}).get("tools")
+        item=dict(x["sample"],n=n,at=x["start"]//1000,provider=x["provider"],
+                  group_start=starts.setdefault(x["segment"],n),
+                  posts=[list(t) for t in posts.get(x["id"],())],
+                  proposed=count if type(count) is int and 0<=count<=32 else None,
+                  carried_tools=feedback if type(feedback) is int and 0<=feedback<=4096 else None)
+        if item["state"]=="pending" and not active:
+            item["state"]="unconfirmed"
+        if n<=len(evidence):
+            item["actions"]=action_summary(evidence[n-1])
+        if rec.get("reason") in ("inactivity","timeout","time_margin","output_limit",
+                "transport_or_schema","usage_incomplete","interrupt_unconfirmed","changed_before_send"):
+            item["reason"]=rec["reason"]
+        rows.append(item)
+    return rows
+
+
+def call_view(view,current):
+    """Follow only sealed, consecutive predecessors of this exact finite window."""
+    from sandbox import managed_period as owner,period_status
+    path,info,g=current
+    view["history"]=[]
+    try:
+        view["calls"]=call_log(current,view["active"])
+        # Only show a coherent prefix when a reservation lands during rendering.
+        view["calls"]=view["calls"][:view["reserved"]]
+        for r in view["rows"]:
+            items=[x for x in view["calls"] if x["group_start"]==r["checkpoint"]]
+            if len(items)!=len(r["samples"]):
+                continue
+            for sample,entry in zip(r["samples"],items):
+                sample.update({k:entry[k] for k in ("n","provider","proposed","carried_tools")})
+            r["tool_requests"]=sum(x["proposed"] or 0 for x in items)
+            r["carried_tools"]=max((x["carried_tools"] or 0 for x in items),default=0)
+            r["withdrawn"]=sum(x["state"]=="not_submitted" for x in items)
+            if r["withdrawn"] and r["result"]=="rejected":
+                r["result"]="not_submitted"
+            if r["result"]=="budget" and items and items[-1]["provider"]=="deepseek":
+                other=view.get("providers",{}).get("deepseek",{})
+                if other.get("calls")==other.get("limit") and view["reserved"]<view["requests"]:
+                    r["result"]="flash_limit"
+        for _ in range(2):
+            carry=info.get("carry")
+            if not carry:
+                break
+            ident=uid(carry["previous"])
+            prev=path.parent/("v2-"+ident)
+            require(not prev.is_symlink() and prev!=path,"predecessor")
+            older,frame=owner.receipts(prev)
+            seal=owner.read(prev/"sealed")
+            prior=period_status.Grant.load(older["authority"])
+            require(prior.id==ident and prior.purpose==g.purpose and
+                    all(older[k]==info[k] for k in ("root","original_guard","instance","end")) and
+                    older["previous"]+1==info["previous"]==seal["generation"] and
+                    seal["root"]==info["root"] and seal["digest"]==frame["digest"] and
+                    seal["ok"] and seal["replay_matches"] and seal["stopped"] and
+                    carry["origin"]<=older["start"]<=info["start"]<info["end"] and
+                    0<info["end"]-carry["origin"]<=10800,"predecessor")
+            items=call_log((prev,older,prior),False)
+            local=frame.get("recovery",{}).get("local_slots",0)
+            require(type(local) is int and local in (0,1),"local_slots")
+            view["history"].append(dict(at=older["start"],calls=items,
+                missing_local=local-int(bool(frame.get("recovery",{}).get("outer")))))
+            path,info,g=prev,older,prior
+    except Exception:
+        # Faults in this optional projection must not hide the control-plane status.
+        view["call_incomplete"]=True
+
+
 class Readout:
     def __init__(self, slot):
         self.slot = slot
@@ -420,6 +519,7 @@ class Readout:
             from sandbox import period_status
             current=period_status.current(base,guard)
             view=period_status.snapshot(base,current,display=True)
+            call_view(view,current)
             payload=canonical(view).encode()
             require(len(payload)<CAP,"size")
             self.last=payload

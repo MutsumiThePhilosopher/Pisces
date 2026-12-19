@@ -160,3 +160,29 @@ footer button{text-decoration:underline;text-underline-offset:3px}
   .tagline strong{font-size:15px}.pill{font-size:11px;padding:4px 7px}.panel{padding:18px}.panel.help{padding:0}#chart{gap:2px}
 }
 @media(max-width:360px){.brand span{display:none}.hero h1{font-size:24px}.stat small{margin-left:4px}nav button{padding:6px 9px}.eyebrow{font-size:10px}.hero img{right:-12%}}
+.split{grid-template-columns:repeat(4,minmax(0,1fr))}
+#calls{padding:17px 22px 14px;min-width:0}
+.call-top,.call-head,.call-section summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px}
+.call-top,.call-section summary{justify-content:space-between}
+.call-top{margin-bottom:3px}
+.call-top span,.call-head span,.call-head time,.call-usage,.call-section summary span{font-size:12px;color:#516c67}
+.call-list{margin:0;padding:0;list-style:none}
+.call-row{padding:11px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.call-list .call-row:first-child{border-top:none}
+.call-head strong{font-size:14px;font-weight:620;letter-spacing:.01em}
+.call-head time{margin-left:auto}
+.call-result{font-size:14px;color:var(--green);padding:2px 0}
+.call-result.waiting{color:#90491e}
+.call-usage{line-height:1.65}
+.call-section,.call-help{border-top:1px solid var(--line)}
+#calls summary{padding:12px 20px 12px 0;font-size:13px;color:var(--green);gap:2px 6px}
+#calls summary:after{right:4px;top:17px}
+#calls .muted{font-size:12px;line-height:1.6}
+#calls .call-help{padding-top:11px;margin:0}
+#calls .call-section[open] .call-list{max-height:min(64vh,650px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;margin-bottom:11px}
+@media(max-width:640px){
+  .split{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #calls{padding:14px 16px 12px}
+  .call-head{column-gap:8px}.call-head time{font-size:11px}
+  .call-top h3{font-size:15px}
+}

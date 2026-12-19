@@ -171,6 +171,16 @@ def run(folder,shots,binary):
                       providers=providers,carried=carry,before=7,requests=176,reserved=5,
                       rounds=36,metered=4,unresolved=1,progress=initial["now"]-12,status="wake",
                       counters=counters,messages=mail,usage=dict(in_tok=34567,out_tok=5234,think_tok=4072))
+            samples=activity["samples"]
+            live["calls"]=[dict(v,n=i,at=live["start"]+i,role="monolith" if i>2 else "responder",
+                provider="deepseek" if i>2 else "codex",state="completed",posts=[],proposed=int(i==4),
+                carried_tools=1 if i==4 else None) for i,v in enumerate(samples,1)]
+            live["calls"].append(dict(n=5,at=live["now"]-20,role="monolith",provider="deepseek",
+                                      state="pending",effort="max",posts=[]))
+            live["history"]=[dict(at=live["start"]-1000,missing_local=0,calls=[
+                dict(live["calls"][3],n=1,actions=[["staged_local",0]]),
+                dict(live["calls"][3],n=2,actions=[["staged_local",1]],think_tok=None),
+                dict(live["calls"][4],n=3,state="not_submitted")])]
             current[0]=json.dumps(live).encode()
             page.click("#reload")
             page.get_by_text("正在思考",exact=True).wait_for()
@@ -183,6 +193,20 @@ def run(folder,shots,binary):
             assert "原文已带入后续自主请求" in page.locator("#dm").inner_text()
             assert "3 / 4 条" in page.locator("#dm").inner_text()
             assert "4,072" in page.locator("#totals").inner_text()
+            assert "1,162" in page.locator("#totals").inner_text()
+            assert "其他输出" in page.locator("#totals").inner_text()
+            assert "其他输出" in page.locator("#feed .meter").first.text_content()
+            assert page.locator("#calls > ol > li").count()==3
+            for item in ("#5","等待模型回执","DeepSeek","提出 1 项工具调用","推理 1,972","其他 728"):
+                assert item in page.locator("#calls").inner_text(),item
+            page.locator("#history0 summary").click()
+            for item in ("退出码 1","沙箱命令执行成功","1 次未提交","未拆分 2,700","旧请求已撤销"):
+                assert item in page.locator("#history0").inner_text(),item
+            assert "未获准" not in page.locator("#board").inner_text()
+            page.locator("#history0 summary").click()
+            page.locator("#earlier summary").click()
+            assert "Terra" in page.locator("#earlier").inner_text()
+            page.locator("#earlier summary").click()
             assert not page.locator("#banner").is_visible()
             assert "运行中" in page.locator("#flag").inner_text()
             for item in ("运行中，结束时封存","第 7 份","9 / 180","Terra 调用","3 / 50 次","¥0.0300","¥10.00"):
@@ -214,8 +238,10 @@ def run(folder,shots,binary):
                 if archived:
                     assert "第 8 份" in page.locator("#budget").inner_text()
                 assert "等待完整回执" in page.locator("#budget").inner_text()
+            page.click("#hide")
+            assert not page.locator("#calls *").count()
             current[0]=sample()
-            page.click("#reload")
+            page.click("#access")
             page.wait_for_selector("#live:visible")
             page.click("#hide")
             assert "渡口" not in page.content() and "合成的旧页" not in page.content()

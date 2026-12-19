@@ -81,6 +81,15 @@ class PairedPeriod(unittest.TestCase):
             raw=Readout(str(slot)).snapshot()
             view=json.loads(raw)
             self.assertTrue(view["checked"] and view["v2"])
+            self.assertNotIn("call_incomplete",view)
+            self.assertEqual(len(view["calls"]),stats["reserved"])
+            self.assertEqual([x["n"] for x in view["calls"]],list(range(1,stats["reserved"]+1)))
+            self.assertEqual(sum(len(x["posts"]) for x in view["calls"]),4)
+            self.assertTrue(all("request" not in x and "protocol" not in x and
+                                "response" not in x and "result_hash" not in x for x in view["calls"]))
+            if action=="offline-dual":
+                self.assertTrue(any(x["provider"]=="deepseek" and x["proposed"]==1 for x in view["calls"]))
+                self.assertTrue(any(x["carried_tools"] for x in view["calls"]))
             self.assertEqual(sum(len(x["samples"]) for x in view["rows"]),stats["reserved"])
             self.assertEqual(sum(x["out_tok"] for x in view["rows"]),stats["usage"]["out_tok"])
             self.assertEqual(sum(x["think_tok"] for x in view["rows"]),stats["usage"]["think_tok"])
