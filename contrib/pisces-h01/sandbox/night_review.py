@@ -68,6 +68,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     rendered=parse(matches[0][1],32768)
     library=rendered["library"]
     require(library["ref"]==offer["step_id"] and library["edition"]==index
+            and library.get("book")==p.get("book")
             and ("untrusted_opening" in library) is (index==1), "different_edition")
     return len(rendered["candidates"])
 

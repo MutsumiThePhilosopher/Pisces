@@ -139,6 +139,9 @@ def launch(auth, probe, report, *, overlap=False, local=None, wake=None, before_
         options = dict(edition=edition, draft=draft, feeds=feeds)
         limit = TURNS
         report.update(mode="authorized_wake" if auth else "offline_wake", calls_limit=limit)
+    if dialog is not None or wake is not None:
+        from sandbox.shelf import options_for
+        options.update(options_for(location))
     cmd = [str(HERE.parent/"sealed-lab"), *control]
     # A unique, bounded unit. Only the stdio pipes reach the operator. No
     # authority to start a model service is visible inside either sandbox.

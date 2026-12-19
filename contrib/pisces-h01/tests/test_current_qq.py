@@ -10,6 +10,18 @@ from test_qr import design
 
 
 class Current(unittest.TestCase):
+    def test_tty_profile_after_switch(self):
+        import runpy
+        cli = runpy.run_path(str(BASE/"deploy/qq-current"))
+        with patch.object(c, "environment", side_effect=lambda: {"LANG":"C.UTF-8"}):
+            for op in ("--show", "--tty-check"):
+                self.assertEqual(cli["child_environment"](op)["TERM"], "xterm-256color")
+            self.assertNotIn("TERM", cli["child_environment"]("--status"))
+        result = subprocess.run([BASE/"deploy/qq-current", "--tty-check"],
+                                stdin=subprocess.DEVNULL, capture_output=True)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stderr)["category"], "private_interactive_terminal_required")
+
     def test_private_console(self):
         result = subprocess.run([BASE/"deploy/qq-current", "--show"], stdin=subprocess.DEVNULL,
                                 capture_output=True, timeout=5)

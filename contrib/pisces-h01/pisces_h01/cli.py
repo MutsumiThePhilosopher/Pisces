@@ -23,7 +23,7 @@ from .store import connect, lock, state_digest, value
 HELP = """Pisces H01 v1.0. UTF-8 JSON on stdin. All times are UTC milliseconds.
 Read: status | doctor | world query | belief explain UUID | predict list [STATE]
       episode query | relation query ACCOUNT | inspect context [SELECTION] | receipt REQUEST
-Private wake only: shelf list | shelf read PAGE | shelf find WORD
+Private wake only: shelf list | shelf info | shelf read PAGE | shelf find WORD
       web list | web read SOURCE [EDITION] | web compare SOURCE [EDITION] | web find WORD
       files list | files read NAME [PAGE] | files create NAME | files append NAME
       Files use .md .txt .json .csv in the working directory. Write UTF-8 text via stdin.

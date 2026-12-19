@@ -1,0 +1,37 @@
+#!/usr/bin/python3 -IS
+"""Private book description for the next authorized personal wake or conversation."""
+import os
+from pathlib import Path
+import runpy
+import sys
+
+sys.dont_write_bytecode = True
+HERE = Path(__file__).resolve()
+sys.path.insert(0, str(HERE.parents[1]))
+from pisces_h01.codec import Fault, Rejected, canonical, parse, require
+from sandbox import shelf
+
+
+def main(args):
+    os.umask(0o077)
+    if args == ["--help"]:
+        print("pisces-shelf --status | --install | --clear SLOT\n"
+              "Install via stdin only. JSON sha256 of the prepared document, card with title, "
+              "summary and starts (an array of topic and page). No model or conversation.")
+        return 0
+    require(len(args) == 2, "usage")
+    if not os.geteuid():
+        runpy.run_path(str(HERE.parent/"sealed-lab"))["verify"]()
+    op, slot = args
+    data = parse(sys.stdin.buffer.read(2049), 2048) if op == "--install" else None
+    print(canonical(shelf.configure(slot, op, data)))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except (Exception, KeyboardInterrupt) as e:
+        print(canonical(dict(ok=False, failure=str(e) if isinstance(e, (Rejected, Fault)) else
+                             type(e).__name__, started=False)))
+        sys.exit(2)

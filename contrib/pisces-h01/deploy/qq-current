@@ -19,10 +19,23 @@ from pisces_h01.codec import canonical, parse
 from pisces_h01.qr import Unavailable, check
 
 scan = runpy.run_path(str(HERE.with_name("qq-scan")))
-OPTIONS = ("--show", "--check", "--refresh-check", "--status")
+OPTIONS = ("--show", "--check", "--refresh-check", "--status", "--tty-check")
+
+
+def child_environment(op):
+    env = current.environment()
+    if op in ("--show", "--tty-check"):
+        # The parent has already checked a real foreground TTY. Use a
+        # fixed terminal profile, never forward arbitrary user environment.
+        env["TERM"] = "xterm-256color"
+    return env
 
 
 def worker(op, binding):
+    if op == "--tty-check":
+        size = scan["console"]()
+        print(canonical(dict(private_tty=True, columns=size.columns, rows=size.lines, delivery=False)))
+        return 0
     window = current.Window(binding)
     if op == "--show":
         result = window.show(scan["console"])
@@ -48,7 +61,7 @@ def main(args):
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if args == ["--help"]:
-        print("qq-current --show | --status | --check | --refresh-check\n"
+        print("qq-current --show | --status | --check | --refresh-check | --tty-check\n"
               "Operator's interactive terminal only for --show. Uses the existing dedicated client.\n"
               "Only --show and --refresh-check may press the official expired-code refresh button.")
         return 0
@@ -58,7 +71,7 @@ def main(args):
             binding = qq.policy(parse(book.read(4097), 4096))
         return worker(args[1], binding)
     check(len(args) == 1 and args[0] in OPTIONS, "usage")
-    if args == ["--show"]:
+    if args[0] in ("--show", "--tty-check"):
         scan["console"]()
     check(os.geteuid() == 0, "operator_only")
     scan["verify"]()
@@ -71,7 +84,7 @@ def main(args):
                    "--clear-groups", "--bounding-set=-all", "--inh-caps=-all", "--ambient-caps=-all",
                    "--no-new-privs", "/usr/bin/python3", "-IB", str(HERE), "--child", args[0],
                    str(policy.fileno())]
-        return subprocess.run(command, env=current.environment(), cwd="/",
+        return subprocess.run(command, env=child_environment(args[0]), cwd="/",
                               pass_fds=(policy.fileno(),), timeout=100).returncode
 
 

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 from native import BASE
-from pisces_h01 import budget
+from pisces_h01 import budget, library
 from sandbox import interval, vault
 
 
@@ -44,6 +44,19 @@ class Continuity(unittest.TestCase):
             self.assertFalse(self.invoke("local-run","--offline-resume",slot,data=msg,rc=2)["ok"])
             self.assertFalse(self.invoke("pisces-wake","--offline-resume",slot,rc=2)["ok"])
             self.assertFalse((slot/"incomplete").exists())
+            card = dict(title="小镇的雨季", summary="翻开这一页，看看几场雨中的街道。",
+                        starts=[dict(topic="第一场雨", page=1)])
+            def install(digest, rc=0):
+                raw = json.dumps(dict(sha256=digest, card=card), ensure_ascii=False).encode()
+                return self.invoke("pisces-shelf", "--install", slot, data=raw, rc=rc)
+            self.assertFalse(install("d"*64, 2)["ok"])
+            self.assertFalse((slot/"book-card.json").exists())
+            card["starts"][0]["page"] = 2
+            self.assertFalse(install(library.digest("My draft"), 2)["ok"])
+            card["starts"][0]["page"] = 1
+            self.assertTrue(install(library.digest("My draft"))["assigned"])
+            self.assertEqual(self.invoke("pisces-shelf", "--status", slot)["checkpoints"], 1)
+            self.assertEqual(original.read_bytes(), initial)
             response=reply()
             self.assertEqual(response["mode"],"offline_dialog")
             self.assertEqual(response["provider_turns"],0)
@@ -63,6 +76,13 @@ class Continuity(unittest.TestCase):
             meta=offers[0]["payload"]
             self.assertTrue(meta["dialog"] and not meta["first"])
             self.assertEqual((meta["edition"],meta["sources"]),(2,[]))
+            self.assertEqual(meta["book"], card)
+            self.assertTrue(any(s["type"] == "prompt" and card["summary"] in s.get("content", "")
+                                and "pisces-h01 shelf info" in s["content"] for s in new_steps))
+            for query in ("shelf info", "shelf list"):
+                self.assertEqual(library.library_command(query, [], identity/"library")["book"], card)
+            self.assertFalse(self.invoke("pisces-shelf", "--clear", slot)["assigned"])
+            self.assertEqual(library.library_command("shelf info", [], identity/"library")["book"], card)
             self.assertEqual((identity/"workdir/MyNotes.md").read_text(),"first\nresumed\n")
             self.assertTrue(list((identity/"memories").glob("*_person-local-operator.md")))
             self.assertTrue((newer/"private/closed-1.sqlite").is_file())

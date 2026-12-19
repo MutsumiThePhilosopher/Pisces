@@ -98,13 +98,14 @@ def drain(n, c, bridge, wait, remaining, offset=0):
 
 
 def run_trial(n, c, state, *, local=False):
-    limit = 8192 if local else 256
+    limit = 16384 if local else 256
     private = local and n.name == "pisces"
     required = ["model", "calls", "seconds"] + (["edition"] if private else [])
     header = fields(parse(sys.stdin.buffer.readline(limit), limit), required,
-                    ["message"] if local else ["overlap"])
+                    ["message", "book"] if private else ["message"] if local else ["overlap"])
     if private:
         edition = number(header.pop("edition"), 2, vault.WAKE_CHECKPOINTS, integer=True)
+        book = header.pop("book", None)
     msg = (vault.message(header.pop("message", None)) if local else
            "This is a local chat test. Can you acknowledge this message briefly?")
     sender = "local-operator" if local else "sim-reader"
@@ -131,7 +132,7 @@ def run_trial(n, c, state, *, local=False):
         n.env.update(SHELLM_MAX_ITERATIONS="3", MONOLITH_SHARE_HINT_EVERY="0", ROLLUP_MAX_SEALS="1")
         with session(c) as r:
             r.drain()
-            library.offer(r, None, [], edition, dialog=True)
+            library.offer(r, None, [], edition, dialog=True, book=book)
     if not local:
         prior, observed, current = changing_output(n, c)
     def new_rows(kind):

@@ -155,3 +155,20 @@ deploy/local-run --status "$slot"
 2. 写完在途记录后 `sync`，`bin/pisces-h01 replay audit-new.sqlite` 只写新投影。用 `doctor` 核对摘要和日志长度。若主投影损坏，先停止并备份整个私有目录、轨迹、blob 与版本。按匹配的算法在独立副本中重建，切勿修改源 JSONL。丢失原 HMAC 密钥不能伪造重建。
 3. `admin/headlong-h01-control disable` 后检查 `enabled=false`。切回原版时移除该实验专用的 hook、provider 与路径覆盖，使用原来未改动的 H00 发行目录和原有受信沙箱配置。不要把部分 H01 环境直接套到旧身份。默认不会迁移或改写旧 thinker 模板。
 4. 保留新旧发行目录、历史、授权与预算审计。切回旧版不删除任何轨迹。早期 `h01/1` 实验请用原发行版只读核验，当前 `h01/2` 不会混写旧算法的投影。没有自动身份升级或自动常驻服务。
+
+### Private reading card for an existing slot
+
+Use `deploy/pisces-shelf --install SLOT < /private/card.json` while stopped.
+The input is a single JSON object. Supply `sha256` of the UTF-8 text actually
+offered after preparation, and `card` containing a short `title`, a `summary`
+and up to eight entries in `starts`, each with `topic` and an existing 1-based
+`page`. Prepare this file outside the repository with owner-only permissions.
+`--status SLOT` prints the page and entry counts without echoing the book.
+`--clear SLOT` removes the setting for future offers only. Exit 2 means the
+check failed. The same state lock, subject binding, duplicate page checks,
+document hash and secret screening apply to the metadata. Existing immutable
+checkpoints are never edited. The next authorized wake or dialogue adds a
+versioned offer. The selected card goes into the actual Monolith prompt and
+`pisces-h01 shelf info` inside the isolated Bash environment. Prior offers
+remain auditable. Supplying a card does not start a model, count as reading,
+turn the book into direct observations or require the reader to take an action.
