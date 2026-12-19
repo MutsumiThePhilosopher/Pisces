@@ -92,6 +92,44 @@ def session_info(view,ident):
                 portable=bool(view.get("workset",s["thread"])))
 
 
+# Diagnostic strings come only from this catalog. Unknown errors and arbitrary
+# model, tool, transport and filesystem details never enter the report.
+REFUSALS=("action_stale","stale_at_proposal","unstarted_recovered","unconfirmed_worker","tool_expired",
+          "job_interrupted","command_error","outside_stage","permission","resource_changed",
+          "workspace_changed","readset_changed","effect_denied","tool_timeout","tool_budget_boundary",
+          "tool_continuation_withheld","tool_binding","stale_tool","unknown_tool","feedback_authority",
+          "unverified_tool","unbound_tool_error","function_order","tool_receipt_order","read_denied",
+          "read_too_large","prose","duplicate_action","stage_size","stage_type","stage_entries",
+          "stage_link","stage_quota","protected_name","protected_file","file_conflict","file_readset_changed",
+          "parent_conflict","create_conflict","changes_limit","deletion_denied","secret","sensitive_text",
+          "secret_like","private_data","secret_material","workset_full","stale_revision","stale_action",
+          "not_runnable","feedback_scope","export_denied","focus_unavailable","not_permitted","cancelled",
+          "tool_pending","job_cancelled","admission_failure","provider_response","operation_denied",
+          "unusable_result","correction_withheld","not_admitted","time_margin","budget_exhausted",
+          "request_size","not_owner","readset_stale","read_limit","duplicate_call","tool_feedback",
+          "final_size","proposal_required","invalid_json","policy","invalid_reference","rejected",
+          "outbound_filter","changed_primary","feedback_expired","stale_message","plain_text_only",
+          "tool_job","missing_handler","missing_call","input_too_large","invalid_boundary",
+          "string","json_size","malformed","invalid_shape","memory_id","missing_field","unexpected_field",
+          "TypeError","ValueError","KeyError","AssertionError","PermissionError","TimeoutError",
+          "OverflowError","FileNotFoundError","AttributeError","UnicodeDecodeError","OSError","RuntimeError")
+
+
+def service(view,u):
+    item=view.get("service",u["segment"])
+    if not item:
+        return None
+    x=item.data
+    require(x["thread"]==u["thread"] and x["owner"]==u["epoch"],"service_mismatch")
+    code=x.get("code")
+    return dict(state=known(x["state"],("active","closed")),role=one(x["role"],ROLES),
+        code=code if type(code) is int and -255<=code<=255 else None,
+        terminal=known(x.get("reason"),(None,"local_final","stale","budget","drain","yield",
+           "time_margin","proposal_rejected","output_limit","failed","revoked","cancelled","unknown",
+           "rejected")),units=len(x.get("units",[])),jobs=len(x.get("jobs",[])),
+        errors=counter(x.get("errors",[]),REFUSALS))
+
+
 def unit_info(view,u):
     m=u["manifest"]
     require(hashed(m)==u["manifest_hash"] and m["hash"]==u["payload_hash"],"unit_manifest")
@@ -112,6 +150,7 @@ def unit_info(view,u):
         accounting=known(u["accounting"],("known","unknown","partial","withdrawn","reserved","not_submitted")),
         usage=usage(r.get("usage")),calls=nullable(r.get("calls")),retries=nullable(r.get("retries")),
         remote_end=r.get("remote_end") is True,harness_end=r.get("harness_end") is True,
+        service=service(view,u),
         steering=dict(states=counter((x["state"] for x in events),
              ("requested","accepted","unknown","raced","unsupported","presented","missed")),
              effects=sum(x.get("first_observed_effect_at") is not None for x in events),
@@ -168,9 +207,9 @@ def jobs(view,ident):
             end=nullable(a.get("ended")),attempts=integer(a["attempts"]),state=known(a["state"],(
             "proposed","accepted","dispatching","running","cancelled","finished","rejected",
             "failed","unknown","reconciled")),pending=bool(a.get("pending")),
-            reason=known(a.get("reason"),(None,"action_stale","stale_at_proposal","unstarted_recovered",
-            "unconfirmed_worker","tool_expired","job_interrupted","command_error","outside_stage",
-            "permission","resource_changed","workspace_changed","readset_changed","effect_denied")),
+            rc=a.get("rc") if type(a.get("rc")) is int and 0<=a["rc"]<=255 else None,
+            gate=counter(a.get("refusals",[]),REFUSALS),
+            reason=known(a.get("reason"),(None,*REFUSALS)),
             receipt_count=len(a["effects"]),result_recorded=bool(a.get("result"))))
     return dict(total=len(records),limit=48,items=items)
 
