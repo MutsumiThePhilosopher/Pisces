@@ -455,6 +455,9 @@ function ownerNumbers(s,stat){
     row("dm","待处理",fmt(c.mailbox));
     if(c.unanswered)row("dm","时段结束前未能回复",fmt(c.unanswered));
     for(const k of ["reply","answer","share"])row("dm",postLabel[k]+(s.real?"已投递":"已模拟"),fmt(m[k]));
+    if(Number.isSafeInteger(m.visible_posts)){
+      row("dm","原文已带入后续自主请求",fmt(m.visible_posts)+" / "+fmt(s.real?m.delivered:m.simulated)+" 条");
+    }
     row("dm","失败或未确认",fmt(m.failed+m.unconfirmed));
     if(m.skipped)row("dm","跳过",fmt(m.skipped));
   }

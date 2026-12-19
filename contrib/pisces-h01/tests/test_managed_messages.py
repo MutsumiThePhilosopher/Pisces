@@ -138,8 +138,14 @@ class Correspondence(AsyncCase):
                     n=sum(1 for x,_ in p.calls if x.envelope["role"]=="monolith")
                     if n==1:
                         self.assertEqual(info(q)["communication"]["operation"],"share")
+                        prior,=info(q)["paired_feedback"]["recent"]
+                        self.assertEqual(prior["received"],"What changed?")
+                        self.assertEqual([x["text"] for x in prior["parts"]],replies)
+                        self.assertTrue(all(x["state"]=="simulated" for x in prior["parts"]))
                         return bash(literal("share","\n[[next]]\n".join(shares)))
                     self.assertNotIn("communication",info(q))
+                    latest=info(q)["paired_feedback"]["recent"][0]
+                    self.assertEqual([x["text"] for x in latest["parts"]],shares)
                     return bash("FINAL='A memory of a river.'")
                 p.respond=model
                 async def tick():

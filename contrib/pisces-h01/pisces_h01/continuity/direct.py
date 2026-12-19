@@ -481,7 +481,8 @@ class Reply:
         if len(notices)!=1 and (status!="skipped" or self.exchange.used):
             status="unknown"
         await self.d.transition(self.id,("delivering",),status, refs=notices,
-                                ended=self.j.clock(), outcome=status)
+                                ended=self.j.clock(), outcome=status,
+                                notice=notices[0] if len(notices)==1 else None)
         self.allow_notes = status in ACK
         if status=="unknown":
             self.d.outbound.blocked=True

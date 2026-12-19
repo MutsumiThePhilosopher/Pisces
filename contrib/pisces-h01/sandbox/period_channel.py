@@ -162,6 +162,11 @@ class Outgoing:
         require(not self.presented,"double_submit")
         self.presented=True
         self.last=millis()
+        if self.gate.mail:
+            posts=self.gate.mail.confirm_input(self.packet,wire_hash)
+            if posts:
+                await asyncio.to_thread(self.gate.p.record,f"paired-view-{self.gate.p.used:03}",
+                         dict(**self.binding,posts=posts,at=self.last,wire=digest(wire_hash)))
         await self.gate.port.send("present",**self.binding,digest=digest(wire_hash))
 
     def progress(self, request, kind, position):

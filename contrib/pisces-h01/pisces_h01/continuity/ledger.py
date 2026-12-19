@@ -193,6 +193,8 @@ class Ledger:
             changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
         from .workspace import presentations
         changes.extend(presentations(self.j, e, m))
+        from . import feedback
+        changes.extend(feedback.presentations(self.j,e,m))
         return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
                            received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
 

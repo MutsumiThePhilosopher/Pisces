@@ -81,6 +81,10 @@ class Direct(AsyncCase):
                 item=json.loads(q["messages"][-1]["content"].split("\n",1)[1])
                 rows=[x["content"] for x in item["deltas"] if x["source"]=="paired.dm"]
                 self.assertEqual(rows,[marker])
+                received,=item["paired_feedback"]["recent"]
+                self.assertTrue(received["received_in_deltas"])
+                self.assertEqual(received["parts"][0]["text"],"The other book is here.")
+                self.assertEqual(received["parts"][0]["state"],"simulated")
                 return bash("printf %s '"+rows[0]+"' > inherited\nFINAL='page two'")
             p.respond=mock
             receipts=[]
@@ -220,13 +224,14 @@ class Direct(AsyncCase):
             x,y = secrets.token_hex(4),secrets.token_hex(4)
             Threads(j).revise(t,1,dict(open=[x,y]))
             color = secrets.token_hex(4)
+            outcome = "The revision is "+secrets.token_hex(5)+"."
             trip = asyncio.Event()
             release = asyncio.Event()
             async def mock(pkt,a,q):
                 e = pkt.envelope
                 if e["role"]=="responder":
                     self.assertIn(color,pkt.raw.decode())
-                    return "I saw the correction."
+                    return outcome
                 if e["role"]=="notes":
                     return "The reading was corrected."
                 if e["thread"]==b:
@@ -241,7 +246,12 @@ class Direct(AsyncCase):
                 self.assertIn(color,pkt.raw.decode())
                 # The provider reads random workset material and the real observation.
                 observations=[r["content"] for r in material["deltas"] if r["source"]=="paired.dm"]
-                record=observations[0]+" "+material["focus"]["workset"]["material"]["open"][1]
+                pair,=material["paired_feedback"]["recent"]
+                sent,=pair["parts"]
+                self.assertTrue(pair["received_in_deltas"])
+                self.assertEqual(sent["state"],"simulated")
+                self.assertEqual(sent["text"],outcome)
+                record=observations[0]+" "+material["focus"]["workset"]["material"]["open"][1]+" "+sent["text"]
                 return bash("printf '%s' '"+record+"' > next\nFINAL='for later'")
             (self.native.work/"book").write_text(x)
             p.respond=mock
@@ -266,7 +276,7 @@ class Direct(AsyncCase):
                     release.set()
                 reply,a,second=await asyncio.gather(handling,research,other)
                 self.assertEqual((reply.code,a.code,second.code),(0,0,0),(reply,a,second))
-                self.assertEqual((self.native.work/"next").read_text(),msg+" "+y)
+                self.assertEqual((self.native.work/"next").read_text(),msg+" "+y+" "+outcome)
                 self.assertEqual(self.count(),1)
                 self.assertEqual(p.peak,1)
                 self.assertTrue(h.hints.get("responder",0))
@@ -291,6 +301,10 @@ class Direct(AsyncCase):
                         other_returned=concurrent["ended_at"],claim=event["claimed"],
                         submit=event["delivery"],simulated_end=event["ended"], first_end=original["ended"],
                         first_state=original["state"],resumed=resumed["presented"],
+                        reply_proof=event["notice"],digest=event["body_hash"],
+                        input_pair=next(k for k in resumed["manifest"]["included"]
+                            if k["kind"]=="paired_feedback"),
+                        next_native_action_includes_answer=True,
                         requests=[dict(thread=u.envelope["thread"],role=u.envelope["role"],
                                   input_hash=u.envelope["payload_hash"]) for u,_ in p.calls])
                     (Path(os.environ["H01_EVIDENCE"])/"native-continuity.json").write_text(

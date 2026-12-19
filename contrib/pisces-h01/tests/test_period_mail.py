@@ -72,6 +72,7 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(stats["completed"],1)
             self.assertEqual([stats["messages"][k] for k in ("reply","answer","share")],[1,2,1])
             self.assertEqual(stats["messages"]["simulated"],4)
+            self.assertEqual(stats["messages"]["visible_posts"],4)
             self.assertEqual(stats["messages"]["delivered"],0)
             self.assertNotIn("rows",stats)
             raw=Readout(str(slot)).snapshot()
@@ -132,5 +133,6 @@ class PairedPeriod(unittest.TestCase):
                     unchanged_guard=True,unchanged_prefix=True,prior_epoch=prior["epoch"],
                     current_epoch=more["epoch"],actions=frame["actions"],posts=proof,
                     message_ledger_verified=True,rejected_missing_receipt=True,
+                    posts_in_later_wire=stats["messages"]["visible_posts"],
                     model="simulated",transport="simulated",provider_proofs=len(frame["proof"]))
                 dest.write_text(json.dumps(result,indent=2,sort_keys=True)+"\n")

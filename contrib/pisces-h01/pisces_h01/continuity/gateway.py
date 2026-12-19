@@ -237,7 +237,15 @@ class Gateway:
         binding = await asyncio.to_thread(self.sessions.bind, inv)
         if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
             await self.compiler.workspace.update()
-        p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining())
+        exchanges=()
+        if self.grant.paired_dm and inv.role=="monolith" and not binding.get("read_test"):
+            from . import feedback
+            version=self.inbox.deps.version("paired.conversation")
+            fetched=await asyncio.to_thread(feedback.read,j,self.grant,inv)
+            if self.inbox.deps.valid({"paired.conversation":version}):
+                exchanges=fetched
+        p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(),
+                                               exchanges=exchanges)
         e = p.envelope
         require(self.controls.room(inv.role),"time_margin")
         prior = self.arbiter.snapshot()

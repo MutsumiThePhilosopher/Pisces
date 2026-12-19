@@ -157,6 +157,7 @@ class Mailbox:
         self.following=set()
         self.initiatives=set()
         self.status={}
+        self.confirmed={}
         self.polls=self.received=self.last_poll=0
         self.fault=self.unknown=False
 
@@ -307,11 +308,38 @@ class Mailbox:
             status=ex.submit(packet)
             self.p.record("mail-receipt-"+ident,dict(key=ident,status=status,grant=self.g.id))
             self.status[ident]=status
+            if status in ("delivered","simulated"):
+                self.confirmed[packet["out"]]=(ident,product["digests"][i-1],product["op"],i)
             if product["defer"] and status in ("simulated","delivered"):
                 self.deferred=key("question",self.g.id,ident)
             return status
         finally:
             self.unknown=self.status[ident]=="unconfirmed"
+
+    def confirm_input(self,packet,wire):
+        """Match the provider input to actual acknowledged Slack posts. Store no text."""
+        from pisces_h01.continuity.providers.compat import render
+        from pisces_h01.codec import parse
+        e=packet.envelope
+        items={x["id"]:x for x in packet.manifest["included"] if x["kind"]=="paired_feedback"}
+        if not items:
+            return ()
+        require(e["role"]=="monolith" and self.g.policy_version=="compat.2","input_scope")
+        instructions,data=render(packet,self.g,self.real)
+        require(wire==hashed([instructions,data,e["model"],e["effort"]]),"wire_mismatch")
+        content=parse(data,256*1024)[-1]["content"].split("\n",1)[1]
+        entries=parse(content,128*1024)["paired_feedback"]["recent"]
+        matches=[]
+        for x in entries:
+            require(items[x["id"]]["hash"]==hashed(x),"paired_bytes")
+            for part in x["parts"]:
+                if "text" not in part:
+                    continue
+                post=self.confirmed.get(part["step"])
+                require(post and post[1:]==(hashed(part["text"]),part["purpose"],part["index"])
+                        and part["state"]==("sent" if self.real else "simulated"),"mail_echo_mismatch")
+                matches.append(post[0])
+        return tuple(dict.fromkeys(matches))
 
     def execute(self,ident,method,data):
         self.permitted()

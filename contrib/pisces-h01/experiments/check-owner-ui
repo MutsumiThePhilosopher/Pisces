@@ -162,7 +162,7 @@ def run(folder,shots,binary):
             assert "渡口" in page.content()
             assert not page.locator("#liveLines .tick").count()
             counters=dict(started=2,ended=1,web=1,tools=0,mailbox=1)
-            mail=dict(reply=1,answer=2,share=1,delivered=0,simulated=4,failed=0,
+            mail=dict(reply=1,answer=2,share=1,delivered=0,simulated=4,visible_posts=3,failed=0,
                       unconfirmed=0,received=1,skipped=0,unknown=False,fault=False)
             activity=dict(initial["rows"][0],posts=[["share","simulated"]],result="local_final")
             live=dict(initial,v2=True,rows=[activity],role="monolith",computing=True,archived=False,
@@ -177,6 +177,8 @@ def run(folder,shots,binary):
             assert "进展信号" in page.locator("#liveLead").inner_text()
             assert "主动分享" in page.locator("#feed").inner_text()
             assert "后续补答" in page.locator("#dm").inner_text()
+            assert "原文已带入后续自主请求" in page.locator("#dm").inner_text()
+            assert "3 / 4 条" in page.locator("#dm").inner_text()
             assert "4,072" in page.locator("#totals").inner_text()
             assert "尚未封存" in page.locator("#banner").inner_text()
             for w in (320,360,390,430,768,1280):

@@ -192,6 +192,7 @@ def messages(path,g,pulse):
     from collections import Counter
     stats=Counter()
     per={}
+    confirmed=set()
     for attempt in path.glob("mail-attempt-*"):
         record=read(attempt)
         key=uid(record["key"])
@@ -206,11 +207,21 @@ def messages(path,g,pulse):
         stats[status]+=1
         if status in ("delivered","simulated"):
             stats[op]+=1
+            confirmed.add(key)
         per.setdefault(uid(record["request"]),[]).append((op,status))
+    carried=set()
+    for view in path.glob("paired-view-*"):
+        record=read(view)
+        ticket=read(path/("reservation-"+view.name.split("-")[-1]))
+        require(record["grant"]==ticket["grant"]==g.id and ticket["role"]=="monolith"
+                and record["request"]==ticket["request"] and record["epoch"]==ticket["epoch"],
+                "paired_view")
+        carried.update(uid(x) for x in record["posts"])
     row=pulse.get("mail",{})
     m={k:stats[k] for k in ("answer","reply","share","delivered","simulated","skipped",
                           "failed","unconfirmed")}
     m.update({k:integer(row.get(k,0)) for k in ("received","polls","last_poll")})
+    m["visible_posts"]=len(confirmed & carried)
     m["fault"]=row.get("fault") is True
     m["unknown"]=row.get("unknown") is True or bool(m["unconfirmed"])
     return m,per
