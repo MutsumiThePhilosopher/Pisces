@@ -7,7 +7,7 @@ copy is persisted in the presentation record and no reply right is created.
 from __future__ import annotations
 
 from .. import experience
-from ..codec import hashed, key, require
+from ..codec import hashed, key, require, uid
 from ..runtime import session
 from ..store import value
 from .communication import ACK
@@ -42,20 +42,29 @@ def product(r,x,private,*,reply_to=None,address=None):
     return dict(item,step=x["out"],receipt=x["notice"],text=msg["content"])
 
 
-def groups(j,grant,inv):
+def groups(j,grant,inv,previous=None):
     """Show each disposition in one autonomous stretch. A later part updates it."""
-    replies={i:r for i,r in j.items("reply").items() if r.data["grant"]==grant.id}
+    grants={grant.id}
+    allowed=set()
+    if previous:
+        # The foreground owner can name posts from the immediately preceding
+        # sealed block. A model, an old reply job or a new process cannot.
+        prev,ids=previous
+        require(uid(prev)!=grant.id and grant.id==j.grant and ids,"feedback_scope")
+        grants.add(prev)
+        allowed=set(map(uid,ids))
+    replies={i:r for i,r in j.items("reply").items() if r.data["grant"] in grants}
     parts={}
     for r in j.items("part").values():
         d=r.data
-        if d["grant"]==grant.id:
+        if d["grant"] in grants:
             parts.setdefault(d["group"],[]).append(r)
     rows=[]
     for ident,r in replies.items():
         x=r.data
         if x.get("grouped_into") or not live(j,x):
             continue
-        tail=parts.pop(key("outbound",grant.id,x.get("unit"),"reply"),[])
+        tail=parts.pop(key("outbound",x["grant"],x.get("unit"),"reply"),[])
         rows.append((ident,r,tail))
     for group,tail in parts.items():
         x=tail[0].data
@@ -72,20 +81,26 @@ def groups(j,grant,inv):
         return max(j.events[r.ref]["seq"] for r in ([reply] if reply else [])+tail)
     for ident,first,tail in sorted(rows,key=latest,reverse=True):
         tail.sort(key=lambda v:v.data["index"])
-        refs=([first.ref] if first else [])+[p.ref for p in tail]
+        records=([first] if first else [])+tail
+        if records[0].data["grant"]!=grant.id:
+            if not all(x.data["state"] in ACK and x.data["id"] in allowed and
+                       x.data["grant"]==previous[0] and j.events[x.ref]["epoch"]==j.epoch-1
+                       for x in records):
+                continue
+        refs=[x.ref for x in records]
         old=j.get("access","feedback."+ident)
         if old and old.data["refs"]==refs and old.data["segment"]!=inv.segment:
             continue
         yield ident,first,tail,refs
 
 
-def read(j,grant,inv):
+def read(j,grant,inv,previous=None):
     if (not grant.paired_dm or inv.role!="monolith" or j.get("followup",inv.thread)
             or j.control.identity.name!="pisces" or j.control.cfg["identity_scope"]!="single_user"):
         return []
     with j._mutex:
         pending=[]
-        for row in groups(j,grant,inv):
+        for row in groups(j,grant,inv,previous):
             pending.append(row)
             if len(pending)==3:
                 break

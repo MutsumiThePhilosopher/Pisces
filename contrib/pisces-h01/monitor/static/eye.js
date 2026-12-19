@@ -721,6 +721,7 @@ function ownerNumbers(s,stat){
     if(Number.isSafeInteger(m.visible_posts)){
       row("dm","原文已带入后续自主请求",fmt(m.visible_posts)+" / "+fmt(s.real?m.delivered:m.simulated)+" 条");
     }
+    if(m.previous_visible_posts)row("dm","承接上段已投递的原文",fmt(m.previous_visible_posts)+" 条");
     row("dm","失败或未确认",fmt(m.failed+m.unconfirmed));
     if(m.skipped)row("dm","跳过",fmt(m.skipped));
   }

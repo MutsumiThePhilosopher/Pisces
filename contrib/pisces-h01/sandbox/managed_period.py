@@ -146,6 +146,9 @@ class Window:
         require(span is None or (dual and authority is not None and not scale),"span_binding")
         require(not extended or priced,"synthetic_span")
         self.span=span
+        self.confirmed={}
+        self.previous={}
+        self.pairing=None
         require(not long_stream or extended,"synthetic_long")
         self.long_stream=long_stream
         self.extended=extended
@@ -265,6 +268,8 @@ class Window:
             provider=Ephemeral(g,probe,auth) if self.compat else Codex(g.profiles[0],ModelStub(probe))
             store=slack_pair.Store() if p.real else offline_store(p,stack) if self.paired else None
             boss=Authority(p,port,g,provider,self.admission,store=store)
+            if self.previous:
+                boss.mail.previous=self.previous
             if g.web_reads:
                 boss.attach_web(web_gate.Reads(p.slot,p.elapsed(),live=True,
                             duration=p.until-p.started))
@@ -284,6 +289,8 @@ class Window:
                 require(report["epoch"]==init["epoch"]+1 and report["root"]==init["root"] and
                         report["report"]["used"]==p.used and report["summary"]["phase"]==boss.phase,
                         "mirror_reconciliation")
+                if self.span:
+                    self.confirmed=dict(boss.mail.confirmed)
                 return report
             finally:
                 if stream and not stream.done():
@@ -311,7 +318,11 @@ class Window:
             auth=trial["authorized"](probe)
             require(auth["pin"]==p.info["profile"],"model_pin")
             with slack_pair.Store().locked() as store:
-                store.verify()
+                self.pairing=hashed(store.verify()["binding"])
+            if self.span and self.span.previous_feedback:
+                carry,self.previous=self.span.previous_feedback.match(
+                    self.grant,p.carry,self.admission,self.pairing)
+                self.admission["previous_feedback"]=carry
         else:
             auth=None
         formal=private(p.base/"guard")

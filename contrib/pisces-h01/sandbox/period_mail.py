@@ -158,6 +158,7 @@ class Mailbox:
         self.initiatives=set()
         self.status={}
         self.confirmed={}
+        self.previous={}
         self.polls=self.received=self.last_poll=0
         self.fault=self.unknown=False
 
@@ -346,7 +347,7 @@ class Mailbox:
             for part in x["parts"]:
                 if "text" not in part:
                     continue
-                post=self.confirmed.get(part["step"])
+                post=self.confirmed.get(part["step"]) or self.previous.get(part["step"])
                 require(post and post[1:]==(hashed(part["text"]),part["purpose"],part["index"])
                         and part["state"]==("sent" if self.real else "simulated"),"mail_echo_mismatch")
                 matches.append(post[0])

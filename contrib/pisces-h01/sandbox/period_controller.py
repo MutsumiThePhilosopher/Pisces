@@ -152,6 +152,13 @@ async def run(home, file, channels):
                     async with Gateway(journal,control,providers,
                                        mirror=backend.reserve,workspace=True) as g:
                         backend.gate=g
+                        if "previous_feedback" in admission:
+                            prev,ids=admission["previous_feedback"]
+                            require(real and grant.paired_dm and grant.terra_spent is not None
+                                    and grant.policy_version==MIXED and prev==v.grant
+                                    and journal.epoch==v.epoch+1 and 0<len(ids)<=grant.calls*grant.reply_parts,
+                                    "previous_feedback_grant")
+                            g.previous_feedback=(prev,tuple(ids))
                         backend.listener=asyncio.create_task(backend.listen())
                         async def progress(status):
                             await port.send("status",**status)

@@ -115,6 +115,7 @@ class Gateway:
         self.providers, self.mirror = providers, mirror
         self.cfg = self.grant.scheduling
         self.ledger = Ledger(journal, controls)
+        self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
         if workspace is True:
             from .workspace import Workspace
@@ -241,7 +242,7 @@ class Gateway:
         if self.grant.paired_dm and inv.role=="monolith" and not binding.get("read_test"):
             from . import feedback
             version=self.inbox.deps.version("paired.conversation")
-            fetched=await asyncio.to_thread(feedback.read,j,self.grant,inv)
+            fetched=await asyncio.to_thread(feedback.read,j,self.grant,inv,self.previous_feedback)
             if self.inbox.deps.valid({"paired.conversation":version}):
                 exchanges=fetched
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(),

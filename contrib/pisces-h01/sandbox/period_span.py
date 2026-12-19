@@ -232,6 +232,7 @@ class Span:
         require(runpy.run_path(str(BASE/"admin/deepseek-key"))["status"](),"credential_absent")
         self.folder=base/("span-"+o["id"])
         self.index=0
+        self.previous_feedback=None
         require(not os.path.lexists(self.folder),"span_used")
 
     def authorize(self,p,report):
@@ -309,6 +310,8 @@ def run(slot,base,guard,report,raw,check):
         s.balance,(s.prior,_)=account(base,guard,report)
         if not s.balance.room(s.output) or s.remaining()<=MINIMUM+10 or s.stopping():
             break
+        from .period_echo import capture
+        s.previous_feedback=capture(p.path,info,frame,p.continuity.confirmed,p.continuity.pairing)
     final=dict(blocks=s.index,ok=bool(s.index and result["ok"]),automatic_resume=False,
                reason=result["reason"] if s.index else "operator_stop",until=s.obj["until"],
                stopped=True,ended=millis()//1000)

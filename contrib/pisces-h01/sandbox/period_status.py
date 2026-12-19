@@ -244,13 +244,18 @@ def messages(path,g,pulse,*,presentations=None):
             confirmed.add(key)
         per.setdefault(uid(record["request"]),[]).append((op,status))
     carried=set()
+    prior=None
     for view in path.glob("paired-view-*"):
         record=read(view)
         ticket=read(path/("reservation-"+view.name.split("-")[-1]))
         require(record["grant"]==ticket["grant"]==g.id and ticket["role"]=="monolith"
                 and record["request"]==ticket["request"] and record["epoch"]==ticket["epoch"],
                 "paired_view")
-        matched=confirmed.intersection(uid(x) for x in record["posts"])
+        ids={uid(x) for x in record["posts"]}
+        if not ids<=confirmed and prior is None:
+            from .period_echo import verified_ids
+            prior=verified_ids(path,g)
+        matched=ids.intersection(confirmed | (prior or set()))
         carried.update(matched)
         if presentations is not None and matched:
             presentations[uid(record["request"])]=len(matched)
@@ -259,6 +264,8 @@ def messages(path,g,pulse,*,presentations=None):
                           "failed","unconfirmed")}
     m.update({k:integer(row.get(k,0)) for k in ("received","polls","last_poll")})
     m["visible_posts"]=len(confirmed & carried)
+    if carried-confirmed:
+        m["previous_visible_posts"]=len(carried-confirmed)
     m["fault"]=row.get("fault") is True
     m["unknown"]=row.get("unknown") is True or bool(m["unconfirmed"])
     return m,per
