@@ -130,7 +130,8 @@ class Compiler:
                 "role": inv.role, "orientation": dict(observed_ms=j.clock(), remaining=remaining,
                 grant_ms=self.control.left(), scope=g.purpose, role=inv.role),
                 "deltas": [], "broadcast": []}
-        if self.horizon is not None:
+        probe = bool(binding.get("read_test"))
+        if self.horizon is not None and not probe:
             info = self.horizon(inv.thread)
             fields(info, ("values", "refs", "dependencies", "domains"))
             b.allows(info["domains"], inv.role)
@@ -141,7 +142,7 @@ class Compiler:
             included.append(dict(kind="horizon", refs=info["refs"], hash=hashed(info["values"]),
                                  domains=info["domains"]))
         if primary and self.cfg.worksets:
-            material = Threads(j).portable(inv.thread)
+            material = Threads(j).portable(inv.thread,abbreviated=bool(binding.get("abbreviated")))
             b.allows(material["domains"], inv.role)
             data["focus"] = material
             labels.update(material["domains"])
@@ -162,7 +163,7 @@ class Compiler:
                                   max_output=options["receive"])).encode()
         budget = min(self.cfg.context_bytes, b.max_input)
         require(len(serialize()) <= budget, "focus_unavailable")
-        candidates = list(self.inbox.relevant(inv.thread, interaction=inv.role == "responder"))
+        candidates = [] if probe else list(self.inbox.relevant(inv.thread, interaction=inv.role == "responder"))
         submitted = []
         for ident, r in candidates:
             o = r.data["observation"]
@@ -182,7 +183,7 @@ class Compiler:
             submitted.append(ident)
             included.append(dict(kind="delta", id=ident, refs=[r.ref], hash=hashed(item),
                                  domains=list(r.domains)))
-        if self.workspace and self.cfg.broadcast and primary:
+        if self.workspace and self.cfg.broadcast and primary and not probe:
             for ident, r in self.workspace.visible(inv.thread, b):
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])
                 data["broadcast"].append(item)
@@ -199,7 +200,7 @@ class Compiler:
         readset = self.inbox.deps.snapshot(keys)
         direct = hashlib.sha256(raw).hexdigest()
         manifest = dict(included=included, omitted=omitted, domains=sorted(labels),
-                        bytes=len(raw), hash=direct, refs=sorted(refs), shown=submitted,
+                        bytes=len(raw), hash=direct, refs=sorted(refs), shown=submitted,read_test=probe,
                         system_hash=hashed(system), work_revision=w.version,
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
         e = dict(protocol=FRAME, request=uid(request), identity=j.control.root, instance=j.instance,

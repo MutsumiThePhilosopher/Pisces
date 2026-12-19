@@ -111,7 +111,7 @@ class Gateway:
         self.arbiter = Arbiter(self.cfg, prior.data if prior else None)
         self.queue, self.active, self.runner = [], None, None
         self.wake, self.mutations = asyncio.Event(), asyncio.Lock()
-        self.closing = False
+        self.closing = self.admitting = False
         self.detached = set()
         self.control_log = []
 
@@ -119,6 +119,8 @@ class Gateway:
         require(self.j.grant == self.grant.id and not self.runner and self.grant.mode == "active",
                 "inactive")
         await asyncio.to_thread(self.ledger.recover)
+        from .migration import recover
+        await asyncio.to_thread(recover,self.j)
         require(not self.ledger.pending(), "reconciliation_required")
         self.runner = asyncio.create_task(self._serve(), name="continuity-admission")
         return self
@@ -128,13 +130,17 @@ class Gateway:
 
     def valid(self, e, *, allow_pending=False, effect=True):
         role = e["role"]
+        migrating=self.j.get("migration",e["thread"])
+        testing=bool(migrating and migrating.data["state"]=="prepared")
         if (e["epoch"] != self.j.epoch or e["grant"] != self.j.grant or
                 self.controls.status(role) or self.controls.fence(role) != e["fence"] or
-                not self.sessions.current(e)):
+                not (self.sessions.staged(e) if testing else self.sessions.current(e))):
             return False
         unit = self.j.get("unit", e["request"])
         thread = self.j.get("thread", e["thread"])
         if not unit or not thread or thread.version != e["revision"]:
+            return False
+        if unit.data["manifest"].get("read_test") and not (testing and allow_pending):
             return False
         if not allow_pending and unit.data["state"] != "completed":
             return False
@@ -182,7 +188,11 @@ class Gateway:
                     continue
                 self.queue.remove(item)
                 try:
-                    result = await self._dispatch(item, plan)
+                    self.admitting = True
+                    try:
+                        result = await self._dispatch(item, plan)
+                    finally:
+                        self.admitting = False
                     if not item.future.done():
                         item.future.set_result(result)
                 except (Fault, Rejected) as exc:
@@ -303,7 +313,7 @@ class Gateway:
         if not self.grant.steering or not a or not a.presented or a.terminal or a.stopped:
             return "next_boundary"
         e = a.e
-        if e["role"]!="monolith" or e["mode"]!="codex_session":
+        if a.packet.manifest.get("read_test") or e["role"]!="monolith" or e["mode"]!="codex_session":
             return "unsupported"
         self.controls.check(e["role"],e["fence"])
         record = self.j.get("inbox",ident,required=True)

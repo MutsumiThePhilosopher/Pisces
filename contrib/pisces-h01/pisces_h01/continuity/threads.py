@@ -104,6 +104,10 @@ class Threads:
 
     def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None):
         """A partial material update; retain earlier versions and distinguish inference from result."""
+        with self.j._mutex:
+            return self._revise(tid, expected, delta, refs, unit, receipts, versions)
+
+    def _revise(self, tid, expected, delta, refs, unit, receipts, versions):
         p = validate_delta(delta)
         t, w = self.get(tid)
         if t.version != integer(expected, 1):
@@ -115,8 +119,13 @@ class Threads:
         require(not migration or migration.data["state"] != "prepared", "migration_frozen")
         if unit:
             u = self.j.get("unit", uid(unit), required=True)
+            from .sessions import session_key
+            binding=self.j.get("session",session_key(tid,u.data["role"]),required=True)
             require(u.data["thread"] == tid and u.data["revision"] == expected
-                    and u.data["state"] == "completed", "semantic_source")
+                    and u.data["state"] == "completed" and not u.data["manifest"].get("read_test")
+                    and u.data["epoch"]==self.j.epoch and u.data["grant"]==self.j.grant
+                    and u.data["session"]==binding.data["id"] and binding.data["status"] in ("cold","warm")
+                    and u.data["generation"]==binding.data["generation"], "semantic_source")
             refs = [*refs, u.ref]
         for rid in receipts:
             event = self.j.events[uid(rid)]

@@ -171,9 +171,14 @@ class Host:
     async def before(self, p):
         self.g.controls.check(p.envelope["role"], p.envelope["fence"])
         binding = self.launches.get(p.envelope["segment"])
-        require(binding and p.envelope["role"] in (*CLASSES[binding.role],"auxiliary")
-                and p.envelope["thread"]==binding.thread, "unbound_origin")
-        if binding.reply:
+        if p.manifest.get("read_test"):
+            require(not binding and self.g.sessions.staged(p.envelope) and
+                    all(s.thread!=p.envelope["thread"] for s in self.launches.values()),
+                    "unsafe_read_test")
+        else:
+            require(binding and p.envelope["role"] in (*CLASSES[binding.role],"auxiliary")
+                    and p.envelope["thread"]==binding.thread, "unbound_origin")
+        if binding and binding.reply:
             await binding.reply.claim(p)
         ticket = await asyncio.to_thread(budget.reserve_packet, self.c.directory, self.g.controls,p)
         if self.outer:

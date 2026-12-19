@@ -35,17 +35,43 @@ class Sessions:
                     scope=g.policy_version, checkpoint=None, rollover=None,
                     config_hash=hashed(vars(b)))
 
+    def policy(self, backend, inv):
+        g = self.controls.grant
+        return hashed([g.policy_version, g.purpose, vars(g.backends[backend]), inv.role,
+                       inv.native["system"], self.providers[backend].version])
+
+    def staged(self, e):
+        migration = self.j.get("migration",e["thread"])
+        if not migration or migration.data["state"]!="prepared":
+            return False
+        plan = migration.data
+        target = plan["target"]
+        return (e["role"]=="monolith" and e["session"]==target["id"]
+                and e["generation"]==target["generation"] and e["epoch"]==target["epoch"]
+                and e["segment"]==plan["probe"] and e["revision"]==plan["revision"])
+
     def bind(self, inv):
+        with self.j._mutex:
+            return self._bind(inv)
+
+    def _bind(self, inv):
         j, g = self.j, self.controls.grant
         migration = j.get("migration", inv.thread)
-        require(not migration or migration.data["state"] != "prepared", "migration_frozen")
         t, w = Threads(j).get(inv.thread)
+        if migration and migration.data["state"]=="prepared":
+            m = migration.data
+            target = m["target"]
+            require(inv.segment==m["probe"] and inv.role=="monolith" and
+                    target["policy"]==self.policy(target["provider"],inv)
+                    and j.epoch==target["epoch"] and t.version==m["revision"]
+                    and m["intent"]==hashed(inv.native),"migration_frozen")
+            self.check(target["provider"], inv.role, set(t.domains+w.domains) | set(inv.domains))
+            return dict(target, read_test=True, abbreviated=m["abbreviated"])
         k = session_key(inv.thread, inv.role)
         old = j.get("session", k)
         backend = old.data["provider"] if old else g.primary
         b = self.check(backend, inv.role, set(t.domains+w.domains) | set(inv.domains))
-        policy = hashed([g.policy_version, g.purpose, vars(b), inv.role,
-                         inv.native["system"], self.providers[backend].version])
+        policy = self.policy(backend,inv)
         if old:
             require(old.data["status"] not in ("invalid", "retired", "reconciling"),
                     "session_unavailable")
@@ -68,6 +94,10 @@ class Sessions:
                     and record.data["generation"] == e["generation"])
 
     def sync(self, unit, checkpoint=None):
+        with self.j._mutex:
+            return self._sync(unit, checkpoint)
+
+    def _sync(self, unit, checkpoint):
         e = unit.data
         if not self.current(e):
             return

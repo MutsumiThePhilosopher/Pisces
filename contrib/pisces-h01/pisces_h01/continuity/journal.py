@@ -314,6 +314,9 @@ class Journal(View):
                         fingerprint(kind, refs, existing["domains"], payload), "event_reused")
                 return identifier
             for x in payload["changes"]:
+                if x["collection"] in ("thread","workset"):
+                    frozen = self.get("migration",x["id"])
+                    require(not frozen or frozen.data["state"]!="prepared","migration_frozen")
                 old = self.records.get((x["collection"], x["id"]))
                 if old:
                     labels.update(old.domains)
