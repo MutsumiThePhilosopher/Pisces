@@ -252,6 +252,9 @@ class Correspondence(AsyncCase):
                     Grant.load(dict(default,**{k:v}))
             for k in ("reply_parts","initiative_limit","followups","coalesce_ms"):
                 default.pop(k)
+            # Pre-meter grants never contained nullable balance fields.
+            self.assertIsNone(default.pop("flash_paid_micro"))
+            self.assertIsNone(default.pop("terra_spent"))
             self.assertEqual(hashed(default),g.grant.fingerprint)
             self.assertEqual(Grant.load(default),g.grant)
             with self.assertRaises(Rejected):

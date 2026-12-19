@@ -10,7 +10,7 @@ import threading
 from collections import Counter
 
 from .. import attention, candidates, experience, library, soma
-from ..codec import Rejected, canonical, hashed, key, parse, require
+from ..codec import Rejected, canonical, hashed, key, parse, require, uid
 from ..runtime import session
 from ..store import value
 from . import association
@@ -53,6 +53,24 @@ def optional(kind, data, refs, when, score):
     target = key("native", kind, data)
     return dict(id=key("access",target), kind=kind, refs=list(refs), score=score, inputs={},
                 changed=when, target=target, expires_at=None, reason="rank", _data=data)
+
+
+def sensitive_card(item):
+    """Keep the exact local trajectory command. Scan author text as provided.
+
+    The three four-digit groups within a native UUID can match the PAN pattern.
+    Only the generated association has an exact, verifiable target and command.
+    Keep validating the unmodified record with journal.safe independently.
+    """
+    if item["kind"]=="association":
+        refs=item["refs"]
+        data=item["data"]
+        require(len(refs)==2 and all(uid(x) for x in refs)
+                and item["target"]==key("native","association",data)
+                and data["local"]=="traj show "+refs[0],"association_pointer")
+        item=dict(item,refs=["source","trigger"],target="association",
+                  data=dict(data,local="traj show source"))
+    return bool(attention.CARD.search(canonical(item)))
 
 
 def fragments(r, raw, now):
@@ -322,7 +340,7 @@ class Workspace:
                 reason = c["reason"]
                 try:
                     safe(data)
-                    if attention.CARD.search(canonical(data)):
+                    if sensitive_card(data):
                         reason = "sensitive"
                 except Rejected:
                     reason = "sensitive"

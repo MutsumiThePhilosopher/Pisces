@@ -6,7 +6,7 @@ import secrets
 
 from continuity_fixture import AsyncCase, invoke
 from pisces_h01 import library
-from pisces_h01.codec import canonical, hashed
+from pisces_h01.codec import canonical, hashed, Rejected
 from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
@@ -28,6 +28,26 @@ class Reminders(AsyncCase):
             n.append("thought",source="monolith",content="A repeated investigation "+str(i))
         n.append("thought",source="monolith",content="Another perspective on "+needle)
         return n.rows("thought")[-1]["step_id"]
+
+    def test_C16_M12_generated_pointer_is_not_a_card_but_text_still_is(self):
+        from pisces_h01 import attention
+        from pisces_h01.continuity.workspace import optional,sensitive_card
+        sid="abcdabcd-1234-4321-8987-aabbccddeeff"
+        tid="abcdabcd-3344-4433-8255-aabbccddeeff"
+        def link(**extra):
+            data=dict(origin="conversation",local="traj show "+sid,**extra)
+            item=optional("association",data,[sid,tid],1000,.35)
+            return dict(kind=item["kind"],data=data,refs=item["refs"],target=item["target"],changed=1000)
+        item=link()
+        self.assertTrue(attention.CARD.search(canonical(item)))
+        self.assertFalse(sensitive_card(item))
+        self.assertEqual(item["data"]["local"],"traj show "+sid)
+        self.assertTrue(sensitive_card(link(basis="1234-4321-8987")))
+        self.assertTrue(sensitive_card(dict(item,kind="recent")))
+        with self.assertRaises(Rejected):
+            sensitive_card(dict(item,refs=[tid,sid]))
+        with self.assertRaises(Rejected):
+            sensitive_card(dict(item,data=dict(item["data"],local="traj show "+sid+" other")))
 
     def test_C16_M12_cross_experience_changes_next_native_lookup(self):
         needle="motif"+secrets.token_hex(5)
