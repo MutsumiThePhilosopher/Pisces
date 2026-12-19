@@ -1,0 +1,257 @@
+"""One non-renewing foreground authorization with immutable accounting blocks.
+
+No timer, restart mechanism, credential files, or provider RPC lives here.
+The existing slot lock is held for the entire span. Each sealed controller
+has at most 180 single-use sandboxes and releases all providers on exit.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass,replace
+import os
+import runpy
+import time
+
+from pisces_h01 import limits
+from pisces_h01.codec import fields,hashed,key,millis,parse,require,uid
+from pisces_h01.config import private
+from pisces_h01.continuity.journal import integer
+from pisces_h01.continuity.policy import Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO
+from pisces_h01.continuity.providers.tariff import companion
+from . import period_grant,period_pair,period_status,period_service
+from .native import BASE
+
+SCHEMA="pisces.paired.until/1"
+ALLOW="one-foreground-span-with-original-identity"
+KEYS=("schema","id","guard","prefix","generation","previous","study","until","export",
+      "allow","material","target","max_output","terra_limit","peak_micro_cny",
+      "terra_spent","paid_micro_cny","initiatives")
+MINIMUM=limits.admission(300)+30
+MAXIMUM=16*3600
+
+
+@dataclass(frozen=True)
+class Meter:
+    terra: int=0
+    flash: int=0
+    groups: int=0
+    submitted: int=0
+    unsubmitted: int=0
+    rounds: int=0
+    flash_calls: int=0
+
+    def add(self,entries,groups,rounds,local):
+        tokens,cash,ds,sent,empty=0,0,0,0,integer(local,0,2)
+        for x in entries:
+            require(x["resolved"],"unknown_usage")
+            if x["withdrawn"]:
+                empty+=1
+                continue
+            sent+=1
+            use=x["sample"]
+            a=integer(use["in_tok"],1)
+            b=integer(use["out_tok"],1)
+            if x["provider"]=="codex":
+                tokens+=a+b
+            else:
+                require(x["provider"]=="deepseek","unknown_route")
+                cash+=integer(x["charge"],0,x["held"])
+                ds+=1
+        return Meter(self.terra+tokens,self.flash+cash,self.groups+integer(groups,0,3),
+                     self.submitted+sent,self.unsubmitted+empty,self.rounds+integer(rounds,0,36),
+                     self.flash_calls+ds)
+
+    def room(self):
+        flash=companion(1,"private",money=True,extended=True)
+        return self.terra+TERRA_HOLD<=TERRA_TOTAL and (
+            self.flash+flash.price(flash.max_input,flash.max_output)<=EXTENDED_MICRO)
+
+    def terms(self):
+        return dict(terra_spent=self.terra,paid_micro_cny=self.flash,initiatives=3-self.groups)
+
+
+def account(base,guard,report):
+    """Recompute the complete authorization chain from host-side sealed receipts."""
+    from . import managed_period as owner
+    instance=guard["instance"]
+    ident=uid(report["last_grant"])
+    tail=report["continuity_digest"]
+    generation=report["generation"]
+    seen=set()
+    balance=Meter()
+    template=None
+    while ident:
+        require(ident not in seen and generation>0,"ancestry")
+        seen.add(ident)
+        path=private(base/("v2-"+ident),True)
+        info,frame=owner.receipts(path)
+        g=Grant.load(info["authority"])
+        stamp=owner.read(path/"sealed")
+        require(not period_service.held(path/"grant") and not (path/"returned").exists()
+                and g.id==ident and g.purpose=="private" and g.paired_dm and
+                g.primary=="codex" and g.profiles[0].model==period_grant.LIVE and
+                g.profiles[0].domains==period_grant.PRIVATE and
+                stamp["generation"]==generation==info["previous"]+1 and
+                info["instance"]==instance and info["root"]==report["root"]==stamp["root"] and
+                info["original_guard"]==hashed(guard)==report["guard_digest"] and
+                stamp["digest"]==frame["digest"]==tail and stamp["ok"] and stamp["stopped"]
+                and stamp["replay_matches"] and not stamp["automatic_resume"]
+                and not any(stamp["pending"].values()) and
+                not frame["mail"]["unknown"] and not frame["mail"]["fault"] and
+                not frame["report"]["pending"],"closed_history")
+        if template is None:
+            require(stamp["compatibility"]["prefix"]==report["prefix"],"history_prefix")
+            template=(g,info)
+        rows=list(period_status.usage_rows(path,g))
+        for row in rows:
+            if not row["withdrawn"]:
+                r=owner.read(path/("receipt-%03d"%row["ordinal"]))
+                require((r.get("retries")==0 or row["provider"]=="deepseek"
+                         and r["calls"]==1 and r["retries"] is None) and
+                        r["harness_end"] and r["remote_end"],"history_meter")
+        attempts=(owner.read(x) for x in path.glob("mail-attempt-*"))
+        groups={uid(x["request"]) for x in attempts if x["purpose"]=="share"}
+        mark=frame.get("recovery",{})
+        local=mark.get("local_slots",0)-int(bool(mark.get("outer")))
+        balance=balance.add(rows,len(groups),frame["summary"]["started"],local)
+        generation-=1
+        tail=info["previous_digest"]
+        if "carry" not in info:
+            require(g.policy_version=="compat.2","history_gap")
+            break
+        ident=uid(info["carry"]["previous"])
+    return balance,template
+
+
+def bind(obj,report,template,balance,now,target):
+    prior,info=template
+    carry=info["carry"]
+    fields(obj,KEYS)
+    require(obj["schema"]==SCHEMA and obj["allow"]==ALLOW and uid(obj["id"])!=prior.id
+            and obj["previous"]==prior.id==report["last_grant"] and
+            obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
+            and integer(obj["generation"],1)==report["generation"] and report["ready"] and
+            report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
+            and prior.policy_version==MIXED and prior.purpose=="private" and prior.paired_dm and
+            prior.rest_ms==300000 and not prior.web_reads and prior.flash_paid_micro is not None
+            and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+            and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+            and prior.receive==integer(obj["max_output"],1,limits.SHARED_OUTPUT)
+            and obj["export"]==carry["export"]==period_pair.EXPORT
+            and obj["study"]==carry["study"] and obj["material"]==carry["material"]==period_pair.DISPLAY
+            and obj["target"]==carry["target"]==target and obj["terra_limit"]==TERRA_TOTAL
+            and obj["peak_micro_cny"]==EXTENDED_MICRO and balance.room() and
+            all(integer(obj[k])==v for k,v in balance.terms().items()),"span_scope")
+    integer(obj["until"],now+MINIMUM,now+MAXIMUM)
+    return hashed(obj)
+
+
+def next_grant(prior,balance,ident,start,end,controls,*,live):
+    require(balance.room() and 0<=balance.groups<=3 and
+            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
+            "insufficient_span")
+    calls=controls.shared_requests
+    b=replace(prior.profiles[0],limit=calls)
+    flash=companion(calls,prior.purpose,live=live,money=True,extended=True)
+    return replace(prior,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
+             duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
+             profiles=(b,flash),rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
+             flash_paid_micro=balance.flash,terra_spent=balance.terra)
+
+
+class Span:
+    def __init__(self,base,guard,report,raw):
+        from . import deep_trial,managed_period as owner,period_observer
+        require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
+        self.obj=o=fields(parse(raw,2048),KEYS)
+        self.balance,template=account(base,guard,report)
+        self.prior,info=template
+        self.origin=info["carry"]["origin"]
+        self.start=millis()//1000
+        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience())
+        self.deadline=time.monotonic()+o["until"]-time.time()
+        proof=private(private(deep_trial.ROOT,True)/uid(o["study"]),True)
+        period_pair.passed(owner.read(proof/"report"),o["study"],millis())
+        require(runpy.run_path(str(BASE/"admin/deepseek-key"))["status"](),"credential_absent")
+        self.folder=base/("span-"+o["id"])
+        self.index=0
+        require(not os.path.lexists(self.folder),"span_used")
+
+    def authorize(self,p,report):
+        from .period_observer import audience
+        o=self.obj
+        require(p.real and p.info["profile"]==period_grant.LIVE and p.base==self.folder.parent
+                and self.prior.id==report["last_grant"] and p.seq==report["generation"] and
+                p.seq==o["generation"]+self.index and audience()==o["target"]
+                and report["ready"] and report["remaining_snapshots"] and o["guard"]==hashed(p.info)
+                and (not os.path.lexists(limits.PATH) or
+                     p.controls.shared_max_output>=o["max_output"] and p.controls.shared_timeout>=300),
+                "span_binding")
+        p.span_control=self.folder
+        p.until=min(p.until,o["until"])
+        p.deadline=min(p.deadline,self.deadline,p.elapsed()+p.until-p.clock())
+        require(p.left()>=MINIMUM-1 and not self.stopping(),"span_end")
+        ident=key("span-block",o["id"],self.index,report["continuity_digest"])
+        require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
+        g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True)
+        p.limit,p.requests=g.rounds,g.calls
+        p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
+                 previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
+                 origin=self.origin,prior_requests=self.balance.submitted,prior_unsubmitted=self.balance.unsubmitted,
+                 prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
+                 prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
+                 material=o["material"],target=o["target"])
+        return g
+
+    def stopping(self):
+        return any(os.path.lexists(self.folder/x) for x in ("halt","drain"))
+
+    def remaining(self):
+        return min(self.obj["until"]-time.time(),self.deadline-time.monotonic())
+
+
+def advance(public,frame,path):
+    """Only a planned block boundary of the same live foreground owner may advance."""
+    return (public["ok"] and public["reason"] in ("time_margin","rounds","budget") and
+            public["replay_matches"] and public["stopped"] and not public["automatic_resume"]
+            and not any(public["pending"].values()) and not public.get("recovered")
+            and not frame["summary"]["failures"] and not frame["summary"]["unanswered"]
+            and not frame["mail"]["fault"] and not frame["mail"]["unknown"]
+            and not any(os.path.lexists(path/x) for x in ("halt","drain","returned")))
+
+
+def run(slot,base,guard,report,raw,check):
+    from . import managed_period as owner,connected
+    s=Span(base,guard,report,raw)
+    launch=runpy.run_path(str(BASE/"deploy/chatgpt-session"))["launch"]
+    while True:
+        p=connected.Connected(slot,base,guard,real=True,continuity=owner.Window(
+             report,compat=True,paired=True,authority=raw,dual=True,span=s))
+        g=p.continuity.grant
+        if check:
+            return dict(period_pair.describe(g),span_until=s.obj["until"],span_start=s.start,
+                        terra_spent=s.balance.terra,terra_limit=TERRA_TOTAL,terra_hold=TERRA_HOLD,
+                        previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)
+        if not s.index:
+            s.folder.mkdir(mode=0o700)
+            owner.save(s.folder,"authority",dict(stamp=s.stamp,terms=s.obj,started=s.start))
+        if s.stopping():
+            break
+        result=p.run_joined(launch,emit=lambda _:None)
+        info,frame=owner.receipts(p.path)
+        require(info["carry"]["authority"]==s.stamp and info["carry"]["block"]==s.index+1,
+                "span_receipt")
+        s.index+=1
+        if (not advance(result,frame,p.path) or s.stopping() or s.remaining()<=MINIMUM+30
+                or p.seq+1>=p.capacity or p.cause() in ("operator_stop","operator_pause") or
+                os.path.lexists(p.control/"drain")):
+            break
+        report=owner.status(base,guard)
+        require(report["last_grant"]==g.id and report["ready"],"span_archive")
+        s.balance,(s.prior,_)=account(base,guard,report)
+        if not s.balance.room() or s.remaining()<=MINIMUM+10 or s.stopping():
+            break
+    final=dict(blocks=s.index,ok=bool(s.index and result["ok"]),automatic_resume=False,
+               reason=result["reason"] if s.index else "operator_stop",until=s.obj["until"],
+               stopped=True,ended=millis()//1000)
+    owner.save(s.folder,"closed",final)
+    return final

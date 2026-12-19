@@ -21,6 +21,11 @@ PAIRED = ("private","workspace","slack","public")
 MIXED = "paired.flash.1"
 FLASH_MAX = 50
 FLASH_MICRO = 10_000_000
+EXTENDED_MICRO = 50_000_000
+TERRA_TOTAL = 100_000_000
+# Cold, single-turn Terra. Reserve far more than the 120 KiB application
+# packet and the 15k receiver. The upstream has no hard token-stop RPC.
+TERRA_HOLD = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -67,7 +72,7 @@ class Backend:
                     self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
                     and self.roles==("monolith",) and
                     self.buffer_seconds==450 and self.max_input==65536 and self.max_output==4096
-                    and self.cost_cap==FLASH_MICRO and self.tariff and self.tariff.startswith("CNY.peak."),
+                    and self.cost_cap in (FLASH_MICRO,EXTENDED_MICRO) and self.tariff and self.tariff.startswith("CNY.peak."),
                     "new_provider_private")
         integer(self.buffer_seconds, 0, 10800)
         integer(self.checkpoint_seconds, 0, 86400)
@@ -127,6 +132,7 @@ class Grant:
     scheduling: Scheduling = field(default_factory=Scheduling)
     # None is the original count-bound grant. Zero is an explicit money-only grant.
     flash_paid_micro: int | None = None
+    terra_spent: int | None = None
 
     def __post_init__(self):
         uid(self.id)
@@ -161,9 +167,12 @@ class Grant:
                 and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
+        if self.terra_spent is not None:
+            require(self.flash_paid_micro is not None,"combined_budget")
+            integer(self.terra_spent,0,TERRA_TOTAL-TERRA_HOLD)
         if self.flash_paid_micro is not None:
             require(self.policy_version==MIXED,"flash_authority")
-            integer(self.flash_paid_micro,0,FLASH_MICRO)
+            integer(self.flash_paid_micro,0,FLASH_MICRO if self.terra_spent is None else EXTENDED_MICRO)
         if self.policy_version==MIXED:
             require(self.mode=="active" and self.primary=="codex" and self.paired_dm and
                     not self.steering and not self.auxiliary and not self.web_reads and
@@ -174,7 +183,8 @@ class Grant:
             from .providers.tariff import companion
             priced=self.flash_paid_micro is not None
             b=self.profiles[1]
-            require(b==companion(self.calls if priced else b.limit,self.purpose,money=priced)
+            require(b==companion(self.calls if priced else b.limit,self.purpose,money=priced,
+                                 extended=self.terra_spent is not None)
                     and self.profiles[0].domains==b.domains,"mixed_tariff")
             if priced:
                 require(self.flash_paid_micro+b.price(b.max_input,b.max_output)<=b.cost_cap,
@@ -196,6 +206,8 @@ class Grant:
     @property
     def fingerprint(self):
         fields = asdict(self)
+        if self.terra_spent is None:
+            fields.pop("terra_spent")
         if self.flash_paid_micro is None:
             fields.pop("flash_paid_micro")
         # Checkpoints made before scoped outbound grants have these exact defaults.

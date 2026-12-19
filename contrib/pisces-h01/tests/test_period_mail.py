@@ -43,6 +43,9 @@ class PairedPeriod(unittest.TestCase):
     def test_D06_D07_M11_metered_no_provider_subquota(self):
         self.exercise("offline-amount",180)
 
+    def test_D06_M11_sealed_combined_limits(self):
+        self.exercise("offline-budget",180)
+
     def exercise(self,action,count):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
@@ -90,7 +93,7 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(sum(len(x["posts"]) for x in view["calls"]),4)
             self.assertTrue(all("request" not in x and "protocol" not in x and
                                 "response" not in x and "result_hash" not in x for x in view["calls"]))
-            if action in ("offline-dual","offline-amount"):
+            if action in ("offline-dual","offline-amount","offline-budget"):
                 self.assertTrue(any(x["provider"]=="deepseek" and x["proposed"]==1 for x in view["calls"]))
                 self.assertTrue(any(x["carried_tools"] for x in view["calls"]))
                 self.assertTrue(any(x["provider"]=="deepseek" and
@@ -126,6 +129,21 @@ class PairedPeriod(unittest.TestCase):
             self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
             path,=slot.glob("v2-*")
             plan,frame=managed.receipts(path)
+            if action=="offline-budget":
+                lanes=frame["report"]["providers"]
+                self.assertEqual(lanes["deepseek"]["prior"],500)
+                self.assertEqual(stats["providers"]["deepseek"]["cap_micro"],50000000)
+                self.assertEqual(stats["providers"]["deepseek"]["committed_micro"],lanes["deepseek"]["committed"])
+                self.assertEqual(lanes["codex"]["prior"],12000)
+                from sandbox.period_status import usage_rows
+                from pisces_h01.continuity.policy import Grant
+                rows=list(usage_rows(path,Grant.load(plan["authority"])))
+                measured=sum(r["sample"]["in_tok"]+r["sample"]["out_tok"] for r in rows if r["provider"]=="codex")
+                self.assertEqual(lanes["codex"]["tokens"],12000+measured)
+                self.assertEqual(lanes["codex"]["max_tokens"],100000000)
+                self.assertEqual(stats["providers"]["codex"]["total_tokens"],12000+measured)
+                self.assertEqual(stats["providers"]["codex"]["pending_tokens"],0)
+                self.assertFalse(list(path.glob("owner-???")))
             if action=="offline-amount":
                 lane=stats["providers"]["deepseek"]
                 self.assertTrue(lane["only_amount"])
@@ -134,7 +152,7 @@ class PairedPeriod(unittest.TestCase):
                 self.assertLess(lane["committed_micro"],lane["reserved_micro"])
                 self.assertEqual(lane["committed_micro"],frame["report"]["providers"]["deepseek"]["committed"])
                 self.assertFalse(list(path.glob("owner-???")))
-            if action in ("offline-dual","offline-amount"):
+            if action in ("offline-dual","offline-amount","offline-budget"):
                 providers=frame["report"]["providers"]
                 self.assertEqual(set(providers),{"codex","deepseek"})
                 self.assertEqual(providers["deepseek"]["units"],4)
@@ -169,7 +187,8 @@ class PairedPeriod(unittest.TestCase):
                 with vault.locked(str(slot),None):
                     self.fail("duplicate owner")
             if os.getenv("H01_EVIDENCE"):
-                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-amount.json" if action=="offline-amount" else
+                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-budget.json" if action=="offline-budget" else
+                       "sealed-amount.json" if action=="offline-amount" else
                        "sealed-dual.json" if action=="offline-dual" else
                        "sealed-capacity.json" if count>12 else "sealed-conversation.json")
                 result=dict(operator=one,prior_bytes=prior["bytes"],new_bytes=more["bytes"],

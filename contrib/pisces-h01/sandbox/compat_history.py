@@ -97,9 +97,25 @@ def periods(base,live,returning=None):
                     all(account["known"].get(k,0)==sum(x["sample"][k] for x in selected)
                         for k in totals),"mixed_totals")
             if b.tariff:
-                require(all(r["charge"] is not None and r["charge"]<=r["held"] for r in selected)
-                        and account["committed"]==sum(x["charge"] for x in selected)
-                        and sum(x["held"] for x in held)<=b.cost_cap,"mixed_charges")
+                spent=g.flash_paid_micro or 0
+                if g.flash_paid_micro is None:
+                    require(sum(x["held"] for x in held)<=b.cost_cap,"mixed_charges")
+                else:
+                    require(account["prior"]==spent,"mixed_prior")
+                for r in held:
+                    require(spent+r["held"]<=b.cost_cap and r["resolved"] and
+                            r["charge"] is not None and 0<=r["charge"]<=r["held"],"mixed_charges")
+                    spent+=r["charge"]
+                require(account["committed"]==spent,"mixed_charges")
+            elif key=="codex" and g.terra_spent is not None:
+                from pisces_h01.continuity.policy import TERRA_TOTAL,TERRA_HOLD
+                spent=g.terra_spent
+                for r in held:
+                    require(spent+TERRA_HOLD<=TERRA_TOTAL and r["resolved"],"mixed_tokens")
+                    if not r["withdrawn"]:
+                        spent+=sum(r["sample"][k] for k in totals)
+                require(account["prior"]==g.terra_spent and account["tokens"]==spent<=TERRA_TOTAL
+                        and account["max_tokens"]==TERRA_TOTAL,"mixed_tokens")
         entries[seq]=dict(state="continuity",checkpoint=seq,real=live,root=plan["root"],
             previous=plan["prefix"],prefix=proof["prefix"],usage=proof["usage"],
             measure=measure,reserved=len(rows),**totals)

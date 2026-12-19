@@ -147,8 +147,22 @@ def control(slot,op):
             return dict(mode="compat",ok=True,owner="compat",automatic_resume=False)
         return snapshot(base,now)
     one(op,("drain","halt"))
-    require(now and locked(base,now[0]) and not (now[0]/"drained").exists(),"no_active_period")
-    path=now[0]
+    require(now and period_service.held(base/"guard"),"no_active_period")
+    path,info,g=now
+    if g.terra_spent is not None and g.purpose=="private":
+        carry=info["carry"]
+        folder=private(base/("span-"+uid(carry["span"])),True)
+        from .managed_period import read
+        authority=read(folder/"authority")
+        require(not os.path.lexists(folder/"closed") and
+                hashed(authority["terms"])==authority["stamp"]==carry["authority"]
+                and authority["terms"]["id"]==carry["span"],"no_active_period")
+        if not os.path.lexists(folder/op):
+            write_private(folder/op,b"")
+            vault.sync_dir(folder)
+        private(folder/op)
+    else:
+        require(locked(base,path) and not (path/"drained").exists(),"no_active_period")
     marker=path/op
     if not os.path.lexists(marker):
         write_private(marker,b"")
@@ -310,8 +324,24 @@ def snapshot(base,current_period,*,display=False):
                          max_next_micro=bound.price(bound.max_input,bound.max_output),
                          committed_micro=g.flash_paid_micro+sum(x["charge"] if x["charge"] is not None
                               else x["held"] for x in entries if x["provider"]=="deepseek"))
+        if g.terra_spent is not None:
+            from pisces_h01.continuity.policy import TERRA_TOTAL,TERRA_HOLD
+            measured=held=0
+            for x in entries:
+                if x["provider"]!="codex" or x["withdrawn"]:
+                    continue
+                row=x["sample"]
+                if not x["resolved"] or row["in_tok"] is None or row["out_tok"] is None:
+                    held+=TERRA_HOLD
+                else:
+                    measured+=row["in_tok"]+row["out_tok"]
+            flags["providers"]["codex"].update(prior_tokens=g.terra_spent,
+                 total_tokens=g.terra_spent+measured,pending_tokens=held,token_limit=TERRA_TOTAL)
         if "carry" in info:
             carry=info["carry"]
+            if g.terra_spent is not None:
+                flags.update(block_end=flags["until"],block=integer(carry["block"],1),
+                             until=integer(carry["until"],flags["until"]))
             flags["carried"]={k:integer(carry[k]) for k in
                        ("prior_requests","prior_rounds","prior_initiatives","prior_unsubmitted",
                         "prior_flash","prior_hold","prior_peak") if k in carry}

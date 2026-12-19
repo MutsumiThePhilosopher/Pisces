@@ -142,7 +142,11 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False, span=None, extended=False):
+        require(span is None or (dual and authority is not None and not scale),"span_binding")
+        require(not extended or priced,"synthetic_span")
+        self.span=span
+        self.extended=extended
         require(not priced or (dual and scale and authority is None),"synthetic_amount")
         self.priced=priced
         require(not scale or paired and compat and authority is None,"capacity_synthetic")
@@ -171,7 +175,12 @@ class Window:
         if p.real:
             from . import period_pair
             policy=period_pair if self.dual else period_grant
-            self.grant=policy.authorize(p,self.admission,self.authority)
+            if self.span is None:
+                self.grant=policy.authorize(p,self.admission,self.authority)
+            else:
+                from .period_span import Span
+                require(type(self.span) is Span and self.dual,"span_binding")
+                self.grant=self.span.authorize(p,self.admission)
             self.path(self.grant.id)
         else:
             self.simulation()
@@ -213,8 +222,13 @@ class Window:
             if self.priced:
                 from dataclasses import replace
                 from pisces_h01.continuity.providers.tariff import companion
-                flash=companion(p.requests,"synthetic",money=True)
-                self.grant=replace(self.grant,profiles=(b,flash),flash_paid_micro=0)
+                flash=companion(p.requests,"synthetic",money=True,extended=self.extended)
+                if self.extended:
+                    p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,until=p.until)
+                    self.grant=replace(self.grant,profiles=(replace(b,max_output=15000),flash),
+                                  flash_paid_micro=500,terra_spent=12000,receive=15000)
+                else:
+                    self.grant=replace(self.grant,profiles=(b,flash),flash_paid_micro=0)
 
     async def exchange(self,probe,auth):
         p=self.p
@@ -549,6 +563,9 @@ def entry(action,slot,raw=None):
         report=status(base,guard,shadow=action=="shadow")
         if action in ("shadow","preflight"):
             return dict(report,ok=report["ready"],mode=action)
+        if action in ("check-until","allow-until"):
+            from . import period_span
+            return period_span.run(slot,base,guard,report,raw,action=="check-until")
         if action in ("check-terra","allow-terra","check-dual","allow-dual"):
             from . import period_pair
             require(raw and not os.geteuid(),"operator_only")
@@ -579,14 +596,15 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount"))
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount","offline-budget"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount","offline-budget"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
-                                 scale=action in ("offline-scale","offline-amount"),
-                                 dual=action in ("offline-dual","offline-amount"),
-                                 priced=action=="offline-amount"))
+                                 scale=action in ("offline-scale","offline-amount","offline-budget"),
+                                 dual=action in ("offline-dual","offline-amount","offline-budget"),
+                                 priced=action in ("offline-amount","offline-budget"),
+                                 extended=action=="offline-budget"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

@@ -121,7 +121,8 @@ class Service:
                 and self.external==(g.purpose=="private") and
                 (not self.external or not os.geteuid()) and
                 g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,
-                    live=self.external,money=g.flash_paid_micro is not None))
+                    live=self.external,money=g.flash_paid_micro is not None,
+                    extended=g.terra_spent is not None))
 
     def verified_input(self,request,wire_hash):
         require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")

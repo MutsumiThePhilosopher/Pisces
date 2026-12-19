@@ -223,6 +223,9 @@ class Authority:
         self.counts={k:0 for k in grant.backends}
         carry=getattr(owner,"carry",{})
         self.hold=integer(carry.get("prior_hold",0))
+        self.tokens=grant.terra_spent
+        if self.tokens is not None:
+            require(carry.get("terra_spent")==self.tokens and carry.get("span"),"token_binding")
         self.flash_withdrawn=0
         from .period_observer import Projection
         self.observer=Projection(self)
@@ -275,6 +278,11 @@ class Authority:
             require(self.grant.policy_version==MIXED and held and self.hold+held<=b.cost_cap,
                     "flash_cap")
             self.hold+=held
+        if self.tokens is not None:
+            from pisces_h01.continuity.policy import TERRA_HOLD,TERRA_TOTAL
+            require(self.tokens+TERRA_HOLD<=TERRA_TOTAL,"token_cap")
+            if b.provider=="codex":
+                self.tokens+=TERRA_HOLD
         self.counts[b.provider]+=1
         self.seen.add(request)
         self.p.used+=1
@@ -330,6 +338,16 @@ class Authority:
         proof=rec.wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
         self.settle_flash(item,proof)
+        if self.tokens is not None and item.e["provider"]=="codex":
+            from pisces_h01.continuity.policy import TERRA_HOLD,TERRA_TOTAL
+            use=proof.get("usage") or {}
+            if (proof["remote_end"] and proof["harness_end"] and proof["state"]!="unknown"
+                    and proof["retries"]==0 and {"in_tok","out_tok"}<=use.keys()):
+                self.tokens+=use["in_tok"]+use["out_tok"]-TERRA_HOLD
+                if self.tokens>TERRA_TOTAL:
+                    self.draining=True
+            else:
+                self.draining=True
         if self.observer.enabled:
             await asyncio.to_thread(self.observer.finish,item,proof)
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
@@ -350,6 +368,9 @@ class Authority:
                             activity=None,usage=None,calls=0).wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
         self.settle_flash(item,proof)
+        if self.tokens is not None and item.e["provider"]=="codex":
+            from pisces_h01.continuity.policy import TERRA_HOLD
+            self.tokens-=TERRA_HOLD
         self.totals.append(hashed(proof))
         self.active=None
         await self.port.send("withdrawn",**item.binding,proof=self.totals[-1])
@@ -362,7 +383,8 @@ class Authority:
                     "stop" if cause=="operator_stop" else "expired")
                 self.controls.stop(reason)
                 await self.port.send("control",reason=reason)
-            elif not self.draining and ((self.p.control/"drain").exists() or (self.p.path/"drain").exists()):
+            elif not self.draining and ((self.p.control/"drain").exists() or (self.p.path/"drain").exists()
+                    or getattr(self.p,"span_control",None) and (self.p.span_control/"drain").exists()):
                 self.draining=True
                 await self.port.send("control",reason="drain")
 

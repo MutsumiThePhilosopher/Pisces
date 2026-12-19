@@ -92,6 +92,8 @@ class Period:
         return min(self.until-self.clock(),self.deadline-self.elapsed())
 
     def cause(self):
+        if getattr(self,"span_control",None) and (self.span_control/"halt").exists():
+            return "operator_stop"
         if not self.closed.is_file() or (self.control/"stop").exists():
             return "operator_stop"
         if (self.control/"pause").exists():

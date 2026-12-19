@@ -137,6 +137,16 @@ class Ledger:
                                 committed=sum(u["amount"] if u.get("amount") is not None
                                               else u.get("held") or 0 for u in units)
                                           if b.tariff is not None else None)
+            if k=="codex" and self.grant.terra_spent is not None:
+                from .policy import TERRA_HOLD,TERRA_TOTAL
+                lane=providers[k]
+                used=self.grant.terra_spent+sum(
+                    (u["receipt"]["usage"]["in_tok"]+u["receipt"]["usage"]["out_tok"]
+                     if u["accounting"]=="known" else
+                     0 if u["accounting"]=="withdrawn" else TERRA_HOLD) for u in units)
+                lane.update(tokens=used,prior=self.grant.terra_spent,max_tokens=TERRA_TOTAL)
+                if used+TERRA_HOLD>TERRA_TOTAL or lane["unsettled"]:
+                    lane.update(left=0,token_blocked=True)
             if k=="deepseek" and self.grant.flash_paid_micro is not None:
                 lane=providers[k]
                 lane["prior"]=self.grant.flash_paid_micro

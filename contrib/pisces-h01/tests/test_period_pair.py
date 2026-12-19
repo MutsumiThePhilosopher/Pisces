@@ -195,4 +195,5 @@ class DualConsent(unittest.TestCase):
         # Old grants retain their original fingerprint exactly.
         original=asdict(grant)
         original.pop("flash_paid_micro")
+        self.assertIsNone(original.pop("terra_spent"))
         self.assertEqual(grant.fingerprint,hashed(original))

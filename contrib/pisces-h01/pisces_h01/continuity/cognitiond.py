@@ -336,6 +336,8 @@ class Cognition:
             return "reconciliation_required"
         if not self.g.ledger.remaining():
             return "budget"
+        if self.grant.terra_spent is not None and not self.g.ledger.report()["providers"]["codex"]["left"]:
+            return "budget"
         if not self.controls.room("monolith") and (not self.dm or
                 self.controls.status("responder") or not self.controls.room("responder")):
             return "time_margin"
