@@ -3,18 +3,28 @@ import asyncio
 
 from sandbox.public_io import guard_copy
 from .. import budget, experience, public_read as web
-from ..codec import fields, hashed, require
+from ..codec import Rejected, fields, hashed, require
 from ..runtime import session
 from ..store import value
+
+
+class BeforeRead(Rejected):
+    """The transport has never been called. No unresolved external effect."""
 
 
 class ReadLease:
     def __init__(self, gate, worker, *, paired=None):
         self.g, self.c, self.worker, self.paired = gate,gate.j.control,worker,paired
         self.lock = asyncio.Lock()
+        self.used = 0
         require(gate.grant.web_reads and worker.limit>=gate.grant.web_reads and
                 self.c.identity.name=="pisces" and self.c.cfg["identity_scope"]=="single_user"
                 and not self.c.cfg["external_delivery_enabled"],"web_scope")
+
+    def available(self):
+        if self.g.grant.paired_dm and not (self.paired and self.paired.web_allowed()):
+            return 0
+        return max(0,self.g.grant.web_reads-self.used)
 
     def allowed(self, check):
         check()
@@ -49,10 +59,14 @@ class ReadLease:
                             dict(status=packet["status"],digest=hashed(packet)),[ref])
 
     async def request(self,obj,unit,run,check):
-        req = web.validate(fields(obj,("type","request"))["request"])
-        require(unit["role"]=="monolith" and self.g.valid(unit),"web_role")
         async with self.lock:
-            index,ref = await asyncio.to_thread(self.reserve,req,run,check)
+            try:
+                req = web.validate(fields(obj,("type","request"))["request"])
+                require(unit["role"]=="monolith" and self.g.valid(unit),"web_role")
+                index,ref = await asyncio.to_thread(self.reserve,req,run,check)
+            except Rejected as exc:
+                raise BeforeRead(str(exc)) from exc
+            self.used = index+1
             def perform():
                 self.allowed(check)
                 return web.result(self.worker.perform(dict(index=index,request=req)))

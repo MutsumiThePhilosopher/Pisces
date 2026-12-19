@@ -34,7 +34,9 @@ def offer(g, j, inv, remaining, version):
     elif inv.role=="monolith":
         if entry:
             if not (g.followups and entry.data["state"]=="running" and
-                    entry.data["grant"]==j.grant and entry.data["version"]==version):
+                    entry.data["grant"]==j.grant and entry.data["version"]==version
+                    and not any(r.data["purpose"]=="answer" and r.data["thread"]==inv.thread
+                                for r in j.items("part").values())):
                 return None
             op = "answer"
             text = ("The first message has already been handled. The original question and "

@@ -133,6 +133,7 @@ class Horizon:
         self.g = gate
         self.j = gate.j
         self.sample = None
+        self.public = None
 
     def observe(self, r):
         s = soma.latest(r.db)
@@ -169,7 +170,7 @@ class Horizon:
         data = dict(identity=j.control.root, at=now, projection_ms=at, sensors=sensors,
                     active_jobs=dict(job), threads=dict(state), signals=totals, gap=between,
                     available=dict(bash=True, paired_dm=g.grant.paired_dm,
-                                   public_limit=g.grant.web_reads,
+                                   public_limit=self.public.available() if self.public else 0,
                                    open_submissions=g.ledger.remaining()))
         return dict(values=data, refs=[*refs, opened["event"]], dependencies=[], domains=[j._domain])
 

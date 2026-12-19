@@ -149,6 +149,7 @@ async def run(home, file, channels):
                                     from pisces_h01.continuity.public import ReadLease
                                     await asyncio.to_thread(renew_shelf,c,grant.web_reads)
                                     h.broker.public=ReadLease(g,backend.mail,paired=dm)
+                                    g.compiler.horizon.public=h.broker.public
                             owner=Cognition(h,direct=dm,notify=progress)
                             if real:
                                 delay=max(0,admission["after"]-control.now()/1000)

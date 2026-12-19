@@ -253,7 +253,12 @@ class Job:
             require(not self.pending and sum(e["operation"]=="web" for e in self.effects)<2,
                     "per_block_web_limit")
             await self.begin("web", hashed(obj))
-            result = await self.b.public.request(obj, self.u, self.run, self.check)
+            from .public import BeforeRead
+            try:
+                result = await self.b.public.request(obj, self.u, self.run, self.check)
+            except BeforeRead:
+                self.pending = None
+                raise
             self.receipt(hashed(result))
             result["block_remaining"] = min(result["remaining"],
                     2-sum(e["operation"]=="web" for e in self.effects))

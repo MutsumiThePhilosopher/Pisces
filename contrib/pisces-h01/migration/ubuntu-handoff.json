@@ -1,0 +1,93 @@
+{
+  "schema": "pisces.ubuntu.handoff/1",
+  "os": "Ubuntu on deployment server, private systemd units",
+  "source": "94d2c670024983debfaa21b6bff3812d1bf9accb",
+  "target": "6089d286fca2079592c3908b53be0e7b5382827d",
+  "tree": "b9c82eb011b07c37234636c73ab69096f2072cf7",
+  "synthetic": true,
+  "commands": [
+    "pisces-night --offline SLOT --once",
+    "pisces-continuity --shadow SLOT",
+    "pisces-continuity --offline-paired SLOT",
+    "pisces-continuity --preflight SLOT"
+  ],
+  "exit": 0,
+  "model": "offline-codex",
+  "wire": "simulated Slack",
+  "before": {
+    "mode": "shadow",
+    "generation": 1,
+    "ready": true,
+    "owner": "compat",
+    "capacity": 48,
+    "automatic_resume": false,
+    "new_calls": 0,
+    "new_effects": 0,
+    "pending": {
+      "action": 0,
+      "migration": 0,
+      "part": 0,
+      "reply": 0,
+      "unit": 0,
+      "unmetered": 0
+    }
+  },
+  "result": {
+    "automatic_resume": false,
+    "bytes": 570610,
+    "charged": 0,
+    "digest": "bdac06e81d48ae0809e201df6b37c0b550ca41ecfcc2495ff245d440410ad346",
+    "epoch": 1,
+    "executions": 5,
+    "external": false,
+    "failures": [],
+    "files": 196,
+    "generation": 2,
+    "mail": {
+      "attempts": 4,
+      "fault": false,
+      "polls": 17,
+      "proof": "142f673e0597ebda05cae7c1c21017ea9c4930ebf14e4643ad5e2701f09c10c8",
+      "received": 1,
+      "sent": 0,
+      "simulated": 4,
+      "unknown": false,
+      "version": 1
+    },
+    "mode": "synthetic",
+    "new_checkpoints": 1,
+    "ok": true,
+    "pending": {
+      "action": 0,
+      "migration": 0,
+      "part": 0,
+      "reply": 0,
+      "unit": 0,
+      "unmetered": 0
+    },
+    "provider_turns": 0,
+    "reason": "rounds",
+    "replay_matches": true,
+    "root": "ece059ed-90b7-4b7f-add4-8966179e409c",
+    "schema": "pisces.handover/2",
+    "simulated": 8,
+    "stopped": true
+  },
+  "after": {
+    "mode": "preflight",
+    "generation": 2,
+    "ready": true,
+    "owner": "continuity",
+    "capacity": 48,
+    "new_calls": 0,
+    "new_effects": 0,
+    "pending": {
+      "action": 0,
+      "migration": 0,
+      "part": 0,
+      "reply": 0,
+      "unit": 0,
+      "unmetered": 0
+    }
+  }
+}
