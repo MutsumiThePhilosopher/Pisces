@@ -13,6 +13,7 @@ from .. import attention, candidates, experience, library, soma
 from ..codec import Rejected, canonical, hashed, key, parse, require
 from ..runtime import session
 from ..store import value
+from . import association
 from .journal import change, safe, uuid4
 
 PARTS = ("recent", "recap", "memory", "map", "delivery", "promise", "goal", "schedule")
@@ -188,6 +189,10 @@ class Workspace:
             return False
         j, data = self.j, row.data
         now = j.clock()
+        item=data["content"]
+        if (item["kind"]=="association" and item["data"]["origin"]=="conversation" and
+                (not self.g.grant.paired_dm or not association.current(j,item["refs"][0]))):
+            return False
         return (data["boot"]==j.boot and data["epoch"]==j.epoch and
                 data["at"]<=now<data["until"] and
                 int((j.monotonic()-j.zero)*1000)<data["expiry"] and
@@ -243,6 +248,8 @@ class Workspace:
             if cap and limits["background"]:
                 items.extend(fragments(r,raw,now))
                 items.extend(shelf(r,now))
+                if cfg.broadcast and cfg.exploration and pressure!="low":
+                    items.extend(association.link(r,self.g,optional))
             # Track selected evidence even after a retraction removed a candidate.
             revisions = []
             for k, dep in j.items("dependency").items():
@@ -347,6 +354,9 @@ class Workspace:
                             reason = "token_limit"
                         else:
                             dependencies = {}
+                            if c["kind"]=="association" and data["data"]["origin"]=="conversation":
+                                from .communication import CONVERSATION
+                                dependencies[CONVERSATION]=self.g.inbox.deps.version(CONVERSATION)
                             if c["kind"] in ("belief","forecast","relation") or c.get("issue"):
                                 k = "revision."+i
                                 source = dict(data,issue=c.get("issue"))
