@@ -88,8 +88,8 @@ const noteLabel={thought:"思考笔记",observation:"她记录的观察",action:
 Object.assign(resultLabel,{provider_idle_timeout:"持续无进展",provider_window_deadline:"到达时段安全截止线",window_margin:"预留保存时间",operator_pause:"操作者暂停",operator_stop:"操作者停止","reply-failed":"回复未生成"});
 const pollLabel={...resultLabel,"no-new-message":"暂无新消息",slack_busy:"通道占用",slack_disabled:"通道停用",slack_unconfirmed:"请求未确认",slack_ratelimited:"服务限流",cooldown:"投递冷却",history_gap:"历史有缺口"};
 const phases={ready:"等待下一轮",rest:"正在休息",saving:"正在保存",wake:"正在自主思考",dialog:"正在处理私信",review:"需要检查",stopped:"时段已结束",listening:"正在等候私信",ending:"正在结束时段"};
-Object.assign(resultLabel,{local_final:"暂时告一段落",budget:"已到调用限额",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"未获准",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
-Object.assign(stopLabel,{drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
+Object.assign(resultLabel,{proposal_rejected:"提案未获准",local_final:"暂时告一段落",budget:"已到调用限额",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"未获准",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
+Object.assign(stopLabel,{recovered:"上次中断的记录已核对并封存",segment_failed:"上次活动中断",drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
 const postLabel={reply:"直接回复",answer:"后续补答",share:"主动分享"};
 function hero(s,now){
   if(s.v2)return ownerHero(s,now);
@@ -328,7 +328,10 @@ function feed(s){
   const selected=s.rows.filter(r=>mode==="all"||(mode==="read"?readings(r):r.kind===mode||mode==="dialog"&&(r.embedded?.length||r.posts?.length))).reverse();
   for(const btn of document.querySelectorAll("#filters button"))btn.setAttribute("aria-pressed",String(btn.dataset.mode===mode));
   const out=$("feed");out.replaceChildren();
-  if(!selected.length)out.append(node("div","panel muted","这个时段还没有此类可显示的记录。"));
+  if(!selected.length){
+    const fresh=s.v2&&s.active&&mode==="all"&&!s.rows.length;
+    out.append(node("div","panel muted",fresh?"每段活动结束后，记录会显示在这里。用量随模型回执更新。":"这个时段还没有此类可显示的记录。"));
+  }
   for(const [i,r] of selected.slice(0,shown).entries())out.append(card(r,i===0));
   $("more").hidden=shown>=selected.length;
 }
@@ -336,9 +339,9 @@ function paint(s){
   if(s.status==="empty"){mask("还没有运行记录","等待第一个授权时段。","检查状态");return;}
   const old=current;current=s;lastFetch=Date.now();
   $("board").hidden=$("hide").hidden=false;$("banner").hidden=true;$("lock").hidden=true;
-  if(s.v2&&!s.archived){
+  if(s.v2&&!s.active&&!s.archived){
     $("banner").hidden=false;
-    set("banner",s.active?"当前时段尚未封存。下方按已完成的活动展示，实时用量以收到的模型回执为准。":"当前时段缺少封存回执。未确认的调用和消息须人工核对。");
+    set("banner","时段已停止，缺少封存回执。未确认的调用和消息须人工核对。");
   }
   if(s.checked===false){$("banner").hidden=false;set("banner","正在核对原生轨迹。未核对的文字与分项用量暂不展示。");}
   hero(s,s.now);set("sync","刚刚同步");set("timebase",date(s.start)+" · 北京时间");
@@ -406,7 +409,8 @@ refresh();
 
 function ownerHero(s,now){
   $("hero").classList.toggle("active",s.active&&s.status!=="stale");
-  set("flag",(s.real?"H01":"离线")+" · "+(s.active?"持续调度":"已停止"));
+  const flag=!s.active?"已停止":s.status==="stale"?"等待更新":s.status==="saving"?"正在封存":s.status==="ending"?"正在结束":"运行中";
+  set("flag",(s.real?"H01":"离线")+" · "+flag);
   set("clock",date(s.now)+" "+clock(now));
   const roles={responder:"正在写回复",monolith:"正在思考",notes:"正在整理对话",recap:"正在回顾经历"};
   const live=s.active&&["wake","dialog"].includes(s.status),c=s.counters;
@@ -443,7 +447,22 @@ function ownerNumbers(s,stat){
   const bar=node("progress");bar.max=s.requests;bar.value=s.reserved;bar.setAttribute("aria-label","时段调用额度");$("budget").append(bar);
   row("budget","自主轮已开始",c.started+" / "+s.rounds);
   row("budget","等待终态的调用",s.unresolved);
-  row("budget","本时段封存",s.archived?"已完成":"尚未完成");
+  if(s.carried){
+    const prior=s.carried.prior_requests+s.carried.prior_unsubmitted;
+    row("budget","切换前已占用",prior+" 次");
+    if(s.carried.prior_unsubmitted)row("budget","其中未提交给模型",s.carried.prior_unsubmitted+" 次");
+    row("budget","合计占用",prior+s.reserved+" / "+(prior+s.requests));
+  }
+  if(s.providers?.deepseek){
+    const ds=s.providers.deepseek;
+    row("budget","Terra 调用",s.providers.codex.calls+" 次");
+    row("budget","DeepSeek 调用",ds.calls+" / "+ds.limit+" 次");
+    row("budget","DeepSeek 峰价估算",Number.isSafeInteger(ds.estimated_micro)?"¥"+(ds.estimated_micro/1e6).toFixed(4):"等待完整回执");
+    row("budget","DeepSeek 本地上限","¥"+(ds.cap_micro/1e6).toFixed(2));
+  }
+  if(Number.isSafeInteger(s.before))row("budget","最近一次封存","第 "+(s.before+Number(s.archived))+" 份");
+  const seal=s.archived?"已封存":!s.active?"缺少回执":s.status==="stale"?"等待状态更新":s.status==="saving"?"正在封存":s.status==="ending"?"结束后封存":"运行中，结束时封存";
+  row("budget","本时段",seal);
   chart(s.rows);
   for(const [k,t] of [["in_tok","已计量输入"],["out_tok","已计量输出"],["think_tok","其中已知推理"]])row("totals",t,fmt(s.usage[k]));
   if(s.metered<s.reserved)row("totals","未计入输出的调用",s.reserved-s.metered);
