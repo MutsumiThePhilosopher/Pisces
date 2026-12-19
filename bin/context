@@ -479,7 +479,15 @@ fi
 
 _ctx_jq() {
     # _ctx_jq <mode> <prompt_limit> <blobs_file> [block_limit]
-    printf '%s\n' "$RAW_ROWS" | jq -R -s -r \
+    # jq 1.7 raw slurp can split a UTF-8 code point when reading a large
+    # block. The H01 receipt authenticates the exact text in this prompt.
+    local -a input=(-R -s -r)
+    local start=""
+    if [[ "${HEADLONG_H01_COGNITION:-0}" == 1 ]]; then
+        input=(-n -r --rawfile source /dev/stdin)
+        start='$source | '
+    fi
+    printf '%s\n' "$RAW_ROWS" | jq "${input[@]}" \
         --arg mode "$1" \
         --argjson head "$CTX_HEAD" \
         --argjson tail "$CTX_TAIL" \
@@ -496,7 +504,7 @@ _ctx_jq() {
         --arg run "$CTX_RUN" \
         --arg elision "$CTX_ELISION_STYLE" \
         --slurpfile blobsraw "$3" \
-        "$JQ_PROG"
+        "$start$JQ_PROG"
 }
 
 # ---------------------------------------------------------------------------

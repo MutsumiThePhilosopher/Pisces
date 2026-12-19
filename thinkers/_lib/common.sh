@@ -826,7 +826,15 @@ prompt_redact() (
              HF_TOKEN HUGGING_FACE_HUB_TOKEN AWS_SECRET_ACCESS_KEY \
              AWS_SESSION_TOKEN AWS_ACCESS_KEY_ID STRIPE_SECRET_KEY \
              SENDGRID_API_KEY TWILIO_AUTH_TOKEN DATABASE_URL REDIS_URL; do export "${n?}"; done
-    printf '%s' "$1" | jq -Rsrj '
+    # Keep multibyte data intact before applying the same credential filters.
+    # Source bytes remain on stdin, never in jq arguments or the environment.
+    local -a input=(-Rsrj)
+    local start=""
+    if [[ "${HEADLONG_H01_COGNITION:-0}" == 1 ]]; then
+        input=(-nrj --rawfile source /dev/stdin)
+        start='$source | '
+    fi
+    printf '%s' "$1" | jq "${input[@]}" "$start"'
         (["GITHUB_TOKEN", "GH_TOKEN", "HOMEBREW_GITHUB_API_TOKEN", "GITHUB_PAT",
           "ANTHROPIC_API_KEY", "LLM_API_KEY", "OPENAI_API_KEY", "OPENROUTER_API_KEY",
           "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENCODE_API_KEY", "SLACK_BOT_TOKEN",

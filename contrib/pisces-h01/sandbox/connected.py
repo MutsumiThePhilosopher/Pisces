@@ -88,11 +88,15 @@ def first_reply(base,old):
 class Connected(focus.Period):
     """Retain a single writer across both types of native work, even during rest."""
     def __init__(self,slot,base,info,*,real,clock=time.time,elapsed=time.monotonic,priority=False,
-                 resume=False, recover=False, fresh=False, projection=False):
+                 resume=False, recover=False, fresh=False, projection=False, presentation=False):
         require(type(priority) is bool and type(resume) is bool and (priority or not resume),"resume_mode")
         require(type(recover) is bool and (not recover or resume), "recover_mode")
         require(type(projection) is bool and (not projection or resume and not recover and not fresh),
                 "projection_mode")
+        require(type(presentation) is bool and (not presentation or
+                resume and not projection and not recover and not fresh), "presentation_mode")
+        self.rejected_prompt=None
+        self.rejected_prompts=0
         self.unsealed=None
         super().__init__(slot,base,info,real=real,clock=clock,elapsed=elapsed)
         if fresh:
@@ -118,9 +122,10 @@ class Connected(focus.Period):
         require(old.get("closed") and old["real"] is real and not old["active"], "closed_required")
         self.guard = None
         self.abandoned = old.get("abandoned",0)
-        if not recover and not projection:
+        self.rejected_prompts=old.get("rejected_prompts",0)
+        if not recover and not projection and not presentation:
             require(not old["pending"] and not old["issue"] and old["completed"]>0 and
-                    old["completed"]+int(bool(self.abandoned))==old["attempted"] and
+                    old["completed"]+int(bool(self.abandoned))+self.rejected_prompts==old["attempted"] and
                     old["completed"]==old["complete_rounds"] and
                     old["totals"]["calls"]+self.abandoned==old["reserved"]
                     and old["closed"]["reason"]==("operator_pause" if real else "offline"),
@@ -153,6 +158,14 @@ class Connected(focus.Period):
                     self.guard=interval.read(base,"incomplete")
                     self.unsealed=projection_stop.inspect(slot,base,self.path,old,self.guard)
                     self.abandoned=self.unsealed["reserved"]
+                if presentation:
+                    from . import presentation_stop
+                    require(old.get("direct") and old["pending"] and not self.rejected_prompts,
+                            "presentation_guard")
+                    self.guard=interval.read(base,"incomplete")
+                    prior=self.path if nxt==1 else self.path/f"resume-{nxt-1:02}"
+                    self.rejected_prompt=presentation_stop.inspect(slot,base,prior,old,self.guard)
+                    self.rejected_prompts=1
                 self.path=self.path/f"resume-{nxt:02}"
         first=first_reply(base,old) if not priority else None
         prior_dm=len(old.get("dialogs",[]))+int(bool(first))
@@ -164,7 +177,7 @@ class Connected(focus.Period):
         self.rest=old["rest_seconds"]
         self.used=first["used"] if first else old["reserved"]
         self.started,self.until=old["start"],old["until"]
-        last=old["closed"]["ended"] if projection else old["last"]["finished"]
+        last=old["closed"]["ended"] if projection or presentation else old["last"]["finished"]
         require(last<=old["closed"]["ended"]<=clock()<self.until and
                 (not first or first["finished"]<=clock()) and
                 self.until-self.started<=self.controls.shared_seconds and self.limit<=self.controls.shared_rounds
@@ -264,7 +277,7 @@ class Connected(focus.Period):
         night_review.authorize_dialog(self.slot,self.real,self.seq+self.completed,pending=self.guard)
         if self.real:
             with slack_pair.Store().locked() as store:
-                if self.unsealed:
+                if self.unsealed or self.rejected_prompt:
                     from . import projection_stop
                     projection_stop.no_exchange(store,self.started)
                 store.verify()
@@ -280,6 +293,9 @@ class Connected(focus.Period):
                 if self.unsealed:
                     self.record("discarded",self.unsealed)
                     name="unsealed-guard"
+                if self.rejected_prompt:
+                    self.record("rejected-prompt",self.rejected_prompt)
+                    name="presentation-guard"
                 require(not os.path.lexists(self.path/name),"existing_guard")
                 os.rename(self.base/"incomplete", self.path/name)
                 vault.sync_dir(self.path)
@@ -310,7 +326,7 @@ class Connected(focus.Period):
                             self.poll_due=self.elapsed()
                         if result["decision"]!="no-new-message" or self.cause():
                             continue
-                    if self.index+int(bool(self.abandoned))>=self.limit:
+                    if self.index+int(bool(self.abandoned))+self.rejected_prompts>=self.limit:
                         why="rounds"
                         break
                     gap=max(0,self.due-self.elapsed())
@@ -384,6 +400,33 @@ def continue_projection(slot,real,wake,emit,raw,*,check=False):
         return p.run_joined(wake,emit=emit,offline_rounds=1)
 
 
+def continue_presentation(slot, real, wake, emit, raw, *, check=False):
+    """Manually resume after an operator review of a first-input byte mismatch."""
+    from pisces_h01.codec import parse
+    require(type(real) is bool and real is (not os.geteuid()), "operator_only")
+    policy=fields(parse(raw,512),("previous","until","reserved","shared_timeout","shared_max_output"))
+    with vault.locked(slot,"gpt-6.1-terra" if real else native_model.SIMULATED) as (base,info):
+        p=Connected(slot,base,info,real=real,priority=True,resume=True,presentation=True)
+        seq=p.seq+p.completed
+        require(number(policy.pop("previous"),1,47,integer=True)==seq and
+                number(policy.pop("reserved"),1,180,integer=True)==p.used,
+                "different_prefix")
+        p.controls=limits.for_recovery(p.controls,p.until,focus.canonical(policy).encode())
+        state=focus.status(slot,detailed=True)
+        prior=state["last"]["boundary"]
+        require(not p.cause() and p.left()>=DM_MARGIN and p.requests-p.used>=native_model.CALLS
+                and prior["effort"]==p.controls.autonomous_effort
+                and prior["max_output"]>=p.controls.shared_max_output
+                and prior["worker_seconds"]>=p.controls.shared_timeout
+                and not os.path.lexists(p.path), "period_stopped")
+        if check:
+            return dict(verified=True,started=False,until=p.until,previous=seq,reserved=p.used,
+                        remaining=p.requests-p.used,shared_timeout=p.controls.shared_timeout,
+                        shared_max_output=p.controls.shared_max_output,rest_seconds=p.rest,
+                        submitted=0,abandoned=p.abandoned)
+        return p.run_joined(wake,emit=emit,offline_rounds=1)
+
+
 def start(slot,real,wake,emit,*,check=False,window_raw=None):
     """One new, explicit, priority grant. Never restart or extend an old one."""
     require(type(real) is bool and (not real or not os.geteuid()),"operator_required")
@@ -430,7 +473,17 @@ def status(slot,*,detailed=False,direct=None):
                 p.name==f"resume-{i:02}" and (p/"grant").is_file()
                 for i,p in enumerate(tails,1)),"handover_order")
         for i,p in enumerate([root,*tails]):
-            if i and (os.path.lexists(p/"unsealed-guard") or os.path.lexists(p/"discarded")):
+            if i and (os.path.lexists(p/"presentation-guard") or os.path.lexists(p/"rejected-prompt")):
+                from . import presentation_stop
+                require(direct is not None and i==1+int(bool(state.get("abandoned"))) and
+                        not any(os.path.lexists(p/name) for name in
+                                ("unsealed-guard","discarded","interrupted-guard")), "invalid_presentation")
+                meta=presentation_stop.proof(root if i==1 else tails[i-2],state,
+                                             interval.read(p,"presentation-guard"))
+                require(interval.read(p,"rejected-prompt")==meta,"changed_rejection")
+                state["rejected_prompts"]=1
+                state["discarded_end"]=meta["ended"]
+            elif i and (os.path.lexists(p/"unsealed-guard") or os.path.lexists(p/"discarded")):
                 from . import projection_stop
                 require(i==1 and direct is not None and not os.path.lexists(p/"interrupted-guard"),
                         "invalid_discard")
@@ -447,7 +500,8 @@ def status(slot,*,detailed=False,direct=None):
                 lost=state.get("abandoned",0)
                 require(state["closed"] and state["closed"]["reason"]==
                         ("operator_pause" if state["real"] else "offline")
-                        and not state["issue"] and state["attempted"]==state["complete_rounds"]+int(bool(lost))
+                        and not state["issue"] and state["attempted"]==state["complete_rounds"]+
+                        int(bool(lost))+state.get("rejected_prompts",0)
                         and state["totals"]["calls"]+lost==state["reserved"],"handover_prefix")
             state=_segment(base,state,private(p,True),detailed=detailed or i<len(tails),priority=True)
         state["resumptions"]=len(tails)
@@ -571,7 +625,8 @@ def _segment(base,state,path,*,detailed,priority):
             calls=sum(d["calls"] for d in combined))
     state.update(active=running,closed=closed,completed=len(rows),reserved=reserved,private_dm=dm,priority=priority,
                  sent_external=bool(dm["delivered"]),last=rows[-1] if rows else None,continued=head["continued"],
-                 pending=(base/"incomplete").exists(),attempted=head["completed"]+len(list(path.glob("begin-*")))+int(bool(state.get("abandoned"))),
+                 pending=(base/"incomplete").exists(),attempted=head["completed"]+len(list(path.glob("begin-*")))+
+                 int(bool(state.get("abandoned")))+state.get("rejected_prompts",0),
                  issue=interval.read(path,"interruption") if (path/"interruption").is_file() else None)
     for k in ("complete_rounds","recorded_rounds","bad_exits","rest_gaps","rounds"):
         state.pop(k,None)

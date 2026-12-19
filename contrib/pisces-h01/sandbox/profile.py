@@ -14,6 +14,9 @@ STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
 STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
 TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
+STOCK_COMMON = "d42bc68eba9018cdf8c0c9d2de3c0cb0dff77d9bf1459478ce187b25d05dc60a"
+COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
+CONTEXT = "47140112d26a8a792693bd306e9948b95d6820013da5fb75bbe940d454f4e646"
 
 
 def digest(path):
@@ -35,9 +38,14 @@ def render_tree(native):
             and not (source/"monolith/shellm.md").exists(), "custom_thinker_review")
     step = native.repo/"thinkers/monolith/step"
     require(digest(step) == STEP, "unreviewed_step")
+    common = native.repo/"thinkers/_lib/common.sh"
+    require(digest(source/"_lib/common.sh") in (STOCK_COMMON, COMMON) and
+            digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT,
+            "unreviewed_context")
     overlay = Path(tempfile.mkdtemp(dir=native.home/"tmp", prefix="run-"))/"thinkers"
     shutil.copytree(source, overlay)
     shutil.copy2(step, overlay/"monolith/step")
+    shutil.copy2(common, overlay/"_lib/common.sh")
     for name in ("prompt.md", "shellm.md"):
         shutil.copy2(BASE/"thinkers/monolith"/name, overlay/"monolith"/name)
     native.env.update(THINKERS_DIR=str(overlay), HEADLONG_H01_COGNITION="1")
