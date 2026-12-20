@@ -1,0 +1,81 @@
+{
+  "commit": "ad2ba9936f4a4ac29d85434dbf721fabe7b7c7a1",
+  "tree": "b47c1d0160548216f5fc08b7360388a1f005a292",
+  "scope": "selector/fanout only; synthetic; no native runtime or provider",
+  "passed": 5,
+  "total": 6,
+  "cases": {
+    "independent_evidence_and_duplicate": {
+      "observed": [
+        "counterexample",
+        "observation"
+      ],
+      "expected": [
+        "counterexample",
+        "observation"
+      ],
+      "pass_": true,
+      "why": "Both independent sources fit; a duplicate summary gets no extra seat."
+    },
+    "capacity_preserves_decisive_pair": {
+      "observed": [],
+      "expected": [
+        "counterexample",
+        "observation"
+      ],
+      "pass_": false,
+      "why": "The assertion and its counterexample fit as a pair; optional detail can stay out."
+    },
+    "under_byte_cap_does_not_split_pair": {
+      "observed": [],
+      "expected": [],
+      "pass_": true,
+      "why": "The assertion and counterexample cannot fit together, so neither is selected alone."
+    },
+    "identical_projection_with_scope_filter": {
+      "observed": {
+        "terra": [
+          "observation"
+        ],
+        "flash": [
+          "observation"
+        ],
+        "owner": [
+          "observation",
+          "private"
+        ]
+      },
+      "expected": {
+        "terra": [
+          "observation"
+        ],
+        "flash": [
+          "observation"
+        ],
+        "owner": [
+          "observation",
+          "private"
+        ]
+      },
+      "pass_": true,
+      "why": "This is pure fanout of one decision, not proof that each provider consumed it."
+    },
+    "continuous_pressure_with_acknowledged_debt": {
+      "observed": true,
+      "expected": true,
+      "pass_": true,
+      "why": "Assumes an acknowledged presentation each tick; does not claim a runtime timing bound.",
+      "first_recall_tick_zero_based": 3
+    },
+    "stale_source_cannot_compete": {
+      "observed": [
+        "counterexample"
+      ],
+      "expected": [
+        "counterexample"
+      ],
+      "pass_": true,
+      "why": "Source authorization is a selector boundary; revision invalidation belongs upstream."
+    }
+  }
+}
