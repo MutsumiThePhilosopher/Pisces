@@ -114,7 +114,7 @@ def window_terms(record,span):
                   (("withdrawal",) if t.get("schema")==period_queue.SCHEMA else ()),("context",))
 
 
-def maintenance(base,report,now,*,supervised=False):
+def _closed(base,report,now,*,supervised=False,expired=False):
     """Manual handoff after a clean drain. A time extension requires a fresh /5.
 
     Follow actual ancestry back to the reviewed clock fault. Neither a halt
@@ -131,7 +131,7 @@ def maintenance(base,report,now,*,supervised=False):
     auth=owner.read(folder/"authority")
     obj=window_terms(auth,span)
     end=owner.read(folder/"closed")
-    queued=not seal["ok"] and not supervised and bool(report.get("queue_review"))
+    queued=not seal["ok"] and not expired and not supervised and bool(report.get("queue_review"))
     if queued:
         require(period_queue.verify(path,info,frame,seal,report["queue_review"]),"queue_review")
     else:
@@ -146,7 +146,7 @@ def maintenance(base,report,now,*,supervised=False):
             obj["until"]==carry["until"]==end["until"] and end["blocks"]==carry["block"] and
             auth["started"]<=info["start"]<=end["ended"]<=now and end["ended"]<obj["until"] and
             (supervised and obj["schema"]==SCHEMA and now<obj["until"]+span.MAX_EXTENSION
-             or not supervised and now<obj["until"]) and
+             or not supervised and (now>=obj["until"]) is expired) and
             0<obj["until"]-auth["started"]<=span.MAXIMUM and
             seal["stopped"] and end["stopped"] and
             not end["automatic_resume"] and not seal["automatic_resume"] and seal["replay_matches"]
@@ -191,3 +191,13 @@ def maintenance(base,report,now,*,supervised=False):
                 all(previous[k]==cursor[k] for k in ("guard","study","export","material","target","max_output",
                          "terra_limit","peak_micro_cny","flash_output","wide","window")),"maintenance_clock")
         cursor=previous
+
+
+
+def maintenance(base,report,now,*,supervised=False):
+    return _closed(base,report,now,supervised=supervised)
+
+
+def archived(base,report,now):
+    """Read a clean, expired predecessor only. Cannot grant a successor."""
+    return _closed(base,report,now,expired=True)

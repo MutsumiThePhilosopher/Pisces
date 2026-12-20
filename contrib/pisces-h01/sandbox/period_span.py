@@ -82,7 +82,7 @@ class Meter:
         return dict(terra_spent=self.terra,paid_micro_cny=self.flash,initiatives=3-self.groups)
 
 
-def account(base,guard,report,*,review=None,window=None):
+def account(base,guard,report,*,review=None,window=None,checkpoints=None):
     """Recompute the complete authorization chain from host-side sealed receipts."""
     from . import managed_period as owner
     instance=guard["instance"]
@@ -97,6 +97,9 @@ def account(base,guard,report,*,review=None,window=None):
     while ident:
         require(ident not in seen and generation>0,"ancestry")
         seen.add(ident)
+        if checkpoints is not None:
+            # Number of metered units strictly after this seal.
+            checkpoints[ident]=balance
         path=private(base/("v2-"+ident),True)
         info,frame=owner.receipts(path)
         g=Grant.load(info["authority"])
@@ -310,12 +313,21 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
 
 class Span:
     def __init__(self,base,guard,report,raw):
-        from . import deep_trial,managed_period as owner,period_observer
+        from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
-        if o["schema"]==period_window.SCHEMA:
+        self.funded=o["schema"] in period_epoch.SCHEMAS
+        if self.funded:
+            book,template=period_epoch.reconcile(base,guard,report,self.start)
+            self.review,self.window=book.review,book.window
+            self.stamp,self.balance,self.inbox_start=period_epoch.bind(
+                o,report,template,book,self.start,period_observer.audience(),period_epoch.pairing(guard["instance"]))
+            self.prior,info=template
+            self.origin=self.inbox_start
+            self.opening=period_epoch.before(book.total,self.balance)
+        elif o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
             self.review=ancestor["incident"]
         elif o["schema"] in (SUCCESSOR,OBSERVE,period_queue.SCHEMA) and "window" in o:
@@ -327,13 +339,15 @@ class Span:
             self.review=report.get("fault_review")
             require(self.review and self.review==o.get("incident") and o["allow"]==RESUME,
                     "incident_binding")
-        self.balance,template=account(base,guard,report,review=self.review,window=self.window)
-        self.prior,info=template
-        self.origin=info["carry"]["origin"]
-        if ancestor is None and self.prior.terra_spent is not None:
-            ancestor=prior_span(base,info,self.start,review=self.review)
-        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),
-                        ancestor=ancestor,window=self.window)
+        if not self.funded:
+            require("funding" not in o and "pair" not in o,"unexpected_funding")
+            self.balance,template=account(base,guard,report,review=self.review,window=self.window)
+            self.prior,info=template
+            self.origin=info["carry"]["origin"]
+            if ancestor is None and self.prior.terra_spent is not None:
+                ancestor=prior_span(base,info,self.start,review=self.review)
+            self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),
+                            ancestor=ancestor,window=self.window)
         self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
         self._expired=False
@@ -401,6 +415,20 @@ class Span:
                  material=o["material"],target=o["target"])
         return g
 
+    def recount(self,base,guard,report):
+        """Cross a block only after rechecking all receipts, including the old spend."""
+        from . import period_epoch
+        points={}
+        total,(self.prior,_)=account(base,guard,report,review=self.review,window=self.window,
+                                    checkpoints=points)
+        if self.funded:
+            anchor=self.obj["funding"]["anchor"]
+            require(anchor in points and period_epoch.before(total,points[anchor])==self.opening,
+                    "funding_changed")
+            self.balance=points[anchor]
+        else:
+            self.balance=total
+
     def stopping(self):
         return any(os.path.lexists(self.folder/x) for x in ("halt","drain"))
 
@@ -449,7 +477,7 @@ def run(slot,base,guard,report,raw,check):
             break
         report=owner.status(base,guard)
         require(report["last_grant"]==g.id and report["ready"],"span_archive")
-        s.balance,(s.prior,_)=account(base,guard,report,review=s.review,window=s.window)
+        s.recount(base,guard,report)
         if not s.balance.room(s.output,target=requested_window(s.obj)) or s.remaining()<=MINIMUM+10 or s.stopping():
             break
         from .period_echo import capture

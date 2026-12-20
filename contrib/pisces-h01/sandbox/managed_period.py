@@ -329,6 +329,8 @@ class Window:
                 if self.dual:
                     from .period_echo import verified_pair
                     pair=verified_pair(store,p.info["instance"],binding)
+                    if self.span and self.span.obj.get("pair"):
+                        require(pair==self.span.obj["pair"],"pairing_changed")
                     if pair:
                         self.admission["pair_digest"]=pair
             if self.span and self.span.previous_feedback:

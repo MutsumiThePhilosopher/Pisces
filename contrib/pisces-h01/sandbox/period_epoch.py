@@ -1,0 +1,206 @@
+"""Explicit operator funding after a closed, expired foreground authorization.
+
+The old grant never reopens. All receipts, including incidents in the original
+ledger, remain mandatory. Only the signed boundary changes which charges count
+against this new authority. No timers, discovery of new credit or auto-restart.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict,dataclass
+import os
+
+from pisces_h01.codec import fields,hashed,require,uid
+from pisces_h01.config import private
+from pisces_h01.continuity.journal import integer,digest
+from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED
+from . import managed_period as owner,period_pair,period_window,period_span as span
+
+NEW="pisces.paired.until/8"
+CONTINUE="pisces.paired.until/9"
+SCHEMAS=(NEW,CONTINUE)
+ALLOW="one-new-budget-after-closed-expiry"
+FOLLOW="one-drained-successor-no-new-budget"
+KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
+FIXED=("guard","export","material","target","max_output","flash_output","wide","terra_limit","peak_micro_cny")
+FUNDS=("anchor","id","issued","receipt")
+
+
+def receipt(previous,carry,stamp,closed,total):
+    """Commit the old spend and identity to this exact handoff, not to a clock alone."""
+    return hashed(dict(grant=uid(previous),authority=digest(carry["authority"]),
+                       generation=stamp["generation"],state=stamp["digest"],epoch=stamp["epoch"],
+                       closed=closed,totals=asdict(total)))
+
+
+def before(total,after):
+    return span.Meter(**{k:integer(v-getattr(after,k)) for k,v in asdict(total).items()})
+
+
+def closed(base,report,now):
+    """Verify one new-style closed span, including the snapshot at the far end."""
+    path=private(base/("v2-"+uid(report["last_grant"])),True)
+    info,frame=owner.receipts(path)
+    carry=info["carry"]
+    folder=private(base/("span-"+uid(carry["span"])),True)
+    record=owner.read(folder/"authority")
+    obj=fields(record["terms"],KEYS)
+    end=owner.read(folder/"closed")
+    stamp=owner.read(path/"sealed")
+    summary=frame["summary"]
+    reason=stamp["reason"]
+    require(reason=="drain" and all(private(p/"drain").stat().st_size==0 for p in (folder,path))
+            or reason in ("budget","rounds","time_margin") and
+            not any(os.path.lexists(p/"drain") for p in (folder,path)),"unplanned_end")
+    require(stamp["ok"] and end["ok"] and stamp["stopped"] and end["stopped"]
+            and reason==end["reason"] and not end["automatic_resume"] and
+            obj["schema"] in SCHEMAS and carry["span"]==obj["id"]
+            and record["stamp"]==carry["authority"]==hashed(obj)
+            and record["started"]<=info["start"]<=end["ended"]<=now
+            and end["blocks"]==carry["block"] and end["until"]==carry["until"]==obj["until"]
+            and 0<obj["until"]-record["started"]<=span.MAXIMUM
+            and report["guard_digest"]==obj["guard"]==info["original_guard"]
+            and report["generation"]==stamp["generation"]==obj["generation"]+carry["block"]
+            and stamp["epoch"]==report["epoch"] and stamp["digest"]==report["continuity_digest"]
+            and stamp["mail"]==frame["mail"] and not stamp.get("recovered") and "recovery" not in frame
+            and summary["grant"]==report["last_grant"] and summary["started"]==summary["ended"]
+            and not any(summary[k] for k in ("failures","unanswered","mailbox","tools","queued","inflight","computing"))
+            and not any(os.path.lexists(path/k) for k in ("stage","owner-revoked","returned","halt"))
+            and not os.path.lexists(folder/"halt"),"epoch_not_closed")
+    return obj,carry,reason
+
+
+def history(base,report,now):
+    """Walk span boundaries to the original reviewed inbox incident.
+
+    account() independently checks the full chain of individual grant seals.
+    Neither path trusts a caller-supplied offset or an unverified predecessor.
+    """
+    cursor=report
+    chain=[]
+    while True:
+        tip=private(base/("v2-"+uid(cursor["last_grant"])),True)
+        info=owner.read(tip/"grant")
+        folder=private(base/("span-"+uid(info["carry"]["span"])),True)
+        terms=owner.read(folder/"authority")["terms"]
+        if terms["schema"] not in SCHEMAS:
+            legacy,review,_=period_window.archived(base,cursor,now)
+            return legacy,review,chain
+        terms,carry,reason=closed(base,cursor,now)
+        chain.append((terms,carry,reason))
+        prev=private(base/("v2-"+uid(terms["previous"])),True)
+        prior=owner.read(prev/"sealed")
+        require(terms["generation"]==prior["generation"]<cursor["generation"]
+                and terms["prefix"]==prior["compatibility"]["prefix"]["sha256"],"epoch_ancestry")
+        cursor=dict(report,generation=terms["generation"],last_grant=terms["previous"],
+                    epoch=prior["epoch"],continuity_digest=prior["digest"])
+
+
+@dataclass(frozen=True)
+class Book:
+    prior: dict
+    end: str
+    total: span.Meter
+    checkpoints: dict
+    receipt: str
+    inbox: int | None
+    review: dict
+    window: dict
+
+    def spent(self,terms):
+        grant=uid(terms["funding"]["anchor"])
+        require(grant in self.checkpoints,"funding_anchor")
+        return self.checkpoints[grant]
+
+
+def reconcile(base,guard,report,now):
+    legacy,review,chain=history(base,report,now)
+    points={}
+    total,template=span.account(base,guard,report,review=review,window=legacy["window"],checkpoints=points)
+    parent=legacy
+    end="drain"
+    inbox=None
+    for terms,carry,reason in reversed(chain):
+        require(terms["predecessor_span"]==parent["id"] and all(terms[k]==parent[k] for k in FIXED)
+                and terms["previous"] in points,"epoch_parent")
+        if terms["schema"]==NEW:
+            old=before(total,points[terms["previous"]])
+            evidence=boundary(base,terms["previous"],old,parent)
+            require(terms["allow"]==ALLOW and terms["funding"]["id"]==terms["id"]
+                    and terms["funding"]["anchor"]==terms["previous"]
+                    and terms["funding"]["receipt"]==evidence
+                    and parent["until"]<=terms["funding"]["issued"]<=carry["inbox_start"]<terms["until"],
+                    "epoch_history")
+            inbox=carry["inbox_start"]
+        else:
+            require(terms["allow"]==FOLLOW and end=="drain" and parent["schema"] in SCHEMAS
+                    and all(terms[k]==parent[k] for k in ("funding","until","context","study","pair"))
+                    and carry["inbox_start"]==inbox,"epoch_continuation")
+        require(carry["origin"]==inbox,"epoch_origin")
+        delta=before(points[terms["funding"]["anchor"]],points[terms["previous"]])
+        require(all(terms[k]==v for k,v in delta.terms().items()),"epoch_meter")
+        parent,end=terms,reason
+    proof=boundary(base,report["last_grant"],total,parent)
+    return Book(parent,end,total,points,proof,inbox,review,legacy["window"]),template
+
+
+def boundary(base,grant,total,parent):
+    path=private(base/("v2-"+uid(grant)),True)
+    carry=owner.read(path/"grant")["carry"]
+    folder=private(base/("span-"+uid(carry["span"])),True)
+    require(carry["authority"]==hashed(parent) and carry["span"]==parent["id"],"epoch_boundary")
+    return receipt(grant,carry,owner.read(path/"sealed"),owner.read(folder/"closed"),total)
+
+
+def bind(obj,report,template,book,now,target,pair):
+    """This entry accepts only a new, separately supplied root operator document."""
+    fields(obj,KEYS)
+    terms=book.prior
+    prior,info=template
+    carry=info["carry"]
+    funding=fields(obj["funding"],FUNDS)
+    issued=integer(funding["issued"],1,now)
+    until=integer(obj["until"],now+span.MINIMUM,issued+span.MAXIMUM)
+    requested=span.requested_window(obj)
+    if obj["schema"]==NEW:
+        require(obj["allow"]==ALLOW and issued>=terms["until"] and
+                uid(funding["anchor"])==prior.id and funding["id"]==obj["id"]
+                and digest(funding["receipt"])==book.receipt,"new_funding")
+        balance=span.Meter()
+        inbox=now
+    else:
+        require(obj["schema"]==CONTINUE and obj["allow"]==FOLLOW and book.end=="drain"
+                and terms["schema"] in SCHEMAS and
+                all(obj[k]==terms[k] for k in ("funding","until","context","study","pair"))
+                and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")
+        balance=book.spent(obj)
+        inbox=book.inbox
+    require(all(obj[k]==terms[k] for k in FIXED) and uid(obj["study"])
+            and requested is not None and digest(obj["pair"])==pair
+            and uid(obj["id"]) not in (prior.id,uid(obj["predecessor_span"]))
+            and obj["predecessor_span"]==carry["span"]==terms["id"]
+            and carry["authority"]==hashed(terms) and carry["until"]==terms["until"]
+            and obj["previous"]==prior.id==report["last_grant"]
+            and obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
+            and integer(obj["generation"],1)==report["generation"] and report["ready"]
+            and report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
+            and not report.get("queue_review") and not report.get("fault_review")
+            and obj["wide"] is report["wide_archive"] is True
+            and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
+            and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
+            and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
+            and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+            and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+            and prior.receive==obj["max_output"]==obj["flash_output"]==FLASH_LONG
+            and prior.backends["deepseek"].max_output==FLASH_LONG
+            and obj["export"]==carry["export"]==period_pair.EXPORT
+            and obj["material"]==carry["material"]==period_pair.DISPLAY
+            and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
+            and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(FLASH_LONG,target=requested)
+            and all(integer(obj[k])==v for k,v in balance.terms().items()),"funding_scope")
+    return hashed(obj),balance,inbox
+
+
+def pairing(instance):
+    from . import slack_pair,period_echo
+    with slack_pair.Store().locked() as store:
+        return digest(period_echo.verified_pair(store,instance,store.verify()["binding"]))
