@@ -21,6 +21,7 @@ from pisces_h01.continuity.providers.tariff import companion
 from pisces_h01.continuity.policy import selected,window as token_window
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
+from . import period_refresh as refresh
 
 SCHEMA="pisces.paired.until/1"
 WINDOW_SCHEMA="pisces.paired.until/7"
@@ -155,6 +156,18 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
         mark=frame.get("recovery",{})
         local=mark.get("local_slots",0)-int(bool(mark.get("outer")))
         balance=balance.add(rows,len(groups),frame["summary"]["started"],local)
+        carry=info.get("carry",{})
+        if carry.get("block")==1 and "span" in carry:
+            # The paid exercises precede this first block. Later blocks must
+            # carry the debit without charging it a second time.
+            folder=private(base/("span-"+uid(carry["span"])),True)
+            record=owner.read(folder/"authority")
+            terms=record["terms"]
+            if terms["schema"]==refresh.SCHEMA or "study_debit" in carry:
+                require(record["stamp"]==carry["authority"]==hashed(terms)
+                        and terms["id"]==carry["span"] and terms["previous"]==carry["previous"]
+                        and refresh.fee(terms)==integer(carry.get("study_debit"),1),"study_carry")
+                balance=refresh.charged(balance,terms)
         generation-=1
         tail=info["previous_digest"]
         if "carry" not in info:
@@ -379,7 +392,8 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading","refresh"))
+        refresh.fee(o)
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
@@ -394,7 +408,8 @@ class Span:
                 o,report,template,book,self.start,period_observer.audience(),period_epoch.pairing(guard["instance"]))
             self.prior,info=template
             self.origin=self.inbox_start
-            self.opening=period_epoch.before(book.total,self.balance)
+            prior_spent=book.spent(o) if o["schema"]==refresh.SCHEMA else self.balance
+            self.opening=period_epoch.before(book.total,prior_spent)
         elif o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
             self.review=ancestor["incident"]
@@ -509,6 +524,8 @@ class Span:
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
+        if o["schema"]==refresh.SCHEMA:
+            p.carry["study_debit"]=refresh.fee(o)
         if not self.index and self.crossing:
             require(self.crossing["epoch"]==report["epoch"] and self.funded and g.managed_image,
                     "crossing_owner")

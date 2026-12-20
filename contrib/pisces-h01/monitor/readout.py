@@ -501,6 +501,7 @@ HISTORY = 4
 def funded_boundary(folder,auth,info,g,older,seal):
     """A new budget starts a fresh view. Only a continuation inherits earlier calls."""
     from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed,period_late
+    from sandbox import period_refresh as refresh
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
@@ -509,12 +510,14 @@ def funded_boundary(folder,auth,info,g,older,seal):
     funding=obj["funding"]
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
-    late=not new and obj["allow"]==period_late.FOLLOW
+    renewed=obj["schema"]==refresh.SCHEMA
+    require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
+    late=not new and (obj["allow"]==period_late.FOLLOW or renewed)
     if late:
         require(epoch.continuation(obj,period_late.PHASE) and not reviewed and "terminal" not in auth
                 and "crossing" not in auth and (not first or not seal["ok"] and
                 seal["reason"]==period_late.PHASE and seal["recovered"]),"feedback_parent")
-    expected=(epoch.ALLOW if new else period_late.FOLLOW if late else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
+    expected=(epoch.ALLOW if new else refresh.ALLOW if renewed else period_late.FOLLOW if late else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
               else period_crossed.ALLOW if reviewed else epoch.FOLLOW)
     if "terminal" in auth:
         from sandbox import period_terminal
@@ -548,8 +551,9 @@ def funded_boundary(folder,auth,info,g,older,seal):
         require(terms["schema"] in epoch.SCHEMAS and terms["id"]==old["span"]
                 and parent["stamp"]==hashed(terms)==old["authority"]
                 and obj.get("owl")==terms.get("owl") and epoch.same_scope(obj,terms)
-                and all(obj[k]==terms[k] for k in ("context","study","funding","pair","until")),"epoch_continuation")
-    require(old["inbox_start"]==carry["inbox_start"] and old["until"]==carry["until"]
+                and old["until"]==terms["until"]
+                and refresh.inherited(obj,terms,auth["started"]),"epoch_continuation")
+    require(old["inbox_start"]==carry["inbox_start"] and (first and renewed or old["until"]==carry["until"])
             and old.get("owl")==carry.get("owl") and old["target"]==carry["target"],"epoch_inbox")
     return False
 
