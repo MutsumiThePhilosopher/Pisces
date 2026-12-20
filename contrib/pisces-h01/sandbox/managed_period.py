@@ -260,6 +260,11 @@ class Window:
               prefix=self.admission["prefix"])
         require(init["epoch"]==self.admission["epoch"],"epoch_mismatch")
         outer=period_service.parent(p.base,p.info)
+        from . import originals
+        sources=originals.for_grant(p.base,p.info,g,getattr(p,"carry",{}))
+        require("source_catalogue" not in self.admission, "source_override")
+        if sources is not None:
+            self.admission["source_catalogue"]=sources.index
         with ExitStack() as stack:
             server,client=socket.socketpair()
             stack.enter_context(server)
@@ -271,7 +276,7 @@ class Window:
                     proc=subprocess.Popen(cmd,env=sealed.BASE_ENV,stdin=client,stdout=client)
                 else:
                     mounts=sealed.untrusted_mounts(self.stage,init["root"],personal=self.paired)
-                    pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info))
+                    pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info),sources=sources)
                     fd=client.fileno()
                     cmd=sealed_args(self.stage,p.base,p.info,"compute",pipe=fd,channels=pool.fds)
                     proc=subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,

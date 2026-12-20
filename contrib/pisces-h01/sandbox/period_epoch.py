@@ -29,6 +29,13 @@ FUNDS=("anchor","id","issued","receipt")
 
 def same_scope(obj,parent):
     """Only the explicit, one-way operator handoff may change both output caps."""
+    if "reading" in obj:
+        # The operator may attach an explicit set at authorization. Never
+        # infer consent from installed files. A simple resume cannot swap sets.
+        digest(obj["reading"])
+        if (obj.get("owl")!=OWL or
+                obj["schema"]==CONTINUE and obj["reading"]!=parent.get("reading")):
+            return False
     if obj["schema"]!=RESIZE:
         return all(obj[k]==parent[k] for k in FIXED)
     return (obj["allow"]==RAISE_OUTPUT and parent["schema"] in (NEW,CONTINUE)
@@ -56,7 +63,7 @@ def closed(base,report,now):
     carry=info["carry"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
-    obj=fields(record["terms"],KEYS,("owl","reviewed"))
+    obj=fields(record["terms"],KEYS,("owl","reviewed","reading"))
     from pisces_h01.continuity.policy import Grant
     bound=Grant.load(info["authority"])
     require(bound.backends["deepseek"].target==span.requested_window(obj)
@@ -78,7 +85,7 @@ def closed(base,report,now):
             and reason==end["reason"] and not end["automatic_resume"] and
             obj["schema"] in SCHEMAS and carry["span"]==obj["id"]
             and record["stamp"]==carry["authority"]==hashed(obj)
-            and obj.get("owl")==carry.get("owl")
+            and obj.get("owl")==carry.get("owl") and obj.get("reading")==carry.get("reading")
             and record["started"]<=info["start"]<=end["ended"]<=now
             and end["blocks"]==carry["block"] and end["until"]==carry["until"]==obj["until"]
             and 0<obj["until"]-record["started"]<=span.MAXIMUM
@@ -191,7 +198,7 @@ def continuation(obj,end):
 
 def bind(obj,report,template,book,now,target,pair):
     """This entry accepts only a new, separately supplied root operator document."""
-    fields(obj,KEYS,("owl","reviewed"))
+    fields(obj,KEYS,("owl","reviewed","reading"))
     require("owl" not in obj or obj["owl"]==OWL,"owl_authority")
     terms=book.prior
     prior,info=template

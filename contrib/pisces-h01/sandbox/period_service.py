@@ -134,7 +134,9 @@ def compute(base,guard,stage,grant,details,conn):
     from . import managed_period as window
     mounts=sealed.untrusted_mounts(stage,details["root"],personal=True)
     with ExitStack() as stack:
-        pool=managed_slots.Pool(stack,mounts,grant.calls,logical_home=window.home_of(guard))
+        from . import originals
+        sources=originals.for_grant(base,guard,grant,details.get("carry",{}))
+        pool=managed_slots.Pool(stack,mounts,grant.calls,logical_home=window.home_of(guard),sources=sources)
         channel=conn.fileno()
         cmd=window.sealed_args(stage,base,guard,"compute",pipe=channel,channels=pool.fds)
         proc=subprocess.Popen(cmd,env=window.environment(guard),stdin=subprocess.DEVNULL,

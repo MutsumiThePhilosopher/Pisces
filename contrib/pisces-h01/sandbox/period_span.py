@@ -370,7 +370,7 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
@@ -405,6 +405,10 @@ class Span:
                 ancestor=prior_span(base,info,self.start,review=self.review)
             self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),
                             ancestor=ancestor,window=self.window)
+        if "reading" in o:
+            from . import originals
+            require(self.funded and o.get("owl")==OWL, "source_scope")
+            originals.verify(base,guard,o["reading"])
         self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
         self._expired=False
@@ -488,6 +492,9 @@ class Span:
         if "owl" in o:
             require(g.managed_image and self.funded,"owl_authority")
             p.carry["owl"]=o["owl"]
+        if "reading" in o:
+            require(g.managed_image and g.paired_dm and not g.web_reads, "source_scope")
+            p.carry["reading"]=o["reading"]
         return g
 
     def recount(self,base,guard,report):

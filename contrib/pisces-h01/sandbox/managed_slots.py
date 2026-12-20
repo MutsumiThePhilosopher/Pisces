@@ -36,7 +36,7 @@ def root(home,index):
 
 class Pool:
     """Trusted outside of both sandboxes. 180 slots share pinned read-only mount sources."""
-    def __init__(self, stack, c, count, *, auxiliary=False, logical_home=None):
+    def __init__(self, stack, c, count, *, auxiliary=False, logical_home=None, sources=None):
         require(1<=count<=180 and c.identity.name in ("testfish","pisces"),"worker_count")
         self.queue=stack.enter_context(selectors.DefaultSelector())
         self.args={}
@@ -84,6 +84,9 @@ class Pool:
         location=home/"tmp"
         require(location.resolve(strict=True)==location and location.is_dir() and
                 location.stat().st_uid==owner.st_uid,"tmp_root")
+        if sources is not None:
+            from .originals import Collection
+            require(type(sources) is Collection and c.identity.name=="pisces", "source_worker")
         for index in range(count):
             stage=root(home,index)
             for path in (stage,*(stage/d for d in FOLDERS)):
@@ -94,6 +97,10 @@ class Pool:
                                      else execute.NAMESPACES,stage=stage,auxiliary=auxiliary)
             args+=["--size","16777216","--perms","1777","--tmpfs",str(location),
                    "--ro-bind",str(BASE/"sandbox/slots.py"),"/lab/one.py"]
+            if sources is not None:
+                # Fixed, pre-verified source directory. No live host path or
+                # installation manifest reaches either the Bash or controller env.
+                args+=["--ro-bind",str(sources.directory),"/lab/originals"]
             # The controller's canonical skill links refer to its own /repo.
             if str(sealed.ROOT)!="/repo":
                 args+=["--perms","0755","--dir","/repo","--ro-bind",str(BASE/"skills"),"/repo/skills"]

@@ -172,6 +172,11 @@ async def run(home, file, channels):
                             require(real and grant.paired_dm and grant.policy_version==MIXED,
                                     "feedback_pairing")
                             g.compiler.pair_digest=digest(admission["pair_digest"])
+                        if "source_catalogue" in admission:
+                            from .originals import catalogue
+                            require(grant.managed_image and grant.paired_dm and not grant.web_reads
+                                    and (not real or admission.get("pair_digest")), "source_scope")
+                            g.compiler.source_catalogue=catalogue(admission["source_catalogue"])
                         if "previous_feedback" in admission:
                             prev,ids=admission["previous_feedback"]
                             require(real and grant.paired_dm and grant.terra_spent is not None
