@@ -15,7 +15,7 @@ from pisces_h01.codec import (Rejected, canonical, fields, hashed, millis, name,
                               require, uid)
 from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
-from pisces_h01.continuity.ledger import Receipt,bound_receipt
+from pisces_h01.continuity.ledger import Receipt,bound_receipt,metered_refusal
 from pisces_h01.continuity.policy import Controls,MIXED
 from pisces_h01.continuity.providers.deep_wire import correctable,metered_limit
 
@@ -355,7 +355,8 @@ class Authority:
             if actual>held:
                 self.draining=True
                 return
-        elif ((proof["state"]=="completed" or correctable(proof))
+        elif ((proof["state"]=="completed" or correctable(proof)
+               or metered_refusal(proof,item.e["receive"]))
                 and proof["remote_end"] and proof["harness_end"]
                 and proof["calls"]==1 and proof["retries"] in (None,0)
                 and 0<use.get("in_tok",0)<=b.max_input and 0<use.get("out_tok",0)<=item.e["receive"]

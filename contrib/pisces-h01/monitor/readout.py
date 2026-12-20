@@ -711,6 +711,15 @@ def filtered_entries(base,current):
             continue
 
 
+def refusal_label(receipt, cap):
+    """Show only measured terminal categories. Never relay remote error strings."""
+    from pisces_h01.continuity.ledger import metered_refusal
+    if metered_refusal(receipt, cap):
+        return {"incomplete_content_filter": "provider_filter",
+                "incomplete_insufficient_system_resource": "provider_resource",
+                "empty_response": "empty_response"}.get(receipt["reason"], "unusable_response")
+
+
 def call_log(current,active):
     """Operator-side receipts, including work that has not yielded a display card."""
     from sandbox import managed_period as owner, period_status
@@ -765,6 +774,10 @@ def call_log(current,active):
         if rec.get("reason") in ("inactivity","timeout","time_margin","output_limit",
                 "transport_or_schema","usage_incomplete","interrupt_unconfirmed","changed_before_send"):
             item["reason"]=rec["reason"]
+        if item["role"]=="monolith" and item["state"]=="rejected":
+            tag=refusal_label(rec,item["cap"])
+            if tag:
+                item["reason"]=tag
         if rec.get("reason")=="unknown_tool" and p.get("tail")=="tool_calls":
             item["reason"]="unknown_tool"
         if rec.get("reason")=="incomplete_length" and p.get("tail")=="length":

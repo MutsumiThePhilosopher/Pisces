@@ -164,9 +164,11 @@ async def native_tools(launch, outcome, invocation):
             latest=j.get("unit",outcome.id,required=True).data
             launch.latest["monolith"]=latest
             if not outcome.usable and not correctable(latest["receipt"]):
-                from .native import terminal_limit
+                from .native import terminal_limit, terminal_refusal
                 if terminal_limit(latest):
                     return launch.truncate(latest)
+                if terminal_refusal(latest):
+                    return launch.yield_proposal(latest)
                 launch.finish="stale" if outcome.state=="completed" or latest.get("accounting")=="withdrawn" else outcome.state
                 raise Rejected("correction_withheld")
             continue

@@ -107,6 +107,17 @@ class Slice:
     finish: str
 
 
+def terminal_refusal(u):
+    from .ledger import metered_refusal
+    receipt = u.get("receipt") or {}
+    return (u["role"] == "monolith" and u["state"] == "rejected"
+            and u.get("accounting") == "known" and u.get("presented") is not None
+            and not u.get("cancel_at") and receipt.get("effort") == u["effort"]
+            and metered_refusal(receipt, u["receive"])
+            and (u.get("held") is None or u.get("amount") is not None
+                 and 0 <= u["amount"] <= u["held"]))
+
+
 def terminal_limit(u):
     """A fully metered completed model turn may yield without dispatching its output."""
     r=u.get("receipt") or {}
@@ -310,7 +321,8 @@ class Launch:
 
     def yield_proposal(self,unit):
         from .providers.deep_wire import correctable
-        require(correctable(unit["receipt"]) and self.role=="monolith" and not self.authorized,
+        require((correctable(unit["receipt"]) or terminal_refusal(unit))
+                and self.role=="monolith" and not self.authorized,
                 "invalid_yield")
         self.finish="proposal_rejected"
         return dict(request=unit["request"],role=self.role,boundary=self.finish,
@@ -382,6 +394,8 @@ class Launch:
                            u.get("accounting")=="withdrawn" else outcome.state)
             if terminal_limit(u):
                 return self.truncate(u)
+            if terminal_refusal(u):
+                return self.yield_proposal(u)
             raise Rejected("unusable_result")
         if outcome.receipt.tools:
             return await self.tools(outcome,inv)

@@ -286,6 +286,10 @@ function tokenLine(x){
 const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"整理对话笔记",recap:"整理上下文"};
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};
 function actionLine(x){
+  if(x.reason==="empty_response")return "模型未返回可用正文，本次已计量，未执行动作";
+  if(x.reason==="unusable_response")return "模型返回格式不符合约定，本次已计量，未执行动作";
+  if(x.reason==="provider_filter")return "服务商中止了这次输出（内容过滤），本次已计量，未执行动作";
+  if(x.reason==="provider_resource")return "服务商报告资源不足，本次已计量，未执行动作";
   if(x.reason==="unknown_tool")return "工具未注册，这次提案未执行，调用已计量";
   if(x.reason==="output_limit"){
     const level=Number.isSafeInteger(x.cap)&&Number.isSafeInteger(x.out_tok)?

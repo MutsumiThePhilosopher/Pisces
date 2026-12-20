@@ -113,6 +113,34 @@ def bound_receipt(packet, state, *, effective=None, **kwargs):
                    e["model"], state, effective, **kwargs)
 
 
+def metered_refusal(r, receive):
+    """A complete, billed model refusal with no payload to apply.
+
+    A provider error string alone is never terminal proof. Match the two
+    adapters' actual receipt shapes, including the independent cache split
+    used to settle the monetary reservation. Never buy a retry here.
+    """
+    usage = r.get("usage") or {}
+    protocol = r.get("protocol") or {}
+    if not (r.get("state") == "rejected" and r.get("remote_end") and r.get("harness_end")
+            and r.get("retries") == 0 and r.get("activity_hash")
+            and r.get("effort_basis") == "request_ack" and r.get("effort")
+            and r.get("result_hash") == hashed([None, ()])
+            and usage.get("in_tok", 0) > 0 and 0 < usage.get("out_tok", 0) <= receive):
+        return False
+    reason = r.get("reason")
+    if r.get("provider") == "codex":
+        return (protocol.get("usage_basis") == "ephemeral" and r.get("calls") is None
+                and reason in ("one_output", "reply_rejected"))
+    return (r.get("provider") == "deepseek" and protocol.get("usage_basis") == "response"
+            and r.get("calls") == 1 and "cached" in usage and "uncached" in usage
+            and usage["cached"] + usage["uncached"] == usage["in_tok"]
+            and (protocol.get("tail"), reason) in (
+                ("stop", "empty_response"),
+                ("content_filter", "incomplete_content_filter"),
+                ("insufficient_system_resource", "incomplete_insufficient_system_resource")))
+
+
 def unknown(packet, reason, **kwargs):
     return bound_receipt(packet, "unknown", reason=reason, activity=kwargs.pop("activity", None),
                          usage=kwargs.pop("usage", None), remote_end=False, harness_end=False, **kwargs)
