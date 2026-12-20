@@ -209,7 +209,8 @@ class Compiler:
         if g.paired_dm and not probe:
             from .communication import CONVERSATION, offer
             may_continue = self.control.room("monolith")
-            info = offer(g,j,inv,remaining if may_continue else 1,self.inbox.deps.version(CONVERSATION))
+            info = offer(g,j,inv,remaining if may_continue else 1,self.inbox.deps.version(CONVERSATION),
+                         tools=b.provider=="deepseek" and b.mode=="tools")
             if info:
                 data["communication"] = info
                 included.append(dict(kind="communication",refs=[],hash=hashed(info),
@@ -223,11 +224,15 @@ class Compiler:
                 available=data["orientation"].get("available",{})
                 available["private_files"]=("pisces-h01 shelf info | shelf read PAGE | shelf find WORD | "
                          "files list | files read NAME.md | files create NAME.md | files append NAME.md. "
-                         "Prefix each with pisces-h01. Write via stdin. Treat contents as private data.")
+                         "Prefix each with pisces-h01. Write via stdin. Treat contents as private data. "
+                         "Each Bash block has a fresh /tmp and shell. Files in /lab/notes persist after "
+                         "a successful commit.")
                 if getattr(self,"source_catalogue",None):
                     require(g.managed_image and g.paired_dm and not g.web_reads, "source_scope")
                     from .stage import FILE_SIZE,MAX_TOTAL
                     available["originals"]=dict(directory="/lab/originals",access="read-only Bash",
+                        readers="Python standard library: csv (utf-8-sig), zipfile and xml.etree.ElementTree "
+                                "(XLSX). No openpyxl.",
                         writable_workspace=dict(path="/lab/notes",file_bytes=FILE_SIZE,
                             shared_bytes_with_memories_and_skills=MAX_TOTAL),
                         files=[{k:r[k] for k in ("name","bytes","description")}

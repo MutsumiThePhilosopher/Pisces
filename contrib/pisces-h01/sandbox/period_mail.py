@@ -134,6 +134,24 @@ def literal_parts(response, op, maximum):
     return parse_product(text,maximum)[0]
 
 
+def proposal_parts(e, rec, op, maximum):
+    """One explicit Bash proposal. Never accept a batch, stderr, stdout or evaluated text."""
+    if not rec.tools:
+        require(rec.response,"message_format")
+        return literal_parts(rec.response,op,maximum)
+    require(e["provider"]==rec.provider=="deepseek" and e["mode"]=="tools"
+            and rec.response is None and len(rec.tools)==1,"literal_message")
+    item=fields(rec.tools[0],("id","name","value"))
+    require(item["name"]=="sandbox_job","literal_message")
+    code=item["value"].removesuffix("\n")
+    begin="continuity "+op+" <<'MESSAGE'\n"
+    end="\nMESSAGE"
+    require(code.startswith(begin) and code.endswith(end),"literal_message")
+    body=code[len(begin):-len(end)]
+    require(code==literal(op,body),"literal_message")
+    return parse_product(body,maximum)[0]
+
+
 class Mailbox:
     """Operator only. Cost, inbox and delivery leases are independent of provider progress."""
     def __init__(self, authority, store):
@@ -227,7 +245,7 @@ class Mailbox:
         """Retain only the hashes of finished channel products, never text or reasoning."""
         e=packet.envelope
         permission=packet.manifest.get("communication")
-        if not permission or rec.state!="completed" or not rec.response or rec.tools:
+        if not permission or rec.state!="completed" or not (rec.response or rec.tools):
             return
         op=permission["operation"]
         req=e["request"]
@@ -237,7 +255,8 @@ class Mailbox:
         try:
             self.current(version)
             if op=="reply":
-                require(e["role"]=="responder" and self.claimed==req and self.latest
+                require(rec.response and not rec.tools and e["role"]=="responder"
+                        and self.claimed==req and self.latest
                         and e["readset"].get(CONVERSATION)==version,"unclaimed")
                 parts,work=parse_product(rec.response,self.g.reply_parts,reply=True,
                      defer=self.g.followups and packet.manifest.get("may_defer",False))
@@ -255,7 +274,7 @@ class Mailbox:
                 else:
                     require(self.g.initiative_limit,"no_initiative")
                     group=key("outbound",self.g.id,req,op)
-                parts=literal_parts(rec.response,op,self.g.reply_parts)
+                parts=proposal_parts(e,rec,op,self.g.reply_parts)
                 work=False
                 ident=key("slack.part",group,1)
             self.products[req]=dict(digests=tuple(map(hashed,parts)),op=op,thread=e["thread"],

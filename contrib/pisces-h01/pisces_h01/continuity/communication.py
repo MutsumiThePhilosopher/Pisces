@@ -14,7 +14,7 @@ def initiative_used(j):
                 x.data["purpose"]=="share" and x.data["grant"]==j.grant})
 
 
-def offer(g, j, inv, remaining, version):
+def offer(g, j, inv, remaining, version, *, tools=False):
     """A description of options. Never an authority."""
     if not g.paired_dm:
         return None
@@ -37,11 +37,14 @@ def offer(g, j, inv, remaining, version):
             text = "Follow-up for the question and initial reply in focus. "
         elif initiative_used(j)<g.initiative_limit:
             op = "share"
-            text = "Initiative available. "
+            from sandbox.slack_gate import REPEAT
+            text = "Initiative subject to a "+str(REPEAT)+" second interval between groups. "
         else:
             return None
-        text += ("Standalone Bash block: continuity "+op+" <<'MESSAGE' on line one, "
-                 "literal message text, then MESSAGE alone. No substitutions or other commands. ")
+        text += ("One sandbox_job.code without fences or other calls, or a standalone fenced Bash block. "
+                 if tools else "Standalone Bash block. ")
+        text += ("First line exactly continuity "+op+" <<'MESSAGE' then newline, literal message text, "
+                 "then MESSAGE alone on the last line. No substitutions or other commands. ")
     else:
         return None
     if parts>1:

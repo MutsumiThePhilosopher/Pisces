@@ -270,8 +270,17 @@ class Job:
                     not self.delta and not self.effects,"communication_denied")
             command = literal(op,prose(data,12800))
             action = self.j.get("action",self.id,required=True).data
-            require(not action["call"] and action["code"] in
-                    (stamp(command.encode()),stamp((command+"\n").encode())), "literal_message")
+            # The command digest alone cannot distinguish a single tool
+            # proposal from one member of a batch. Bind the *entire* sealed
+            # receipt, including provider call ID, before any message lease.
+            code = next((v for v in (command,command+"\n")
+                         if action["code"]==stamp(v.encode())),None)
+            require(code is not None,"literal_message")
+            if action["call"]:
+                item=dict(id=action["call"],name="sandbox_job",value=code)
+                require(self.u["provider"]=="deepseek" and self.u["mode"]=="tools"
+                        and self.u["receipt"]["result_hash"]==hashed([None,(item,)]),
+                        "literal_message")
             parts,version = self.b.messenger.product(self.u,op,data)
             self.product = op,parts,version
             return dict(staged=True, committed=False, job=self.id)

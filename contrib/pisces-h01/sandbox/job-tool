@@ -4,15 +4,36 @@ import os
 import socket
 import sys
 sys.path.insert(0, "/lab/client")
-from pisces_h01.codec import canonical, fields, parse, public_data, require
+from pisces_h01.codec import Rejected, canonical, fields, parse, public_data, require
 from pisces_h01.channel import BLOCK_FRAME as MAX_REQUEST, send, receive
+
+
+MESSAGE_HELP = """Only with the current communication offer. Use its operation in one standalone
+Bash block or a single sandbox_job.code with no other calls. First line exactly
+continuity share <<'MESSAGE'
+or
+continuity answer <<'MESSAGE'
+then the literal plain text and a last line containing only MESSAGE. No pipes or
+substitutions. Separate parts with [[next]] alone on a line if offered.
+Only the returned part statuses report delivery. Help never sends a message."""
+# Neither untrusted input nor an upstream exception string belongs on stderr.
+DIAGNOSTICS = frozenset("""
+    syntax input unexpected_field missing_field object duplicate_key invalid_json json_size
+    prose empty_proposal workset_proposal duplicate_delta missing_reason history_cursor
+    history_changed record_hash no_correspondence no_handoff communication_denied
+    initiative_suspended stale_message literal_message message_parts plain_text_only
+    outbound_filter defer_not_authorized private_excerpt
+""".split())
 
 
 def invoke():
     nested = os.path.basename(sys.argv[0]) == "llm"
+    if not nested and len(sys.argv)==3 and sys.argv[1] in ("share","answer") and sys.argv[2]=="--help":
+        print(MESSAGE_HELP)
+        return
     require(len(sys.argv) == (1 if nested else 2), "syntax")
     op = "auxiliary" if nested else sys.argv[1]
-    if op=="help" and not nested:
+    if op in ("help","--help") and not nested:
         print("""continuity read: current workset, abbreviated in a legacy grant.
 For paired continuity experience or conversation, optional stdin JSON fields limit and page_bytes set page size.
 Pass next back unchanged for continuation. Concatenate JSON fragments by record_hash and character offset.
@@ -24,6 +45,7 @@ links, continuations. entities is an array of identifiers. status is runnable or
 traj append --field type=TYPE --field source=monolith --field content="$text"
 TYPE: thought, action, observation, idle. idle uses content=idle. A self-report retains its source.
 Longer entries: pipe the JSON object (type, source, content) into traj append.""")
+        print(MESSAGE_HELP)
         return
     raw = sys.stdin.buffer.read(MAX_REQUEST+1)
     require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer"), "syntax")
@@ -39,12 +61,20 @@ Longer entries: pipe the JSON object (type, source, content) into traj append.""
         require(conn.type == socket.SOCK_SEQPACKET, "channel")
         conn.settimeout(90)
         send(conn,frame)
-        result = fields(parse(receive(conn),MAX_REQUEST), ("value",))
+        result = parse(receive(conn),MAX_REQUEST)
+        if type(result) is dict and set(result)=={"refused"}:
+            raise Rejected(result["refused"])
+        fields(result,("value",))
         print(result["value"] if nested else canonical(result["value"]))
 
 
 try:
     invoke()
-except Exception:
-    print("request refused or incomplete", file=sys.stderr)
+except Exception as error:
+    reason=str(error) if isinstance(error,Rejected) else None
+    if reason in DIAGNOSTICS:
+        hint="continuity share --help" if reason=="literal_message" else "continuity help"
+        print("request refused ("+reason+"). See "+hint+".", file=sys.stderr)
+    else:
+        print("request refused or incomplete", file=sys.stderr)
     sys.exit(75)
