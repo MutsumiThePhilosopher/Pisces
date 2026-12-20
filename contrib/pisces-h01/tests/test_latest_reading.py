@@ -123,6 +123,8 @@ class Recovery(AsyncCase):
                 self.assertEqual(text.count("[exit]\n0"),3)
                 for i,title in enumerate(titles):
                     self.assertIn(title,text)
+                    self.assertTrue(any(m["role"]=="assistant" and "cat "+title in m["content"]
+                                        for m in messages), "missing command for batch item "+str(i))
                     self.assertIn("begin"+str(i),text)
                     self.assertIn("end"+str(i),text)
                 self.assertGreaterEqual(text.count("read with: traj show "),3)

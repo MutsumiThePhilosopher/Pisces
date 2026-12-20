@@ -320,7 +320,13 @@ class Window:
             auth=trial["authorized"](probe)
             require(auth["pin"]==p.info["profile"],"model_pin")
             with slack_pair.Store().locked() as store:
-                self.pairing=hashed(store.verify()["binding"])
+                binding=store.verify()["binding"]
+                self.pairing=hashed(binding)
+                if self.dual:
+                    from .period_echo import verified_pair
+                    pair=verified_pair(store,p.info["instance"],binding)
+                    if pair:
+                        self.admission["pair_digest"]=pair
             if self.span and self.span.previous_feedback:
                 carry,self.previous=self.span.previous_feedback.match(
                     self.grant,p.carry,self.admission,self.pairing)

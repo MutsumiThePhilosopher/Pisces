@@ -23,6 +23,7 @@ HELP="""pisces-continuity MODE SLOT
   --inspect-thread | --inspect-session | --inspect-unit   SLOT [UUID], last sealed only
   --explain-focus | --explain-provider   SLOT [request UUID], last sealed only
   --migration-report SLOT [thread UUID]   up to 32 verified transitions and failures
+  --drain-quiet     request maintenance drain only at a quiet DM boundary
   --drain           request end of admissions on this period only
   --halt            revoke this period and request interruption. Check --status
   --preflight       inspect a stopped defensive copy, no execution
@@ -66,7 +67,7 @@ def main(args):
     if args[0]=="--supervise":
         return period_service.supervise(args[1:])
     gated=("--check-terra","--allow-terra","--check-dual","--allow-dual","--check-until","--allow-until")
-    ops=("--status","--drain","--halt")
+    ops=("--status","--drain-quiet","--drain","--halt")
     internal=args[0]=="--sealed"
     if internal:
         args=args[1:]

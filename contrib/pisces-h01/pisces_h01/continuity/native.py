@@ -320,7 +320,8 @@ class Launch:
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),limits.SHARED_OUTPUT)
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
-                         tuple(dict.fromkeys([*self.sources,*self.tool_refs,*([self.run] if self.run else [])])))
+                         tuple(dict.fromkeys([*self.sources,*self.tool_refs,*([self.run] if self.run else [])])),
+                         prior_jobs=tuple(self.jobs) if role=="monolith" else ())
         self.tool_refs=()
         try:
             outcome = await self.g.submit(inv)

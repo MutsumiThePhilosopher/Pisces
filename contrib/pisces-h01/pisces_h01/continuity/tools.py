@@ -133,9 +133,20 @@ async def native_tools(launch, outcome, invocation):
         # The same, networkless result verifier authorizes the provider feedback
         # and the native record. No free-form assistant or reasoning fields enter it.
         outputs=[]
+        commands=[]
         for item,(ident,raw),ref in zip(batch[:len(proofs)],proofs,refs,strict=True):
             action=j.get("action",ident,required=True)
             require(action.ref==ref and action.data["call"]==item["id"],"tool_origin")
+            # Like a text block in shellm, record only the submitted Bash
+            # command as the native assistant step. This is never populated
+            # from provider reasoning, an unexecuted suffix or tool stdout.
+            if (item["name"]=="sandbox_job" and action.data["state"] in ("finished","failed")
+                    and action.data.get("result")==hashed(raw) and not action.data.get("refusals")):
+                code=public_data(item["value"])
+                require(stamp(code.encode())==action.data["code"],"command_binding")
+                step=await asyncio.to_thread(launch.host.n.append,"reasoning",run_id=launch.run,
+                    cmd=code,action_ref=ref,request_ref=outcome.id)
+                commands.append(step)
             record={"run_id":launch.run,"tool":item["name"],"action_ref":ref,
                     "operation":operation(item),
                     "request_ref":outcome.id,"result_ref":hashed(raw),
@@ -152,7 +163,7 @@ async def native_tools(launch, outcome, invocation):
             return dict(request=outcome.id,boundary="tool_final",role="monolith",
                         effective=outcome.receipt.effort,elapsed_ms=unit["elapsed_ms"],
                         usage=outcome.receipt.usage)
-        launch.tool_refs=tuple(refs+outputs)
+        launch.tool_refs=tuple(refs+commands+outputs)
         return dict(request=outcome.id,boundary="tool_observed",outputs=outputs,role="monolith",
                     effective=outcome.receipt.effort,elapsed_ms=unit["elapsed_ms"],usage=outcome.receipt.usage)
     return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",

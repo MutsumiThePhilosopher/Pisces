@@ -29,7 +29,12 @@ class ClosedRefusal(unittest.TestCase):
             self.assertEqual(first.returncode,0,first.stderr[-240:])
             prefix=private_log(slot,1)
             original=period_flash.Service.__init__
-            title="coast-"+secrets.token_hex(6)
+            # The observation site masks long numbers. Independently cover
+            # that privacy case instead of randomly generating one as a title.
+            from test_managed_direct import nonce
+            from monitor.readout import filtered
+            self.assertIsNone(filtered("coast-123456789abc"))
+            title="coast-"+nonce(6)
             batch=[call("memory_read","index"),call("sandbox_job","printf x >> seen-once; FINAL='"+title+"'"),
                    call("sandbox_job","touch unexpected-more")]
             seen=[]

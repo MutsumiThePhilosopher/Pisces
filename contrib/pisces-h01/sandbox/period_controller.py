@@ -157,6 +157,11 @@ async def run(home, file, channels):
                     async with Gateway(journal,control,providers,
                                        mirror=backend.reserve,workspace=True) as g:
                         backend.gate=g
+                        if "pair_digest" in admission:
+                            from pisces_h01.continuity.journal import digest
+                            require(real and grant.paired_dm and grant.policy_version==MIXED,
+                                    "feedback_pairing")
+                            g.compiler.pair_digest=digest(admission["pair_digest"])
                         if "previous_feedback" in admission:
                             prev,ids=admission["previous_feedback"]
                             require(real and grant.paired_dm and grant.terra_spent is not None

@@ -255,7 +255,7 @@ class Job:
 
     async def job_tool(self, obj):
         fields(obj, ("type", "op", "data"))
-        op, data = one(obj["op"], ("auxiliary", "keep", "read", "answer", "share")), obj["data"]
+        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "answer", "share")), obj["data"]
         if op in ("share","answer"):
             from .communication import literal
             require(self.b.messenger and not self.product and not self.pending and
@@ -276,6 +276,16 @@ class Job:
             # this block, refused fields must not survive as staged updates.
             self.delta = delta
             return dict(staged=True, committed=False, job=self.id)
+        if op=="conversation":
+            fields(data, ())
+            from .feedback import recall
+            grant=self.g.grant
+            grant.backends[self.u["provider"]].allows(
+                ("slack","private") if grant.purpose=="private" else ("synthetic",),"monolith")
+            result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest)
+            self.check()
+            self.refs.extend(refs)
+            return result
         if op=="read":
             fields(data, ())
             return Threads(self.j).portable(self.u["thread"], abbreviated=True)

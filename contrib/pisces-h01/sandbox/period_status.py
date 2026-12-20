@@ -6,6 +6,8 @@ display cache are not consulted by the gateway, recovery or replay.
 from __future__ import annotations
 
 import asyncio
+from contextlib import contextmanager
+import fcntl
 import os
 import time
 
@@ -139,6 +141,45 @@ def locked(base,path):
     return period_service.held(base/"guard") and period_service.held(path/"grant")
 
 
+@contextmanager
+def mail_section(path,*,maintenance=False):
+    """Interlock only elective handoffs with live DM transactions.
+
+    A shared lock spans the operator-side poll, validation or send, including
+    the interval before and after the HTTP call. The lock contains no data.
+    Halt and unconditional drain never acquire it.
+    """
+    fd=os.open(private(path,True),os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
+        try:
+            fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB if maintenance else fcntl.LOCK_SH)
+        except BlockingIOError:
+            require(False,"mail_in_progress")
+        yield
+    finally:
+        os.close(fd)
+
+
+def after_input(path,now):
+    edge=path/"mail-edge"
+    if os.path.lexists(edge):
+        require(now-private(edge).stat().st_mtime_ns//1000000>=15000,"mail_in_progress")
+
+
+def maintenance_ready(view,units,now):
+    """A display signal can veto a handoff. It can never permit a send."""
+    m,c=view["messages"],view["counters"]
+    require(view["active"] and view["eligible"] and view["linked"] and
+            not view["drain_requested"] and not view["stop_requested"] and
+            view["last_poll"] and 0<=now//1000-view["last_poll"]<=12 and
+            not (m["fault"] or m["unknown"] or m["unconfirmed"] or
+                 c["unanswered"] or c["mailbox"] or c["queued"] or c["tools"]) and
+            view["role"] not in ("responder","notes"),"mail_in_progress")
+    for unit in units:
+        if unit["sample"]["role"] in ("responder","notes"):
+            require(unit["resolved"] and unit["end"] and now-unit["end"]>=15000,"mail_in_progress")
+
+
 def control(slot,op):
     """Controls are scoped to one currently held epoch. No sticky state on the next period."""
     base,guard=vault.layout(slot)
@@ -147,6 +188,19 @@ def control(slot,op):
         if not now:
             return dict(mode="compat",ok=True,owner="compat",automatic_resume=False)
         return snapshot(base,now)
+    if op=="drain-quiet":
+        require(now and locked(base,now[0]),"no_active_period")
+        path,info,g=now
+        with mail_section(path,maintenance=True):
+            require(locked(base,path) and current(base,guard)[0]==path,"no_active_period")
+            stamp=millis()
+            after_input(path,stamp)
+            maintenance_ready(snapshot(base,now),usage_rows(path,g),stamp)
+            return mark(base,now,"drain")
+    return mark(base,now,op)
+
+
+def mark(base,now,op):
     one(op,("drain","halt"))
     require(now and period_service.held(base/"guard"),"no_active_period")
     path,info,g=now

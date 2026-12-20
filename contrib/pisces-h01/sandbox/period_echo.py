@@ -10,6 +10,19 @@ from pisces_h01.continuity.journal import digest,integer
 from pisces_h01.continuity.policy import Grant,MIXED
 
 
+def verified_pair(store,instance,binding):
+    """Admit only a digest of the current installation's transport pseudonym."""
+    from .slack_gate import address
+    store.allowed()
+    file=store.root/"identity"
+    if not file.exists():
+        return None
+    record=store.read(file)
+    seed=bytes.fromhex(record["salt"])
+    require(len(seed)==32 and record["instance"]==instance,"feedback_pairing")
+    return hashed(address(seed,binding))
+
+
 @dataclass(frozen=True)
 class Previous:
     grant: str

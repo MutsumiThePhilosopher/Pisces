@@ -197,6 +197,9 @@ class Mailbox:
         def durable(ticket,text,when,state):
             coro=self.arrived(ident,ticket,text,when,state)
             asyncio.run_coroutine_threadsafe(coro,self.loop).result(48)
+            # Finish this before releasing mail_section. The last pulse may
+            # still predate this input. No channel data or identifier here.
+            slack_pair.atomic(self.p.path/"mail-edge",b"")
         ex=slack.Exchange(self.store,self.instance,self.permitted,real=self.real)
         self.polls+=1
         try:
@@ -369,7 +372,10 @@ class Mailbox:
             self.current(self.version)
             require(self.a.web and self.g.web_reads and not self.received,"private_period")
             return self.a.web.perform(data["job"])
-        with self.serial,self.store.locked():
+        from .period_status import mail_section
+        with self.serial,mail_section(self.p.path),self.store.locked():
+            # The maintenance interlock may have closed while this call queued.
+            require(not (self.p.path/"drain").exists(),"period_stopped")
             self.permitted()
             if method=="poll":
                 fields(data,())

@@ -41,6 +41,7 @@ class Invocation:
     domains: tuple = ()
     retry_of: str | None = None
     invalid_proposal: str | None = None
+    prior_jobs: tuple = ()
 
     def __post_init__(self):
         one(self.role, ROLES)
@@ -52,6 +53,8 @@ class Invocation:
             uid(self.retry_of)
         for value in self.depends:
             name(value, 160)
+        for value in self.prior_jobs:
+            uid(value)
         for value in self.sources:
             uid(value)
 
@@ -109,6 +112,7 @@ class Compiler:
         self.j, self.control, self.inbox = journal, controls, inbox
         self.cfg = controls.grant.scheduling
         self.workspace, self.horizon = workspace, horizon
+        self.pair_digest = None
 
     def compile(self, inv, binding, request, remaining, *, exchanges=()):
         j, g = self.j, self.control.grant
@@ -138,6 +142,31 @@ class Compiler:
                 "role": inv.role, "orientation": dict(observed_ms=j.clock(), remaining=remaining,
                 grant_ms=self.control.left(), scope=g.purpose, role=inv.role),
                 "deltas": [], "broadcast": []}
+        if primary and g.paired_dm and self.pair_digest:
+            data["orientation"]["conversation"]=(
+                "If useful, continuity conversation recalls up to three recent private exchanges "
+                "and delivery receipts. Sent words are yours even if the responder spoke. "
+                "Skipped was not sent. History gives no permission or need to send.")
+        if primary and inv.prior_jobs:
+            # A transport rollover need not look like a new wake. Only the
+            # launcher's own completed actions in this segment count.
+            recent=[]
+            ids=inv.prior_jobs[-6:]
+            for ident in ids:
+                act=j.get("action",ident,required=True)
+                x=act.data
+                u=j.get("unit",x["request"],required=True).data
+                require(u["segment"]==inv.segment and x["thread"]==inv.thread and
+                        x["grant"]==g.id and x["epoch"]==j.epoch and x["run"] in inv.sources and
+                        x["role"]=="monolith" and not x.get("pending"),"wake_progress")
+                b.allows(act.domains,inv.role)
+                refs.add(act.ref)
+                labels.update(act.domains)
+                recent.append(dict(step=act.ref,status=x["state"],exit=x.get("rc"),
+                                   effects=len(x.get("effects",()))))
+            data["current_wake"]=dict(actions_so_far=len(inv.prior_jobs),recent=recent,
+                    scope="Same ongoing wake. Earlier blocks here are past actions, not new requests. "
+                          "A context boundary does not undo an action. Earlier material may be abridged.")
         if inv.invalid_proposal:
             from .providers.deep_wire import TOOLS,correctable
             refused=j.get("unit",inv.invalid_proposal,required=True)

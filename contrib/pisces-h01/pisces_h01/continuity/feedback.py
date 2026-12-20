@@ -7,7 +7,7 @@ copy is persisted in the presentation record and no reply right is created.
 from __future__ import annotations
 
 from .. import experience
-from ..codec import hashed, key, require, uid
+from ..codec import canonical, hashed, key, require, uid
 from ..runtime import session
 from ..store import value
 from .communication import ACK
@@ -106,6 +106,10 @@ def read(j,grant,inv,previous=None):
                 break
     if not pending:
         return []
+    return material(j,grant,pending)
+
+
+def material(j,grant,pending):
     private=grant.purpose=="private"
     network="slack" if private else "slack-sim"
     domains=["private","slack"] if private else ["synthetic"]
@@ -130,6 +134,59 @@ def read(j,grant,inv,previous=None):
                 entry["parts"].append(product(r,p.data,private,address=address))
             items.append((entry,refs,domains))
     return items
+
+
+def recall(j,grant,binding):
+    """Read a small, verified exchange history, independent of the live reply lease.
+
+    Only terminal direct exchanges belonging to the same operator-bound
+    pseudonym are eligible. Replacement, erasure and grouping invalidate the
+    old record. A local draft never becomes a statement of delivery.
+    """
+    from .journal import digest
+    require(grant.id==j.grant and grant.paired_dm and j.control.identity.name=="pisces"
+            and j.control.cfg["identity_scope"]=="single_user" and binding,"history_scope")
+    digest(binding)
+    private=grant.purpose=="private"
+    terminal={"sent" if private else "simulated","skipped","no_reply","failed","unknown","dropped"}
+    with j._mutex:
+        items=j.items("reply").items()
+        tails={}
+        for obj in j.items("part").values():
+            p=obj.data
+            if p["purpose"] in ("reply","answer"):
+                tails.setdefault(p["group"],[]).append(obj)
+        answers={}
+        for obj in j.items("followup").values():
+            answers[obj.data["reply"]]=key("followup",obj.data["thread"])
+        selected=[]
+        for ident,record in sorted(items,key=lambda it:j.events[it[1].ref]["seq"],reverse=True):
+            x=record.data
+            if (x.get("grouped_into") or x["state"] not in terminal or not live(j,x) or
+                    x["ticket"]["real"]!=private or hashed(x["ticket"]["address"])!=binding):
+                continue
+            extra=[]
+            for k in (key("outbound",x["grant"],x.get("unit"),"reply"),answers.get(ident)):
+                extra.extend(sorted((p for p in tails.get(k,[]) if p.data["state"] in terminal
+                                     and p.data["grant"]==x["grant"]),key=lambda r:r.data["index"]))
+            selected.append((ident,record,extra,[r.ref for r in (record,*extra)]))
+            if len(selected)==3:
+                break
+    history=dict(scope="Private history, newest first. Only sent confirms delivery. "
+                       "Skipped was not sent. Simulated is offline. No reply or resend authority.",
+                 exchanges=[])
+    refs=[]
+    for entry,sources,domains in material(j,grant,selected):
+        if len(canonical(entry).encode())>15000:
+            entry.pop("received",None)
+            entry["incomplete"]=True
+            entry["parts"]=[{k:v for k,v in part.items() if k!="text"} for part in entry["parts"]]
+        if len(canonical(history).encode())+len(canonical(entry).encode())>19000:
+            history["older_omitted"]=True
+            break
+        refs.extend(sources)
+        history["exchanges"].append(entry)
+    return history,refs
 
 
 def presentations(j,e,m):

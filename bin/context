@@ -386,9 +386,12 @@ def build_messages($kept; $limit; $blobs; $elision; $total; $skip; $full; $run):
   (if $compact==1 then [$kept[] | select(.row.type=="reasoning") | .i][-1] else null end) as $command |
   def pinned: (.row.step_id|tostring) as $id | ($pins|index($id))!=null;
   def priority: $recent>=0 and .row.type=="shell-output" and (.i==$latest or pinned);
+  # When several results share a turn, keep their own verified commands.
+  (if $compact==1 then [$kept[] | select(priority) | .row.action_ref | strings] else [] end) as $batch |
+  def command_in_batch: .row.action_ref as $a | $a!=null and ($batch|index($a))!=null;
   reduce ($kept[] | select($compact==0 or priority or pinned or
           (.row.type!="shell-output" and .row.type!="reasoning") or
-          (.row.type=="reasoning" and .i==$command))) as $it ({msgs: [], last: -1};
+          (.row.type=="reasoning" and (.i==$command or command_in_batch)))) as $it ({msgs: [], last: -1};
       gap_between(.last; $it.i) as $gap |
       (if $elision != "none" and $gap > 0
        then .msgs + marker($gap; .last == -1)
