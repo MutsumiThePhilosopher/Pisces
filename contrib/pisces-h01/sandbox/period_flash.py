@@ -171,14 +171,17 @@ class Service:
                 "flash_authority")
         wide=opts["max_tokens"]>wire.OUTPUT
         require(1<=opts["max_tokens"]<=g.choices("deepseek","monolith")["receive"] and
-                (not wide or g.terra_spent is not None and profile.max_output==wire.FLASH_LONG),
+                (not wide or g.terra_spent is not None and profile.max_output in (wire.FLASH_LONG,wire.PAIRED_OUTPUT)),
                 "bounded_flash")
         native=item.sending()
         meta=dict(unit=request,wire=inspect(body,profile,**opts),options=opts,
                   grant=self.bound,profile=wire.PAIRED_LONG if wide else profile.mode)
         if profile.target:
-            meta.update(profile=wire.PAIRED_NATIVE if wide else wire.PAIRED_STANDARD,
-                        context_target_tokens=profile.target)
+            name=wire.PAIRED_NATIVE if wide else wire.PAIRED_STANDARD
+            if profile.max_output==wire.PAIRED_OUTPUT:
+                require(opts["max_tokens"]==wire.PAIRED_OUTPUT,"bounded_flash")
+                name=wire.PAIRED_50K
+            meta.update(profile=name,context_target_tokens=profile.target)
         wire.verify(meta,body,live=self.external)
         data=parse(body,profile.wire_bytes)
         last=parse(data["messages"][-1]["content"],profile.wire_bytes)

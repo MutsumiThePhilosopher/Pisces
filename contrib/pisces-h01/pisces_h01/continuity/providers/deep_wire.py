@@ -15,6 +15,9 @@ MODELS=("deepseek-flash","deepseek-v4-pro")
 WIRE=2*1024**2
 # Long SSE has many small events. This never widens a field, frame, tool or input.
 LONG_WIRE=12*1024**2
+# A separate transport class for the explicitly metered 50k stream.
+# This doesn't change any legacy response, text field or tool limit.
+PAIRED_WIRE=40*1024**2
 MAX_RESULT=meter.OUTPUT_FRAME
 MAX_ARGS=meter.OUTPUT_FRAME
 MAX_TOOLS=4
@@ -103,16 +106,32 @@ def metering(u):
     return usage(x)
 
 
+def metered_limit(receipt,receive):
+    """A fully reported end, never a usable proposal or a retry permit."""
+    u=receipt.get("usage") or {}
+    tail=(receipt.get("protocol") or {}).get("tail")
+    return (receipt.get("state")=="rejected" and receipt.get("remote_end")
+            and receipt.get("harness_end") and receipt.get("calls")==1
+            and receipt.get("retries")==0 and u.get("in_tok",0)>0
+            and "cached" in u and u["cached"]+u.get("uncached",-1)==u["in_tok"]
+            and ((receipt.get("reason")=="incomplete_length" and tail=="length"
+                  and 0<u.get("out_tok",0)<=receive) or
+                 (receipt.get("reason")=="output_limit" and tail in ("stop","tool_calls","length")
+                  and u.get("out_tok",0)>receive)))
+
+
 class Decoder:
     """Streaming frames are private until [DONE] plus a clean transport end.
 
     Duplicate text fragments can be legitimate. Preserve their bytes, but
     do not grant an inactivity extension for repeated identical frames.
     """
-    def __init__(self,model,stream,progress,*,long_stream=False):
+    def __init__(self,model,stream,progress,*,long_stream=False,paired_stream=False):
         require(type(long_stream) is bool and (not long_stream or stream and model=="deepseek-flash"),
                 "long_stream")
-        self.wire_limit=LONG_WIRE if long_stream else WIRE
+        require(type(paired_stream) is bool and (not paired_stream or long_stream),"paired_stream")
+        self.wire_limit=PAIRED_WIRE if paired_stream else LONG_WIRE if long_stream else WIRE
+        self.frame_limit=131072 if paired_stream else 32768
         self.model=one(model,MODELS)
         self.stream=stream
         self.progress=progress
@@ -186,7 +205,7 @@ class Decoder:
 
     def frame(self,frame):
         self.frames+=1
-        require(self.frames<=32768 and not self.tail,"frame_sequence")
+        require(self.frames<=self.frame_limit and not self.tail,"frame_sequence")
         fields(frame,("id","model","object","choices"),("created","system_fingerprint","usage",
                                                        "service_tier"))
         require(frame["model"]==self.model and frame["object"]==(

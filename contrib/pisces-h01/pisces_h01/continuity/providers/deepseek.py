@@ -8,7 +8,7 @@ import time
 from ...codec import Fault, Rejected, canonical, flag, hashed, require
 from ...codex_rpc import native_reply
 from ..journal import integer
-from ..policy import MIXED, FLASH_LONG, FLASH_OUTPUT
+from ..policy import MIXED, FLASH_STREAMS, FLASH_OUTPUT, PAIRED_OUTPUT
 from ..ledger import bound_receipt, unknown
 from ..capacity import flash_size
 from ..context_budget import ContextBudget
@@ -149,7 +149,8 @@ class DeepSeek:
             if activity.progress(ident,kind,n) and first is None:
                 first=max(0,int((activity.gate.controls.monotonic()-activity.start)*1000))
         decoder=Decoder(self.profile.model,self.stream,progress,
-                 long_stream=self.profile.max_output==FLASH_LONG and e["receive"]>FLASH_OUTPUT)
+                 long_stream=self.profile.max_output in FLASH_STREAMS and e["receive"]>FLASH_OUTPUT,
+                 paired_stream=self.profile.max_output==e["receive"]==PAIRED_OUTPUT)
         try:
             require(not self.active and not self.revoked,"provider_unavailable")
             self.active=ident

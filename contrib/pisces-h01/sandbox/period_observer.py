@@ -29,13 +29,13 @@ def audience(path=DEVICE):
     return hashlib.sha256(bytes.fromhex(public)).hexdigest()
 
 
-def visible(value,terminal):
+def visible(value,terminal,*,large=False):
     """Check the intact prefix, then release at most a closed sentence at a time."""
-    from monitor.readout import filtered
+    from monitor.readout import filtered,OWNER_BYTES
     if not value or not value.strip():
         return "",False
-    checked=filtered(value)
-    if not checked or len(checked.encode())>60000:
+    checked=filtered(value,large=large)
+    if not checked or len(checked.encode())>(OWNER_BYTES if large else 60000):
         return "",True
     if not terminal:
         edge=max(checked.rfind(c) for c in ("\n","。","！","？",". ","! ","? "))
@@ -71,9 +71,10 @@ class Projection:
             if audience()!=self.target or (a.p.path/"owner-revoked").exists():
                 self.enabled=False
                 return
+            large=a.grant.backends["deepseek"].max_output==50000
             mask=None
             if proof is None:
-                text,hidden=visible("".join(source),False)
+                text,hidden=visible("".join(source),False,large=large)
                 if not text and not hidden:
                     return
                 state="partial"
@@ -82,7 +83,7 @@ class Projection:
                     text,hidden,state="",False,"interrupted"
                 else:
                     from monitor.readout import owner_text
-                    text,mask=owner_text(source)
+                    text,mask=owner_text(source,large=large)
                     hidden=not text and bool(mask)
                     state="complete" if text else "empty"
             if hidden:

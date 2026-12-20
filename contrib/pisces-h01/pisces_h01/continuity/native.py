@@ -118,10 +118,11 @@ def terminal_limit(u):
         return False
     if u["provider"]=="codex":
         return r.get("reason")=="output_limit"
-    return (u["provider"]=="deepseek" and r.get("reason")=="incomplete_length"
-            and (r.get("protocol") or {}).get("tail")=="length" and r.get("calls")==1
-            and usage["out_tok"]<=u["receive"] and "cached" in usage
-            and usage["cached"]+usage.get("uncached",-1)==usage["in_tok"])
+    from .providers.deep_wire import metered_limit
+    return (u["provider"]=="deepseek" and metered_limit(r,u["receive"])
+            and (r["reason"]=="incomplete_length" or
+                 u.get("amount") is not None and u.get("held") is not None and
+                 0<=u["amount"]<=u["held"]))
 
 
 class Host:
@@ -329,7 +330,8 @@ class Launch:
         if self.reply:
             self.reply.check(role)
         prompt = fields(req["prompt"], ("system","max_output","messages"))
-        prompt["max_output"] = min(integer(prompt["max_output"],1),limits.SHARED_OUTPUT)
+        prompt["max_output"] = min(integer(prompt["max_output"],1),
+                                   self.g.grant.receive if role=="monolith" else self.g.grant.ordinary_receive)
         material=steps=excluded=()
         if self.g.grant.native_history and self.reply and role in ("responder","notes"):
             from .scope import dialogue

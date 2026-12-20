@@ -14,8 +14,8 @@ import struct
 from ...codec import canonical, fields, flag, one, parse, require, uid
 from ..journal import digest, integer
 from .deep_history import inspect
-from .deep_wire import HOST, ROUTE, WIRE, LONG_WIRE
-from ..policy import FLASH_LONG, FLASH_OUTPUT
+from .deep_wire import HOST, ROUTE, WIRE, LONG_WIRE, PAIRED_WIRE
+from ..policy import FLASH_LONG, FLASH_OUTPUT, PAIRED_OUTPUT
 from ...meter import INPUT_FRAME
 from .deepseek import HTTPResult
 from .tariff import quoted
@@ -27,8 +27,9 @@ OUTPUT=FLASH_OUTPUT
 PAIRED_LONG="paired_tools_15000"
 PAIRED_NATIVE="paired_native_15000"
 PAIRED_STANDARD="paired_native_4096"
-NATIVE=(PAIRED_STANDARD,PAIRED_NATIVE)
-LONG=(PAIRED_LONG,PAIRED_NATIVE)
+PAIRED_50K="paired_native_50000"
+NATIVE=(PAIRED_STANDARD,PAIRED_NATIVE,PAIRED_50K)
+LONG=(PAIRED_LONG,PAIRED_NATIVE,PAIRED_50K)
 MODEL="deepseek-flash"
 SERVICE_USER="ph01-deepseek"
 BINARY=Path(__file__).resolve().parents[3]/"deploy/deepseek-unit"
@@ -74,7 +75,10 @@ def options(meta):
     flag(opts["enabled"])
     if meta.get("profile") in LONG:
         require(opts["enabled"] and opts["stream"] and opts["effort"]=="max","extended_flash_scope")
-        integer(opts["max_tokens"],OUTPUT+1,FLASH_LONG)
+        if meta["profile"]==PAIRED_50K:
+            integer(opts["max_tokens"],PAIRED_OUTPUT,PAIRED_OUTPUT)
+        else:
+            integer(opts["max_tokens"],OUTPUT+1,FLASH_LONG)
     else:
         integer(opts["max_tokens"],1,OUTPUT)
     one(opts["effort"],("high","max"))
@@ -94,7 +98,8 @@ def verify(meta,body,*,live):
     require(mode==("tools" if opts["enabled"] else "text"),"mode")
     if extended or native:
         from .tariff import companion
-        p=companion(1,"private",money=True,extended=True,live=live,output=FLASH_LONG if extended else OUTPUT,
+        maximum=PAIRED_OUTPUT if meta["profile"]==PAIRED_50K else FLASH_LONG if extended else OUTPUT
+        p=companion(1,"private",money=True,extended=True,live=live,output=maximum,
                     target=meta.get("context_target_tokens"))
     else:
         p=quoted(MODEL,mode,5,cap=1000000,live=live,buffer_seconds=450)
@@ -144,9 +149,10 @@ def worker(source,sink):
             require(mime==("text/event-stream" if m["options"]["stream"] else "application/json")
                     and result.getheader("content-encoding","identity").lower()=="identity","mime")
             count=0
+            ceiling=PAIRED_WIRE if m["profile"]==PAIRED_50K else LONG_WIRE if m["profile"] in LONG else WIRE
             while chunk:=result.read1(8192):
                 count+=len(chunk)
-                require(count<=(LONG_WIRE if m["profile"] in LONG else WIRE),"response_limit")
+                require(count<=ceiling,"response_limit")
                 emit(sink,b"D",chunk)
             require(result.length in (0,None),"truncated_http")
         # No headers, error text, redirects or vendor messages cross this boundary.

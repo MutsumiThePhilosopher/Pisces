@@ -46,10 +46,14 @@ def known(value, choices, default=None):
 # operates only on the device-bound, complete owner projection. Never persist
 # an unexamined fragment of a partial credential.
 MASKS=("format","size","identifier","credential","control","link","unclassified","legacy")
-def owner_text(value):
+OWNER_BYTES=256*1024
+
+
+def owner_text(value,*,large=False):
     if not isinstance(value,str) or not value.strip():
         return "",None
-    if len(value)>65536 or len(value.encode("utf-8","replace"))>60000:
+    if (len(value)>(OWNER_BYTES if large else 65536) or
+            len(value.encode("utf-8","replace"))>(OWNER_BYTES if large else 60000)):
         return "","size"
     text=unicodedata.normalize("NFKC",value)
     if any(unicodedata.category(c) in ("Cc","Cf","Cs") and c not in "\n\r\t" for c in text):
@@ -64,7 +68,7 @@ def owner_text(value):
                 r"\1词元",text)
     if SENSITIVE.search(ordinary_words(safe)):
         return "","credential"
-    checked=filtered(value)
+    checked=filtered(value,large=large)
     if checked:
         return checked,None if checked==value.strip() else "link" if URL.search(value) else "identifier"
     # Keep the provider's original characters. A count is not a credential.
@@ -84,10 +88,10 @@ def owner_text(value):
     return masked,("identifier" if masked!=value.strip() else None)
 
 
-def filtered(value):
+def filtered(value,*,large=False):
     # Only explicit, user-requested artifacts. No raw commands, hidden thought
     # fields, arbitrary stdout, queries, links, local files or chat messages.
-    if not isinstance(value, str) or not value.strip() or len(value) > 65536:
+    if not isinstance(value, str) or not value.strip() or len(value) > (OWNER_BYTES if large else 65536):
         return None
     try:
         text = unicodedata.normalize("NFKC", value)
@@ -505,13 +509,15 @@ def funded_boundary(folder,auth,info,g,older,seal):
     funding=obj["funding"]
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
-    expected=epoch.ALLOW if new else period_crossed.ALLOW if reviewed else epoch.FOLLOW
+    expected=(epoch.ALLOW if new else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
+              else period_crossed.ALLOW if reviewed else epoch.FOLLOW)
     require((crossing or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
             and g.backends["codex"].target==span.terra_target(obj)
             and g.backends["codex"].verified_window_tokens==span.terra_bound(obj)
             and g.backends["deepseek"].target==span.requested_window(obj)
             and g.backends["deepseek"].max_output==obj["flash_output"]
+            and g.receive==g.backends["codex"].max_output==obj["max_output"]
             and funding["issued"]<=carry["inbox_start"]==carry["origin"]<=auth["started"]
             and all(carry[k]==obj[k] for k in ("material","export","target","study"))
             and obj["until"]<=funding["issued"]+span.MAXIMUM,"epoch_scope")
@@ -530,8 +536,8 @@ def funded_boundary(folder,auth,info,g,older,seal):
         terms=parent["terms"]
         require(terms["schema"] in epoch.SCHEMAS and terms["id"]==old["span"]
                 and parent["stamp"]==hashed(terms)==old["authority"]
-                and obj.get("owl")==terms.get("owl") and all(obj[k]==terms[k]
-                for k in epoch.FIXED+("context","study","funding","pair","until")),"epoch_continuation")
+                and obj.get("owl")==terms.get("owl") and epoch.same_scope(obj,terms)
+                and all(obj[k]==terms[k] for k in ("context","study","funding","pair","until")),"epoch_continuation")
     require(old["inbox_start"]==carry["inbox_start"] and old["until"]==carry["until"]
             and old.get("owl")==carry.get("owl") and old["target"]==carry["target"],"epoch_inbox")
     return False
@@ -663,7 +669,8 @@ def filtered_entries(base,current):
         try:
             if os.path.lexists(path/"owner-revoked"):
                 return
-            row=owner.read(src,131072)
+            large=g.backends["deepseek"].max_output==50000
+            row=owner.read(src,CAP if large else 131072)
             i=count(row["n"],g.calls)
             b=owner.read(path/f"reservation-{i:03}")
             require(i>0 and row.pop("proof")==hashed(row) and row["schema"]==FORMAT
@@ -685,10 +692,10 @@ def filtered_entries(base,current):
                 status="interrupted"
             reason=known(row.get("mask"),MASKS)
             if status=="complete":
-                value,checked=owner_text(row["text"])
+                value,checked=owner_text(row["text"],large=large)
                 reason=reason or checked
             else:
-                value=filtered(row["text"]) if status=="partial" else None
+                value=filtered(row["text"],large=large) if status=="partial" else None
             if not value and status in ("partial","complete"):
                 status="withheld"
             yield dict(entry=entry_key(g.id,i,b["request"]),target=row["target"],
@@ -756,6 +763,10 @@ def call_log(current,active):
             item["reason"]="unknown_tool"
         if rec.get("reason")=="incomplete_length" and p.get("tail")=="length":
             item["reason"]="output_limit"
+        if item.get("reason")=="output_limit" and x["provider"]=="deepseek":
+            bytes_seen=(p.get("counts") or {}).get("content")
+            if type(bytes_seen) is int and bytes_seen==0:
+                item["no_text"]=True
         rows.append(item)
     return rows
 

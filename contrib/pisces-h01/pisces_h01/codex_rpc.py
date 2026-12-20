@@ -121,6 +121,8 @@ def native_reply(obj, maximum, *, shared=False, measured=None):
     data = public_data(_body(obj["response"], meter.OUTPUT_FRAME if measured is not None else 16384))
     require(data.strip(), "empty_response")
     bound = limits.SHARED_OUTPUT if shared is True else limits.ORDINARY_OUTPUT
+    if shared is True and measured is not None and maximum==limits.PAIRED_OUTPUT:
+        bound = limits.PAIRED_OUTPUT
     number(maximum,1,bound,integer=True)
     # Managed completions carry authenticated provider usage including reasoning.
     # Unmetered v1 transports retain the original conservative byte acceptance.

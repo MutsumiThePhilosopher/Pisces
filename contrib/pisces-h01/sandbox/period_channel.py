@@ -17,7 +17,7 @@ from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
 from pisces_h01.continuity.ledger import Receipt,bound_receipt
 from pisces_h01.continuity.policy import Controls,MIXED
-from pisces_h01.continuity.providers.deep_wire import correctable
+from pisces_h01.continuity.providers.deep_wire import correctable,metered_limit
 
 from pisces_h01.meter import OUTER_FRAME as MAX_FRAME
 
@@ -348,9 +348,14 @@ class Authority:
         use=proof["usage"] or {}
         if withdrawn:
             actual=0
-        elif ((proof["state"]=="completed" or correctable(proof) or
-                (proof["state"]=="rejected" and proof.get("reason")=="incomplete_length" and
-                 (proof.get("protocol") or {}).get("tail")=="length"))
+        elif metered_limit(proof,item.e["receive"]) and use["in_tok"]<=b.max_input:
+            # A billed provider overrun is still a rejected response. Charge
+            # the reported amount including the excess. Never exceed a hold.
+            actual=b.price(use["in_tok"],use["out_tok"],use["cached"])
+            if actual>held:
+                self.draining=True
+                return
+        elif ((proof["state"]=="completed" or correctable(proof))
                 and proof["remote_end"] and proof["harness_end"]
                 and proof["calls"]==1 and proof["retries"] in (None,0)
                 and 0<use.get("in_tok",0)<=b.max_input and 0<use.get("out_tok",0)<=item.e["receive"]

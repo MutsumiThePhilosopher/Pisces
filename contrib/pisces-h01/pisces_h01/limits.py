@@ -13,6 +13,8 @@ PATH = Path("/etc/pisces-h01/cognition.json")
 EFFORTS = ("high", "max")
 ORDINARY_OUTPUT = 2048
 SHARED_OUTPUT = 15000
+# Only available to an explicit, metered, paired native-history grant.
+PAIRED_OUTPUT = 50_000
 WORKER_SECONDS = 63
 SHARED_SECONDS = 300
 SHARED_METER_MS = 390000

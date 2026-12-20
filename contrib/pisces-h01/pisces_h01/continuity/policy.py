@@ -6,7 +6,7 @@ import re
 import time
 
 from .. import meter
-from ..limits import SHARED_OUTPUT
+from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
 from ..codec import fields, flag, hashed, millis, name, one, require, uid
 from . import DOMAINS, MODE, PROVIDERS, ROLES
 from .journal import integer
@@ -24,11 +24,12 @@ OWL = "pisces.owl.monolith/1"
 FLASH_MAX = 50
 FLASH_OUTPUT = 4096
 FLASH_LONG = 15000
+FLASH_STREAMS = (FLASH_LONG,PAIRED_OUTPUT)
 FLASH_MICRO = 10_000_000
 EXTENDED_MICRO = 50_000_000
 TERRA_TOTAL = 100_000_000
-# Cold, single-turn Terra. Reserve far more than the 120 KiB application
-# packet and the 15k receiver. The upstream has no hard token-stop RPC.
+# A cold Terra call is held against the original total even for a larger
+# output reserve. The upstream has no hard token-stop RPC.
 TERRA_HOLD = 1_000_000
 
 
@@ -60,9 +61,11 @@ class Backend:
                 self.model.startswith("gpt-" if p == "codex" else "deepseek-"), "provider_model")
         integer(self.limit, 1, 180)
         integer(self.max_input, 512, 2**21)
-        integer(self.max_output, 1, SHARED_OUTPUT if p=="codex" else FLASH_LONG)
+        integer(self.max_output, 1, PAIRED_OUTPUT)
+        require(self.max_output<=SHARED_OUTPUT or self.max_output==PAIRED_OUTPUT,
+                "paired_output")
         if p=="deepseek" and self.max_output>10000:
-            require(self.max_output==FLASH_LONG and self.model=="deepseek-flash"
+            require(self.max_output in FLASH_STREAMS and self.model=="deepseek-flash"
                     and self.mode=="tools" and self.roles==("monolith",)
                     and self.buffer_seconds==450 and (self.max_input==65536 or self.target is not None)
                     and self.cost_cap==EXTENDED_MICRO and self.tariff and
@@ -81,7 +84,7 @@ class Backend:
             require(set(self.domains) <= PUBLIC or
                     self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
                     and self.roles==("monolith",) and
-                    self.buffer_seconds==450 and (self.max_input==65536 or self.target is not None) and self.max_output in (FLASH_OUTPUT,FLASH_LONG)
+                    self.buffer_seconds==450 and (self.max_input==65536 or self.target is not None) and self.max_output in (FLASH_OUTPUT,*FLASH_STREAMS)
                     and self.cost_cap in (FLASH_MICRO,EXTENDED_MICRO) and self.tariff and self.tariff.startswith("CNY.peak."),
                     "new_provider_private")
         integer(self.buffer_seconds, 0, 10800)
@@ -209,7 +212,7 @@ class Grant:
         name(self.policy_version)
         one(self.purpose, ("synthetic", "private"))
         integer(self.rest_ms, 300_000, 10800000)
-        integer(self.receive, 1, SHARED_OUTPUT)
+        integer(self.receive, 1, PAIRED_OUTPUT)
         integer(self.ordinary_receive, 1, 2048)
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
@@ -230,6 +233,12 @@ class Grant:
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
+        if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
+            require(self.policy_version==MIXED and self.terra_spent is not None
+                    and self.receive==PAIRED_OUTPUT and self.effort=="max"
+                    and all(p.max_output==self.receive for p in self.profiles)
+                    and self.profiles[0].target in (meter.TARGET,*meter.TERRA_PROFILES)
+                    and self.profiles[-1].target==meter.TARGET,"paired_output")
         if self.scheduling.image_cognition:
             require((self.purpose=="synthetic" and all(set(p.domains)<=PUBLIC for p in self.profiles))
                     or self.managed_image and self.purpose=="private"
@@ -262,7 +271,7 @@ class Grant:
                                  extended=self.terra_spent is not None,output=b.max_output,
                                  target=b.target)
                     and self.profiles[0].domains==b.domains
-                    and (b.max_output!=FLASH_LONG or self.receive==FLASH_LONG and self.effort=="max"),"mixed_tariff")
+                    and (b.max_output not in FLASH_STREAMS or self.receive==b.max_output and self.effort=="max"),"mixed_tariff")
             if priced:
                 require(self.flash_paid_micro+b.price(b.max_input,b.max_output)<=b.cost_cap,
                         "flash_remaining")
@@ -283,10 +292,10 @@ class Grant:
         return (self.scheduling.image_cognition and self.scheduling.image_recall
                 and self.policy_version==MIXED and self.terra_spent is not None
                 and self.paired_dm and self.max_outstanding==1 and not self.web_reads
-                and all(p.max_output==FLASH_LONG and (p.target==meter.TARGET or
+                and all(p.max_output==self.receive and (p.target==meter.TARGET or
                         p.provider=="codex" and p.target in meter.TERRA_PROFILES) for p in self.profiles)
                 and self.scheduling.background==3 and self.scheduling.broadcast
-                and self.receive==FLASH_LONG and self.effort=="max")
+                and self.receive in FLASH_STREAMS and self.effort=="max")
 
     @property
     def native_history(self):

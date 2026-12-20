@@ -202,7 +202,9 @@ class Window:
             p.control=p.base/"continuity-control"
         self.stage=p.path/"stage"
 
-    def simulation(self,*,rounds=1,terra_verified=None,terra_target_tokens=None):
+    def simulation(self,*,rounds=1,terra_verified=None,terra_target_tokens=None,autonomous_output=15000):
+        require(autonomous_output==15000 or self.owl and autonomous_output==limits.PAIRED_OUTPUT,
+                "synthetic_output")
         p=self.p
         ctrl=p.controls
         require(not p.real and 1<=integer(rounds)<=min(p.limit,ctrl.shared_rounds),"synthetic_rounds")
@@ -233,16 +235,16 @@ class Window:
                 from pisces_h01.continuity.policy import window
                 from pisces_h01.meter import TARGET
                 flash=companion(p.requests,"synthetic",money=True,extended=self.extended,
-                                output=15000 if self.long_stream else 4096,target=TARGET if self.long_stream else None)
+                                output=autonomous_output if self.long_stream else 4096,target=TARGET if self.long_stream else None)
                 if self.extended:
                     # Exercise a later accounting block with a separately scoped DM floor.
                     p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,
                                  origin=p.started-14400,inbox_start=p.started,until=p.until)
                     from .period_span import verified_terra
-                    terra=replace(b,max_output=15000)
+                    terra=replace(b,max_output=autonomous_output)
                     self.grant=replace(self.grant,profiles=(verified_terra(
                                   window(terra,terra_target_tokens or TARGET) if self.long_stream else terra,terra_verified),flash),
-                                  flash_paid_micro=500,terra_spent=12000,receive=15000,
+                                  flash_paid_micro=500,terra_spent=12000,receive=autonomous_output,
                                   scheduling=replace(self.grant.scheduling.window(),image_cognition=self.owl)
                                   if self.long_stream else self.grant.scheduling)
                 else:

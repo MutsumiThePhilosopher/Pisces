@@ -116,10 +116,10 @@ def entry_snapshot(ident,target):
                 raise ValueError("missing snapshot")
             # One active grant plus up to four verified predecessors.
             for _ in range(5*180):
-                raw=stream.readline(131073)
+                raw=stream.readline(CAP+1)
                 if not raw:
                     break
-                if len(raw)>131072 or not raw.endswith(b"\n"):
+                if len(raw)>CAP or not raw.endswith(b"\n"):
                     raise ValueError("attachment")
                 row=json.loads(raw)
                 if row["entry"]==ident and hmac.compare_digest(row["target"],target):

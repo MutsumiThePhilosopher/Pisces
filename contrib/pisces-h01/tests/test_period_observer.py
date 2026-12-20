@@ -203,3 +203,15 @@ class VisibleText(unittest.TestCase):
         self.assertEqual(readout.owner_text("a\u202eb"),("","control"))
         self.assertEqual(readout.owner_text("雨"*25000),("","size"))
         self.assertIsNone(readout.filtered("记录用了 210 token。"))
+
+    def test_50000_owner_view_preserves_the_filter_and_small_legacy_ceiling(self):
+        from sandbox.period_observer import visible
+        text="观测值发生变化。"*7000
+        self.assertEqual(readout.owner_text(text),("","size"))
+        self.assertEqual(readout.owner_text(text,large=True),(text,None))
+        self.assertEqual(visible(text+"未完成",False,large=True),(text,False))
+        self.assertFalse(readout.filtered(text+"未完成"*5000))
+        for suffix in ("密码=example","token=example-value","\u202e","私钥"):
+            self.assertFalse(readout.owner_text(text+suffix,large=True)[0])
+            self.assertFalse(visible(text+suffix,False,large=True)[0])
+        self.assertEqual(readout.owner_text(text*2,large=True),("","size"))

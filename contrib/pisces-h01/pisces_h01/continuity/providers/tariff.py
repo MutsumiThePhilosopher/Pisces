@@ -4,7 +4,8 @@ import hashlib
 from pathlib import Path
 
 from ...codec import name, one,parse,require
-from ..policy import Backend,FLASH_OUTPUT,FLASH_LONG
+from ..policy import Backend,FLASH_OUTPUT,FLASH_LONG,PAIRED_OUTPUT
+from ... import meter
 from .deep_wire import HOST,ROUTE,MODELS
 
 TITLE="70dd0037dfb7f7ba5dbdbdb6968beb7eac0504d119b47c891867f4366b5d2c8a"
@@ -46,7 +47,8 @@ def companion(calls,purpose,*,live=False,money=False,extended=False,output=FLASH
     from ..policy import FLASH_MAX, FLASH_MICRO, PAIRED, EXTENDED_MICRO
     from ..policy import window
     require(not extended or money,"combined_budget")
-    require(type(output) is int and (output==FLASH_OUTPUT or extended and output==FLASH_LONG),
+    require(type(output) is int and (output==FLASH_OUTPUT or extended and
+            (output==FLASH_LONG or output==PAIRED_OUTPUT and target==meter.TARGET)),
             "extended_flash_scope")
     profile=quoted("deepseek-flash","tools",calls if money else min(calls,FLASH_MAX),
                    cap=EXTENDED_MICRO if extended else FLASH_MICRO,buffer_seconds=450,live=live,

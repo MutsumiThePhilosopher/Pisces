@@ -12,17 +12,30 @@ import os
 from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
-from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL
+from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
 from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
-SCHEMAS=(NEW,CONTINUE)
+RESIZE="pisces.paired.until/10"
+RAISE_OUTPUT="one-drained-successor-50000-same-funds"
+SCHEMAS=(NEW,CONTINUE,RESIZE)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
 FIXED=("guard","export","material","target","max_output","flash_output","wide","terra_limit","peak_micro_cny")
 FUNDS=("anchor","id","issued","receipt")
+
+
+def same_scope(obj,parent):
+    """Only the explicit, one-way operator handoff may change both output caps."""
+    if obj["schema"]!=RESIZE:
+        return all(obj[k]==parent[k] for k in FIXED)
+    return (obj["allow"]==RAISE_OUTPUT and parent["schema"] in (NEW,CONTINUE)
+            and obj.get("owl")==parent.get("owl")==OWL
+            and obj["max_output"]==obj["flash_output"]==PAIRED_OUTPUT
+            and parent["max_output"]==parent["flash_output"]==FLASH_LONG
+            and all(obj[k]==parent[k] for k in FIXED if k not in ("max_output","flash_output")))
 
 
 def receipt(previous,carry,stamp,closed,total):
@@ -49,6 +62,8 @@ def closed(base,report,now):
     require(bound.backends["deepseek"].target==span.requested_window(obj)
             and bound.backends["codex"].target==span.terra_target(obj)
             and bound.backends["codex"].verified_window_tokens==span.terra_bound(obj)
+            and bound.receive==bound.backends["codex"].max_output==obj["max_output"]
+            and bound.backends["deepseek"].max_output==obj["flash_output"]
             and bound.managed_image==("owl" in obj),"epoch_window")
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
@@ -134,7 +149,7 @@ def reconcile(base,guard,report,now):
     end="drain"
     inbox=None
     for terms,carry,reason in reversed(chain):
-        require(terms["predecessor_span"]==parent["id"] and all(terms[k]==parent[k] for k in FIXED)
+        require(terms["predecessor_span"]==parent["id"] and same_scope(terms,parent)
                 and terms["previous"] in points,"epoch_parent")
         if terms["schema"]==NEW:
             old=before(total,points[terms["previous"]])
@@ -167,6 +182,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if obj["schema"]==RESIZE:
+        return end=="drain" and obj["allow"]==RAISE_OUTPUT and "reviewed" not in obj
     if end=="drain":
         return obj["allow"]==FOLLOW and "reviewed" not in obj
     return end=="segment_failed" and obj["allow"]==period_crossed.ALLOW and "reviewed" in obj
@@ -199,13 +216,13 @@ def bind(obj,report,template,book,now,target,pair):
         balance=span.Meter()
         inbox=now
     else:
-        require(obj["schema"]==CONTINUE and continuation(obj,book.end)
+        require(obj["schema"] in (CONTINUE,RESIZE) and continuation(obj,book.end)
                 and terms["schema"] in SCHEMAS and obj.get("owl")==terms.get("owl") and
                 all(obj[k]==terms[k] for k in ("funding","until","context","study","pair"))
                 and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")
         balance=book.spent(obj)
         inbox=book.inbox
-    require(all(obj[k]==terms[k] for k in FIXED) and uid(obj["study"])
+    require(same_scope(obj,terms) and uid(obj["study"])
             and requested is not None and digest(obj["pair"])==pair
             and ("owl" not in obj or requested==524288)
             and uid(obj["id"]) not in (prior.id,uid(obj["predecessor_span"]))
@@ -222,12 +239,13 @@ def bind(obj,report,template,book,now,target,pair):
             and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
-            and prior.receive==obj["max_output"]==obj["flash_output"]==FLASH_LONG
-            and prior.backends["deepseek"].max_output==FLASH_LONG
+            and prior.receive==prior.backends["codex"].max_output==terms["max_output"]
+            and prior.backends["deepseek"].max_output==terms["flash_output"]
+            and obj["max_output"]==obj["flash_output"] and obj["max_output"] in FLASH_STREAMS
             and obj["export"]==carry["export"]==period_pair.EXPORT
             and obj["material"]==carry["material"]==period_pair.DISPLAY
             and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
-            and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(FLASH_LONG,target=requested)
+            and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(obj["flash_output"],target=requested)
             and all(integer(obj[k])==v for k,v in balance.terms().items()),"funding_scope")
     return hashed(obj),balance,inbox
 

@@ -339,7 +339,15 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
             MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
             "insufficient_span")
     calls=controls.shared_requests
-    b=replace(prior.profiles[0],limit=calls)
+    receive=prior.receive
+    if output==limits.PAIRED_OUTPUT:
+        from pisces_h01.meter import TARGET
+        from pisces_h01.continuity.policy import OWL
+        require(owl==OWL and prior.managed_image and target==TARGET and
+                prior.receive in (FLASH_LONG,limits.PAIRED_OUTPUT),"paired_output")
+        receive=limits.PAIRED_OUTPUT
+    b=replace(prior.profiles[0],limit=calls,max_output=(
+        receive if output==limits.PAIRED_OUTPUT else prior.profiles[0].max_output))
     flash=companion(calls,prior.purpose,live=live,money=True,extended=True,output=output,target=target)
     if terra_target_tokens is not None:
         from pisces_h01 import meter
@@ -354,7 +362,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     schedule=replace(schedule,image_cognition=owl==OWL)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
-             profiles=(b,flash),rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
+             profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
              flash_paid_micro=balance.flash,terra_spent=balance.terra)
 
 

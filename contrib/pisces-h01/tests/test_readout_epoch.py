@@ -55,7 +55,7 @@ class FundedDisplay(unittest.TestCase):
         store.save(old,"sealed",dict(generation=info["previous"]+1,root=self.root,digest=digest,
                    replay_matches=True,stopped=True,ok=True,pending={},reason="drain"))
         live=span.next_grant(g,spent,uuid4(),start,start+10800,self.case.c.c,live=False,
-                   target=524288,terra_target_tokens=400000,output=15000,owl=epoch.OWL)
+                   target=524288,terra_target_tokens=400000,output=obj["flash_output"],owl=epoch.OWL)
         return self.save(live,obj,start,self.now,block,g.id,digest)
 
     def test_no_incomplete_view_or_old_epoch_leak(self):
@@ -93,3 +93,19 @@ class FundedDisplay(unittest.TestCase):
             changed=dict(info,carry=dict(info["carry"],span=bad["id"],authority=hashed(bad)))
             with self.subTest(field=k),self.assertRaisesRegex(Rejected,"epoch_continuation"):
                 list(readout.prior_periods((p,changed,g)))
+
+    def test_explicit_output_only_transition_keeps_history(self):
+        spent=span.Meter(30210,89715,0,7,1,1,3)
+        amended=dict(self.obj,id=uuid4(),schema=epoch.RESIZE,allow=epoch.RAISE_OUTPUT,
+                     previous=self.first[2].id,generation=self.first[1]["previous"]+1,
+                     predecessor_span=self.obj["id"],max_output=50000,flash_output=50000,
+                     **spent.terms())
+        second=self.step(self.first,amended,self.now+1000,1,spent)
+        self.assertEqual(second[2].receive,50000)
+        self.assertEqual([x[0][0] for x in readout.prior_periods(second)],[self.first[0]])
+        view=dict(active=True,reserved=0,rows=[])
+        readout.call_view(view,second)
+        self.assertNotIn("call_incomplete",view)
+        self.assertEqual(len(view["history"]),1)
+        with self.assertRaises(Rejected):
+            list(readout.prior_periods((*second[:2],self.first[2])))

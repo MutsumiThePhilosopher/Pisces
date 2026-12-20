@@ -174,13 +174,13 @@ def provision(directory, controls):
     """
     g = controls.grant
     require(g.mode == "active" and controls.left()>0, "operator_grant")
-    create(directory, "offline-h01", max_calls=g.calls, max_output=max(g.receive, g.ordinary_receive),
+    create(directory, "offline-h01", max_calls=g.calls, max_output=g.ordinary_receive,
            max_seconds=max(1, (controls.left()+999)//1000))
     with closing(connect(Path(directory)/FILENAME)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        db.execute("UPDATE cap SET model='h01-managed',mode='continuity',"
+        db.execute("UPDATE cap SET model='h01-managed',mode='continuity',max_output=?,"
                    "expires=MIN(expires,?),monotonic_end=MIN(monotonic_end,?)",
-                   (g.until_ms, time.monotonic_ns()//1000000+controls.left()))
+                   (max(g.receive,g.ordinary_receive), g.until_ms, time.monotonic_ns()//1000000+controls.left()))
         db.execute("CREATE TABLE mirror (id TEXT PRIMARY KEY,ordinal INTEGER UNIQUE,policy TEXT,"
                    "provider TEXT,model TEXT,role TEXT,sha TEXT)")
         db.execute("CREATE TABLE owner (id TEXT PRIMARY KEY,policy TEXT)")

@@ -275,7 +275,8 @@ def usage_rows(path,g):
                           margin=integer(size["framing_tokens"])+integer(size["uncertainty_tokens"]))
         reason=detail.get("rollover")
         if reason in ("segment_age","scope_changed","expired","context_boundary","feedback_incomplete",
-                      "compaction","retention_expired","source_withdrawn","transport_uncertain"):
+                      "compaction","retention_expired","source_withdrawn","transport_uncertain",
+                      "world_source_revised","recall_source_revised"):
             sample.update(rebuilt=reason)
         provider=one(b["provider"],g.backends)
         profile=g.backends[provider]

@@ -6,7 +6,7 @@ import hashlib
 
 from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
 from ..codex_rpc import _body
-from ..limits import SHARED_OUTPUT
+from ..limits import SHARED_OUTPUT,PAIRED_OUTPUT
 from .. import meter
 from . import capacity
 from . import FRAME, ROLES
@@ -112,7 +112,7 @@ class Packet:
 def native_request(block, *, extended=False):
     fields(block, ("system", "messages", "max_output"))
     public_data(_body(block["system"], meter.FIELD if extended else 65536))
-    integer(block["max_output"], 1, SHARED_OUTPUT)
+    integer(block["max_output"], 1, PAIRED_OUTPUT if extended else SHARED_OUTPUT)
     for msg in array(block["messages"], meter.PROTOCOL_ROWS if extended else 362, 1):
         fields(msg, ("role", "content"))
         role = one(msg["role"], ("user", "assistant"))
