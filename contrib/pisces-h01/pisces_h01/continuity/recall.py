@@ -118,7 +118,9 @@ def experiences(j,grant,backend,binding,data):
     require(grant.id==j.grant and j.control.cfg["identity_scope"]=="single_user"
             and j.control.identity.name=="pisces" and grant.paired_dm and binding,"history_scope")
     digest(binding)
-    fields(data,(),("before","offset","query","match"))
+    # cursor() validates the complete paging contract, including the record
+    # version emitted for a fragmented entry. Filter fields stay with next.
+    require(type(data) is dict,"history_query")
     query=data.get("query")
     require("query" not in data or query is not None,"history_query")
     terms=cue_terms(query)
@@ -129,7 +131,6 @@ def experiences(j,grant,backend,binding,data):
         from .association import terms as association_terms
         nearby=association_terms(normalize(query))
     before,offset,limit,size=cursor({k:v for k,v in data.items() if k not in ("query","match")},grant)
-    last=before
     result=dict(scope="Explicit work and revisions, newest first. next continues a fragment or page.",
                 revisions=[])
     refs=[]

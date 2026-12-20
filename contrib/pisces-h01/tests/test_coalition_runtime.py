@@ -50,9 +50,20 @@ class CoalitionRuntime(AsyncCase):
             for field in ("terra_spent", "flash_paid_micro", "initiative_limit",
                           "followups", "reply_parts", "coalesce_ms"):
                 before.pop(field)
-            before["scheduling"].pop("coalition_rank")
-            before["scheduling"].pop("image_cognition")
+            # The a8affa0 format predates all three optional settings. Pin
+            # its complete scheduling value independently of current defaults.
+            self.assertFalse(old.scheduling.coalition_rank)
+            self.assertFalse(old.scheduling.image_cognition)
+            self.assertTrue(old.scheduling.image_recall)
+            before["scheduling"]=dict(admitted=8,ready_gap=16,lease=2,urgent=4,
+                retain_focus=True,background=3,broadcast=True,worksets=True,batch=128,
+                batch_ms=25,queue=32,idle_ms=300000,context_bytes=98304,workspace_tokens=1200,
+                broadcast_ms=300000,fresh_ms=120000,projection_ms=5000,repeat_limit=2,
+                exploration=True)
             self.assertEqual(old.fingerprint, hashed(before))
+            experiment=replace(old,scheduling=Scheduling(image_cognition=True))
+            without=replace(old,scheduling=Scheduling(image_cognition=True,image_recall=False))
+            self.assertEqual(len({old.fingerprint,experiment.fingerprint,without.fingerprint}),3)
             self.assertNotEqual(old.fingerprint,
                                 replace(old, scheduling=Scheduling(coalition_rank=True)).fingerprint)
         self.drive(scenario, options=dict(workspace=True),

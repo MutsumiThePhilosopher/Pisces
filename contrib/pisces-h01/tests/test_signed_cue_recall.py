@@ -11,7 +11,7 @@ from pisces_h01.continuity.recall import SCAN_LIMIT, experiences
 class SignedCueRecall(unittest.TestCase):
     def setUp(self):
         self.binding=hashed("paired-user")
-        self.grant=NS(id="grant", paired_dm=True)
+        self.grant=NS(id="grant", paired_dm=True,native_history=False)
         self.backend=NS(domains=("synthetic",))
         self.events={}
         self.details={}
@@ -106,6 +106,38 @@ class SignedCueRecall(unittest.TestCase):
         self.assertEqual(result["next"],{"before":2,"query":"cavitation"})
         _, refs=experiences(self.j,self.grant,self.backend,self.binding,result["next"])
         self.assertEqual(refs,[source])
+
+    def test_V04_large_filtered_pages_keep_mode_hash_and_authorization(self):
+        self.grant.native_history=True
+        source=self.record("cavitation "+"水"*2350)
+        self.record("cavitation hidden",domains=("other",))
+        cursor={"query":"cavitation","page_bytes":1536,"limit":1,"match":"association"}
+        slices=[]
+        digest=None
+        while cursor:
+            result,refs=experiences(self.j,self.grant,self.backend,self.binding,cursor)
+            if "fragment" in result:
+                self.assertEqual(refs,[source])
+                self.assertEqual(result["offset"],sum(map(len,slices)))
+                slices.append(result["fragment"])
+                digest=digest or result["record_hash"]
+                self.assertEqual(digest,result["record_hash"])
+            cursor=result.get("next")
+            if cursor:
+                self.assertEqual(cursor["query"],"cavitation")
+                self.assertEqual(cursor["match"],"association")
+                self.assertEqual(cursor["page_bytes"],1536)
+                self.assertEqual(cursor["limit"],1)
+                if cursor.get("offset"):
+                    self.assertEqual(cursor["record_hash"],digest)
+                    with self.assertRaisesRegex(Rejected,"history_offset"):
+                        experiences(self.j,self.grant,self.backend,self.binding,
+                                    dict(cursor,record_hash=hashed("forged")))
+        self.assertGreater(len(slices),1)
+        row=json.loads("".join(slices))
+        self.assertEqual(row["step"],source)
+        self.assertEqual(hashed(row),digest)
+        self.assertNotIn("hidden",str(row))
 
     def test_invalid_query_is_rejected(self):
         for query in ("", "a"*513, ["abc"],None,"multi\nline"):

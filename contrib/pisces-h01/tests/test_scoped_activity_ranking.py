@@ -11,7 +11,7 @@ from pisces_h01.continuity import activity
 class ScopedActivityRanking(unittest.TestCase):
     def test_relevance_reorders_only_verified_settled_same_scope_evidence(self):
         private_thread = key("operator.private", "root", "instance")
-        grant = Row(id="grant", paired_dm=True)
+        grant = Row(id="grant", paired_dm=True,native_history=False)
         backend = Row(domains=("paired",))
         inv = Row(role="responder", thread=private_thread, sources=("paired-reply-ref",))
         records = {}
@@ -50,7 +50,7 @@ class ScopedActivityRanking(unittest.TestCase):
                 events=events, clock=lambda:1000, monotonic=lambda:1, zero=0,
                 get=lambda collection, ident, **kwargs: records.get((collection, ident)),
                 items=lambda collection: actions if collection=="action" else {"reply":reply})
-        def enrich(_control, action, row, seen):
+        def enrich(_control, action, row, seen, *, wide):
             if "writing" not in seen:
                 row["writing"] = {"text": action["fixture_text"]}
                 seen.add("writing")
@@ -61,5 +61,11 @@ class ScopedActivityRanking(unittest.TestCase):
             self.assertEqual(activity.describe(ranked)["recent"][0]["work_state"], "in_progress")
             self.assertFalse(activity.records(j, grant, inv, Row(domains=("public",))))
             self.assertFalse(activity.records(j, grant, Row(**dict(vars(inv), sources=("other",))), backend))
+            grant.native_history=True
+            wide=activity.records(j,grant,inv,backend)
+            self.assertEqual([r[1] for r in wide],["new","old"])
+            self.assertTrue(all("observed_ms" in r[0] for r in wide))
+            self.assertFalse(activity.records(j,grant,inv,Row(domains=("public",))))
+            grant.native_history=False
             records[("inbox","dm")].data["observation"]["content"] = "Unknown subject"
             self.assertEqual([row[1] for row in activity.records(j, grant, inv, backend)], ["new", "old"])

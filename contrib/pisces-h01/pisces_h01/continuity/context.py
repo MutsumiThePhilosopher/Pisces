@@ -167,7 +167,7 @@ class Compiler:
             data["orientation"]["conversation"]=(
                 "continuity conversation: paired exchanges and delivery states. "
                 "continuity experience: earlier explicit work. Both accept the returned next "
-                "object as JSON on stdin. Join fragments by offset. Keep impressions with shown citation refs.")
+                "object as JSON on stdin. Fragments are indexed by offset. Impressions require supplied source refs.")
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
@@ -413,7 +413,7 @@ class Compiler:
             recalls=image_frame.get("recalls",{})
             if recalls:
                 data["image_recall_citations"]=dict(refs=sorted(recalls),
-                    format="Use complete recall source refs with continuity keep impression.")
+                    format="The impression field of continuity keep takes full recall source refs.")
             if fits():
                 refs.update(image_frame["refs"]+[image_frame["event"]])
                 cards_domains=sorted({d for row in candidate for d in row["scope"]})

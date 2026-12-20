@@ -298,7 +298,7 @@ def records(j,g,inv,backend):
                 continue
             try:
                 enriched=reading.copy()
-                enrich(j.control,x,enriched,set() if query else seen,wide=g.native_history)
+                enrich(j.control,x,enriched,set() if query and not g.native_history else seen,wide=g.native_history)
                 reading=enriched
             except (Fault,OSError,RuntimeError,ValueError,KeyError,TypeError):
                 # Optional readable detail can change. Retain the signed event.
