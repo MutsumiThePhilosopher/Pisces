@@ -457,6 +457,7 @@ def commit(base,guard,path,seq):
             "checkpoint_guard")
     ownership(base,guard,info)
     generation=vault.generation(base/"checkpoints",archive_policy.limit(base,guard))
+    from . import period_late
     recovered="recovery" in frame
     stage=path/("recovered" if recovered else "stage")
     extra=[]
@@ -466,7 +467,8 @@ def commit(base,guard,path,seq):
             extra=[extra]
         require(type(extra) is list and len(extra)==frame["recovery"]["local_slots"] and
                 len(extra)==frame["report"]["refused_local"] and
-                1<=len(extra)<=2,"reconcile_count")
+                (len(extra)==0 if period_late.is_closed_frame(frame) else 1<=len(extra)<=2),
+                "reconcile_count")
     if generation==seq:
         execute(stage,base,guard,"save",generation=seq)
     result=check(base,guard)
@@ -500,6 +502,8 @@ def commit(base,guard,path,seq):
                       invalid_tool=bool(frame["recovery"].get("invalid_tool")),
                       output_limit=bool(frame["recovery"].get("limit")))
     save(path,"sealed",public)
+    if period_late.is_closed_frame(frame):
+        period_late.close_span(path,info,frame,public)
     # The stage contains the same private data plus transient IPC artifacts.
     require(shutil.rmtree.avoids_symlink_attacks,"safe_cleanup")
     shutil.rmtree(stage)

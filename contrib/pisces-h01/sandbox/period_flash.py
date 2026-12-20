@@ -53,7 +53,9 @@ class Link:
         e=gate.j.get("unit",request,required=True).data
         sid=e["session"]
         require(gate is self.remote.gate and gate.grant.policy_version==MIXED
-                and self.checkpoint(sid) and self.meta[sid]["waiting"]==len(proofs)+len(skipped) and proofs,
+                and sid in self.meta and self.meta[sid]["sequence"]==e["receipt"]["protocol"]["segment"]
+                and self.meta[sid]["through"]==e["seq"]
+                and self.meta[sid]["waiting"]==len(proofs)+len(skipped) and proofs,
                 "feedback_scope")
         rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs,skipped=skipped)
         # Only the networkless broker can attest to a refusal. A command
@@ -68,7 +70,7 @@ class Link:
         self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
                              epoch=e["epoch"],session=sid,rows=rows,refusals=refusals)
         self.meta[sid]["waiting"]=0
-        if skipped:
+        if skipped or not self.checkpoint(sid):
             del self.meta[sid]
 
     async def withdraw(self,packet):
@@ -88,17 +90,12 @@ def feedback(authority,row):
             type(row["rows"]) is list and row["rows"],"feedback_authority")
     authority.controls.check("monolith")
     flash=authority.providers["deepseek"]
-    segment=flash.transcripts.get(uid(row["session"]))
-    require(segment and not flash.revoked and time.monotonic()<segment.expiry
-            and segment.pending and segment.origin==uid(row["request"]),"feedback_expired")
+    sid=uid(row["session"])
     limit=meter.INPUT_FRAME if authority.grant.native_history else 16384
     for msg in row["rows"]:
         fields(msg,("role","tool_call_id","content"))
         require(msg["role"]=="tool" and type(msg["content"]) is str and len(msg["content"].encode())<=limit,"feedback_content")
-    previous=segment.messages[-1]
-    segment.receipts(row["request"],row["rows"])
-    if row["rows"][-1]["content"]==SKIPPED:
-        flash.drop(row["session"],segment.sequence)
+    names=flash.accept_feedback(sid,uid(row["request"]),row["rows"])
     # Publish only the capability and exit status of matched, executed tools.
     # A missing projection never changes control flow or a provider receipt.
     with suppress(Exception):
@@ -106,12 +103,12 @@ def feedback(authority,row):
         request=row["request"]
         n=authority.ordinals[request]
         actions=[]
-        for call,msg in zip(previous["tool_calls"],row["rows"],strict=True):
+        for name,msg in zip(names,row["rows"],strict=True):
             if msg["content"]==SKIPPED:
                 continue
             data=parse(msg["content"],limit)
             rc=data.get("rc")
-            actions.append([call["function"]["name"],rc if type(rc) is int and 0<=rc<=255 else None])
+            actions.append([name,rc if type(rc) is int and 0<=rc<=255 else None])
         item=dict(grant=authority.grant.id,request=request,receipt=authority.totals[n-1],
                   actions=actions,proof=hashed(actions))
         if row.get("refusals"):

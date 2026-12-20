@@ -500,7 +500,7 @@ HISTORY = 4
 
 def funded_boundary(folder,auth,info,g,older,seal):
     """A new budget starts a fresh view. Only a continuation inherits earlier calls."""
-    from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed
+    from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed,period_late
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
@@ -509,7 +509,12 @@ def funded_boundary(folder,auth,info,g,older,seal):
     funding=obj["funding"]
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
-    expected=(epoch.ALLOW if new else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
+    late=not new and obj["allow"]==period_late.FOLLOW
+    if late:
+        require(epoch.continuation(obj,period_late.PHASE) and not reviewed and "terminal" not in auth
+                and "crossing" not in auth and (not first or not seal["ok"] and
+                seal["reason"]==period_late.PHASE and seal["recovered"]),"feedback_parent")
+    expected=(epoch.ALLOW if new else period_late.FOLLOW if late else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
               else period_crossed.ALLOW if reviewed else epoch.FOLLOW)
     if "terminal" in auth:
         from sandbox import period_terminal
@@ -517,7 +522,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
                 obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.allowed(obj),
                 "terminal_parent")
         expected=period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
-    require((crossing or seal["ok"]) and obj["allow"]==expected
+    require((crossing or first and late or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
             and g.backends["codex"].target==span.terra_target(obj)
             and g.backends["codex"].verified_window_tokens==span.terra_bound(obj)
@@ -537,7 +542,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
                     and all(obj[k]==v for k,v in span.Meter().terms().items()),"epoch_boundary")
             return True
         previous=folder.parent/("span-"+uid(old["span"]))
-        require(not previous.is_symlink() and (crossing if reviewed else seal["reason"]=="drain"),"epoch_parent")
+        require(not previous.is_symlink() and (late or (crossing if reviewed else seal["reason"]=="drain")),"epoch_parent")
         parent=owner.read(previous/"authority")
         terms=parent["terms"]
         require(terms["schema"] in epoch.SCHEMAS and terms["id"]==old["span"]
@@ -555,7 +560,7 @@ def prior_periods(current):
     from sandbox.period_span import (MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
                                      OBSERVE,SUPERVISED,window_scope)
     from sandbox.period_review import linked
-    from sandbox import period_window,period_queue,period_epoch,period_crossed
+    from sandbox import period_window,period_queue,period_epoch,period_crossed,period_late
     path,info,g=current
     for _ in range(HISTORY):
         carry=info.get("carry")
@@ -572,7 +577,9 @@ def prior_periods(current):
                 older["previous"]+1==info["previous"]==seal["generation"] and
                 seal["root"]==info["root"] and
                 info["previous_digest"]==seal["digest"]==frame["digest"] and
-                (seal["ok"] or (period_window.linked if frame["mail"]["fault"] else
+                (seal["ok"] or seal["reason"]==period_late.PHASE and
+                    period_late.linked(prev,older,frame,seal,info) or
+                    (period_window.linked if frame["mail"]["fault"] else
                     period_crossed.linked if prior.managed_image else linked)(prev,older,frame,seal,info)) and
                 seal["replay_matches"] and seal["stopped"] and
                 not any(seal["pending"].values()) and not frame["mail"]["unknown"] and
@@ -758,6 +765,8 @@ def call_log(current,active):
             item["state"]="unconfirmed"
         if n<=len(evidence):
             item["actions"]=action_summary(evidence[n-1])
+            if n==len(evidence) and frame.get("recovery",{}).get("schema")=="pisces.closed-feedback/1":
+                item["incident"]="feedback_interrupted"
         elif x["provider"]=="deepseek" and rec and (path/f"actions-{n:03}").exists():
             try:
                 info_action=owner.read(path/f"actions-{n:03}")

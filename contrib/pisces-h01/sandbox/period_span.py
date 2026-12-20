@@ -19,7 +19,7 @@ from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXT
                                              FLASH_OUTPUT,FLASH_LONG,OWL)
 from pisces_h01.continuity.providers.tariff import companion
 from pisces_h01.continuity.policy import selected,window as token_window
-from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal
+from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
@@ -110,6 +110,8 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             terms,proof=period_window.inspect(path,info,frame,stamp)
             require(window==proof and terms["incident"]==review,"inbox_history")
             clock_checked=True
+        elif not stamp["ok"] and stamp["reason"]==period_late.PHASE:
+            require(window and period_late.verify(path,info,frame,stamp),"feedback_history")
         elif not stamp["ok"] and g.managed_image and stamp["reason"]=="segment_failed":
             require(window and (period_crossed.linked(path,info,frame,stamp,child) if child else
                     period_terminal.verify(path,info,frame,stamp,report["terminal_review"])
@@ -430,6 +432,18 @@ class Span:
         """Only the immediately preceding failed seal can cross this one boundary."""
         terminal=getattr(self,"terminal",None)
         proof=terminal or getattr(self,"crossing",None)
+        if stamp.get("reason")==period_late.PHASE:
+            from . import managed_period as owner, period_epoch
+            if not (not proof and getattr(self,"funded",False) and self.index==0
+                  and period_epoch.continuation(self.obj,period_late.PHASE)
+                  and self.stamp==hashed(self.obj) and stamp.get("recovered") and stamp["stopped"]
+                  and self.obj["previous"]==self.prior.id==report["last_grant"]
+                  and self.obj["generation"]==report["generation"]==stamp["generation"]
+                  and report["continuity_digest"]==stamp["digest"]):
+                return False
+            path=private(self.folder.parent/("v2-"+uid(self.prior.id)),True)
+            info,frame=owner.receipts(path)
+            return period_late.verify(path,info,frame,stamp)
         if proof:
             allowed=(period_terminal.allowed(self.obj) and terminal==report.get("terminal_review")
                      and not report.get("crossed_review") if terminal else

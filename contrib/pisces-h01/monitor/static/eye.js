@@ -176,7 +176,7 @@ Object.assign(resultLabel,{provider_idle_timeout:"持续无进展",provider_wind
 const pollLabel={...resultLabel,"no-new-message":"暂无新消息",slack_busy:"通道占用",slack_disabled:"通道停用",slack_unconfirmed:"请求未确认",slack_ratelimited:"服务限流",cooldown:"投递冷却",history_gap:"历史有缺口"};
 const phases={ready:"等待下一轮",rest:"正在休息",saving:"正在保存",wake:"正在自主思考",dialog:"正在处理私信",review:"需要检查",stopped:"时段已结束",listening:"正在等候私信",ending:"正在结束时段"};
 Object.assign(resultLabel,{proposal_rejected:"提案未通过检查",local_final:"暂时告一段落",budget:"已到调用限额",flash_limit:"DeepSeek 次数用完",money_limit:"人民币余额不足以预留下次调用",output_limit:"输出因长度限制中止，本轮暂停",drain:"停止接收新工作",yield:"暂时让出",stale:"旧提案已失效",revoked:"权限已收回",rejected:"本段中断",not_submitted:"发送前已撤销",unknown:"待核对",completed:"收到模型回执",pending:"等待回执"});
-Object.assign(stopLabel,{recovered:"上次中断的记录已核对并封存",segment_failed:"上次活动中断",drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
+Object.assign(stopLabel,{feedback_interrupted:"工具返回时短期会话中断，记录已核对",recovered:"上次中断的记录已核对并封存",segment_failed:"上次活动中断",drain:"已停止接收新工作",budget:"本时段调用已用完",expired:"已到时限",stop:"操作者已停止",pause:"操作者已暂停",quiet:"本时段没有更多活动"});
 const postLabel={reply:"直接回复",answer:"后续补答",share:"主动分享"};
 function hero(s,now){
   if(s.v2)return ownerHero(s,now);
@@ -298,6 +298,7 @@ function actionLine(x){
     if(x.no_text===true)tail+="，无普通正文";
     return level+(x.cap?"（"+fmt(x.cap)+" token，含推理）":"")+tail;
   }
+  if(x.incident==="feedback_interrupted")return "模型已返回，工具执行成功。旧宿主在接收工具结果时中断。已核对账本并保留结果，没有重试。";
   if(x.incident==="superseded_tool")return "新消息到达，沙箱动作在执行前取消。旧版把取消当成工具结果，校验失败后停止。";
   if(x.incident==="protected_refusal")return "模型已返回。受保护的路径阻止了文件写入，旧适配器无法核对拒绝回执，本段停止。";
   if(x.state==="not_submitted")return "发送前上下文已更新，旧请求已撤销，本次未调用模型";

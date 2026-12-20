@@ -7,6 +7,7 @@ budget or start a provider. Fixed socketpair, never an address or a service.
 from __future__ import annotations
 
 import asyncio
+import time
 from dataclasses import asdict
 import socket
 import struct
@@ -191,6 +192,15 @@ class Outgoing:
             witness=await self.check_sources(segment)
             if segment is not None and not witness.matches(segment):
                 self.invalidate_sources()
+
+    def expire_input(self,segment):
+        # Exact source instance, before handoff to the HTTP writer. A
+        # provider error string or a late timeout cannot release a hold.
+        require(self.gate.grant.managed_image and self.source_segment is segment
+                and self.gate.active is self and not self.presented
+                and time.monotonic()>=segment.expiry,"image_request")
+        self.source_withdrawal=True
+        raise Rejected("source_changed")
 
     def invalidate_sources(self):
         # Only a verified negative challenge at a pre-dispatch fence calls this.

@@ -20,7 +20,7 @@ from . import period_service, slack_pair, vault
 PHASES=("waiting","draining","cancelling","provider","submitting","tool","native","rest",
         "quiet","expired","time_margin","budget","rounds","stop","drain","pause","force",
         "ownership_loss","reconciliation_required","operator_stop","not_admitted",
-        "controller_error","segment_failed","monolith_stopped","role_stopped","recovered","unknown")
+        "controller_error","feedback_interrupted","segment_failed","monolith_stopped","role_stopped","recovered","unknown")
 ROLES=("monolith","recap","responder","notes",None)
 FINISH=("local_final","budget","drain","yield","output_limit","stale","failed","revoked","cancelled",
         "unknown","rejected","time_margin","completed","proposal_rejected")
