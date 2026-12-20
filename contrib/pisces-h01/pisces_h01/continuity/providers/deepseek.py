@@ -11,6 +11,7 @@ from ..journal import integer
 from ..policy import MIXED, FLASH_LONG, FLASH_OUTPUT
 from ..ledger import bound_receipt, unknown
 from ..capacity import flash_size
+from ..context_budget import ContextBudget
 from .deep_history import Transcript, inspect, scope, summary, payload, world_bindings, world_live
 from .deep_wire import Decoder, MODELS
 
@@ -45,16 +46,20 @@ class DeepSeek:
                 and g.backends.get("deepseek")==self.profile
                 and self.service.approved(g))
 
+    @staticmethod
+    def retirement(old,reason):
+        # Diagnostics must survive expiry without keeping any protocol fields.
+        return dict(reason=reason,sequence=old.sequence,
+                    messages=len(old.messages),through=old.watermark,
+                    unfinished=len(old.pending),input_tokens=old.last_tokens,
+                    cached=old.cached,recoverable="explicit_only")
+
     def drop(self,sid,expected=None,reason=None):
         old=self.transcripts.get(sid)
         if old and (expected is None or expected==old.sequence):
             self.transcripts.pop(sid)
             if reason and self.profile.target:
-                # No content, protocol field or rolling digest survives expiry.
-                self.retired[sid]=dict(reason=reason,sequence=old.sequence,
-                    messages=len(old.messages),through=old.watermark,
-                    unfinished=len(old.pending),input_tokens=old.last_tokens,
-                    cached=old.cached,recoverable="explicit_only")
+                self.retired[sid]=self.retirement(old,reason)
             old.clear()
 
     def replace_scope(self,old,new):
@@ -109,19 +114,28 @@ class DeepSeek:
                 stats=flash_size(self.profile,obj)
             return body,stats,len(body)<=limit and (not stats or stats["fits"])
         body,size,ok=encode()
+        cold_from=None
         if not ok and old:
             # Never delete part of an assistant turn, tool sequence or reasoning field to fit.
             reason="context_boundary"
-            self.drop(sid,reason=reason)
+            # Keep the acknowledged segment under its original expiry until
+            # its replacement is accepted. Scope changes, stale evidence and
+            # incomplete tool sequences still invalidate it immediately above.
+            cold_from=len(body)
             segment=self.new(packet,enabled)
             messages,checks=segment.delta(packet,native)
             body,size,ok=encode()
         require(ok,"provider_input_limit")
-        self.size=size
+        limit=size["effective_tokens"] if size else self.profile.context_window
+        d=ContextBudget(self.profile.wire_bytes,limit,
+                        e["receive"]).diagnostic(body,cold_from_bytes=cold_from)
+        if size:
+            d["estimated_input_tokens"]=size["input_tokens"]
+        d["capacity"]=size
         retired=self.retired.get(sid)
         if retired:
             reason=retired["reason"]
-        return segment,messages,checks,body,reason
+        return segment,messages,checks,body,reason,d
 
     async def run(self,packet,activity):
         e=packet.envelope
@@ -141,7 +155,7 @@ class DeepSeek:
             self.active=ident
             require(time.monotonic()>=self.cooldown,"cooldown")
             native=activity.sending()
-            segment,messages,checks,body,reason=self.select(packet,native,gate=activity.gate)
+            segment,messages,checks,body,reason,measurement=self.select(packet,native,gate=activity.gate)
             audit=summary(messages)
             options=dict(stream=self.stream,enabled=segment.tools,max_tokens=e["receive"],
                          effort=e["effort"])
@@ -150,17 +164,22 @@ class DeepSeek:
             sent_meta=dict(segment=segment.sequence,presentation=wire,manifest=audit,
                            rollover=reason,effort_field="reasoning_effort",
                            input_kind="delta" if segment.messages else "cold")
-            if self.size:
+            size=measurement.pop("capacity")
+            sent_meta["context_budget"]=measurement
+            if size:
                 from ..capacity import counter
                 count=counter("deepseek")
                 prior=self.retired.get(sid)
+                previous=self.transcripts.get(sid)
+                if previous is not None and previous is not segment:
+                    prior=self.retirement(previous,reason)
                 prefix=dict(previous=prior,reused_messages=len(segment.messages),
                     reused_content_tokens=sum(count.message(x) for x in segment.messages),
                     rows=checks[2],after=segment.watermark,through=e["seq"],
                     retained_seconds=self.profile.buffer_seconds,age_seconds=self.profile.segment_age_seconds,
                     previous_cached=segment.cached if not prior else prior.get("cached"),
                     prefix_id=segment.anchor,origin="local_exact_messages")
-                sent_meta.update(capacity=self.size,wire_bytes=len(body),prefix=prefix)
+                sent_meta.update(capacity=size,wire_bytes=measurement["wire_bytes"],prefix=prefix)
             current_world=world_bindings(packet.manifest)
             def fence():
                 activity.sending()
@@ -226,11 +245,14 @@ class DeepSeek:
                 segment.commit(packet,messages,checks,msg)
                 segment.last_tokens=decoder.usage["in_tok"]
                 segment.cached=decoder.usage.get("cached")
-                self.retired.pop(sid,None)
-                self.transcripts[sid]=segment
                 if not segment.timer:
                     segment.timer=asyncio.get_running_loop().call_later(
                         max(0,segment.expiry-time.monotonic()),self.drop,sid,segment.sequence,"expired")
+                previous=self.transcripts.get(sid)
+                self.transcripts[sid]=segment
+                self.retired.pop(sid,None)
+                if previous is not None and previous is not segment:
+                    previous.clear()
                 committed=True
             return bound_receipt(packet,"completed",response=response,tools=tools,**result)
         except (Exception,asyncio.CancelledError) as error:

@@ -9,6 +9,7 @@ from ..journal import integer
 from ... import meter
 from ..capacity import flash_size
 from . import increment
+from .native_history import native_delta
 from .deep_wire import MODELS, TOOLS as FUNCTIONS, definitions, proposal
 
 BASE="""Runtime input uses JSON. Each user frame follows the preceding confirmed input.
@@ -174,24 +175,9 @@ class Transcript:
     def delta(self,packet,native):
         e=packet.envelope
         entries=native["messages"][:-1]
-        checks=[(hashed(m),len(m["content"])) for m in entries]
-        skip=0
-        if e["segment"]==self.segment:
-            for used,current in zip(self.previous,checks):
-                if used!=current:
-                    break
-                skip+=1
-        fresh=entries[skip:]
-        # bin/context merges adjacent user observations. Preserve an exact prefix
-        # only on the same warm segment. A re-render, elision, role change or
-        # rollover sends the complete replacement including pinned observations.
-        if (e["segment"]==self.segment and skip==len(self.previous)-1 and fresh
-                and fresh[0]["role"]=="user"):
-            prior,n=self.previous[skip]
-            body=fresh[0]["content"]
-            if (body[n:].startswith("\n---\n") and
-                    hashed(dict(fresh[0],content=body[:n]))==prior):
-                fresh=[dict(fresh[0],content=body[n+5:]),*fresh[1:]]
+        # Both native backends use the same exact cursor. Only the wide
+        # protocol additionally tracks the source versions supplied below.
+        fresh,checks=native_delta(entries,self.previous,same_segment=e["segment"]==self.segment)
         state=native["messages"][-1]
         versions={}
         stats={}

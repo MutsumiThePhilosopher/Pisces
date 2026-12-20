@@ -12,7 +12,8 @@ class NativeHistoryCursor(unittest.TestCase):
         self.old = dict(role="user", content="事实"*100_000)
         self.merged = dict(self.old, content=self.old["content"]+"\n---\n核验结果")
         self.tail = dict(role="user", content="current evidence")
-        self.packet = SimpleNamespace(envelope=dict(segment="original", seq=2, revision=1, role="monolith"))
+        self.packet = SimpleNamespace(envelope=dict(segment="original", seq=2, revision=1, role="monolith"),
+            manifest=dict(withdrawal_version=0,domains=["synthetic"]))
         self.native = dict(system="stable", messages=[self.merged, self.tail])
         _, self.checks = native_delta([self.old], [], same_segment=False)
 
