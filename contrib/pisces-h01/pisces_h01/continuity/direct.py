@@ -54,7 +54,8 @@ def origin(n, c, g, body):
 
 
 class Paired:
-    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None, link=None):
+    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None,
+                 link=None, synthetic_unified=False):
         self.host, self.g, self.j = host,host.g,host.g.j
         self.n, self.c = host.n,host.c
         self.store, self.start, self.real = store,period_start,real
@@ -69,6 +70,11 @@ class Paired:
         self.queued = asyncio.Event()
         self.outbound_event = asyncio.Event()
         self.link=link
+        self.synthetic_unified=synthetic_unified
+        require(type(synthetic_unified) is bool, "unified_scope")
+        if synthetic_unified:
+            from .unified_reply import scope
+            scope(self)
         self.allowed()
         require(type(real) is bool and self.g.grant.paired_dm and type(period_start) is int and
                 self.c.cfg["identity_scope"]=="single_user" and self.n.name=="pisces" and
@@ -407,6 +413,9 @@ class Paired:
                                       grouped_into=jobs[-1]["id"])
             if not self.g.ledger.remaining() or not self.g.controls.room("responder"):
                 return None
+            if self.synthetic_unified:
+                from .unified_reply import run
+                return await run(self, jobs[-1])
             job = Reply(self,jobs[-1])
             incoming = [x for x in await asyncio.to_thread(self.n.rows,"message")
                         if x["step_id"]==job.incoming]

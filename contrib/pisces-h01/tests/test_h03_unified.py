@@ -32,6 +32,8 @@ class Unified(AsyncCase):
                 return bash("FINAL='continue reading'")
             p.respond=model
             async with Host(g,self.native) as host:
+                with self.assertRaisesRegex(Rejected,"unified_scope"):
+                    Paired(host,self.store,self.start,synthetic_unified=True)
                 dm=Paired(host,self.store,self.start,route=lambda _:((t,),()))
                 ident=self.post("harbour marker")
                 await dm.poll()
