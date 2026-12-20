@@ -85,13 +85,13 @@ def coordinates(lane,item):
     return (canonical(item.get("tools"))+"\n"+canonical(item["messages"])).encode(),len(item["messages"]),state
 
 
-def synthetic(directory,answers,captures):
+def synthetic(directory,answers,captures,*,completion=83):
     def command():
         i=len(captures)
         root=directory/str(i)
         root.mkdir(mode=0o700)
         # These are declared synthetic meter values, never evidence of hits.
-        tokens=dict(inputTokens=202,reasoningOutputTokens=12,outputTokens=83)
+        tokens=dict(inputTokens=202,reasoningOutputTokens=12,outputTokens=completion)
         if i:
             tokens["cachedInputTokens"]=50
         (root/"synth.json").write_text(canonical(dict(response=answers[i],usage=tokens)))

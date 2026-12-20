@@ -203,7 +203,10 @@ class DeepSeek:
                 raise Rejected("duplicate_completion")
             self.seen.add(decoder.id)
             require(decoder.usage and "in_tok" in decoder.usage and
-                    0<decoder.usage.get("out_tok",0)<=e["receive"],"usage_incomplete")
+                    decoder.usage.get("out_tok",0)>0,"usage_incomplete")
+            # A server reporting more than its requested max_tokens violates
+            # the negotiated limit. Reject it separately from absent usage.
+            require(decoder.usage["out_tok"]<=e["receive"],"output_limit")
             msg,tools=decoder.accepted(segment.tools)
             response=None
             if not tools:

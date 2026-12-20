@@ -21,11 +21,11 @@ def call(name,value,tag=None):
 
 
 def chat(body="",*,tools=(),opaque="opaque-marker",stream=True,model="deepseek-flash",
-         finish=None,tag=None,terminal=True,include=True,meter=True):
+         finish=None,tag=None,terminal=True,include=True,meter=True,completion=83):
     header=dict(id=tag or uuid.uuid4().hex,model=model,created=1800005000,
                 object="chat.completion.chunk" if stream else "chat.completion")
     reason=finish or ("tool_calls" if tools else "stop")
-    usage=dict(prompt_tokens=142,completion_tokens=83,total_tokens=225,prompt_cache_hit_tokens=30,
+    usage=dict(prompt_tokens=142,completion_tokens=completion,total_tokens=142+completion,prompt_cache_hit_tokens=30,
                prompt_cache_miss_tokens=112,prompt_tokens_details=dict(cached_tokens=30),
                completion_tokens_details=dict(reasoning_tokens=62)) if meter else None
     msg=dict(role="assistant",content=body)
