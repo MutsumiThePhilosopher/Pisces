@@ -122,6 +122,11 @@ class TestNativeSources(AsyncCase):
                                 for d in packed["manifest"]["omitted"] if d["kind"]=="delta"))
             self.assertEqual(len(shown_groups(j,roomy.id,view,src)),1)
             self.assertIsNotNone(observed(j,cap.id,(first_source,)))
+            from atomic_clip import admissible_prefix
+            ordered = tuple(j.get("unit", roomy.id, required=True).data["manifest"]["shown"])
+            groups = tuple(tuple(src[root].input_id for root, _ in g["roots"]) for g in view)
+            self.assertEqual(admissible_prefix(ordered, len(packed["manifest"]["shown"]), groups), 0)
+            self.assertEqual(admissible_prefix(ordered, len(ordered), groups), len(ordered))
             self.assertEqual(shown_groups(j,cap.id,view,src),())
             from native_framing import audit
             layers=dict(workset=[dict(root=first_source.root,revision=first_source.revision,
