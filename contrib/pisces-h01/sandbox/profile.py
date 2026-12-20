@@ -15,13 +15,14 @@ V1_STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
 V1_COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
 V1_RESPONDER = "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325"
 H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
-SHELLM = "bca5fac121183b1401162936524640f1193e57379996bb51fbbc37a0002ed876"
+SHELLM = "38a6b4d5cb83fa3c9da9251f173d1d4b732118ef7781884b451be4d9f7502f88"
 BRIEF_STEP = "8763b8e29a03499a59e400e822e586df9a44d53191ab9cbe72ad23c999d70178"
-STEP = "327eb6fa2743e1c8aae7d3200357a19718fcbbe4b0c5569508cde5820d7549c4"
+STEP = "13e512f0546bbf1618810bc4306fed319df4a6eee934306478a7685a84729387"
 MIXED_STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
 STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
-TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
+H00_TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
+TRAJ = "1e3072a2bf0fca43e3796e95f88c27f5b4e9a559634d8acab881b7d7afa422ee"
 STOCK_COMMON = "d42bc68eba9018cdf8c0c9d2de3c0cb0dff77d9bf1459478ce187b25d05dc60a"
 BRIEF_COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
 COMMON = "4f0599ff9f24d80bee3f95738458ca52db55e61cd03505b5b7afac1175aef353"
@@ -36,7 +37,7 @@ DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
 
 RECAP = "9e518294bab2b3d2e859435377bd5c3e2bbbd1dae332de6f240b971b51c78bef"
 
-OVERLAY = "fe88893041ea5286230c42c25430f9dcee56a235f9d759c4d04592c4bb4edd49"
+OVERLAY = "c48298db5e537a9975ba8a494f49f51859379e217cac9dc07dd926abc8a4b91f"
 
 SKILLS = "3bb13894dc2b303702853c793c44500b5c162bb9009bb73f31d71cc7a2c01941"
 MEM = "22cf431f93eb0b755ee998515e643996c65606875ad268549a50738d3479d33a"
@@ -93,7 +94,8 @@ def install(native, control, *, integrated=True):
             "lab_required")
     repo = native.repo
     allowed = (SHELLM,) if integrated else (SHELLM, H00_SHELLM)
-    require(digest(repo/"bin/shellm") in allowed and digest(repo/"bin/traj") == TRAJ, "unpinned_shellm")
+    allowed_traj = (TRAJ,) if integrated else (TRAJ, H00_TRAJ)
+    require(digest(repo/"bin/shellm") in allowed and digest(repo/"bin/traj") in allowed_traj, "unpinned_shellm")
     require(shutil.which("bwrap") and os.access(BASE / "sandbox/bash", os.X_OK), "sandbox_required")
     env.update(PATH=f"{repo}/bin:{BASE}/sandbox:{repo}/tools:/usr/bin:/bin",
                HEADLONG_H01_CONTROL=str(control.directory),

@@ -25,13 +25,14 @@ _h01_model() (
 _h01_background() {
     # Keep the native renderers. Other-thread material competes for bounded
     # access before the first model request instead of entering a second time.
+    local hook="$1" trigger="$2" part
+    shift 2
     {
-        for part in "$recent_context" "$life_section" "$related_section" "$workspace_section" \
-                    "$outbound_section" "$pending_req" "$goals" "$_sched"; do
+        for part in "$@"; do
             prompt_redact "$part" || exit 78
             printf '\0'
         done
-    } | "$h01_hook" background "$trigger_step_id" || exit 78
+    } | "$hook" background "$trigger" || exit 78
 }
 
 _h01_workspace() {

@@ -3232,7 +3232,15 @@ exit \$__shellm_rc
         # can only land on the tree being killed. Monitor mode goes straight
         # back off, which also keeps "Terminated" job messages quiet.
         set -m
-        execute_code "$workdir" "$wrapped_code" "${env_vars[@]}" >> "$output_file" 2>&1 &
+        local _job_err=/dev/null
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]]; then
+            # A broker returns captured streams separately. xtrace would echo
+            # expanded data and merge command text into unterminated stdout.
+            _job_err="$rundir/.job-stderr"
+            execute_code "$workdir" "set +x${wrapped_code#set -x}" "${env_vars[@]}" >> "$output_file" 2>"$_job_err" &
+        else
+            execute_code "$workdir" "$wrapped_code" "${env_vars[@]}" >> "$output_file" 2>&1 &
+        fi
         local exec_pid=$!
         set +m
         printf '%s' "$exec_pid" > "$exec_pid_file"
@@ -3371,7 +3379,11 @@ $(tail -c "$OUTPUT_KEEP_BYTES" "$output_file" | tail -n +2)"
 
         # Clean output: strip xtrace lines for storage
         local clean_output
-        clean_output=$(printf '%s' "$output" | grep -v '^+\+ ' | grep -v '^+ ' || true)
+        if [[ "$_job_err" == /dev/null ]]; then
+            clean_output=$(printf '%s' "$output" | grep -v '^+\+ ' | grep -v '^+ ' || true)
+        else
+            clean_output=$output
+        fi
         # Write to temp file to avoid ARG_MAX when passing large output to jq
         local _stdout_tmp
         _stdout_tmp=$(mktemp)
@@ -3409,7 +3421,7 @@ $(tail -c "$OUTPUT_KEEP_BYTES" "$output_file" | tail -n +2)"
             feedback=$(build_inactivity_feedback "$output" "$prompt_type" "$kill_limit" "$kill_reason" "$had_nested")
             output_json=$(jq -n \
                 --rawfile stdout "$_stdout_tmp" \
-                --arg stderr "" \
+                --rawfile stderr "$_job_err" \
                 --argjson exit "$exit_code" \
                 --arg feedback "$feedback" \
                 --arg run_id "$_run_step_id" \
@@ -3418,7 +3430,7 @@ $(tail -c "$OUTPUT_KEEP_BYTES" "$output_file" | tail -n +2)"
         else
             output_json=$(jq -n \
                 --rawfile stdout "$_stdout_tmp" \
-                --arg stderr "" \
+                --rawfile stderr "$_job_err" \
                 --argjson exit "$exit_code" \
                 --arg run_id "$_run_step_id" \
                 --argjson exec_s "$_exec_s" \

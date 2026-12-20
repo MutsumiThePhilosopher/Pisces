@@ -747,9 +747,7 @@ cmd_show() {
             local blob_path
             blob_path="$(dirname "$traj_file")/$stdout_ref"
             if [[ -f "$blob_path" ]]; then
-                local full_stdout
-                full_stdout=$(cat "$blob_path")
-                row=$(printf '%s' "$row" | jq --arg v "$full_stdout" '.stdout = $v | del(.stdout_truncated)')
+                row=$(printf '%s' "$row" | jq --rawfile v "$blob_path" '.stdout = ($v | sub("\\n+$"; "")) | del(.stdout_truncated)')
             fi
         fi
         local stderr_ref
@@ -758,9 +756,7 @@ cmd_show() {
             local blob_path
             blob_path="$(dirname "$traj_file")/$stderr_ref"
             if [[ -f "$blob_path" ]]; then
-                local full_stderr
-                full_stderr=$(cat "$blob_path")
-                row=$(printf '%s' "$row" | jq --arg v "$full_stderr" '.stderr = $v | del(.stderr_truncated)')
+                row=$(printf '%s' "$row" | jq --rawfile v "$blob_path" '.stderr = ($v | sub("\\n+$"; "")) | del(.stderr_truncated)')
             fi
         fi
     fi

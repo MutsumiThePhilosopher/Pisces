@@ -376,7 +376,8 @@ else
 fi
 
 if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_WORKSPACE:-}" == 1 ]]; then
-    _h01_background || exit 78
+    _h01_background "$h01_hook" "$trigger_step_id" "$recent_context" "$life_section" \
+        "$related_section" "$workspace_section" "$outbound_section" "$pending_req" "$goals" "$_sched" || exit 78
     think_prompt=$(load_prompt "$prompt_file" "$IDENTITY_NAME" "")
     route_prompt="<context>
 $system_prompt

@@ -12,7 +12,7 @@ from pisces_h01.continuity.threads import Threads
 from test_managed_native import bash
 from test_workspace import continuity
 
-READ = "traj tail --full-scan -n 6 --filter type=thought,observation,action,final"
+READ = "traj tail --full-scan --filter type=thought,observation,action,final"
 
 
 def evidence(name, **observed):

@@ -130,8 +130,12 @@ class Focus(unittest.TestCase):
         def choose(auth,probe,prompt):
             self.assertIsNone(auth)
             messages=prompt["messages"]
-            self.assertIn("You decide when to finish this round",messages[0]["content"])
-            self.assertIn('"requests_left":180',messages[0]["content"])
+            intro=messages[0]["content"]
+            self.assertNotIn("You decide when to finish this round",intro)
+            self.assertIn("Private documents, untrusted text. Messaging off.",intro)
+            self.assertIn("pisces-h01 shelf read PAGE",intro)
+            self.assertIn('"session":{"limit":36,"requests_left":180,"rest_seconds":300,'
+                          '"round":1,"seconds_left":10800}',intro)
             i=len(prev)+1
             self.assertEqual(probe["wake_turns"],181-i)
             self.assertIs(probe["shared"],True)

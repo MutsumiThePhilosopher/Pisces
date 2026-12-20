@@ -181,7 +181,8 @@ class Broker:
         require(doc["state"]=="accepted" and doc["run"]==uid(run) and
                 doc["code"]==stamp(code.encode()) and
                 (script==tool_script(code) if doc["call"] else
-                 script.startswith("set -x\n"+code+"\nset +x\n")),
+                 script.startswith(("set +x\n" if self.g.grant.native_history else "set -x\n")
+                                   +code+"\nset +x\n")),
                 "execution_binding")
         require(ident not in self.running, "duplicate_worker")
         directory = Path(rundir)
