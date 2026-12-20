@@ -122,6 +122,33 @@ class Capture(AsyncCase):
                 self.assertEqual((n.id/"core_identity_prompt.md").read_text(),CUSTOM+"\n")
         self.drive(scenario,options=dict(workspace=True),**windows())
 
+    def test_explicit_goal_and_unavailable_nested_model(self):
+        n=self.native
+        marker="Index the two copies of the manual."
+        n.call("mem","add","--type","goal",marker)
+        async def scenario(j,t,g,p):
+            def choose(role,seen,block):
+                # The live compat adapter rejects auxiliary grants. Exercise
+                # the actual sandbox error, never enable another provider.
+                self.assertEqual(role,"monolith")
+                if len(seen)==1 or windows():
+                    self.assertIn(marker,canonical(block))
+                if len(seen)==1:
+                    return bash("printf '%s' 'Which index contains revision B?' | llm")
+                self.assertIn("llm: command not found",canonical(block))
+                self.assertIn("127",canonical(block))
+                return bash("FINAL='Record still requires checking.'")
+            seen,errors=instrument(g,p,choose,"nested")
+            async with Host(g,n) as h:
+                result=await h.step(t)
+                if errors:
+                    raise errors[0]
+                self.assertEqual(result.finish,"local_final",result)
+                self.assertEqual(seen,["monolith","monolith"])
+                self.assertFalse(g.grant.auxiliary)
+                self.assertEqual(len(j.items("action")),2)
+        self.drive(scenario,options=dict(workspace=True),tool_seconds=25,**windows())
+
     def test_terra_reply_notes_and_followup(self):
         async def scenario(j,t,g,p):
             def choose(role,seen,block):
@@ -165,6 +192,9 @@ class Capture(AsyncCase):
                 if role=="responder":
                     i=seen.count(role)-1
                     self.assertIn(questions[i],canonical(block))
+                    if windows():
+                        self.assertEqual(canonical(block).count(questions[i]),1)
+                        self.assertIn("last conversation message",canonical(block))
                     if i:
                         self.assertIn(NOTES if i==1 else revised,canonical(block))
                     return ("Which entry?","Entry A.","NO_REPLY")[i]

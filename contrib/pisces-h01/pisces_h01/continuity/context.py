@@ -284,6 +284,13 @@ class Compiler:
             item=dict(id=ident,ref=r.ref,source=o["source"],phase=o["phase"],
                       revision=o["revision"],segment=o["segment"],content=o["content"],
                       coverage=o["coverage"],occurred=o["occurred"],received=r.data["received"])
+            if (wide and inv.role=="responder" and inv.dialogue_trigger and
+                    o["source"]=="paired.dm" and o["refs"][-1:]==[inv.dialogue_trigger] and
+                    prefix[-1]["role"]=="user" and prefix[-1]["content"]==item["content"]):
+                # The trigger is pinned even when older turns leave the window.
+                # Preserve the observed revision and receipt without quoting it twice.
+                item.pop("content")
+                item.update(content_in="last conversation message",step_id=inv.dialogue_trigger)
             keys.update(o["effects"])
             b.allows(r.domains,inv.role)
             rows.append((ident,r,item))
@@ -398,7 +405,7 @@ class Compiler:
                 if not rows:
                     omitted.append(dict(kind="recent_activity",why="capacity"))
         if self.workspace and self.cfg.broadcast and not probe:
-            for ident, r in self.workspace.visible(inv.thread, b, role=inv.role):
+            for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])
                 data["broadcast"].append(item)
                 if (not fits() or
