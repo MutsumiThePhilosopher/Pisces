@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from . import attention, budget
+from . import attention, budget, limits
 from .codec import canonical, fields, number, parse, public_data, require
 from .config import Control, private, write_private
 from .runtime import session
@@ -72,9 +72,11 @@ def exchange(directory, args):
     body = parse(messages, 131072)
     require(len(body) == 1 and body[0]["role"] == "user", "diagnostic_messages")
     content = body[0]["content"]
-    require("Follow what holds your interest, or pause here." in content, "monolith_required")
+    expected_prompt=Path(__file__).resolve().parents[1]/"thinkers/monolith/prompt.md"
+    template=expected_prompt.read_text().split("{{goals}}")[0].strip()
+    require(template.replace("{{identity_name}}","testfish") in content, "monolith_required")
     system = Path(args[args.index("--system-prompt-file")+1]).read_bytes()
-    require(system.startswith(b"You are running in shellm") and len(system) <= 65536, "system")
+    require(len(system)<=65536 and limits.private_shell(system.decode()), "system")
     block, expected = selected(content)
     atomic(directory, "outgoing", dict(block=block, messages_sha256=digest(messages),
                                       system_sha256=digest(system)))

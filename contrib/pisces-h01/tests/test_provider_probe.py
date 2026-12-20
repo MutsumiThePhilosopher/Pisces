@@ -20,8 +20,15 @@ def client(*events):
 class Diagnostic(unittest.TestCase):
     def test_private_wake_contract_is_bounded_and_does_not_set_tool_permissions(self):
         self.assertEqual(codex_rpc.wake_instructions(0),"")
-        self.assertIn("last block",codex_rpc.wake_instructions(1))
-        self.assertIn("self-directed inquiry",codex_rpc.wake_instructions(3))
+        for remaining in (1,2,3):
+            wake=codex_rpc.wake_instructions(remaining)
+            self.assertIn("Available Bash turns including this one: "+str(remaining),wake)
+            self.assertEqual("No further feedback" in wake,remaining==1)
+            self.assertIn("No messaging or direct network access",wake)
+            self.assertIn("FINAL in a successful block",wake)
+            self.assertNotIn("self-directed inquiry",wake)
+            self.assertNotIn("last block",wake)
+            self.assertNotIn("shares this upper bound",wake)
         for value in (-1, True, "2", 4, 1.5):
             with self.assertRaises(Rejected):
                 codex_rpc.wake_instructions(value)
