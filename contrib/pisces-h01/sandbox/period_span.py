@@ -16,7 +16,7 @@ from pisces_h01.codec import fields,hashed,key,millis,parse,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer
 from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO,
-                                             FLASH_OUTPUT,FLASH_LONG)
+                                             FLASH_OUTPUT,FLASH_LONG,OWL)
 from pisces_h01.continuity.providers.tariff import companion
 from pisces_h01.continuity.policy import selected,window as token_window
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal
@@ -344,7 +344,6 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     receive=prior.receive
     if output==limits.PAIRED_OUTPUT:
         from pisces_h01.meter import TARGET
-        from pisces_h01.continuity.policy import OWL
         require(owl==OWL and prior.managed_image and target==TARGET and
                 prior.receive in (FLASH_LONG,limits.PAIRED_OUTPUT),"paired_output")
         receive=limits.PAIRED_OUTPUT
@@ -359,13 +358,19 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
         b=token_window(b,terra_target_tokens or target)
     b=verified_terra(b,terra_verified)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
-    from pisces_h01.continuity.policy import OWL
     require(owl is None or owl==OWL and target==524288,"owl_authority")
     schedule=replace(schedule,image_cognition=owl==OWL)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
              flash_paid_micro=balance.flash,terra_spent=balance.terra)
+
+
+def check_reading(base,guard,terms,funded):
+    if "reading" in terms:
+        from . import originals
+        require(funded and terms.get("owl")==OWL, "source_scope")
+        return originals.verify(base,guard,terms["reading"])
 
 
 class Span:
@@ -409,10 +414,7 @@ class Span:
                 ancestor=prior_span(base,info,self.start,review=self.review)
             self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),
                             ancestor=ancestor,window=self.window)
-        if "reading" in o:
-            from . import originals
-            require(self.funded and o.get("owl")==OWL, "source_scope")
-            originals.verify(base,guard,o["reading"])
+        check_reading(base,guard,o,self.funded)
         self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
         self._expired=False

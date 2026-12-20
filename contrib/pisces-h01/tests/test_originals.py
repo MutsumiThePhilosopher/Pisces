@@ -60,6 +60,19 @@ class Reading(unittest.TestCase):
             with self.assertRaises(Rejected):
                 use(dict(carry,**{key:"0"*64}))
 
+    def test_live_span_checks_the_installed_identity_and_reading_before_admission(self):
+        from sandbox.period_span import check_reading
+        collection=self.put()
+        data=dict(owl=period_epoch.OWL,reading=collection.stamp)
+        self.assertEqual(check_reading(self.base,self.identity,data,True),collection)
+        self.assertIsNone(check_reading(self.base,self.identity,{},False))
+        for terms,funded in ((data,False), (dict(data,owl=False),True),
+                             (dict(data,reading=hashed("absent")),True)):
+            with self.subTest(funded=funded), self.assertRaises((Rejected,Fault,OSError)):
+                check_reading(self.base,self.identity,terms,funded)
+        with self.assertRaises(Rejected):
+            check_reading(self.base,dict(self.identity,instance="unrelated"),data,True)
+
     def test_catalogue_limits_digests_and_partial_streams(self):
         for x in (dict(bytes=0),dict(bytes=True),dict(bytes=originals.SIZE+1),
                   dict(sha256="0"*64),dict(description="data\nnot a prompt"),dict(extra=1),
