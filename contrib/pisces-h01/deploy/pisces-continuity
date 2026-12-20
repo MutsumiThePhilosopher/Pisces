@@ -47,7 +47,7 @@ HELP="""pisces-continuity MODE SLOT
   --extend-archive  authorize 96 snapshots only for this stopped private slot, no deletion
   --check-terra     stopped private slot, verify a one-period policy on stdin. No network
   --allow-terra     exercise that explicit one-period authority. Root operator only
-  --verify-closed   read-only proof that a stopped controller rejected a DM before dispatch
+  --verify-closed   verify a supported, stopped interruption on a defensive copy
   --seal-closed     archive a verified closed controller on a copy with no new calls
   --reconcile       finish a drained, verified archive only. No retries or new calls
   --check-return    verify complete receipt history and eligibility for classic H01

@@ -14,12 +14,11 @@ from deep_fixture import call, chat
 from native import BASE
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.communication import literal
+from pisces_h01.continuity.journal import attachment
 from pisces_h01.continuity.providers.increment import confirmed, read
 from sandbox import managed_period as owner, period_flash, sealed
-from sandbox.period_mail import proposal_parts
 from test_dual_vault import old_checkout, run
 from test_period_mail import private_log
-from test_period_vault import changes
 
 
 class NativePost(unittest.TestCase):
@@ -30,6 +29,7 @@ class NativePost(unittest.TestCase):
         self.exercise(True)
 
     def test_outer_owner_accepts_only_one_bound_literal_for_offered_operation(self):
+        from sandbox.period_mail import proposal_parts
         e=dict(provider="deepseek",mode="tools")
         for op in ("share","answer"):
             other="share" if op=="answer" else "answer"
@@ -47,7 +47,7 @@ class NativePost(unittest.TestCase):
             for invalid in ("echo ok\n"+code,code+"\ntrue",code+"\n\n",
                            code.replace("<<'MESSAGE'","<<MESSAGE"),literal(other,body),
                            code.replace("page.","page.\nMESSAGE\ncat file"),
-                           literal(op,"https://invalid.example")):
+                           literal(op,"https://invalid.example"),literal(op,"The page was a1234567c.")):
                 bad.append(dict(rec,tools=(dict(item,value=invalid),)))
             for attempt in bad:
                 with self.assertRaises(Rejected):
@@ -57,7 +57,9 @@ class NativePost(unittest.TestCase):
                     proposal_parts(dict(e,mode=mode),SimpleNamespace(**rec),op,limit)
 
     def exercise(self, hostile):
-        marker=secrets.token_hex(6)
+        # A random hex nonce can contain a seven-digit number. Separate
+        # intentionally filtered payloads from the positive control.
+        marker="".join(secrets.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(12))
         pieces=["I found a map of the river.", "The page reference was "+marker+"."]
         code=literal("share","\n[[next]]\n".join(pieces))
         attempts=[]
@@ -70,6 +72,7 @@ class NativePost(unittest.TestCase):
                 ["continuity keep <<'INPUT'\n{\"wrong\":true}\nINPUT"],
                 ["printf '%s' 'scratch' > /tmp/trace && printf '%s' note > /lab/notes/cache.md"],
                 ["test ! -f /tmp/trace && cat /lab/notes/cache.md"],
+                [literal("share","The page reference was aa1234567b.")],
             ])
         attempts.append([code+("\n" if hostile else "")])
         runs=[]
@@ -138,13 +141,30 @@ class NativePost(unittest.TestCase):
                 self.assertEqual(runs[5][1][-1]["rc"],75)
                 self.assertIn("unexpected_field",runs[5][1][-1]["stderr"])
                 self.assertEqual(runs[7][1][-1]["stdout"],"note")
-            committed=[x["data"] for x in changes(slot,2,"part")
-                       if x["expected"] and x["data"]["purpose"]=="share"]
+                blocked=runs[8][1][-1]
+                self.assertEqual(blocked["rc"],75)
+                self.assertIn("outbound_filter",blocked["stderr"])
+                self.assertNotIn("1234567",blocked["stderr"])
+            # Only native trajectory sequence expresses order. Attachment
+            # directory enumeration is unrelated to the time of delivery.
+            end=private_log(slot,2)
+            rows=[json.loads(line) for line in end[len(private_log(slot,1)):].splitlines()]
+            ctl=SimpleNamespace(directory=slot/"checkpoints/v2/private")
+            committed=[]
+            for row in rows:
+                if row["type"]!="continuity.event" or row["body"]["kind"]!="part.terminal":
+                    continue
+                event=attachment(ctl,row["body"]["attachment"])
+                for x in event["changes"]:
+                    if x["collection"]=="part" and x["data"]["purpose"]=="share":
+                        self.assertTrue(x["expected"])
+                        committed.append(x["data"])
             self.assertEqual([x["index"] for x in committed],[1,2])
             self.assertEqual(len({x["group"] for x in committed}),1)
             self.assertTrue(all(x["state"]=="simulated" for x in committed))
-            end=private_log(slot,2)
-            rows=[json.loads(line) for line in end[len(private_log(slot,1)):].splitlines()]
+            self.assertLessEqual(committed[0]["ended"],committed[1]["at"])
+            self.assertEqual([x["out"] for x in committed],
+                [x["step_id"] for x in rows if x["type"]=="message" and x["content"] in pieces])
             self.assertEqual([x["content"] for x in rows if x["type"]=="message"
                               and x["content"] in pieces],pieces)
             self.assertTrue(launch("preflight")["ready"])

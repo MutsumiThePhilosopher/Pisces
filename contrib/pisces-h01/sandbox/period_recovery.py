@@ -33,12 +33,14 @@ def outer(base,guard,path,info):
                 period_grant.LIVE if g.purpose=="private" else native_model.SIMULATED)
             and not period_service.held(path/"grant") and
             all(not os.path.lexists(path/k) for k in ("drained","sealed","halt","returned")),"unreviewed_effect")
+    from . import period_late as late
     files=sorted(path.glob("reservation-*"))
     mixed=g.policy_version==MIXED
     count=len(list(path.glob("receipt-*")))
+    interrupted=late.candidate(path,g,count)
     limited=bool(mixed and info.get("carry",{}).get("manual") is True
                  and g.flash_paid_micro is None and 0<count==len(files))
-    auxiliary=bool(mixed and info.get("carry",{}).get("monetary") is True
+    auxiliary=bool(mixed and not interrupted and info.get("carry",{}).get("monetary") is True
                    and g.flash_paid_micro is not None and 0<count==len(files))
     # The quiet-drain race guard writes an empty mtime marker on input.
     # It has no send authority. Never discount other files or data here.
@@ -47,12 +49,16 @@ def outer(base,guard,path,info):
     if edge in mail:
         require(private(edge).stat().st_size==0,"invalid_mail_edge")
         mail.remove(edge)
-    require(len(files)==count+int(mixed and not (limited or auxiliary)) and count<g.calls and
+    require(len(files)==count+int(mixed and not (limited or auxiliary or interrupted))
+            and (count<g.calls or interrupted and count==g.calls) and
             (not mixed or 0<count<=len(files)<=g.calls) and
-            (limited or auxiliary or not mail),"missing_terminal")
+            (limited or auxiliary or interrupted or not mail),"missing_terminal")
     tickets=[]
     unused=None
-    for n,entry in enumerate(files,1):
+    if interrupted:
+        require(not limited and not (path/"owner-revoked").exists(),"feedback_scope")
+        tickets=late.evidence(path,info)
+    for n,entry in enumerate(() if interrupted else files,1):
         b=read(entry)
         require(entry.name==f"reservation-{n:03}" and b["ordinal"]==n and
                 b["grant"]==g.id and b["policy"]==g.fingerprint and b["provider"] in g.backends
@@ -85,7 +91,7 @@ def outer(base,guard,path,info):
                 and {"in_tok","out_tok"}<=r["usage"].keys(),"receipt_mismatch")
         tickets.append([uid(r["request"]),n,b["hash"],hashed(r)])
     confirmed={}
-    if limited or auxiliary:
+    if limited or auxiliary or interrupted:
         # A post is irrevocable. Match each earlier reply against the exact
         # request and output id in the sandbox before permitting any handoff.
         for entry in path.glob("mail-attempt-*"):
@@ -100,7 +106,7 @@ def outer(base,guard,path,info):
             confirmed[ident]=[uid(post["request"]),uid(post["out"]),post["version"]]
         require(len(mail)==2*len(confirmed),"mail_unsettled")
     return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
-                prefix=info["prefix"],tickets=tickets,unused=unused,
+                prefix=info["prefix"],tickets=tickets,unused=unused,interrupted_feedback=interrupted,
                 limit=tickets[-1][0] if limited else None,confirmed=confirmed,auxiliary=auxiliary)
 
 
@@ -114,6 +120,9 @@ def copied(home,source,body):
     expected=body["tickets"]
     unused=body.get("unused")
     mixed=g.policy_version==MIXED
+    if body.get("interrupted_feedback"):
+        from . import period_late
+        return period_late.reconcile(c,g,body)
     if body.get("auxiliary"):
         return auxiliary_close(c,g,body)
     limit=body.get("limit")
@@ -401,6 +410,7 @@ def start(base,guard,mode):
     if mode=="verify-closed":
         return dict(ok=True,mode=mode,previous=info["previous"],stopped=True,
                     reserved=len(proof["proof"]),unsubmitted=proof["recovery"]["local_slots"],attempts=proof["mail"]["attempts"],executions=proof["actions"],
+                    interrupted_feedback=proof["recovery"].get("local_slots")==0,
                     output_limit=bool(proof["recovery"].get("limit")),
                     invalid_tool=bool(proof["recovery"].get("invalid_tool")),
                     new_calls=0,new_effects=0,automatic_resume=False)

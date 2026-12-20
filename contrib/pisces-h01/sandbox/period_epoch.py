@@ -13,7 +13,7 @@ from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
 from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
-from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal
+from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal,period_late
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
@@ -78,7 +78,9 @@ def closed(base,report,now):
     reason=stamp["reason"]
     terminal=report.get("terminal_review")
     require(not (terminal and report.get("crossed_review")),"ambiguous_review")
-    reviewed=not stamp["ok"] and (period_terminal.verify(path,info,frame,stamp,terminal)
+    interrupted=(reason==period_late.PHASE and not terminal and not report.get("crossed_review")
+                 and period_late.verify(path,info,frame,stamp))
+    reviewed=interrupted or not stamp["ok"] and (period_terminal.verify(path,info,frame,stamp,terminal)
                 if terminal else period_crossed.verify(path,info,frame,stamp,report.get("crossed_review")))
     require(reviewed or reason=="drain" and all(private(p/"drain").stat().st_size==0 for p in (folder,path))
             or reason in ("budget","rounds","time_margin") and
@@ -94,11 +96,12 @@ def closed(base,report,now):
             and report["guard_digest"]==obj["guard"]==info["original_guard"]
             and report["generation"]==stamp["generation"]==obj["generation"]+carry["block"]
             and stamp["epoch"]==report["epoch"] and stamp["digest"]==report["continuity_digest"]
-            and stamp["mail"]==frame["mail"] and not stamp.get("recovered") and "recovery" not in frame
+            and stamp["mail"]==frame["mail"] and (interrupted or not stamp.get("recovered") and "recovery" not in frame)
             and summary["grant"]==report["last_grant"] and summary["started"]==summary["ended"]
             and (reviewed or not summary["failures"])
             and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing"))
-            and not any(os.path.lexists(path/k) for k in ("stage","owner-revoked","returned","halt"))
+            and (interrupted or not os.path.lexists(path/"stage"))
+            and not any(os.path.lexists(path/k) for k in ("owner-revoked","returned","halt"))
             and not os.path.lexists(folder/"halt"),"epoch_not_closed")
     return obj,carry,reason
 
@@ -195,6 +198,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if end==period_late.PHASE:
+        return obj["schema"]==CONTINUE and obj["allow"]==period_late.FOLLOW and "reviewed" not in obj
     if end=="segment_failed" and period_terminal.allowed(obj):
         return True
     if obj["schema"]==RESIZE:

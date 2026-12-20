@@ -31,6 +31,9 @@ class DeepSeek:
         self.external=service.external
         self.active=None
         self.transcripts={}
+        # One-shot routing evidence. A tool can finish after the provider
+        # history is gone. Never keep its script, arguments or message here.
+        self.awaiting={}
         self.retired={}
         self.revoked=False
         self.seen=set()
@@ -56,6 +59,8 @@ class DeepSeek:
 
     def drop(self,sid,expected=None,reason=None):
         old=self.transcripts.get(sid)
+        if reason!="expired" and (expected is None or old and expected==old.sequence):
+            self.awaiting.pop(sid,None)
         if old and (expected is None or expected==old.sequence):
             self.transcripts.pop(sid)
             if reason and self.profile.target:
@@ -102,6 +107,9 @@ class DeepSeek:
         if reason:
             self.drop(sid,reason=reason)
             old=None
+        # A new request for this session supersedes any abandoned call
+        # group (e.g. a stale cancelled proposal with no provider reply).
+        self.awaiting.pop(sid,None)
         segment=old or self.new(packet,enabled)
         messages,checks=segment.delta(packet,native)
         def encode():
@@ -190,10 +198,14 @@ class DeepSeek:
             current_world=world_bindings(packet.manifest)
             def fence():
                 activity.sending()
+                if self.profile.buffer_seconds and time.monotonic()>=segment.expiry:
+                    # Only this local pre-write fence may attest non-delivery.
+                    if not submitted and activity.gate.grant.managed_image and hasattr(activity,"expire_input"):
+                        activity.expire_input(segment)
+                    raise Rejected("buffer_expired")
                 self.profile.allows(segment.domains,e["role"])
                 require(not self.revoked and self.active==ident and scope(packet,self.version)==segment.bound
-                        and (not self.external or self.approved(activity.gate.grant)) and
-                        (not self.profile.buffer_seconds or time.monotonic()<segment.expiry)
+                        and (not self.external or self.approved(activity.gate.grant))
                         and (witness.matches(segment) if witness else
                              segment.recall_live(getattr(activity.gate,"j",None))
                              and world_live(activity.gate,segment.world_sources)
@@ -248,8 +260,13 @@ class DeepSeek:
                 response=native_reply(dict(response=msg["content"]),e["receive"],
                             shared=e["role"]=="monolith",measured=decoder.usage["out_tok"])
             require(not self.revoked,"revoked")
-            if self.profile.buffer_seconds:
-                require(time.monotonic()<segment.expiry,"buffer_expired")
+            if self.profile.buffer_seconds and time.monotonic()>=segment.expiry:
+                # The already submitted response is complete and metered.
+                # Expiry discards the protocol cache, not the actual receipt.
+                self.drop(sid,reason="expired")
+                if self.profile.target and sid not in self.retired:
+                    self.retired[sid]=self.retirement(segment,"expired")
+            elif self.profile.buffer_seconds:
                 segment.commit(packet,messages,checks,msg)
                 segment.last_tokens=decoder.usage["in_tok"]
                 segment.cached=decoder.usage.get("cached")
@@ -262,6 +279,9 @@ class DeepSeek:
                 if previous is not None and previous is not segment:
                     previous.clear()
                 committed=True
+            if tools:
+                self.awaiting[sid]=(ident,segment.sequence,hashed([x["id"] for x in tools]),
+                                     tuple(x["name"] for x in tools))
             return bound_receipt(packet,"completed",response=response,tools=tools,**result)
         except (Exception,asyncio.CancelledError) as error:
             reason=str(error) if isinstance(error,(Fault,Rejected)) else "transport"
@@ -296,12 +316,32 @@ class DeepSeek:
         require(not self.revoked and e["provider"]=="deepseek" and e["state"]=="completed"
                 and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
                 and gate.sessions.current(e),"feedback_authority")
-        segment=self.transcripts.get(e["session"])
-        require(segment and segment.pending and time.monotonic()<segment.expiry,"feedback_expired")
-        rows=verified_results(gate,e,self.profile,segment.domains,proofs,skipped=skipped)
-        segment.receipts(request,rows)
-        if skipped:
-            self.drop(e["session"],segment.sequence)
+        rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs,skipped=skipped)
+        self.accept_feedback(e["session"],request,rows)
+
+    def accept_feedback(self,sid,request,rows):
+        """Settle the exact group once even if its private transcript has expired.
+
+        Call only with broker-verified results. Preserve the proof in the
+        native trajectory. A cold rebuild can use explicit observations but
+        must never resurrect a protocol-only assistant/tool sequence.
+        """
+        binding=self.awaiting.get(sid)
+        require(not self.revoked and binding and binding[0]==request and rows
+                and all(m.get("role")=="tool" and type(m.get("content")) is str for m in rows)
+                and hashed([m.get("tool_call_id") for m in rows])==binding[2],"feedback_scope")
+        segment=self.transcripts.get(sid)
+        if segment:
+            require(segment.sequence==binding[1] and segment.origin==request and segment.pending,
+                    "feedback_scope")
+            if time.monotonic()>=segment.expiry:
+                self.drop(sid,segment.sequence,"expired")
+            else:
+                segment.receipts(request,rows)
+                if rows[-1]["content"]==SKIPPED:
+                    self.drop(sid,segment.sequence)
+        self.awaiting.pop(sid,None)
+        return binding[3]
 
     def checkpoint(self,session):
         segment=self.transcripts.get(session)
@@ -319,6 +359,7 @@ class DeepSeek:
 
     async def revoke(self):
         self.revoked=True
+        self.awaiting.clear()
         self.retired.clear()
         for sid in tuple(self.transcripts):
             self.drop(sid)
