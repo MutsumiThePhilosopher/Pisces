@@ -13,7 +13,7 @@ from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
 from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL
-from . import managed_period as owner,period_pair,period_window,period_span as span
+from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
@@ -43,7 +43,7 @@ def closed(base,report,now):
     carry=info["carry"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
-    obj=fields(record["terms"],KEYS,("owl",))
+    obj=fields(record["terms"],KEYS,("owl","reviewed"))
     from pisces_h01.continuity.policy import Grant
     bound=Grant.load(info["authority"])
     require(bound.backends["deepseek"].target==span.requested_window(obj)
@@ -54,10 +54,12 @@ def closed(base,report,now):
     stamp=owner.read(path/"sealed")
     summary=frame["summary"]
     reason=stamp["reason"]
-    require(reason=="drain" and all(private(p/"drain").stat().st_size==0 for p in (folder,path))
+    reviewed=not stamp["ok"] and period_crossed.verify(
+        path,info,frame,stamp,report.get("crossed_review"))
+    require(reviewed or reason=="drain" and all(private(p/"drain").stat().st_size==0 for p in (folder,path))
             or reason in ("budget","rounds","time_margin") and
             not any(os.path.lexists(p/"drain") for p in (folder,path)),"unplanned_end")
-    require(stamp["ok"] and end["ok"] and stamp["stopped"] and end["stopped"]
+    require((reviewed or stamp["ok"] and end["ok"]) and stamp["stopped"] and end["stopped"]
             and reason==end["reason"] and not end["automatic_resume"] and
             obj["schema"] in SCHEMAS and carry["span"]==obj["id"]
             and record["stamp"]==carry["authority"]==hashed(obj)
@@ -70,7 +72,8 @@ def closed(base,report,now):
             and stamp["epoch"]==report["epoch"] and stamp["digest"]==report["continuity_digest"]
             and stamp["mail"]==frame["mail"] and not stamp.get("recovered") and "recovery" not in frame
             and summary["grant"]==report["last_grant"] and summary["started"]==summary["ended"]
-            and not any(summary[k] for k in ("failures","unanswered","mailbox","tools","queued","inflight","computing"))
+            and (reviewed or not summary["failures"])
+            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing"))
             and not any(os.path.lexists(path/k) for k in ("stage","owner-revoked","returned","halt"))
             and not os.path.lexists(folder/"halt"),"epoch_not_closed")
     return obj,carry,reason
@@ -98,8 +101,12 @@ def history(base,report,now):
         prior=owner.read(prev/"sealed")
         require(terms["generation"]==prior["generation"]<cursor["generation"]
                 and terms["prefix"]==prior["compatibility"]["prefix"]["sha256"],"epoch_ancestry")
+        review=owner.read(folder/"authority").get("crossing")
+        require(("reviewed" not in terms and review is None) or
+                (review and terms["reviewed"]==hashed(review) and terms["schema"]==CONTINUE
+                 and terms["allow"]==period_crossed.ALLOW),"review_history")
         cursor=dict(report,generation=terms["generation"],last_grant=terms["previous"],
-                    epoch=prior["epoch"],continuity_digest=prior["digest"])
+                    epoch=prior["epoch"],continuity_digest=prior["digest"],crossed_review=review)
 
 
 @dataclass(frozen=True)
@@ -139,7 +146,7 @@ def reconcile(base,guard,report,now):
                     "epoch_history")
             inbox=carry["inbox_start"]
         else:
-            require(terms["allow"]==FOLLOW and end=="drain" and parent["schema"] in SCHEMAS
+            require(continuation(terms,end) and parent["schema"] in SCHEMAS
                     and terms.get("owl")==parent.get("owl")
                     and all(terms[k]==parent[k] for k in ("funding","until","context","study","pair"))
                     and carry["inbox_start"]==inbox,"epoch_continuation")
@@ -159,9 +166,15 @@ def boundary(base,grant,total,parent):
     return receipt(grant,carry,owner.read(path/"sealed"),owner.read(folder/"closed"),total)
 
 
+def continuation(obj,end):
+    if end=="drain":
+        return obj["allow"]==FOLLOW and "reviewed" not in obj
+    return end=="segment_failed" and obj["allow"]==period_crossed.ALLOW and "reviewed" in obj
+
+
 def bind(obj,report,template,book,now,target,pair):
     """This entry accepts only a new, separately supplied root operator document."""
-    fields(obj,KEYS,("owl",))
+    fields(obj,KEYS,("owl","reviewed"))
     require("owl" not in obj or obj["owl"]==OWL,"owl_authority")
     terms=book.prior
     prior,info=template
@@ -172,6 +185,13 @@ def bind(obj,report,template,book,now,target,pair):
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
+    if book.end=="segment_failed":
+        proof=report.get("crossed_review")
+        require(proof and obj["schema"]==CONTINUE and obj.get("reviewed")==hashed(proof)
+                and proof["grant"]==prior.id and proof["state"]==report["continuity_digest"]
+                and proof["epoch"]==report["epoch"],"review_scope")
+    else:
+        require("reviewed" not in obj and not report.get("crossed_review"),"unexpected_review")
     if obj["schema"]==NEW:
         require(obj["allow"]==ALLOW and issued>=terms["until"] and
                 uid(funding["anchor"])==prior.id and funding["id"]==obj["id"]
@@ -179,7 +199,7 @@ def bind(obj,report,template,book,now,target,pair):
         balance=span.Meter()
         inbox=now
     else:
-        require(obj["schema"]==CONTINUE and obj["allow"]==FOLLOW and book.end=="drain"
+        require(obj["schema"]==CONTINUE and continuation(obj,book.end)
                 and terms["schema"] in SCHEMAS and obj.get("owl")==terms.get("owl") and
                 all(obj[k]==terms[k] for k in ("funding","until","context","study","pair"))
                 and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")

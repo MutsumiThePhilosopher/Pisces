@@ -19,7 +19,7 @@ from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXT
                                              FLASH_OUTPUT,FLASH_LONG)
 from pisces_h01.continuity.providers.tariff import companion
 from pisces_h01.continuity.policy import selected,window as token_window
-from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue
+from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
@@ -110,6 +110,10 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             terms,proof=period_window.inspect(path,info,frame,stamp)
             require(window==proof and terms["incident"]==review,"inbox_history")
             clock_checked=True
+        elif not stamp["ok"] and g.managed_image and stamp["reason"]=="segment_failed":
+            require(window and (period_crossed.linked(path,info,frame,stamp,child) if child else
+                    period_crossed.verify(path,info,frame,stamp,report.get("crossed_review"))),
+                    "crossing_history")
         elif not stamp["ok"] and os.path.lexists(path/"drain"):
             require(window and not queue_checked and
                     (period_queue.linked(path,info,frame,stamp,child) if child else
@@ -358,10 +362,12 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
+        self.crossing=report.get("crossed_review")
+        require(self.funded or ("reviewed" not in o and not self.crossing),"unexpected_review")
         if self.funded:
             book,template=period_epoch.reconcile(base,guard,report,self.start)
             self.review,self.window=book.review,book.window
@@ -404,6 +410,16 @@ class Span:
 
     def reviewed_parent(self,report,stamp):
         """Only the immediately preceding failed seal can cross this one boundary."""
+        if getattr(self,"crossing",None):
+            return bool(self.funded and self.index==0 and self.obj["allow"]==period_crossed.ALLOW
+                  and self.stamp==hashed(self.obj) and self.obj.get("reviewed")==hashed(self.crossing)
+                  and self.crossing==report.get("crossed_review")
+                  and self.obj["previous"]==self.prior.id==report["last_grant"]==self.crossing["grant"]
+                  and self.obj["generation"]==report["generation"]==stamp["generation"]
+                  and self.crossing["state"]==report["continuity_digest"]==stamp["digest"]
+                  and stamp["ok"] is False and stamp["reason"]=="segment_failed" and stamp["stopped"]
+                  and stamp["replay_matches"] and not stamp["automatic_resume"]
+                  and not any(stamp["pending"].values()))
         if getattr(self,"window",None) and self.obj["schema"]==period_queue.SCHEMA:
             if not (self.index==0 and self.obj["allow"]==period_queue.ALLOW and
                     self.obj["withdrawal"]==report.get("queue_review") and self.stamp==hashed(self.obj)
@@ -457,6 +473,10 @@ class Span:
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
+        if not self.index and self.crossing:
+            require(self.crossing["epoch"]==report["epoch"] and self.funded and g.managed_image,
+                    "crossing_owner")
+            report["unanswered"]=p.carry["unanswered"]=uid(self.crossing["incoming"])
         if "owl" in o:
             require(g.managed_image and self.funded,"owl_authority")
             p.carry["owl"]=o["owl"]
@@ -510,7 +530,10 @@ def run(slot,base,guard,report,raw,check):
                         previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)
         if not s.index:
             s.folder.mkdir(mode=0o700)
-            owner.save(s.folder,"authority",dict(stamp=s.stamp,terms=s.obj,started=s.start))
+            authority=dict(stamp=s.stamp,terms=s.obj,started=s.start)
+            if s.crossing:
+                authority["crossing"]=s.crossing
+            owner.save(s.folder,"authority",authority)
         if s.stopping():
             break
         result=p.run_joined(launch,emit=lambda _:None)

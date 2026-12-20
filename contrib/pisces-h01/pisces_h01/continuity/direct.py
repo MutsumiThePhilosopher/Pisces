@@ -89,7 +89,7 @@ class Paired:
         self.error = None
         self.polls = 0
         self.pending_dm = False
-        self.unanswered = None
+        self.unanswered = self.crossed = None
         self.outbound = Outbound(self)
         require(not self.host.broker.messenger,"delivery_owner")
         self.host.broker.messenger=self.outbound
@@ -264,22 +264,37 @@ class Paired:
         self.unanswered=None
         row=self.j.get("reply",ident,required=True)
         x=row.data
-        # Only a signed reconciliation on the immediately preceding owner may
-        # identify the failed composition or interrupted autonomous reservation.
-        proofs=[self.j.detail(ref)["facts"] for ref in self.j.order
-                if self.j.events[ref]["epoch"]==self.j.epoch-1 and
-                   self.j.events[ref]["kind"]=="compute.reconciled"]
-        require(len(proofs)==1 and proofs[0].get("schema")=="pisces.unsubmitted/1"
-                and proofs[0]["incoming"]==ident,"unverified_catchup")
-        u=self.j.get("unit",uid(proofs[0]["refused"]),required=True)
-        require((x.get("unit")==u.data["request"] or
-                 (not x.get("unit") and proofs[0].get("outer") and u.data["role"]=="monolith"))
-                and self.g.grant.policy_version in (MIXED,"compat.2") and x["state"]=="failed"
-                and x["reason"]=="no_completion" and x["id"]==ident and not x.get("out")
-                and x["grant"]==u.data["grant"]!=self.j.grant and u.data["state"]=="rejected"
-                and u.data["accounting"]=="not_submitted" and not u.data.get("presented")
-                and u.data["receipt"]["reason"]=="before_dispatch" and x["thread"]==self.thread,
-                "reply_reauthorization")
+        if self.crossed:
+            # A failed service is not a retry permit. This signed replay
+            # describes the *unclaimed* latest job, not the earlier paid reply.
+            from sandbox.period_crossed import PROOF,missed
+            check,self.crossed=self.crossed,None
+            u=self.j.get("unit",uid(check["withdrawn"]),required=True)
+            from .cognition_compute import known_unsent
+            require(check["schema"]==PROOF and self.real and self.g.grant.managed_image
+                    and self.g.grant.policy_version==MIXED and check["incoming"]==ident==x["id"]
+                    and check["ticket"]==hashed(x) and missed(x) and x["thread"]==self.thread
+                    and x["epoch"]==u.data["epoch"]==check["epoch"]==self.j.epoch-1
+                    and x["grant"]==u.data["grant"]==check["grant"]!=self.j.grant
+                    and u.data["role"]=="notes" and known_unsent(u.data),"crossed_reply")
+            if not 0<=self.j.clock()-x["received"]<10_800_000:
+                return
+        else:
+            # Original interrupted-reservation protocol.
+            proofs=[self.j.detail(ref)["facts"] for ref in self.j.order
+                    if self.j.events[ref]["epoch"]==self.j.epoch-1 and
+                       self.j.events[ref]["kind"]=="compute.reconciled"]
+            require(len(proofs)==1 and proofs[0].get("schema")=="pisces.unsubmitted/1"
+                    and proofs[0]["incoming"]==ident,"unverified_catchup")
+            u=self.j.get("unit",uid(proofs[0]["refused"]),required=True)
+            require((x.get("unit")==u.data["request"] or
+                     (not x.get("unit") and proofs[0].get("outer") and u.data["role"]=="monolith"))
+                    and self.g.grant.policy_version in (MIXED,"compat.2") and x["state"]=="failed"
+                    and x["reason"]=="no_completion" and x["id"]==ident and not x.get("out")
+                    and x["grant"]==u.data["grant"]!=self.j.grant and u.data["state"]=="rejected"
+                    and u.data["accounting"]=="not_submitted" and not u.data.get("presented")
+                    and u.data["receipt"]["reason"]=="before_dispatch" and x["thread"]==self.thread,
+                    "reply_reauthorization")
         if self.error or self.pending_dm or not self.g.inbox.deps.valid({CONVERSATION:x["version"]}):
             return
         if self.ready():

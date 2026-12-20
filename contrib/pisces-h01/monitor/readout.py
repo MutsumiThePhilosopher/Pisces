@@ -494,13 +494,56 @@ def entry_key(grant,n,request):
 HISTORY = 4
 
 
+def funded_boundary(folder,auth,info,g,older,seal):
+    """A new budget starts a fresh view. Only a continuation inherits earlier calls."""
+    from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed
+    obj=auth["terms"]
+    carry=info["carry"]
+    old=older["carry"]
+    first=carry["block"]==1
+    new=obj["schema"]==epoch.NEW
+    funding=obj["funding"]
+    reviewed=not new and "reviewed" in obj
+    crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
+    expected=epoch.ALLOW if new else period_crossed.ALLOW if reviewed else epoch.FOLLOW
+    require((crossing or seal["ok"]) and obj["allow"]==expected
+            and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
+            and g.backends["codex"].target==span.terra_target(obj)
+            and g.backends["codex"].verified_window_tokens==span.terra_bound(obj)
+            and g.backends["deepseek"].target==span.requested_window(obj)
+            and g.backends["deepseek"].max_output==obj["flash_output"]
+            and funding["issued"]<=carry["inbox_start"]==carry["origin"]<=auth["started"]
+            and all(carry[k]==obj[k] for k in ("material","export","target","study"))
+            and obj["until"]<=funding["issued"]+span.MAXIMUM,"epoch_scope")
+    if first:
+        require(old["span"]==obj["predecessor_span"] and
+                g.terra_spent==obj["terra_spent"] and g.flash_paid_micro==obj["paid_micro_cny"]
+                and g.initiative_limit==obj["initiatives"],"epoch_predecessor")
+        if new:
+            require(funding["id"]==obj["id"] and funding["anchor"]==obj["previous"]
+                    and old["until"]<=funding["issued"] and carry["origin"]==auth["started"]
+                    and all(obj[k]==v for k,v in span.Meter().terms().items()),"epoch_boundary")
+            return True
+        previous=folder.parent/("span-"+uid(old["span"]))
+        require(not previous.is_symlink() and (crossing if reviewed else seal["reason"]=="drain"),"epoch_parent")
+        parent=owner.read(previous/"authority")
+        terms=parent["terms"]
+        require(terms["schema"] in epoch.SCHEMAS and terms["id"]==old["span"]
+                and parent["stamp"]==hashed(terms)==old["authority"]
+                and obj.get("owl")==terms.get("owl") and all(obj[k]==terms[k]
+                for k in epoch.FIXED+("context","study","funding","pair","until")),"epoch_continuation")
+    require(old["inbox_start"]==carry["inbox_start"] and old["until"]==carry["until"]
+            and old.get("owl")==carry.get("owl") and old["target"]==carry["target"],"epoch_inbox")
+    return False
+
+
 def prior_periods(current):
     """Verify immutable predecessors, including shortened or extended blocks of one span."""
     from sandbox import managed_period as owner,period_status
     from sandbox.period_span import (MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
                                      OBSERVE,SUPERVISED,window_scope)
     from sandbox.period_review import linked
-    from sandbox import period_window,period_queue
+    from sandbox import period_window,period_queue,period_epoch,period_crossed
     path,info,g=current
     for _ in range(HISTORY):
         carry=info.get("carry")
@@ -517,17 +560,18 @@ def prior_periods(current):
                 older["previous"]+1==info["previous"]==seal["generation"] and
                 seal["root"]==info["root"] and
                 info["previous_digest"]==seal["digest"]==frame["digest"] and
-                (seal["ok"] or (period_window.linked if frame["mail"]["fault"] else linked)(
-                    prev,older,frame,seal,info)) and
+                (seal["ok"] or (period_window.linked if frame["mail"]["fault"] else
+                    period_crossed.linked if prior.managed_image else linked)(prev,older,frame,seal,info)) and
                 seal["replay_matches"] and seal["stopped"] and
                 not any(seal["pending"].values()) and not frame["mail"]["unknown"] and
-                carry["origin"]<=older["start"]<=info["start"]<info["end"],"predecessor")
+                older["start"]<=info["start"]<info["end"],"predecessor")
         if "span" in carry:
             folder=path.parent/("span-"+uid(carry["span"]))
             require(not folder.is_symlink(),"span_path")
             auth=owner.read(folder/"authority")
             obj=auth["terms"]
             block=count(carry["block"],96)
+            boundary=obj["schema"] in period_epoch.SCHEMAS and funded_boundary(folder,auth,info,g,older,seal)
             if obj["schema"]==OBSERVE:
                 require(obj["allow"]==SUPERVISED and seal["ok"] and
                         carry["inbox_start"]==older["carry"]["inbox_start"] and
@@ -570,19 +614,22 @@ def prior_periods(current):
                         (block>1 and carry["inbox_start"]==older["carry"]["inbox_start"] or
                          block==1 and seal["ok"] is False and frame["mail"]["fault"]),"inbox_history")
             require(block>0 and g.terra_spent is not None and
-                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA,OBSERVE,period_queue.SCHEMA) and
+                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA,OBSERVE,period_queue.SCHEMA,*period_epoch.SCHEMAS) and
                     auth["stamp"]==carry["authority"]==hashed(obj) and
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and
                     auth["started"]<=info["start"] and info["end"]<=carry["until"]==obj["until"]
                     and 0<obj["until"]-auth["started"]<=MAXIMUM and
-                    carry["origin"]==older["carry"]["origin"] and
+                    (boundary or carry["origin"]==older["carry"]["origin"]) and
                     (block==1 and obj["previous"]==ident or block>1 and
                      older["carry"]["authority"]==auth["stamp"] and
                      older["carry"]["block"]==block-1),"span_history")
+            if boundary:
+                return
         else:
             require(older["end"]==info["end"] and
                     0<info["end"]-carry["origin"]<=10800,"predecessor")
+        require(carry["origin"]<=older["start"],"predecessor")
         path,info,g=prev,older,prior
         yield (path,info,g),frame
 

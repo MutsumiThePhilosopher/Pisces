@@ -88,7 +88,10 @@ def audit(home, mode, info):
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
     if personal:
         from .period_review import incident
-        from . import period_queue
+        from . import period_queue,period_crossed
+        crossing=period_crossed.finding(view,result)
+        if crossing:
+            result["crossed_review"]=crossing
         queue=period_queue.finding(view,result)
         if queue:
             result["queue_review"]=queue
@@ -187,6 +190,14 @@ async def run(home, file, channels):
                                 backend.mail=Client(backend)
                                 dm=Paired(h,None,frame["started"],link=backend.mail,real=real)
                                 dm.unanswered=admission.get("unanswered")
+                                if dm.unanswered and admission.get("crossed_review"):
+                                    check=admission["crossed_review"]
+                                    require(real and grant.managed_image and check["grant"]==v.grant
+                                            and check["epoch"]==v.epoch==journal.epoch-1
+                                            and check["incoming"]==dm.unanswered
+                                            and check["state"]==admission["continuity_digest"],
+                                            "crossing_binding")
+                                    dm.crossed=check
                                 # Resolve the original inbox frontier before offering initiative.
                                 try:
                                     await dm.poll()

@@ -7,7 +7,7 @@ import tempfile
 from dataclasses import replace
 
 from .. import belief, meter
-from ..codec import Rejected, canonical, hashed, one, public_data, require
+from ..codec import Rejected, canonical, hashed, key, one, public_data, require
 from ..runtime import session
 from .actions import Result, tool_script
 from .providers.deep_wire import TOOLS,correctable,selector
@@ -113,11 +113,31 @@ async def execute(launch,unit,item):
             await b.record(ident,"running",capability=kind,attempts=1,started=b.j.clock())
             receipt=await asyncio.to_thread(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
             b.check(unit)
-        except Rejected:
-            await b.record(ident,"cancelled",reason="read_denied",ended=b.j.clock())
+        except Rejected as exc:
+            reason="action_stale" if str(exc)=="action_stale" else "read_denied"
+            await b.record(ident,"cancelled",reason=reason,ended=b.j.clock())
             raise
         await b.record(ident,"finished",rc=0,result=hashed(receipt),ended=b.j.clock())
     return ident,receipt
+
+
+def stale_action(launch,unit,item):
+    """A cancelled proposal is not a tool reply, even if the broker returned exit 125."""
+    ident=key("proposal",unit["request"],item["id"])
+    row=launch.j.get("action",ident,required=True)
+    a=row.data
+    require(a["call"]==item["id"] and a["role"]==unit["role"]=="monolith"
+            and a["run"]==launch.run and a["id"]==ident
+            and a["request"]==unit["request"] and a["grant"]==unit["grant"]
+            and a["epoch"]==unit["epoch"] and a["thread"]==unit["thread"],"tool_binding")
+    if (a["state"],a.get("reason")) not in (("cancelled","action_stale"),
+                                             ("rejected","stale_at_proposal")):
+        return False
+    require(not a.get("effects") and not a.get("pending") and not a.get("partial")
+            and not a.get("refusals"),"unverified_tool")
+    if ident not in launch.jobs:
+        launch.jobs.append(ident)
+    return True
 
 
 async def native_tools(launch, outcome, invocation):
@@ -155,10 +175,23 @@ async def native_tools(launch, outcome, invocation):
         refs=[]
         batch=outcome.receipt.tools
         final=None
+        stale=False
         for item in batch:
             launch.check("monolith")
-            require(g.valid(unit),"stale_tool")
-            ident,receipt=await execute(launch,unit,item)
+            if not g.valid(unit):
+                stale=True
+                break
+            try:
+                ident,receipt=await execute(launch,unit,item)
+            except Rejected as exc:
+                if (str(exc) not in ("stale_at_proposal","action_stale") or
+                        not stale_action(launch,unit,item)):
+                    raise
+                stale=True
+                break
+            if stale_action(launch,unit,item):
+                stale=True
+                break
             proofs.append((ident,receipt))
             refs.append(j.get("action",ident,required=True).ref)
             if receipt["rc"]==0 and receipt.get("final") is not None:
@@ -166,9 +199,18 @@ async def native_tools(launch, outcome, invocation):
                 final=receipt["final"]
                 break
         skipped=tuple(item["id"] for item in batch[len(proofs):])
-        provider.feedback(g,outcome.id,proofs,skipped=skipped)
-        await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),
-                                provider.checkpoint(unit["session"]))
+        if stale:
+            # Keep the verified prefix in the native log, never invent tool rows for
+            # the cancelled operation or its suffix. Pending protocol frames cannot
+            # be reused. DeepSeek rolls them over on the next independent request.
+            from .providers.deepseek import verified_results
+            launch.check("monolith")
+            verified_results(g,unit,g.grant.backends["deepseek"],unit["manifest"]["domains"],proofs)
+            await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),None)
+        else:
+            provider.feedback(g,outcome.id,proofs,skipped=skipped)
+            await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),
+                                    provider.checkpoint(unit["session"]))
         # The same, networkless result verifier authorizes the provider feedback
         # and the native record. No free-form assistant or reasoning fields enter it.
         from .parts import link
@@ -195,6 +237,11 @@ async def native_tools(launch, outcome, invocation):
             sid=await asyncio.to_thread(launch.host.n.append,"shell-output",**record)
             outputs.append(sid)
             launch.verified_rows[sid]=link("user",item["id"],raw,None,record)
+        if stale:
+            launch.finish="stale"
+            return dict(request=outcome.id,boundary="proposal_rejected",role="monolith",
+                        effective=outcome.receipt.effort,elapsed_ms=unit["elapsed_ms"],
+                        usage=outcome.receipt.usage)
         if final is not None:
             # Only the settled receipt can close this run. Nothing in stdout,
             # private protocol fields or a failed worker can do so.
