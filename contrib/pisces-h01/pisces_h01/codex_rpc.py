@@ -196,6 +196,8 @@ class IdleClock:
 def category(obj):
     s = str(obj).lower()
     for name, patterns in (
+        ("context_limit", ("context_length_exceeded", "maximum context length",
+                           "context window exceeded", "exceeds the context window")),
         ("quota", ("429", "usage limit", "usage_limit", "rate limit", "quota")),
         ("auth", ("401", "expired token", "unauthenticated", "login required")),
         ("access", ("403", "not available", "not supported", "forbidden")),

@@ -131,7 +131,8 @@ class Window(Backend):
     def __post_init__(self):
         super().__post_init__()
         require(self.context_schema==meter.VERSION and type(self.target) is int
-                and self.target in meter.TARGETS and self.max_input==self.target,
+                and (self.target in meter.TARGETS or self.provider=="codex" and self.target==meter.TERRA_TARGET)
+                and self.max_input==self.target,
                 "context_profile")
         if self.verified_window_tokens is not None:
             integer(self.verified_window_tokens,self.max_output+1,2**24)
@@ -235,9 +236,11 @@ class Grant:
                     and self.profiles[0].domains==PAIRED and self.profiles[0].model=="gpt-6.1-terra",
                     "image_cognition_scope")
         if any(b.target for b in self.profiles):
-            require(all(b.target and b.target==self.profiles[0].target for b in self.profiles) and
+            targets=tuple(b.target for b in self.profiles)
+            paired=(self.policy_version==MIXED and targets==(meter.TERRA_TARGET,meter.TARGET))
+            require((paired or all(n and n==targets[0] for n in targets)) and
                     self.scheduling.context_bytes==meter.INPUT_FRAME and
-                    self.scheduling.workspace_tokens<=self.profiles[0].target,"context_profile")
+                    self.scheduling.workspace_tokens<=max(targets),"context_profile")
         if self.terra_spent is not None:
             require(self.flash_paid_micro is not None,"combined_budget")
             integer(self.terra_spent,0,TERRA_TOTAL-TERRA_HOLD)
@@ -279,7 +282,8 @@ class Grant:
         return (self.scheduling.image_cognition and self.scheduling.image_recall
                 and self.policy_version==MIXED and self.terra_spent is not None
                 and self.paired_dm and self.max_outstanding==1 and not self.web_reads
-                and all(p.target==meter.TARGET and p.max_output==FLASH_LONG for p in self.profiles)
+                and all(p.max_output==FLASH_LONG and (p.target==meter.TARGET or
+                        p.provider=="codex" and p.target==meter.TERRA_TARGET) for p in self.profiles)
                 and self.scheduling.background==3 and self.scheduling.broadcast
                 and self.receive==FLASH_LONG and self.effort=="max")
 

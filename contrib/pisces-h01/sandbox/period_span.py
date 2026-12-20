@@ -214,7 +214,33 @@ def window_scope(obj, prior):
 def requested_window(obj):
     from pisces_h01 import meter
     default=dict(schema=meter.VERSION) if obj.get("schema")==WINDOW_SCHEMA else None
-    return selected(obj.get("context",default))
+    spec=obj.get("context",default)
+    if type(spec) is dict and {"terra_target_tokens","terra_verified_tokens"}&spec.keys():
+        from . import period_epoch
+        require(obj.get("schema") in period_epoch.SCHEMAS,"context_profile")
+        spec=dict(spec)
+        confirmed=spec.pop("terra_verified_tokens",None)
+        configured=spec.pop("terra_target_tokens",None)
+        target=selected(spec)
+        source=obj["context"]
+        if "terra_target_tokens" in source:
+            require(type(configured) is int and configured==meter.TERRA_TARGET and target==meter.TARGET,
+                    "terra_target")
+        if "terra_verified_tokens" in source:
+            require(type(confirmed) is int and confirmed in (*meter.TARGETS,meter.TERRA_TARGET)
+                    and confirmed<=(configured or target),"terra_window")
+        return target
+    return selected(spec)
+
+
+def terra_target(obj):
+    return (obj.get("context") or {}).get("terra_target_tokens",requested_window(obj))
+
+
+def terra_bound(obj):
+    """A lower evidenced working size, never a claim about the vendor maximum."""
+    requested_window(obj)
+    return (obj.get("context") or {}).get("terra_verified_tokens")
 
 
 def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
@@ -293,7 +319,16 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     return hashed(obj)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None):
+def verified_terra(profile,limit):
+    if limit is None:
+        return profile
+    from pisces_h01 import meter
+    require(profile.provider=="codex" and type(limit) is int and limit in (*meter.TARGETS,meter.TERRA_TARGET) and
+            profile.target and limit<=profile.target,"terra_window")
+    return replace(profile,verified_window_tokens=limit)
+
+
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,terra_verified=None,terra_target_tokens=None):
     if output is None:
         output=prior.backends["deepseek"].max_output
     require(balance.room(output,target=target) and 0<=balance.groups<=3 and
@@ -302,8 +337,13 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     calls=controls.shared_requests
     b=replace(prior.profiles[0],limit=calls)
     flash=companion(calls,prior.purpose,live=live,money=True,extended=True,output=output,target=target)
+    if terra_target_tokens is not None:
+        from pisces_h01 import meter
+        require(terra_target_tokens==target or
+                (target==meter.TARGET and terra_target_tokens==meter.TERRA_TARGET),"terra_target")
     if target:
-        b=token_window(b,target)
+        b=token_window(b,terra_target_tokens or target)
+    b=verified_terra(b,terra_verified)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
     from pisces_h01.continuity.policy import OWL
     require(owl is None or owl==OWL and target==524288,"owl_authority")
@@ -408,7 +448,8 @@ class Span:
         ident=key("span-block",o["id"],self.index,report["continuity_digest"])
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
-                     target=requested_window(o),owl=o.get("owl"))
+                     target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
+                     terra_target_tokens=terra_target(o))
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,

@@ -22,13 +22,23 @@ from test_window_ladder import coordinates,label,read_rpc,synthetic,workload
 
 
 class Pressure(AsyncCase):
-    def sample(self,lane,mode,level=512):
+    def test_terra_conservative_window_pressure(self):
+        self.sample("codex","roll",256,verified=True)
+
+    def test_terra_exact_470000_window_pressure(self):
+        self.sample("codex","roll",458,decimal=True)
+
+    def sample(self,lane,mode,level=512,*,verified=False,decimal=False):
         n=self.native
         deep=lane=="deepseek"
         model=profile(calls=8,buffer_seconds=450) if deep else Backend(
               "codex","gpt-offline-terra","codex_ephemeral",8,("synthetic",),max_output=10000)
-        cfg=dict(profile=window(model,level*1024),calls=8,receive=10000,tool_seconds=25,
-                 duration=450000,inactivity_ms=300000,scheduling=Scheduling().window(level*1024))
+        from sandbox.period_span import verified_terra
+        target=470000 if decimal else 524288 if verified else level*1024
+        effective=level*1024 if verified else target
+        backend=verified_terra(window(model,target),level*1024 if verified else None)
+        cfg=dict(profile=backend,calls=8,receive=10000,tool_seconds=25,
+                 duration=450000,inactivity_ms=300000,scheduling=Scheduling().window(target))
         durable=label()
         a,b=[label() for _ in range(3)],[label() for _ in range(3)]
         chunk=workload(lane,level*3//5,a)
@@ -86,7 +96,9 @@ class Pressure(AsyncCase):
                         protocol=unit["receipt"]["protocol"]
                         size=protocol["capacity"]
                         omitted=unit["manifest"]["omitted"]
-                        self.assertLessEqual(size["safe_total_tokens"],level*1024)
+                        self.assertEqual(size["target_tokens"],target)
+                        self.assertEqual(size["effective_tokens"],effective)
+                        self.assertLessEqual(size["safe_total_tokens"],effective)
                         self.assertEqual(state["focus"]["workset"]["material"]["position"],durable)
                         if deep:
                             self.assertFalse(validate(item["messages"],True))

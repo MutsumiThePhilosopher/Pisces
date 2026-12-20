@@ -44,6 +44,12 @@ def closed(base,report,now):
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
     obj=fields(record["terms"],KEYS,("owl",))
+    from pisces_h01.continuity.policy import Grant
+    bound=Grant.load(info["authority"])
+    require(bound.backends["deepseek"].target==span.requested_window(obj)
+            and bound.backends["codex"].target==span.terra_target(obj)
+            and bound.backends["codex"].verified_window_tokens==span.terra_bound(obj)
+            and bound.managed_image==("owl" in obj),"epoch_window")
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
     summary=frame["summary"]
@@ -134,6 +140,7 @@ def reconcile(base,guard,report,now):
             inbox=carry["inbox_start"]
         else:
             require(terms["allow"]==FOLLOW and end=="drain" and parent["schema"] in SCHEMAS
+                    and terms.get("owl")==parent.get("owl")
                     and all(terms[k]==parent[k] for k in ("funding","until","context","study","pair"))
                     and carry["inbox_start"]==inbox,"epoch_continuation")
         require(carry["origin"]==inbox,"epoch_origin")
@@ -163,6 +170,8 @@ def bind(obj,report,template,book,now,target,pair):
     issued=integer(funding["issued"],1,now)
     until=integer(obj["until"],now+span.MINIMUM,issued+span.MAXIMUM)
     requested=span.requested_window(obj)
+    prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
+    require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
     if obj["schema"]==NEW:
         require(obj["allow"]==ALLOW and issued>=terms["until"] and
                 uid(funding["anchor"])==prior.id and funding["id"]==obj["id"]

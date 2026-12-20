@@ -96,6 +96,52 @@ class Epoch(unittest.TestCase):
         with self.assertRaises(Rejected):
             self.bind(owl=epoch.OWL,context=dict(self.obj["context"],target_tokens=65536))
 
+    def test_checked_terra_subwindow_keeps_owl_and_flash_scope(self):
+        context=dict(self.obj["context"],terra_verified_tokens=262144)
+        self.bind(context=context,owl=epoch.OWL)
+        self.assertLessEqual(len(canonical(dict(self.obj,owl=epoch.OWL,context=context)).encode()),2048)
+        obj=dict(self.obj,context=context,owl=epoch.OWL)
+        target=span.requested_window(obj)
+        limit=span.terra_bound(obj)
+        g=span.next_grant(self.template[0],span.Meter(),uuid4(),self.now,self.now+10800,
+              self.c.c,output=FLASH_LONG,target=target,live=False,owl=epoch.OWL,terra_verified=limit)
+        self.assertTrue(g.managed_image)
+        self.assertEqual((target,limit),(524288,262144))
+        for role in ("responder","monolith","notes","recap"):
+            terra=g.backends["codex"]
+            self.assertEqual(terra.measure(100,1,g.choices("codex",role)["receive"])["effective_tokens"],limit)
+        self.assertFalse(terra.measure(262144,1,15000)["fits"])
+        self.assertTrue(g.backends["deepseek"].measure(262144,1,15000)["fits"])
+        self.assertEqual(Grant.load(json.loads(canonical(asdict(g)))),g)
+        for change in (dict(terra_verified_tokens=-1),dict(terra_verified_tokens=True),
+                       dict(terra_verified_tokens=None),dict(terra_verified_tokens=262145),
+                       dict(terra_verified_tokens=524288,target_tokens=262144),dict(flash_verified_tokens=262144)):
+            with self.subTest(change=change),self.assertRaises(Rejected):
+                self.bind(context=dict(context,**change),owl=epoch.OWL)
+        with self.assertRaises(Rejected):
+            span.requested_window(dict(obj,schema=span.WINDOW_SCHEMA))
+
+    def test_separate_exact_decimal_terra_target(self):
+        obj=dict(self.obj,context=dict(self.obj["context"],terra_target_tokens=470000),owl=epoch.OWL)
+        self.bind(context=obj["context"],owl=epoch.OWL)
+        self.assertLessEqual(len(canonical(obj).encode()),2048)
+        g=span.next_grant(self.template[0],span.Meter(),uuid4(),self.now,self.now+10800,
+              self.c.c,output=FLASH_LONG,target=span.requested_window(obj),live=False,
+              owl=epoch.OWL,terra_target_tokens=span.terra_target(obj))
+        self.assertEqual(Grant.load(json.loads(canonical(asdict(g)))),g)
+        self.assertTrue(g.managed_image)
+        for p,v in zip(g.profiles,[470000,524288],strict=True):
+            self.assertEqual(p.target,v)
+            self.assertIsNone(p.verified_window_tokens)
+            self.assertEqual(p.measure(0,1,15000)["effective_tokens"],v)
+        for v in (470*1024,470,470000.0,470001,0,True,None,524288):
+            with self.subTest(tokens=v),self.assertRaises(Rejected):
+                self.bind(context=dict(obj["context"],terra_target_tokens=v),owl=epoch.OWL)
+        with self.assertRaises(Rejected):
+            self.bind(context=dict(obj["context"],terra_verified_tokens=524288),owl=epoch.OWL)
+        with self.assertRaises(Rejected):
+            replace(g.profiles[1],context_target_tokens=470000,max_input=470000)
+
     def test_maintenance_neither_refunds_use_nor_extends_clock(self):
         old=self.obj
         spent=span.Meter(90000,12345,2,4,1,2,3)

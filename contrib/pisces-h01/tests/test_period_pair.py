@@ -218,6 +218,9 @@ class DualConsent(unittest.TestCase):
             replace(g,flash_paid_micro=b.cost_cap-b.price(b.max_input,b.max_output)+1)
         # Old grants retain their original fingerprint exactly.
         original=asdict(grant)
-        original.pop("flash_paid_micro")
+        self.assertIsNone(original.pop("flash_paid_micro"))
         self.assertIsNone(original.pop("terra_spent"))
+        self.assertIs(original["scheduling"].pop("coalition_rank"),False)
+        self.assertIs(original["scheduling"].pop("image_cognition"),False)
+        self.assertIs(original["scheduling"].pop("image_recall"),True)
         self.assertEqual(grant.fingerprint,hashed(original))

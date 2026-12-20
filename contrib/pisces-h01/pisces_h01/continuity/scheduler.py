@@ -54,7 +54,7 @@ class Scheduling:
         require(self.image_recall or self.image_cognition,"image_recall_control")
 
     def window(self,target=meter.TARGET):
-        require(type(target) is int and target in meter.TARGETS,"context_profile")
+        require(type(target) is int and target in (*meter.TARGETS,meter.TERRA_TARGET),"context_profile")
         return replace(self,context_bytes=meter.INPUT_FRAME,workspace_tokens=target)
 
     @property

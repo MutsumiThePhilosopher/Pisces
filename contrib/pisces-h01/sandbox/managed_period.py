@@ -202,7 +202,7 @@ class Window:
             p.control=p.base/"continuity-control"
         self.stage=p.path/"stage"
 
-    def simulation(self,*,rounds=1):
+    def simulation(self,*,rounds=1,terra_verified=None,terra_target_tokens=None):
         p=self.p
         ctrl=p.controls
         require(not p.real and 1<=integer(rounds)<=min(p.limit,ctrl.shared_rounds),"synthetic_rounds")
@@ -238,7 +238,10 @@ class Window:
                     # Exercise a later accounting block with a separately scoped DM floor.
                     p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,
                                  origin=p.started-14400,inbox_start=p.started,until=p.until)
-                    self.grant=replace(self.grant,profiles=(window(replace(b,max_output=15000)) if self.long_stream else replace(b,max_output=15000),flash),
+                    from .period_span import verified_terra
+                    terra=replace(b,max_output=15000)
+                    self.grant=replace(self.grant,profiles=(verified_terra(
+                                  window(terra,terra_target_tokens or TARGET) if self.long_stream else terra,terra_verified),flash),
                                   flash_paid_micro=500,terra_spent=12000,receive=15000,
                                   scheduling=replace(self.grant.scheduling.window(),image_cognition=self.owl)
                                   if self.long_stream else self.grant.scheduling)
