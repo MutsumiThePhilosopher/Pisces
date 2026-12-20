@@ -2993,6 +2993,15 @@ run_loop() {
         fi
         rm -f "$thinking_file"
 
+        # A queued invocation can be withdrawn before it gets a request.
+        # Recheck the existing trusted gap hook. Never turn missing usage
+        # into a fake ledger entry, a retry or a successful model answer.
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" && ! -s "$usage_file" ]]; then
+            local _withdrawn=0
+            "${HEADLONG_H01_HOOK:?}" gap "$_run_step_id" </dev/null || _withdrawn=$?
+            if [[ "$_withdrawn" -eq 78 ]]; then return 0; fi
+            return 78
+        fi
         # Authenticated provider tools already ran in the broker. Re-enter
         # the ordinary gap and context path without executing a second time.
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&

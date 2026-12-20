@@ -57,6 +57,14 @@ def timestamp(value):
     return value
 
 
+def paired_words(value):
+    from pisces_h01.library import prepare
+    from pisces_h01.codec import ordinary_words
+    import unicodedata
+    checked=ordinary_words(public_data(unicodedata.normalize("NFKC",value)))
+    return prepare(checked.encode())==(checked,0)
+
+
 def safe_text(value, *, sending=False):
     """No rich messages, commands, links, notifications, attachments or secrets.
 
@@ -69,8 +77,7 @@ def safe_text(value, *, sending=False):
                           r"(?:^|\s)www\.|@(here|everyone|channel)\b|\b(?:xox[a-z]-|xapp-)", value),
             "plain_text_only")
     if sending:
-        from pisces_h01.library import prepare
-        require(value == value.strip() and prepare(value.encode()) == (value,0)
+        require(value == value.strip() and paired_words(value)
                 and not re.search(r"[<>]|(?i:\b(?:BEGIN|END) (?:PRIVATE|RSA) KEY\b|"
                                   r"(?:\w[.\w-]*@[\w-]+[.]\w+))", value), "outbound_filter")
     return value

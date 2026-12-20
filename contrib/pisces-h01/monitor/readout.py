@@ -14,7 +14,7 @@ SOURCE = HERE.parent if (HERE.parent/"sandbox").is_dir() else Path("/run/eye/run
 sys.path.insert(0, str(SOURCE))
 sys.dont_write_bytecode = True
 from pisces_h01 import adapter, limits, native_model
-from pisces_h01.codec import canonical, hashed, native_time, number, parse, public_data, require, uid
+from pisces_h01.codec import canonical, hashed, native_time, number, ordinary_words, parse, public_data, require, uid
 from sandbox import connected, focus, inline, interval, night_review, telemetry, vault
 
 CAP = 1024 * 1024
@@ -62,7 +62,7 @@ def owner_text(value):
     # A bare label, assignment, authentication header or key remains blocked.
     safe=re.sub(r"(?i)(?<=\d)([ \t]*)token\b(?=$|[ \t]*(?:[，。、,.!?！？)）]|左右|以内|以上|以下|上限|预算))",
                 r"\1词元",text)
-    if SENSITIVE.search(safe):
+    if SENSITIVE.search(ordinary_words(safe)):
         return "","credential"
     checked=filtered(value)
     if checked:
@@ -171,7 +171,7 @@ def products(steps, limit=5800):
     def note(kind, text, page=None, stamp=None):
         nonlocal withheld
         n = 900 if page else 2400
-        value = filtered(text)
+        value,_ = owner_text(text)
         if not value:
             withheld = True
             return
@@ -282,7 +282,8 @@ def recheck(card):
     for e in card["notes"][:15]:
         kind = known(e["kind"], KINDS)
         page = count(e["page"],100000) if kind in ("book","web") else None
-        t = excerpt(e["text"], 2400)
+        t,_ = owner_text(e["text"])
+        t=t[:2400]
         if t and kind:
             at=count(e["at"],253402300799) if e.get("at") is not None else None
             safe.append(dict(kind=kind, page=page, at=at, text=t, cut=e.get("cut") is True,
@@ -499,7 +500,7 @@ def prior_periods(current):
     from sandbox.period_span import (MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
                                      OBSERVE,SUPERVISED,window_scope)
     from sandbox.period_review import linked
-    from sandbox import period_window
+    from sandbox import period_window,period_queue
     path,info,g=current
     for _ in range(HISTORY):
         carry=info.get("carry")
@@ -554,6 +555,12 @@ def prior_periods(current):
                         and (block>1 or older["carry"]["span"]==obj["predecessor_span"]
                         and older["carry"]["until"]==obj["until"] and seal["reason"]=="drain"),
                         "successor_history")
+            if obj["schema"]==period_queue.SCHEMA:
+                require(obj["allow"]==period_queue.ALLOW and
+                        g.backends["deepseek"].max_output==obj["flash_output"] and
+                        carry["inbox_start"]==older["carry"]["inbox_start"] and
+                        (block>1 and seal["ok"] or block==1 and not seal["ok"] and
+                         period_queue.linked(prev,older,frame,seal,info)),"queue_history")
             if obj["schema"]==REVIEW:
                 require(obj["allow"]==RESUME and g.backends["deepseek"].max_output==obj["flash_output"]
                         and (block>1 or seal["ok"] is False),"incident_history")
@@ -563,7 +570,7 @@ def prior_periods(current):
                         (block>1 and carry["inbox_start"]==older["carry"]["inbox_start"] or
                          block==1 and seal["ok"] is False and frame["mail"]["fault"]),"inbox_history")
             require(block>0 and g.terra_spent is not None and
-                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA,OBSERVE) and
+                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA,OBSERVE,period_queue.SCHEMA) and
                     auth["stamp"]==carry["authority"]==hashed(obj) and
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and

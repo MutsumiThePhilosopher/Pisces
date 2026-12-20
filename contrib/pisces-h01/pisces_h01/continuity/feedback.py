@@ -136,7 +136,7 @@ def material(j,grant,pending):
     return items
 
 
-def recall(j,grant,binding):
+def recall(j,grant,binding,data=None):
     """Read a small, verified exchange history, independent of the live reply lease.
 
     Only terminal direct exchanges belonging to the same operator-bound
@@ -147,6 +147,8 @@ def recall(j,grant,binding):
     require(grant.id==j.grant and grant.paired_dm and j.control.identity.name=="pisces"
             and j.control.cfg["identity_scope"]=="single_user" and binding,"history_scope")
     digest(binding)
+    from .recall import cursor,page
+    before,offset=cursor({} if data is None else data)
     private=grant.purpose=="private"
     terminal={"sent" if private else "simulated","skipped","no_reply","failed","unknown","dropped"}
     with j._mutex:
@@ -162,7 +164,7 @@ def recall(j,grant,binding):
         selected=[]
         for ident,record in sorted(items,key=lambda it:j.events[it[1].ref]["seq"],reverse=True):
             x=record.data
-            if (x.get("grouped_into") or x["state"] not in terminal or not live(j,x) or
+            if (j.events[record.ref]["seq"]>=before or x.get("grouped_into") or x["state"] not in terminal or not live(j,x) or
                     x["ticket"]["real"]!=private or hashed(x["ticket"]["address"])!=binding):
                 continue
             extra=[]
@@ -170,22 +172,25 @@ def recall(j,grant,binding):
                 extra.extend(sorted((p for p in tails.get(k,[]) if p.data["state"] in terminal
                                      and p.data["grant"]==x["grant"]),key=lambda r:r.data["index"]))
             selected.append((ident,record,extra,[r.ref for r in (record,*extra)]))
-            if len(selected)==3:
+            if len(selected)==4:
                 break
     history=dict(scope="Private history, newest first. Only sent confirms delivery. "
                        "Skipped was not sent. Simulated is offline. No reply or resend authority.",
                  exchanges=[])
     refs=[]
-    for entry,sources,domains in material(j,grant,selected):
-        if len(canonical(entry).encode())>15000:
-            entry.pop("received",None)
-            entry["incomplete"]=True
-            entry["parts"]=[{k:v for k,v in part.items() if k!="text"} for part in entry["parts"]]
-        if len(canonical(history).encode())+len(canonical(entry).encode())>19000:
-            history["older_omitted"]=True
+    last=None
+    for entry,sources,domains in material(j,grant,selected[:3]):
+        seq=j.events[sources[0]]["seq"]
+        require(not offset or seq+1==before,"history_cursor")
+        if not page(history,refs,"exchanges",entry,sources,seq,offset):
+            if "next" not in history:
+                history["next"]=dict(before=last)
             break
-        refs.extend(sources)
-        history["exchanges"].append(entry)
+        last=seq
+    if len(selected)>3 and "next" not in history:
+        history["next"]=dict(before=last)
+    if "next" in history:
+        history["older_omitted"]=True
     return history,refs
 
 

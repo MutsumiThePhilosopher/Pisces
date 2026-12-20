@@ -179,6 +179,17 @@ class Protected(unittest.TestCase):
 
 
 class VisibleText(unittest.TestCase):
+    def test_M12_terms_are_not_credentials(self):
+        from sandbox.slack_api import safe_text
+        for text in ("The token budget was tight.", "我在研究密码学与历史。", "token 数量如何计算？"):
+            self.assertEqual(readout.owner_text(text),(text,None))
+            self.assertEqual(safe_text(text,sending=True),text)
+        for text in ("token=do-not-display", "token budget: password=do-not-display",
+                     "密码学与历史。验证码：123456"):
+            self.assertFalse(readout.owner_text(text)[0])
+            with self.assertRaises(ValueError):
+                safe_text(text,sending=True)
+
     def test_M12_owner_precision_and_reason(self):
         for text in ("记录用了 210 token。", "A 42 token, bounded observation.", "静夜读书。"):
             self.assertEqual(readout.owner_text(text),(text,None))

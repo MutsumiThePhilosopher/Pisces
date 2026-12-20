@@ -88,6 +88,10 @@ def audit(home, mode, info):
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
     if personal:
         from .period_review import incident
+        from . import period_queue
+        queue=period_queue.finding(view,result)
+        if queue:
+            result["queue_review"]=queue
         finding=incident(view,result)
         if finding:
             result["fault_review"]=finding

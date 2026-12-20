@@ -146,7 +146,10 @@ class Compiler:
             data["orientation"]["conversation"]=(
                 "If useful, continuity conversation recalls up to three recent private exchanges "
                 "and delivery receipts. Sent words are yours even if the responder spoke. "
-                "Skipped was not sent. History gives no permission or need to send.")
+                "Skipped was not sent. History gives no permission or need to send. "
+                "Use continuity experience to revisit your own working notes and earlier revisions. "
+                "For either tool pipe its next object as JSON on stdin to read further back. "
+                "A fragment is a slice of a large record. Join slices in offset order.")
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
@@ -307,6 +310,28 @@ class Compiler:
                 keys.add(CONVERSATION)
                 included.append(dict(kind="paired_feedback",id=item["id"],refs=proof,
                                      hash=hashed(item),domains=domains,complete=complete))
+        # A paired responder sees no raw inner stream. Carry bounded facts
+        # about recent *completed* work after incoming text and before softer
+        # background candidates. A missing fact never authorizes a guess.
+        if (self.workspace and g.paired_dm and not probe and
+                (inv.role=="responder" or primary and j.get("followup",inv.thread))):
+            from . import activity
+            rows=activity.records(j,g,inv,b)
+            while rows:
+                material=data["recent_activity"]=activity.describe(rows)
+                if len(serialize())<=budget:
+                    ids=[r[1] for r in rows]
+                    domains=sorted(set().union(*(r[2] for r in rows)))
+                    b.allows(domains,inv.role)
+                    labels.update(domains)
+                    refs.update(ids)
+                    included.append(dict(kind="recent_activity",refs=ids,domains=domains,
+                                         hash=hashed(material)))
+                    break
+                rows.pop()
+                del data["recent_activity"]
+                if not rows:
+                    omitted.append(dict(kind="recent_activity",why="capacity"))
         if self.workspace and self.cfg.broadcast and not probe:
             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role):
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])

@@ -192,7 +192,7 @@ class Broker:
         self.running[ident] = job
         try:
             async with self.workers:
-                return await job.execute(script)
+                return await job.execute(script,code)
         finally:
             self.running.pop(ident, None)
 
@@ -226,6 +226,8 @@ class Job:
         self.denial = None
         self.product = None
         self.refusals = []
+        self.recalled_conversation=False
+        self.explicit=None
 
     def check(self):
         require(not self.cancelled and (self.deadline is None or
@@ -255,7 +257,7 @@ class Job:
 
     async def job_tool(self, obj):
         fields(obj, ("type", "op", "data"))
-        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "answer", "share")), obj["data"]
+        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "experience", "answer", "share")), obj["data"]
         if op in ("share","answer"):
             from .communication import literal
             require(self.b.messenger and not self.product and not self.pending and
@@ -276,13 +278,18 @@ class Job:
             # this block, refused fields must not survive as staged updates.
             self.delta = delta
             return dict(staged=True, committed=False, job=self.id)
-        if op=="conversation":
-            fields(data, ())
+        if op in ("conversation","experience"):
             from .feedback import recall
             grant=self.g.grant
             grant.backends[self.u["provider"]].allows(
                 ("slack","private") if grant.purpose=="private" else ("synthetic",),"monolith")
-            result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest)
+            if op=="conversation":
+                result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest,data)
+                self.recalled_conversation=self.recalled_conversation or bool(refs)
+            else:
+                from .recall import experiences
+                result,refs=await asyncio.to_thread(experiences,self.j,grant,
+                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data)
             self.check()
             self.refs.extend(refs)
             return result
@@ -337,6 +344,9 @@ class Job:
                 raise
             self.refs.append(uid(ref))
             self.receipt(ref)
+            if obj["type"] in ("thought","action","observation") and type(obj.get("content")) is str:
+                self.explicit=dict(step=ref,kind=obj["type"],text=obj["content"][:1600],
+                                   more=len(obj["content"])>1600)
             await self.audit()
             return dict(id=ref)
 
@@ -439,7 +449,7 @@ class Job:
                     else:
                         self.pending = None
 
-    async def execute(self, script):
+    async def execute(self, script,code):
         state, reason, report = "failed", None, None
         try:
             self.check()
@@ -492,13 +502,24 @@ class Job:
             if self.pending:
                 state = "unknown"
             proof={}
+            if (state=="finished" and self.g.grant.paired_dm and not self.product
+                    and not self.refusals and not self.pending and report and report.rc==0):
+                from .activity import observed
+                note=await asyncio.to_thread(observed,self.c,code,report.stdout,
+                                             self.recalled_conversation)
+                if note:
+                    proof["activity"]=note
+                if self.explicit:
+                    proof["explicit"]=self.explicit
+                elif report.final:
+                    proof["explicit"]=dict(kind="final",text=report.final[:1600],more=len(report.final)>1600)
             if (self.denial and state=="cancelled" and reason in STAGE_REFUSALS and
                     not self.effects and not self.pending and report and report.rc==0):
                 proof["denial"]=denial_proof(self.id,self.feedback,self.denial)
             receipt = await self.audit(state, ended=self.j.clock(), reason=reason, sizes=self.sizes,
                                        rc=report.rc if report else None, result=self.feedback,
                                        refusals=self.refusals,**proof)
-        if proof:
+        if "denial" in proof:
             self.check()
             return self.denial
         if self.expired_output:

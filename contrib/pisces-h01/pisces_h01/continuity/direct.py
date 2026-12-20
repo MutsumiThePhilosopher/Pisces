@@ -423,7 +423,7 @@ class Reply:
                                               defer=unit["manifest"].get("may_defer",False))
         if not self.parts:
             return "NO_REPLY"
-        await asyncio.to_thread(protect,self.c,self.parts)
+        await asyncio.to_thread(protect,self.c,self.parts,conversation=True)
         return ("DEFER: "+self.work+"\n" if self.work else "")+self.parts[0]
 
     def check(self, role="responder"):
@@ -482,7 +482,7 @@ class Reply:
         self.check()
         try:
             return native.dispatch(self.n,self.c,self.ticket,prior,self.data["anchor"],
-                                   self.incoming,row,early=True,submit=self._submit)
+                                   self.incoming,row,early=True,submit=self._submit,conversation=True)
         finally:
             # Even if the transport fails after local chat publication.
             revoke(self.c,self.ticket)
@@ -500,7 +500,7 @@ class Reply:
         if op=="reply":
             require(not self.text and self.parts and body==self.parts[0],"changed_primary")
             text = native.verified_body(body)
-            await asyncio.to_thread(native.protect,self.c,text)
+            await asyncio.to_thread(protect,self.c,(text,),conversation=True)
             self.text = hashed(text)
             await self.d.transition(self.id,("composing",),"composed", composed=self.j.clock(),
                                     refs=[self.j.get("unit",self.envelope["request"]).ref],

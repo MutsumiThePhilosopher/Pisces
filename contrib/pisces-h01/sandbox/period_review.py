@@ -91,7 +91,9 @@ def verify(path,info,frame,stamp,finding):
 
 def linked(path,info,frame,stamp,child):
     """Historical use only. A failed seal remains failed; require its actual successor."""
-    from . import period_span as span,managed_period as owner
+    from . import period_span as span,managed_period as owner,period_queue
+    if os.path.lexists(path/"drain"):
+        return period_queue.linked(path,info,frame,stamp,child)
     from pisces_h01.config import private
     from pisces_h01.continuity.policy import Grant
     carry=child.get("carry",{})

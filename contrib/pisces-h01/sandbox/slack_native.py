@@ -148,7 +148,7 @@ class SinglePost:
         return {}
 
 
-def bridge(n,g,row,incoming,permit,*,submit=None):
+def bridge(n,g,row,incoming,permit,*,submit=None,conversation=False):
     check_reply(row,g,incoming)
     with tempfile.TemporaryDirectory(dir=n.home/"tmp") as folder:
         cfg=SimpleNamespace(serve_root=n.repo,identity_dir=n.id,identity=n.name,state_dir=Path(folder))
@@ -169,7 +169,8 @@ def bridge(n,g,row,incoming,permit,*,submit=None):
         if permit:
             try:
                 body=verified_body(row["content"])
-                protect(Control(n.home/"private"),body)
+                if not conversation:
+                    protect(Control(n.home/"private"),body)
             except (Rejected,OSError,UnicodeError):
                 permit=False
         if permit:
@@ -235,10 +236,14 @@ def ready_reply(n,c,g,prior,anchor,incoming,*,allow_failed=False):
     return dispatch(n,c,g,prior,anchor,incoming,msgs[1],early=True)
 
 
-def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None,extra=None):
+def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None,extra=None,conversation=False):
     """This one-use ticket has no generic send capability in any worker."""
     check_reply(out,g,incoming)
     cap=budget.snapshot(c.directory)
+    if conversation:
+        require(early and cap and cap["mode"]=="continuity" and callable(submit) and
+                c.identity.name=="pisces" and (incoming and g["kind"]=="reply"
+                     or callable(extra) and g["kind"]=="note"),"pair_scope")
     if extra is not None:
         require(early and not incoming and g["kind"]=="note" and cap and
                 cap["mode"]=="continuity" and callable(extra) and callable(submit),"part_scope")
@@ -270,7 +275,7 @@ def dispatch(n,c,g,prior,anchor,incoming,out,*,early,submit=None,extra=None):
         permit=not latest["expired"] and ((early and not latest["paused"] and
                        (g["kind"]=="reply" or extra is not None))
                        or (not early and (enabled.cfg["external_delivery_enabled"] or not g["real"])))
-        outcome=bridge(n,g,out,incoming,permit,submit=submit)
+        outcome=bridge(n,g,out,incoming,permit,submit=submit,conversation=conversation)
         deliveries=[s for s in n.rows()[prior:] if s["type"]=="delivery" and
                     (extra is None or s.get("trigger_step")==out["step_id"])]
         require(len(deliveries)==1,"missing_delivery_notice")

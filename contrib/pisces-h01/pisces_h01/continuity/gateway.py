@@ -166,6 +166,9 @@ class Gateway:
         return not effect or self.inbox.deps.valid(e["readset"])
 
     def enqueue(self, invocation):
+        if self.draining and type(invocation) is Invocation:
+            self.controls.check(invocation.role)
+            raise Rejected("drain_before_admission")
         require(type(invocation) is Invocation and self.runner and not self.runner.done()
                 and not self.closing and not self.draining, "closed")
         self.controls.check(invocation.role)
@@ -185,7 +188,8 @@ class Gateway:
             if self.draining or x.future.cancelled() or self.controls.status(x.invocation.role):
                 self.queue.remove(x)
                 if not x.future.done():
-                    x.future.set_exception(Rejected("not_permitted"))
+                    stopping=self.draining and not self.controls.status(x.invocation.role)
+                    x.future.set_exception(Rejected("drain_before_admission" if stopping else "not_permitted"))
                 continue
             first.setdefault(x.invocation.thread, x)
         board = self.compiler.workspace

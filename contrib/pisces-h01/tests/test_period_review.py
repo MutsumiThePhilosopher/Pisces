@@ -396,3 +396,77 @@ class Rebind(unittest.TestCase):
                 put(lastpath/"drained",dict(ended,summary=dict(ended["summary"],**{key:value})))
                 with self.assertRaises(Rejected):
                     clock.maintenance(base,final,now3)
+            # A historical queued shutdown coexists with both earlier failures.
+            # The signed review is supplied by replay. Its external evidence is
+            # a real reservation, final receipt, two markers, and a closed span.
+            from sandbox import period_queue as queue
+            put(lastpath/"drained",ended)
+            when=after_expiry+530
+            at=(when-60)*1000
+            for file,ms in [(newpath/"reservation-001",at-5000),(newpath/"receipt-001",at+1000),
+                            (newpath/"drain",at-30),(fourth/"drain",at-50)]:
+                os.utime(file,ns=(ms*1000000,ms*1000000))
+            mark=dict(schema=queue.PROOF,grant=extended.id,epoch=newest["epoch"],state=out["digest"],
+                  request=owner.read(newpath/"receipt-001")["request"],at=at,
+                  receipt=frame4["proof"][-1],evidence=hashed(uuid4()))
+            newest["queue_review"]=mark
+            frame4["mail"].update(received=0)
+            frame4["summary"].update(phase="segment_failed",failures=["failed"])
+            stamp4=dict(out,ok=False,reason="segment_failed",failures=["failed"],mail=frame4["mail"])
+            put(newpath/"drained",frame4)
+            put(newpath/"sealed",stamp4)
+            put(fourth/"closed",dict(closed3,ok=False,reason="segment_failed",
+                                     until=extension["until"],ended=when-30))
+            def verify_queue(**changes):
+                return clock.maintenance(base,dict(newest,**changes),when)
+            self.assertEqual(verify_queue(),(extension,finding,floor))
+            with self.assertRaises(Rejected):
+                verify_queue(queue_review=None)
+            with self.assertRaises(Rejected):
+                clock.maintenance(base,newest,when,supervised=True)
+            for field,value in dict(request=uuid4(),at=at+4000,grant=uuid4(),receipt=hashed([]),
+                                    epoch=mark["epoch"]+1,state=hashed("altered")).items():
+                with self.subTest(changed=field),self.assertRaises(Rejected):
+                    verify_queue(queue_review=dict(mark,**{field:value}))
+            for site in (newpath,fourth):
+                (site/"halt").touch(mode=0o600)
+                with self.assertRaises(Rejected):
+                    verify_queue()
+                (site/"halt").unlink()
+            for k,v in dict(unanswered=1,tools=1,queued=1,failures=["other"],inflight=1).items():
+                put(newpath/"drained",dict(frame4,summary=dict(frame4["summary"],**{k:v})))
+                with self.assertRaises(Rejected):
+                    verify_queue()
+            put(newpath/"drained",frame4)
+            balance,template=span.account(base,guard,newest,review=finding,window=proof)
+            self.assertEqual(balance,total)
+            terms6=dict(extension,schema=queue.SCHEMA,allow=queue.ALLOW,withdrawal=mark,
+                        id=uuid4(),previous=extended.id,generation=newest["generation"],
+                        predecessor_span=extension["id"],prefix=newest["prefix"]["sha256"],**balance.terms())
+            def accept(**changes):
+                return span.bind(dict(terms6,**changes),newest,template,balance,when,f.target,
+                                 ancestor=extension,window=proof)
+            self.assertEqual(accept(),hashed(terms6))
+            for k,v in dict(allow=span.FOLLOW,until=terms6["until"]+1,previous=uuid4(),terra_spent=0,
+                            paid_micro_cny=0,withdrawal=dict(mark,evidence=hashed(uuid4())),
+                            schema=span.OBSERVE,window=hashed(uuid4())).items():
+                with self.subTest(authority=k),self.assertRaises(Rejected):
+                    accept(**{k:v})
+            fifth=directory("span-"+terms6["id"])
+            owner.save(fifth,"authority",dict(terms=terms6,stamp=accept(),started=when))
+            next6=span.next_grant(extended,balance,uuid4(),when,terms6["until"],f.c,
+                                  live=False,output=15000)
+            chain6=dict(chain,previous=extended.id,authority=accept(),span=terms6["id"])
+            path6,e6,_,out6,_=install(next6,out["generation"]+1,out["digest"],when+1,
+                                 terms6["until"],hashed("linked"),"codex",carry=chain6)
+            self.assertEqual(len(list(readout.prior_periods((path6,e6,next6)))),4)
+            report6=dict(newest,last_grant=next6.id,generation=out6["generation"],
+                        prefix=out6["compatibility"]["prefix"],continuity_digest=out6["digest"],
+                        epoch=out6["epoch"])
+            del report6["queue_review"]
+            renewed,_=span.account(base,guard,report6,review=finding,window=proof)
+            self.assertEqual(renewed.terra,balance.terra+12000)
+            self.assertEqual(renewed.flash,balance.flash)
+            self.assertFalse(owner.read(newpath/"sealed")["ok"])
+            with self.assertRaises(Rejected):
+                queue.linked(newpath,e,frame4,stamp4,dict(e6,carry=dict(chain6,inbox_start=floor-1)))

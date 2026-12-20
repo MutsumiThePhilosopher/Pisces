@@ -76,6 +76,11 @@ def native_exchange(args):
                       prompt=dict(system=system_text(args), messages=parse(raw, MAX),
                                   max_output=integer(int(args[3]), 1, 2**20)))
     result = request("model", invocation)
+    if result.get("boundary")=="drain_before_admission":
+        require(result==dict(role="monolith",boundary="drain_before_admission")
+                and invocation["role"]=="monolith" and os.getenv("LLM_USAGE_FILE"),
+                "invalid_boundary")
+        return  # No ledger record for an invocation that was never submitted.
     limited = "boundary" in result
     fields(result, ("boundary" if limited else "response", "request", "usage",
                     "effective", "elapsed_ms", "role"), ("outputs",) if result.get("boundary")=="tool_observed" else ())

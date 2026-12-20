@@ -86,7 +86,18 @@ def literal(op, text):
     return "continuity "+op+" <<'MESSAGE'\n"+text+"\nMESSAGE"
 
 
-def protect(c, parts):
+def protect(c, parts, *, conversation=False):
+    # A paired conversation can refer to the owner's book and the identity's
+    # own notes. Still inspect split credentials as one unit. Other channels
+    # keep their own policies, including independent unsolicited posts.
+    from ..codec import public_data
+    if conversation:
+        require(c.cfg["identity_scope"]=="single_user" and c.identity.name=="pisces","pair_scope")
+        from sandbox.slack_api import paired_words
+        together="".join(parts)
+        public_data(together)
+        require(paired_words(together),"outbound_filter")
+        return
     from sandbox.slack_native import protect as check
     for p in parts:
         check(c,p)

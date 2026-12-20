@@ -127,7 +127,8 @@ class Outbound:
         proof["out"] = row["step_id"]
         try:
             status = native.dispatch(self.n,self.c,ticket,prior,anchor,None,row,
-                                     early=True,submit=submit,extra=check)
+                                     early=True,submit=submit,extra=check,
+                                     conversation=intent["purpose"] in ("reply","answer"))
             notice, = [x for x in self.n.rows("delivery") if x.get("trigger_step")==row["step_id"]]
             proof["notice"] = notice["step_id"]
             return OUTCOME[status]
@@ -183,7 +184,7 @@ class Outbound:
                     require(initiative_used(self.j)<self.g.grant.initiative_limit,"initiative_spent")
                 if op=="answer":
                     refs.append(self.j.get("followup",u["thread"]).ref)
-                await asyncio.to_thread(protect,self.c,parts)
+                await asyncio.to_thread(protect,self.c,parts,conversation=op in ("reply","answer"))
                 for index,text in enumerate(parts,start=start):
                     await self.pace(check)
                     ident=key("slack.part",group,index)

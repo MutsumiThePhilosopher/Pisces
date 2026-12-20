@@ -326,6 +326,14 @@ class Launch:
         try:
             outcome = await self.g.submit(inv)
         except Rejected as exc:
+            # An elective drain can arrive between shellm's gap check and
+            # admission. No request, receipt, usage, model output or action
+            # exists for the queued invocation. A revocation remains an error.
+            if (str(exc)=="drain_before_admission" and self.g.draining
+                    and self.role==role=="monolith" and not self.authorized):
+                self.check(role)
+                self.finish="drain"
+                return dict(role=role,boundary="drain_before_admission")
             if str(exc)=="time_margin":
                 self.finish="time_margin"
             raise

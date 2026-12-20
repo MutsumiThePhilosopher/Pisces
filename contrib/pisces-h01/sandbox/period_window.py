@@ -10,7 +10,7 @@ import os
 from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.policy import Grant, FLASH_LONG
-from . import managed_period as owner,period_review,period_service
+from . import managed_period as owner,period_review,period_service,period_queue
 
 SCHEMA="pisces.paired.until/4"
 ALLOW="manual-inbox-clock-repair-same-deadline"
@@ -108,6 +108,12 @@ def linked(path,info,frame,seal,child):
     return True
 
 
+def window_terms(record,span):
+    t=record["terms"]
+    return fields(t,span.KEYS+span.EXTRA+("window",)+
+                  (("withdrawal",) if t.get("schema")==period_queue.SCHEMA else ()))
+
+
 def maintenance(base,report,now,*,supervised=False):
     """Manual handoff after a clean drain. A time extension requires a fresh /5.
 
@@ -123,8 +129,14 @@ def maintenance(base,report,now,*,supervised=False):
     summary=frame["summary"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     auth=owner.read(folder/"authority")
-    obj=fields(auth["terms"],span.KEYS+span.EXTRA+("window",))
+    obj=window_terms(auth,span)
     end=owner.read(folder/"closed")
+    queued=not seal["ok"] and not supervised and bool(report.get("queue_review"))
+    if queued:
+        require(period_queue.verify(path,info,frame,seal,report["queue_review"]),"queue_review")
+    else:
+        require(seal["ok"] and end["ok"] and not summary["failures"]
+                and seal["reason"]==end["reason"]==summary["phase"]=="drain","not_drained")
     require(report["ready"] and report["epoch"]==seal["epoch"] and
             report["generation"]==seal["generation"]==info["previous"]+1 and
             report["continuity_digest"]==frame["digest"]==seal["digest"] and
@@ -136,14 +148,13 @@ def maintenance(base,report,now,*,supervised=False):
             (supervised and obj["schema"]==SCHEMA and now<obj["until"]+span.MAX_EXTENSION
              or not supervised and now<obj["until"]) and
             0<obj["until"]-auth["started"]<=span.MAXIMUM and
-            seal["ok"] and end["ok"] and seal["stopped"] and end["stopped"] and
+            seal["stopped"] and end["stopped"] and
             not end["automatic_resume"] and not seal["automatic_resume"] and seal["replay_matches"]
             and not seal.get("recovered") and "recovery" not in frame and not frame["report"]["pending"]
             and not any(seal["pending"].values()) and seal["mail"]==frame["mail"]
             and not frame["mail"]["unknown"] and not frame["mail"]["fault"] and
-            seal["reason"]==end["reason"]==summary["phase"]=="drain"
-            and summary["grant"]==grant and summary["started"]==summary["ended"]
-            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing","failures"))
+            summary["grant"]==grant and summary["started"]==summary["ended"]
+            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing"))
             and not period_service.held(path/"grant") and
             all(private(d/"drain").stat().st_size==0 and not os.path.lexists(d/"halt") for d in (path,folder))
             and not any(os.path.lexists(path/k) for k in ("stage","owner-revoked","returned")),
@@ -163,12 +174,16 @@ def maintenance(base,report,now,*,supervised=False):
             ancestor,proof=inspect(past,plan,ledger,stamp)
             require(proof==obj["window"],"maintenance_clock")
             return obj,ancestor["incident"],carry["inbox_start"]
-        require(cursor["schema"] in (span.SUCCESSOR,span.OBSERVE)
-                and stamp["ok"] and stamp["reason"]=="drain" and
+        if cursor["schema"]==period_queue.SCHEMA:
+            require(period_queue.verify(past,plan,ledger,stamp,cursor["withdrawal"]),"queue_history")
+        else:
+            require(cursor["schema"] in (span.SUCCESSOR,span.OBSERVE)
+                    and stamp["ok"] and stamp["reason"]=="drain","maintenance_clock")
+        require(
                 plan["carry"]["inbox_start"]==carry["inbox_start"],"maintenance_clock")
         old=private(base/("span-"+uid(cursor["predecessor_span"])),True)
         record=owner.read(old/"authority")
-        previous=fields(record["terms"],span.KEYS+span.EXTRA+("window",))
+        previous=window_terms(record,span)
         require(hashed(previous)==record["stamp"]==plan["carry"]["authority"]
                 and previous["id"]==cursor["predecessor_span"] and
                 previous["generation"]<cursor["generation"] and span.window_scope(cursor,previous)

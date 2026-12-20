@@ -15,7 +15,7 @@ V1_STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
 V1_COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
 V1_RESPONDER = "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325"
 H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
-SHELLM = "8a281e95111fb4ba8d5cd28b47868266cd58c13051975e92e1fc09292a157155"
+SHELLM = "ec9ce257153a786f2620dde63be7876374958119be20b46021aa2d081237f73f"
 STEP = "8763b8e29a03499a59e400e822e586df9a44d53191ab9cbe72ad23c999d70178"
 MIXED_STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
@@ -26,7 +26,8 @@ COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
 CONTEXT = "937c4d53aef59b088c778c54818fb643bf12ab619ec7cc855132aa548a1905bd"
 
 
-RESPONDER = "a075f6a34ce7ba1e16fcf28d6edd3c2ccedae8fb0ffb95149a4387f33e13dad3"
+PREVIOUS_RESPONDER = "a075f6a34ce7ba1e16fcf28d6edd3c2ccedae8fb0ffb95149a4387f33e13dad3"
+RESPONDER = "3f1d3a80ed07f880eb1e3c44286173ac2ade9049a3a2855c8bd79b1b9a79badc"
 
 DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
 
@@ -56,7 +57,7 @@ def render_tree(native):
             digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT,
             "unreviewed_context")
     responder = native.repo/"thinkers/responder/step"
-    require(digest(source/"responder/step") in (RESPONDER, V1_RESPONDER, M3_RESPONDER, M6_RESPONDER) and
+    require(digest(source/"responder/step") in (RESPONDER, PREVIOUS_RESPONDER, V1_RESPONDER, M3_RESPONDER, M6_RESPONDER) and
             digest(responder) == RESPONDER and digest(native.repo/"bin/thinkers") == DISPATCHER
             and digest(native.repo/"bin/recap") == RECAP,
             "unreviewed_responder")

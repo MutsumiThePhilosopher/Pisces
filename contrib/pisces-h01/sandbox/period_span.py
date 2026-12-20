@@ -18,7 +18,7 @@ from pisces_h01.continuity.journal import integer
 from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO,
                                              FLASH_OUTPUT,FLASH_LONG)
 from pisces_h01.continuity.providers.tariff import companion
-from . import period_grant,period_pair,period_status,period_service,period_review,period_window
+from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
@@ -89,7 +89,8 @@ def account(base,guard,report,*,review=None,window=None):
     seen=set()
     balance=Meter()
     template=None
-    reviewed=clock_checked=False
+    reviewed=clock_checked=queue_checked=False
+    child=None
     while ident:
         require(ident not in seen and generation>0,"ancestry")
         seen.add(ident)
@@ -103,6 +104,12 @@ def account(base,guard,report,*,review=None,window=None):
             terms,proof=period_window.inspect(path,info,frame,stamp)
             require(window==proof and terms["incident"]==review,"inbox_history")
             clock_checked=True
+        elif not stamp["ok"] and os.path.lexists(path/"drain"):
+            require(window and not queue_checked and
+                    (period_queue.linked(path,info,frame,stamp,child) if child else
+                     period_queue.verify(path,info,frame,stamp,report.get("queue_review"))),
+                    "queue_history")
+            queue_checked=True
         elif not stamp["ok"]:
             require(review and not reviewed and period_review.verify(path,info,frame,stamp,review),
                     "closed_history")
@@ -139,6 +146,7 @@ def account(base,guard,report,*,review=None,window=None):
         if "carry" not in info:
             require(g.policy_version=="compat.2","history_gap")
             break
+        child=info
         ident=uid(info["carry"]["previous"])
     require(reviewed is (review is not None) and clock_checked is (window is not None),
             "incident_not_in_history")
@@ -187,9 +195,14 @@ def window_scope(obj, prior):
         return (obj["allow"]==SUPERVISED and prior["schema"]==period_window.SCHEMA
                 and prior["allow"]==period_window.ALLOW and
                 prior["until"]<integer(obj["until"],1)<=prior["until"]+MAX_EXTENSION)
+    if obj["schema"]==period_queue.SCHEMA:
+        return (obj["allow"]==period_queue.ALLOW and
+                (prior["schema"],prior["allow"]) in ((SUCCESSOR,FOLLOW),(OBSERVE,SUPERVISED)) and
+                obj["until"]==prior["until"] and not prior.get("withdrawal"))
     return (obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW and
             (prior["schema"],prior["allow"]) in ((period_window.SCHEMA,period_window.ALLOW),
-                 (SUCCESSOR,FOLLOW),(OBSERVE,SUPERVISED)) and obj["until"]==prior["until"])
+                 (SUCCESSOR,FOLLOW),(OBSERVE,SUPERVISED),(period_queue.SCHEMA,period_queue.ALLOW))
+            and obj["until"]==prior["until"])
 
 
 def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
@@ -198,9 +211,16 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     successor=prior.terra_spent is not None
     incident=obj.get("schema")==REVIEW
     repair=obj.get("schema")==period_window.SCHEMA
-    maintenance=obj.get("schema") in (SUCCESSOR,OBSERVE) and "window" in obj
+    queue=obj.get("schema")==period_queue.SCHEMA
+    maintenance=(queue or obj.get("schema") in (SUCCESSOR,OBSERVE)) and "window" in obj
+    require(queue is bool(report.get("queue_review")),"queue_authority")
     if maintenance:
-        fields(obj,KEYS+EXTRA+("window",))
+        fields(obj,KEYS+EXTRA+("window",)+(("withdrawal",) if queue else ()))
+        if queue:
+            finding=fields(obj["withdrawal"],period_queue.KEYS)
+            require(finding==report["queue_review"] and finding["schema"]==period_queue.PROOF and
+                    finding["grant"]==prior.id and finding["state"]==report["continuity_digest"]
+                    and finding["epoch"]==report["epoch"],"queue_authority")
         require(successor and ancestor and window and obj["window"]==window==ancestor.get("window")
                 and window_scope(obj,ancestor) and obj["wide"] is ancestor["wide"] is True and
                 obj["flash_output"]==ancestor["flash_output"]==FLASH_LONG,"maintenance_binding")
@@ -275,13 +295,13 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         if o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
             self.review=ancestor["incident"]
-        elif o["schema"] in (SUCCESSOR,OBSERVE) and "window" in o:
+        elif o["schema"] in (SUCCESSOR,OBSERVE,period_queue.SCHEMA) and "window" in o:
             ancestor,self.review,self.inbox_start=period_window.maintenance(
                 base,report,self.start,supervised=o["schema"]==OBSERVE)
             require(o["until"]-self.inbox_start<=MAXIMUM,"inbox_clock")
@@ -310,6 +330,14 @@ class Span:
 
     def reviewed_parent(self,report,stamp):
         """Only the immediately preceding failed seal can cross this one boundary."""
+        if getattr(self,"window",None) and self.obj["schema"]==period_queue.SCHEMA:
+            if not (self.index==0 and self.obj["allow"]==period_queue.ALLOW and
+                    self.obj["withdrawal"]==report.get("queue_review") and self.stamp==hashed(self.obj)
+                    and self.obj["previous"]==self.prior.id==report["last_grant"]
+                    and self.obj["generation"]==report["generation"]==stamp["generation"]
+                    and report["continuity_digest"]==stamp["digest"] and stamp["ok"] is False):
+                return False
+            return period_window.maintenance(self.folder.parent,report,millis()//1000)[0]["id"]==self.obj["predecessor_span"]
         if getattr(self,"window",None):
             return bool(self.index==0 and self.obj["schema"]==period_window.SCHEMA
                   and self.obj["allow"]==period_window.ALLOW and self.obj["window"]==self.window

@@ -161,6 +161,18 @@ _PRIVATE = re.compile(
 )
 
 
+def ordinary_words(text):
+    """Mask only common technical *terms* for label detectors, never their values.
+
+    Always screen the intact text first. Use the original text for display
+    and delivery. E.g. 'token budget' is a measure, not a credential field.
+    """
+    text=re.sub(r"(?i)(?<![a-z0-9_./-])token(?=[ \t]*(?:数量|用量|上限|下限|预算|"
+                r"计数|长度|消耗|限额|限制|数目|分词|数为|数是|[ \t]+(?:budget|usage|"
+                r"limit|count|length|window|cost|allocation)\b)(?![ \t]*[=:：]))","词元",text)
+    return re.sub(r"密码学(?=[\u3400-\u9fff，、。！？\s]|$)","加密理论",text)
+
+
 def public_data(value):
     if isinstance(value, dict):
         for k, v in value.items():
