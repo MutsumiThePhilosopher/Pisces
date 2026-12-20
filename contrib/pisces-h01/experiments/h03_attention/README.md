@@ -13,3 +13,14 @@
 python attention_probe.py /path/to/Pisces
 python attention_probe.py /path/to/Pisces --strict  # 有未达标项时返回 1
 ```
+
+## 影子原型与第二轮
+
+`shadow.py` 将经过来源指纹和版本约束的原子证据包作为选择单元；同题可选材料另占席位，只在主包选中后有资格跟随。相同来源在同一可见范围内不能重复计权。两个席位可保留主张及反证；字节连这两条也装不下时，仍整对保留待后续处理而不单独展示。两位消费者读取同一个决策，按各自授权做过滤，不再次选举。
+
+`receipts.py` 是离线验收夹具。SQLite 只记录决策摘要和各消费者呈现收据；重启后同一收据幂等，来源撤回或选举已更新后拒绝旧收据。受信的提名清单、消费者范围和实时来源版本由夹具提供；将来接入时必须从权威版本状态读取并提交时校验，实验没有替代项目 Journal 或新增正式数据库。
+
+```sh
+cd contrib/pisces-h01/experiments/h03_attention
+python -m unittest -v test_shadow test_receipts test_pressure
+```
