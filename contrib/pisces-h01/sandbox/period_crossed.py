@@ -147,6 +147,9 @@ def linked(path,info,frame,seal,child):
     from . import managed_period as owner,period_epoch as epoch
     carry=child["carry"]
     auth=owner.read(private(path.parent/("span-"+uid(carry["span"])),True)/"authority")
+    if "terminal" in auth:
+        from . import period_terminal
+        return period_terminal.linked(path,info,frame,seal,child,auth)
     current=auth["terms"]
     old=info["carry"]
     parent=owner.read(private(path.parent/("span-"+uid(old["span"])),True)/"authority")["terms"]

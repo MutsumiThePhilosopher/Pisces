@@ -19,7 +19,7 @@ from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXT
                                              FLASH_OUTPUT,FLASH_LONG)
 from pisces_h01.continuity.providers.tariff import companion
 from pisces_h01.continuity.policy import selected,window as token_window
-from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed
+from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
@@ -112,6 +112,8 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             clock_checked=True
         elif not stamp["ok"] and g.managed_image and stamp["reason"]=="segment_failed":
             require(window and (period_crossed.linked(path,info,frame,stamp,child) if child else
+                    period_terminal.verify(path,info,frame,stamp,report["terminal_review"])
+                    if report.get("terminal_review") else
                     period_crossed.verify(path,info,frame,stamp,report.get("crossed_review"))),
                     "crossing_history")
         elif not stamp["ok"] and os.path.lexists(path/"drain"):
@@ -374,6 +376,8 @@ class Span:
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
+        self.terminal=report.get("terminal_review")
+        require(self.funded or not self.terminal,"unexpected_review")
         self.crossing=report.get("crossed_review")
         require(self.funded or ("reviewed" not in o and not self.crossing),"unexpected_review")
         if self.funded:
@@ -422,13 +426,17 @@ class Span:
 
     def reviewed_parent(self,report,stamp):
         """Only the immediately preceding failed seal can cross this one boundary."""
-        if getattr(self,"crossing",None):
-            return bool(self.funded and self.index==0 and self.obj["allow"]==period_crossed.ALLOW
-                  and self.stamp==hashed(self.obj) and self.obj.get("reviewed")==hashed(self.crossing)
-                  and self.crossing==report.get("crossed_review")
-                  and self.obj["previous"]==self.prior.id==report["last_grant"]==self.crossing["grant"]
+        terminal=getattr(self,"terminal",None)
+        proof=terminal or getattr(self,"crossing",None)
+        if proof:
+            allowed=(period_terminal.allowed(self.obj) and terminal==report.get("terminal_review")
+                     and not report.get("crossed_review") if terminal else
+                     self.obj["allow"]==period_crossed.ALLOW and proof==report.get("crossed_review"))
+            return bool(self.funded and self.index==0 and allowed
+                  and self.stamp==hashed(self.obj) and self.obj.get("reviewed")==hashed(proof)
+                  and self.obj["previous"]==self.prior.id==report["last_grant"]==proof["grant"]
                   and self.obj["generation"]==report["generation"]==stamp["generation"]
-                  and self.crossing["state"]==report["continuity_digest"]==stamp["digest"]
+                  and proof["state"]==report["continuity_digest"]==stamp["digest"]
                   and stamp["ok"] is False and stamp["reason"]=="segment_failed" and stamp["stopped"]
                   and stamp["replay_matches"] and not stamp["automatic_resume"]
                   and not any(stamp["pending"].values()))
@@ -548,6 +556,8 @@ def run(slot,base,guard,report,raw,check):
             authority=dict(stamp=s.stamp,terms=s.obj,started=s.start)
             if s.crossing:
                 authority["crossing"]=s.crossing
+            if s.terminal:
+                authority["terminal"]=s.terminal
             owner.save(s.folder,"authority",authority)
         if s.stopping():
             break

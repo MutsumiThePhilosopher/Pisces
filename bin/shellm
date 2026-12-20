@@ -3092,7 +3092,10 @@ run_loop() {
 
         # Extract bash code
         local code
-        code=$(extract_code "$response") || return 78
+        code=$(extract_code "$response") || {
+            if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then "${HEADLONG_H01_HOOK:?}" unparsed "$_run_step_id" </dev/null || return 78; fi
+            return 78
+        }
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
             printf '%s' "$code" | "${HEADLONG_H01_HOOK:?}" proposal "$_run_step_id" || return 78
         fi

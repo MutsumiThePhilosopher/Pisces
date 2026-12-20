@@ -20,7 +20,7 @@ from .ledger import usage
 RELAY_FD = "HEADLONG_H01_RELAY"
 CHUNK = 48*1024
 MAX = meter.OUTER_FRAME
-OPS = ("gap", "model", "proposal", "execute", "reply", "note", "claim", "complete", "background", "recap")
+OPS = ("gap", "model", "proposal", "unparsed", "execute", "reply", "note", "claim", "complete", "background", "recap")
 ROOT = ("protocol", "id", "op", "size")
 
 

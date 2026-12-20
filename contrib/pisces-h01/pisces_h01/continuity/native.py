@@ -437,6 +437,18 @@ class Launch:
                 self.finish = "drain" if self.g.draining else (
                     "budget" if not self.g.ledger.remaining() else "yield")
             return dict(stop=stop)
+        if op=="unparsed":
+            # Only shellm's own parser can mark an unaccepted response. Neither
+            # the returned text nor an arbitrary exit 78 authorizes this yield.
+            unit=self.latest.get("monolith")
+            require(uid(args[0])==self.run and not body and not self.authorized and
+                    unit and self.units[-1]==unit["request"] and unit["state"]=="completed"
+                    and unit["accounting"]=="known" and unit.get("presented") and
+                    unit["receipt"]["remote_end"] and unit["receipt"]["harness_end"]
+                    and not any(a.data.get("request")==unit["request"]
+                                for a in self.j.items("action").values()),"parser_boundary")
+            self.finish="proposal_rejected" if self.g.valid(unit) else "stale"
+            return {}
         if op=="complete":
             require(not self.run or body==self.run, "run_changed")
             if self.run:

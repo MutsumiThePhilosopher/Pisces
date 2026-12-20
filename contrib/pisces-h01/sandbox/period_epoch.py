@@ -13,7 +13,7 @@ from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
 from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
-from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed
+from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
@@ -38,7 +38,7 @@ def same_scope(obj,parent):
             return False
     if obj["schema"]!=RESIZE:
         return all(obj[k]==parent[k] for k in FIXED)
-    return (obj["allow"]==RAISE_OUTPUT and parent["schema"] in (NEW,CONTINUE)
+    return (obj["allow"] in (RAISE_OUTPUT,period_terminal.RESIZE) and parent["schema"] in (NEW,CONTINUE)
             and obj.get("owl")==parent.get("owl")==OWL
             and obj["max_output"]==obj["flash_output"]==PAIRED_OUTPUT
             and parent["max_output"]==parent["flash_output"]==FLASH_LONG
@@ -76,8 +76,10 @@ def closed(base,report,now):
     stamp=owner.read(path/"sealed")
     summary=frame["summary"]
     reason=stamp["reason"]
-    reviewed=not stamp["ok"] and period_crossed.verify(
-        path,info,frame,stamp,report.get("crossed_review"))
+    terminal=report.get("terminal_review")
+    require(not (terminal and report.get("crossed_review")),"ambiguous_review")
+    reviewed=not stamp["ok"] and (period_terminal.verify(path,info,frame,stamp,terminal)
+                if terminal else period_crossed.verify(path,info,frame,stamp,report.get("crossed_review")))
     require(reviewed or reason=="drain" and all(private(p/"drain").stat().st_size==0 for p in (folder,path))
             or reason in ("budget","rounds","time_margin") and
             not any(os.path.lexists(p/"drain") for p in (folder,path)),"unplanned_end")
@@ -123,12 +125,16 @@ def history(base,report,now):
         prior=owner.read(prev/"sealed")
         require(terms["generation"]==prior["generation"]<cursor["generation"]
                 and terms["prefix"]==prior["compatibility"]["prefix"]["sha256"],"epoch_ancestry")
-        review=owner.read(folder/"authority").get("crossing")
-        require(("reviewed" not in terms and review is None) or
+        auth=owner.read(folder/"authority")
+        review=auth.get("crossing")
+        terminal=auth.get("terminal")
+        require(not (review and terminal),"ambiguous_review")
+        require(("reviewed" not in terms and review is None and terminal is None) or
+                (terminal and period_terminal.allowed(terms) and terms["reviewed"]==hashed(terminal)) or
                 (review and terms["reviewed"]==hashed(review) and terms["schema"]==CONTINUE
                  and terms["allow"]==period_crossed.ALLOW),"review_history")
         cursor=dict(report,generation=terms["generation"],last_grant=terms["previous"],
-                    epoch=prior["epoch"],continuity_digest=prior["digest"],crossed_review=review)
+                    epoch=prior["epoch"],continuity_digest=prior["digest"],crossed_review=review,terminal_review=terminal)
 
 
 @dataclass(frozen=True)
@@ -189,6 +195,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if end=="segment_failed" and period_terminal.allowed(obj):
+        return True
     if obj["schema"]==RESIZE:
         return end=="drain" and obj["allow"]==RAISE_OUTPUT and "reviewed" not in obj
     if end=="drain":
@@ -209,13 +217,16 @@ def bind(obj,report,template,book,now,target,pair):
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
+    terminal=report.get("terminal_review")
     if book.end=="segment_failed":
-        proof=report.get("crossed_review")
-        require(proof and obj["schema"]==CONTINUE and obj.get("reviewed")==hashed(proof)
+        proof=terminal or report.get("crossed_review")
+        require(proof and (period_terminal.allowed(obj) and not report.get("crossed_review")
+                if terminal else obj["schema"]==CONTINUE and obj["allow"]==period_crossed.ALLOW)
+                and obj.get("reviewed")==hashed(proof)
                 and proof["grant"]==prior.id and proof["state"]==report["continuity_digest"]
                 and proof["epoch"]==report["epoch"],"review_scope")
     else:
-        require("reviewed" not in obj and not report.get("crossed_review"),"unexpected_review")
+        require("reviewed" not in obj and not terminal and not report.get("crossed_review"),"unexpected_review")
     if obj["schema"]==NEW:
         require(obj["allow"]==ALLOW and issued>=terms["until"] and
                 uid(funding["anchor"])==prior.id and funding["id"]==obj["id"]

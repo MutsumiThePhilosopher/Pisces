@@ -88,7 +88,10 @@ def audit(home, mode, info):
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
     if personal:
         from .period_review import incident
-        from . import period_queue,period_crossed
+        from . import period_queue,period_crossed,period_terminal
+        terminal=period_terminal.finding(view,result)
+        if terminal:
+            result["terminal_review"]=terminal
         crossing=period_crossed.finding(view,result)
         if crossing:
             result["crossed_review"]=crossing

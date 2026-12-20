@@ -511,6 +511,12 @@ def funded_boundary(folder,auth,info,g,older,seal):
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
     expected=(epoch.ALLOW if new else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
               else period_crossed.ALLOW if reviewed else epoch.FOLLOW)
+    if "terminal" in auth:
+        from sandbox import period_terminal
+        require(not new and reviewed and "crossing" not in auth and
+                obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.allowed(obj),
+                "terminal_parent")
+        expected=period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
     require((crossing or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
             and g.backends["codex"].target==span.terra_target(obj)

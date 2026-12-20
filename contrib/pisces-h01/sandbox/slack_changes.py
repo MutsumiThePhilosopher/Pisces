@@ -1,4 +1,4 @@
-"""A sampled, overlapping Slack history page in one authorized direct conversation.
+"""A bounded, overlapping Slack history window in one authorized direct conversation.
 
 The working cursor contains timestamps, revision clocks and keyed fingerprints.
 Text is neither a cursor nor an identifier. An absent row is never a deletion.
@@ -10,11 +10,13 @@ from dataclasses import dataclass
 import hashlib
 import hmac
 import os
+import time
 
 from pisces_h01.codec import Rejected, canonical, fields, number, one, require
 from . import slack_api as api, slack_gate as gate, slack_pair
 
 LIMIT=15
+MAX_PAGES=6
 DELETE="The service marked a previously observed message as deleted."
 UNAVAILABLE="A paired message is unavailable in plain text."
 
@@ -120,21 +122,45 @@ def fetch(ex,pairing,after,seen,start,*,active=None):
     retry=ex.root/"retry-after"
     if os.path.lexists(retry):
         require(now>=number(ex.store.read(retry)["until"]),"cooldown")
-    ex.rate("poll",gate.INTERNAL_POLL)
-    try:
-        res,_=ex.store.rpc(pairing["token"],"conversations.history",
-                   dict(channel=ex.binding["channel"],oldest=oldest,inclusive=False,
-                        limit=LIMIT,include_all_metadata=False))
-    except api.RateLimited as e:
-        slack_pair.atomic(retry,canonical(dict(until=ex.store.clock()+e.delay)).encode())
-        raise
-    rows=res.get("messages")
-    require(res.get("ok") is True and type(rows) is list and len(rows)<=LIMIT,"history_page")
-    # Do not declare a contiguous page if a burst may have exceeded it. It
-    # is safe to overlap an earlier, acknowledged window on a full page.
-    if res.get("has_more") or (res.get("response_metadata") or {}).get("next_cursor"):
-        require(len(rows)==LIMIT and any(type(x) is dict and x.get("ts") in seen
-                              for x in rows),"history_gap")
+    # Pin the upper boundary for the entire walk. With oldest alone Slack
+    # may return the *first* 15 events in reverse order. A known event on
+    # that page proves nothing about coverage of the newer end.
+    query=dict(channel=ex.binding["channel"],oldest=oldest,latest=f"{now:.6f}",
+               inclusive=False,limit=LIMIT,include_all_metadata=False)
+    cursors=set()
+    rows=[]
+    for page in range(MAX_PAGES):
+        if page:
+            delay=started+gate.INTERNAL_POLL-ex.store.clock()
+            if delay>0:
+                time.sleep(min(delay,gate.INTERNAL_POLL))
+        ex.check()
+        started=ex.store.clock()
+        require(0<=started-active<10800,"period_stopped")
+        if os.path.lexists(retry):
+            require(started>=number(ex.store.read(retry)["until"]),"cooldown")
+        ex.rate("poll",gate.INTERNAL_POLL)
+        try:
+            res,_=ex.store.rpc(pairing["token"],"conversations.history",dict(query))
+        except api.RateLimited as e:
+            slack_pair.atomic(retry,canonical(dict(until=ex.store.clock()+e.delay)).encode())
+            raise
+        batch=res.get("messages")
+        meta=res.get("response_metadata") or {}
+        require(res.get("ok") is True and type(batch) is list and len(batch)<=LIMIT and
+                type(meta) is dict and type(res.get("has_more",False)) is bool,"history_page")
+        rows.extend(batch)
+        cursor=meta.get("next_cursor","")
+        if cursor=="" and not res.get("has_more"):
+            break
+        require(type(cursor) is str and 0<len(cursor)<=512 and cursor.isascii() and
+                cursor.isprintable() and " " not in cursor and cursor not in cursors,"history_gap")
+        cursors.add(cursor)
+        query["cursor"]=cursor
+    else:
+        raise Rejected("history_gap")
+    # Validate a complete window before the first durable callback. Slack
+    # may overlap pages. Identical revisions coalesce, conflicts fail closed.
     found={}
     for row in rows:
         x=message(row,ex.binding,seen,oldest,ex.store.clock())
