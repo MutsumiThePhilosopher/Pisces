@@ -281,9 +281,9 @@ if [[ -z "$history_json" || "$history_json" == "[]" ]]; then
     # Nothing indexed for this person (or the index is unreadable): fall back
     # to the messages in the recent-stream window, as before parts 1+2.
     history_source="window"
-    history_json=$(printf '%s\n' "$recent_context" | jq -cRn \
+    history_json=$(printf '%s\n' "$recent_context" | jq -cn --rawfile rows /dev/stdin \
         --arg me "$IDENTITY_NAME" --arg them "$msg_from" '
-        [inputs | fromjson? // empty
+        [$rows | split("\n")[] | fromjson? // empty
          | select(.type == "message"
                   and ((.from == $them and .to == $me) or (.from == $me and .to == $them)))]' 2>/dev/null) \
         || history_json="[]"
@@ -312,8 +312,8 @@ now_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 inner_sel="" inner_context=""
 if [[ "${HEADLONG_H01_MANAGED:-}" != 2 || "${HEADLONG_H01_WORKSPACE:-}" != 1 ]]; then
     # In managed workspace mode only signed activity may cross this boundary.
-    inner_sel=$(printf '%s\n' "$recent_context" | jq -cR \
-        'fromjson? // empty | select(.type != "message")' 2>/dev/null | tail -n 8) || inner_sel=""
+    inner_sel=$(printf '%s\n' "$recent_context" | jq -cn --rawfile rows /dev/stdin \
+        '$rows | split("\n")[] | fromjson? // empty | select(.type != "message")' 2>/dev/null | tail -n 8) || inner_sel=""
     inner_context=$(printf '%s\n' "$inner_sel" | jq -r \
         '"[\(.type)] \(.content|tostring)"' 2>/dev/null) || inner_context=""
 fi
@@ -549,8 +549,8 @@ if [[ "$_h01" == 1 ]]; then
     # Keep the peer's ordered dialogue stable. Notes and current time are
     # scoped data immediately before the trigger, never system instructions.
     convo_json=$(printf '%s\n%s\n%s\n' "$convo_json" "$person_notes_block" "$inner_context" |
-        jq -Rnc 'inputs' | jq -sc --arg now "$now_utc" --arg w "$_wide" --arg sid "$_note_from" '
-        (.[0]|fromjson) as $m | $m[:-1]+[({role:"user",content:((.[1:]|join("\n"))+"\nUTC "+$now)} +
+        jq -nc --rawfile parts /dev/stdin --arg now "$now_utc" --arg w "$_wide" --arg sid "$_note_from" '
+        ($parts|split("\n")|.[:-1]) | (.[0]|fromjson) as $m | $m[:-1]+[({role:"user",content:((.[1:]|join("\n"))+"\nUTC "+$now)} +
             (if $w=="1" and $sid!="" then {note_from:$sid} else {} end))]+[$m[-1]]')
 fi
 

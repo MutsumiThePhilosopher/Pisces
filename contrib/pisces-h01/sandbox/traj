@@ -10,6 +10,7 @@ from pisces_h01.codec import Rejected, parse, require
 
 args = sys.argv[1:]
 if not args or args[0] != "append":
+    os.environ["HEADLONG_H01_COGNITION"]="1"
     os.execv("/lab/read/traj", ["/lab/read/traj", *args])
 
 try:

@@ -505,6 +505,18 @@ _person_aliases() {
 # recent-stream window (design/conversation_memory.md, part 5: on 2026-09-02
 # a request was masked by a newer one, then aged out of the window unseen).
 _INDEX_CONTENT_CAP=8000
+if [[ "${HEADLONG_H01_NATIVE_HISTORY:-0}" == 1 ]]; then _INDEX_CONTENT_CAP=null; fi
+
+# Like bin/traj, protect code points split by jq 1.7's raw reader on long
+# JSON lines. Write ASCII escapes to these rebuildable indexes so subsequent
+# -R reads (including duplicate checks) can never split a multibyte scalar.
+_index_jq() {
+    if [[ "${HEADLONG_H01_COGNITION:-0}" != 1 ]]; then jq -R "$@"; return; fi
+    LC_ALL=C awk '!/[\000-\010\013\014\016-\037]/ {
+        gsub(/[\\"]/,"\\\\&"); gsub(/\t/,"\\t"); gsub(/\r/,"\\r")
+        print "\"" $0 "\""
+    }' | jq -a "$@"
+}
 
 _deferrals_path() { printf '%s/deferrals.jsonl' "$(dirname "$1")"; }
 # deliveries.jsonl, also built in the same pass: every `delivery` step a
@@ -648,6 +660,7 @@ _index_update_locked() {
     local header have_off have_header have_ino size ino why=""
     local have_isz have_dsz have_vsz
     header=$(_traj_header_id "$tf")
+    [[ "${HEADLONG_H01_COGNITION:-0}" == 1 ]] && header+=".utf8.${_INDEX_CONTENT_CAP}"
     have_off=0; have_header=""; have_ino=""; have_isz=""; have_dsz=""; have_vsz=""
     if [[ -f "$off" ]]; then
         read -r have_off have_header have_ino _ have_isz have_dsz have_vsz _ < "$off" || true
@@ -724,29 +737,29 @@ _index_apply() {
     if (( len > 0 )); then
         _index_range \
             | grep -F '"type":"message"' \
-            | jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
+            | _index_jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
                 | select(.type == "message" and (.from // "") != "" and (.to // "") != "")
                 | {step_id, ts, from, to, reply_to, filename, key,
                    content: ((.content // "") | tostring
-                             | if length > $cap then .[0:$cap] + "…[truncated]" else . end)}
-                | with_entries(select(.value != null))' -R >> "$idx" 2>/dev/null || true
+                             | if $cap and length > $cap then .[0:$cap] + "…[truncated]" else . end)}
+                | with_entries(select(.value != null))' >> "$idx" 2>/dev/null || true
         _index_range \
             | grep -F -e '"trigger_step"' -e '"resolves":' \
-            | jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
+            | _index_jq -c --argjson cap "$_INDEX_CONTENT_CAP" 'fromjson? // empty
                 | if .type == "action" and .source == "responder" and (.trigger_step // "") != "" then
                     {kind: "request", step_id, ts, trigger_step, person,
                      request: ((.request // .content // "") | tostring
-                               | if length > $cap then .[0:$cap] + "…[truncated]" else . end)}
+                               | if $cap and length > $cap then .[0:$cap] + "…[truncated]" else . end)}
                   elif .type == "observation" and (.resolves // "") != "" then
                     {kind: "resolve", step_id, ts, resolves}
                   else empty end
-                | with_entries(select(.value != null))' -R >> "$(_deferrals_path "$idx")" 2>/dev/null || true
+                | with_entries(select(.value != null))' >> "$(_deferrals_path "$idx")" 2>/dev/null || true
         _index_range \
             | grep -F '"type":"delivery"' \
-            | jq -c 'fromjson? // empty
+            | _index_jq -c 'fromjson? // empty
                 | select(.type == "delivery" and (.trigger_step // "") != "")
                 | {step_id, ts, trigger_step, status, transport, reason, permalink, channel, message_ts}
-                | with_entries(select(.value != null))' -R >> "$(_deliveries_path "$idx")" 2>/dev/null || true
+                | with_entries(select(.value != null))' >> "$(_deliveries_path "$idx")" 2>/dev/null || true
     fi
     # Record the inode and the size the offset refers to (see _index_update),
     # and the index sizes this update leaves behind (see _index_trim). The
@@ -1025,7 +1038,7 @@ _refuse_repeat() {
     hit=$(jq -rn --arg me "$from" --arg to "$to" --argjson w "$window_s" --argjson cap "$_INDEX_CONTENT_CAP" \
               --rawfile msg "$msg_file" '
         def secs: (.ts // "")[0:19] + "Z" | try fromdateiso8601 catch 0;
-        ($msg | if length > $cap then .[0:$cap] + "…[truncated]" else . end) as $want
+        ($msg | if $cap and length > $cap then .[0:$cap] + "…[truncated]" else . end) as $want
         | [inputs | fromjson? // empty
            | select(.from == $me and .to == $to and (.content // "") == $want and secs >= (now - $w))]
         | sort_by(.ts // "") | last // empty

@@ -628,8 +628,12 @@ _recent_stream() {
     local n="${1:-${THINK_CONTEXT_TAIL:-20}}" wide="${HEADLONG_H01_NATIVE_HISTORY:-0}"
     # Tolerant parse (fromjson?): skip corrupt lines rather than dying —
     # concurrent appends have historically produced occasional bad lines.
+    # Feed valid JSON strings to jq, including on jq 1.7 (see bin/traj).
     _root_traj_raw_tail \
-        | jq -cR --arg wide "$wide" 'fromjson? // empty
+        | LC_ALL=C awk '!/[\000-\010\013\014\016-\037]/ {
+            gsub(/[\\"]/,"\\\\&"); gsub(/\t/,"\\t"); gsub(/\r/,"\\r")
+            print "\"" $0 "\""
+        }' | jq -c --arg wide "$wide" 'fromjson? // empty
             | select(.type == "thought" or .type == "action" or .type == "observation"
                      or .type == "message" or .type == "idle" or .type == "merge"
                      or .type == "final" or .type == "error"

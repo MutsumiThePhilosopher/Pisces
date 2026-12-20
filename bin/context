@@ -488,8 +488,8 @@ if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_NATIVE_HISTORY:-}" == 
         BEGIN{n=split(p,ids,"\"")}
         index($0,r){print; next}
         {for(i=2;i<n;i+=2) if(index($0,ids[i])) {print; break}}' "$RESOLVED_TRAJ_FILE" |
-        jq -cRr --arg r "$CTX_RUN" --argjson p "$PINS_JSON" \
-            'fromjson? | select(.type!="continuity.event" and
+        jq -cnr --rawfile lines /dev/stdin --arg r "$CTX_RUN" --argjson p "$PINS_JSON" \
+            '$lines|split("\n")[]|fromjson? | select(.type!="continuity.event" and
               (.run_id==$r or (.step_id as $s | ($p|index($s))!=null)))' |
         awk '{printf "%d\t%s\n", NR-1, $0}')
     TOTAL_LINES=$(printf '%s\n' "$RAW_ROWS" | wc -l | tr -d '[:space:]')

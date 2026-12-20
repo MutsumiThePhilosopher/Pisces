@@ -239,7 +239,7 @@ _get_summary() {
 
     # Try run-summary step
     local summary_line
-    summary_line=$(jq -R -c 'fromjson? // empty | select(.type == "run-summary")' "$traj_file" 2>/dev/null | head -1)
+    summary_line=$(_step_rows "$traj_file" -c 'fromjson? // empty | select(.type == "run-summary")' 2>/dev/null | head -1)
     if [[ -n "$summary_line" ]]; then
         raw=$(printf '%s' "$summary_line" | jq -r '.tldr // empty')
     fi
@@ -247,7 +247,7 @@ _get_summary() {
     # Fallback: prompt step
     if [[ -z "$raw" ]]; then
         local prompt_line
-        prompt_line=$(jq -R -c 'fromjson? // empty | select(.type == "prompt")' "$traj_file" 2>/dev/null | head -1)
+        prompt_line=$(_step_rows "$traj_file" -c 'fromjson? // empty | select(.type == "prompt")' 2>/dev/null | head -1)
         if [[ -n "$prompt_line" ]]; then
             raw=$(printf '%s' "$prompt_line" | jq -r '.content // empty' | head -c 200)
         fi
@@ -632,6 +632,22 @@ cmd_append() {
 # show — unified display for trajectories and steps
 # ---------------------------------------------------------------------------
 
+# jq 1.7 -R can replace UTF-8 scalars split by an internal read. Give
+# its ordinary JSON parser quoted lines. Skip illegal unescaped controls.
+# fromjson? still skips malformed/partial rows. Never slurp the journal.
+_step_rows() {
+    local file="$1"
+    shift
+    if [[ "${HEADLONG_H01_COGNITION:-0}" != 1 ]]; then
+        jq -R "$@" "$file"
+        return
+    fi
+    LC_ALL=C awk '!/[\000-\010\013\014\016-\037]/ {
+        gsub(/[\\"]/,"\\\\&"); gsub(/\t/,"\\t"); gsub(/\r/,"\\r")
+        print "\"" $0 "\""
+    }' "$file" | jq "$@"
+}
+
 # Find a step_id across all .jsonl files in a directory.
 # Returns: line 1 = traj_file, line 2 = the JSON row (compact)
 _find_step_in_dir() {
@@ -652,7 +668,7 @@ _find_step_in_dir() {
     while IFS= read -r f; do
         [[ -f "$f" ]] || continue
         local row
-        row=$(jq -R -c --arg id "$step_id" 'fromjson? // empty | select(.step_id == $id or (.step_id // "" | startswith($id)))' "$f" 2>/dev/null | head -1)
+        row=$(_step_rows "$f" -c --arg id "$step_id" 'fromjson? // empty | select(.step_id == $id or (.step_id // "" | startswith($id)))' 2>/dev/null | head -1) || true
         if [[ -n "$row" ]]; then
             printf '%s\n%s\n' "$f" "$row"
             return 0
@@ -824,20 +840,22 @@ _collect_recursive_files() {
 # Emit every step from the caller's $_all_files, one "epoch<TAB>json" line
 # per step tagged with its file's _traj_hex, filtered by the caller's
 # $_filter_json and sorted by timestamp. Shared by cmd_tail and cmd_cat.
+_STEP_MATCH_JQ='
+        def matches_filters($fs):
+            . as $step |
+            ($fs | length == 0) or all($fs[];
+                .key as $k | .vals as $vs |
+                ($step[$k] // null) as $fv |
+                ($vs | any(. as $v | $v == ($fv | tostring)))
+            );
+'
 _sorted_tree_steps() {
     local f hex
     while IFS= read -r f; do
         [[ -f "$f" ]] || continue
         hex=$(_parse_hex_id "$f")
-        jq -R -r --arg h "$hex" --argjson filters "$_filter_json" '
+        _step_rows "$f" -r --arg h "$hex" --argjson filters "$_filter_json" "$_STEP_MATCH_JQ"'
             fromjson? // empty |
-            def matches_filters($fs):
-                . as $step |
-                ($fs | length == 0) or all($fs[];
-                    .key as $k | .vals as $vs |
-                    ($step[$k] // null) as $fv |
-                    ($vs | any(. as $v | $v == ($fv | tostring)))
-                );
             # Sort key, in integer milliseconds. Three things it has to get
             # right, none of which it did:
             #   - capture() matches the legacy "<datetime><numeric offset>"
@@ -870,7 +888,7 @@ _sorted_tree_steps() {
                 tostring;
             . + {_traj_hex: $h} | select(matches_filters($filters))
             | ((.ts // .timestamp // "0") | to_epoch) + "\t" + tojson
-        ' "$f" 2>/dev/null || true
+        ' 2>/dev/null || true
     done <<< "$_all_files" \
         | sort -t$'\t' -k1,1n
 }
@@ -934,14 +952,7 @@ _process_line() {
     else
         # Raw mode: apply filters via jq if set
         if [[ "$_filter_json" != "[]" ]]; then
-            printf '%s' "$line" | jq -c --argjson filters "$_filter_json" '
-                def matches_filters($fs):
-                    . as $step |
-                    ($fs | length == 0) or all($fs[];
-                        .key as $k | .vals as $vs |
-                        ($step[$k] // null) as $fv |
-                        ($vs | any(. as $v | $v == ($fv | tostring)))
-                    );
+            printf '%s' "$line" | jq -c --argjson filters "$_filter_json" "$_STEP_MATCH_JQ"'
                 select(matches_filters($filters))
             ' 2>/dev/null || true
         else
@@ -955,17 +966,10 @@ _process_line() {
 # _process_line spawns, turns a filtered read of a large trajectory into
 # minutes of process spawning. Shared by cmd_tail and cmd_cat.
 _filtered_steps() {
-    jq -Rc --argjson filters "$_filter_json" '
+    _step_rows "$1" -c --argjson filters "$_filter_json" "$_STEP_MATCH_JQ"'
         fromjson? // empty |
-        def matches_filters($fs):
-            . as $step |
-            ($fs | length == 0) or all($fs[];
-                .key as $k | .vals as $vs |
-                ($step[$k] // null) as $fv |
-                ($vs | any(. as $v | $v == ($fv | tostring)))
-            );
         select(matches_filters($filters))
-    ' "$1" 2>/dev/null || true
+    ' 2>/dev/null || true
 }
 
 # By default, inspect only the last $n physical lines, then filter in the
@@ -1008,14 +1012,7 @@ _format_line() {
     if [[ "$all_fields" -eq 1 ]]; then
         # -a mode: show timestamp step_id colored [field=val ...] <content>
         local _all_out
-        _all_out=$(printf '%s' "$line" | jq -r --argjson filters "$_filter_json" '
-            def matches_filters($fs):
-                . as $step |
-                ($fs | length == 0) or all($fs[];
-                    .key as $k | .vals as $vs |
-                    ($step[$k] // null) as $fv |
-                    ($vs | any(. as $v | $v == ($fv | tostring)))
-                );
+        _all_out=$(printf '%s' "$line" | jq -r --argjson filters "$_filter_json" "$_STEP_MATCH_JQ"'
             select(matches_filters($filters)) |
             ((.ts // .timestamp // "0") | tostring) + "\t" +
             (.step_id // "") + "\t" +
@@ -1079,14 +1076,7 @@ _format_line() {
     # 1, usually on the header line. The same read cut an unfiltered stream
     # off at the first malformed line.
     local _fields
-    _fields=$(printf '%s' "$line" | jq -r --argjson filters "$_filter_json" '
-            def matches_filters($fs):
-                . as $step |
-                ($fs | length == 0) or all($fs[];
-                    .key as $k | .vals as $vs |
-                    ($step[$k] // null) as $fv |
-                    ($vs | any(. as $v | $v == ($fv | tostring)))
-                );
+    _fields=$(printf '%s' "$line" | jq -r --argjson filters "$_filter_json" "$_STEP_MATCH_JQ"'
             def preview:
                 if   .type == "reasoning"    then
                     ((.content // .thought // "")[0:100]) +
@@ -2170,7 +2160,7 @@ _render_steps_inline() {
     # Use \u001f (unit separator) as delimiter since tabs can appear in content.
     local step_total _all_steps _US=$'\x1f'
     step_total=$(wc -l < "$file" | tr -d ' ')
-    _all_steps=$(jq -R -r '
+    _all_steps=$(_step_rows "$file" -r '
         fromjson? // empty |
         (.step_id // "")[0:8] + "\u001f" +
         (.type // "?") + "\u001f" +
@@ -2186,7 +2176,7 @@ _render_steps_inline() {
           elif .type == "merge" then ("<- " + ((.content // .from_traj // .from_branch // "")[0:50]))
           else (.content // "")[0:60]
           end) | gsub("[\\n\\r\\t]"; " "))
-    ' "$file" 2>/dev/null) || true
+    ' 2>/dev/null) || true
 
     local step_idx=0
     while IFS="$_US" read -r sid stype sref spreview; do

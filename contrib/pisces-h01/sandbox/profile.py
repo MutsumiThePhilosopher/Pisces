@@ -21,21 +21,23 @@ STEP = "13e512f0546bbf1618810bc4306fed319df4a6eee934306478a7685a84729387"
 MIXED_STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
 STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
+H00_CHAT = "09b1f84757920004085c17112758545fef89ddb2a949fdb11027ef3e1fca1de3"
+CHAT = "b6cb26fa616895165d764bb69f45676bd98eb7316e111c53790097a2b67842a8"
 H00_TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
-TRAJ = "1e3072a2bf0fca43e3796e95f88c27f5b4e9a559634d8acab881b7d7afa422ee"
+TRAJ = "aa20b7d6dfdd0536216907dd98d03f4bdd8c90ce7028f8105a1fd708ac5c410b"
 STOCK_COMMON = "d42bc68eba9018cdf8c0c9d2de3c0cb0dff77d9bf1459478ce187b25d05dc60a"
 BRIEF_COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
-COMMON = "4f0599ff9f24d80bee3f95738458ca52db55e61cd03505b5b7afac1175aef353"
-CONTEXT = "e8bd9e306206893bc19917635ced2d06fe7cb76abeb85c92574e9b4960aade7b"
+COMMON = "749eaac318363bfa5796ba3e852fe4279dfc1314802696df5048ea8565f852c0"
+CONTEXT = "51f424d31e93eda472420c3953901da34d8a84d24727db7f58130ab30ad4cb75"
 
 
 PREVIOUS_RESPONDER = "a075f6a34ce7ba1e16fcf28d6edd3c2ccedae8fb0ffb95149a4387f33e13dad3"
 BRIEF_RESPONDER = "3f1d3a80ed07f880eb1e3c44286173ac2ade9049a3a2855c8bd79b1b9a79badc"
-RESPONDER = "1f39a7acca918e27a9bb2f72fcd1f4229643e806d8ef81a865d8f5b111c27fc4"
+RESPONDER = "d62b39b2f6720957fbfa413d7ade1da98f5e04403e0e3fc77541f952e2965446"
 
 DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
 
-RECAP = "9e518294bab2b3d2e859435377bd5c3e2bbbd1dae332de6f240b971b51c78bef"
+RECAP = "c78f311324082290911ab1c86b439957907eedb383d5305c294623684f7bf622"
 
 OVERLAY = "c48298db5e537a9975ba8a494f49f51859379e217cac9dc07dd926abc8a4b91f"
 
@@ -95,6 +97,7 @@ def install(native, control, *, integrated=True):
     repo = native.repo
     allowed = (SHELLM,) if integrated else (SHELLM, H00_SHELLM)
     allowed_traj = (TRAJ,) if integrated else (TRAJ, H00_TRAJ)
+    require(digest(repo/"bin/chat") in ((CHAT,) if integrated else (CHAT,H00_CHAT)), "unpinned_chat")
     require(digest(repo/"bin/shellm") in allowed and digest(repo/"bin/traj") in allowed_traj, "unpinned_shellm")
     require(shutil.which("bwrap") and os.access(BASE / "sandbox/bash", os.X_OK), "sandbox_required")
     env.update(PATH=f"{repo}/bin:{BASE}/sandbox:{repo}/tools:/usr/bin:/bin",

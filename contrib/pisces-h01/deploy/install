@@ -14,7 +14,7 @@ import tempfile
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sandbox.baseline import TREE, UPSTREAM, resolve
-from sandbox.profile import TRAJ, SKILLS, MEM, COMMON, CONTEXT, DISPATCHER, RECAP, RESPONDER, SHELLM, STEP
+from sandbox.profile import CHAT, TRAJ, SKILLS, MEM, COMMON, CONTEXT, DISPATCHER, RECAP, RESPONDER, SHELLM, STEP
 
 REPO = Path(__file__).resolve().parents[3]
 MANIFEST = "H01-RELEASE.json"
@@ -76,7 +76,7 @@ def install(path, expected):
     core = {"thinkers/monolith/step": STEP, "bin/shellm": SHELLM,
             "bin/thinkers": DISPATCHER, "thinkers/responder/step": RESPONDER, "bin/recap": RECAP,
             "thinkers/_lib/common.sh": COMMON, "bin/context": CONTEXT, "bin/mem": MEM,
-            "bin/skills": SKILLS, "bin/traj": TRAJ}
+            "bin/skills": SKILLS, "bin/traj": TRAJ, "bin/chat": CHAT}
     check({f for f in changes if not f.startswith(EXTENSION)} == set(core),
           "changes beyond the reviewed H01 boundary")
     # git archive includes no developer HOME, untracked data, credentials or identity snapshots.

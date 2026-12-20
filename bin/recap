@@ -655,7 +655,7 @@ _ctx_write() {
     local tier="$1" s="$2" e="$3" file="$4" fallback="$5" fb_json
     # awk, not `grep | head`: head's early exit SIGPIPEs grep under pipefail
     # once the payload outgrows the pipe buffer (large --fanout).
-    fb_json=$(printf '%s' "$fallback" | awk -v pv="$ROLLUP_PROMPT_VERSION" 'NF && (pv>=6 || ++c <= 4)'  | jq -R . | jq -sc .)
+    fb_json=$(printf '%s' "$fallback" | awk -v pv="$ROLLUP_PROMPT_VERSION" 'NF && (pv>=6 || ++c <= 4)' | jq -nc --rawfile rows /dev/stdin '$rows|split("\n")|map(select(length>0))')
     mkdir -p "$(dirname "$file")"
     jq -c --argjson tier "$tier" --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
         --argjson fb "$fb_json" \
