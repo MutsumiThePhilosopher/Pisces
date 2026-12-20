@@ -31,3 +31,9 @@ python -m unittest -v test_shadow test_receipts test_pressure test_replay
 两路收到同一次选举仍只计一次。收到回执后、关账前重启，可用同一决策完成
 原轮，不能跳到下一轮或重复计数。私有范围的回执不让共享范围凭空积累等待。
 仿真夹具只记录版本、摘要和通道，不写入真实运行日志。
+
+第五轮只读验证原生日志：在合成身份下，两个替身依次经过同一个 Gateway。
+第一路展示证据后修改来源，第二路只能获得修订后的来源，不能给先前选举补回执。
+冷回放保留两路各自实际呈现的历史；撤回的证据不再出现在当前视图。
+使用 `Gateway.Activity.present → Ledger.start → input.presented` 证明适配器呈现，
+不把它解释为外发、语义使用或生产环境行为。
