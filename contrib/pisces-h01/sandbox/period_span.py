@@ -520,6 +520,8 @@ class Span:
         if "owl" in o:
             require(g.managed_image and self.funded,"owl_authority")
             p.carry["owl"]=o["owl"]
+        if "agency" in o:
+            p.carry["agency"]=o["agency"]
         if "reading" in o:
             require(g.managed_image and g.paired_dm and not g.web_reads, "source_scope")
             p.carry["reading"]=o["reading"]

@@ -19,13 +19,23 @@ def authorized_reply(j, grant, inv, backend):
             and j.control.identity.name=="pisces" and j.control.cfg["identity_scope"]=="single_user"
             and (unified or inv.role=="responder" and inv.thread==private and inv.sources)):
         return None
-    matches=[(i,row) for i,row in j.items("reply").items()
-             if (row.data.get("author")==inv.thread if unified else row.ref in inv.sources) and row.data["grant"]==grant.id and
-             row.data["epoch"]==j.epoch and row.data["state"]=="queued" and
-             row.data["thread"]==private and set(row.domains)<=set(backend.domains)]
-    if len(matches)!=1:
+    if unified:
+        from .communication import CONVERSATION, pending
+        stamp=j.get("dependency",CONVERSATION)
+        row=pending(j,inv.thread,stamp.version) if stamp else None
+        if not row:
+            return None
+        ident=row.data["id"]
+    else:
+        matches=[(i,row) for i,row in j.items("reply").items()
+                 if row.ref in inv.sources and row.data["grant"]==grant.id and
+                 row.data["epoch"]==j.epoch and row.data["state"]=="queued" and
+                 row.data["thread"]==private and set(row.domains)<=set(backend.domains)]
+        if len(matches)!=1:
+            return None
+        ident,row=matches[0]
+    if row.data["thread"]!=private or not set(row.domains)<=set(backend.domains):
         return None
-    ident, row=matches[0]
     obs=j.get("inbox",row.data["source"])
     if not obs or not set(obs.domains)<=set(backend.domains) or not feedback.live(j,row.data):
         return None

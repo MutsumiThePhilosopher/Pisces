@@ -393,6 +393,13 @@ def receipts(path):
     frame=read(path/"drained")
     details=read(path/"grant")
     g=Grant.load(details["authority"])
+    carry=details.get("carry",{})
+    if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry):
+        from .period_epoch import check_agency
+        folder=private(path.parent/("span-"+uid(carry.get("span"))),True)
+        record=read(folder/"authority")
+        require(record["stamp"]==carry.get("authority")==hashed(record["terms"]),"agency_authority")
+        check_agency(record["terms"],carry,g)
     require(frame["root"]==details["root"] and frame["grant"]==g.id
             and path.name=="v2-"+g.id and (g.purpose=="synthetic" and
                 g.profiles[0].model==native_model.SIMULATED or
@@ -416,6 +423,7 @@ def receipts(path):
     for i,h in enumerate(proof,1):
         r=read(path/f"receipt-{i:03}")
         b=read(path/f"reservation-{i:03}")
+        require(not g.scheduling.unified_agency or b.get("role")!="responder","unified_author")
         require(b["ordinal"]==i and b["policy"]==g.fingerprint and b["grant"]==g.id
                 and r["request"] not in seen and hashed(r)==h and
                 all(b[k]==r[k] for k in ("request","epoch","grant","provider","model")),

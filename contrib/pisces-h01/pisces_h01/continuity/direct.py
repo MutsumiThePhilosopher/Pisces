@@ -249,9 +249,14 @@ class Paired:
             await self.transition(other[-1]["id"],("queued",),"queued",version=version)
         self.host.wake.set()
 
-    async def transition(self, ident, expected, state, *, refs=(), **details):
+    async def transition(self, ident, expected, state, *, refs=(), guard=None, **details):
         async with self.change:
+            if guard:
+                guard()
             row = self.j.get("reply",ident,required=True)
+            if state=="dropped" and details.get("reason") in ("edited","deleted","gap") and row.data["state"]!="queued":
+                # A simultaneous grouping or claim already consumed this queued row.
+                return
             require(row.data["state"] in expected and row.data["state"] not in DEAD, "reply_conflict")
             data = dict(row.data, state=state, updated=self.j.clock(), **details)
             event = {"simulated":"reconciled","skipped":"failed"}.get(state,state)
@@ -353,17 +358,35 @@ class Paired:
                       key=lambda r:r["ordinal"])
 
     async def assign(self, tid, *, expected=None):
+        """Assign one frontier. A finished proposal can only confirm its existing author."""
         require(self.g.cfg.unified_agency and tid!=self.thread and
                 not self.j.get("followup",tid),"unified_author")
-        jobs=self.ready()
-        require(expected is None or jobs and jobs[-1]["id"]==expected,"superseded")
-        if not jobs:
-            return
-        for earlier in jobs[:-1]:
-            await self.transition(earlier["id"],("queued",),"dropped",reason="grouped",
-                                  grouped_into=jobs[-1]["id"])
-        if jobs[-1].get("author")!=tid:
-            await self.transition(jobs[-1]["id"],("queued",),"queued",author=tid)
+        async with self.change:
+            jobs=self.ready()
+            if (not jobs or self.pending_dm or self.error or not
+                    self.g.inbox.deps.valid({CONVERSATION:jobs[-1]["version"]})):
+                require(expected is None,"superseded")
+                return None
+            latest=jobs[-1]
+            require(expected is None or (latest["id"]==expected and latest.get("author")==tid),
+                    "superseded")
+            changes=[]
+            refs=[]
+            now=self.j.clock()
+            for job in jobs:
+                row=self.j.get("reply",job["id"],required=True)
+                if job["id"]!=latest["id"]:
+                    data=dict(job,state="dropped",reason="grouped",grouped_into=latest["id"])
+                elif job.get("author")!=tid:
+                    data=dict(job,author=tid)
+                else:
+                    continue
+                changes.append(change("reply",job["id"],row,dict(data,updated=now)))
+                refs.append(row.ref)
+            if changes:
+                await asyncio.to_thread(self.j.emit,"reply.queued",changes,refs,
+                        dict(id=latest["id"],author=tid,grouped=len(jobs)-1))
+            return latest["version"]
 
     async def respond(self):
         require(not self.g.cfg.unified_agency,"unified_author")
@@ -466,6 +489,9 @@ class Reply:
             self.g.controls.check("monolith")
         self.g.controls.check(role)
         row = self.j.get("reply",self.id,required=True).data
+        if self.g.cfg.unified_agency:
+            require(row.get("author")==self.data.get("author") and row["version"]==self.data["version"]
+                    and row["ticket"]==self.ticket and row["lease"]==self.lease,"superseded")
         if role=="notes":
             require(self.allow_notes and row["state"] in ("sent","simulated"),"notes_denied")
         else:
@@ -501,7 +527,7 @@ class Reply:
         guard()
         self.check("monolith")
         if not parts:
-            await self.d.transition(self.id,("queued",),"no_reply",reason="explicit",
+            await self.d.transition(self.id,("queued",),"no_reply",reason="explicit",guard=self.check,
                 unit=unit["request"],ended=self.j.clock(),refs=[self.j.get("unit",unit["request"]).ref])
             return
         await asyncio.to_thread(protect,self.c,parts,conversation=True)
@@ -531,9 +557,12 @@ class Reply:
                 e["readset"].get(CONVERSATION)==self.data["version"] and
                 not manifest["unshown_relevant"] and
                 self.data["source"] in manifest["shown"], "reply_input")
-        self.envelope, self.lease, self.compose = e,uuid4(),self.j.clock()
-        await self.d.transition(self.id,("queued",),"composing", lease=self.lease,
+        lease=uuid4()
+        self.compose=self.j.clock()
+        await self.d.transition(self.id,("queued",),"composing", lease=lease,
+                                guard=self.check if self.g.cfg.unified_agency else None,
                                 unit=e["request"], claimed=self.compose)
+        self.envelope,self.lease=e,lease
         await asyncio.to_thread(self._begin)
 
     def _submit(self, packet):
@@ -638,6 +667,8 @@ class Reply:
     async def close(self, launch, rc):
         record = self.j.get("reply",self.id).data
         s = record["state"]
+        if self.g.cfg.unified_agency and (not self.lease or record["lease"]!=self.lease):
+            return
         if s in DEAD:
             return
         state, reason = "failed","no_completion"

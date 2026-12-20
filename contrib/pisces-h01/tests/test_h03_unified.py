@@ -1,6 +1,6 @@
 """Offline end-to-end native first replies. No external transport."""
 from continuity_fixture import AsyncCase
-from pisces_h01.codec import canonical, Rejected
+from pisces_h01.codec import canonical, hashed, Rejected
 from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.communication import literal
 from pisces_h01.continuity.native import Host
@@ -54,6 +54,56 @@ class Unified(AsyncCase):
     def test_decline(self):
         self.exercise("NO_REPLY")
 
+    def test_active_burst_uses_current_view_and_no_competing_share(self):
+        from continuity_fixture import invoke
+        from pisces_h01.continuity.threads import Threads
+        async def run(j,t,g,p):
+            async with Host(g,self.native) as host:
+                other=Threads(j).open("Other work")
+                dm=Paired(host,self.store,self.start,route=lambda _:((t,),()))
+                self.post("First question")
+                await dm.poll()
+                latest=self.post("Second question")
+                await dm.poll()
+            self.assertTrue((await g.submit(invoke(t))).usable)
+            marker=p.calls[-1][0].manifest
+            self.assertEqual(marker["first_reply"]["ticket"],latest)
+            shared=[x for x in marker["included"] if x["kind"]=="shared_working_memory"]
+            self.assertEqual([x["view"]["reply"] for x in shared],[latest])
+            self.assertTrue((await g.submit(invoke(other))).usable)
+            self.assertNotIn("communication",p.calls[-1][0].manifest)
+            self.assertFalse(self.native.rows("reply_claim"))
+        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,initiative_limit=1,
+                   scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
+    def test_old_author_cannot_reclaim_or_close_another_lease(self):
+        from pisces_h01.continuity.direct import Reply
+        from pisces_h01.continuity.journal import uuid4
+        from pisces_h01.continuity.threads import Threads
+        async def run(j,t,g,p):
+            async with Host(g,self.native) as host:
+                other=Threads(j).open("Available work")
+                dm=Paired(host,self.store,self.start,route=lambda _:((t,),()))
+                ticket=self.post("Which edition?")
+                await dm.poll()
+                old=Reply(dm,j.get("reply",ticket).data)
+                await dm.assign(other)
+                with self.assertRaisesRegex(Rejected,"superseded"):
+                    old.check()
+                with self.assertRaisesRegex(Rejected,"superseded"):
+                    await dm.assign(t,expected=ticket)
+                self.assertEqual(j.get("reply",ticket).data["author"],other)
+                lease=uuid4()
+                await dm.transition(ticket,("queued",),"composing",lease=lease,unit=uuid4())
+                await old.close(None,1)
+                self.assertEqual(j.get("reply",ticket).data["state"],"composing")
+                await dm.recover()
+                row=j.get("reply",ticket).data
+                self.assertEqual((row["state"],row["reason"],row["lease"]),("failed","claim_lost",None))
+                self.assertFalse(dm.ready() or self.native.rows("reply_claim"))
+        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,
+                   scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
     def test_scheduler_while_resting_and_grouping(self):
         from pisces_h01.continuity.cognitiond import Cognition
         async def run(j,t,g,p):
@@ -85,7 +135,47 @@ class Unified(AsyncCase):
                 self.assertEqual({pkt.envelope["thread"] for pkt,_ in p.calls},{t})
                 self.assertFalse(any(pkt.envelope["role"]=="responder" for pkt,_ in p.calls))
                 self.assertIn("I checked the latest one.",p.calls[1][0].raw.decode())
+                from pisces_h01.continuity import feedback
+                address=j.get("reply",second).data["ticket"]["address"]
+                history,_=feedback.recall(j,g.grant,hashed(address))
+                previous,=[x for x in history["exchanges"] if x["id"]==first]
+                self.assertEqual(previous["received"],"Old question")
+                self.assertEqual(previous["parts"],[dict(state="dropped",index=1,purpose="reply",
+                                                         reason="grouped")])
+                self.assertFalse(feedback.recall(j,g.grant,hashed("another"))[0]["exchanges"])
         self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,
+                   scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
+    def test_one_wake_per_version_without_forcing_a_decision(self):
+        from pisces_h01.continuity.cognitiond import Cognition
+        async def run(j,t,g,p):
+            async with Host(g,self.native) as host:
+                dm=Paired(host,self.store,self.start)
+                owner=Cognition(host,direct=dm)
+                host.authorize=owner.authorize
+                owner.until_rest=g.controls.monotonic()+120
+                async def model(pkt,activity,wire):
+                    if pkt.envelope["role"]=="recap":
+                        return canonical(dict(summary="Reading.",themes=[],step_ids=[]))
+                    self.assertEqual(pkt.envelope["role"],"monolith")
+                    self.assertEqual(pkt.manifest["first_reply"]["ticket"],latest)
+                    return bash("FINAL='I am still considering this.'")
+                p.respond=model
+                for n,text in enumerate(("Which edition?","What about the other one?"),1):
+                    latest=self.post(text)
+                    await dm.poll()
+                    await owner.opportunity()
+                    self.assertIsNotNone(owner.foreground)
+                    await owner.foreground
+                    await owner.finish()
+                    self.assertEqual(j.get("reply",latest).data["state"],"queued")
+                    self.assertFalse(self.native.rows("reply_claim"))
+                    await owner.opportunity()
+                    self.assertIsNone(owner.foreground)
+                    self.assertEqual(owner.started,n)
+                g.controls.stop("stop",role="monolith")
+                self.assertEqual(owner.stop_reason(),"monolith_stopped")
+        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,
                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
 
     def test_arrival_during_work_then_supersession(self):

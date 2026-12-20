@@ -15,6 +15,7 @@ from ..codec import Fault, Rejected, hashed, key, require
 from ..runtime import session
 from ..store import value
 from .journal import change, replay
+from .communication import CONVERSATION
 from .scheduler import Arbiter, Ready, Scheduling
 from .policy import MIXED
 from .sessions import session_key
@@ -113,6 +114,7 @@ class Cognition:
         self.failures = []
         self.allowed = set()
         self.flash_exploration=None
+        self.mail_version=None
         self.previous = host.authorize
         self.done = None
         self.last_view = None
@@ -239,9 +241,13 @@ class Cognition:
     async def opportunity(self):
         now = self.controls.monotonic()
         available = self.grant
-        mail=self.dm.ready() if self.dm and self.cfg.unified_agency and not self.dm.error else []
+        mail=self.dm.ready() if (self.dm and self.cfg.unified_agency and not self.dm.error
+                                 and not self.controls.status("responder")) else []
+        # A still-open question may get another ordinary turn, but only a new
+        # inbound frontier can interrupt an existing rest.
+        wake_for_mail=bool(mail and mail[-1]["version"]!=self.mail_version)
         if (self.foreground or self.g.draining or self.controls.status("monolith") or
-                (now<self.until_rest and not mail) or self.started>=available.rounds or not self.controls.room("monolith") or
+                (now<self.until_rest and not wake_for_mail) or self.started>=available.rounds or not self.controls.room("monolith") or
                 not self.g.ledger.remaining() or self.g.ledger.pending() or
                 self.dm and (self.dm.pending_dm or (self.dm.ready() and not mail) or self.dm.outbound.ready()
                              or self.dm.outbound.working or self.dm.acting.locked())):
@@ -296,7 +302,9 @@ class Cognition:
         tid = decision["winner"]
         self.controls.check("monolith")
         if mail:
-            await self.dm.assign(tid)
+            assigned=await self.dm.assign(tid)
+            if assigned is None:
+                return
         wake = self.started+1
         previous = self.j.get("runtime",self.grant.id)
         row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
@@ -310,6 +318,8 @@ class Cognition:
         self.controls.check("monolith")
         require(not self.g.draining, "drain")
         self.arbiter.commit(decision)
+        if mail:
+            self.mail_version=assigned
         self.started = wake
         self.current = (tid,measure(self.j,tid))
         self.allowed.add(tid)
@@ -332,6 +342,11 @@ class Cognition:
         self.ended += 1
         j = self.j
         rows=[j.get("unit",u,required=True).data for u in stretch.units]
+        # A message may instead have arrived during this stretch and already
+        # reached its author on a later request, without a scheduler wake.
+        for row in rows:
+            if row.get("presented") and row["manifest"].get("first_reply"):
+                self.mail_version=row["readset"][CONVERSATION]
         service=sum(v.get("elapsed_ms",0) for v in rows)
         self.arbiter.settle(tid,service)
         prior_run=j.get("queue",tid)
@@ -394,6 +409,8 @@ class Cognition:
         if not self.controls.room("monolith") and (not self.dm or
                 self.controls.status("responder") or not self.controls.room("responder")):
             return "time_margin"
+        if self.cfg.unified_agency and self.controls.status("monolith"):
+            return "monolith_stopped"
         if self.cfg.unified_agency and not self.controls.room("monolith"):
             return "time_margin"
         if self.cfg.unified_agency and self.started>=self.grant.rounds:
@@ -458,7 +475,8 @@ class Cognition:
                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
                     await self.wait_for_event(.1)
                 else:
-                    final_role="responder" if self.dm and not self.controls.status("responder") else "monolith"
+                    final_role="responder" if (self.dm and not self.cfg.unified_agency and
+                                                not self.controls.status("responder")) else "monolith"
                     pauses = [self.cfg.projection_ms/1000,
                               max(.02,(self.controls.left()-self.controls.margin(final_role))/1000)]
                     pauses += [t-now for t in (self.until_rest,self.next_open,self.next_tick) if t>now]

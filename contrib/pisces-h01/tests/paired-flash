@@ -34,6 +34,15 @@ class Synthetic:
             return chat(tools=[call("sandbox_job","head -c 14 /dev/urandom | od -An -tx1 | tr -d ' \\n'")],
                         opaque="volatile-protocol-test")
         feedback=[x for x in messages if x["role"]=="tool"]
+        if marker.get("communication",{}).get("operation")=="reply":
+            assert "Compare the endings." in str(marker["deltas"])
+            assert self.called==2 and len(feedback)==1 and json.loads(feedback[0]["content"])["rc"]==0
+            code="continuity reply <<'MESSAGE'\nThere are two endings.\n[[next]]\nBoth include the letter.\nMESSAGE"
+            return chat(tools=[call("sandbox_job",code)],opaque="volatile-protocol-test")
+        if len(feedback)==2:
+            assert self.called==3 and "Both include the letter." in str(marker["paired_feedback"])
+            assert json.loads(feedback[-1]["content"])["rc"]==0
+            return answer("FINAL='I can continue reading.'")
         assert len(feedback)==1
         if self.called==2:
             receipt=json.loads(feedback[0]["content"])

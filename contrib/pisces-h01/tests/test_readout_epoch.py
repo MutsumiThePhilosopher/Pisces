@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from monitor import readout
-from pisces_h01.codec import hashed,Rejected
+from pisces_h01.codec import canonical,hashed,Rejected
 from pisces_h01.continuity.journal import uuid4
 from sandbox import managed_period as store,period_span as span,period_epoch as epoch
 import test_period_epoch
@@ -37,7 +37,7 @@ class FundedDisplay(unittest.TestCase):
             store.save(folder,"authority",dict(terms=obj,stamp=hashed(obj),started=start))
         carry=dict(span=obj["id"],authority=hashed(obj),previous=previous,block=block,
                    origin=origin,inbox_start=origin,until=obj["until"],
-                   **{k:obj[k] for k in ("study","material","target","export","owl") if k in obj})
+                   **{k:obj[k] for k in ("study","material","target","export","owl","agency") if k in obj})
         info=dict(original_guard=obj["guard"],instance=self.instance,authority=asdict(g),
                   root=self.root,previous_digest=prefix,previous=obj["generation"]+block-1,
                   start=start,end=min(start+10800,obj["until"]),carry=carry)
@@ -57,6 +57,37 @@ class FundedDisplay(unittest.TestCase):
         live=span.next_grant(g,spent,uuid4(),start,start+10800,self.case.c.c,live=False,
                    target=524288,terra_target_tokens=400000,output=obj["flash_output"],owl=epoch.OWL)
         return self.save(live,obj,start,self.now,block,g.id,digest)
+
+    def test_unified_seal_and_display_require_same_mode_as_signed_terms(self):
+        ident=uuid4()
+        terms=dict(self.obj,id=ident,agency=epoch.UNIFIED,funding=dict(self.obj["funding"],id=ident))
+        grant=span.next_grant(self.old[2],span.Meter(),uuid4(),self.now,self.now+10800,
+            self.case.c.c,live=False,target=524288,terra_target_tokens=400000,output=terms["flash_output"],
+            owl=epoch.OWL,agency=epoch.UNIFIED)
+        path,info,g=self.save(grant,terms,self.now,self.now,1,self.old[2].id,self.first[1]["previous_digest"])
+        folder=self.base/("span-"+ident)
+        digest=hashed(uuid4())
+        mail=dict(attempts=0,unknown=False,sent=0,simulated=0,proof=hashed({}))
+        summary=dict(grant=g.id,started=1,ended=1,failures=[],unanswered=0,mailbox=0,
+                     tools=0,queued=0,inflight=0,computing=False)
+        store.save(path,"drained",dict(grant=g.id,root=self.root,digest=digest,summary=summary,
+                   proof=[],report=dict(used=0),mail=mail,confirmed_hash=hashed({})))
+        generation=info["previous"]+1
+        store.save(path,"sealed",dict(generation=generation,epoch=generation,root=self.root,digest=digest,
+                   replay_matches=True,stopped=True,ok=True,pending={},reason="rounds",mail=mail))
+        store.save(folder,"closed",dict(ok=True,stopped=True,automatic_resume=False,
+                   reason="rounds",blocks=1,until=terms["until"],ended=self.now+5))
+        report=dict(self.case.report,last_grant=g.id,epoch=generation,generation=generation,
+                    continuity_digest=digest)
+        self.assertEqual(epoch.closed(self.base,report,self.now+6),(terms,info["carry"],"rounds"))
+        self.assertFalse(list(readout.prior_periods((path,info,g))))
+        for altered in (dict(info["carry"],agency=False),{k:v for k,v in info["carry"].items() if k!="agency"}):
+            changed=dict(info,carry=altered)
+            (path/"grant").write_text(canonical(changed))
+            with self.assertRaisesRegex(Rejected,"agency_authority"):
+                epoch.closed(self.base,report,self.now+6)
+            with self.assertRaisesRegex(Rejected,"agency_authority"):
+                list(readout.prior_periods((path,changed,g)))
 
     def test_no_incomplete_view_or_old_epoch_leak(self):
         self.assertEqual(list(readout.prior_periods(self.first)),[])

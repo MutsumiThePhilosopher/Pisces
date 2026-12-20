@@ -172,6 +172,7 @@ class Mailbox:
         self.ack=self.latest=self.claimed=self.deferred=None
         self.waiting={}
         self.inputs={}
+        self.presented_first=None
         self.products={}
         self.leases={}
         self.following=set()
@@ -189,6 +190,8 @@ class Mailbox:
 
     def current(self, version):
         self.permitted()
+        if self.g.scheduling.unified_agency:
+            self.a.controls.check("monolith")
         require(version==self.version and not self.fault and self.ack is None and self.polls,
                 "stale_message")
 
@@ -247,14 +250,18 @@ class Mailbox:
     def verify_first(self,packet,rec,first):
         """Independently match the proposed turn to the paired ingress still pending."""
         e=packet.envelope
-        require(rec.remote_end and rec.harness_end and rec.usage
+        require(self.presented_first==(e["request"],hashed(e)) and rec.remote_end and
+                rec.harness_end and rec.usage and not rec.retries and rec.effort==e["effort"]
                 and all(getattr(rec,k)==e[k] for k in
                         ("request","grant","epoch","generation","provider","model"))
                 and e["grant"]==self.g.id and e["epoch"]==self.epoch,"unbound_product")
         raw=packet.validate(self.g.backends[e["provider"]])
         data=parse(raw["messages"][-1]["content"].split("\n",1)[1],OUTER_FRAME)
         matches=[x for x in data["deltas"] if x["id"]==first["source"]]
-        require(len(matches)==1 and data["communication"].get("source")==first["source"],
+        offer=data["communication"]
+        require(len(matches)==1 and offer.get("source")==first["source"]
+                and offer.get("owner")=="monolith" and offer.get("operation")=="reply"
+                and offer.get("version")==self.version,
                 "reply_input")
         msg=matches[0]
         require(msg["source"]=="paired.dm" and msg["phase"] in ("final","edited")
@@ -276,7 +283,6 @@ class Mailbox:
         try:
             self.current(version)
             if op=="reply" and self.g.scheduling.unified_agency:
-                self.a.controls.check("monolith")
                 first=packet.manifest.get("first_reply")
                 require(e["role"]=="monolith" and not self.claimed and self.latest and first
                         and first["ticket"]==self.latest["instance"]
@@ -285,6 +291,10 @@ class Mailbox:
                 self.verify_first(packet,rec,first)
                 parts=proposal_parts(e,rec,op,self.g.reply_parts)
                 if not parts:
+                    # A verified NO_REPLY closes the group without a lease.
+                    self.waiting.clear()
+                    self.inputs.clear()
+                    self.latest=self.presented_first=None
                     return
                 group=key("outbound",self.g.id,req,op)
                 ident=self.latest["instance"]
@@ -307,7 +317,8 @@ class Mailbox:
                             e["readset"].get(CONVERSATION)==version,"unbound_followup")
                     group=key("followup",e["thread"])
                 else:
-                    require(self.g.initiative_limit,"no_initiative")
+                    require(self.g.initiative_limit and not (
+                        self.g.scheduling.unified_agency and self.waiting),"no_initiative")
                     group=key("outbound",self.g.id,req,op)
                 parts=proposal_parts(e,rec,op,self.g.reply_parts)
                 work=False
@@ -326,7 +337,8 @@ class Mailbox:
         require(self.latest==ticket and not self.claimed,"unclaimed")
         if self.g.scheduling.unified_agency:
             product=self.products.get(request)
-            require(product and product["op"]=="reply" and product["first"]==ticket["instance"]
+            require(self.presented_first and self.presented_first[0]==request and product and
+                    product["op"]=="reply" and product["first"]==ticket["instance"]
                     and product["version"]==self.version,"no_product")
         version=self.version
         self.current(version)
@@ -400,7 +412,9 @@ class Mailbox:
         from pisces_h01.continuity.providers.compat import render
         e=packet.envelope
         items={x["id"]:x for x in packet.manifest["included"] if x["kind"]=="paired_feedback"}
-        if not items:
+        self.presented_first=None
+        first=self.g.scheduling.unified_agency and packet.manifest.get("first_reply")
+        if not items and not first:
             return ()
         from pisces_h01.continuity.policy import MIXED
         require(e["role"]=="monolith" and self.g.policy_version in ("compat.2",MIXED),"input_scope")
@@ -411,7 +425,11 @@ class Mailbox:
             instructions,data=render(packet,self.g,self.real)
             require(wire==hashed([instructions,data,e["model"],e["effort"]]),"wire_mismatch")
             content=parse(data,OUTER_FRAME)[-1]["content"].split("\n",1)[1]
-        entries=parse(content,OUTER_FRAME)["paired_feedback"]["recent"]
+        if first:
+            last=packet.validate(self.g.backends[e["provider"]])["messages"][-1]
+            require(last["role"]=="user" and last["content"]=="[Pisces continuity data]\n"+content,
+                    "wire_mismatch")
+        entries=parse(content,OUTER_FRAME)["paired_feedback"]["recent"] if items else ()
         matches=[]
         for x in entries:
             require(items[x["id"]]["hash"]==hashed(x),"paired_bytes")
@@ -422,6 +440,8 @@ class Mailbox:
                 require(post and post[1:]==(hashed(part["text"]),part["purpose"],part["index"])
                         and part["state"]==("sent" if self.real else "simulated"),"mail_echo_mismatch")
                 matches.append(post[0])
+        if first:
+            self.presented_first=(e["request"],hashed(e))
         return tuple(dict.fromkeys(matches))
 
     def execute(self,ident,method,data):

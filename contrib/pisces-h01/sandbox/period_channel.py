@@ -264,6 +264,10 @@ class Authority:
         self.flash_withdrawn=0
         from .period_observer import Projection
         self.observer=Projection(self)
+        if owner.real:
+            from .period_epoch import check_agency
+            span=getattr(getattr(owner,"continuity",None),"span",None)
+            check_agency(span.obj if span else {},carry,grant)
         if grant.scheduling.image_cognition:
             from pisces_h01.continuity.policy import OWL
             require(grant.managed_image and (not owner.real or

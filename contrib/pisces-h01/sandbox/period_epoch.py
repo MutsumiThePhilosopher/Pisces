@@ -28,6 +28,16 @@ FIXED=("guard","export","material","target","max_output","flash_output","wide","
 FUNDS=("anchor","id","issued","receipt")
 
 
+def check_agency(terms,carry,grant):
+    """The signed terms, carried authority and actual scheduler must agree."""
+    if grant.scheduling.unified_agency:
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and terms.get("agency")==carry.get("agency")==UNIFIED,"agency_authority")
+    else:
+        require("agency" not in terms and "agency" not in carry,"agency_authority")
+
+
 def same_scope(obj,parent):
     """Only the explicit, one-way operator handoff may change both output caps."""
     if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
@@ -68,9 +78,10 @@ def closed(base,report,now):
     carry=info["carry"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
-    obj=fields(record["terms"],KEYS,("owl","reviewed","reading"))
+    obj=fields(record["terms"],KEYS,("owl","reviewed","reading","agency"))
     from pisces_h01.continuity.policy import Grant
     bound=Grant.load(info["authority"])
+    check_agency(obj,carry,bound)
     require(bound.backends["deepseek"].target==span.requested_window(obj)
             and bound.backends["codex"].target==span.terra_target(obj)
             and bound.backends["codex"].verified_window_tokens==span.terra_bound(obj)

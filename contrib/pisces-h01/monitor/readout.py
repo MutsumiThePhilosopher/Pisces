@@ -504,6 +504,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
+    epoch.check_agency(obj,carry,g)
     first=carry["block"]==1
     new=obj["schema"]==epoch.NEW
     funding=obj["funding"]
@@ -801,7 +802,7 @@ def call_log(current,active):
 
 def call_view(view,current):
     """Follow only sealed, consecutive predecessors of this exact finite window."""
-    from sandbox import managed_period as owner,period_status
+    from sandbox import managed_period as owner
     path,info,g=current
     view["history"]=[]
     try:

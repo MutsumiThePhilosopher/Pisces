@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from continuity_fixture import AsyncCase, Provider, invoke
-from pisces_h01.codec import canonical, Rejected
+from pisces_h01.codec import canonical, hashed, Rejected
 from pisces_h01.continuity.communication import literal
 from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.journal import uuid4, replay
@@ -45,7 +45,7 @@ class Dual(AsyncCase):
             backend=SimpleNamespace(io=SimpleNamespace(send=send),gate=g,closed=False)
             client=backend.mail=period_mail.Client(backend)
             parts=("I checked the east inlet.","The west side is unverified.")
-            code=literal("reply","\n[[next]]\n".join(parts))
+            code=literal("reply","NO_REPLY" if arm=="decline" else "\n[[next]]\n".join(parts))
             roles=[]
             packets=[]
             async def model(pkt,activity,wire):
@@ -60,6 +60,25 @@ class Dual(AsyncCase):
                     response=None if flash else bash(code),
                     tools=(dict(id="call_reply",name="sandbox_job",value=code),) if flash else (),
                     usage=dict(in_tok=121,out_tok=58,think_tok=16))
+                # No product before the verified presentation of this request.
+                outer.authorize(pkt,receipt)
+                self.assertFalse(outer.products)
+                if flash:
+                    def verified(request,digest):
+                        if request!=e["request"] or digest!=e["payload_hash"]:
+                            raise Rejected("wire_mismatch")
+                        return wire["messages"][-1]["content"]
+                    authority.providers={"deepseek":SimpleNamespace(service=SimpleNamespace(verified_input=verified))}
+                    digest=e["payload_hash"]
+                else:
+                    from pisces_h01.continuity.providers.compat import render
+                    instructions,history=render(pkt,g.grant,False)
+                    digest=hashed([instructions,history,e["model"],e["effort"]])
+                with self.assertRaisesRegex(Rejected,"wire_mismatch"):
+                    outer.confirm_input(pkt,hashed("another wire"))
+                outer.authorize(pkt,receipt)
+                self.assertFalse(outer.products)
+                outer.confirm_input(pkt,digest)
                 # Neither an adjacent call nor a different request can mint a lease.
                 outer.authorize(pkt,replace(receipt,request=uuid4()))
                 outer.authorize(pkt,replace(receipt,tools=receipt.tools+(
@@ -89,6 +108,13 @@ class Dual(AsyncCase):
                 with patch.object(slack_gate.Exchange,"submit",simulate):
                     result=await h.step(t)
                 row=j.get("reply",token).data
+                if arm=="decline":
+                    self.assertEqual(row["state"],"no_reply")
+                    self.assertFalse(outer.claimed or outer.products or outer.leases or outer.waiting)
+                    self.assertEqual(self.count(),0)
+                    self.assertNotIn("responder",roles)
+                    await outer.close()
+                    return
                 if arm=="stop":
                     self.assertIn(packets[0].envelope["request"],outer.products)
                     self.assertEqual(row["state"],"failed")
@@ -125,6 +151,7 @@ class Dual(AsyncCase):
             self.assertEqual(row.data["state"],"unknown")
 
     def test_terra(self): self.exercise("terra")
+    def test_decline(self): self.exercise("decline")
     def test_flash(self): self.exercise("flash")
     def test_stop_before_lease(self): self.exercise("stop")
     def test_unknown(self): self.exercise("lost")
