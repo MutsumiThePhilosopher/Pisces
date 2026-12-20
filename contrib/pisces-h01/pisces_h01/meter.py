@@ -63,7 +63,7 @@ def patterns(provider):
         split=re.compile(rf"[{number}]{{1,3}}|[一-龥ぁ-ゟァ-ヿ]+")
         body=(r"""[!"#$%&'()*+,\-./:;<=>?@\[\\\]^_{}|~\x60][A-Za-z]+"""
               +rf"|[^\r\n{let}{symbols}]?[{let}{group('M')}]+| ?[{symbols}]+[\r\n]*"
-              +r"|\s*[\r\n]+|\s+(?!\S)|\s+|.")
+              +r"|\s*[\r\n]+|\s+(?!\S)|\s+")
     else:
         split=None
         upper=group("Lu","Lt","Lm","Lo","M")
@@ -72,7 +72,7 @@ def patterns(provider):
         body=(rf"[^\r\n{let}{number}]?[{upper}]*[{lower}]+{end}"
               +rf"|[^\r\n{let}{number}]?[{upper}]+[{lower}]*{end}"
               +rf"|[{number}]{{1,3}}| ?[^\s{let}{number}]+[\r\n/]*"
-              +r"|\s*[\r\n]+|\s+(?!\S)|\s+|.")
+              +r"|\s*[\r\n]+|\s+(?!\S)|\s+")
     return split,re.compile(body)
 
 
@@ -105,7 +105,21 @@ def merge_count(raw,ranks):
     if n>16384:
         # Bound the heap even for pathological single 'words'. No text
         # is changed on the wire. This contributes to estimate uncertainty.
-        return sum(merge_count(raw[i:i+16384],ranks) for i in range(0,n,16384))
+        i=total=0
+        # Never split a Unicode scalar. Adjacent identical full blocks are
+        # common for whitespace, source separators and repeated fragments.
+        last=None
+        while i<n:
+            end=min(n,i+15*K)  # divisible by 3, 4 and common repeated token sizes
+            while end<n and raw[end]&0xc0==0x80:
+                end-=1
+            block=raw[i:end]
+            if block!=last:
+                size=merge_count(block,ranks)
+                last=block
+            total+=size
+            i=end
+        return total
     left=list(range(-1,n))
     right=list(range(1,n+2))
     queue=[]
@@ -147,7 +161,18 @@ def count(text,provider):
                 memo[s]=cost
         return cost
     def section(begin,end):
-        return sum(piece(m[0]) for m in word.finditer(text,begin,end))
+        # A Split(Isolated) pre-tokenizer keeps a run of unmatched scalars
+        # together, e.g. consecutive joiners in mixed scripts.
+        total=0
+        prev=begin
+        for m in word.finditer(text,begin,end):
+            if m.start()>prev:
+                total+=piece(text[prev:m.start()])
+            total+=piece(m[0])
+            prev=m.end()
+        if prev<end:
+            total+=piece(text[prev:end])
+        return total
     if not split:
         return section(0,len(text))
     result=pos=0
@@ -201,6 +226,7 @@ def allowance(target,provider,received,measured,parts,*,verified=None):
     """Total context including output, protocol and an explicit uncertainty reserve."""
     require(type(target) is int and target in TARGETS and provider in TABLES,"capacity_profile")
     require(verified is None or type(verified) is int and verified>0,"provider_window")
+    require(all(type(n) is int and n>=0 for n in (received,measured,parts)),"capacity_measure")
     effective=min(target,verified) if verified is not None else target
     # Count the role/boundary markers not present in content. The client and
     # tokenizer reserve is separate from the tool schema already counted.
