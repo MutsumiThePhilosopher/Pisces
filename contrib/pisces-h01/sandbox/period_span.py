@@ -183,7 +183,15 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     successor=prior.terra_spent is not None
     incident=obj.get("schema")==REVIEW
     repair=obj.get("schema")==period_window.SCHEMA
-    if repair:
+    maintenance=obj.get("schema")==SUCCESSOR and "window" in obj
+    if maintenance:
+        fields(obj,KEYS+EXTRA+("window",))
+        require(successor and ancestor and window and obj["window"]==window==ancestor.get("window")
+                and obj["allow"]==FOLLOW and
+                (ancestor["schema"],ancestor["allow"]) in ((period_window.SCHEMA,period_window.ALLOW),
+                    (SUCCESSOR,FOLLOW)) and obj["wide"] is ancestor["wide"] is True and
+                obj["flash_output"]==ancestor["flash_output"]==FLASH_LONG,"maintenance_binding")
+    elif repair:
         fields(obj,KEYS+EXTRA+("window",))
         require(successor and ancestor and window and obj["window"]==window
                 and obj["allow"]==period_window.ALLOW and ancestor["schema"]==REVIEW and
@@ -199,7 +207,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
                 and finding["state"]==report["continuity_digest"] and finding["epoch"]==report["epoch"],
                 "incident_binding")
     if successor:
-        require(ancestor and (repair or (incident or obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW)
+        require(ancestor and (repair or maintenance or (incident or obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW)
                 and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW)
                 and hashed(ancestor)==carry["authority"]
                 and obj["id"]!=uid(obj["predecessor_span"])==ancestor["id"]==carry["span"]
@@ -210,7 +218,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
                 and balance.terra>=prior.terra_spent>=ancestor["terra_spent"]
                 and balance.flash>=prior.flash_paid_micro>=ancestor["paid_micro_cny"]
                 and obj["initiatives"]<=prior.initiative_limit<=ancestor["initiatives"]
-                and prior.backends["deepseek"].max_output==(FLASH_LONG if repair else FLASH_OUTPUT)
+                and prior.backends["deepseek"].max_output==(FLASH_LONG if repair or maintenance else FLASH_OUTPUT)
                 and integer(obj["flash_output"],1,FLASH_LONG) in (FLASH_OUTPUT,FLASH_LONG)
                 and (obj["flash_output"]==FLASH_OUTPUT or obj["max_output"]==FLASH_LONG),
                 "successor_scope")
@@ -260,6 +268,9 @@ class Span:
         if o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
             self.review=ancestor["incident"]
+        elif o["schema"]==SUCCESSOR and "window" in o:
+            ancestor,self.review,self.inbox_start=period_window.maintenance(base,report,self.start)
+            self.window=ancestor["window"]
         elif o["schema"]==REVIEW:
             self.review=report.get("fault_review")
             require(self.review and self.review==o.get("incident") and o["allow"]==RESUME,

@@ -106,3 +106,70 @@ def linked(path,info,frame,seal,child):
             and all(terms[k]==prior[k] for k in ("guard","study","export","material","target","max_output",
                       "terra_limit","peak_micro_cny","until","flash_output","wide")),"inbox_history")
     return True
+
+
+def maintenance(base,report,now):
+    """Manual maintenance of a repaired window. No new terms or failed seals.
+
+    Follow actual ancestry back to the reviewed clock fault. Neither a halt
+    nor a partially processed message can qualify as a planned drain.
+    """
+    from . import period_span as span
+    grant=uid(report["last_grant"])
+    path=private(base/("v2-"+grant),True)
+    info,frame=owner.receipts(path)
+    seal=owner.read(path/"sealed")
+    carry=info["carry"]
+    summary=frame["summary"]
+    folder=private(base/("span-"+uid(carry["span"])),True)
+    auth=owner.read(folder/"authority")
+    obj=fields(auth["terms"],span.KEYS+span.EXTRA+("window",))
+    end=owner.read(folder/"closed")
+    require(report["ready"] and report["epoch"]==seal["epoch"] and
+            report["generation"]==seal["generation"]==info["previous"]+1 and
+            report["continuity_digest"]==frame["digest"]==seal["digest"] and
+            report["guard_digest"]==obj["guard"]==info["original_guard"] and
+            obj["id"]==carry["span"] and obj["generation"]+carry["block"]==seal["generation"] and
+            auth["stamp"]==hashed(obj)==carry["authority"] and
+            obj["until"]==carry["until"]==end["until"] and end["blocks"]==carry["block"] and
+            auth["started"]<=info["start"]<=end["ended"]<=now<obj["until"] and
+            0<obj["until"]-auth["started"]<=span.MAXIMUM and
+            seal["ok"] and end["ok"] and seal["stopped"] and end["stopped"] and
+            not end["automatic_resume"] and not seal["automatic_resume"] and seal["replay_matches"]
+            and not seal.get("recovered") and "recovery" not in frame and not frame["report"]["pending"]
+            and not any(seal["pending"].values()) and seal["mail"]==frame["mail"]
+            and not frame["mail"]["unknown"] and not frame["mail"]["fault"] and
+            seal["reason"]==end["reason"]==summary["phase"]=="drain"
+            and summary["grant"]==grant and summary["started"]==summary["ended"]
+            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing","failures"))
+            and not period_service.held(path/"grant") and
+            all(private(d/"drain").stat().st_size==0 and not os.path.lexists(d/"halt") for d in (path,folder))
+            and not any(os.path.lexists(path/k) for k in ("stage","owner-revoked","returned")),
+            "not_drained")
+    cursor=obj
+    while True:
+        past=private(base/("v2-"+uid(cursor["previous"])),True)
+        plan,ledger=owner.receipts(past)
+        stamp=owner.read(past/"sealed")
+        require(plan["previous"]+1==cursor["generation"]==stamp["generation"]
+                and plan["original_guard"]==cursor["guard"] and
+                plan["carry"]["span"]==cursor["predecessor_span"] and
+                plan["carry"]["until"]==cursor["until"] and
+                carry["origin"]==plan["carry"]["origin"],"maintenance_clock")
+        if cursor["schema"]==SCHEMA:
+            require(cursor["allow"]==ALLOW and plan["start"]==carry["inbox_start"],"maintenance_clock")
+            ancestor,proof=inspect(past,plan,ledger,stamp)
+            require(proof==obj["window"],"maintenance_clock")
+            return obj,ancestor["incident"],carry["inbox_start"]
+        require(cursor["schema"]==span.SUCCESSOR and cursor["allow"]==span.FOLLOW
+                and stamp["ok"] and stamp["reason"]=="drain" and
+                plan["carry"]["inbox_start"]==carry["inbox_start"],"maintenance_clock")
+        old=private(base/("span-"+uid(cursor["predecessor_span"])),True)
+        record=owner.read(old/"authority")
+        previous=fields(record["terms"],span.KEYS+span.EXTRA+("window",))
+        require(hashed(previous)==record["stamp"]==plan["carry"]["authority"]
+                and previous["id"]==cursor["predecessor_span"] and
+                previous["generation"]<cursor["generation"] and
+                all(previous[k]==cursor[k] for k in ("guard","study","export","material","target","max_output",
+                         "terra_limit","peak_micro_cny","until","flash_output","wide","window")),"maintenance_clock")
+        cursor=previous

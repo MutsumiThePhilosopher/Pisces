@@ -278,6 +278,7 @@ class Launch:
         self.g, self.j = host.g, host.g.j
         self.segment, self.run, self.proc = uuid4(), None, None
         self.latest, self.units, self.jobs = {}, [], []
+        self.tool_refs = ()
         self.authorized = self.code = None
         self.finish = None
 
@@ -319,7 +320,8 @@ class Launch:
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),limits.SHARED_OUTPUT)
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
-                         tuple(dict.fromkeys([*self.sources,*([self.run] if self.run else [])])))
+                         tuple(dict.fromkeys([*self.sources,*self.tool_refs,*([self.run] if self.run else [])])))
+        self.tool_refs=()
         try:
             outcome = await self.g.submit(inv)
         except Rejected as exc:

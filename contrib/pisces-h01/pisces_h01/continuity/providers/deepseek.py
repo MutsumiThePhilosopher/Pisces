@@ -21,7 +21,7 @@ class HTTPResult:
 
 
 class DeepSeek:
-    version="chat.completions-2026-12-19"
+    version="chat.completions-2026-12-20"
     def __init__(self,profile,service,*,stream=True):
         require(profile.provider=="deepseek" and profile.model in MODELS,"deepseek_model")
         self.profile,self.service=profile,service
@@ -197,7 +197,7 @@ class DeepSeek:
                 if self.revoked:
                     self.drop(sid)
 
-    def feedback(self,gate,request,proofs):
+    def feedback(self,gate,request,proofs,*,skipped=()):
         """A tool result can come only from a settled action with a matching origin and data hash."""
         row=gate.j.get("unit",request,required=True)
         e=row.data
@@ -207,8 +207,10 @@ class DeepSeek:
                 and gate.sessions.current(e),"feedback_authority")
         segment=self.transcripts.get(e["session"])
         require(segment and segment.pending and time.monotonic()<segment.expiry,"feedback_expired")
-        rows=verified_results(gate,e,self.profile,segment.domains,proofs)
+        rows=verified_results(gate,e,self.profile,segment.domains,proofs,skipped=skipped)
         segment.receipts(request,rows)
+        if skipped:
+            self.drop(e["session"],segment.sequence)
 
     def checkpoint(self,session):
         segment=self.transcripts.get(session)
@@ -234,7 +236,7 @@ class DeepSeek:
         await self.service.close()
 
 
-def verified_results(gate,e,profile,domains,proofs):
+def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
     """Resolve tool results only at the trusted, networkless journal owner."""
     request=e["request"]
     gate.controls.check(e["role"],e["fence"])
@@ -258,4 +260,14 @@ def verified_results(gate,e,profile,domains,proofs):
             payload=canonical(dict(truncated=True,rc=raw["rc"],hash=hashed(raw),
                               prefix=payload.encode()[:4096].decode("utf-8","ignore")))
         rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
+    if skipped:
+        # A terminal worker owns only the executed prefix. Resolve outstanding
+        # call IDs explicitly, never as successes, before retiring the buffer.
+        require(rows and len(rows)+len(skipped)<=4 and v["state"]=="finished"
+                and v["capability"]=="staged_local" and v["rc"]==raw["rc"]==0
+                and type(raw.get("final")) is str and ordinary,"unverified_tool_end")
+        rows.extend(dict(role="tool",tool_call_id=i,content=SKIPPED) for i in skipped)
     return rows
+
+
+SKIPPED=canonical(dict(executed=False,reason="prior_final"))

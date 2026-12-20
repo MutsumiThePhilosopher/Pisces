@@ -123,7 +123,7 @@ def entry_snapshot(ident,target):
                     raise ValueError("attachment")
                 row=json.loads(raw)
                 if row["entry"]==ident and hmac.compare_digest(row["target"],target):
-                    return {k:row[k] for k in ("state","text","final","n")}
+                    return {k:row[k] for k in ("state","text","final","n","mask") if k in row}
     return None
 
 

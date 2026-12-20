@@ -186,6 +186,7 @@ def run(folder,shots,binary):
                     return dict(n=5,state="partial",text="分段到达。",final=False)
                 return dict(n=5,state="complete",text="分段到达。合成内容 <img src=x>",final=True)
             server.entry_readout=vendor
+            live["calls"][2]["reset"]=True
             live["calls"][-1]["entry"]="a"*64
             live["calls"][-1]["reply_texts"]=2
             live["history"]=[dict(at=live["start"]-1000,missing_local=0,calls=[
@@ -217,6 +218,8 @@ def run(folder,shots,binary):
             page.locator("#history0 summary").click()
             for item in ("退出码 1","沙箱命令执行成功","1 次未提交","未拆分 2,700","旧请求已撤销"):
                 assert item in page.locator("#history0").inner_text(),item
+            assert "已切换模型上下文" in page.locator("#calls").inner_text()
+            assert not page.locator(".call-snapshot").count()
             assert "未获准" not in page.locator("#board").inner_text()
             page.locator("#history0 summary").click()
             page.locator("#earlier summary").click()
@@ -283,6 +286,10 @@ def run(folder,shots,binary):
                     assert "每段活动结束后" in page.locator("#feed").inner_text()
                 if archived:
                     assert "第 8 份" in page.locator("#budget").inner_text()
+                    assert "已停止，以下为历史记录" in page.locator(".call-snapshot").inner_text()
+                if phase=="rest":
+                    assert "轮间休息" in page.locator(".call-snapshot").inner_text()
+                assert "最后一次预留" in page.locator(".call-snapshot").inner_text()
                 assert "等待完整回执" in page.locator("#budget").inner_text()
             # A sealed failed run differs from an absent seal, and a failed
             # autonomous segment must not appear as a Slack delivery failure.

@@ -91,6 +91,21 @@ async def collect(reader):
     return public_data(msg), count
 
 
+def tool_script(code):
+    """Mirror shellm's terminal handoff. Only the sandbox may resolve FINAL_FILE."""
+    # No automatic xtrace. It echoes untrusted commands, expanded values and
+    # full notes into stderr. Preserve real errors and stdout as observations.
+    return code+"\n"+r'''
+set +x
+if [ -n "${FINAL+x}" ]; then
+    printf '%s' "$FINAL" > "$SHELLM_RUNDIR/final" || exit 1
+fi
+if [ -n "${FINAL_FILE+x}" ]; then
+    cat -- "$FINAL_FILE" > "$SHELLM_RUNDIR/final" || exit 1
+fi
+'''
+
+
 def current_run(control, ident):
     with session(control) as r:
         r.drain()
@@ -164,7 +179,9 @@ class Broker:
         doc = self.j.get("action", uid(ident), required=True).data
         u = self.j.get("unit", doc["request"], required=True).data
         require(doc["state"]=="accepted" and doc["run"]==uid(run) and
-                doc["code"]==stamp(code.encode()) and script.startswith("set -x\n"+code+"\nset +x\n"),
+                doc["code"]==stamp(code.encode()) and
+                (script==tool_script(code) if doc["call"] else
+                 script.startswith("set -x\n"+code+"\nset +x\n")),
                 "execution_binding")
         require(ident not in self.running, "duplicate_worker")
         directory = Path(rundir)

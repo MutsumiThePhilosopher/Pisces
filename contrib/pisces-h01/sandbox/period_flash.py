@@ -17,7 +17,7 @@ from pisces_h01.codec import fields,parse,require,uid
 from pisces_h01.continuity.policy import MIXED
 from pisces_h01.continuity.providers import secure_http as wire
 from pisces_h01.continuity.providers.deep_history import inspect
-from pisces_h01.continuity.providers.deepseek import DeepSeek,HTTPResult,verified_results
+from pisces_h01.continuity.providers.deepseek import DeepSeek,HTTPResult,SKIPPED,verified_results
 from pisces_h01.continuity.providers.tariff import companion
 from .native import BASE
 
@@ -48,13 +48,13 @@ class Link:
             return {k:v for k,v in value.items() if k!="expires"}
         return None
 
-    def feedback(self,gate,request,proofs):
+    def feedback(self,gate,request,proofs,*,skipped=()):
         e=gate.j.get("unit",request,required=True).data
         sid=e["session"]
         require(gate is self.remote.gate and gate.grant.policy_version==MIXED
-                and self.checkpoint(sid) and self.meta[sid]["waiting"]==len(proofs)>0,
+                and self.checkpoint(sid) and self.meta[sid]["waiting"]==len(proofs)+len(skipped) and proofs,
                 "feedback_scope")
-        rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs)
+        rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs,skipped=skipped)
         # Only the networkless broker can attest to a refusal. A command
         # returning 125 on its own must never be attributed to file policy.
         refusals=[]
@@ -67,6 +67,8 @@ class Link:
         self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
                              epoch=e["epoch"],session=sid,rows=rows,refusals=refusals)
         self.meta[sid]["waiting"]=0
+        if skipped:
+            del self.meta[sid]
 
     async def withdraw(self,packet):
         return await self.remote.withdraw(packet)
@@ -93,6 +95,8 @@ def feedback(authority,row):
         require(msg["role"]=="tool" and len(msg["content"].encode())<=16384,"feedback_content")
     previous=segment.messages[-1]
     segment.receipts(row["request"],row["rows"])
+    if row["rows"][-1]["content"]==SKIPPED:
+        flash.drop(row["session"],segment.sequence)
     # Publish only the capability and exit status of matched, executed tools.
     # A missing projection never changes control flow or a provider receipt.
     with suppress(Exception):
@@ -101,6 +105,8 @@ def feedback(authority,row):
         n=authority.ordinals[request]
         actions=[]
         for call,msg in zip(previous["tool_calls"],row["rows"],strict=True):
+            if msg["content"]==SKIPPED:
+                continue
             data=parse(msg["content"],16384)
             rc=data.get("rc")
             actions.append([call["function"]["name"],rc if type(rc) is int and 0<=rc<=255 else None])

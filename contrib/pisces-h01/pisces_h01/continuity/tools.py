@@ -9,7 +9,7 @@ from dataclasses import replace
 from .. import belief
 from ..codec import Rejected, canonical, hashed, one, public_data, require
 from ..runtime import session
-from .actions import Result, limited
+from .actions import Result, limited, tool_script
 from .providers.deep_wire import TOOLS,correctable
 from .policy import MIXED
 from .stage import content, stamp
@@ -47,7 +47,7 @@ async def execute(launch,unit,item):
     launch.jobs.append(ident)
     if kind=="sandbox_job":
         with tempfile.TemporaryDirectory(dir=b.n.home/"tmp",prefix="shellm-run.") as directory:
-            script="set -x\n"+code+"\nset +x\n"
+            script=tool_script(code)
             receipt=await b.execute(ident,launch.run,code,directory,script)
     else:
         try:
@@ -63,7 +63,7 @@ async def execute(launch,unit,item):
 
 
 async def native_tools(launch, outcome, invocation):
-    """A previous permit has settled. Reacquire for every follow-up, never for a tool."""
+    """Return each verified group to the original shellm run, even at a budget boundary."""
     g,j=launch.g,launch.j
     segment=invocation.segment
     while outcome.receipt.tools or correctable(outcome.receipt.wire()):
@@ -95,31 +95,45 @@ async def native_tools(launch, outcome, invocation):
         provider=g.providers["deepseek"]
         proofs=[]
         refs=[]
-        for item in outcome.receipt.tools:
+        batch=outcome.receipt.tools
+        final=None
+        for item in batch:
             launch.check("monolith")
             require(g.valid(unit),"stale_tool")
             ident,receipt=await execute(launch,unit,item)
             proofs.append((ident,receipt))
             refs.append(j.get("action",ident,required=True).ref)
-        provider.feedback(g,outcome.id,proofs)
+            if receipt["rc"]==0 and receipt.get("final") is not None:
+                require(item["name"]=="sandbox_job","tool_terminal_source")
+                final=receipt["final"]
+                break
+        skipped=tuple(item["id"] for item in batch[len(proofs):])
+        provider.feedback(g,outcome.id,proofs,skipped=skipped)
         await asyncio.to_thread(g.sessions.sync,j.get("unit",outcome.id),
                                 provider.checkpoint(unit["session"]))
-        launch.check("monolith")
-        if (not g.ledger.remaining() or g.draining or
-                not g.ledger.report()["providers"]["deepseek"]["left"]):
-            launch.finish="drain" if g.draining else "budget"
-            raise Rejected("tool_budget_boundary")
-        invocation=replace(invocation,invalid_proposal=None,sources=tuple(dict.fromkeys([*invocation.sources,*refs])))
-        outcome=await g.submit(invocation)
-        launch.units.append(outcome.id)
-        latest=j.get("unit",outcome.id,required=True).data
-        launch.latest["monolith"]=latest
-        if not outcome.usable and not correctable(latest["receipt"]):
-            launch.finish=("stale" if outcome.state=="completed" or
-                           latest.get("accounting")=="withdrawn" else outcome.state)
-            from .native import terminal_limit
-            if terminal_limit(latest):
-                return launch.truncate(latest)
-            raise Rejected("tool_continuation_withheld")
+        # The same, networkless result verifier authorizes the provider feedback
+        # and the native record. No free-form assistant or reasoning fields enter it.
+        outputs=[]
+        for item,(ident,raw),ref in zip(batch[:len(proofs)],proofs,refs,strict=True):
+            action=j.get("action",ident,required=True)
+            require(action.ref==ref and action.data["call"]==item["id"],"tool_origin")
+            record={"run_id":launch.run,"tool":item["name"],"action_ref":ref,
+                    "request_ref":outcome.id,"result_ref":hashed(raw),
+                    "stdout":raw["stdout"],"stderr":raw["stderr"],"exit":raw["rc"]}
+            sid=await asyncio.to_thread(launch.host.n.append,"shell-output",**record)
+            outputs.append(sid)
+        if final is not None:
+            # Only the settled receipt can close this run. Nothing in stdout,
+            # private protocol fields or a failed worker can do so.
+            launch.check("monolith")
+            await asyncio.to_thread(launch.host.n.append,"final",run_id=launch.run,
+                content=final.rstrip("\n"),action_ref=refs[-1],request_ref=outcome.id,
+                output_ref=outputs[-1],unexecuted=len(skipped))
+            return dict(request=outcome.id,boundary="tool_final",role="monolith",
+                        effective=outcome.receipt.effort,elapsed_ms=unit["elapsed_ms"],
+                        usage=outcome.receipt.usage)
+        launch.tool_refs=tuple(refs+outputs)
+        return dict(request=outcome.id,boundary="tool_observed",outputs=outputs,role="monolith",
+                    effective=outcome.receipt.effort,elapsed_ms=unit["elapsed_ms"],usage=outcome.receipt.usage)
     return dict(request=outcome.id,response=outcome.receipt.response,role="monolith",
                 effective=outcome.receipt.effort,elapsed_ms=latest["elapsed_ms"],usage=outcome.receipt.usage)

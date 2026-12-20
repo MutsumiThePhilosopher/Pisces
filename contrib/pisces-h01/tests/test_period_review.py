@@ -313,3 +313,37 @@ class Rebind(unittest.TestCase):
                        epoch=terminal["epoch"])
             later,_=span.account(base,guard,final,review=finding,window=proof)
             self.assertEqual(later.submitted,counted.submitted+1)
+            # Maintenance can only cross a real idle drain; clocks and money do not restart.
+            closed3=dict(closed,ok=True,reason="drain",ended=t+600)
+            owner.save(third,"closed",closed3)
+            now3=t+660
+            with self.assertRaises(Rejected):
+                clock.maintenance(base,final,now3)
+            ended=owner.read(lastpath/"drained")
+            ended["summary"]["phase"]="drain"
+            put(lastpath/"drained",ended)
+            put(lastpath/"sealed",dict(terminal,reason="drain"))
+            for d in (lastpath,third):
+                (d/"drain").touch(mode=0o600)
+            old,checkreview,oldfloor=clock.maintenance(base,final,now3)
+            self.assertEqual((old,checkreview,oldfloor),(repaired,finding,floor))
+            follow=dict(old,id=uuid4(),allow=span.FOLLOW,schema=span.SUCCESSOR,
+                    predecessor_span=old["id"],prefix=final["prefix"]["sha256"],
+                    previous=after.id,generation=terminal["generation"],**later.terms())
+            _,tpl=span.account(base,guard,final,review=finding,window=proof)
+            def finish(**kw):
+                return span.bind(dict(follow,**kw),final,tpl,later,now3,f.target,ancestor=old,window=proof)
+            self.assertEqual(finish(),hashed(follow))
+            for k,v in dict(until=follow["until"]+1,window=hashed("retry"),paid_micro_cny=0,
+                            study=uuid4(),target=hashed("new"),initiatives=4,flash_output=4096).items():
+                with self.subTest(maintenance=k),self.assertRaises(Rejected):
+                    finish(**{k:v})
+            for d in (lastpath,third):
+                (d/"halt").touch(mode=0o600)
+                with self.assertRaises(Rejected):
+                    clock.maintenance(base,final,now3)
+                (d/"halt").unlink()
+            for key,value in dict(unanswered=1,mailbox=1,tools=1,failures=["failed"],inflight=1).items():
+                put(lastpath/"drained",dict(ended,summary=dict(ended["summary"],**{key:value})))
+                with self.assertRaises(Rejected):
+                    clock.maintenance(base,final,now3)

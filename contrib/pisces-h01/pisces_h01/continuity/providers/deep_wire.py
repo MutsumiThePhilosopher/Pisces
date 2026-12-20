@@ -24,7 +24,7 @@ TOOLS={
     "world_query":("Look up an entity in this identity's H01 World. Unknown is a possible result.",
                    "entity","H01 entity ID"),
     "sandbox_job":("Propose one Bash computation in the restricted work area. Use stdout for results. "
-                   "No external effects, secrets, private sources or background jobs.",
+                   "A successful FINAL or FINAL_FILE pauses this run. No external effects, secrets, private sources or background jobs.",
                    "code","Bash code without Markdown fences"),
 }
 

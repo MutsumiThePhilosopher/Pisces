@@ -88,6 +88,24 @@ class Wire(unittest.TestCase):
 
 
 class Bound(AsyncCase):
+    def test_D04_native_delta_requires_exact_warm_prefix(self):
+        async def exercise(j,tid,g,p):
+            a,b,c=["part-"+secrets.token_hex(6) for _ in range(3)]
+            join="\n---\n"
+            bodies=[a,a+join+b,c+join+b,c+join+b+join+a,c+join+b+join+a+join+b]
+            service=HTTP([chat("ok") for _ in bodies])
+            g.providers["deepseek"]=DeepSeek(p.profile,service)
+            sid=invoke(tid).segment
+            for i,body in enumerate(bodies):
+                inv=invoke(tid,body=body)
+                out=await g.submit(replace(inv,segment=sid) if i<4 else inv)
+                self.assertTrue(out.usable,out)
+                incoming=json.loads(service.calls[-1]["messages"][-1]["content"])["input"]
+                self.assertEqual(incoming[0]["content"],[a,b,bodies[2],a,bodies[4]][i])
+                self.assertIn("continuity data",incoming[-1]["content"])
+                self.assertNotIn("opaque-marker",canonical(incoming))
+        self.drive(exercise,profile=profile())
+
     def test_D03_D07_no_tools_and_high_max_meter(self):
         async def exercise(j,tid,g,p):
             service=HTTP([chat("ok",stream=False),chat("okay",stream=False),chat("third",stream=False)])

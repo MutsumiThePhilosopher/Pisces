@@ -59,6 +59,7 @@ def periods(base,live,returning=None):
     plans=[owner.read(p/"grant") for p in paths]
     children={x["previous"]:x for x in plans}
     from .period_review import linked
+    from . import period_window
     for path in paths:
         plan,frame=owner.receipts(path)
         g=Grant.load(plan["authority"])
@@ -70,10 +71,11 @@ def periods(base,live,returning=None):
                 and result["root"]==plan["root"] and proof["grant"]==g.id
                 and not period_service.held(path/"grant") and result["stopped"]
                 and (result["ok"] or live and seq in children and
-                     linked(path,plan,frame,result,children[seq]))
+                     (period_window.linked if frame["mail"]["fault"] else linked)(
+                         path,plan,frame,result,children[seq]))
                 and result["replay_matches"] and not result["automatic_resume"]
                 and not any(result["pending"].values()) and not frame["report"]["pending"]
-                and not frame["mail"]["unknown"] and not frame["mail"]["fault"],"mixed_unverified")
+                and not frame["mail"]["unknown"] and (not frame["mail"]["fault"] or not result["ok"]),"mixed_unverified")
         if seq==last and returning:
             require(seq==returning["generation"] and result["root"]==returning["root"]
                     and result["digest"]==returning["continuity_digest"]

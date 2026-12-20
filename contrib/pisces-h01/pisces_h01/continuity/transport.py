@@ -78,10 +78,10 @@ def native_exchange(args):
     result = request("model", invocation)
     limited = "boundary" in result
     fields(result, ("boundary" if limited else "response", "request", "usage",
-                    "effective", "elapsed_ms", "role"))
+                    "effective", "elapsed_ms", "role"), ("outputs",) if result.get("boundary")=="tool_observed" else ())
     require(invocation["role"] == result["role"], "response_role")
     if limited:
-        require(result["boundary"] in ("output_limit","proposal_rejected") and result["role"]=="monolith"
+        require(result["boundary"] in ("output_limit","proposal_rejected","tool_observed","tool_final") and result["role"]=="monolith"
                 and os.getenv("LLM_USAGE_FILE") and result["usage"],"invalid_boundary")
     else:
         require(isinstance(result["response"], str) and
@@ -93,6 +93,10 @@ def native_exchange(args):
             record["h01_effort"] = name(result["effective"])
         if limited:
             record["h01_boundary"]=result["boundary"]
+            if result["boundary"]=="tool_observed":
+                ids=result["outputs"]
+                require(type(ids) is list and 1<=len(ids)<=4 and len(set(ids))==len(ids),"output_pins")
+                record["h01_outputs"]=[uid(x) for x in ids]
         Path(os.environ["LLM_USAGE_FILE"]).write_text(canonical(record)+"\n")
     if not limited:
         print(result["response"])

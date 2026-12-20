@@ -42,6 +42,48 @@ def known(value, choices, default=None):
     return value if type(value) is str and value in choices else default
 
 
+# Public cards still use the original strict policy. This separate renderer
+# operates only on the device-bound, complete owner projection. Never persist
+# an unexamined fragment of a partial credential.
+MASKS=("format","size","identifier","credential","control","link","unclassified","legacy")
+def owner_text(value):
+    if not isinstance(value,str) or not value.strip():
+        return "",None
+    if len(value)>65536 or len(value.encode("utf-8","replace"))>60000:
+        return "","size"
+    text=unicodedata.normalize("NFKC",value)
+    if any(unicodedata.category(c) in ("Cc","Cf","Cs") and c not in "\n\r\t" for c in text):
+        return "","control"
+    try:
+        public_data(text)
+    except (ValueError,TypeError,UnicodeError,RuntimeError):
+        return "","credential"
+    # Check for a numeric token *count* followed by punctuation or a unit.
+    # A bare label, assignment, authentication header or key remains blocked.
+    safe=re.sub(r"(?i)(?<=\d)([ \t]*)token\b(?=$|[ \t]*(?:[，。、,.!?！？)）]|左右|以内|以上|以下|上限|预算))",
+                r"\1词元",text)
+    if SENSITIVE.search(safe):
+        return "","credential"
+    checked=filtered(value)
+    if checked:
+        return checked,None if checked==value.strip() else "link" if URL.search(value) else "identifier"
+    # Keep the provider's original characters. A count is not a credential.
+    plain=REFERENCE.sub("〔标识已隐藏〕",URL.sub("〔链接已隐藏〕",value.strip()))
+    if not REFERENCE.sub("",URL.sub("",value)).strip():
+        return "","link" if URL.search(value) else "identifier"
+    masked=PRIVATE.sub("〔长编号已隐藏〕",plain)
+    compare=unicodedata.normalize("NFKC",masked)
+    if PRIVATE.search(compare):
+        return "","identifier"
+    if masked!=plain and not PRIVATE.sub("",plain).strip():
+        return "","identifier"
+    try:
+        public_data(compare)
+    except (ValueError,TypeError,UnicodeError,RuntimeError):
+        return "","credential"
+    return masked,("identifier" if masked!=value.strip() else None)
+
+
 def filtered(value):
     # Only explicit, user-requested artifacts. No raw commands, hidden thought
     # fields, arbitrary stdout, queries, links, local files or chat messages.
@@ -165,7 +207,9 @@ def products(steps, limit=5800):
         elif kind == "shell-output" and isinstance(s.get("stdout"), str):
             for line in s["stdout"][:64000].splitlines()[:80]:
                 item = page_line(line, observed)
-                if item:
+                # A generic provider-tool stdout can imitate a book JSON
+                # document. Web material still requires its independent receipt.
+                if item and (not s.get("tool") or item[0]=="web"):
                     note(*item, stamp=s.get("ts"))
     chosen = fit(rows,limit)
     return dict(notes=chosen, signals=signals, changes=changes, withheld=withheld or len(rows)>len(chosen))
@@ -483,6 +527,9 @@ def prior_periods(current):
             obj=auth["terms"]
             block=count(carry["block"],96)
             if obj["schema"]==SUCCESSOR:
+                if "window" in obj:
+                    require(seal["ok"] and carry["inbox_start"]==older["carry"]["inbox_start"],
+                            "maintenance_history")
                 require(obj["allow"]==FOLLOW and g.backends["deepseek"].max_output==obj["flash_output"]
                         and (block>1 or older["carry"]["span"]==obj["predecessor_span"]
                         and older["carry"]["until"]==obj["until"] and seal["reason"]=="drain"),
@@ -562,11 +609,17 @@ def filtered_entries(base,current):
                 require(status!="partial","receipt_partial")
             elif not active or receipt.exists():
                 status="interrupted"
-            value=filtered(row["text"]) if status in ("partial","complete") else None
+            reason=known(row.get("mask"),MASKS)
+            if status=="complete":
+                value,checked=owner_text(row["text"])
+                reason=reason or checked
+            else:
+                value=filtered(row["text"]) if status=="partial" else None
             if not value and status in ("partial","complete"):
                 status="withheld"
             yield dict(entry=entry_key(g.id,i,b["request"]),target=row["target"],
-                       state=status,text=value or "",n=i,final=row["receipt"] is not None or not active)
+                       state=status,text=value or "",n=i,final=row["receipt"] is not None or not active,
+                       mask=reason or ("legacy" if status=="withheld" else None))
         except Exception:
             continue
 
@@ -597,6 +650,8 @@ def call_log(current,active):
                   posts=[list(t) for t in posts.get(x["id"],())],
                   proposed=count if type(count) is int and 0<=count<=32 else None,
                   carried_tools=feedback if type(feedback) is int and 0<=feedback<=4096 else None)
+        if x["provider"]=="deepseek" and p.get("input_kind")=="cold" and p.get("rollover")=="context_boundary":
+            item["reset"]=True
         if x["id"] in presentations:
             item["reply_texts"]=presentations[x["id"]]
         if (g.flash_paid_micro is not None and info.get("carry",{}).get("target")

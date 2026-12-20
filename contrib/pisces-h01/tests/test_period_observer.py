@@ -17,6 +17,14 @@ from sandbox import managed_period as store,period_observer as observer,period_p
 
 
 class Protected(unittest.TestCase):
+    def test_M12_arbitrary_tool_output_cannot_claim_library_provenance(self):
+        from monitor import readout
+        import json
+        record=dict(type="shell-output",tool="sandbox_job",run_id="run",
+                    stdout=json.dumps(dict(page=1,pages=2,untrusted=True,text="untrusted excerpt")))
+        projected=readout.products([dict(type="shellm-run",step_id="run"),record])
+        self.assertFalse(projected["notes"])
+
     def test_M12_owner_projection_filter_terminal_binding_and_revocation(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp)
@@ -168,3 +176,19 @@ class Protected(unittest.TestCase):
                 list(readout.prior_periods((latest,newinfo,replace(live,id=extended.id))))
             store.save(path,"owner-revoked",{})
             self.assertEqual(rows(),[])
+
+
+class VisibleText(unittest.TestCase):
+    def test_M12_owner_precision_and_reason(self):
+        for text in ("记录用了 210 token。", "A 42 token, bounded observation.", "静夜读书。"):
+            self.assertEqual(readout.owner_text(text),(text,None))
+        actual,mask=readout.owner_text("值为 1234567890，后面是另一项观察。")
+        self.assertIn("后面是另一项观察",actual)
+        self.assertNotIn("1234567890",actual)
+        self.assertEqual(mask,"identifier")
+        for phrase in ("密码\nplease-hide", "authorization: secret", "token=example-value",
+                       "https://example.org/?token=example-value", "ＡＰＩ＿ＫＥＹ＝please-hide"):
+            self.assertEqual(readout.owner_text(phrase),("","credential"))
+        self.assertEqual(readout.owner_text("a\u202eb"),("","control"))
+        self.assertEqual(readout.owner_text("雨"*25000),("","size"))
+        self.assertIsNone(readout.filtered("记录用了 210 token。"))

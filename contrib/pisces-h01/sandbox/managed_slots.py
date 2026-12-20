@@ -192,8 +192,8 @@ class Controller:
         peer=self.pool.pop(stage.root)
         name=job.rundir.name
         if not re.fullmatch(r"shellm-run\.[A-Za-z0-9]{6}",name):
-            # Provider function calls have no embedded FINAL path. The
-            # path here lives only on tmpfs in a disposable worker.
+            # A direct API job uses the sandbox-provided SHELLM_RUNDIR.
+            # This fixed name exists only on the disposable worker tmpfs.
             name="shellm-run.direct"
         token=(uid(job.c.root)+uid(job.run)+name).encode()
         loop=asyncio.get_running_loop()

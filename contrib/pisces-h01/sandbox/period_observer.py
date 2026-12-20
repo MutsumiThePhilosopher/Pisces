@@ -71,6 +71,7 @@ class Projection:
             if audience()!=self.target or (a.p.path/"owner-revoked").exists():
                 self.enabled=False
                 return
+            mask=None
             if proof is None:
                 text,hidden=visible("".join(source),False)
                 if not text and not hidden:
@@ -80,12 +81,16 @@ class Projection:
                 if proof["state"]!="completed" or proof["request"]!=request or not proof["remote_end"]:
                     text,hidden,state="",False,"interrupted"
                 else:
-                    text,hidden=visible(source,True)
+                    from monitor.readout import owner_text
+                    text,mask=owner_text(source)
+                    hidden=not text and bool(mask)
                     state="complete" if text else "empty"
             if hidden:
                 state="withheld"
             item=dict(schema=FORMAT,target=self.target,n=n,grant=a.grant.id,request=request,state=state,
                       text=text,receipt=hashed(proof) if proof else None)
+            if mask:
+                item["mask"]=mask
             stamp=hashed(item)
             if self.last==stamp:
                 return

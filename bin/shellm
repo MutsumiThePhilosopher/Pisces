@@ -2918,6 +2918,7 @@ run_loop() {
     local iteration=0
     # Spin/stall guard state (see SHELLM_MAX_*_FAILURES).
     local _consec_fail=0 _repeat_fail=0 _prev_fail_code=""
+    local _h01_pins="" _h01_pin _h01_budget=""
     while [[ -z "$SHELLM_MAX_ITERATIONS" || "$iteration" -lt "$SHELLM_MAX_ITERATIONS" ]]; do
         if [[ "${HEADLONG_H01_COGNITION:-}" == 1 && "${HEADLONG_H01_WINDOW:-}" == 1 ]]; then
             local gate_rc=0
@@ -2953,7 +2954,20 @@ run_loop() {
                 --tail "$SHELLM_CONTEXT_RUN_TAIL" --tail-block "$SHELLM_CONTEXT_RUN_TAIL_BLOCK")
             [[ -n "$_prompt_step_id" ]] && _ctx_args+=(--pin "$_prompt_step_id")
         fi
-        messages_json=$(context "${_ctx_args[@]}" 2>/dev/null) || messages_json='[]'
+        if [[ -n "$_h01_pins" ]]; then
+            while IFS= read -r _h01_pin; do
+                _ctx_args+=(--pin "$_h01_pin")
+            done <<< "$_h01_pins"
+            _h01_pins=""
+        fi
+        if [[ -n "$_h01_budget" ]]; then
+            # Keep native prompt and head/tail rendering. Reserve room for
+            # current messages, the workset and provider framing.
+            messages_json=$(context "${_ctx_args[@]}" --max-bytes "$_h01_budget" 2>/dev/null) || return 78
+            printf '%s' "$messages_json" | jq -e 'type=="array" and length>0' >/dev/null || return 78
+        else
+            messages_json=$(context "${_ctx_args[@]}" 2>/dev/null) || messages_json='[]'
+        fi
 
         # Call Claude (capture thinking/reasoning to file)
         local thinking_file="$rundir/.last_thinking"
@@ -2979,10 +2993,17 @@ run_loop() {
         fi
         rm -f "$thinking_file"
 
+        # Authenticated provider tools already ran in the broker. Re-enter
+        # the ordinary gap and context path without executing a second time.
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&
+            _h01_pins=$(jq -er 'select(.h01_boundary=="tool_observed") | .h01_outputs[]' "$usage_file" 2>/dev/null); then
+            _h01_budget=28672
+            continue
+        fi
         # A managed, fully metered local stop has no executable output.
         # The trusted adapter sets this tag in the fresh usage file, never in model text.
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&
-            jq -e '.h01_boundary == "output_limit" or .h01_boundary == "proposal_rejected"' "$usage_file" >/dev/null 2>&1; then
+            jq -e '.h01_boundary == "output_limit" or .h01_boundary == "proposal_rejected" or .h01_boundary == "tool_final"' "$usage_file" >/dev/null 2>&1; then
             return 0
         fi
 

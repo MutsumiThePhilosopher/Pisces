@@ -19,6 +19,58 @@ from test_period_vault import changes
 
 
 class ClosedRefusal(unittest.TestCase):
+    def test_D02_M11_direct_final_in_sealed_worker_and_cancelled_suffix(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder=Path(d).resolve()
+            slot=folder/"slot"
+            legacy=old_checkout(folder)/"deploy/pisces-night"
+            first=subprocess.run([legacy,"--offline",slot,"--once"],env=sealed.BASE_ENV,
+                input=b"A walk past the estuary.",capture_output=True,timeout=140)
+            self.assertEqual(first.returncode,0,first.stderr[-240:])
+            prefix=private_log(slot,1)
+            original=period_flash.Service.__init__
+            title="coast-"+secrets.token_hex(6)
+            batch=[call("memory_read","index"),call("sandbox_job","printf x >> seen-once; FINAL='"+title+"'"),
+                   call("sandbox_job","touch unexpected-more")]
+            seen=[]
+            def answer(raw):
+                messages=json.loads(raw)["messages"]
+                seen.append(len(messages))
+                if len(seen)==1:
+                    return chat(tools=batch)
+                return chat("```bash\nFINAL='unexpected'\n```")
+            def install(service,authority):
+                original(service,authority)
+                self.assertFalse(service.external)
+                service.fixture.respond=answer
+            with patch.object(period_flash.Service,"__init__",install):
+                owner.entry("offline-long",str(slot))
+            path,=slot.glob("v2-*")
+            info,frame=owner.receipts(path)
+            stamp=owner.read(path/"sealed")
+            self.assertEqual(len(seen),1)
+            self.assertTrue(stamp["ok"] and stamp["stopped"] and stamp["replay_matches"])
+            self.assertFalse(stamp["external"] or stamp["failures"] or stamp["automatic_resume"])
+            self.assertFalse(any(stamp["pending"].values()) or frame["mail"]["unknown"])
+            self.assertEqual(frame["report"]["providers"]["deepseek"]["units"],1)
+            self.assertEqual(frame["grant"],info["authority"]["id"])
+            self.assertEqual(private_log(slot,1),prefix)
+            self.assertTrue(private_log(slot,2).startswith(prefix))
+            image=slot/"checkpoints/v2"
+            target,=image.rglob("seen-once")
+            self.assertEqual(target.read_text(),"x")
+            self.assertFalse(list(image.rglob("unexpected-more")))
+            actions=[c["data"] for c in changes(slot,2,"action")]
+            self.assertEqual({x["call"] for x in actions if x.get("call")},
+                             {batch[0]["id"],batch[1]["id"]})
+            display=json.loads(Readout(str(slot)).snapshot())
+            self.assertTrue(any(n["text"]==title and n["kind"]=="final" for r in display["rows"]
+                                for n in r.get("notes",[])))
+            review=owner.entry("preflight",str(slot))
+            self.assertTrue(review["ready"])
+            self.assertEqual(stamp["digest"],review["continuity_digest"])
+            self.assertFalse(review["new_calls"] or review["new_effects"])
+
     def test_D02_M06_C13_feedback_across_real_controller_and_one_seal(self):
         with tempfile.TemporaryDirectory() as d:
             folder=Path(d).resolve()

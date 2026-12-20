@@ -77,7 +77,9 @@ async function vendorOpen(x,auto=false){
   set("vendorState","设备核验中");
   if(!auto)$("vendor").scrollIntoView({block:"nearest"});
   const allowed={waiting:"等候可显示的片段",partial:"生成中",complete:"已完成",
-    interrupted:"已中断",empty:"无返回文本",withheld:"已隐藏敏感片段"};
+    interrupted:"已中断",empty:"无返回文本",withheld:"未保留原文"};
+  const masks={size:"超过展示长度",identifier:"长编号或标识",credential:"疑似凭据或相关关键词",
+    control:"包含不可显示字符",link:"链接",legacy:"旧记录未注明原因"};
   const notBefore=Date.now();
   try{
     while(valid()){
@@ -98,7 +100,9 @@ async function vendorOpen(x,auto=false){
             (data.n!=null&&data.n!==x.n))throw Error("format");
           if(!valid())return;
           received=true;
-          set("vendorState",allowed[data.state]);
+          const why=Object.hasOwn(masks,data.mask)?masks[data.mask]:"";
+          const status=data.state==="withheld"&&!data.final?"等待完整返回后核验":allowed[data.state];
+          set("vendorState",why&&data.final?status+" · "+(data.text?"已遮盖":"")+why:status);
           const box=$("vendorBody"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<35;
           box.textContent=data.text;
           if(bottom)box.scrollTop=box.scrollHeight;
@@ -279,7 +283,8 @@ function actionLine(x){
   const text=[];
   if(x.state==="pending")text.push("已预留，等待模型回执");
   else if(x.state!=="completed")text.push(callStates[x.state]||"待核对");
-  if(x.carried_tools)text.push("上下文有 "+x.carried_tools+" 项工具结果");
+  if(x.reset)text.push("已切换模型上下文");
+  if(x.carried_tools)text.push("模型对话中有 "+x.carried_tools+" 项工具结果");
   if(x.proposed)text.push("提出 "+x.proposed+" 项工具调用");
   const kinds={sandbox_job:"沙箱命令",staged_local:"沙箱命令",memory_read:"读取记忆",world_query:"查询世界模型",local:"本地工具"};
   const refused=new Map(x.refusals||[]);
@@ -341,12 +346,19 @@ function callPanel(s,old){
   if(!s.v2||(!s.calls?.length&&!s.history?.length&&!s.call_incomplete)){
     box.replaceChildren();box.hidden=true;return;
   }
-  if(!box.hidden&&old&&s.start===old.start&&JSON.stringify([old.calls,old.history,old.call_incomplete])===JSON.stringify([s.calls,s.history,s.call_incomplete]))return;
+  if(!box.hidden&&old&&s.start===old.start&&s.active===old.active&&s.status===old.status&&JSON.stringify([old.calls,old.history,old.call_incomplete])===JSON.stringify([s.calls,s.history,s.call_incomplete]))return;
   const focus=box.contains(document.activeElement)?document.activeElement.closest("details")?.id:null;
   const offsets=new Map([...box.querySelectorAll("details")].map(e=>[e.id,e.querySelector("ol")?.scrollTop||0]));
   const items=s.calls||[],top=node("div","call-top");
   top.append(node("h3","","逐次调用"),node("span","",items.length+" 次预留 · 最新在前"));
   box.replaceChildren(top);
+  const stamp=items.length?" · 最后一次预留 "+clock(items.at(-1).at):"";
+  const hint=s.status==="stale"?"状态待核对，以下为上次记录":
+    s.status==="review"?"以下为历史记录，停止回执待核对":
+    !s.active?"已停止，以下为历史记录":
+    s.status==="rest"?"轮间休息，以下为已发生的调用":
+    s.status==="saving"?"正在保存，以下为已发生的调用":"";
+  if(hint)box.append(node("p","muted call-snapshot",hint+stamp));
   if(items.length)box.append(callList(items.slice(-3)));
   if(items.length>3)box.append(callSection(items.slice(0,-3),"earlier","本段更早的调用"));
   for(const [i,h] of (s.history||[]).entries()){
