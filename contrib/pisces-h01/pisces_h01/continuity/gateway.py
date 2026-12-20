@@ -241,6 +241,10 @@ class Gateway:
         require(not self.ledger.pending(), "reconciliation_required")
         require(self.ledger.remaining() > 0, "budget_exhausted")
         binding = await asyncio.to_thread(self.sessions.bind, inv)
+        if "replaces" in binding:
+            service=self.providers[binding["provider"]]
+            if hasattr(service,"replace_scope"):
+                service.replace_scope(binding["replaces"],binding["id"])
         if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
             await self.compiler.workspace.update()
         exchanges=()

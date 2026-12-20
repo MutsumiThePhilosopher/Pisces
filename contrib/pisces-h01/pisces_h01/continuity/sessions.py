@@ -92,6 +92,10 @@ class Sessions:
         j.emit("session.opened", [change("session", k, old, new)],
                [t.ref, *([old.ref] if old else [])],
                dict(reason=new["rollover"] or "initial", previous=old.data["id"] if old else None))
+        if old and g.native_history and old.data["epoch"]==j.epoch:
+            # Ephemeral notification to the event loop. Never persist a
+            # pointer from a new scope into a prior provider transcript.
+            return dict(new,replaces=old.data["id"])
         return new
 
     def current(self, e):

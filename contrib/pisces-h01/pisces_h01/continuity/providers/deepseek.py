@@ -57,6 +57,14 @@ class DeepSeek:
                     cached=old.cached,recoverable="explicit_only")
             old.clear()
 
+    def replace_scope(self,old,new):
+        """Retire the protocol on the owning event loop, including its timer."""
+        require(self.profile.target and old!=new and new not in self.transcripts,"scope_change")
+        self.drop(old,reason="scope_changed")
+        info=self.retired.pop(old,None)
+        if info:
+            self.retired[new]=dict(info,reason="scope_changed")
+
     def new(self,packet,enabled):
         self.sequence+=1
         now=time.monotonic()
@@ -135,6 +143,20 @@ class DeepSeek:
                          effort=e["effort"])
             wire=inspect(body,self.profile,**options)
             require(len(self.evidence)<180,"history_limit")
+            sent_meta=dict(segment=segment.sequence,presentation=wire,manifest=audit,
+                           rollover=reason,effort_field="reasoning_effort",
+                           input_kind="delta" if segment.messages else "cold")
+            if self.size:
+                from ..capacity import counter
+                count=counter("deepseek")
+                prior=self.retired.get(sid)
+                prefix=dict(previous=prior,reused_messages=len(segment.messages),
+                    reused_content_tokens=sum(count.message(x) for x in segment.messages),
+                    rows=checks[2],after=segment.watermark,through=e["seq"],
+                    retained_seconds=self.profile.buffer_seconds,age_seconds=self.profile.segment_age_seconds,
+                    previous_cached=segment.cached if not prior else prior.get("cached"),
+                    prefix_id=segment.anchor,origin="local_exact_messages")
+                sent_meta.update(capacity=self.size,wire_bytes=len(body),prefix=prefix)
             def fence():
                 activity.sending()
                 self.profile.allows(segment.domains,e["role"])
@@ -173,21 +195,9 @@ class DeepSeek:
             terminal=True
             result.update(activity=decoder.id,usage=decoder.usage,calls=1,retries=0,
                           effective=e["effort"],effort_basis="request_ack",first_ms=first,
-                          protocol=dict(**decoder.diagnostic(),segment=segment.sequence,
-                          presentation=wire,manifest=audit,rollover=reason,
-                          effort_field="reasoning_effort",
-                          input_kind="delta" if segment.messages else "cold"))
-            if self.size:
-                from ..capacity import counter
-                count=counter("deepseek")
-                prior=self.retired.get(sid)
-                prefix=dict(previous=prior,reused_messages=len(segment.messages),
-                    reused_content_tokens=sum(count.message(x) for x in segment.messages),
-                    rows=checks[2],after=segment.watermark,through=e["seq"],
-                    retained_seconds=self.profile.buffer_seconds,age_seconds=self.profile.segment_age_seconds,
-                    previous_cached=segment.cached if not prior else prior.get("cached"),
-                    prefix_id=segment.anchor,origin="local_exact_messages")
-                result["protocol"].update(capacity=self.size,wire_bytes=len(body),prefix=prefix)
+                          protocol={**decoder.diagnostic(),**sent_meta})
+            if self.profile.target:
+                result["protocol"]["response_wire_bytes"]=decoder.n
             if decoder.id in self.seen:
                 decoder.usage=None
                 raise Rejected("duplicate_completion")
@@ -217,13 +227,20 @@ class DeepSeek:
             result.setdefault("protocol",decoder.diagnostic())
             if submitted:
                 result.update(activity=decoder.id,usage=decoder.usage,first_ms=first,calls=1)
+                if self.profile.target:
+                    result["protocol"].update(sent_meta,response_wire_bytes=decoder.n)
                 if not terminal:
+                    if self.profile.target:
+                        # The server might have accepted this request. Forget
+                        # volatile context now. Ledger reconciliation, never a
+                        # retry, is required before another permit can issue.
+                        self.drop(sid,reason="transport_uncertain")
                     return unknown(packet,reason,**result)
             return bound_receipt(packet,"rejected",reason=reason,**result)
         finally:
             self.active=None
             if segment and not committed:
-                # Preserve the last complete boundary after a transport failure.
+                # Only fully acknowledged boundaries are reusable in wide mode.
                 # A partial response is never appended. Unknown requests still block admission.
                 if self.transcripts.get(sid) is not segment:
                     segment.clear()
