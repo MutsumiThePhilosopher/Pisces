@@ -18,6 +18,32 @@ from sandbox.native import BASE
 
 
 class Limits(unittest.TestCase):
+    def test_separate_unfenced_final_never_passes_by_file_contents_alone(self):
+        """The controller must see a successful native completion as well as both results."""
+        import asyncio
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from deep_fixture import chat
+        from test_managed_native import bash
+        original=trial.demo
+        def split(meta,body,number,seed):
+            if number<3:
+                return original(meta,body,number,seed)
+            _,a,b=trial.material(seed)
+            answer=bash("printf %s "+a+"."+b+" > answer") if number==3 else "FINAL"
+            return chat(answer,stream=meta["profile"]=="tools")
+        with tempfile.TemporaryDirectory() as folder, patch.object(trial,"demo",split), \
+             redirect_stdout(StringIO()):
+            rc=asyncio.run(trial.study(Path(folder),uuid4(),False))
+            data=parse((Path(folder)/"report").read_bytes(),65536)
+        self.assertEqual((rc,data["status"],data["external"]),(4,"PARTIAL",False))
+        self.assertEqual([r["mode"] for r in data["results"]],["tools","text"])
+        for case in data["results"]:
+            item=case["result"]
+            self.assertTrue(item["first_used"] and item["pair_used"] and item["stopped"])
+            self.assertEqual((item["units"],item["finish"],item["code"]),(4,"proposal_rejected",78))
+
     def test_D06_D07_explicit_ceiling_duplicate_and_time(self):
         with tempfile.TemporaryDirectory() as folder:
             profile=trial.config("text",False)

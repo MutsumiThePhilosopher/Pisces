@@ -57,7 +57,9 @@ def instruction(mode,path):
         "fenced Bash response to write that literal value to first without newline and run cat register. "
         "Leave FINAL unset there. In a subsequent ordinary Bash response write the first value, a dot, "
         "and the register value to answer without newline. Use the actual literal values you observed, "
-        "no rereads or copying by filename. Set FINAL there. No other files, sharing or memory edits.")
+        "no rereads or copying by filename. End that same fenced Bash block with the shell assignment "
+        "FINAL='comparison complete' on its own line. Do not send a separate final response. "
+        "No other files, sharing or memory edits.")
 
 
 def effect(path,expected):
@@ -119,6 +121,8 @@ def demo(meta,body,number,seed):
     path,a,b=material(seed)
     stream=meta["profile"]=="tools"
     text=body.decode()
+    require("FINAL='comparison complete'" in text and "same fenced Bash block" in text,
+            "missing_trial_protocol")
     def answer(code):
         tick=chr(96)*3
         return chat(tick+"bash\n"+code+"\n"+tick,stream=stream)
