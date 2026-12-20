@@ -174,11 +174,13 @@ def classify(error):
              b"permission denied", b"no space left")),
         (8, (b"exchange failed", b"token exchange")),
         (7, (b"connection", b"timed out", b"error sending", b"network", b"tls", b"dns")),
-        (10, (b"not enabled", b"403", b"429", b"denied", b"forbidden", b"not supported")),
+        (10, (b"not enabled", b"denied", b"forbidden", b"not supported")),
     ):
         if any(s in data for s in patterns):
             return code
-    return 11
+    # Provider diagnostics can include an opaque ID containing the same
+    # digits as a status code. Preserve priority of more specific errors.
+    return 10 if re.search(rb"\b(?:403|429)\b", data) else 11
 
 
 def interactive(env):

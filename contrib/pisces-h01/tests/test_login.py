@@ -28,6 +28,14 @@ class Login(unittest.TestCase):
             self.assertEqual(result, expected)
             self.assertNotIn(private_detail.decode(), login.OUTCOMES[result])
 
+    def test_status_numbers_inside_identifiers_are_not_http_responses(self):
+        for status in (b"403", b"429"):
+            self.assertEqual(login.classify(b"failure ref 18c"+status+b"bf-4444"),11)
+            self.assertEqual(login.classify(b"failure code 91"+status+b"2"),11)
+            self.assertEqual(login.classify(b"HTTP/2 "+status+b" from provider"),10)
+            self.assertEqual(login.classify(b"status="+status),10)
+            self.assertEqual(login.classify(b"network failure "+status),7)
+
     def test_login_lock_reports_only_pending_or_a_fixed_result(self):
         with tempfile.TemporaryDirectory() as d, patch.object(login, "ATTEMPT", Path(d)/"state"), \
                 patch.object(login, "root_owned"):
