@@ -1266,13 +1266,15 @@ _start_dispatcher() {
                 # "wake again" matters — last-wins, one pending file, so a
                 # perpetual-loop thinker never builds a backlog of stale
                 # wakeups it then burns tokens draining.
-                if _thinker_busy "$_name"; then
+                # A step may finish after the last _fire_pending sweep. A new
+                # arrival must still join its queue, or it overtakes the head.
+                _pend_count=0
+                for _pend_file in "$run_dir/pending/${_name}.${_step_type}."*; do
+                    [[ -f "$_pend_file" ]] && _pend_count=$((_pend_count + 1))
+                done
+                if [[ "$_pend_count" -gt 0 ]] || _thinker_busy "$_name"; then
                     case "$_step_type" in
                         message|action)
-                            _pend_count=0
-                            for _pend_file in "$run_dir/pending/${_name}.${_step_type}."*; do
-                                [[ -f "$_pend_file" ]] && _pend_count=$((_pend_count + 1))
-                            done
                             if [[ "$_pend_count" -ge 16 ]]; then
                                 for _pend_file in "$run_dir/pending/${_name}.${_step_type}."*; do
                                     printf '%s [dispatcher]   pending %s.%s queue full — dropping oldest\n' "$(date -u +%FT%TZ)" "$_name" "$_step_type" >&2
