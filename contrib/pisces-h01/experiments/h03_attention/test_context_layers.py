@@ -4,6 +4,7 @@ from test_native_sources import AsyncCase, message, replay, snapshot
 from nominations import EvidenceHead, Nominations, Proposal
 from pisces_h01.continuity.threads import Threads
 from context_layers import render
+from framing import pack
 
 
 class ContextLayers(AsyncCase):
@@ -32,6 +33,9 @@ class ContextLayers(AsyncCase):
 
             first, second = read(j), read(j, thread=other)
             self.assertEqual(first["workset"], second["workset"])
+            a, b = (pack(rows, byte_cap=4096) for rows in (first, second))
+            self.assertEqual(a.prefix_hash, b.prefix_hash)
+            self.assertNotEqual(a.wire, b.wire)
             self.assertEqual([r["content"] for r in first["focus"]], ["only in the first thread"])
             self.assertEqual([r["content"] for r in second["focus"]], ["only in the second thread"])
             self.assertEqual(first["broadcast"], [])
@@ -42,7 +46,9 @@ class ContextLayers(AsyncCase):
             self.assertEqual(read(j, cap=2)["workset"], [])
             ids.append(await g.inbox.receive(replace(pin, revision=2, phase="deleted", content="gone")))
             cold = replay(self.control)
-            self.assertEqual(read(cold)["workset"], [])
+            restored = read(cold)
+            self.assertEqual(restored["workset"], [])
+            self.assertNotEqual(pack(restored, byte_cap=4096).prefix_hash, a.prefix_hash)
             self.assertEqual(read(cold)["focus"], first["focus"])
             self.assertEqual(read(cold, thread=other)["broadcast"], second["broadcast"])
         self.drive(run)
