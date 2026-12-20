@@ -34,6 +34,9 @@ WIDE=hasattr(policy,"window")
 
 
 class Synthetic(AsyncCase):
+    def test_terra_decimal_window(self):
+        self.capture("codex",470000)
+
     def capture(self,lane,level):
         root=Path(os.environ["H01_EVIDENCE"])/"sample"
         root.mkdir(exist_ok=True)
@@ -52,13 +55,16 @@ class Synthetic(AsyncCase):
         if level:
             from test_window_ladder import workload,label
             labels=[label() for _ in range(3)]
-            material=workload(lane,level,labels)
+            # Exact 470000 TOTAL is a separate explicit target. Reserve room
+            # for instructions, protocol framing, uncertainty and the reply.
+            decimal=level==470000
+            material=workload(lane,430 if decimal else level,labels)
             n.work.mkdir(exist_ok=True)
             (n.work/"source.txt").write_text(material)
             n.append("thought",source="monolith",content=GOAL)
             commands=["cat source.txt","printf '%s' '"+APPEND+"'"]
-            b=policy.window(b)
-            schedule=Scheduling(image_cognition=True).window()
+            b=policy.window(b,level) if decimal else policy.window(b)
+            schedule=Scheduling(image_cognition=True).window(b.target)
             tag=str(level)
         commands.append("FINAL='sample closed'")
         async def run():

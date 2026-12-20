@@ -21,6 +21,21 @@ HERE=Path(__file__).resolve().parents[1]
 ROOT=Path("/opt/pisces-h01/releases")
 
 
+# Only these coarse diagnostic codes may cross into the study evidence.
+# An arbitrary service error string must never be copied to a halt record.
+CATEGORIES=frozenset(("context_limit","quota","auth","access","model","schema",
+    "network","configuration","provider","provider_internal_retry","output_limit",
+    "reply_rejected","idle_timeout","compat_transport","compat_lost","transport",
+    "time_limit","unknown"))
+
+
+def rejection(receipt,presented):
+    reason=receipt.reason if receipt.reason in CATEGORIES else "unknown"
+    return dict(status="unknown",category=reason,presented=bool(presented),
+                terminal=bool(receipt.remote_end and receipt.harness_end),
+                measured=bool(receipt.usage))
+
+
 def checked(ok):
     if not ok:
         raise ValueError("study scope")
@@ -109,8 +124,9 @@ async def terra(root,packet,grant):
     relay=Ephemeral(grant,probe,auth)
     try:
         receipt=await relay.run(packet,activity)
-        checked(receipt.state=="completed" and receipt.remote_end and receipt.harness_end
-                and receipt.effort=="max" and receipt.retries==0 and activity.presented)
+        if not (receipt.state=="completed" and receipt.remote_end and receipt.harness_end
+                and receipt.effort=="max" and receipt.retries==0 and activity.presented):
+            return rejection(receipt,activity.presented)
         return dict(model=receipt.model,usage=receipt.usage,status="terminal",first_ms=receipt.first_ms,
                     response=receipt.response,tools=[],retries=0,wire_bytes=receipt.protocol["wire_bytes"])
     finally:

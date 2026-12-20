@@ -51,6 +51,60 @@ class Caps(unittest.TestCase):
                 study.store(folder,"authority",{"calls":48})
             self.assertEqual((folder/"authority").read_text().strip(),'{"calls":24}')
 
+    def test_context_errors_keep_the_hold_and_exclude_service_text(self):
+        from pisces_h01.codex_rpc import category
+        from experiments.window_transport import rejection
+        from types import SimpleNamespace
+        self.assertEqual(category({"code":"context_length_exceeded"}),"context_limit")
+        for reason in ("context_limit","opaque provider detail"):
+            r=SimpleNamespace(remote_end=False,harness_end=True,reason=reason,usage=None)
+            result=rejection(r,True)
+            diagnostic=study.problem(Rejected("unverified_transport"),result)
+            self.assertEqual(diagnostic,dict(category=reason if reason=="context_limit" else "unknown",
+                      presented=True,terminal=False,measured=False))
+            self.assertNotIn("opaque",str(result))
+            self.assertNotIn("opaque",str(diagnostic))
+        self.assertEqual(study.problem(TimeoutError(),None),dict(category="time_limit"))
+
+    def test_manual_slot_cannot_forget_the_uncertain_hold_or_run_twice(self):
+        import json
+        from experiments.last_terra import validate_seal
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            def write(name,value):
+                with (path/name).open("x") as f:
+                    (path/name).chmod(0o600)
+                    f.write(value if type(value) is str else json.dumps(value))
+            digest=hashed("original")
+            write("authority",dict(pack=digest,synthetic=True,automatic_resume=False,started=1,
+                   until=3601,deadline=3601,max_calls=24,terra=study.TERRA,
+                   flash=study.FLASH,release="sample"))
+            totals=dict.fromkeys(study.ROUTE,0)
+            for n,(lane,tag,variant) in enumerate(list(study.order())[:23],1):
+                hold=study.reserve(lane,totals[lane])
+                record=dict(number=n,lane=lane,level=tag,variant=variant,hash=hashed(n),scope="synthetic",
+                            deadline=3601,until=3601,release="sample",hold=hold)
+                write(f"reserve-{n:02}",record)
+                write(f"submit-{n:02}",record["hash"])
+                if n==23:
+                    break
+                record.update(model="gpt-6.1-terra" if lane=="codex" else "deepseek-flash",
+                     usage=dict(in_tok=100,out_tok=10,cached=0,uncached=100),retries=0,status="terminal")
+                record["charge"]=study.charge(lane,record,hold)
+                totals[lane]+=record["charge"]
+                write(f"settle-{n:02}",record)
+            write("halt",dict(number=23,lane="codex",level="512",at=31,automatic_retry=False,
+                              reserved=study.TERRA_HOLD,settled=totals))
+            _,used,hold=validate_seal(path,digest)
+            self.assertEqual(hold,study.TERRA_HOLD)
+            self.assertEqual(used["codex"],totals["codex"]+hold)
+            self.assertEqual(used["deepseek"],totals["deepseek"])
+            with self.assertRaises(Rejected):
+                validate_seal(path,hashed("changed"))
+            write("reserve-24",{})
+            with self.assertRaises(Rejected):
+                validate_seal(path,digest)
+
     def test_tamper_and_partial_sets_do_not_start(self):
         raw=gzip.compress(b"{}")
         for digest in ("0"*64,__import__("hashlib").sha256(raw).hexdigest()):

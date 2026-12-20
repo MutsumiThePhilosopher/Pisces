@@ -177,6 +177,17 @@ def child(payload,paid):
     return json.loads(call.stdout)
 
 
+def problem(exc,result):
+    from experiments.window_transport import CATEGORIES
+    if isinstance(exc,(TimeoutError,subprocess.TimeoutExpired)):
+        return dict(category="time_limit")
+    if type(result) is dict and result.get("status")=="unknown":
+        name=result.get("category")
+        return dict(category=name if type(name) is str and name in CATEGORIES else "unknown",
+              **{k:result[k] for k in ("presented","terminal","measured") if type(result.get(k)) is bool})
+    return dict(category="unverified_usage" if result is not None else "transport")
+
+
 def summarize(result,x):
     text=result.pop("response") or ""
     try:
@@ -233,15 +244,17 @@ def run(raw,expected,*,paid,old_checkout=""):
         if paid:
             store(folder,"reserve-%02d"%n,rec)
         start=time.monotonic()
+        result=None
         try:
             result=child(payload,paid)
+            require(result.get("status")!="unknown","unverified_transport")
             if paid:
                 rec["charge"]=charge(lane,result,hold)
         except Exception as exc:
             if paid:
                 store(folder,"halt",dict(number=n,lane=lane,level=tag,
                       kind=type(exc).__name__,reserved=hold,settled=totals,
-                      automatic_retry=False,at=time.time()))
+                      automatic_retry=False,at=time.time(),diagnostic=problem(exc,result)))
             raise
         if not paid:
             require(result==dict(status="checked",hash=rec["hash"]),"preflight")
