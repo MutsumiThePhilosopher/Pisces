@@ -1,0 +1,108 @@
+"""Receipt checks for the old full-span Slack clock fault.
+
+This does not turn a failed handoff into success, retry a post, or grant
+a fresh budget. Only the operator may request a bound successor.
+"""
+from __future__ import annotations
+
+import os
+
+from pisces_h01.codec import fields,hashed,require,uid
+from pisces_h01.config import private
+from pisces_h01.continuity.policy import Grant, FLASH_LONG
+from . import managed_period as owner,period_review,period_service
+
+SCHEMA="pisces.paired.until/4"
+ALLOW="manual-inbox-clock-repair-same-deadline"
+
+
+def inspect(path,info,frame,seal):
+    """Only an entirely unread inbox and cleanly stopped computation qualify."""
+    from . import period_span as span
+    carry=info["carry"]
+    folder=private(path.parent/("span-"+uid(carry["span"])),True)
+    record=owner.read(folder/"authority")
+    terms=fields(record["terms"],span.KEYS+span.EXTRA+("incident",))
+    stop=owner.read(folder/"closed")
+    pulse=owner.read(path/"pulse")
+    m=frame["mail"]
+    s=frame["summary"]
+    phase=s["phase"]
+    require(terms["schema"]==span.REVIEW and terms["allow"]==span.RESUME and
+            terms["wide"] is True and terms["flash_output"]==FLASH_LONG and
+            terms["id"]==carry["span"] and carry["block"]==stop["blocks"]==1 and
+            "inbox_start" not in carry and terms["generation"]==info["previous"] and
+            terms["previous"]==carry["previous"] and terms["guard"]==info["original_guard"] and
+            terms["until"]==carry["until"]==stop["until"] and
+            hashed(terms)==record["stamp"]==carry["authority"] and
+            record["started"]<=info["start"]<=stop["ended"]<terms["until"] and
+            0<terms["until"]-record["started"]<=span.MAXIMUM and
+            info["start"]-carry["origin"]>=10800 and
+            0<info["end"]-info["start"]<=10800 and info["end"]<=terms["until"] and
+            info["authority"]["id"]==s["grant"]==frame["grant"]==pulse["grant"] and
+            seal["generation"]==info["previous"]+1 and frame["digest"]==seal["digest"] and
+            frame["epoch"]==s["epoch"]==seal["epoch"] and
+            phase==seal["reason"]==stop["reason"] and phase in ("drain","rounds","budget") and
+            seal["ok"] is stop["ok"] is False and seal["replay_matches"] and
+            seal["stopped"] and stop["stopped"] and not seal.get("recovered") and
+            not seal["automatic_resume"] and not stop["automatic_resume"] and
+            not any(seal["pending"].values()) and "recovery" not in frame and
+            not frame["report"]["pending"] and not seal["failures"] and
+            s["started"]==s["ended"] and not s["role"] and
+            not any(s[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing","failures"))
+            and not period_service.held(path/"grant")
+            and not any(os.path.lexists(path/x) for x in ("stage","owner-revoked","halt","returned"))
+            and not os.path.lexists(folder/"halt"),"inbox_review")
+    for d in (folder,path):
+        require(os.path.lexists(d/"drain") is (phase=="drain") and
+                (phase!="drain" or private(d/"drain").stat().st_size==0),"inbox_drain")
+    require(seal["mail"]==m and m["fault"] is True and m["unknown"] is False and
+            m["polls"]>0 and m["proof"]==hashed({}) and
+            not any(m[k] for k in ("received","sent","attempts","simulated")) and
+            pulse["done"] and pulse["mail"]==dict(polls=m["polls"],received=0,last_poll=0,
+                                                    fault=True,unknown=False) and
+            not any(path.glob("mail-attempt-*")),"inbox_ambiguous")
+    parent=private(path.parent/("v2-"+uid(carry["previous"])),True)
+    prior,ledger=owner.receipts(parent)
+    period_review.linked(parent,prior,ledger,owner.read(parent/"sealed"),info)
+    return terms,hashed([record,stop,info,frame,seal,pulse])
+
+
+def evidence(base,report,now):
+    path=private(base/("v2-"+uid(report["last_grant"])),True)
+    info,frame=owner.receipts(path)
+    seal=owner.read(path/"sealed")
+    terms,proof=inspect(path,info,frame,seal)
+    require(report["ready"] and report["epoch"]==seal["epoch"] and
+            report["generation"]==seal["generation"] and report["continuity_digest"]==seal["digest"]
+            and report["guard_digest"]==terms["guard"] and
+            owner.read(base/("span-"+terms["id"])/"closed")["ended"]<=now<terms["until"],
+            "inbox_epoch")
+    return terms,proof,info["start"]
+
+
+def linked(path,info,frame,seal,child):
+    """Read-only verifier for the observation site, never for starting a process."""
+    from . import period_span as span
+    prior,proof=inspect(path,info,frame,seal)
+    carry=child["carry"]
+    folder=private(path.parent/("span-"+uid(carry["span"])),True)
+    auth=owner.read(folder/"authority")
+    terms=fields(auth["terms"],span.KEYS+span.EXTRA+("window",))
+    g=Grant.load(child["authority"])
+    require(terms["schema"]==SCHEMA and terms["allow"]==ALLOW and terms["window"]==proof and
+            terms["id"]==carry["span"] and terms["predecessor_span"]==prior["id"]!=terms["id"]
+            and carry["block"]==1 and carry["inbox_start"]==info["start"] and
+            terms["previous"]==carry["previous"]==frame["grant"] and
+            terms["generation"]==child["previous"]==seal["generation"] and
+            terms["prefix"]==seal["compatibility"]["prefix"]["sha256"] and
+            child["previous_digest"]==seal["digest"] and
+            all(child[k]==info[k] for k in ("root","instance","original_guard")) and
+            auth["stamp"]==carry["authority"]==hashed(terms) and
+            auth["started"]<=child["start"]<child["end"]<=terms["until"]==carry["until"]
+            and g.purpose=="private" and g.paired_dm and g.terra_spent==terms["terra_spent"]
+            and g.flash_paid_micro==terms["paid_micro_cny"] and g.initiative_limit==terms["initiatives"]
+            and g.backends["deepseek"].max_output==terms["flash_output"]
+            and all(terms[k]==prior[k] for k in ("guard","study","export","material","target","max_output",
+                      "terra_limit","peak_micro_cny","until","flash_output","wide")),"inbox_history")
+    return True

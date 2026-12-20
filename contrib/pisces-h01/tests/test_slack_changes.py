@@ -169,3 +169,40 @@ class Revisions(AsyncCase):
                 with self.assertRaisesRegex(Rejected,"period_stopped"):
                     await d.poll()
         self.drive(scenario,paired_dm=True)
+
+class SpanInbox(AsyncCase):
+    setUp=base.Direct.setUp
+    post=base.Direct.post
+
+    def test_M05_C13_span_clock_floor_dedup_and_expiry(self):
+        from sandbox import slack_gate as gate
+        from pisces_h01.continuity.journal import uuid4
+        ident=uuid4()
+        delivered=[]
+        self.enterContext(self.store.locked())
+        def read(start,active=None):
+            exchange=gate.Exchange(self.store,ident,self.store.allowed,real=False)
+            return exchange.begin("reply",period_start=start,active_start=active,
+                  revisions=True,inbox=gate.Inbox(),before_claim=self.store.allowed,
+                  durable=lambda t,text,*args:delivered.append((t["instance"],text)))
+        self.post("Before admission.")
+        self.time+=810
+        floor=self.time
+        msg=self.post("During an outage.")
+        origin=self.time-46000
+        with self.assertRaisesRegex(Rejected,"period_stopped"):
+            read(origin)
+        self.assertFalse(any(k=="conversations.history" for k,_ in self.web.calls))
+        self.time+=12000
+        active=self.time
+        self.assertEqual(read(floor,active)[0]["instance"],msg)
+        self.assertEqual(delivered,[(msg,"During an outage.")])
+        self.time+=4
+        self.assertIsNone(read(floor,active))
+        self.assertEqual(len(delivered),1)
+        self.time=active+10800
+        for older,live in ((floor,active),(self.time+1,self.time),
+                           (self.time-57600,self.time),(self.time,self.time+1)):
+            with self.assertRaisesRegex(Rejected,"period_stopped"):
+                read(older,live)
+        self.assertFalse(any(k=="chat.postMessage" for k,_ in self.web.calls))

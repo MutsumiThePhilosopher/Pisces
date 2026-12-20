@@ -134,7 +134,7 @@ class Exchange:
         atomic(path,canonical(dict(at=now,**(additional or {}))).encode())
 
     def begin(self,kind,*,period_start=None,inbox=None,before_claim=None,durable=None,
-              revisions=False):
+              revisions=False,active_start=None):
         self.check()
         require(kind in ("reply","note") and not self.claimed,"one_exchange")
         self.claimed=True
@@ -153,10 +153,11 @@ class Exchange:
         require(identity["instance"]==self.instance,"different_identity")
         self.seed=bytes.fromhex(identity["salt"])
         require(len(self.seed)==32,"binding_corrupt")
+        require(active_start is None or revisions,"observation_scope")
         if revisions:
             from .slack_changes import observe
             require(self.priority and kind=="reply" and callable(durable),"observation_scope")
-            return observe(self,pairing,period_start,inbox,before_claim,durable)
+            return observe(self,pairing,period_start,inbox,before_claim,durable,active=active_start)
         text=None
         if kind=="reply":
             path=self.root/"cursor"

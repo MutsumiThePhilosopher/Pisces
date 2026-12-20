@@ -246,3 +246,70 @@ class Rebind(unittest.TestCase):
                 span.account(base,guard,newer)
             with self.assertRaises(Rejected):
                 span.prior_span(base,child,now+10,review=finding)
+            # A later /3 loses its polls before the Slack HTTP call. It must
+            # never be replayed as a successful period, or receive new money.
+            from sandbox import period_window as clock
+            from sandbox.slack_pair import atomic
+            def put(file,value):
+                atomic(file,canonical(value).encode())
+            frame2=owner.read(nextpath/"drained")
+            frame2["mail"].update(polls=20,fault=True,received=0)
+            s.update(ok=False,mail=frame2["mail"])
+            put(nextpath/"drained",frame2)
+            put(nextpath/"sealed",s)
+            pulse=dict(done=True,grant=g.id,mail=dict(polls=20,received=0,last_poll=0,
+                                                    fault=True,unknown=False))
+            owner.save(nextpath,"pulse",pulse)
+            closed=dict(ok=False,stopped=True,automatic_resume=False,blocks=1,ended=now+810,
+                        until=obj["until"],reason="budget")
+            owner.save(nextdir,"closed",closed)
+            t=now+900
+            prior,proof,floor=clock.evidence(base,newer,t)
+            self.assertEqual((prior,floor),(obj,child["start"]))
+            with self.assertRaises(Rejected):
+                span.account(base,guard,newer,review=finding)
+            with self.assertRaises(Rejected):
+                span.account(base,guard,newer,review=finding,window=hashed("fake"))
+            counted,parent=span.account(base,guard,newer,review=finding,window=proof)
+            self.assertEqual(counted,revised)
+            repaired=dict(prior,id=uuid4(),window=proof,schema=clock.SCHEMA,allow=clock.ALLOW,
+                          previous=g.id,predecessor_span=prior["id"],generation=s["generation"],
+                          prefix=newer["prefix"]["sha256"],**counted.terms())
+            del repaired["incident"]
+            def check(**kw):
+                return span.bind(dict(repaired,**kw),newer,parent,counted,t,f.target,
+                                 ancestor=prior,window=proof)
+            self.assertEqual(check(),hashed(repaired))
+            self.assertLess(len(canonical(repaired).encode()),2048)
+            for key,value in dict(terra_spent=0,paid_micro_cny=0,window=hashed("wrong"),
+                       allow=span.FOLLOW,until=prior["until"]+1,predecessor_span=first.id,
+                       wide=False,flash_output=4096,target=hashed("other")).items():
+                with self.subTest(k=key),self.assertRaises(Rejected):
+                    check(**{key:value})
+            for patch in (dict(last_poll=floor),dict(unknown=True),dict(polls=0),dict(received=1)):
+                put(nextpath/"pulse",dict(pulse,mail=dict(pulse["mail"],**patch)))
+                with self.assertRaises(Rejected):
+                    clock.evidence(base,newer,t)
+            put(nextpath/"pulse",pulse)
+            with self.assertRaises(Rejected):
+                clock.evidence(base,newer,repaired["until"])
+            for k in ("halt","drain","owner-revoked"):
+                (nextpath/k).touch(mode=0o600)
+                with self.assertRaises(Rejected):
+                    clock.evidence(base,newer,t)
+                (nextpath/k).unlink()
+            third=directory("span-"+repaired["id"])
+            owner.save(third,"authority",dict(terms=repaired,stamp=check(),started=t))
+            after=span.next_grant(g,counted,uuid4(),t,t+10800,f.c,live=False,output=15000)
+            state=dict(start,previous=g.id,authority=check(),span=repaired["id"],inbox_start=floor)
+            lastpath,last,_,terminal,_=install(after,s["generation"]+1,s["digest"],t+1,t+10801,
+                                              hashed("last"),"deepseek",carry=state)
+            self.assertEqual(len(list(readout.prior_periods((lastpath,last,after)))),4)
+            self.assertFalse(owner.read(nextpath/"sealed")["ok"])
+            with self.assertRaises(Rejected):
+                clock.linked(nextpath,child,frame2,s,dict(last,carry=dict(state,inbox_start=floor-1)))
+            final=dict(newer,last_grant=after.id,generation=terminal["generation"],
+                       prefix=terminal["compatibility"]["prefix"],continuity_digest=terminal["digest"],
+                       epoch=terminal["epoch"])
+            later,_=span.account(base,guard,final,review=finding,window=proof)
+            self.assertEqual(later.submitted,counted.submitted+1)

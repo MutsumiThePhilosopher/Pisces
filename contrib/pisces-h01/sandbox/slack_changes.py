@@ -96,9 +96,17 @@ def message(row,binding,seen,oldest,now):
     return Revision(original,when,phase,text)
 
 
-def fetch(ex,pairing,after,seen,start):
+def fetch(ex,pairing,after,seen,start,*,active=None):
+    # A cursor can outlive a controller within one approved span. Never use
+    # the cumulative billing origin to grant access to earlier messages.
     now=ex.store.clock()
-    require(type(start) is int and 0<=now-start<10800,"period_stopped")
+    if active is None:
+        active=start
+    else:
+        from .period_span import MAXIMUM
+        require(type(active) is int and type(start) is int and start<=active
+                and now-start<MAXIMUM,"period_stopped")
+    require(type(active) is int and 0<=now-active<10800,"period_stopped")
     floor=max(pairing["after"],f"{start}.000000")
     # The newest few peer messages may be returned in a revised form. Do not
     # fetch material from a prior pairing or a prior authorized period.
@@ -145,7 +153,7 @@ def fetch(ex,pairing,after,seen,start):
     return sorted(found.values(),key=lambda x:(x.stamp,x.when))
 
 
-def observe(ex,pairing,start,inbox,before,durable):
+def observe(ex,pairing,start,inbox,before,durable,*,active=None):
     path=ex.root/"cursor"
     cursor=ex.store.read(path) if os.path.lexists(path) else {"after":pairing["after"]}
     after=max(pairing["after"],api.timestamp(cursor["after"]))
@@ -156,7 +164,7 @@ def observe(ex,pairing,start,inbox,before,durable):
         require(api.timestamp(stamp)<=after and api.timestamp(v["at"])>=stamp,"cursor_order")
         one(v["phase"],("final","edited","deleted","gap"))
     inbox.last_attempt=ex.elapsed()
-    items=fetch(ex,pairing,after,seen,start)
+    items=fetch(ex,pairing,after,seen,start,active=active)
     if not items:
         return
     require(inbox.current(ex.store,fresh=True)==pairing,"binding_changed")

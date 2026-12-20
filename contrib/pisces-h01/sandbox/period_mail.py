@@ -200,8 +200,16 @@ class Mailbox:
         ex=slack.Exchange(self.store,self.instance,self.permitted,real=self.real)
         self.polls+=1
         try:
-            start=getattr(self.p,"carry",{}).get("origin",self.p.started)
-            item=ex.begin("reply",period_start=start,inbox=self.reader,
+            carry=getattr(self.p,"carry",{})
+            active=None
+            if "span" in carry:
+                active=self.p.started
+                start=carry["inbox_start"]
+                require(carry["origin"]<=start<=active and self.p.clock()<carry["until"],
+                        "period_stopped")
+            else:
+                start=carry.get("origin",self.p.started)
+            item=ex.begin("reply",period_start=start,active_start=active,inbox=self.reader,
                           before_claim=self.permitted,durable=durable,revisions=True)
             self.last_poll=int(self.p.clock())
             self.fault=False

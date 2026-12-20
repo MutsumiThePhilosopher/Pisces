@@ -18,7 +18,7 @@ from pisces_h01.continuity.journal import integer
 from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO,
                                              FLASH_OUTPUT,FLASH_LONG)
 from pisces_h01.continuity.providers.tariff import companion
-from . import period_grant,period_pair,period_status,period_service,period_review
+from . import period_grant,period_pair,period_status,period_service,period_review,period_window
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
@@ -75,7 +75,7 @@ class Meter:
         return dict(terra_spent=self.terra,paid_micro_cny=self.flash,initiatives=3-self.groups)
 
 
-def account(base,guard,report,*,review=None):
+def account(base,guard,report,*,review=None,window=None):
     """Recompute the complete authorization chain from host-side sealed receipts."""
     from . import managed_period as owner
     instance=guard["instance"]
@@ -85,7 +85,7 @@ def account(base,guard,report,*,review=None):
     seen=set()
     balance=Meter()
     template=None
-    reviewed=False
+    reviewed=clock_checked=False
     while ident:
         require(ident not in seen and generation>0,"ancestry")
         seen.add(ident)
@@ -93,7 +93,13 @@ def account(base,guard,report,*,review=None):
         info,frame=owner.receipts(path)
         g=Grant.load(info["authority"])
         stamp=owner.read(path/"sealed")
-        if not stamp["ok"]:
+        mail_fault=frame["mail"]["fault"]
+        if not stamp["ok"] and mail_fault:
+            require(window and not clock_checked,"closed_history")
+            terms,proof=period_window.inspect(path,info,frame,stamp)
+            require(window==proof and terms["incident"]==review,"inbox_history")
+            clock_checked=True
+        elif not stamp["ok"]:
             require(review and not reviewed and period_review.verify(path,info,frame,stamp,review),
                     "closed_history")
             reviewed=True
@@ -107,7 +113,7 @@ def account(base,guard,report,*,review=None):
                 stamp["digest"]==frame["digest"]==tail and stamp["stopped"]
                 and stamp["replay_matches"] and not stamp["automatic_resume"]
                 and not any(stamp["pending"].values()) and
-                not frame["mail"]["unknown"] and not frame["mail"]["fault"] and
+                not frame["mail"]["unknown"] and (not mail_fault or not stamp["ok"]) and
                 not frame["report"]["pending"],"closed_history")
         if template is None:
             require(stamp["compatibility"]["prefix"]==report["prefix"],"history_prefix")
@@ -130,7 +136,8 @@ def account(base,guard,report,*,review=None):
             require(g.policy_version=="compat.2","history_gap")
             break
         ident=uid(info["carry"]["previous"])
-    require(reviewed is (review is not None),"incident_not_in_history")
+    require(reviewed is (review is not None) and clock_checked is (window is not None),
+            "incident_not_in_history")
     return balance,template
 
 
@@ -170,12 +177,21 @@ def prior_span(base,info,now,*,review=None):
     return terms
 
 
-def bind(obj,report,template,balance,now,target,*,ancestor=None):
+def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     prior,info=template
     carry=info["carry"]
     successor=prior.terra_spent is not None
     incident=obj.get("schema")==REVIEW
-    fields(obj,KEYS+EXTRA+("incident",) if incident else KEYS+EXTRA if successor else KEYS)
+    repair=obj.get("schema")==period_window.SCHEMA
+    if repair:
+        fields(obj,KEYS+EXTRA+("window",))
+        require(successor and ancestor and window and obj["window"]==window
+                and obj["allow"]==period_window.ALLOW and ancestor["schema"]==REVIEW and
+                ancestor["allow"]==RESUME and obj["wide"] is ancestor["wide"] is True and
+                obj["flash_output"]==ancestor["flash_output"]==FLASH_LONG,"inbox_binding")
+    else:
+        require(window is None,"inbox_binding")
+        fields(obj,KEYS+EXTRA+("incident",) if incident else KEYS+EXTRA if successor else KEYS)
     if incident:
         finding=fields(obj["incident"],period_review.KEYS)
         require(successor and obj["allow"]==RESUME and finding==report.get("fault_review")
@@ -183,8 +199,8 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None):
                 and finding["state"]==report["continuity_digest"] and finding["epoch"]==report["epoch"],
                 "incident_binding")
     if successor:
-        require(ancestor and (incident or obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW)
-                and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW
+        require(ancestor and (repair or (incident or obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW)
+                and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW)
                 and hashed(ancestor)==carry["authority"]
                 and obj["id"]!=uid(obj["predecessor_span"])==ancestor["id"]==carry["span"]
                 and obj["until"]==ancestor["until"]==carry["until"]
@@ -194,7 +210,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None):
                 and balance.terra>=prior.terra_spent>=ancestor["terra_spent"]
                 and balance.flash>=prior.flash_paid_micro>=ancestor["paid_micro_cny"]
                 and obj["initiatives"]<=prior.initiative_limit<=ancestor["initiatives"]
-                and prior.backends["deepseek"].max_output==FLASH_OUTPUT
+                and prior.backends["deepseek"].max_output==(FLASH_LONG if repair else FLASH_OUTPUT)
                 and integer(obj["flash_output"],1,FLASH_LONG) in (FLASH_OUTPUT,FLASH_LONG)
                 and (obj["flash_output"]==FLASH_OUTPUT or obj["max_output"]==FLASH_LONG),
                 "successor_scope")
@@ -238,18 +254,23 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident",))
-        self.review=None
-        if o["schema"]==REVIEW:
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window"))
+        self.review=self.window=ancestor=None
+        self.inbox_start=self.start=millis()//1000
+        if o["schema"]==period_window.SCHEMA:
+            ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
+            self.review=ancestor["incident"]
+        elif o["schema"]==REVIEW:
             self.review=report.get("fault_review")
             require(self.review and self.review==o.get("incident") and o["allow"]==RESUME,
                     "incident_binding")
-        self.balance,template=account(base,guard,report,review=self.review)
+        self.balance,template=account(base,guard,report,review=self.review,window=self.window)
         self.prior,info=template
         self.origin=info["carry"]["origin"]
-        self.start=millis()//1000
-        ancestor=prior_span(base,info,self.start,review=self.review) if self.prior.terra_spent is not None else None
-        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),ancestor=ancestor)
+        if ancestor is None and self.prior.terra_spent is not None:
+            ancestor=prior_span(base,info,self.start,review=self.review)
+        self.stamp=bind(o,report,template,self.balance,self.start,period_observer.audience(),
+                        ancestor=ancestor,window=self.window)
         self.output=o.get("flash_output",FLASH_OUTPUT)
         self.deadline=time.monotonic()+o["until"]-time.time()
         self._expired=False
@@ -263,6 +284,13 @@ class Span:
 
     def reviewed_parent(self,report,stamp):
         """Only the immediately preceding failed seal can cross this one boundary."""
+        if getattr(self,"window",None):
+            return bool(self.index==0 and self.obj["schema"]==period_window.SCHEMA
+                  and self.obj["allow"]==period_window.ALLOW and self.obj["window"]==self.window
+                  and hashed(self.obj)==self.stamp and self.obj["previous"]==self.prior.id==report["last_grant"]
+                  and self.obj["generation"]==report["generation"]==stamp["generation"]
+                  and report["continuity_digest"]==stamp["digest"] and stamp["ok"] is False
+                  and period_window.evidence(self.folder.parent,report,millis()//1000)[1]==self.window)
         return bool(self.index==0 and self.review and self.obj.get("incident")==self.review
                 and self.review==report.get("fault_review") and self.obj["schema"]==REVIEW
                 and self.obj["allow"]==RESUME and hashed(self.obj)==self.stamp
@@ -295,7 +323,7 @@ class Span:
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
-                 origin=self.origin,prior_requests=self.balance.submitted,prior_unsubmitted=self.balance.unsubmitted,
+                 origin=self.origin,inbox_start=self.inbox_start,prior_requests=self.balance.submitted,prior_unsubmitted=self.balance.unsubmitted,
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
@@ -349,7 +377,7 @@ def run(slot,base,guard,report,raw,check):
             break
         report=owner.status(base,guard)
         require(report["last_grant"]==g.id and report["ready"],"span_archive")
-        s.balance,(s.prior,_)=account(base,guard,report,review=s.review)
+        s.balance,(s.prior,_)=account(base,guard,report,review=s.review,window=s.window)
         if not s.balance.room(s.output) or s.remaining()<=MINIMUM+10 or s.stopping():
             break
         from .period_echo import capture
