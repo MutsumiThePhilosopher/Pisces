@@ -849,7 +849,8 @@ def cognition():
     totals = audit["audit"]()
     require(totals==load(EV/"cognition/measures.json"),"comparison")
     votes = audit["review"](totals)
-    require(len(audit["check_window"]())==4 and len(audit["check_inline"]())==4,"render")
+    for folder in (EV/"cognition", EV/"cognition/unicode"):
+        require(len(audit["check_window"](folder))==4 and len(audit["check_inline"](folder))==4,"render")
     ops = load(EV/"cognition/operator-check.json")
     real = ops["trials_cli"]
     require(real["code"]==4 and real["outcome"]=="PARTIAL" and real["submissions"]==totals["all"]["calls"]

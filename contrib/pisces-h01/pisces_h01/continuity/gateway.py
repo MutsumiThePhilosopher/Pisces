@@ -6,7 +6,7 @@ All blocking native writes are serialized in the journal, off the asyncio loop.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ..codec import Fault, Rejected, one, require
 from ..codex_rpc import native_reply
@@ -44,6 +44,7 @@ class Outcome:
     state: str
     receipt: Receipt
     usable: bool
+    interruption: str | None = None
 
 
 class Activity:
@@ -57,6 +58,7 @@ class Activity:
         self.increases = {}
         self.presented = False
         self.stopped = False
+        self.interruption = None
         self.terminal = False
         self.signal = asyncio.Event()
         self.progress_count = 0
@@ -115,6 +117,14 @@ class Gateway:
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.providers, self.mirror = providers, mirror
         self.cfg = self.grant.scheduling
+        self.image_cognition = self.peer_relay = None
+        if self.cfg.image_cognition:
+            require(not mirror and all(p.external is False for p in providers.values()),
+                    "image_cognition_offline")
+            from .cognition_loop import CognitiveLoop
+            self.image_cognition = CognitiveLoop(self)
+            from .peer_relay import Relay
+            self.peer_relay = Relay(self)
         self.ledger = Ledger(journal, controls)
         self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
@@ -146,6 +156,18 @@ class Gateway:
     async def __aexit__(self, typ, value, traceback):
         await self.close(force=typ is not None)
 
+    def _local_image_transport(self):
+        if not all(p.external is False for p in self.providers.values()):
+            return False
+        if self.mirror is None:
+            return True
+        # The native owner mirrors local reservations even without a network
+        # relay. Only that exact bound callback can be considered local.
+        from .native import Host
+        owner = getattr(self.mirror, "__self__", None)
+        return (type(owner) is Host and owner.g is self and owner.outer is None and not owner.closed
+                and getattr(self.mirror, "__func__", None) is Host.before)
+
     def valid(self, e, *, allow_pending=False, effect=True):
         role = e["role"]
         migrating=self.j.get("migration",e["thread"])
@@ -164,6 +186,27 @@ class Gateway:
             return False
         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
             return False
+        if effect and self.image_cognition:
+            from .peer_relay import live, ticket
+            offer=ticket(self.j,e["thread"])
+            if unit.data["manifest"].get("peer_relay") and (
+                    not offer or offer.data["state"]!="offered" or not live(self.j,offer)
+                    or unit.data["manifest"]["peer_relay"]!=offer.data["source"]):
+                return False
+            plan=unit.data["manifest"].get("background_plan")
+            if plan:
+                row,current,_=self.image_cognition._idle_state()
+                if (not row or row.ref!=plan["ref"] or
+                        not self.image_cognition.fresh_activation(current.get("activation",{})) or
+                        not self.image_cognition.fresh_refs(plan["sources"],unit.data["manifest"]["domains"])):
+                    return False
+            from .threads import image_recall_live
+            for part in unit.data["manifest"]["included"]:
+                if part["kind"]!="image_workspace":
+                    continue
+                if not image_recall_live(self.j,part["domains"],
+                        part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{})):
+                    return False
         return not effect or self.inbox.deps.valid(e["readset"])
 
     def enqueue(self, invocation):
@@ -238,8 +281,25 @@ class Gateway:
 
     async def _dispatch(self, item, plan):
         j, inv = self.j, item.invocation
+        if self.image_cognition:
+            require(self._local_image_transport(), "image_cognition_offline")
         require(not self.ledger.pending(), "reconciliation_required")
         require(self.ledger.remaining() > 0, "budget_exhausted")
+        offer=None
+        if self.peer_relay and inv.role=="monolith":
+            from .peer_relay import live, ticket
+            relay=ticket(j,inv.thread)
+            if (relay and relay.data["state"]=="offered" and relay.data["grant"]==j.grant
+                    and relay.data["epoch"]==j.epoch):
+                require(live(j,relay),"peer_relay_stale")
+                require(inv.preferred_backend in (None,relay.data["backend"]),"peer_relay_binding")
+                offer=relay
+                inv=replace(inv,preferred_backend=relay.data["backend"])
+        if self.image_cognition and inv.preferred_backend is None:
+            from .cognition_compute import choose_owner_backend
+            preferred=choose_owner_backend(self,inv)
+            if preferred is not None:
+                inv=replace(inv,preferred_backend=preferred)
         binding = await asyncio.to_thread(self.sessions.bind, inv)
         if "replaces" in binding:
             service=self.providers[binding["provider"]]
@@ -254,8 +314,19 @@ class Gateway:
             fetched=await asyncio.to_thread(feedback.read,j,self.grant,inv,self.previous_feedback)
             if self.inbox.deps.valid({"paired.conversation":version}):
                 exchanges=fetched
-        p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(),
-                                               exchanges=exchanges)
+        render = dict(exchanges=exchanges)
+        if self.image_cognition and not binding.get("read_test"):
+            profile=self.grant.backends[binding["provider"]]
+            render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
+        p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)
+        if offer:
+            require(p.manifest.get("peer_relay")==offer.data["source"],"peer_relay_not_presented")
+        if self.image_cognition:
+            from .cognition_compute import admit, ComputeNeed
+            presented=any(row["kind"]=="image_workspace" for row in p.manifest["included"])
+            frame=render.get("image_frame") or {}
+            admit(self,inv,p,ComputeNeed(evidence=tuple(frame.get("refs",())) if presented else (),
+                       versions=tuple(frame.get("dependencies",{}).items()) if presented else ()))
         e = p.envelope
         require(self.controls.room(inv.role),"time_margin")
         prior = self.arbiter.snapshot()
@@ -282,7 +353,8 @@ class Gateway:
             rec = await active.wait(task)
             if rec is None:
                 # Timeouts cannot be renewed by keep-alives. Revoke before signalling.
-                await self._interrupt(active, "expired" if not self.controls.left() else "inactivity")
+                if not active.stopped:
+                    await self._interrupt(active, "expired" if not self.controls.left() else "inactivity")
                 grace = max(0, min(2, self.controls.left()/1000))
                 done, _ = await asyncio.wait([task], timeout=grace)
                 rec = task.result() if done and not task.cancelled() else unknown(p, "interrupt_unconfirmed")
@@ -313,7 +385,10 @@ class Gateway:
         if row.data["state"] == "completed":
             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
-        return Outcome(item.id, row.data["state"], rec, usable and self.valid(e))
+        outcome = Outcome(item.id,row.data["state"],rec,usable and self.valid(e),active.interruption)
+        if self.image_cognition:
+            await asyncio.to_thread(self.image_cognition.receipt,p,outcome)
+        return outcome
 
     def _detach(self, task, elapsed):
         self.detached.discard(task)
@@ -331,6 +406,8 @@ class Gateway:
             return await asyncio.to_thread(self.ledger.settle, receipt, elapsed_ms)
 
     async def _interrupt(self, a, reason):
+        if not a.stopped:
+            a.interruption = reason
         a.stopped = True
         a.signal.set()
         async with self.mutations:

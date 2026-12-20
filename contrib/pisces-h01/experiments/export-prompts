@@ -19,9 +19,10 @@ HERE = Path(__file__).resolve().parent
 BASE = HERE.parent
 DATA = BASE/"evidence/cognition"
 ROOT = BASE.parents[1]
-RUNTIME = "2d3f3acace576215108ded0893cb7a8a576ef007"
+RUNTIME = "94d2c670024983debfaa21b6bff3812d1bf9accb"
 EXT = "contrib/pisces-h01/"
-SOURCES = ["bin/shellm","thinkers/monolith/step","thinkers/monolith/prompt.md"] + [
+SOURCES = ["bin/shellm","bin/context","thinkers/_lib/common.sh",
+           "thinkers/monolith/step","thinkers/monolith/prompt.md"] + [
     EXT+f for f in ("thinkers/monolith/prompt.md","thinkers/monolith/shellm.md","sandbox/profile.py",
                     "sandbox/wake.py","sandbox/inline.py","deploy/chatgpt-session","deploy/chatgpt-probe",
                     "pisces_h01/codex_rpc.py","pisces_h01/attention.py","pisces_h01/library.py",
@@ -149,7 +150,8 @@ def main():
         source_archive(pack,files)
     files["index.html"] = make_html(pack)
     for what in ("measures.json","ratings.json","inline-example.json","window-example.json"):
-        files["study/"+what] = (DATA/what).read_bytes()
+        folder = DATA/"unicode" if what.endswith("-example.json") else DATA
+        files["study/"+what] = (folder/what).read_bytes()
     for p in sorted((DATA/"paired").rglob("*")):
         if p.is_file():
             files["study/"+str(p.relative_to(DATA))] = p.read_bytes()

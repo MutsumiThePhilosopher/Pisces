@@ -86,7 +86,15 @@ class Receipt:
         if self.protocol is not None:
             fields(self.protocol, (), ("usage_basis","tail","segment","counts","manifest",
                                        "rollover","capability","presentation","result","retry_after",
-                                       "wire_bytes","response_wire_bytes","input_kind","effort_field","capacity","prefix"))
+                                       "wire_bytes","response_wire_bytes","input_kind","effort_field","capacity","prefix","context_budget"))
+            if "context_budget" in self.protocol:
+                budget=self.protocol["context_budget"]
+                fields(budget,("wire_bytes","max_input_bytes","context_window_tokens",
+                               "reserve_output_tokens","nominal_input_tokens",
+                               "estimated_input_tokens","cold_from_bytes"))
+                for value_ in budget.values():
+                    if value_ is not None:
+                        integer(value_)
         # No raw completion, reasoning stream, native endpoint or rollout goes to the ledger.
         return dict(request=uid(self.request), grant=uid(self.grant), epoch=integer(self.epoch, 1),
                     generation=integer(self.generation, 1), provider=name(self.provider),

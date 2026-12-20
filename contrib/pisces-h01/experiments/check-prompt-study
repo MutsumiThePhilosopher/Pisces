@@ -125,6 +125,11 @@ def inspect_arm(folder, case, side):
               and d["mode"] == "authorized_wake" and d["wall_cap"] == 480 and d["calls_limit"] == 7
               and n == d["reserved"] == d["provider_turns"] == len(reqs), "grant")
     accepted, paid, receipts, hashes, times, attempts, pending = [], [], [], [], [], [], []
+    previous = []
+    rejected = []
+    # This is a verifier for a particular released study, not an importer
+    # that fills gaps from estimates. Every arm produced a controller report.
+    check(bool(d) and term["exit"] == 0 and not term["deadline"], "missing controller report")
     feedback = 0
     for j in range(1, n+1):
         reserve = read(p / f"reserved-{j}")
@@ -137,6 +142,17 @@ def inspect_arm(folder, case, side):
               and wire["outputSchema"] == dict(type="object", required=["response"],
                 additionalProperties=False, properties=dict(response=dict(type="string"))), "wire")
         history = messages(wire)
+        check(q["role"] == "monolith" and len(history) == 2*j-1 and
+              all(m["role"] == ("assistant" if i % 2 else "user") for i,m in enumerate(history)),
+              "incomplete feedback")
+        # Native same-role grouping can add a later durable step to the
+        # preceding user/tool message. It must not rewrite its old bytes.
+        if previous:
+            check(history[:len(previous)-1] == previous[:-1] and
+                  (history[len(previous)-1] == previous[-1] or
+                   history[len(previous)-1]["content"].startswith(previous[-1]["content"]+"\n---\n")),
+                  "mutated feedback")
+        previous = history
         # Rebuild the unwrapped Headlong request including its original system
         # string. This proves the content being read matches the native receipt.
         system = wire["baseInstructions"]
@@ -158,24 +174,33 @@ def inspect_arm(folder, case, side):
         if reqs:
             req = reqs[j-1]
             check(req["index"] == j-1 and req["hint"] == q["role"]
-                  and req["sha256"] == q["prompt_sha256"], "prompt receipt")
+                  and req["sha256"] == q["prompt_sha256"] and req["wake_turns"] == 8-j, "prompt receipt")
             if side == "new":
                 check(req["requested_effort"] == wire["effort"]
                       and req["max_output"] == q["max_output"], "control propagation")
         f = p / f"provider-{j}.json"
         a = p / f"accepted-{j}.json"
-        if not f.exists():
-            check(not a.exists(), "reply without provider")
-            pending.append(j)
-            continue
+        check(f.is_file(), "missing provider receipt")
         provider = read(f)
-        check(provider["pin"] == MODEL and provider["via_proxy"], "route")
+        check(provider["pin"] == provider["model"] == MODEL and provider["via_proxy"]
+              and provider["turns"] == 1 and provider["client_retries"] == 0, "route")
         receipts.append(provider)
         if not provider["ok"]:
             check(not a.exists(), "rejected reply executed")
+            check(j == n and "usage" not in req and provider["category"] in
+                  ("network", "output_limit", "protocol"), "unexpected failure")
+            rejected.append(q["prompt_sha256"])
+            if side == "new":
+                check(req["refusal"] == provider["category"] and req["phase"] == provider["phase"] and
+                      req.get("measured") == provider.get("measured"), "refusal receipt")
             if "measured" in provider:
+                blocked = provider["measured"]
+                check(provider["category"] == "output_limit" and blocked["out_tok"] > q["max_output"]
+                      and 0 <= blocked["think_tok"] <= blocked["out_tok"] and blocked["in_tok"] > 0,
+                      "unverified limit")
                 paid.append(provider["measured"])
             else:
+                check(provider["category"] != "output_limit", "missing refused usage")
                 pending.append(j)
             continue
         rec = read(a)
@@ -195,10 +220,19 @@ def inspect_arm(folder, case, side):
         paid.append(u)
     check((times[-1]-times[0])/1e9 < 480, "time budget")
     ending = stop_label(d, term)
-    if side == "new" and d.get("ending"):
+    if side == "new" and d.get("result"):
         check(d["ending"] == ending, "stop classification")
     r = d.get("result")
+    check(bool(r) == (p/"products.json").is_file() and bool(d["ok"]) == bool(r), "unexpected products")
+    check(len(accepted) + len(rejected) == n and len(paid) + len(pending) == n and
+          d["client_retries"] == sum(k["client_retries"] for k in receipts), "accounting")
+    if not r:
+        check(len(rejected) == 1 and d["failure"] == {
+            "protocol": "provider_output", "output_limit": "provider_output_limit"
+        }.get(receipts[-1]["category"]), "failure receipt")
     if r:
+        check(r["interrupted"] == rejected and r["complete"] is (not rejected)
+              and (not rejected or receipts[-1]["category"] == "network"), "interruption")
         check(d["ok"] and r["replay_matches"] and r["ledger_matches"] and not r["sent_external"]
               and r["stopped"] and r["paused"] and r["presented"] and r["calls"] == n
               and r["request_hashes"] == hashes
@@ -209,6 +243,13 @@ def inspect_arm(folder, case, side):
         check([e["block_hash"] for e in items if e["kind"] == "h01.attention.presented"] == [block_hash],
               "attention hash")
         check([e["exit"] for e in items if e["kind"] == "shell-output"] == r["shell_exits"], "shell")
+    files = {"result.json", "termination.json"}
+    if r:
+        files.add("products.json")
+    for j in range(1,n+1):
+        files.update((f"provider-{j}.json", f"request-{j}.json", f"reserved-{j}"))
+    files.update(f"accepted-{j}.json" for j in range(1,len(accepted)+1))
+    check(files == {f.name for f in p.iterdir()}, "unexpected receipt")
     unique = [s.strip() for s in attempts if s is not None]
     row = dict(case=case, side=side, calls=n, accepted=len(accepted), seconds=term["elapsed"],
                submitted_turns=sum(p["turns"] for p in receipts),
@@ -264,8 +305,8 @@ def audit(folder=ROOT):
                                    for side in SIDES}, all=totals(rows))
 
 
-def check_window():
-    snapshot = read(ROOT.parent/"window-example.json")
+def check_window(folder=ROOT.parent/"unicode"):
+    snapshot = read(folder/"window-example.json")
     check(snapshot["simulated"] and not snapshot["sent_external"] and snapshot["format"] == 1,
           "offline scope")
     requests = snapshot["requests"]
@@ -348,8 +389,8 @@ def review(results):
     return out
 
 
-def check_inline():
-    d = read(ROOT.parent/"inline-example.json")
+def check_inline(folder=ROOT.parent/"unicode"):
+    d = read(folder/"inline-example.json")
     check(d["format"] == 1 and d["simulated"] and not d["sent_external"] and d["verified"],
           "inline scope")
     rows = d["requests"]

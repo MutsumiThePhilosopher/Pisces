@@ -111,6 +111,36 @@ def summary(messages):
                 tools=sum(m["role"]=="tool" for m in messages),hash=hashed(messages))
 
 
+
+
+def world_bindings(manifest):
+    """Selected workspace coordinates, not all observations in model text."""
+    included=manifest.get("included",())
+    if not any(part["kind"]=="image_workspace" for part in included):
+        return {}
+    refs={}
+    for part in included:
+        if part["kind"]=="image_workspace":
+            refs.update((x["id"],x["ref"]) for x in part.get("native_cards",()))
+        elif part["kind"]=="broadcast":
+            refs[part["id"]]=part["refs"][0]
+    return refs
+
+
+def world_live(gate, refs):
+    if not refs:
+        return True
+    if gate is None or gate.compiler.workspace is None:
+        return False
+    j=gate.j
+    with j._mutex:
+        for ident, ref in refs.items():
+            row=j.get("workspace",ident)
+            if not row or row.ref!=ref or not gate.compiler.workspace.alive(row,ident):
+                return False
+    return True
+
+
 @dataclass
 class Transcript:
     bound: str
@@ -132,6 +162,14 @@ class Transcript:
     cached: int|None=None
     last_tokens: int|None=None
     withdrawal_version: int=0
+    recall_sources: dict=field(default_factory=dict,repr=False)
+    recall_claims: dict=field(default_factory=dict,repr=False)
+    world_sources: dict=field(default_factory=dict,repr=False)
+
+    def recall_live(self,journal):
+        from ..threads import image_recall_live
+        return not self.recall_sources or (journal is not None and
+            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims))
 
     def delta(self,packet,native):
         e=packet.envelope
@@ -186,6 +224,11 @@ class Transcript:
         self.segment=e["segment"]
         self.watermark=e["seq"]
         self.withdrawal_version=packet.manifest.get("withdrawal_version",0)
+        for part in packet.manifest.get("included",()):
+            if part["kind"]=="image_workspace":
+                self.recall_sources.update(part.get("recall_sources",part.get("recalls",{})))
+                self.recall_claims.update(part.get("recall_claims",{}))
+        self.world_sources.update(world_bindings(packet.manifest))
         self.previous,self.native_versions,_=checks
 
     def receipts(self,request,rows):
@@ -210,6 +253,9 @@ class Transcript:
         self.previous=[]
         self.native_versions.clear()
         self.tool_versions.clear()
+        self.recall_sources.clear()
+        self.recall_claims.clear()
+        self.world_sources.clear()
         self.pending=()
         self.anchor=None
         if self.timer:

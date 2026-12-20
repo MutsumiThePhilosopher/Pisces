@@ -13,8 +13,10 @@ from ...codec import (Fault, Rejected, canonical, fields, hashed, name, one, par
                       public_data, require)
 from ...codex_rpc import NATIVE_RULE, TEXT_SCHEMA, native_reply
 from ..journal import integer
+from ..context_budget import ContextBudget
 from ..ledger import Cumulative, bound_receipt, unknown
 from .app_policy import DISABLED, FLAGS, check_config
+from .native_history import native_delta
 from .app_rpc import AppRPC, PROGRESS, MAX_FRAME
 
 
@@ -66,16 +68,8 @@ class Conversation:
         e = packet.envelope
         items = native["messages"]
         origin, continuity = items[:-1],items[-1]
-        checks = [hashed(v) for v in origin]
-        amount = 0
-        if self.segment == e["segment"]:
-            for last, now in zip(self.prior,checks):
-                if last!=now:
-                    break
-                amount+=1
-        # The compiler already excluded acknowledged events. Current portable
-        # materials are authoritative even if the provider truncated a window.
-        latest = origin[amount:] + [continuity]
+        latest,checks = native_delta(origin,self.prior,same_segment=self.segment==e["segment"])
+        latest = latest+[continuity]
         info = dict(after=self.watermark,through=e["seq"],revision=e["revision"],
                     segment=e["segment"],role=e["role"],input=latest)
         return canonical(info),checks
@@ -229,8 +223,11 @@ class Codex:
             # The whole text has already been classified. Verify the actual
             # serialized request once more, including the incremental route.
             public_data(text.replace("<redacted:card>","[MASKED_CARD]"))
-            require(len(text.encode())+len(native["system"].encode())<=self.profile.max_input,
-                    "protocol_budget")
+            input_payload = native["system"].encode() + text.encode()
+            budget = ContextBudget(self.profile.max_input, self.profile.context_window, e["receive"])
+            result["protocol"] = dict(context_budget=budget.diagnostic(input_payload),
+                                      rollover=reason)
+            require(budget.accepts_wire(input_payload), "protocol_budget")
             rpc.attach(conv.thread)
             handle = self.current[ident] = Turn(activity,conv,rpc)
             params = dict(threadId=conv.thread, effort=e["effort"], outputSchema=TEXT_SCHEMA,
@@ -246,7 +243,8 @@ class Codex:
             result.update(activity=tid,effective=e["effort"],effort_basis="request_ack",
                           protocol=dict(usage_basis="turn_delta",rollover=reason,
                             input_kind="delta" if conv.trace else "cold",wire_bytes=len(text.encode()),
-                            effort_field="turn/start.effort"))
+                            effort_field="turn/start.effort",
+                            context_budget=result["protocol"]["context_budget"]))
             texts,seen = [],{}
             progress = {"content":0,"reasoning":0}
             retries,first,last_error=0,None,None

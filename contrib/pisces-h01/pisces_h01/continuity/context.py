@@ -46,6 +46,7 @@ class Invocation:
     retry_of: str | None = None
     invalid_proposal: str | None = None
     prior_jobs: tuple = ()
+    preferred_backend: str | None = None
     native_parts: tuple = ()
     dialogue_steps: tuple = ()
     dialogue_trigger: str | None = None
@@ -59,6 +60,8 @@ class Invocation:
             uid(self.invalid_proposal)
         if self.retry_of is not None:
             uid(self.retry_of)
+        if self.preferred_backend is not None:
+            one(self.preferred_backend, ("codex","deepseek"))
         for value in self.depends:
             name(value, 160)
         for value in self.prior_jobs:
@@ -126,7 +129,7 @@ class Compiler:
         self.workspace, self.horizon = workspace, horizon
         self.pair_digest = None
 
-    def compile(self, inv, binding, request, remaining, *, exchanges=()):
+    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None):
         j, g = self.j, self.control.grant
         require(g.id == j.grant and binding["thread"] == inv.thread, "grant_scope")
         self.control.check(inv.role)
@@ -164,7 +167,7 @@ class Compiler:
             data["orientation"]["conversation"]=(
                 "continuity conversation: paired exchanges and delivery states. "
                 "continuity experience: earlier explicit work. Both accept the returned next "
-                "object as JSON on stdin. Join fragments by offset.")
+                "object as JSON on stdin. Join fragments by offset. Keep impressions with shown citation refs.")
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
@@ -404,8 +407,38 @@ class Compiler:
                 del data["recent_activity"]
                 if not rows:
                     omitted.append(dict(kind="recent_activity",why="capacity"))
+        if image_frame and image_frame["cards"] and not probe:
+            candidate=image_frame["cards"]
+            data["image_workspace"]=candidate
+            recalls=image_frame.get("recalls",{})
+            if recalls:
+                data["image_recall_citations"]=dict(refs=sorted(recalls),
+                    format="Use complete recall source refs with continuity keep impression.")
+            if fits():
+                refs.update(image_frame["refs"]+[image_frame["event"]])
+                cards_domains=sorted({d for row in candidate for d in row["scope"]})
+                b.allows(cards_domains,inv.role)
+                labels.update(cards_domains)
+                keys.update(image_frame["dependencies"])
+                included.append(dict(kind="image_workspace",
+                                    refs=image_frame["refs"]+[image_frame["event"]],
+                                    domains=cards_domains,hash=hashed(candidate),recalls=recalls,
+                                    recall_sources=image_frame.get("recall_sources",recalls),
+                                    recall_claims=image_frame.get("recall_claims",{}),
+                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"]))
+            else:
+                del data["image_workspace"]
+                data.pop("image_recall_citations",None)
+                omitted.append(dict(kind="image_workspace",why="capacity"))
         if self.workspace and self.cfg.broadcast and not probe:
+            from .cognition_loop import WORLD_KINDS
             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):
+                # Native world facts compete in the image board exactly once.
+                # The legacy shelf must not consume their presentation before
+                # the shared choice, even if this frame ran out of room.
+                if (self.cfg.image_cognition and inv.role=="monolith"
+                        and image_frame is not None and r.data["content"]["kind"] in WORLD_KINDS):
+                    continue
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])
                 data["broadcast"].append(item)
                 if (not fits() or
@@ -428,6 +461,11 @@ class Compiler:
                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
                         system_hash=hashed(system), work_revision=w.version,
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
+        if "image_workspace" in data:
+            if image_frame.get("peer_relay"):
+                manifest["peer_relay"]=image_frame["peer_relay"]
+            if image_frame.get("background"):
+                manifest["background_plan"]=image_frame["background"]
         if wide:
             manifest["withdrawal_version"]=readset[RETRACTIONS]
             if coordinates:

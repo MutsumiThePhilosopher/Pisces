@@ -2,12 +2,15 @@
 never a pathname, a bearer capability, or a second log."""
 from __future__ import annotations
 
+import unicodedata
+
 from .. import meter
-from ..codec import canonical, fields, hashed, require
+from ..codec import canonical, fields, hashed, one, require
 from .journal import integer
 from .threads import note_source, validate_work
 
 SIZE=17_500
+SCAN_LIMIT=96
 
 
 def cursor(data,grant=None,default=6):
@@ -22,6 +25,40 @@ def cursor(data,grant=None,default=6):
                   1,meter.PROTOCOL_ROWS if wide else default)
     return (integer(data.get("before",2**53-1),1),
             integer(data.get("offset",0),0,meter.OUTER_FRAME),limit,size)
+
+
+def normalize(text):
+    return unicodedata.normalize("NFKC", text).casefold()
+
+
+def cue_terms(query):
+    if query is None:
+        return ()
+    require(type(query) is str and query and all(ch.isprintable() for ch in query)
+            and len(query.encode()) <= 512, "history_query")
+    terms=tuple(normalize(query).split())
+    require(0 < len(terms) <= 12, "history_query")
+    return terms
+
+
+def cue_matches(terms, entry, nearby=None):
+    # Search natural-language material, not receipt IDs, timestamps or keys.
+    values=[entry.get(k) for k in ("topic","goal","next_action")]
+    for k,v in entry["material"].items():
+        if k=="impression":
+            values.extend((v["cue"],v["statement"]))
+        else:
+            values.extend(v if isinstance(v,list) else [v])
+    corpus=[normalize(v) for v in values if isinstance(v,str)]
+    if all(any(term in value for value in corpus) for term in terms):
+        return True
+    if nearby:
+        from .association import terms as association_terms
+        shared=set()
+        for value in corpus:
+            shared.update(nearby & association_terms(value))
+        return len(shared)>=2 or any(len(w)>=8 for w in shared)
+    return False
 
 
 def fragment(text,offset,size):
@@ -81,14 +118,30 @@ def experiences(j,grant,backend,binding,data):
     require(grant.id==j.grant and j.control.cfg["identity_scope"]=="single_user"
             and j.control.identity.name=="pisces" and grant.paired_dm and binding,"history_scope")
     digest(binding)
-    before,offset,limit,size=cursor(data,grant)
+    fields(data,(),("before","offset","query","match"))
+    query=data.get("query")
+    require("query" not in data or query is not None,"history_query")
+    terms=cue_terms(query)
+    mode=one(data.get("match","exact"),("exact","association"))
+    require("match" not in data or terms,"history_query")
+    nearby=None
+    if mode=="association":
+        from .association import terms as association_terms
+        nearby=association_terms(normalize(query))
+    before,offset,limit,size=cursor({k:v for k,v in data.items() if k not in ("query","match")},grant)
+    last=before
     result=dict(scope="Explicit work and revisions, newest first. next continues a fragment or page.",
                 revisions=[])
     refs=[]
+    last=before
     with j._mutex:
-        events=[j.events[k] for k in reversed(j.order) if j.events[k]["seq"]<before
-                and j.events[k]["kind"] in ("workset.committed","thread.created")]
-        for e in events:
+        events=(j.events[k] for k in reversed(j.order) if j.events[k]["seq"]<before
+                and j.events[k]["kind"] in ("workset.committed","thread.created"))
+        for scanned,e in enumerate(events):
+            if terms and not offset and scanned>=SCAN_LIMIT:
+                if "next" not in result:
+                    result["next"]=dict(before=e["seq"]+1)
+                break
             if not set(e["domains"])<=set(backend.domains):
                 continue
             payload=j.detail(e["event"])
@@ -102,9 +155,6 @@ def experiences(j,grant,backend,binding,data):
                     continue
             if offset and e["seq"]+1!=before:
                 require(False,"history_cursor")
-            if len(result["revisions"])>=limit:
-                result["next"]=dict(before=last)
-                break
             changes={c["collection"]:c["data"] for c in payload["changes"] if c["id"]==thread}
             w=validate_work(changes["workset"])
             t=changes["thread"]
@@ -112,9 +162,19 @@ def experiences(j,grant,backend,binding,data):
                       topic=t["topic"],goal=t["goal"],next_action=t["next_action"],
                       material=w["material"],source=note_source(w),
                       changed=payload["facts"].get("changed",list(w["material"])))
+            if terms and not cue_matches(terms,item,nearby):
+                require(not offset,"history_query_cursor")
+                continue
+            if len(result["revisions"])>=limit:
+                result["next"]=dict(before=last)
+                break
             if not page(result,refs,"revisions",item,[e["event"]],e["seq"],offset,size,data.get("record_hash")):
                 if "next" not in result:
                     result["next"]=dict(before=last)
                 break
             last=e["seq"]
+    if terms and "next" in result:
+        result["next"]["query"]=query
+        if mode!="exact":
+            result["next"]["match"]=mode
     return finish(result,data,offset),refs

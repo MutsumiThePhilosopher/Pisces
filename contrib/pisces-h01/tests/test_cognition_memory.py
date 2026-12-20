@@ -1,0 +1,113 @@
+import unittest
+
+from pisces_h01.continuity.cognition_memory import MAX_RECORDS, propose
+
+
+def ref(name, kind="work_revision"):
+    return dict(ref=name,kind=kind)
+
+
+def row(name, text, **extra):
+    return {**ref(name), "text":text, **extra}
+
+
+class MemoryProposals(unittest.TestCase):
+    def test_zero_overlap_paraphrase_only_needs_injected_encoder(self):
+        rows = [row("target","The ferry berth is closed."),
+                row("distractor","The swimming pool is open."),
+                row("forbidden","PRIVATE SENTINEL")]
+        seen = []
+        def local(texts):
+            seen.extend(texts)
+            return [(1,0),(1,0),(0,1)]
+        auth = lambda rid,kind: rid!="forbidden"
+        self.assertEqual(propose(rows,"何处不能靠船",authorize=auth),[])
+        found, = propose(rows,"何处不能靠船",authorize=auth,encoder=local)
+        self.assertEqual(found["seed"]["ref"],"target")
+        self.assertEqual(found["match"],["dense"])
+        self.assertNotIn("private sentinel",seen)
+
+    def test_one_hop_reauthorizes_links_and_excludes_revoked_and_grandchildren(self):
+        asked = []
+        def authorize(rid,kind):
+            asked.append((rid,kind))
+            return rid != "closed"
+        rows = [row("seed","Question about rain",links=[ref("mid"),ref("closed"),ref("old"),ref("mid")]),
+                row("mid","Meteorology experiments",links=[ref("leaf")]),
+                row("leaf","Station construction records"),
+                row("closed","Private endpoint"),
+                row("old","Obsolete notes",status="revoked")]
+        found, = propose(rows,"rain",authorize=authorize)
+        self.assertEqual(found["seed"]["ref"],"seed")
+        self.assertEqual([r["ref"] for r in found["linked"]],["mid"])
+        self.assertEqual(asked.count(("mid","work_revision")),2)
+        old, = propose(rows,"obsolete",authorize=authorize,mode="historical")
+        self.assertEqual(old["seed"]["status"],"revoked")
+        self.assertEqual(propose(rows,"obsolete",authorize=authorize),[])
+
+    def test_recency_cannot_create_a_match_and_bad_encoder_falls_back(self):
+        rows = [row("good","tide chart",when=0),row("popular","Museum",when=1,accessed=200)]
+        bad = lambda x: [(float("nan"),)]*len(x)
+        found, = propose(rows,"tide",authorize=lambda *_:True,now=1,encoder=bad)
+        self.assertEqual(found["seed"]["ref"],"good")
+        self.assertEqual(found["match"],["exact"])
+
+    def test_revocation_during_ranking_removes_seed_before_return(self):
+        available={"A","B"}
+        def encoder(texts):
+            available.remove("A")
+            return [(1,)]*len(texts)
+        found, = propose([row("A","alpha"),row("B","beta")],"question",
+                         authorize=lambda rid,_:rid in available,encoder=encoder)
+        self.assertEqual(found["seed"]["ref"],"B")
+
+    def test_input_and_output_bounds(self):
+        def records():
+            for i in range(MAX_RECORDS):
+                yield row(str(i),"水"*4096)
+            raise AssertionError("must not consume beyond scan cap")
+        result=propose(records(),"水",authorize=lambda *_:True)
+        self.assertEqual(len(result),6)
+        self.assertTrue(all(r["seed"]["truncated"] for r in result))
+        self.assertTrue(all(len(r["seed"]["excerpt"].encode())<=2048 for r in result))
+
+    def test_two_hops_require_a_typed_current_bridge_and_cap_paths(self):
+        def edge(r, rel="supports"):
+            return dict(ref(r), relation=rel)
+        data = [
+            row("seed", "rain", links=[edge("mid")]),
+            row("mid", "weather station", bridge=ref("mid", "impression")),
+            dict(row("mid", "calibration interpretation",
+                     links=[edge("seed"), edge("leaf", "challenges"), edge("leaf"),
+                            edge("branch")]), kind="impression"),
+            row("leaf", "calibration ledger"),
+            row("branch", "irrelevant flood of competing sources"),
+        ]
+        auth = lambda *_: True
+        hit, = propose(data, "rain", authorize=auth, hops=2)
+        self.assertEqual([x["ref"] for x in hit["linked"]], ["mid", "leaf"])
+        self.assertEqual(hit["paths"][-1],
+                         dict(source="mid", target="leaf", hop=2, relation="supports",
+                              via_claim="mid"))
+        for denied in (("mid", "impression"), ("leaf", "work_revision")):
+            hit, = propose(data, "rain", authorize=lambda *v: v != denied and v[0]!="branch",
+                           hops=2)
+            self.assertEqual([x["ref"] for x in hit["linked"]], ["mid"])
+        data[2]["status"]="superseded"
+        hit, = propose(data,"rain",authorize=auth,hops=2)
+        self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])
+        data[2]["status"]="active"
+        data[0]["links"]=[edge("mid","challenges")]
+        hit,=propose(data,"rain",authorize=auth,hops=2)
+        self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])
+
+    def test_two_hops_do_not_follow_a_rejected_bridge_retarget(self):
+        entries = [
+            row("seed","rain",links=[dict(ref("mid"),relation="supports")]),
+            row("mid","first record",bridge=ref("foreign","impression")),
+            dict(row("foreign","unrelated pointer",links=[dict(ref("leaf"),relation="supports")]),
+                 kind="impression"),
+            row("leaf","must not follow alias"),
+        ]
+        hit,=propose(entries,"rain",authorize=lambda *_:True,hops=2)
+        self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])

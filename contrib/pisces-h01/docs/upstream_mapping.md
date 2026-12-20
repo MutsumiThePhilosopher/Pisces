@@ -48,9 +48,10 @@ base=1bec519005db0d7c61d1dd8efb9ce545e79df8eb
 test "$(git rev-parse "$base^{tree}")" = 3912e83fb625f68e16b09b8b9a82ebc61504fdec
 git merge-base --is-ancestor "$base" HEAD
 git diff --name-only "$base" HEAD | grep -v '^contrib/pisces-h01/'
-git diff "$base" HEAD -- thinkers/monolith/step bin/shellm
+git diff "$base" HEAD -- thinkers/monolith/step bin/shellm bin/context thinkers/_lib/common.sh
 git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools tests thinkers \
-  ':(exclude)bin/shellm' ':(exclude)thinkers/monolith/step'
+  ':(exclude)bin/shellm' ':(exclude)thinkers/monolith/step' \
+  ':(exclude)bin/context' ':(exclude)thinkers/_lib/common.sh'
 ```
 
 | 比较点 | 公开 SHA | 适用范围 |
@@ -64,7 +65,9 @@ git diff --exit-code "$base" HEAD -- CHARTER.md AGENTS.md .github bin tools test
 
 ## 集成决定与合同差异
 
-1. **两处按需启用的原生入口。** 在初版的 `thinkers/monolith/step` 钩子之外，本次增加 `bin/shellm`。旧模式仍读上游模板，H01 由 [profile.py](../sandbox/profile.py) 选择临时 thinker 树和独立系统提示。当前 `step:186–405,662–710` 调用受信绝对路径的 `before/after`，两者有 12 秒保护和 2 秒清理时限。`bin/shellm:2127,2148,2920` 处理输出协议提示、完整系统提示和共享授权下每次请求前的 `gap`。后者在构造下一条上下文之前运行，暂停或截止能阻止下一次提交。此处可能运行受限的原生 responder，不能套用上下文拼装的 12 秒限制。CLI 直接设置环境变量不能取得受信通信、凭据或预算。没有增加订阅、后台思考进程或新回复器。cloc 2.06 在 H00 为 12154，初版 12172，`2d3f3ac` 为 12233，均使用原 12500 上限。
+1. **四处按需启用的核心改动。** `thinkers/monolith/step` 和 `bin/shellm` 接入认知与消息。`bin/context` 和 `thinkers/_lib/common.sh` 保护传入的 UTF-8 字节。旧模式仍读上游模板，H01 由 [profile.py](../sandbox/profile.py) 选择临时 thinker 树和独立系统提示。当前 `step:186–405,662–710` 调用受信绝对路径的 `before/after`，两者有 12 秒保护和 2 秒清理时限。`bin/shellm:2127,2148,2920` 处理输出协议提示、完整系统提示和共享授权下每次请求前的 `gap`。后者在构造下一条上下文之前运行，暂停或截止能阻止下一次提交。此处可能运行受限的原生 responder，不能套用上下文拼装的 12 秒限制。CLI 直接设置环境变量不能取得受信通信、凭据或预算。没有增加订阅、后台思考进程或新回复器。cloc 2.06 在 H00 为 12154，初版 12172，`2d3f3ac` 为 12233，`94d2c67` 为 12245，均使用原 12500 上限。
+
+   `jq 1.7` 在分块读入大段原始文本时可能把跨块的一个字符拆成替换字符。启用 `HEADLONG_H01_COGNITION=1` 时，两个入口用 `--rawfile` 从标准输入完整载入同一批数据，沿用原脱敏、角色选择、长度和签收逻辑。关闭时仍用原参数。安装器固定核对四个脚本的 SHA-256。已有身份只接受已审核版本的公共库，临时覆盖层在退出时释放，旧脚本与历史均不回写。见[真实输入和工具反馈的字节验证](../tests/test_text_transport.py)及[接续检查](../tests/test_presentation_stop.py)。
 2. **事件名采用封装。** 原生类型 `h01.request` 和 `h01`，后者含 `kind=h01.*`。提案与受信的签收分开。专用控制目录不进入身份或模型挂载。授权、预算、路由和认证属于控制面，不能通过重放补发。SQLite 为本地可重建投影。[schema.md](schema.md) 说明事件、算法、时间、覆盖和修正的精确定义。
 3. **模型的 Bash 保持原生。** 保留原版 `shellm` 和 Docker broker。研究配置在其本地执行边界外增加独立命名空间和受限追加通道，只有专门的实验启动器会使用。普通本地 shell 本身不受信。受限主机用预建隔离槽，模型无法决定挂载或取得控制凭据。模拟和受限实际客户端均经 `bin/llm` 的 adapter 协议。真实行为比较另用本地 GGUF，避免把个人登录当通用实验凭据。
 4. **时限和资源是实验边界。** 受信采样在决策边界进行，无法保证每个短暂变化都被采到。无覆盖就保持未观测。预算按调用预留、输出上限和墙钟执行，无法替外部服务保证金额硬上限。上下文预算按 UTF-8 字节估算，实际 tokenizer 和账本另计。保留上游真实的消息优先、有界排队、合并和背压限制。

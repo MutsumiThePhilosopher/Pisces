@@ -4,6 +4,7 @@ from __future__ import annotations
 from .. import meter
 from ..codec import (Rejected, array, canonical, fields, hashed, name, one,
                      public_data, require, timestamp, uid, unique_ids)
+from ..codec import key
 from .journal import change, integer, safe, uuid4
 
 STATES = ("runnable", "waiting", "dormant", "archived")
@@ -11,7 +12,7 @@ LISTS = ("open", "arguments", "exceptions", "questions", "hypotheses", "discarde
          "attempts", "predictions", "counterfactuals", "links", "continuations")
 SCALARS = ("page", "note", "draft", "position")
 OPTIONAL = ("goal", "next_action")
-CONTENT = LISTS + SCALARS
+CONTENT = LISTS + SCALARS + ('impression',)
 MATERIAL_LIMIT = meter.FIELD // 2
 THREAD = "pisces.cognitive_thread.v2"
 WORK = "pisces.working_set.v1"
@@ -21,6 +22,104 @@ def prose(s, size=2048):
     require(type(s) is str and len(s.encode()) <= size and s.strip() and
             all(ch.isprintable() or ch in "\n\t" for ch in s), "prose")
     return public_data(s)
+
+
+def impression(value):
+    fields(value,("cue","statement","assessment","supports","challenges"))
+    prose(value["cue"],256)
+    prose(value["statement"],2048)
+    one(value["assessment"],("tentative","contested","revised"))
+    supports=unique_ids(value["supports"],16)
+    challenges=unique_ids(value["challenges"],16)
+    require(bool(supports) and not set(supports)&set(challenges),"impression_sources")
+    require(bool(challenges)==(value["assessment"]!="tentative"),"impression_assessment")
+    return value
+
+
+def impression_revision(j, value, previous, authorized):
+    # Raw IDs from a model do not establish that the source was presented.
+    old_support=set(previous["supports"]) if previous else set()
+    old_challenge=set(previous["challenges"]) if previous else set()
+    support=set(value["supports"])
+    challenge=set(value["challenges"])
+    new=(support-old_support)|(challenge-old_challenge)
+    require(new<=set(authorized),"impression_unseen")
+    for ref in new:
+        event=j.events.get(ref)
+        require(event and event["kind"] in ("thread.created","workset.committed"),
+                "impression_source")
+        thread=j.detail(ref)["facts"]["thread"]
+        # Paired conversational follow-ups can be invalidated by edits or
+        # deletion. Do not make their prose durable via this workset path.
+        require(not j.get("followup",thread),"impression_paired_source")
+    if previous is None:
+        require(value["assessment"]=="tentative","impression_initial")
+    else:
+        require(value["cue"]==previous["cue"] and old_support<=support and
+                old_challenge<=challenge,"impression_lineage")
+        altered=value["statement"]!=previous["statement"]
+        require((altered and value["assessment"]=="revised")
+                or (not altered and value["assessment"]!="revised")
+                or (not altered and previous["assessment"]=="revised"),
+                "impression_statement")
+        require(bool(new) or altered,"impression_unchanged")
+    return new
+
+
+def impression_stale(j, claim):
+    """A replacement must be acknowledged before recalling an interpretation as current."""
+    cited = set(claim["supports"]) | set(claim["challenges"])
+    for ref in cited:
+        detail = j.detail(ref)
+        tid = detail["facts"]["thread"]
+        current = j.get("workset", tid)
+        if not current or j.get("followup", tid):
+            return True
+        if current.ref not in cited:
+            prior = next((c["data"]["material"] for c in detail["changes"]
+                          if c["collection"] == "workset" and c["id"] == tid), None)
+            new = current.data["material"]
+            # Ordinary metadata and later reflection on this same note do not
+            # invalidate the source text the earlier judgment used.
+            field = next((k for k in ("note","page","draft","position") if prior and k in prior),None)
+            if ((prior.get(field) != new.get(field)) if field else (prior != new)):
+                return True
+    return False
+
+
+def image_recall_current(j, ref, tid, domains):
+    row = j.get("workset", tid)
+    return bool(row and row.ref == ref and set(row.domains) <= set(domains)
+                and not j.get("followup", tid))
+
+
+def image_recall_live(j, domains, sources, claims):
+    """Every shown excerpt and traversed claim still has the same provenance."""
+    with j._mutex:
+        if not all(image_recall_current(j,ref,tid,domains) for ref,tid in sources.items()):
+            return False
+        for ref,tid in claims.items():
+            if sources.get(ref)!=tid:
+                return False
+            row=j.get("workset",tid)
+            claim=row.data["material"].get("impression") if row and row.ref==ref else None
+            if not claim or impression_stale(j,claim):
+                return False
+        return True
+
+
+def image_impression_sources(j, unit):
+    """Complete recall excerpts in this settled, scoped request, still current."""
+    if unit.get("presented") is None or unit["role"] != "monolith":
+        return set()
+    eligible = set()
+    for card in unit["manifest"]["included"]:
+        if card["kind"] != "image_workspace":
+            continue
+        for ref, tid in card.get("recalls", {}).items():
+            if ref in card["refs"] and image_recall_current(j,ref,tid,card["domains"]):
+                eligible.add(ref)
+    return eligible
 
 
 def validate_delta(p):
@@ -40,6 +139,8 @@ def validate_delta(p):
     if "entities" in p:
         for entity in array(p["entities"], 16):
             name(entity)
+    if "impression" in p:
+        impression(p["impression"])
     if "evidence" in p:
         unique_ids(p["evidence"], 32)
     if "status" in p:
@@ -95,7 +196,7 @@ class Threads:
             p["topic"] = topic
         if p:
             validate_delta(p)
-        require("status" not in p, "open_state")
+        require("status" not in p and "impression" not in p, "open_state")
         refs = list(dict.fromkeys([*refs, *p.get("evidence", []), *(t.ref for t, _ in lineage)]))
         event = uuid4()
         thread = dict(schema=THREAD, id=tid, revision=1, state="runnable", created=event,
@@ -113,12 +214,12 @@ class Threads:
         return tid
 
     def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None,
-               handoff=False):
+               handoff=False, impression_refs=()):
         """A partial material update; retain earlier versions and distinguish inference from result."""
         with self.j._mutex:
-            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff)
+            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs)
 
-    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff):
+    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs):
         p = validate_delta(delta)
         t, w = self.get(tid)
         if t.version != integer(expected, 1):
@@ -128,6 +229,7 @@ class Threads:
         require(t.data["state"] != "archived" and not t.data["waiting"], "thread_held")
         migration = self.j.get("migration", tid)
         require(not migration or migration.data["state"] != "prepared", "migration_frozen")
+        shown_by_image = set()
         if unit:
             u = self.j.get("unit", uid(unit), required=True)
             from .sessions import session_key
@@ -138,6 +240,12 @@ class Threads:
                     and u.data["session"]==binding.data["id"] and binding.data["status"] in ("cold","warm")
                     and u.data["generation"]==binding.data["generation"], "semantic_source")
             refs = [*refs, u.ref]
+            if "impression" in p:
+                shown_by_image = image_impression_sources(self.j, u.data)
+                if shown_by_image:
+                    for resource, version in u.data["readset"].items():
+                        row = self.j.get("dependency", resource)
+                        require((row.version if row else 0) == version, "stale_impression_readset")
         for rid in receipts:
             event = self.j.events[uid(rid)]
             require(event["kind"] in ("action.terminal", "action.reconciled"), "not_receipt")
@@ -151,7 +259,24 @@ class Threads:
             source = "previous_final"
         elif "note" in p:
             source = "kept"
-        causes = list(dict.fromkeys([t.ref, w.ref, *refs, *p.get("evidence", []), *receipts]))
+        new_impression_refs=()
+        if "impression" in p:
+            new_impression_refs=sorted(impression_revision(self.j,p["impression"],
+                                       w.data["material"].get("impression"),
+                                       set(impression_refs)|shown_by_image))
+        workspace_citations = sorted(shown_by_image.intersection(new_impression_refs))
+        if workspace_citations:
+            require(bool(receipts), "image_impression_receipt")
+            for rid in receipts:
+                detail = self.j.detail(rid)
+                ident = detail["facts"].get("action")
+                action = next((c["data"] for c in detail["changes"]
+                               if c["collection"] == "action" and c["id"] == ident), {})
+                require(action.get("request") == unit and action.get("thread") == tid
+                        and action.get("state") == "finished" and action.get("rc") == 0
+                        and not action.get("pending"), "image_impression_receipt")
+        causes = list(dict.fromkeys([t.ref, w.ref, *refs, *p.get("evidence", []),
+                                    *receipts, *new_impression_refs]))
         event = uuid4()
         thread = {**t.data, **{k: p[k] for k in (*OPTIONAL, "topic", "entities") if k in p},
                   "revision": expected+1, "workset": event,
@@ -164,6 +289,8 @@ class Threads:
         history = list(dict.fromkeys([*w.data["receipts"], *receipts]))
         artifacts = [*w.data["artifacts"], dict(id=event, unit=unit, status="provisional",
                      content_hash=hashed(p), evidence=p.get("evidence", []))]
+        if workspace_citations:
+            artifacts[-1]["workspace_citations"] = workspace_citations
         if source:
             artifacts[-1]["note_source"] = source
         lost = []
@@ -175,13 +302,19 @@ class Threads:
                                   versions={**w.data["versions"], **(versions or {})},
                                   receipts=history[-24:], coverage=coverage[-64:],
                                   artifacts=artifacts[-16:], unavailable=lost))
-        self.j.emit("workset.committed", [change("thread", tid, t, thread),
-                                          change("workset", tid, w, work)], causes,
-                    dict(thread=tid, unit=unit, changed=sorted(p), previous=w.ref),
+        changes = [change("thread", tid, t, thread), change("workset", tid, w, work)]
+        if "impression" in materials:
+            dependency = "impression."+tid
+            changes.append(change("dependency",dependency,self.j.get("dependency",dependency),
+                                  dict(workset=event)))
+        self.j.emit("workset.committed", changes, causes,
+                    dict(thread=tid, unit=unit, changed=sorted(p), previous=w.ref,
+                         **({"workspace_citations":workspace_citations} if workspace_citations else {})),
                     event=event)
         return event
 
-    def transition(self, tid, revision, status, reason, *, jobs=(), refs=(), eligible=None):
+    def transition(self, tid, revision, status, reason, *, jobs=(), refs=(), eligible=None,
+                   image_cursor=None, peer_access=None):
         t, _ = self.get(tid)
         one(status, STATES)
         require(t.version == revision and t.data["state"] != "archived", "stale_revision")
@@ -199,8 +332,16 @@ class Threads:
             timestamp(eligible)
         data = dict(t.data, state=status, waiting=jobs, reason=prose(reason, 512),
                     revision=t.version+1, eligible_at=eligible)
+        updates=[change("thread",tid,t,data)]
+        if image_cursor is not None:
+            k=key("image-dmn",self.j.control.root)
+            before,value_=image_cursor
+            updates.append(change("cursor",k,before,value_))
+        if peer_access is not None:
+            previous,value_ = peer_access
+            updates.append(change("access","peer-relay."+tid,previous,value_))
         return self.j.emit("thread."+("resumed" if status == "runnable" else status),
-                           [change("thread", tid, t, data)], [t.ref, *refs], dict(thread=tid))
+                           updates,[t.ref,*refs],dict(thread=tid))
 
     def link(self, tid, revision, related, *, refs=()):
         t, _ = self.get(tid)
