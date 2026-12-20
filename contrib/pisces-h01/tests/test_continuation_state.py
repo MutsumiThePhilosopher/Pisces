@@ -11,7 +11,7 @@ from support import Case
 from pisces_h01 import runtime
 from pisces_h01.codec import Fault, Rejected, canonical
 from pisces_h01.continuity.journal import (KIND, Journal, replay, seal, uuid4)
-from pisces_h01.continuity.threads import Threads
+from pisces_h01.continuity.threads import MATERIAL_LIMIT, Threads
 from pisces_h01.store import state_digest
 
 
@@ -87,9 +87,18 @@ class PersistentState(Case):
             self.assertEqual(j.events[j.frontier]["kind"], "workset.conflict")
             self.assertEqual(Threads(j).get(tid)[0].data["revision"], 2)
             for p in ({"role": "operator"}, {"grant": uuid4()}, {"status": "waiting"},
-                      {"reasoning_content": "disallowed"}, {"note": "x"*8200}):
+                      {"reasoning_content": "disallowed"}, {"note": "x"*(MATERIAL_LIMIT+1)},
+                      {"note": "文"*(MATERIAL_LIMIT//3+1)},
+                      {"arguments":["x"*(MATERIAL_LIMIT//2)]*2}):
                 with self.assertRaises(Rejected):
                     Threads(j).revise(tid, 2, p)
+                self.assertEqual(Threads(j).get(tid)[0].version,2)
+            # The old byte cap is no longer the accepted-domain boundary.
+            durable="x"*8200+" 跨越原阈值。"
+            Threads(j).revise(tid, 2, {"note":durable})
+            self.assertEqual(Threads(j).get(tid)[1].data["material"]["note"],durable)
+            self.assertEqual(Threads(j).get(tid)[0].version,3)
+            self.assertIn("slack",Threads(j).portable(tid)["domains"])
             x = uuid4()
             self.assertEqual(j.emit("runtime.clock", event=x), j.emit("runtime.clock", event=x))
             with self.assertRaisesRegex(Rejected, "event_reused"):

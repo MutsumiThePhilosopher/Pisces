@@ -287,33 +287,36 @@ class Compiler:
             b.allows(r.domains,inv.role)
             rows.append((ident,r,item))
 
-        # Prefer a complete delivery. Reserve actual pending events, including
-        # corrections, before fitting older exchanges. No per-message rescan of
-        # a long context when all events fit.
-        if wide:
-            data["deltas"]=[item for _,_,item in rows]
-            if exchanges:
-                for _,_,domains in exchanges:
-                    b.allows(domains,inv.role)
-                shown={k for k,_,_ in rows}
-                data["paired_feedback"]=dict(scope=PAIR_SCOPE,recent=[
-                    feedback_item(x,shown) for x,_,_ in exchanges])
-            dialog=inv.role in ("responder","notes")
-            omitted_count=capacity.fit_dialogue(prefix,fits) if dialog else capacity.fit_turns(prefix,fits)
-            if inv.dialogue_steps:
-                included[0]["visible_steps"]=list(inv.dialogue_steps[omitted_count:])
-            if omitted_count:
-                original=included[0]
-                omitted.append(dict(kind="native",why="capacity",messages=omitted_count,
-                                    first=0 if dialog else 1,through=omitted_count-int(dialog),hash=original["hash"],
-                                    refs=list(inv.dialogue_steps[:omitted_count])))
-                original["hash"]=hashed(dict(native,messages=prefix))
-            data.pop("paired_feedback",None)
-            data["deltas"]=[]
-        require(fits(),"focus_unavailable")
-        submitted=[]
+        # Reserve pending events (especially corrections) before older
+        # conversations. A full frame is checked once on the usual path.
+        coordinates=[]
         data["deltas"]=[item for _,_,item in rows]
-        complete=bool(rows) and fits()
+        if wide:
+            dialog=inv.role in ("responder","notes")
+            removed=capacity.fit_dialogue(prefix,fits) if dialog else capacity.fit_turns(prefix,fits)
+            original=included[0]
+            if inv.dialogue_steps:
+                original["visible_steps"]=list(inv.dialogue_steps[removed:])
+            if removed:
+                omitted.append(dict(kind="native",why="capacity",messages=removed,
+                                    first=0 if dialog else 1,through=removed-int(dialog),hash=original["hash"],
+                                    refs=list(inv.dialogue_steps[:removed]) if dialog else
+                                    [c["source"] for group in inv.native_parts[1:1+removed]
+                                     for c in group if c["source"]]))
+            if inv.native_parts:
+                require(primary and len(inv.native_parts)==len(native["messages"]),"source_groups")
+            coordinates,projected,clipped=capacity.fit_material(data,prefix,inv.native_parts,fits)
+            if projected:
+                omitted.append(projected)
+                next(d for d in included if d["kind"]=="workset")["hash"]=hashed(data["focus"])
+            omitted.extend(clipped)
+            if removed or clipped:
+                original["hash"]=hashed(dict(native,messages=prefix))
+        submitted=[]
+        complete=fits()
+        if not complete:
+            data["deltas"]=[]
+            require(fits(),"focus_unavailable")
         if rows and not complete:
             # A single oversized burst cannot erase unread records. On
             # pressure, retain the largest prefix and report every omission.
@@ -338,21 +341,27 @@ class Compiler:
         if exchanges:
             from .communication import CONVERSATION
             require(primary and not probe and g.paired_dm, "feedback_scope")
-            # Incoming corrections have priority over older exchanges.
-            for entry,proof,domains in exchanges:
+            for _,_,domains in exchanges:
                 b.allows(domains,inv.role)
-                item=feedback_item(entry,submitted)
-                wrapper=dict(scope=PAIR_SCOPE,recent=[])
-                recent=data.setdefault("paired_feedback",wrapper)["recent"]
-                recent.append(item)
-                complete=fits()
+            recent=[feedback_item(x,submitted) for x,_,_ in exchanges]
+            wrapper=dict(scope=PAIR_SCOPE,recent=recent)
+            data["paired_feedback"]=wrapper
+            complete_group=fits()
+            if not complete_group:
+                del data["paired_feedback"]
+            for item,(_,proof,domains) in zip(recent,exchanges,strict=True):
+                complete=complete_group
+                if not complete_group:
+                    items=data.setdefault("paired_feedback",dict(scope=PAIR_SCOPE,recent=[]))["recent"]
+                    items.append(item)
+                    complete=fits()
                 if not complete:
                     item.pop("received",None)
                     item.update(incomplete=True,parts=[{k:v for k,v in p.items() if k!="text"}
                                                         for p in item["parts"]])
                     if not fits():
-                        recent.pop()
-                        if not recent:
+                        items.pop()
+                        if not items:
                             del data["paired_feedback"]
                         omitted.append(dict(kind="paired_feedback",id=item["id"],why="capacity"))
                         continue
@@ -406,10 +415,8 @@ class Compiler:
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
         if wide:
             manifest["withdrawal_version"]=readset[RETRACTIONS]
-            if inv.native_parts:
-                from .parts import retained
-                require(primary and len(inv.native_parts)==len(native["messages"]),"source_groups")
-                manifest["native_versions"]=retained(inv.native_parts,prefix)
+            if coordinates:
+                manifest["native_versions"]=coordinates
             manifest.update(capacity=measure(),prompt_version=REVISION,
                        broadcast_tokens=counter.text(canonical(data["broadcast"])) if data["broadcast"] else 0)
         if "communication" in data:
