@@ -29,6 +29,9 @@ class Scheduling:
     projection_ms: int = 5000
     repeat_limit: int = 2
     exploration: bool = True
+    coalition_rank: bool = False
+    image_cognition: bool = False
+    image_recall: bool = True
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -46,8 +49,9 @@ class Scheduling:
         integer(self.fresh_ms, 1, 3_600_000)
         integer(self.projection_ms, 250, 60_000)
         integer(self.repeat_limit, 2, 10)
-        for attr in ("retain_focus", "broadcast", "worksets", "exploration"):
+        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall"):
             flag(getattr(self, attr))
+        require(self.image_recall or self.image_cognition,"image_recall_control")
 
     def window(self,target=meter.TARGET):
         require(type(target) is int and target in meter.TARGETS,"context_profile")

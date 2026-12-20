@@ -11,7 +11,7 @@ from ..journal import integer
 from ..policy import MIXED, FLASH_LONG, FLASH_OUTPUT
 from ..ledger import bound_receipt, unknown
 from ..capacity import flash_size
-from .deep_history import Transcript, inspect, scope, summary, payload
+from .deep_history import Transcript, inspect, scope, summary, payload, world_bindings, world_live
 from .deep_wire import Decoder, MODELS
 
 
@@ -73,7 +73,7 @@ class DeepSeek:
                           enabled,tuple(packet.manifest["domains"]),self.sequence,
                           age_limit=now+limit if limit else None)
 
-    def select(self,packet,native):
+    def select(self,packet,native,*,gate=None):
         e=packet.envelope
         sid=e["session"]
         enabled=self.profile.mode=="tools" and e["role"]=="monolith"
@@ -88,6 +88,10 @@ class DeepSeek:
                 reason="expired"
             elif old.pending:
                 reason="feedback_incomplete"
+            elif not old.recall_live(gate.j if gate else None):
+                reason="recall_source_revised"
+            elif not world_live(gate,old.world_sources):
+                reason="world_source_revised"
             elif old.age_limit is not None and time.monotonic()>=old.age_limit:
                 reason="segment_age"
         if reason:
@@ -137,7 +141,7 @@ class DeepSeek:
             self.active=ident
             require(time.monotonic()>=self.cooldown,"cooldown")
             native=activity.sending()
-            segment,messages,checks,body,reason=self.select(packet,native)
+            segment,messages,checks,body,reason=self.select(packet,native,gate=activity.gate)
             audit=summary(messages)
             options=dict(stream=self.stream,enabled=segment.tools,max_tokens=e["receive"],
                          effort=e["effort"])
@@ -157,12 +161,16 @@ class DeepSeek:
                     previous_cached=segment.cached if not prior else prior.get("cached"),
                     prefix_id=segment.anchor,origin="local_exact_messages")
                 sent_meta.update(capacity=self.size,wire_bytes=len(body),prefix=prefix)
+            current_world=world_bindings(packet.manifest)
             def fence():
                 activity.sending()
                 self.profile.allows(segment.domains,e["role"])
                 require(not self.revoked and self.active==ident and scope(packet,self.version)==segment.bound
                         and (not self.external or self.approved(activity.gate.grant)) and
                         (not self.profile.buffer_seconds or time.monotonic()<segment.expiry)
+                        and segment.recall_live(activity.gate.j)
+                        and world_live(activity.gate,segment.world_sources)
+                        and world_live(activity.gate,current_world)
                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
                              and messages[:-1]==segment.messages))
                         and inspect(body,self.profile,**options)==wire,"egress_changed")

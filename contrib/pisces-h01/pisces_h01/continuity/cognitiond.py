@@ -168,6 +168,17 @@ class Cognition:
 
     async def route(self, ident, record):
         obs = record.data["observation"]
+        if (obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and
+                self.g.image_cognition and self.g.active):
+            a=self.g.active
+            _,idle,_=self.g.image_cognition._idle_state()
+            marker=idle.get("activation",{})
+            proposal=idle.get("active") or {}
+            if (marker.get("grant")==self.j.grant and marker.get("epoch")==self.j.epoch and
+                    a.e["role"]=="monolith" and a.e["thread"]==proposal.get("thread")
+                    and a.e["thread"] in obs["threads"] and not a.stopped and
+                    ident not in a.packet.manifest["shown"]):
+                await self.g._interrupt(a,"background_observation")
         if obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and self.grant.steering:
             a = self.g.active
             if a and a.e["thread"] in obs["threads"] and a.presented and not a.stopped:
@@ -233,9 +244,24 @@ class Cognition:
             return
         if self.projection and not self.projection.done():
             return
+        if self.g.image_cognition:
+            recovery=await asyncio.to_thread(self.g.image_cognition.recover_idle)
+            if recovery=="unreconciled":
+                self.done="reconciliation_required"
+                return
+        if self.g.peer_relay:
+            await asyncio.to_thread(self.g.peer_relay.advance)
         tickets, total = self.candidates()
         fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
-        if not tickets or fresh:
+        if not tickets and self.g.image_cognition:
+            if not self.cfg.exploration or now<self.next_open:
+                return
+            tid=await asyncio.to_thread(self.g.image_cognition.idle)
+            self.next_open=now+self.cfg.idle_ms/1000
+            if not tid:
+                return
+            tickets, total=[Ready(tid)], 1
+        elif not tickets or fresh and not self.g.image_cognition:
             if not self.cfg.exploration or now<self.next_open:
                 return
             # This is open, with no synthetic obligation or attributed memory.
@@ -313,6 +339,12 @@ class Cognition:
         if dormant:
             await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
                                     "repeated_material",refs=[service_ref.ref])
+        if self.g.peer_relay:
+            await asyncio.to_thread(self.g.peer_relay.settle,tid,service_ref.ref)
+        if self.g.image_cognition:
+            await asyncio.to_thread(self.g.image_cognition.settle_idle,tid,service_ref.ref,
+                                    interrupted=stretch.finish in ("yield","drain","stale"),
+                                    modified=state["changed"],completed=stretch.finish=="local_final")
         if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
                                   "proposal_rejected","stale","output_limit"):
             self.failures.append(stretch.finish)

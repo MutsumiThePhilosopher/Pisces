@@ -6,13 +6,14 @@ can post an action, gain a permit or renew a lease by acknowledging a broadcast.
 from __future__ import annotations
 
 import asyncio
+from heapq import nlargest
 import threading
 from collections import Counter
 
 from .. import attention, candidates, experience, library, meter, soma
 from ..codec import Rejected, canonical, hashed, key, parse, require, uid
 from ..runtime import session
-from ..store import value
+from ..store import rows, value
 from . import association
 from .capacity import counter
 from .journal import change, safe, uuid4
@@ -20,6 +21,11 @@ from .journal import change, safe, uuid4
 PARTS = ("recent", "recap", "memory", "map", "delivery", "promise", "goal", "schedule")
 INTEREST = frozenset(("belief","prediction_error","coverage_gap","episode","observation",
                       "forecast","contradiction","memory","recap","relation","library"))
+
+
+def candidate_version(c):
+    return hashed([c["kind"],c["target"],c["_data"],
+                   c["refs"][0] if c["kind"]!="soma" else None])
 
 
 def charge(items):
@@ -71,6 +77,9 @@ def sensitive_card(item):
                 and data["local"]=="traj show "+refs[0],"association_pointer")
         item=dict(item,refs=["source","trigger"],target="association",
                   data=dict(data,local="traj show source"))
+    elif item["kind"]=="impression":
+        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"impression_pointer")
+        item=dict(item, refs=["source"]*len(item["refs"]), target="workset")
     elif item["kind"]=="recent" and "step" in item["data"]:
         require(uid(item["data"]["step"])==item["refs"][0] and
                 item["target"]==key("native","recent",item["data"]),"recent_pointer")
@@ -189,6 +198,27 @@ def shelf(r, now):
         yield optional("library", obj, [book["ref"]], now, .3)
 
 
+def impressions(j, *, live_sources=False):
+    """Offer current signed assessments; older revisions stay in recall."""
+    from .threads import impression_stale
+    pool = (w for w in j.items("workset").values()
+            if w.data["material"].get("impression"))
+    for w in nlargest(8, pool, key=lambda row:j.events[row.ref]["seq"]):
+        event = j.events[w.ref]
+        claim = w.data["material"]["impression"]
+        thread = j.detail(w.ref)["facts"]["thread"]
+        if j.get("followup",thread) or live_sources and impression_stale(j,claim):
+            continue
+        view = dict(cue=claim["cue"], statement=claim["statement"],
+                    assessment=claim["assessment"], inferred=True)
+        # Keep all citation labels even when the new claim itself names no
+        # private text. The originating workset gates staleness at consumption.
+        candidate = optional("impression", view, [w.ref, *claim["supports"], *claim["challenges"]],
+                             event["ingested"], .45 if claim["challenges"] else .28)
+        candidate["target"] = thread
+        yield candidate
+
+
 def concepts(obj):
     """Match words in values only; field names cannot evoke every thread."""
     if isinstance(obj, dict):
@@ -201,12 +231,34 @@ def concepts(obj):
         yield obj
 
 
+def confirmations(r):
+    """Recently observed confirmations, distinct from saying no contradiction is known."""
+    for result in rows(r.db, """SELECT d.prediction,d.last_ref,o.actual,o.reason,o.received,
+                                o.evidence,p.target
+                         FROM decisions d JOIN outcomes o ON o.id=d.last_ref
+                         JOIN predictions p ON p.id=d.prediction
+                         WHERE d.status='verified' AND p.branch=?
+                         ORDER BY o.seq DESC LIMIT 3""",(r.control.root,)):
+        proof=parse(result["evidence"],65536)
+        if not proof or result["reason"]!="observed":
+            continue
+        target=result["prediction"]
+        data=dict(prediction=target,target=parse(result["target"],65536),
+                  actual=result["actual"],status="verified",reason=result["reason"])
+        card=optional("prediction_confirmation",data,[result["last_ref"],*proof[:2]],
+                      result["received"],.44)
+        card["target"]=target
+        yield card
+
+
 def current_version(r, item):
     kind, target = item["kind"], item["target"]
     if kind == "belief":
         return value(r.db,"SELECT revision_ref FROM beliefs WHERE atom=?",(target,))
     if item.get("issue"):
         return value(r.db,"SELECT revision FROM issues WHERE id=? AND status='open'",(item["issue"],))
+    if kind == "prediction_confirmation":
+        return value(r.db,"SELECT last_ref FROM decisions WHERE prediction=? AND status='verified'",(target,))
     if kind == "forecast":
         return value(r.db,"SELECT prediction FROM decisions WHERE prediction=? AND status='pending'",(target,))
     if kind == "relation":
@@ -293,6 +345,14 @@ class Workspace:
         j, data = self.j, row.data
         now = j.clock()
         item=data["content"]
+        if item["kind"]=="impression":
+            current = j.get("workset",item["target"])
+            if not current or current.ref!=item["refs"][0] or j.get("followup",item["target"]):
+                return False
+            if self.cfg.image_cognition:
+                from .threads import impression_stale
+                if impression_stale(j,current.data["material"]["impression"]):
+                    return False
         if (item["kind"]=="association" and item["data"]["origin"]=="conversation" and
                 (not self.g.grant.paired_dm or not association.current(j,item["refs"][0]))):
             return False
@@ -362,6 +422,10 @@ class Workspace:
                 items.extend(fragments(r,raw,now,wide=self.wide,
                                        paired=j if self.g.grant.paired_dm else None))
                 items.extend(shelf(r,now))
+                if cfg.image_cognition and cfg.broadcast:
+                    items.extend(confirmations(r))
+                if (cfg.coalition_rank or cfg.image_cognition) and cfg.broadcast:
+                    items.extend(impressions(j,live_sources=cfg.image_cognition))
                 if cfg.broadcast and cfg.exploration and pressure!="low":
                     items.extend(association.link(r,self.g,optional))
             # Track selected evidence even after a retraction removed a candidate.
@@ -397,6 +461,40 @@ class Workspace:
                 chunk = updates[start:start+128]
                 self.j.emit("workspace.proposed",chunk,facts=dict(changed=len(chunk)))
 
+    def coalition_order(self, ordered, live, now):
+        from .coalition import source_bonuses
+
+        eligible = []
+        for c in ordered:
+            if c["reason"] in ("cooldown", "sensitive") or (
+                    c.get("expires_at") is not None and c["expires_at"] <= now):
+                continue
+            data = {k:c[k] for k in ("kind", "refs", "target", "changed")}
+            data["data"] = c["_data"]
+            try:
+                safe(data)
+                if sensitive_card(data):
+                    continue
+            except Rejected:
+                continue
+            previous = self.j.get("workspace", c["id"])
+            if previous:
+                same = previous.data["version"] == candidate_version(c)
+                if (same and c["id"] not in live) or (not same and c["kind"] == "soma"
+                                                    and previous.data["next"] > now):
+                    continue
+            domains = tuple(sorted({d for r in c["refs"]
+                                    for d in self.j.events.get(r, {}).get("domains", ())}))
+            eligible.append(dict(id=c["id"], kind=c["kind"], score=c["score"],
+                                 scope=domains, source=c["refs"][0]))
+            if len(eligible) == 32:
+                break
+        bonus = source_bonuses(eligible, exclude_refs=(self.j.control.root,))
+        ordered.sort(key=lambda c:(c["reason"]!="age",
+                     -c["score"]-.01*(c["id"] in live)-bonus.get(c["id"], 0),
+                     -c["changed"],c["id"]))
+        return bonus
+
     def refresh(self, raw=None):
         """One serialized ranking pass. No subscription waits for any other one."""
         with self.serial:
@@ -422,6 +520,8 @@ class Workspace:
                                          reason="retained", _data=row.data["content"]["data"])
             ordered = sorted(ranked.values(),key=lambda c:(c["reason"]!="age",
                              -c["score"]-.01*(c["id"] in live),-c["changed"],c["id"]))
+            bonus = (self.coalition_order(ordered, live, now) if
+                     self.cfg.coalition_rank and self.cfg.broadcast and cap else {})
             snapshot, decision, retained = [], [], []
             selected, updates, refs, added = [], [], [], []
             event = uuid4()
@@ -430,8 +530,7 @@ class Workspace:
                 previous = j.get("workspace",i)
                 data = {k:c[k] for k in ("kind","refs","target","changed")}
                 data.update(data=c["_data"])
-                version = hashed([c["kind"],c["target"],c["_data"],
-                                  refs_[0] if c["kind"]!="soma" else None])
+                version = candidate_version(c)
                 same = previous and previous.data["version"]==version
                 reason = c["reason"]
                 try:
@@ -474,7 +573,10 @@ class Workspace:
                             if c["kind"]=="association" and data["data"]["origin"]=="conversation":
                                 from .communication import CONVERSATION
                                 dependencies[CONVERSATION]=self.g.inbox.deps.version(CONVERSATION)
-                            if c["kind"] in ("belief","forecast","relation") or c.get("issue"):
+                            if c["kind"]=="impression":
+                                dependency = "impression."+c["target"]
+                                dependencies[dependency]=self.g.inbox.deps.version(dependency)
+                            if c["kind"] in ("belief","forecast","relation","prediction_confirmation") or c.get("issue"):
                                 k = "revision."+i
                                 source = dict(data,issue=c.get("issue"))
                                 del source["data"]
@@ -494,6 +596,8 @@ class Workspace:
                             reason = "selected"
                 decision.append(dict(id=i,kind=c["kind"],score=c["score"],reason=reason,
                                      revision=version,source=refs_[0],inputs=c.get("inputs",{})))
+                if i in bonus:
+                    decision[-1]["coalition_bonus"] = bonus[i]
             charge_total = self._charge(snapshot)
             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,
                          charged=charge_total, budget=capacity, pressure=pressure,

@@ -1,6 +1,6 @@
 # H01 自主认知的实际入口
 
-**机制状态为 IMPLEMENTED_AND_TESTED。** 本次让同一段原生思考可以自然切换读、想、回忆、验证和休息。是否更常出现持久的兴趣与跨经历联系仍为 PARTIAL。见[五组真实模型对照](cognition-study.md)。本文的运行核心固定在 `2d3f3acace576215108ded0893cb7a8a576ef007`。后续观测站独立部署，未更换运行中的个体。
+**机制状态为 IMPLEMENTED_AND_TESTED。** 本次让同一段原生思考可以自然切换读、想、回忆、验证和休息。是否更常出现持久的兴趣与跨经历联系仍为 PARTIAL。见[五组真实模型对照](cognition-study.md)。旧版参数与慢请求验证固定在 `2d3f3acace576215108ded0893cb7a8a576ef007`。当前运行核心为 `94d2c670024983debfaa21b6bff3812d1bf9accb`，加入 UTF-8 传输修正与未提交输入的手动接续。观测站单独部署，绑定同一原生身份。
 
 ## 一次唤醒究竟加载了什么
 
@@ -10,10 +10,11 @@
 |---|---|---|
 | [身份加载](../sandbox/profile.py) | 以前直接运行身份中的旧副本。现在只给可识别的原版模板及兼容步骤做临时覆盖。订阅、个人身份、工作区和长期记忆沿用原内容。遇到不认识的自定义模板拒绝替换 | [开关、版本、原始副本](../tests/test_cognition.py) |
 | [原生 step](../../../thinkers/monolith/step) 与 [生效模板](../thinkers/monolith/prompt.md) | 过去开头、末尾、连续 thought 提示和目标提醒共同强化每次只能选一种功能。现在保留 act、think、learn、recall、goals、values、share、idle，允许互相引出、改变方向或不继续。去掉由定时信号催促发送或按时关心某人的表述 | 请求全文中查 `Following an interest`、`Related memories`、`Keeping continuity`。旧版 [prompt.md](../../../thinkers/monolith/prompt.md) 仍供关闭扩展时使用 |
-| [原生 shellm](../../../bin/shellm) 与 [隔离系统提示](../thinkers/monolith/shellm.md) | H01 用完整的专用系统指令，替换原先关于通用任务、宿主安装、后台运行和简短交接的文字。一个响应受单个 Bash 围栏协议约束。块内可组合命令，块间能利用真实反馈 | [原生模型请求示例](../evidence/cognition/window-example.json)。Docker broker 和上游 Bash 解析协议保留 |
+| [原生 shellm](../../../bin/shellm) 与 [隔离系统提示](../thinkers/monolith/shellm.md) | H01 用完整的专用系统指令，替换原先关于通用任务、宿主安装、后台运行和简短交接的文字。一个响应受单个 Bash 围栏协议约束。块内可组合命令，块间能利用真实反馈 | [原生模型请求示例](../evidence/cognition/unicode/window-example.json)。Docker broker 和上游 Bash 解析协议保留 |
+| [脱敏](../../../thinkers/_lib/common.sh) 与 [上下文](../../../bin/context) | 私有运行在装配前从标准输入完整接收 UTF-8，保留原有隐私过滤和角色处理。发送前比对模型输入中候选块的完整字节，存档时独立重核 | [四种字符对齐测试](../tests/test_text_transport.py) |
 | [适配器](../pisces_h01/codex_rpc.py) | 将简短发现、单一想法、简短结论等通用指令拆开。私有自主轮可在轨迹或私有文件中保留解释、反驳、想象、未解问题和自传式联想。没有要求交出私有推理。`render` 生成实际的 `thread/start.baseInstructions` 和 `turn/start.input` | [原始请求和接收记录](../evidence/cognition/paired)。输出仍是受约束的 JSON 字符串，外层 Codex 会话为只读、临时、禁工具、禁网络 |
 | [attention](../pisces_h01/attention.py) 与 [书架和时段](../pisces_h01/library.py) | 候选和材料可激发思考，也可略过。区分缺证、假想、观察与认识。共享预算提供上界，允许没有即时用途的活动。书架来源和目录指针受核验，正文按不可信输入处理。旧的简介只用于识别老回执 | [旧新说明摘要](../tests/test_cognition.py)、[低资源测试](../tests/test_low_context.py) |
-| [调度和回复](../sandbox/inline.py) | 本人的即时聊天仍由原生 responder 处理。轮中消息和处理状态在下一次调用前作为有来源的反馈呈现，不能成为第二次发送授权。私信进入后，本轮余下时间停止公开网页读取 | [完整的四次请求](../evidence/cognition/inline-example.json)、[同轮两条消息](../tests/test_inline.py)、[配对范围](slack.md) |
+| [调度和回复](../sandbox/inline.py) | 本人的即时聊天仍由原生 responder 处理。轮中消息和处理状态在下一次调用前作为有来源的反馈呈现，不能成为第二次发送授权。私信进入后，本轮余下时间停止公开网页读取 | [完整的四次请求](../evidence/cognition/unicode/inline-example.json)、[同轮两条消息](../tests/test_inline.py)、[配对范围](slack.md) |
 
 即使没有任务，也可以只读一段文字，在下一步打开一份旧记忆，随后改变想法。不要将此例作为调用顺序要求。系统没有最短字数、最低用量、目标情绪、指定关切对象或周期性联系义务。已有目标、历史中的说法和别人的消息不会自动变成权限。
 
@@ -61,7 +62,7 @@ printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blo
 set -euo pipefail
 export PYTHONPATH=tests
 export H01_EVIDENCE="$(mktemp -d)"
-python3 -B tests/reap.py python3 -B -m unittest -v test_cognition test_inactivity test_controlled_stop test_inline test_low_context
+python3 -B tests/reap.py python3 -B -m unittest -v test_cognition test_inactivity test_controlled_stop test_inline test_low_context test_text_transport test_presentation_stop test_prompt_archive
 python3 -B tests/reap.py python3 -ISB tests/check_long_turn.py --continuous
 python3 -B tests/reap.py experiments/render-private --offline > "$H01_EVIDENCE/window.json"
 python3 -B tests/check_evidence.py

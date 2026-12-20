@@ -72,7 +72,12 @@ class Sessions:
         k = session_key(inv.thread, inv.role)
         old = j.get("session", k)
         backend = old.data["provider"] if old else g.primary
-        if not old and g.policy_version==MIXED and inv.role=="monolith":
+        if inv.preferred_backend is not None:
+            require(g.scheduling.image_cognition and g.purpose=="synthetic" and inv.role=="monolith"
+                    and (old is None or inv.preferred_backend==old.data["provider"]),
+                    "compute_route_owner")
+            backend=inv.preferred_backend
+        if not old and inv.preferred_backend is None and g.policy_version==MIXED and inv.role=="monolith":
             admitted=j.get("runtime",g.id)
             if (admitted and admitted.data.get("flash_exploration")==inv.thread and
                     admitted.data["subject"]==inv.thread and not j.get("followup",inv.thread)):

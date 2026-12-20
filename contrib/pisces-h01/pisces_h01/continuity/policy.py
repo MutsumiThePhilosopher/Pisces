@@ -228,6 +228,9 @@ class Grant:
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
+        if self.scheduling.image_cognition:
+            require(self.purpose=="synthetic" and all(set(p.domains)<=PUBLIC for p in self.profiles),
+                    "image_cognition_scope")
         if any(b.target for b in self.profiles):
             require(all(b.target and b.target==self.profiles[0].target for b in self.profiles) and
                     self.scheduling.context_bytes==meter.INPUT_FRAME and
@@ -287,6 +290,12 @@ class Grant:
                 fields.pop(k)
         if not self.coalesce_ms:
             fields.pop("coalesce_ms")
+        if not self.scheduling.coalition_rank:
+            fields["scheduling"].pop("coalition_rank")
+        if not self.scheduling.image_cognition:
+            fields["scheduling"].pop("image_cognition")
+        if self.scheduling.image_recall:
+            fields["scheduling"].pop("image_recall")
         return hashed(fields)
 
     def choices(self, backend, role):

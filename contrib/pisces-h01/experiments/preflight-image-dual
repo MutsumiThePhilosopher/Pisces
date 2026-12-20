@@ -1,0 +1,17 @@
+#!/usr/bin/python3 -IS
+"""Read-only local preflight. Exit 4 for a blocked live trial; 2 for drift."""
+from pathlib import Path
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from experiments.image_dual_preflight import report
+from pisces_h01.codec import canonical
+
+if len(sys.argv) != 1:
+    print("usage: preflight-image-dual (takes no paths or credentials)", file=sys.stderr)
+    raise SystemExit(2)
+
+result = report()
+print(canonical(result))
+raise SystemExit(4 if result["guard_matches_expected"] else 2)

@@ -209,3 +209,23 @@ printf '%s\n' "$policy" | ./deploy/pisces-focus --continue-projection "$SLOT"
 ```
 
 控制器在原时段子目录保留 `unsealed-guard`、`discarded` 及失败段全部回执。下一次思考从最后已封存的经历出发。不会重放旧请求或补发消息，已用预留不退回。失败尝试占一轮，`abandoned` 记录相应请求数，令牌统计仅含已封存用量，缺失部分未知。休息时间从中断时刻起至少为原设定值。启用旧版单次恢复、普通暂停接续和新时段命令都不能跳过上述保护。不可手工删除 `incomplete`。静态检查失败、过期或出现其他类型的故障时保留现场。
+
+## 在模型提交前发现字节不符
+
+一个汉字可能横跨 `jq 1.7` 的原始输入块。旧读法会把它拆成替换字符，导致原生轨迹中的提示块与实际请求不一致。`94d2c67` 对选择了 H01 的输入使用完整读取，保留原隐私过滤、消息合并和分层上下文。见[可重复测试](../tests/test_text_transport.py)。禁止关闭输入哈希检查，禁止从备份改写已有经历。
+
+若 `--timeline` 返回 `trial_failed`、`controller.phase=dispatch`、`controller.category=missing_receipt` 且 `submitted=0`，原生适配器内部可能有一个本地预留，外部模型并未提交。`--check-presentation` 只读复核这个狭窄情形。须已有完整的自主轮和可验证计量，仍处于同一授权窗口，至今没有领取私信或尝试投递。无消息的轮询允许存在。在正式接续前，还要确认输入问题已在隔离副本修复。运行这些命令不会扩大权限或改变时段。
+
+```bash
+# PREVIOUS 取最后已封存的检查点。SPENT 取该时段总预留，包含已丢弃的消耗。
+# UNTIL 取原绝对截止时刻，OUTPUT 和 IDLE 不得高于此前自主轮的已有回执。
+policy=$(printf '{"previous":%s,"reserved":%s,"until":%s,"shared_max_output":%s,"shared_timeout":%s}' \
+  "$PREVIOUS" "$SPENT" "$UNTIL" "$OUTPUT" "$IDLE")
+printf '%s\n' "$policy" | ./deploy/pisces-focus --check-presentation "$SLOT"
+# 仅在获准、复核通过且尚未到期时，由操作者单独执行
+printf '%s\n' "$policy" | ./deploy/pisces-focus --continue-presentation "$SLOT"
+```
+
+退出 0 表示预检通过或本次运行正常封存并结束，以 `started` 和 `closed` 区分。2 表示保护条件未满足，4 表示中断。`--offline-presentation` 只适用于普通用户的合成隔离槽。原保护记录归档为 `presentation-guard`，拒绝记录写为 `rejected-prompt`，旧日志和此前全部预留原样保留。`rejected_prompts` 计入尝试次数。新段先检查配对私信，下一次自主思考仍与停止时刻至少间隔原有休息时间。重复执行、改变截止时刻、越过停止标记、有不明确的外部动作或账本不一致均拒绝。详见[控制器](../sandbox/presentation_stop.py)和[故障注入测试](../tests/test_presentation_stop.py)。
+
+如果站点已启用，启动新运行核心前用 `monitor/manage --update-reader OLD_RELEASE NEW_RELEASE` 将只读解析器切到对应版本。该命令验证新文件清单，不改变网站的设备绑定，也不会启动认知实例。

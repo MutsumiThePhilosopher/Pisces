@@ -360,6 +360,10 @@ class Launch:
                 return dict(role=role,boundary="drain_before_admission")
             if str(exc)=="time_margin":
                 self.finish="time_margin"
+            elif str(exc)=="peer_relay_stale":
+                self.finish="stale"
+            elif str(exc)=="peer_relay_not_presented":
+                self.finish="yield"
             raise
         self.units.append(outcome.id)
         u = self.j.get("unit", outcome.id, required=True).data
@@ -367,6 +371,10 @@ class Launch:
         from .providers.deep_wire import correctable
         if not outcome.usable and role=="monolith" and correctable(u["receipt"]):
             return await self.tools(outcome,inv)
+        if (not outcome.usable and outcome.interruption=="background_observation"
+                and outcome.state!="unknown"):
+            self.finish="yield"
+            raise Rejected("background_observation")
         if not outcome.usable:
             self.finish = ("stale" if outcome.state=="completed" or
                            u.get("accounting")=="withdrawn" else outcome.state)

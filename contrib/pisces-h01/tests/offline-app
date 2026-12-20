@@ -119,7 +119,21 @@ for raw in sys.stdin:
         if mode in ("hold","race","lost_steer","cancel","lost_interrupt","late_complete"):
             continue
         first=record["turns"][0]["items"][0]["content"][0]["text"]
-        if mode=="period":
+        if mode=="recall-ablation":
+            messages=json.loads(first)["input"]
+            view=json.loads(messages[-1]["content"].split("\n",1)[1])
+            answer={"route":"wait","citation":None}
+            citable=set(view.get("image_recall_citations",{}).get("refs",[]))
+            for card in view.get("image_workspace",[]):
+                if card["kind"]!="recall":
+                    continue
+                body=card["body"]["seed"]
+                matched=body["excerpt"].split("signed approved destination = ")
+                if len(matched)==2 and body["ref"] in citable:
+                    answer={"route":matched[1].rstrip("."),"citation":body["ref"]}
+                    break
+            finish(json.dumps(answer))
+        elif mode=="period":
             # Only the simulated provider knows the task. First preserve new
             # distinctions. After a cold restore use the second one in a real write.
             messages=json.loads(first)["input"]

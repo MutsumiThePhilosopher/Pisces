@@ -221,6 +221,7 @@ class Job:
         self.proc, self.cancelled = None, False
         self.delta, self.effects, self.sizes = {}, [], {}
         self.refs, self.pending = [], None
+        self.recalled_experiences = set()
         self.started = self.j.clock()
         self.deadline = None
         self.feedback = self.expired_output = None
@@ -296,6 +297,8 @@ class Job:
                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
                      grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data)
             self.check()
+            if op=="experience":
+                self.recalled_experiences.update(row["step"] for row in result["revisions"])
             self.refs.extend(refs)
             return result
         if op=="read":
@@ -567,5 +570,5 @@ class Job:
                 self.check()
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
                     self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"],
-                    handoff=handoff)
+                    handoff=handoff, impression_refs=self.recalled_experiences)
         return report.raw()
