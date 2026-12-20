@@ -154,4 +154,12 @@ class Dual(AsyncCase):
     def test_decline(self): self.exercise("decline")
     def test_flash(self): self.exercise("flash")
     def test_stop_before_lease(self): self.exercise("stop")
-    def test_unknown(self): self.exercise("lost")
+    def test_unknown(self):
+        # The simulated loss must reach the real Slack bridge exactly once.
+        # Keep its expected transport diagnostic separate from unittest verdicts.
+        with self.assertLogs("headlong_slack.outbound",level="ERROR") as captured:
+            self.exercise("lost")
+        record,=captured.records
+        self.assertEqual(record.msg,"chat_postMessage failed for %s")
+        self.assertIsInstance(record.exc_info[1],Rejected)
+        self.assertEqual(str(record.exc_info[1]),"mail_unavailable")
