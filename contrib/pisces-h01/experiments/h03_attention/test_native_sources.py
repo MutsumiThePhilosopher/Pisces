@@ -123,6 +123,18 @@ class TestNativeSources(AsyncCase):
             self.assertEqual(len(shown_groups(j,roomy.id,view,src)),1)
             self.assertIsNotNone(observed(j,cap.id,(first_source,)))
             self.assertEqual(shown_groups(j,cap.id,view,src),())
+            from native_framing import audit
+            layers=dict(workset=[dict(root=first_source.root,revision=first_source.revision,
+                                      content="pin")],focus=[],broadcast=view)
+            complete=audit(j,roomy.id,layers,src,byte_cap=8192)
+            clipped=audit(j,cap.id,layers,src,byte_cap=8192)
+            self.assertEqual(complete.prefix,clipped.prefix)
+            self.assertTrue(clipped.prefix)
+            self.assertEqual(complete.groups,("pair",))
+            self.assertEqual(clipped.groups,())
+            self.assertNotIn(b"counter",clipped.wire)
+            await g.inbox.receive(replace(a,revision=2,phase="deleted",content="gone"))
+            self.assertEqual(audit(replay(self.control),roomy.id,layers,src,byte_cap=8192).wire,b"")
             # An independently nominated complete card still proves presentation.
             separate=select(cards,[assemble("only-claim",cards[:1]),assemble("only-counter",cards[1:])],
                             current,slots=2,byte_cap=1000)
