@@ -33,6 +33,7 @@ class Scheduling:
     image_cognition: bool = False
     image_recall: bool = True
     shared_mind: bool = False
+    unified_agency: bool = False
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -50,8 +51,9 @@ class Scheduling:
         integer(self.fresh_ms, 1, 3_600_000)
         integer(self.projection_ms, 250, 60_000)
         integer(self.repeat_limit, 2, 10)
-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind"):
+        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency"):
             flag(getattr(self, attr))
+        require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
         require(self.image_recall or self.image_cognition,"image_recall_control")
 
     def window(self,target=meter.TARGET):

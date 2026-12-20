@@ -1,0 +1,130 @@
+"""Run the native tool and both real mail brokers over an in-process RPC link."""
+from dataclasses import replace
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from continuity_fixture import AsyncCase, Provider, invoke
+from pisces_h01.codec import canonical, Rejected
+from pisces_h01.continuity.communication import literal
+from pisces_h01.continuity.direct import Paired
+from pisces_h01.continuity.journal import uuid4, replay
+from pisces_h01.continuity.ledger import bound_receipt
+from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import MIXED
+from pisces_h01.continuity.providers.tariff import companion
+from pisces_h01.continuity.scheduler import Scheduling
+from sandbox import period_mail, slack_gate
+from test_managed_native import bash
+import test_managed_direct as base
+
+
+class Dual(AsyncCase):
+    setUp=base.Direct.setUp
+    post=base.Direct.post
+    count=base.Direct.count
+
+    def exercise(self, arm):
+        flash=arm=="flash"
+        lost=arm=="lost"
+        async def run(j,t,g,terra):
+            if flash:
+                seeded=await g.submit(invoke(t,preferred_backend="deepseek"))
+                self.assertTrue(seeded.usable)
+            records=[]
+            period=SimpleNamespace(real=False,info=dict(instance=j.instance),started=self.start,
+                clock=lambda:self.time,path=self.home,record=lambda k,v:records.append((k,v)))
+            async def receive(op,**data):
+                client.receive(dict(op=op,**data))
+            async def send(op,**data):
+                outer.clean()
+                outer.receive(dict(op=op,**data))
+            authority=SimpleNamespace(grant=g.grant,p=period,controls=g.controls,
+                admission=dict(epoch=j.epoch-1),permitted=lambda:True,draining=False,
+                port=SimpleNamespace(send=receive))
+            outer=period_mail.Mailbox(authority,self.store)
+            backend=SimpleNamespace(io=SimpleNamespace(send=send),gate=g,closed=False)
+            client=backend.mail=period_mail.Client(backend)
+            parts=("I checked the east inlet.","The west side is unverified.")
+            code=literal("reply","\n[[next]]\n".join(parts))
+            roles=[]
+            packets=[]
+            async def model(pkt,activity,wire):
+                e=pkt.envelope
+                roles.append(e["role"])
+                packets.append(pkt)
+                if e["role"]=="recap":
+                    return canonical(dict(summary="Reading.",themes=[],step_ids=[]))
+                if len(roles)>1:
+                    return bash("FINAL='reading continues'")
+                receipt=bound_receipt(pkt,"completed",effective=e["effort"],activity=uuid4(),
+                    response=None if flash else bash(code),
+                    tools=(dict(id="call_reply",name="sandbox_job",value=code),) if flash else (),
+                    usage=dict(in_tok=121,out_tok=58,think_tok=16))
+                # Neither an adjacent call nor a different request can mint a lease.
+                outer.authorize(pkt,replace(receipt,request=uuid4()))
+                outer.authorize(pkt,replace(receipt,tools=receipt.tools+(
+                    dict(id="second",name="sandbox_job",value="pwd"),)))
+                self.assertFalse(outer.products)
+                outer.authorize(pkt,receipt)
+                if arm=="stop":
+                    authority.draining=True
+                return receipt
+            for p in g.providers.values():
+                p.respond=model
+            async with Host(g,self.native) as h:
+                dm=Paired(h,None,self.start,link=client)
+                token=self.post("What did you find?")
+                await dm.poll()
+                await dm.assign(t)
+                self.assertEqual(outer.latest["instance"],token)
+                with self.assertRaises(Rejected):
+                    outer.claim(outer.latest,uuid4())
+                real_submit=slack_gate.Exchange.submit
+                def simulate(ex,packet):
+                    result=real_submit(ex,packet)
+                    self.time+=4
+                    if lost:
+                        raise OSError("synthetic receipt loss")
+                    return result
+                with patch.object(slack_gate.Exchange,"submit",simulate):
+                    result=await h.step(t)
+                row=j.get("reply",token).data
+                if arm=="stop":
+                    self.assertIn(packets[0].envelope["request"],outer.products)
+                    self.assertEqual(row["state"],"failed")
+                    self.assertFalse(outer.claimed or outer.leases or records or self.count())
+                    self.assertNotIn("responder",roles)
+                    await outer.close()
+                    return
+                self.assertEqual(row["state"],"unknown" if lost else "simulated",
+                    (result,roles,len(outer.products),len(outer.leases),list(outer.status.values()),
+                     [(x.data["state"],x.data.get("reason")) for x in j.items("action").values()]))
+                self.assertNotIn("responder",roles)
+                self.assertEqual(packets[0].envelope["provider"],"deepseek" if flash else "codex")
+                self.assertEqual(outer.claimed,row["unit"])
+                with self.assertRaises(Rejected):
+                    outer.claim(outer.latest,row["unit"])
+                self.assertEqual(self.count(),1 if lost else 2)
+                self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+                if lost:
+                    self.assertTrue(dm.outbound.blocked)
+                    self.assertTrue(outer.unknown)
+                else:
+                    self.assertEqual(len(outer.confirmed),2)
+                    from pisces_h01.continuity.feedback import read
+                    # Read in the original segment. A new segment skips acknowledged groups.
+                    stream=read(j,g.grant,replace(invoke(t),segment=packets[0].envelope["segment"]))
+                    self.assertEqual([x["text"] for x in stream[0][0]["parts"]],list(parts))
+                await outer.close()
+        self.drive(run,calls=12,paired_dm=True,reply_parts=2,policy_version=MIXED,
+            scheduling=Scheduling(shared_mind=True,unified_agency=True,image_cognition=True),
+            extra=(Provider(companion(11 if flash else 6,"synthetic")),),
+            options=dict(workspace=True),duration=240000)
+        if lost:
+            row,=replay(self.control).items("reply").values()
+            self.assertEqual(row.data["state"],"unknown")
+
+    def test_terra(self): self.exercise("terra")
+    def test_flash(self): self.exercise("flash")
+    def test_stop_before_lease(self): self.exercise("stop")
+    def test_unknown(self): self.exercise("lost")

@@ -16,7 +16,7 @@ import signal
 import tempfile
 
 from sandbox import profile
-from .. import attention, budget, limits
+from .. import attention, budget
 from ..codec import Rejected, canonical, fields, one, parse, public_data, require, uid
 from ..runtime import session
 from .actions import Broker
@@ -251,6 +251,7 @@ class Host:
 
     async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=()):
         """Issue one local native stretch. Never directly process a model-provided role."""
+        require(not reply or not self.g.cfg.unified_agency,"unified_author")
         role = "responder" if reply else "monolith"
         self.g.controls.check(role)
         t, w = Threads(self.g.j).get(thread)
@@ -344,6 +345,11 @@ class Launch:
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),
                                    self.g.grant.receive if role=="monolith" else self.g.grant.ordinary_receive)
+        if role=="monolith" and self.g.cfg.unified_agency:
+            # Update only the native system instruction, never past messages.
+            prompt["system"]=prompt["system"].replace(
+                "Only the responder handles immediate replies.",
+                "Only the current communication offer permits a paired message proposal.")
         material=steps=excluded=()
         if self.g.grant.native_history and self.reply and role in ("responder","notes"):
             from .scope import dialogue

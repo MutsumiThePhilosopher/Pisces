@@ -12,6 +12,8 @@ MESSAGE_HELP = """Only with the current communication offer. Use its operation i
 Bash block or a single sandbox_job.code with no other calls. First line exactly
 continuity share <<'MESSAGE'
 or
+continuity reply <<'MESSAGE'
+or
 continuity answer <<'MESSAGE'
 then the literal plain text and a last line containing only MESSAGE. No pipes or
 substitutions. Separate parts with [[next]] alone on a line if offered.
@@ -28,7 +30,7 @@ DIAGNOSTICS = frozenset("""
 
 def invoke():
     nested = os.path.basename(sys.argv[0]) == "llm"
-    if not nested and len(sys.argv)==3 and sys.argv[1] in ("share","answer") and sys.argv[2]=="--help":
+    if not nested and len(sys.argv)==3 and sys.argv[1] in ("share","answer","reply") and sys.argv[2]=="--help":
         print(MESSAGE_HELP)
         return
     require(len(sys.argv) == (1 if nested else 2), "syntax")
@@ -48,10 +50,10 @@ Longer entries: pipe the JSON object (type, source, content) into traj append.""
         print(MESSAGE_HELP)
         return
     raw = sys.stdin.buffer.read(MAX_REQUEST+1)
-    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer"), "syntax")
+    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer", "reply"), "syntax")
     if op in ("read","conversation","experience") and not raw.strip():
         data={}
-    elif op in ("share","answer"):
+    elif op in ("share","answer","reply"):
         data = raw.decode().removesuffix("\n")
     else:
         data = raw.decode() if nested else parse(raw, MAX_REQUEST)

@@ -222,13 +222,16 @@ class Cognition:
         self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
         self.h.wake.set()
 
-    def candidates(self):
+    def candidates(self,preferred=None):
         ready = list(ordinary(self.j,self.j.clock()))
         permitted=self.g.ledger.report()["providers"]
         def admitted(tid):
             s=self.j.get("session",session_key(tid,"monolith"))
             return not s or permitted.get(s.data["provider"],{}).get("left",0)>0
         ready=[t for t in ready if admitted(t)]
+        if preferred in ready:
+            ready.remove(preferred)
+            ready.insert(0,preferred)
         # A local lease is a grant for one native stretch. Within that
         # stretch, permits continue to compete with other requests.
         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
@@ -236,10 +239,11 @@ class Cognition:
     async def opportunity(self):
         now = self.controls.monotonic()
         available = self.grant
+        mail=self.dm.ready() if self.dm and self.cfg.unified_agency and not self.dm.error else []
         if (self.foreground or self.g.draining or self.controls.status("monolith") or
-                now<self.until_rest or self.started>=available.rounds or not self.controls.room("monolith") or
+                (now<self.until_rest and not mail) or self.started>=available.rounds or not self.controls.room("monolith") or
                 not self.g.ledger.remaining() or self.g.ledger.pending() or
-                self.dm and (self.dm.pending_dm or self.dm.ready() or self.dm.outbound.ready()
+                self.dm and (self.dm.pending_dm or (self.dm.ready() and not mail) or self.dm.outbound.ready()
                              or self.dm.outbound.working or self.dm.acting.locked())):
             return
         if self.projection and not self.projection.done():
@@ -251,8 +255,18 @@ class Cognition:
                 return
         if self.g.peer_relay:
             await asyncio.to_thread(self.g.peer_relay.advance)
-        tickets, total = self.candidates()
-        fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
+        preferred=mail[-1].get("author") if mail else None
+        tickets, total = self.candidates(preferred)
+        if mail:
+            if preferred and preferred in ordinary(self.j,self.j.clock()):
+                if not any(t.thread==preferred for t in tickets):
+                    return
+                tickets=[Ready(preferred)]
+            elif not tickets:
+                tid=await asyncio.to_thread(Threads(self.j).open)
+                self.opened+=1
+                tickets,total=[Ready(tid)],1
+        fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
         if not tickets and self.g.image_cognition and not (managed and fresh):
             if not self.cfg.exploration or now<self.next_open:
@@ -281,6 +295,8 @@ class Cognition:
         decision = self.arbiter.decide(tickets)
         tid = decision["winner"]
         self.controls.check("monolith")
+        if mail:
+            await self.dm.assign(tid)
         wake = self.started+1
         previous = self.j.get("runtime",self.grant.id)
         row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
@@ -378,6 +394,10 @@ class Cognition:
         if not self.controls.room("monolith") and (not self.dm or
                 self.controls.status("responder") or not self.controls.room("responder")):
             return "time_margin"
+        if self.cfg.unified_agency and not self.controls.room("monolith"):
+            return "time_margin"
+        if self.cfg.unified_agency and self.started>=self.grant.rounds:
+            return "rounds"
         if (self.dm and not self.controls.status("responder") and not self.dm.error and
                 (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
                  or self.dm.acting.locked() or self.dm.pending_dm)):
@@ -413,7 +433,8 @@ class Cognition:
                 require(not any(r.data["state"]=="unknown" for r in self.j.items("reply").values()),
                         "reply_reconciliation")
                 self.collecting = asyncio.create_task(self.dm.collect())
-                self.delivering = asyncio.create_task(self.dm.serve())
+                if not self.cfg.unified_agency:
+                    self.delivering = asyncio.create_task(self.dm.serve())
                 if self.grant.followups:
                     self.research = asyncio.create_task(self.dm.research())
             self.inputs = asyncio.create_task(self.project_inputs())

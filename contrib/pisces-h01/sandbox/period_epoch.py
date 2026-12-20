@@ -15,6 +15,7 @@ from pisces_h01.continuity.journal import integer,digest
 from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
 from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal,period_late
 
+UNIFIED="pisces.unified-agency/1"
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
@@ -29,6 +30,10 @@ FUNDS=("anchor","id","issued","receipt")
 
 def same_scope(obj,parent):
     """Only the explicit, one-way operator handoff may change both output caps."""
+    if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
+        return False
+    if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
+        return False
     if "reading" in obj:
         # The operator may attach an explicit set at authorization. Never
         # infer consent from installed files. A simple resume cannot swap sets.
@@ -211,7 +216,7 @@ def continuation(obj,end):
 
 def bind(obj,report,template,book,now,target,pair):
     """This entry accepts only a new, separately supplied root operator document."""
-    fields(obj,KEYS,("owl","reviewed","reading"))
+    fields(obj,KEYS,("owl","reviewed","reading","agency"))
     require("owl" not in obj or obj["owl"]==OWL,"owl_authority")
     terms=book.prior
     prior,info=template

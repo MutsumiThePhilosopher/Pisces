@@ -336,7 +336,7 @@ def verified_terra(profile,limit):
     return replace(profile,verified_window_tokens=limit)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,terra_verified=None,terra_target_tokens=None):
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,terra_verified=None,terra_target_tokens=None,agency=None):
     if output is None:
         output=prior.backends["deepseek"].max_output
     require(balance.room(output,target=target) and 0<=balance.groups<=3 and
@@ -361,7 +361,10 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     b=verified_terra(b,terra_verified)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
     require(owl is None or owl==OWL and target==524288,"owl_authority")
-    schedule=replace(schedule,image_cognition=owl==OWL)
+    from .period_epoch import UNIFIED
+    require(agency is None or agency==UNIFIED and owl==OWL,"agency_authority")
+    schedule=replace(schedule,image_cognition=owl==OWL,shared_mind=agency==UNIFIED,
+                     unified_agency=agency==UNIFIED)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
@@ -379,10 +382,11 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading","agency"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
+        require("agency" not in o or self.funded,"agency_authority")
         self.terminal=report.get("terminal_review")
         require(self.funded or not self.terminal,"unexpected_review")
         self.crossing=report.get("crossed_review")
@@ -501,7 +505,7 @@ class Span:
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
-                     terra_target_tokens=terra_target(o))
+                     terra_target_tokens=terra_target(o),agency=o.get("agency"))
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -564,7 +568,7 @@ def run(slot,base,guard,report,raw,check):
              report,compat=True,paired=True,authority=raw,dual=True,span=s))
         g=p.continuity.grant
         if check:
-            return dict(period_pair.describe(g),span_until=s.obj["until"],span_start=s.start,
+            return dict(period_pair.describe(g),unified_agency=g.scheduling.unified_agency,span_until=s.obj["until"],span_start=s.start,
                         terra_spent=s.balance.terra,terra_limit=TERRA_TOTAL,terra_hold=TERRA_HOLD,
                         previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)
         if not s.index:

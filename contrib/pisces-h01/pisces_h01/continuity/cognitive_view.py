@@ -13,15 +13,16 @@ WORKSPACE_KINDS=frozenset(("observation","belief","prediction_error","prediction
 
 
 def authorized_reply(j, grant, inv, backend):
+    unified=grant.scheduling.unified_agency and inv.role=="monolith"
+    private=key("operator.private",j.control.root,j.instance)
     if not (grant.scheduling.shared_mind and grant.paired_dm and j.grant==grant.id
             and j.control.identity.name=="pisces" and j.control.cfg["identity_scope"]=="single_user"
-            and inv.role=="responder" and
-            inv.thread==key("operator.private",j.control.root,j.instance) and inv.sources):
+            and (unified or inv.role=="responder" and inv.thread==private and inv.sources)):
         return None
     matches=[(i,row) for i,row in j.items("reply").items()
-             if row.ref in inv.sources and row.data["grant"]==grant.id and
+             if (row.data.get("author")==inv.thread if unified else row.ref in inv.sources) and row.data["grant"]==grant.id and
              row.data["epoch"]==j.epoch and row.data["state"]=="queued" and
-             row.data["thread"]==inv.thread and set(row.domains)<=set(backend.domains)]
+             row.data["thread"]==private and set(row.domains)<=set(backend.domains)]
     if len(matches)!=1:
         return None
     ident, row=matches[0]
@@ -29,7 +30,7 @@ def authorized_reply(j, grant, inv, backend):
     if not obs or not set(obs.domains)<=set(backend.domains) or not feedback.live(j,row.data):
         return None
     o=obs.data["observation"]
-    if (o["source"]!="paired.dm" or inv.thread not in o["threads"] or
+    if (o["source"]!="paired.dm" or private not in o["threads"] or
             row.data["incoming"] not in o["refs"]):
         return None
     return ident, row, obs
@@ -94,7 +95,7 @@ def project(j, grant, inv, backend, board):
         ident,reply,obs=auth
         allowed=set(backend.domains)
         revoked=retired_steps(j)
-        subjects=[tid for tid in obs.data["observation"]["threads"] if tid!=inv.thread]
+        subjects=[tid for tid in obs.data["observation"]["threads"] if tid!=reply.data["thread"]]
         items=dict(work=[],focus=[],workspace=[])
         own_refs={}
         base=[reply.ref,obs.ref]
@@ -105,7 +106,8 @@ def project(j, grant, inv, backend, board):
             if not sources_in(j,[t.ref,w.ref],allowed,revoked):
                 continue
             focus,proofs=activity(j,tid)
-            if sources_in(j,proofs,allowed,revoked):
+            # Reserving this request changes its own service state immediately.
+            if tid!=inv.thread and sources_in(j,proofs,allowed,revoked):
                 items["focus"].append(dict(value=focus,refs=base+proofs,
                     binding=dict(reply=ident,observation=obs.ref,thread=tid,
                                  thread_ref=t.ref,focus=focus,focus_proofs=proofs)))
@@ -165,7 +167,7 @@ def project(j, grant, inv, backend, board):
 
 def live(j, e, part, board):
     """Check exact material and registered provenance rather than caller-supplied text."""
-    if e["role"]!="responder":
+    if e["role"] not in ("responder","monolith"):
         return False
     with j._mutex:
         p=part["view"]
@@ -174,7 +176,7 @@ def live(j, e, part, board):
         obs=j.get("inbox",reply.data["source"]) if reply else None
         if not (reply and obs and obs.ref==p["observation"] and
                 reply.data["grant"]==e["grant"]==j.grant and reply.data["epoch"]==e["epoch"] and
-                reply.data["thread"]==e["thread"] and feedback.live(j,reply.data)
+                reply.data.get("author" if e["role"]=="monolith" else "thread")==e["thread"] and feedback.live(j,reply.data)
                 and p["thread"] in obs.data["observation"]["threads"]):
             return False
         t,w=j.get("thread",p["thread"]),j.get("workset",p["thread"])

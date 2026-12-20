@@ -263,8 +263,8 @@ class Job:
 
     async def job_tool(self, obj):
         fields(obj, ("type", "op", "data"))
-        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "experience", "answer", "share")), obj["data"]
-        if op in ("share","answer"):
+        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "experience", "answer", "share", "reply")), obj["data"]
+        if op in ("share","answer","reply"):
             from .communication import literal
             require(self.b.messenger and not self.product and not self.pending and
                     not self.delta and not self.effects,"communication_denied")
@@ -281,6 +281,10 @@ class Job:
                 require(self.u["provider"]=="deepseek" and self.u["mode"]=="tools"
                         and self.u["receipt"]["result_hash"]==hashed([None,(item,)]),
                         "literal_message")
+            elif op=="reply":
+                fence=chr(96)*3
+                require(self.u["receipt"]["result_hash"]==hashed(
+                    [fence+"bash\n"+command+"\n"+fence,()]),"literal_message")
             parts,version = self.b.messenger.product(self.u,op,data)
             self.product = op,parts,version
             return dict(staged=True, committed=False, job=self.id)
@@ -517,7 +521,10 @@ class Job:
                                 not await asyncio.to_thread(stage.compare),"standalone_message")
                         op,parts,version=self.product
                         await self.begin("slack",hashed(self.product))
-                        result=await self.b.messenger.group(self.u,op,parts,version,guard=self.check)
+                        if op=="reply":
+                            result=await self.b.messenger.first(self.u,parts,version,self.check)
+                        else:
+                            result=await self.b.messenger.group(self.u,op,parts,version,guard=self.check)
                         if "unknown" not in result["parts"]:
                             self.receipt(hashed(result))
                         report.stdout=canonical(result)+"\n"

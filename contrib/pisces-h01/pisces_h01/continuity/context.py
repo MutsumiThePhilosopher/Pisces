@@ -206,12 +206,20 @@ class Compiler:
             included.append(dict(kind="tool_feedback",refs=[refused.ref],hash=hashed(message),
                                  domains=sorted(refused.domains)))
         probe = bool(binding.get("read_test"))
+        first=None
         if g.paired_dm and not probe:
             from .communication import CONVERSATION, offer
             may_continue = self.control.room("monolith")
             info = offer(g,j,inv,remaining if may_continue else 1,self.inbox.deps.version(CONVERSATION),
                          tools=b.provider=="deepseek" and b.mode=="tools")
             if info:
+                if primary and info["operation"]=="reply" and self.cfg.unified_agency:
+                    from .communication import pending
+                    first=pending(j,inv.thread,info["version"])
+                    require(first,"stale_message")
+                    refs.add(first.ref)
+                    keys.add(CONVERSATION)
+                    info["source"]=first.data["source"]
                 data["communication"] = info
                 included.append(dict(kind="communication",refs=[],hash=hashed(info),
                                      domains=sorted(labels)))
@@ -296,6 +304,11 @@ class Compiler:
 
         candidates=[] if probe or inv.role not in ("monolith","responder") else list(
             self.inbox.relevant(inv.thread,interaction=inv.role=="responder"))
+        if first:
+            source=first.data["source"]
+            current=j.get("inbox",source,required=True)
+            require(first.data["incoming"] in current.data["observation"]["refs"],"reply_input")
+            candidates=[(source,current)]+[(i,r) for i,r in candidates if i!=source]
         rows=[]
         for ident,r in candidates:
             o=r.data["observation"]
@@ -445,7 +458,7 @@ class Compiler:
                 del data["image_workspace"]
                 data.pop("image_recall_citations",None)
                 omitted.append(dict(kind="image_workspace",why="capacity"))
-        if shared_view and not probe and inv.role=="responder":
+        if shared_view and not probe and (inv.role=="responder" or first):
             from .cognitive_view import SCHEMA
             view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
                          ("workspace","shared_workspace"))
@@ -516,6 +529,10 @@ class Compiler:
                 manifest["native_versions"]=coordinates
             manifest.update(capacity=measure(),prompt_version=REVISION,
                        broadcast_tokens=counter.text(canonical(data["broadcast"])) if data["broadcast"] else 0)
+        if first:
+            require(first.data["source"] in submitted and first.data["version"]==readset[CONVERSATION],
+                    "reply_input")
+            manifest["first_reply"]=dict(ticket=first.data["id"],source=first.data["source"])
         if "communication" in data:
             manifest["communication"] = {k:data["communication"][k] for k in ("version","operation")}
             manifest["may_defer"] = inv.role=="responder" and g.followups and remaining>=3 and may_continue

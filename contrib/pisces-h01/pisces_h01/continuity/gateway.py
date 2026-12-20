@@ -254,6 +254,7 @@ class Gateway:
             raise Rejected("drain_before_admission")
         require(type(invocation) is Invocation and self.runner and not self.runner.done()
                 and not self.closing and not self.draining, "closed")
+        require(not self.cfg.unified_agency or invocation.role!="responder","unified_author")
         self.controls.check(invocation.role)
         require(len(self.queue) < self.cfg.queue, "queue_full")
         require(self.ledger.remaining() > 0, "budget_exhausted")
@@ -362,7 +363,7 @@ class Gateway:
                 and (not self.grant.managed_image or inv.role=="monolith")):
             profile=self.grant.backends[binding["provider"]]
             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
-        if self.cfg.shared_mind and inv.role=="responder" and not binding.get("read_test"):
+        if self.cfg.shared_mind and (inv.role=="responder" or self.cfg.unified_agency and inv.role=="monolith") and not binding.get("read_test"):
             from .cognitive_view import project
             profile=self.grant.backends[binding["provider"]]
             render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
@@ -412,7 +413,7 @@ class Gateway:
                         ("epoch", "provider", "model", "generation", "grant")), "receipt_binding")
             rec.wire()
             rec = check_native(rec,e)
-        except (Exception, asyncio.CancelledError) as exc:
+        except (Exception, asyncio.CancelledError):
             # A reservation before any adapter dispatch is still counted against the local ceiling.
             rec = (unknown(p, "transport_or_schema") if task is not None else
                    bound_receipt(p, "rejected", reason="before_dispatch", activity=None, usage=None))

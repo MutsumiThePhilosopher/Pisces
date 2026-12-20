@@ -12,7 +12,7 @@ import re
 import threading
 
 from pisces_h01.meter import OUTER_FRAME
-from pisces_h01.codec import Fault, Rejected, fields, hashed, key, one, require, uid
+from pisces_h01.codec import Fault, Rejected, fields, hashed, key, one, parse, require, uid
 from pisces_h01.continuity.communication import CONVERSATION, literal, parse_product
 from pisces_h01.continuity.journal import integer, uuid4
 from . import slack_api as api, slack_gate as slack, slack_pair
@@ -131,7 +131,7 @@ def literal_parts(response, op, maximum):
     require(raw.startswith(begin) and raw.endswith(end),"message_format")
     text=raw[len(begin):-len(end)]
     require(raw==fence+"bash\n"+literal(op,text)+"\n"+fence,"message_format")
-    return parse_product(text,maximum)[0]
+    return parse_product(text,maximum,reply=op=="reply")[0]
 
 
 def proposal_parts(e, rec, op, maximum):
@@ -149,7 +149,7 @@ def proposal_parts(e, rec, op, maximum):
     require(code.startswith(begin) and code.endswith(end),"literal_message")
     body=code[len(begin):-len(end)]
     require(code==literal(op,body),"literal_message")
-    return parse_product(body,maximum)[0]
+    return parse_product(body,maximum,reply=op=="reply")[0]
 
 
 class Mailbox:
@@ -171,6 +171,7 @@ class Mailbox:
         self.reader,self.writer=slack.Inbox(),slack.Inbox()
         self.ack=self.latest=self.claimed=self.deferred=None
         self.waiting={}
+        self.inputs={}
         self.products={}
         self.leases={}
         self.following=set()
@@ -204,8 +205,10 @@ class Mailbox:
             self.version=version
             segment=uid(state["segment"])
             self.waiting.pop(segment,None)
+            self.inputs.pop(segment,None)
             if state["phase"] in ("final","edited"):
                 self.waiting[segment]=ticket
+                self.inputs[segment]=(state["revision"],hashed(text))
             self.latest=next(reversed(self.waiting.values()),None)
             self.claimed=self.deferred=None
         finally:
@@ -241,6 +244,24 @@ class Mailbox:
                 self.fault=True
             raise
 
+    def verify_first(self,packet,rec,first):
+        """Independently match the proposed turn to the paired ingress still pending."""
+        e=packet.envelope
+        require(rec.remote_end and rec.harness_end and rec.usage
+                and all(getattr(rec,k)==e[k] for k in
+                        ("request","grant","epoch","generation","provider","model"))
+                and e["grant"]==self.g.id and e["epoch"]==self.epoch,"unbound_product")
+        raw=packet.validate(self.g.backends[e["provider"]])
+        data=parse(raw["messages"][-1]["content"].split("\n",1)[1],OUTER_FRAME)
+        matches=[x for x in data["deltas"] if x["id"]==first["source"]]
+        require(len(matches)==1 and data["communication"].get("source")==first["source"],
+                "reply_input")
+        msg=matches[0]
+        require(msg["source"]=="paired.dm" and msg["phase"] in ("final","edited")
+                and self.waiting.get(msg["segment"])==self.latest
+                and self.inputs.get(msg["segment"])==(msg["revision"],hashed(msg["content"])),
+                "reply_input")
+
     def authorize(self, packet, rec):
         """Retain only the hashes of finished channel products, never text or reasoning."""
         e=packet.envelope
@@ -254,7 +275,21 @@ class Mailbox:
             return
         try:
             self.current(version)
-            if op=="reply":
+            if op=="reply" and self.g.scheduling.unified_agency:
+                self.a.controls.check("monolith")
+                first=packet.manifest.get("first_reply")
+                require(e["role"]=="monolith" and not self.claimed and self.latest and first
+                        and first["ticket"]==self.latest["instance"]
+                        and first["source"] in packet.manifest["shown"]
+                        and e["readset"].get(CONVERSATION)==version,"unclaimed")
+                self.verify_first(packet,rec,first)
+                parts=proposal_parts(e,rec,op,self.g.reply_parts)
+                if not parts:
+                    return
+                group=key("outbound",self.g.id,req,op)
+                ident=self.latest["instance"]
+                work=False
+            elif op=="reply":
                 require(rec.response and not rec.tools and e["role"]=="responder"
                         and self.claimed==req and self.latest
                         and e["readset"].get(CONVERSATION)==version,"unclaimed")
@@ -289,12 +324,17 @@ class Mailbox:
             # compose() below revalidates pairing and the actual outbound reservation.
             self.latest=slack.ticket(ticket,self.real)
         require(self.latest==ticket and not self.claimed,"unclaimed")
+        if self.g.scheduling.unified_agency:
+            product=self.products.get(request)
+            require(product and product["op"]=="reply" and product["first"]==ticket["instance"]
+                    and product["version"]==self.version,"no_product")
         version=self.version
         self.current(version)
         ex=slack.Exchange(self.store,self.instance,lambda:self.current(version),real=self.real)
         ex.compose(ticket,self.writer)
         self.claimed=uid(request)
         self.waiting.clear()
+        self.inputs.clear()
         self.leases[ticket["instance"]]=(ex,request,1)
         return True
 
@@ -317,7 +357,8 @@ class Mailbox:
                 x["group"]==group and x["version"]==version,"changed_part")
         if i>1:
             prior=product["first"] if i==2 else key("slack.part",group,i-1)
-            require(self.status.get(prior) in ("simulated","delivered"),"unconfirmed_prior")
+            require(self.status.get(prior) in ("simulated","delivered") and
+                    (op!="reply" or self.claimed==req),"unconfirmed_prior")
         elif op=="answer":
             require(self.g.followups and self.deferred==x["thread"] and group not in self.following,
                     "followup_spent")
@@ -357,7 +398,6 @@ class Mailbox:
     def confirm_input(self,packet,wire):
         """Match the provider input to actual acknowledged Slack posts. Store no text."""
         from pisces_h01.continuity.providers.compat import render
-        from pisces_h01.codec import parse
         e=packet.envelope
         items={x["id"]:x for x in packet.manifest["included"] if x["kind"]=="paired_feedback"}
         if not items:

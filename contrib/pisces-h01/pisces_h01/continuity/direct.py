@@ -215,6 +215,9 @@ class Paired:
                             segment=segment,revision=state["revision"],
                             created=self.j.clock(), received=item.data["received"], state="queued",
                             version=deps.version(CONVERSATION), lease=None, ordinal=item.data["ordinal"])
+                if self.g.cfg.unified_agency:
+                    data["author"]=next((tid for tid in threads if tid!=self.thread and
+                                         not self.j.get("followup",tid)),None)
                 await asyncio.to_thread(self.j.emit,"reply.queued", [change("reply",ident,None,data)],
                     [anchor,row["step_id"],item.ref], dict(id=ident))
             self.host.wake.set()
@@ -257,6 +260,7 @@ class Paired:
 
     async def reauthorize(self):
         """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
+        require(not self.g.cfg.unified_agency,"legacy_reply_catchup")
         from .policy import MIXED
         if self.error or self.pending_dm:
             return
@@ -330,7 +334,8 @@ class Paired:
             elif x["state"] in ("composing","composed"):
                 messages = await asyncio.to_thread(self.n.rows,"message")
                 posted = [r for r in messages if r.get("reply_to")==x["incoming"]]
-                await self.transition(ident,(x["state"],),"unknown" if posted else "queued",
+                retry="failed" if self.g.cfg.unified_agency else "queued"
+                await self.transition(ident,(x["state"],),"unknown" if posted else retry,
                                       reason="prior_native_attempt" if posted else "claim_lost",
                                       lease=None)
 
@@ -347,7 +352,21 @@ class Paired:
                        if r.data["state"]=="queued" and r.data["grant"]==self.j.grant),
                       key=lambda r:r["ordinal"])
 
+    async def assign(self, tid, *, expected=None):
+        require(self.g.cfg.unified_agency and tid!=self.thread and
+                not self.j.get("followup",tid),"unified_author")
+        jobs=self.ready()
+        require(expected is None or jobs and jobs[-1]["id"]==expected,"superseded")
+        if not jobs:
+            return
+        for earlier in jobs[:-1]:
+            await self.transition(earlier["id"],("queued",),"dropped",reason="grouped",
+                                  grouped_into=jobs[-1]["id"])
+        if jobs[-1].get("author")!=tid:
+            await self.transition(jobs[-1]["id"],("queued",),"queued",author=tid)
+
     async def respond(self):
+        require(not self.g.cfg.unified_agency,"unified_author")
         async with self.acting:
             self.allowed()
             require(not self.pending_dm and not self.error,"inbox_not_current")
@@ -443,6 +462,8 @@ class Reply:
 
     def check(self, role="responder"):
         self.d.allowed()
+        if self.g.cfg.unified_agency:
+            self.g.controls.check("monolith")
         self.g.controls.check(role)
         row = self.j.get("reply",self.id,required=True).data
         if role=="notes":
@@ -466,18 +487,50 @@ class Reply:
                 e.compose(self.ticket,self.d.writer)
                 self.exchange = e
         self.check()
-        return self.n.append("reply_claim", source="responder",trigger_step=self.incoming,
+        return self.n.append("reply_claim", source=self.envelope["role"],trigger_step=self.incoming,
                              content="Claimed current composition.")
 
+    async def first(self, unit, parts, guard):
+        """Only a sealed Monolith action may acquire a first-post lease here."""
+        guard()
+        self.check("monolith")
+        require(self.g.cfg.unified_agency and unit["role"]=="monolith" and
+                self.data["author"]==unit["thread"],"unified_author")
+        # A burst can arrive mid-stretch, before the scheduler runs again.
+        await self.d.assign(unit["thread"],expected=self.id)
+        guard()
+        self.check("monolith")
+        if not parts:
+            await self.d.transition(self.id,("queued",),"no_reply",reason="explicit",
+                unit=unit["request"],ended=self.j.clock(),refs=[self.j.get("unit",unit["request"]).ref])
+            return
+        await asyncio.to_thread(protect,self.c,parts,conversation=True)
+        guard()
+        self.parts=parts
+        try:
+            await self._claim(unit,unit["manifest"])
+            await self.compose_text(parts[0])
+            guard()
+            self.check("monolith")
+            await asyncio.to_thread(self.n.call,"chat","reply","--reply-to",self.incoming,
+                                    self.ticket["address"],data=parts[0])
+            await self.complete()
+        finally:
+            if self.lease:
+                await self.close(None,1)
+
     async def claim(self, packet):
-        e = packet.envelope
+        require(not self.g.cfg.unified_agency,"unified_author")
+        await self._claim(packet.envelope,packet.manifest)
+
+    async def _claim(self,e,manifest):
         self.check(e["role"])
         if e["role"]=="notes":
             return
-        require(e["role"]=="responder" and not self.lease and
+        require(e["role"]==("monolith" if self.g.cfg.unified_agency else "responder") and not self.lease and
                 e["readset"].get(CONVERSATION)==self.data["version"] and
-                not packet.manifest["unshown_relevant"] and
-                self.data["source"] in packet.manifest["shown"], "reply_input")
+                not manifest["unshown_relevant"] and
+                self.data["source"] in manifest["shown"], "reply_input")
         self.envelope, self.lease, self.compose = e,uuid4(),self.j.clock()
         await self.d.transition(self.id,("queued",),"composing", lease=self.lease,
                                 unit=e["request"], claimed=self.compose)
@@ -519,16 +572,22 @@ class Reply:
                 self.g.valid(self.envelope) and
                 launch.latest["responder"]["request"]==self.envelope["request"], "stale_draft")
         if op=="reply":
-            require(not self.text and self.parts and body==self.parts[0],"changed_primary")
-            text = native.verified_body(body)
-            await asyncio.to_thread(protect,self.c,(text,),conversation=True)
-            self.text = hashed(text)
-            await self.d.transition(self.id,("composing",),"composed", composed=self.j.clock(),
-                                    refs=[self.j.get("unit",self.envelope["request"]).ref],
-                                    body_hash=self.text)
-            self.check()
-            return {}
+            return await self.compose_text(body)
         require(op=="complete" and not body and self.text, "wrong_hook")
+        return await self.complete()
+
+    async def compose_text(self,body):
+        require(not self.text and self.parts and body==self.parts[0],"changed_primary")
+        text = native.verified_body(body)
+        await asyncio.to_thread(protect,self.c,(text,),conversation=True)
+        self.text = hashed(text)
+        await self.d.transition(self.id,("composing",),"composed", composed=self.j.clock(),
+                                refs=[self.j.get("unit",self.envelope["request"]).ref],
+                                body_hash=self.text)
+        self.check()
+        return {}
+
+    async def complete(self):
         rows = await asyncio.to_thread(self.n.rows)
         matches = [(k,v) for k,v in enumerate(rows) if v.get("type")=="message" and
                    v.get("reply_to")==self.incoming]

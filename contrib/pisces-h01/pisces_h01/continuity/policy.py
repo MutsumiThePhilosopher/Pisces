@@ -325,6 +325,8 @@ class Grant:
             fields["scheduling"].pop("image_cognition")
         if self.scheduling.image_recall:
             fields["scheduling"].pop("image_recall")
+        if not self.scheduling.unified_agency:
+            fields["scheduling"].pop("unified_agency")
         if not self.scheduling.shared_mind:
             fields["scheduling"].pop("shared_mind")
         return hashed(fields)

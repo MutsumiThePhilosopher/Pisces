@@ -310,6 +310,7 @@ class Authority:
                 and b==self.grant.backends[e["provider"]] and request not in self.seen
                 and e["retry_of"] is None and e["role"] in b.roles and
                 self.counts[b.provider]<b.limit and not p.manifest.get("read_test"), "outer_binding")
+        require(not self.grant.scheduling.unified_agency or e["role"]!="responder","unified_author")
         expected=self.grant.choices(e["provider"],e["role"])
         require(all(e[k]==v for k,v in expected.items() if k!="receive") and
                 e["receive"]<=expected["receive"],"outer_limits")
@@ -414,7 +415,7 @@ class Authority:
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or (
                 not rec.usage and not item.source_withdrawal):
             self.draining=True
-        if self.mail and not self.draining and not item.stopped and not item.source_withdrawal:
+        if self.mail and item.presented and not self.draining and not item.stopped and not item.source_withdrawal:
             self.mail.authorize(item.packet,rec)
         self.totals.append(hashed(proof))
         self.active=None
