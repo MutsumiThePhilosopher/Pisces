@@ -268,7 +268,7 @@ function partsOf(r){
 }
 function tokenLine(x){
   const t=splitTokens([x]);
-  if(x.state==="not_submitted")return "已计入本地额度，未发给模型";
+  if(x.state==="not_submitted")return "仅占用一次本地预留，未发给模型，未计模型费用";
   if(x.out_tok==null)return x.state==="pending"?"等待用量回执":"未取得用量";
   const ratio=x.cached!=null&&x.in_tok>0?" ("+(100*x.cached/x.in_tok).toFixed(1)+"%)":"";
   const cache=" · 缓存命中 "+(x.cached==null?"未知":fmt(x.cached)+ratio)+
@@ -287,6 +287,7 @@ const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取
 function actionLine(x){
   if(x.reason==="unknown_tool")return "工具未注册，这次提案未执行，调用已计量";
   if(x.reason==="output_limit")return "本次输出达到或超过接收上限"+(x.cap?"（"+fmt(x.cap)+" token）":"")+"，未执行不完整的提案，未保存的正文无法恢复";
+  if(x.incident==="superseded_tool")return "新消息到达，沙箱动作在执行前取消。旧版把取消当成工具结果，校验失败后停止。";
   if(x.incident==="protected_refusal")return "模型已返回。受保护的路径阻止了文件写入，旧适配器无法核对拒绝回执，本段停止。";
   if(x.state==="not_submitted")return "发送前上下文已更新，旧请求已撤销，本次未调用模型";
   const text=[];

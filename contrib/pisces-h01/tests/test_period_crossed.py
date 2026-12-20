@@ -114,6 +114,13 @@ class CrossedReceipt(unittest.TestCase):
         auth.write_text(canonical(dict(data,crossing=self.proof)))
         self.assertTrue(crossed.linked(*self.args,successor[1]))
         self.assertEqual([x[0][0] for x in readout.prior_periods(successor)],[path])
+        view=dict(active=True,reserved=0,rows=[])
+        readout.call_view(view,successor)
+        self.assertNotIn("call_incomplete",view)
+        previous,=view["history"]
+        self.assertEqual(previous["calls"][-2]["incident"],"superseded_tool")
+        self.assertEqual(previous["calls"][-1]["state"],"not_submitted")
+        self.assertNotIn("incident",previous["calls"][-1])
 
     def test_no_claim_no_outbound_no_reuse(self):
         ident=uuid4()

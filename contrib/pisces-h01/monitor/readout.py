@@ -799,7 +799,11 @@ def call_view(view,current):
             # the explicit handoff and the exact sealed terminal receipt.
             if (items and frame.get("summary",{}).get("phase")=="segment_failed"
                     and owner.read(prev/"sealed")["ok"] is False):
-                items[-1]["incident"]="protected_refusal"
+                if prior.managed_image and len(items)>=2 and items[-1]["role"]=="notes" and (
+                        items[-1]["state"]=="not_submitted" and items[-2]["provider"]=="deepseek"):
+                    items[-2]["incident"]="superseded_tool"
+                elif items[-1]["provider"]=="deepseek" and items[-1]["state"]=="completed":
+                    items[-1]["incident"]="protected_refusal"
             access=bool(access and old.get("carry",{}).get("target")==target
                         and not (prev/"owner-revoked").exists())
             if not access:
