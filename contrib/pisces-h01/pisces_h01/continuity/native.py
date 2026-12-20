@@ -289,6 +289,7 @@ class Launch:
         self.latest, self.units, self.jobs = {}, [], []
         self.tool_refs = ()
         self.verified_rows={}
+        self.note_input=None
         self.authorized = self.code = None
         self.finish = None
 
@@ -332,7 +333,10 @@ class Launch:
         material=steps=excluded=()
         if self.g.grant.native_history and self.reply and role in ("responder","notes"):
             from .scope import dialogue
+            origin=prompt["messages"][-1].get("note_from") if role=="notes" else None
             prompt,steps,excluded=dialogue(self.j,role,prompt,self.reply.incoming)
+            if role=="notes":
+                self.note_input=(prompt["messages"][-1]["content"],origin)
             self.check(role)
         if self.g.grant.native_history and role=="monolith":
             from .parts import unframe
@@ -340,7 +344,8 @@ class Launch:
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
                          tuple(dict.fromkeys([*self.sources,*self.tool_refs,*([self.run] if self.run else [])])),
                          prior_jobs=tuple(self.jobs) if role=="monolith" else (),native_parts=material,
-                         dialogue_steps=steps,withdrawn=excluded)
+                         dialogue_steps=steps,withdrawn=excluded,
+                         dialogue_trigger=self.reply.incoming if steps else None)
         self.tool_refs=()
         try:
             outcome = await self.g.submit(inv)

@@ -1,6 +1,8 @@
 """Live source checks, independent of recency, context width or provider caching."""
 from __future__ import annotations
 
+import hashlib
+
 from .. import meter
 from ..codec import canonical, fields, key, parse, require, uid
 
@@ -40,6 +42,53 @@ def retired_steps(j):
     return lost
 
 
+NOTES="pisces.person_notes_input/1"
+
+
+def note_basis(j,trigger,supplied,origin,unit):
+    """Record the prior version in the signed input history before an update.
+
+    This receipt covers only data supplied to the successful notes request.
+    It is neither a new memory source nor a claim that a pending rename succeeded.
+    """
+    from .journal import change
+    last=parse(supplied,meter.INPUT_FRAME)
+    fields(last,("previous_notes","version"),("omitted",))
+    prev=last["previous_notes"]
+    require(last["version"]==(hashlib.sha256(prev.encode()).hexdigest() if prev else None),
+            "notes_version")
+    sources=unit["manifest"]["included"][0]["visible_steps"]
+    require(trigger in sources and unit["role"]=="notes" and
+            unit["state"]=="completed" and unit["epoch"]==j.epoch,"notes_origin")
+    version=last["version"]
+    if not prev:
+        origin=None
+    entry=dict(schema=NOTES,trigger=trigger,previous_notes=prev,previous_source=origin,
+               sha256=version,sources=sources,request=unit["request"])
+    ident=key(NOTES,trigger)
+    before=j.get("unit",unit["request"],required=True)
+    refs=[before.ref,*sources]
+    if origin:
+        ref=j.get("manifest",key(NOTES,origin))
+        if ref:
+            refs.append(ref.ref)
+    return j.emit("input.used",[change("manifest",ident,None,entry)],refs,
+                  dict(role="notes",trigger=trigger,prior_version=version),domains=before.domains)
+
+
+def retired_notes(j,lost):
+    if not lost:
+        return set()
+    stale=set(lost)
+    # Signed manifest insertion order is causal. Do not discard a later
+    # independent utterance when a prior notes version loses a source.
+    for record in j.items("manifest").values():
+        m=record.data
+        if m.get("schema")==NOTES and (m["previous_source"] in stale or lost.intersection(m["sources"])):
+            stale.add(m["trigger"])
+    return stale
+
+
 def dialogue(j,role,prompt,trigger):
     """Apply the same revocations as continuity conversation to native chat history.
 
@@ -47,6 +96,7 @@ def dialogue(j,role,prompt,trigger):
     model-visible schema and record the actual visible step IDs separately.
     """
     lost=retired_steps(j)
+    stale=retired_notes(j,lost)
     shown=[]
     kept=[]
     excluded=[]
@@ -62,7 +112,7 @@ def dialogue(j,role,prompt,trigger):
                 continue
             if sid is None:
                 require(i==len(src)-2,"dialogue_coordinate")
-                if msg.get("note_from") in lost:
+                if msg.get("note_from") in stale:
                     excluded.append(msg["note_from"])
                     kept.append(dict(role="user",content="Earlier notes reference a withdrawn message."))
                     continue
@@ -80,7 +130,7 @@ def dialogue(j,role,prompt,trigger):
             shown.append(sid)
             kept.append(msg)
         previous=src[-1]
-        if previous.get("note_from") in lost:
+        if previous.get("note_from") in stale:
             excluded.append(previous["note_from"])
             previous=dict(role="user",content=canonical(dict(previous_notes="",version=None,
                 omitted="withdrawn source")))

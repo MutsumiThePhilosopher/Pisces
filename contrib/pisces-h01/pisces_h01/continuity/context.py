@@ -48,6 +48,7 @@ class Invocation:
     prior_jobs: tuple = ()
     native_parts: tuple = ()
     dialogue_steps: tuple = ()
+    dialogue_trigger: str | None = None
     withdrawn: tuple = ()
 
     def __post_init__(self):
@@ -293,7 +294,14 @@ class Compiler:
         data["deltas"]=[item for _,_,item in rows]
         if wide:
             dialog=inv.role in ("responder","notes")
-            removed=capacity.fit_dialogue(prefix,fits) if dialog else capacity.fit_turns(prefix,fits)
+            if dialog:
+                start=None
+                if inv.dialogue_steps:
+                    require(inv.dialogue_trigger in inv.dialogue_steps,"dialogue_coordinate")
+                    start=inv.dialogue_steps.index(inv.dialogue_trigger)
+                removed=capacity.fit_dialogue(prefix,fits,start)
+            else:
+                removed=capacity.fit_turns(prefix,fits)
             original=included[0]
             if inv.dialogue_steps:
                 original["visible_steps"]=list(inv.dialogue_steps[removed:])

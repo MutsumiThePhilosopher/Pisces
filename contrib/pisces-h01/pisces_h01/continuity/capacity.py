@@ -57,7 +57,7 @@ def check(block,profile,e,manifest):
             measured.get("cold_wire_bytes",0)<=profile.wire_bytes,"context_contract")
 
 
-def fit_dialogue(prefix,fits):
+def fit_dialogue(prefix,fits,trigger=None):
     """Prefer recent complete messages. Retain the trigger, current notes and time."""
     if fits() or len(prefix)<3:
         return 0
@@ -67,7 +67,14 @@ def fit_dialogue(prefix,fits):
         # as if it followed the new question.
         marker="[Outside this context: "+str(start)+" earlier messages. Source: conversation history.]"
         prefix[:]=[dict(role="user",content=marker),*original[start:]]
-    lo,hi=1,len(original)-2
+    last=len(original)-2
+    if trigger is not None:
+        # A notes request contains the reply after the incoming message.
+        # A later message may already have arrived by the time notes run.
+        last=min(last,trigger)
+    if last<1:
+        return 0
+    lo,hi=1,last
     while lo<hi:
         m=(lo+hi)//2
         keep(m)

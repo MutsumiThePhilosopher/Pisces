@@ -492,6 +492,12 @@ class Reply:
             self.check("notes")
             unit = launch.latest.get("notes")
             require(not args and not body and unit and self.g.valid(unit), "stale_notes")
+            if self.g.grant.native_history:
+                from .scope import note_basis
+                require(launch.note_input,"notes_input")
+                await asyncio.to_thread(note_basis,self.j,self.incoming,*launch.note_input,unit)
+                self.check("notes")
+                require(self.g.valid(unit),"stale_notes")
             return {}
         self.check()
         require(args==[self.incoming] and self.envelope and

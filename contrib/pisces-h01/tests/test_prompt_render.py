@@ -80,6 +80,17 @@ def instrument(g,p,choose,scenario):
     return roles,failures
 
 
+def windows(*,calls=15,receive=10000):
+    # One unmodified fixture runs on the old checkout, old-sized grants on
+    # this checkout and a fresh window grant. No production selector.
+    from pisces_h01.continuity import policy
+    if not hasattr(policy,"window") or os.environ.get("H01_COMPARE_LEGACY")=="1":
+        return {}
+    from pisces_h01.continuity.scheduler import Scheduling
+    b=policy.Backend("codex","gpt-offline-terra","codex_ephemeral",calls,("synthetic",),max_output=receive)
+    return dict(profile=policy.window(b),scheduling=Scheduling().window())
+
+
 class Capture(AsyncCase):
     setUp=base.Direct.setUp
     post=base.Direct.post
@@ -109,7 +120,7 @@ class Capture(AsyncCase):
                 self.assertEqual(result.finish,"local_final",result)
                 self.assertEqual(seen,["recap","monolith","monolith"])
                 self.assertEqual((n.id/"core_identity_prompt.md").read_text(),CUSTOM+"\n")
-        self.drive(scenario,options=dict(workspace=True))
+        self.drive(scenario,options=dict(workspace=True),**windows())
 
     def test_terra_reply_notes_and_followup(self):
         async def scenario(j,t,g,p):
@@ -144,10 +155,57 @@ class Capture(AsyncCase):
                 self.assertEqual(outbound(self.native),["Two dates are on file.","Entry B was amended."])
                 self.assertEqual(self.count(),2)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-        self.drive(scenario,paired_dm=True,reply_parts=3,followups=True,options=dict(workspace=True))
+        self.drive(scenario,paired_dm=True,reply_parts=3,followups=True,options=dict(workspace=True),**windows())
+
+    def test_T03_T04_normal_reply_notes_revision_and_no_reply(self):
+        revised="The visitor amended the first date. The earlier disagreement and refusal stand reported."
+        questions=(QUESTION,"Correction. It was entry A, not B.","No answer needed.")
+        async def scenario(j,t,g,p):
+            def choose(role,seen,block):
+                if role=="responder":
+                    i=seen.count(role)-1
+                    self.assertIn(questions[i],canonical(block))
+                    if i:
+                        self.assertIn(NOTES if i==1 else revised,canonical(block))
+                    return ("Which entry?","Entry A.","NO_REPLY")[i]
+                self.assertEqual(role,"notes")
+                if seen.count(role)==1:
+                    return NOTES
+                self.assertIn(NOTES,canonical(block))
+                self.assertIn(questions[1],canonical(block))
+                return revised
+            seen,errors=instrument(g,p,choose,"decision")
+            async with Host(g,self.native) as host:
+                dm=Paired(host,self.store,self.start)
+                for question in questions:
+                    self.post(question)
+                    key=await dm.poll()
+                    await dm.respond()
+                    if errors:
+                        raise errors[0]
+                self.time+=4
+                await dm.poll()
+                self.assertFalse(dm.ready())
+                if windows():
+                    from pisces_h01.continuity.scope import NOTES as SCHEMA
+                    from pisces_h01.continuity.journal import replay
+                    records=[x.data for x in j.items("manifest").values() if x.data.get("schema")==SCHEMA]
+                    self.assertEqual(len(records),2)
+                    self.assertEqual(records[1]["previous_source"],records[0]["trigger"])
+                    self.assertEqual(records[1]["previous_notes"],NOTES)
+                    self.assertIn(records[0]["trigger"],records[1]["sources"])
+                    self.assertEqual(j.checksum(),replay(self.control).checksum())
+                self.assertEqual(j.get("reply",key).data["state"],"no_reply")
+                self.assertEqual(seen,["responder","notes"]*2+["responder"])
+                self.assertEqual(outbound(self.native),["Which entry?","Entry A."])
+                self.assertEqual(self.count(),2)
+                self.assertFalse(any(x=="chat.postMessage" for x,_ in self.web.calls))
+        self.drive(scenario,paired_dm=True,options=dict(workspace=True),**windows())
 
     def test_flash_tools_on_wire(self):
-        profile=companion(12,"synthetic",money=True,extended=True,output=15000)
+        cfg=windows(calls=12,receive=15000)
+        profile=companion(12,"synthetic",money=True,extended=True,output=15000,
+                          **(dict(target=cfg["profile"].target) if cfg else {}))
         async def scenario(j,t,g,p):
             def compose(requests):
                 save(f"flash-{len(requests):02d}-monolith",requests[-1])
@@ -170,4 +228,4 @@ class Capture(AsyncCase):
                 self.assertFalse(p.calls)
         self.drive(scenario,paired_dm=True,options=dict(workspace=True),extra=(Provider(profile),),
                    initiative_limit=1,policy_version=MIXED,calls=12,tool_seconds=20,receive=15000,
-                   flash_paid_micro=0,terra_spent=0)
+                   flash_paid_micro=0,terra_spent=0,**cfg)

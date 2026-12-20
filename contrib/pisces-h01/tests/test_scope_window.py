@@ -60,6 +60,26 @@ class Personal(AsyncCase):
     post=base.Direct.post
     count=base.Direct.count
 
+    def test_prior_versions_lost_outside_current_slice(self):
+        from types import SimpleNamespace
+        from pisces_h01.continuity import scope,capacity
+        rows={}
+        # The source of a carried-forward edit can be outside the current
+        # context. Unrelated new notes remain accessible after a withdrawal.
+        first,second,third,other,orig=(label() for _ in range(5))
+        for trigger,prior,visible in [(first,None,[orig,first]),(second,first,[second]),
+                                      (third,second,[third]),(other,None,[other])]:
+            rows[trigger]=SimpleNamespace(data=dict(schema=scope.NOTES,trigger=trigger,
+                                      previous_source=prior,sources=visible))
+        view=SimpleNamespace(items=lambda kind:rows)
+        self.assertEqual(scope.retired_notes(view,{orig}),{orig,first,second,third})
+        self.assertEqual(scope.retired_notes(view,{third}),{third})
+        prefix=[dict(role="user",content=id_) for id_ in
+                [orig,first,second,third,"reply","previous"]]
+        self.assertEqual(capacity.fit_dialogue(prefix,lambda:False,3),3)
+        self.assertEqual([x["content"] for x in prefix[1:]],[third,"reply","previous"])
+        self.assertEqual(capacity.fit_dialogue(prefix,lambda:False,0),0)
+
     def test_V05_V10_prior_experience_notes_and_trigger(self):
         n=self.native
         a,b=label(),label()
