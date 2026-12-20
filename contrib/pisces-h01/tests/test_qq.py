@@ -222,8 +222,18 @@ class PrivateQQ(Case):
             self.parent = res["message"]
             with self.assertRaisesRegex(Rejected, "already_reserved"):
                 qq.accept(r, self.d, self.g, self.b, self.sign())
-            with self.assertRaisesRegex(Rejected, "rate_limit"):
-                qq.accept(r, self.d, self.g, self.b, self.sign(message_id=123))
+            # The real TLS, chat import and duplicate check can take over
+            # one second. Exercise both sides of the exact rate boundary.
+            first,=r.db.execute("""SELECT occurred FROM observations
+                        WHERE object=? AND json_extract(detail,'$.topic')='qq.in'""",
+                        (self.address,)).fetchone()
+            next_event=self.sign(message_id=123,time=first//1000)
+            with patch.object(qq,"millis",return_value=first+999):
+                with self.assertRaisesRegex(Rejected, "rate_limit"):
+                    qq.accept(r, self.d, self.g, self.b, next_event)
+            with patch.object(qq,"millis",return_value=first+1000):
+                following=qq.accept(r, self.d, self.g, self.b, next_event)
+            self.assertNotEqual(self.parent,following["message"])
             self.assertEqual(self.native.rows("message")[0]["content"], self.text)
             self.assertFalse((self.native.id / "should-not-exist").exists())
             other = self.reply("another")

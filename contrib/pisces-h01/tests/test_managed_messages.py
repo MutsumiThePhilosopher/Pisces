@@ -255,6 +255,10 @@ class Correspondence(AsyncCase):
             # Pre-meter grants never contained nullable balance fields.
             self.assertIsNone(default.pop("flash_paid_micro"))
             self.assertIsNone(default.pop("terra_spent"))
+            # The pre-meter wire predates the three optional Owl switches.
+            self.assertIs(default["scheduling"].pop("coalition_rank"),False)
+            self.assertIs(default["scheduling"].pop("image_cognition"),False)
+            self.assertIs(default["scheduling"].pop("image_recall"),True)
             self.assertEqual(hashed(default),g.grant.fingerprint)
             self.assertEqual(Grant.load(default),g.grant)
             with self.assertRaises(Rejected):
