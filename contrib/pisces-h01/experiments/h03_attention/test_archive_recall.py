@@ -1,5 +1,8 @@
+from archive_producer import ArchiveProducer
 from archive_recall import read_current_seeds
-from test_native_sources import AsyncCase, Threads
+from nominations import EvidenceHead, Nominations, Proposal
+from shadow import project
+from test_native_sources import AsyncCase, Threads, message, snapshot
 
 
 class ArchiveRecall(AsyncCase):
@@ -31,6 +34,31 @@ class ArchiveRecall(AsyncCase):
             self.assertEqual(two.pages, 2)
             self.assertEqual([p["ref"] for p in two.proposals], [target_ref])
             self.assertEqual(two.proposals[0]["thread"], target)
+            observation = await gate.inbox.receive(message(tid, 34, "new sensor reading"))
+            perceived, = snapshot(j, (observation,)).values()
+            perception_head = {perceived.root: EvidenceHead(perceived.revision, perceived.domains)}
+            board = Nominations({"vision": "perception", "archive": "recall"})
+            board.update("vision", 1, (Proposal("fresh", (
+                (perceived.root, perceived.revision, {"origin": "sensor"}),
+            ), .9),))
+            archive_reader = ArchiveProducer(j, {"synthetic"})
+            archive_reader.publish(board, 1, two)
+            crowded = board.elect(1, {**perception_head, **archive_reader.heads()},
+                                  slots=1, byte_cap=4096)
+            self.assertEqual([g["lane"] for g in crowded.decision["selected"]], ["perception"])
+            board.update("vision", 2, ())
+            recovered = board.elect(2, archive_reader.heads(), slots=1, byte_cap=4096)
+            self.assertEqual(dict(recovered.producer_versions), {"archive": 1, "vision": 2})
+            visible = {root: head.revision for root, head in archive_reader.heads().items()}
+            shown = project(recovered.decision, ("synthetic",), visible)
+            self.assertEqual(shown[0]["cards"][0]["body"]["signed_ref"], target_ref)
+            self.assertEqual(shown[0]["cards"][0]["body"]["origin"], "explicit_archived_workset")
+            self.assertEqual(project(recovered.decision, (), visible), [])
+            threads.revise(target, 1, {"note": "Moved to a new atlas."})
+            self.assertEqual(archive_reader.heads(), {})
+            self.assertEqual(project(recovered.decision, ("synthetic",), {}), [])
+            self.assertEqual(board.elect(3, archive_reader.heads(), slots=1, byte_cap=4096)
+                             .decision["selected"], [])
             self.assertEqual(provider.calls, [])
         self.drive(run, paired_dm=True)
 
