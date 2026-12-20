@@ -230,7 +230,9 @@ class Window:
                 flash=companion(p.requests,"synthetic",money=True,extended=self.extended,
                                 output=15000 if self.long_stream else 4096)
                 if self.extended:
-                    p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,until=p.until)
+                    # Exercise a later accounting block with a separately scoped DM floor.
+                    p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,
+                                 origin=p.started-14400,inbox_start=p.started,until=p.until)
                     self.grant=replace(self.grant,profiles=(replace(b,max_output=15000),flash),
                                   flash_paid_micro=500,terra_spent=12000,receive=15000)
                 else:
