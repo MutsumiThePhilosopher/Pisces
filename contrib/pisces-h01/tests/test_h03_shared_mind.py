@@ -126,3 +126,72 @@ class SharedMind(AsyncCase):
     def test_revision_after_reserve_prevents_dispatch(self): self.exercise("pre")
     def test_revision_after_presentation_rejects_old_result(self): self.exercise("late")
     def test_capacity_omission_excludes_sources_and_material(self): self.exercise("capacity")
+
+    def test_cold_grant_recovers_saved_understanding_without_archival_text(self):
+        from pisces_h01.continuity.journal import Journal, replay
+
+        async def run():
+            cfg=Scheduling(shared_mind=True)
+            opts=dict(calls=10,paired_dm=True,scheduling=cfg,options=dict(workspace=True))
+            passage="ORIGINAL RAW METADATA drift observed in section S. Needle marker tanzanite."
+            statement="The inlet estimate is provisional pending a second gauge."
+            question="What measurement is still missing?"
+            async with self.env(**opts) as (j,subject,g,p):
+                ts=Threads(j)
+                source=ts.open("Source record that is not routed",delta={"page":passage})
+                support=ts.get(source)[1].ref
+                ts.revise(subject,1,dict(topic="Inlet examination",note="Compared two sequential tide readings.",
+                                         questions=[question],impression=dict(cue="inlet",statement=statement,
+                                             assessment="tentative",supports=[support],challenges=[])),
+                          impression_refs=[support])
+                ts.transition(subject,2,"dormant","Set down for the evening.")
+                before=ts.get(subject)[1].ref
+                old_grant=g.grant.id
+                old_epoch=j.epoch
+                self.assertFalse(p.calls)
+
+            # The fresh Gateway has no provider prefix or existing reply
+            # session; the only bridge is the existing signed journal.
+            reopened=Journal(self.control)
+            async with self.env(journal=reopened,**opts) as (j,_,g,p):
+                self.assertNotEqual(g.grant.id,old_grant)
+                self.assertGreater(j.epoch,old_epoch)
+                self.assertEqual(Threads(j).get(subject)[1].ref,before)
+                self.assertFalse(p.calls)
+                async with Host(g,self.native) as host:
+                    dm=Paired(host,self.store,self.start,route=lambda _:((subject,),()))
+                    self.post("Where did you leave the inlet investigation?")
+                    await dm.poll()
+                reply,=dm.ready()
+                signed=j.get("reply",reply["id"]).ref
+                first=await g.submit(invoke(dm.thread,"responder",sources=(signed,),
+                                           body="Could you catch me up on the inlet work?"))
+                self.assertTrue(first.usable,first.receipt.reason)
+                packet,wire=p.calls[-1]
+                rendered=continuity(wire)
+                mem,=rendered["shared_working_memory"]
+                self.assertEqual(mem["work_ref"],before)
+                self.assertEqual(mem["impression"]["supports"],[support])
+                self.assertEqual(mem["impression"]["statement"],statement)
+                self.assertEqual(mem["impression"]["assessment"],"tentative")
+                self.assertEqual(mem["material"]["questions"],[question])
+                self.assertNotIn("tanzanite",canonical(wire))
+                self.assertEqual(len(wire["messages"]),2)  # current user input + continuity only
+                self.assertEqual(rendered["shared_focus"][0]["state"],"paused")
+                self.assertTrue(g.valid(packet.envelope))
+                phase=Threads(j)
+                phase.revise(source,1,{"page":"Source corrected; the earlier gauge was misread."})
+                self.assertFalse(g.valid(packet.envelope))
+                second=await g.submit(invoke(dm.thread,"responder",sources=(signed,),
+                                            body="What can we still say about it?"))
+                self.assertTrue(second.usable,second.receipt.reason)
+                packet2,wire2=p.calls[-1]
+                mem2,=continuity(wire2)["shared_working_memory"]
+                self.assertEqual(mem2["material"]["questions"],[question])
+                self.assertNotIn("impression",mem2)
+                self.assertNotIn(statement,canonical(wire2))
+                view2=next(x for x in packet2.manifest["included"] if x["kind"]=="shared_working_memory")
+                self.assertFalse(view2["view"]["impression"])
+                self.assertFalse(j.items("action") or g.ledger.pending())
+                self.assertEqual(replay(self.control).checksum(),j.checksum())
+        asyncio.run(asyncio.wait_for(run(),90))
