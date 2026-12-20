@@ -10,6 +10,9 @@ from choices import decision
 
 capture = Path(os.environ["OFFLINE_CAPTURE"])
 assert capture.is_dir() and capture.parent == Path(os.environ["HOME"])
+if os.environ.get("OFFLINE_MODE")=="recap-contract":
+    adapter=str(Path(__file__).with_name("recap-provider"))
+    os.execv(adapter,[adapter,*sys.argv[1:]])
 msgs = json.load(sys.stdin)
 req = "\n".join(str(m["content"]) for m in msgs)
 sys_prompt = ""

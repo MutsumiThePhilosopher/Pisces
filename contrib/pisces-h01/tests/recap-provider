@@ -1,0 +1,46 @@
+#!/usr/bin/python3 -IS
+"""Offline bin/llm transport for exercising native summary contracts."""
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import time
+
+root=Path(os.environ["OFFLINE_CAPTURE"])
+assert root.parent==Path(os.environ["HOME"])
+source=json.load(sys.stdin)
+system=Path(sys.argv[sys.argv.index("--system-prompt-file")+1]).read_text()
+body=source[-1]["content"]
+marks=re.findall(r"^\[([a-f0-9,-]+)\] ",body,re.M)
+ids=list(dict.fromkeys(i for part in marks for i in part.split(",")))
+facts=["Earlier impression.","Proposed explanation.","Counterexample.","An open question."]
+reports=" ".join(x for x in facts if x in body)
+if system.startswith("Trajectory episode v2."):
+    kind="episode"
+    assert ids
+    result=dict(title="Archive",summary=reports or "Observation.",themes=["records"],
+                notable_steps=[dict(step=k,note="Observed entry.") for k in ids])
+elif system.startswith("Trajectory overview v2."):
+    kind="overview"
+    episodes=json.loads(body)
+    result=dict(arc=reports,themes=[dict(name="Entries",description="Two episodes.",
+         episodes=[r["idx"] for r in episodes],
+         key_steps=[e for r in episodes for e in r["notable_steps"][:2]])])
+elif system.startswith("Trajectory rollup v2."):
+    kind="rollup"
+    assert ids
+    result=dict(summary=reports or "Observation.",themes=["record"],step_ids=ids)
+else:
+    raise ValueError("unexpected summary role")
+if os.environ.get("OFFLINE_BAD_CITATION")=="1":
+    if kind=="episode":
+        result["notable_steps"].append(dict(step="arbitrary",note="No anchor"))
+    elif kind=="overview":
+        result["themes"][0]["episodes"].append(-7)
+    else:
+        result["step_ids"].append("not-an-id")
+p=root/f"{time.time_ns()}-{kind}.json"
+p.write_text(json.dumps(dict(messages=source,system=system,reply=result,mode=kind),
+             ensure_ascii=False,sort_keys=True))
+print(json.dumps(result))

@@ -45,7 +45,7 @@ KEEP_TYPES='["thought","action","observation","message","feedback","final","shel
 # change is detected independently — the keep set is stored in the meta.)
 RENDER_VERSION=1
 _wide="${HEADLONG_H01_NATIVE_HISTORY:-0}"
-[[ "$_wide" == 1 ]] && RENDER_VERSION=2
+[[ "$_wide" == 1 ]] && RENDER_VERSION=3
 
 # --- Tiered rollups / --context (see design/tiered_memory.md) ---
 CONTEXT=0
@@ -219,10 +219,10 @@ _render_steps() {
         select(.source != "seed") |
         [
             (input_line_number + $off),
-            ((.step_id // "?") | tostring | .[0:8]),
+            ((.step_id // "?") | tostring | if $wide=="1" then . else .[0:8] end),
             ((.ts // "") | tostring | .[0:16]),
             (
-                "[" + ((.step_id // "?") | tostring | .[0:8]) + "] "
+                "[" + ((.step_id // "?") | tostring | if $wide=="1" then . else .[0:8] end) + "] "
                 + .type
                 + (if .source then "(" + .source + ")"
                    elif .launched_by then "(" + (.launched_by|tostring) + ")"
@@ -658,13 +658,12 @@ _ctx_write() {
     fb_json=$(printf '%s' "$fallback" | awk -v pv="$ROLLUP_PROMPT_VERSION" 'NF && (pv>=6 || ++c <= 4)' | jq -nc --rawfile rows /dev/stdin '$rows|split("\n")|map(select(length>0))')
     mkdir -p "$(dirname "$file")"
     jq -c --argjson tier "$tier" --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
-        --argjson fb "$fb_json" \
         --arg model "$MAP_MODEL" --argjson pv "$ROLLUP_PROMPT_VERSION" --arg created "$(date +%Y-%m-%dT%H:%M:%S)" '
-        . as $body | {tier:$tier, start:$start, end:$stop, n:$n,
+        input as $fb | . as $body | {tier:$tier, start:$start, end:$stop, n:$n,
          summary:($body.summary // ""), themes:($body.themes // []),
          step_ids:(($body.step_ids // []) | if length==0 then $fb else . end),
          model:$model, prompt_version:$pv, created:$created}
-        + (if $body.refused then {refused:true} else {} end)' <<<"$_CTX_BODY" > "$file.tmp" && mv "$file.tmp" "$file" || return 1
+        + (if $body.refused then {refused:true} else {} end)' <<<"$_CTX_BODY"$'\n'"$fb_json" > "$file.tmp" && mv "$file.tmp" "$file" || return 1
     _CTX_SEALED=$((_CTX_SEALED + 1))
 }
 
@@ -892,7 +891,7 @@ _ctx_emit_seg() {
     (( e <= _CTX_START )) && return 0
     printf -v bf '%s/t%s/%012d-%012d.json' "$ROLLUP_DIR" "$tier" "$s" "$e"
     if [[ -f "$bf" ]]; then
-        if (( _CTX_EMITTED == 0 )); then
+        if (( _CTX_EMITTED == 0 )) && [[ "${HEADLONG_H01_COGNITION:-}" != 1 ]]; then
             printf '=== YOUR LIFE SO FAR — summarized, oldest first ===\n'
         fi
         _CTX_EMITTED=1

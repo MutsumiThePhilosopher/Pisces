@@ -65,8 +65,12 @@ JSON only: {"arc":string,"themes":[{"name":string,"description":string,"episodes
 }
 
 # References come from the renderer's left column, never from the body.
-REFS=re.compile(r"^\[([a-f0-9]{8}(?:,[a-f0-9]{8})*)\] ",re.M)
-CITATION=re.compile(r"\[([a-f0-9]{8}(?:,[a-f0-9]{8})*)\]")
+# Older immutable summaries use 8-character references. New renders keep the
+# full UUID so distinct source events with the same prefix remain resolvable.
+_ID=r"[a-f0-9]{8}(?:(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?"
+_IDS=rf"\[({_ID}(?:,{_ID})*)\]"
+REFS=re.compile("^"+_IDS+" ",re.M)
+CITATION=re.compile(_IDS)
 
 
 def validate_summary(kind,source,answer):
