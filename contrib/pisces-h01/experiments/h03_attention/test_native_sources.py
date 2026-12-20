@@ -89,3 +89,45 @@ class TestNativeSources(AsyncCase):
         self.drive(run,paired_dm=True,policy_version=MIXED,
                    scheduling=Scheduling(image_cognition=True),options=dict(workspace=True),
                    extra=(Provider(companion(6,"synthetic")),))
+
+    def test_provider_capacity_cannot_credit_a_partial_evidence_pair(self):
+        from dataclasses import replace
+        from native_sources import shown_groups
+        async def run(j,tid,g,terra):
+            other=Threads(j).open("A second reading")
+            def item(n,text):
+                return replace(message(tid,n,text),threads=(tid,other))
+            a=item(1,"Sensor premise: "+"hello "*414)
+            b=item(2,"Manual counterevidence: "+"world "*414)
+            ia,ib=await g.inbox.receive(a),await g.inbox.receive(b)
+            src=snapshot(j,(ia,ib))
+            first_source,second_source=tuple(src.values())
+            cards=[dict(id=n,refs=[s.root],scope=["synthetic"],body={"marker":n})
+                   for n,s in (("claim",first_source),("counter",second_source))]
+            def assemble(name, cs):
+                r=tuple((c["refs"][0],src[c["refs"][0]].revision) for c in cs)
+                return Unit(name,tuple(c["id"] for c in cs),("synthetic",),r,"evidence",1,
+                            payload=fingerprint(cs))
+            current={root:s.revision for root,s in src.items()}
+            election=select(cards,[assemble("pair",cards)],current,slots=2,byte_cap=1000)
+            view=project(election,("synthetic",),current)
+            roomy=await g.submit(invoke(tid,body="Assess both observations.",preferred_backend="codex"))
+            self.assertTrue(roomy.usable,(roomy.receipt.reason,j.get("unit",roomy.id).data["manifest"]["omitted"]))
+            cap=await g.submit(invoke(other,body="Assess available observations. "+"history "*900,
+                                      preferred_backend="deepseek"))
+            packed=j.get("unit",cap.id,required=True).data
+            self.assertIsNotNone(packed["presented"])
+            self.assertEqual(packed["manifest"]["shown"],[ia])
+            self.assertTrue(any(d["id"]==ib and d["why"]=="capacity"
+                                for d in packed["manifest"]["omitted"] if d["kind"]=="delta"))
+            self.assertEqual(len(shown_groups(j,roomy.id,view,src)),1)
+            self.assertIsNotNone(observed(j,cap.id,(first_source,)))
+            self.assertEqual(shown_groups(j,cap.id,view,src),())
+            # An independently nominated complete card still proves presentation.
+            separate=select(cards,[assemble("only-claim",cards[:1]),assemble("only-counter",cards[1:])],
+                            current,slots=2,byte_cap=1000)
+            shown=shown_groups(j,cap.id,project(separate,("synthetic",),current),src)
+            self.assertEqual([name for name,_ in shown],["only-claim"])
+        self.drive(run,paired_dm=True,policy_version=MIXED,
+                   scheduling=Scheduling(image_cognition=True,context_bytes=12000),
+                   options=dict(workspace=True),extra=(Provider(companion(6,"synthetic")),))

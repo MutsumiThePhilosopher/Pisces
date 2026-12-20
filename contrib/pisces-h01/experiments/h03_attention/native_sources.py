@@ -67,3 +67,20 @@ def observed(view, request, sources):
                 and {s.input_id for s in sources}<=set(facts["inputs"])):
             matches.append(ref)
     return matches[0] if len(matches)==1 else None
+
+
+def shown_groups(view, request, projected, sources):
+    """Count complete groups that the native adapter actually received."""
+    result=[]
+    credited=set()
+    for group in projected:
+        roots=group["roots"]
+        if group["parent"] and group["parent"] not in credited:
+            continue
+        if not all(root in sources and sources[root].revision==rev for root,rev in roots):
+            continue
+        event=observed(view,request,tuple(sources[root] for root,_ in roots))
+        if event:
+            credited.add(group["id"])
+            result.append((group["id"],event))
+    return tuple(result)

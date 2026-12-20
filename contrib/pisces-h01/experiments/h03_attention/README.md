@@ -37,3 +37,7 @@ python -m unittest -v test_shadow test_receipts test_pressure test_replay
 冷回放保留两路各自实际呈现的历史；撤回的证据不再出现在当前视图。
 使用 `Gateway.Activity.present → Ledger.start → input.presented` 证明适配器呈现，
 不把它解释为外发、语义使用或生产环境行为。
+
+第六轮加上真实请求容量压力。在同一来源上，一路收到完整证据对，另一路因为
+输入窗口只收到一半。后者的原生日志仍保留实际读到的那一条，但不会给原子证据
+对记呈现；如果那条证据另有独立提名，则可以单独核验。
