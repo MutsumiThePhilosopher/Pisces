@@ -7,7 +7,7 @@ from test_native_sources import AsyncCase, Threads, message
 
 
 class MultiClock(AsyncCase):
-    def test_inbox_advances_while_a_native_memory_worker_is_parked(self):
+    def exercise_parked_read(self, *, invalidated):
         from deep_fixture import HTTP, call, chat, profile
         from pisces_h01.continuity import tools
         from pisces_h01.continuity.native import Host
@@ -35,8 +35,9 @@ class MultiClock(AsyncCase):
                     work = asyncio.create_task(host.step(tid, dependencies=("original",)))
                     try:
                         await asyncio.wait_for(entered.wait(), 8)
-                        event = message(other, 1, "unrelated input during local read",
-                                        affects=("independent",))
+                        event = (message(tid, 1, "correction during local read", affects=("original",))
+                                 if invalidated else message(other, 1, "unrelated input during local read",
+                                                             affects=("independent",)))
                         incoming = await asyncio.wait_for(g.inbox.receive(event), 2)
                         self.assertIsNotNone(j.get("inbox", incoming))
                         self.assertFalse(work.done())
@@ -46,13 +47,27 @@ class MultiClock(AsyncCase):
                         release.set()
                         done = await asyncio.wait_for(work, 8)
                     self.assertEqual(done.thread, tid)
-                    self.assertEqual(len(link.calls), 2)
-                    returned = [m for m in link.calls[-1]["messages"] if m["role"] == "tool"]
-                    self.assertEqual([m["tool_call_id"] for m in returned], [operation["id"]])
                     actions = [row.data for row in j.items("action").values()
                                if row.data["call"] == operation["id"]]
                     self.assertEqual(len(actions), 1)
-                    self.assertEqual(actions[0]["state"], "finished")
+                    if invalidated:
+                        self.assertEqual((done.finish, done.code), ("stale", 0))
+                        self.assertEqual(len(link.calls), 1)
+                        self.assertEqual(actions[0]["state"], "cancelled")
+                        self.assertEqual(actions[0]["reason"], "action_stale")
+                        self.assertFalse(actions[0].get("effects"))
+                        self.assertFalse(g.ledger.pending())
+                    else:
+                        self.assertEqual(len(link.calls), 2)
+                        returned = [m for m in link.calls[-1]["messages"] if m["role"] == "tool"]
+                        self.assertEqual([m["tool_call_id"] for m in returned], [operation["id"]])
+                        self.assertEqual(actions[0]["state"], "finished")
                     self.assertEqual(actions[0]["thread"], tid)
                     self.assertEqual(read.call_count, 1)
         self.drive(run, profile=profile())
+
+    def test_unrelated_input_can_land_without_cancelling_a_parked_read(self):
+        self.exercise_parked_read(invalidated=False)
+
+    def test_a_correction_cancels_only_the_affected_parked_read(self):
+        self.exercise_parked_read(invalidated=True)
