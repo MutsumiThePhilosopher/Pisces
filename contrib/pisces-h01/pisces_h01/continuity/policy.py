@@ -20,6 +20,7 @@ OPTIONAL = ("resume", "steer", "interrupt", "terminal_cancel", "persistent", "to
 PUBLIC = frozenset(("public", "synthetic"))
 PAIRED = ("private","workspace","slack","public")
 MIXED = "paired.flash.1"
+OWL = "pisces.owl.monolith/1"
 FLASH_MAX = 50
 FLASH_OUTPUT = 4096
 FLASH_LONG = 15000
@@ -229,7 +230,9 @@ class Grant:
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
         if self.scheduling.image_cognition:
-            require(self.purpose=="synthetic" and all(set(p.domains)<=PUBLIC for p in self.profiles),
+            require((self.purpose=="synthetic" and all(set(p.domains)<=PUBLIC for p in self.profiles))
+                    or self.managed_image and self.purpose=="private"
+                    and self.profiles[0].domains==PAIRED and self.profiles[0].model=="gpt-6.1-terra",
                     "image_cognition_scope")
         if any(b.target for b in self.profiles):
             require(all(b.target and b.target==self.profiles[0].target for b in self.profiles) and
@@ -268,6 +271,17 @@ class Grant:
             one(e, ("high", "max"))
         for profile in self.profiles:
             require(profile.limit <= self.calls, "provider_limit")
+
+    @property
+    def managed_image(self):
+        # This describes the shape of an eligible grant. The holder of the
+        # private slot must additionally supply its exact signed operator terms.
+        return (self.scheduling.image_cognition and self.scheduling.image_recall
+                and self.policy_version==MIXED and self.terra_spent is not None
+                and self.paired_dm and self.max_outstanding==1 and not self.web_reads
+                and all(p.target==meter.TARGET and p.max_output==FLASH_LONG for p in self.profiles)
+                and self.scheduling.background==3 and self.scheduling.broadcast
+                and self.receive==FLASH_LONG and self.effort=="max")
 
     @property
     def native_history(self):

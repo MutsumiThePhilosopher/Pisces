@@ -76,6 +76,26 @@ class Epoch(unittest.TestCase):
                 epoch.bind(self.obj,dict(self.report,**{k:v}),self.template,self.book,self.now,
                            self.c.target,self.pair)
 
+    def test_owl_requires_named_explicit_authority_and_retains_pair_limits(self):
+        digest,spent,_=self.bind(owl=epoch.OWL)
+        self.assertNotEqual(digest,self.bind()[0])
+        self.assertLessEqual(len(canonical(dict(self.obj,owl=epoch.OWL)).encode()),2048)
+        def grant(value,target=meter.TARGET):
+            return span.next_grant(self.template[0],spent,uuid4(),self.now,self.now+10800,
+                              self.c.c,output=FLASH_LONG,target=target,live=False,owl=value)
+        plain,active=grant(None),grant(epoch.OWL)
+        self.assertTrue(active.managed_image)
+        self.assertEqual(Grant.load(json.loads(canonical(asdict(active)))),active)
+        self.assertEqual(plain,replace(active,id=plain.id,
+            scheduling=replace(active.scheduling,image_cognition=False)))
+        for forged in (False,True,None,"enabled","all",""):
+            with self.subTest(forged=forged),self.assertRaises(Rejected):
+                self.bind(owl=forged)
+        with self.assertRaises(Rejected):
+            grant(epoch.OWL,None)
+        with self.assertRaises(Rejected):
+            self.bind(owl=epoch.OWL,context=dict(self.obj["context"],target_tokens=65536))
+
     def test_maintenance_neither_refunds_use_nor_extends_clock(self):
         old=self.obj
         spent=span.Meter(90000,12345,2,4,1,2,3)
@@ -90,6 +110,8 @@ class Epoch(unittest.TestCase):
                       predecessor_span=old["id"],generation=self.report["generation"],**spent.terms())
         self.now+=3600
         self.assertEqual(self.bind(),(hashed(self.obj),spent,self.now-3600))
+        with self.assertRaises(Rejected):
+            self.bind(owl=epoch.OWL)
         for k,v in dict(terra_spent=0,paid_micro_cny=0,initiatives=3,until=old["until"]+1,
                         allow=epoch.ALLOW,study=uuid4(),context=dict(schema=meter.VERSION),
                         funding=dict(old["funding"],anchor=g.id)).items():

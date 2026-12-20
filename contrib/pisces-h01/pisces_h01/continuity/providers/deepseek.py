@@ -78,7 +78,7 @@ class DeepSeek:
                           enabled,tuple(packet.manifest["domains"]),self.sequence,
                           age_limit=now+limit if limit else None)
 
-    def select(self,packet,native,*,gate=None):
+    def select(self,packet,native,*,gate=None,witness=None):
         e=packet.envelope
         sid=e["session"]
         enabled=self.profile.mode=="tools" and e["role"]=="monolith"
@@ -93,9 +93,9 @@ class DeepSeek:
                 reason="expired"
             elif old.pending:
                 reason="feedback_incomplete"
-            elif not old.recall_live(gate.j if gate else None):
+            elif not (witness.recalls if witness else old.recall_live(getattr(gate,"j",None))):
                 reason="recall_source_revised"
-            elif not world_live(gate,old.world_sources):
+            elif not (witness.world if witness else world_live(gate,old.world_sources)):
                 reason="world_source_revised"
             elif old.age_limit is not None and time.monotonic()>=old.age_limit:
                 reason="segment_age"
@@ -155,7 +155,13 @@ class DeepSeek:
             self.active=ident
             require(time.monotonic()>=self.cooldown,"cooldown")
             native=activity.sending()
-            segment,messages,checks,body,reason,measurement=self.select(packet,native,gate=activity.gate)
+            witness=None
+            if activity.gate.grant.managed_image:
+                witness=await activity.check_sources(self.transcripts.get(sid))
+            segment,messages,checks,body,reason,measurement=self.select(
+                packet,native,gate=activity.gate,witness=witness)
+            if witness:
+                activity.source_segment=segment
             audit=summary(messages)
             options=dict(stream=self.stream,enabled=segment.tools,max_tokens=e["receive"],
                          effort=e["effort"])
@@ -187,9 +193,10 @@ class DeepSeek:
                 require(not self.revoked and self.active==ident and scope(packet,self.version)==segment.bound
                         and (not self.external or self.approved(activity.gate.grant)) and
                         (not self.profile.buffer_seconds or time.monotonic()<segment.expiry)
-                        and segment.recall_live(activity.gate.j)
-                        and world_live(activity.gate,segment.world_sources)
-                        and world_live(activity.gate,current_world)
+                        and (witness.matches(segment) if witness else
+                             segment.recall_live(getattr(activity.gate,"j",None))
+                             and world_live(activity.gate,segment.world_sources)
+                             and world_live(activity.gate,current_world))
                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
                              and messages[:-1]==segment.messages))
                         and inspect(body,self.profile,**options)==wire,"egress_changed")

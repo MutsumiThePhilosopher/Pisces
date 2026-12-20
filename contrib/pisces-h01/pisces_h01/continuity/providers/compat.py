@@ -249,6 +249,8 @@ class Ephemeral:
                         stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
             self.current=(req,process)
+            if self.grant.managed_image:
+                await activity.refresh_sources()
             activity.sending()
             dispatched=True
             process.stdin.write(raw)

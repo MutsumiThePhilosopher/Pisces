@@ -38,6 +38,7 @@ HELP="""pisces-continuity MODE SLOT
   --offline-amount  use only the shared call ceiling and a metered Flash budget in rehearsal
   --offline-budget  synthetic paired rehearsal with token and price balances
   --offline-long    same offline scope with a separate 15,000-token Flash receiver
+  --offline-owl     sealed synthetic paired rehearsal with Owl source checks
   --check-until     verify one foreground span against sealed receipts, no execution
   --allow-until     original private identity until an absolute deadline, one admission
   --check-dual      validate separate data and price grant for a closed period's remainder
@@ -75,7 +76,7 @@ def main(args):
     if len(args)==3 and args[0] in diagnostic.SELECT:
         selected=[uid(args[2])]
         args=args[:2]
-    if len(args)!=2 or args[0] not in (*diagnostic.OPTIONS,"--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--extend-archive","--extend-image","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
+    if len(args)!=2 or args[0] not in (*diagnostic.OPTIONS,"--preflight","--shadow","--offline","--offline-compat","--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--offline-owl","--extend-archive","--extend-image","--reconcile","--verify-closed","--seal-closed","--return-off","--check-return",*gated,*ops):
         return 2
     mode,slot=args
     raw=None
@@ -91,7 +92,7 @@ def main(args):
         else:
             lab["verify"]()
             base,_=vault.layout(slot)
-            if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--reconcile","--verify-closed","--seal-closed"):
+            if mode not in (*gated,"--offline-paired","--offline-scale","--offline-dual","--offline-amount","--offline-budget","--offline-long","--offline-owl","--reconcile","--verify-closed","--seal-closed"):
                 args=lab["unit"](360)[:-2]
                 if mode not in (*diagnostic.OPTIONS,"--preflight","--shadow","--status","--check-return"):
                     args.extend(["-p","ReadWritePaths="+str(base)])

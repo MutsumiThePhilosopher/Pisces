@@ -34,8 +34,13 @@ def lane(card):
     return kind+":"+ ",".join(sorted(card["scope"]))
 
 
-def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=None):
-    """Select independent groups inside matching evidence scope; no effects."""
+def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=None, native=None):
+    """Select independent groups with the same evidence scope."""
+    # A signed workspace update can atomically publish unrelated conclusions.
+    # Row coordinates are supplied by the verified owner, never by a card.
+    def origins(card):
+        row=(native or {}).get(card["id"])
+        return (("workspace",row["id"],row["ref"]),) if row else card["refs"]
     if type(slots) is not int or slots < 0 or type(bytes_budget) is not int or bytes_budget < 0:
         raise ValueError("invalid board budget")
     seen, groups, reasons = set(), {}, {}
@@ -58,10 +63,10 @@ def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=
             -c["priority"], -wait_age.get(c["id"], 0), c["id"]))
         independent, roots = [], set()
         for c in ordered:
-            if roots.intersection(c["refs"]):
+            if roots.intersection(origins(c)):
                 reasons[c["id"]] = "same_evidence"
                 continue
-            roots.update(c["refs"])
+            roots.update(origins(c))
             independent.append(c)
         top = independent[0]
         ranked.append((top["priority"], max(wait_age.get(c["id"], 0) for c in independent),
@@ -89,7 +94,7 @@ def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=
         occupied = claimed.setdefault(scope,set())
         independent = []
         for c in group:
-            if occupied.intersection(c["refs"]):
+            if occupied.intersection(origins(c)):
                 reasons[c["id"]] = "same_evidence"
             else:
                 independent.append(c)
@@ -99,7 +104,7 @@ def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=
             selected.extend(independent)
             broadcasts.append(dict(scope=scope, cards=tuple(deepcopy(independent))))
             reasons.update((c["id"], "selected") for c in independent)
-            occupied.update(r for c in independent for r in c["refs"])
+            occupied.update(r for c in independent for r in origins(c))
         else:
             reasons.update((c["id"], "capacity") for c in independent)
     waiting = {i: min(1024, wait_age.get(i, 0) + 1) for i, reason in reasons.items()

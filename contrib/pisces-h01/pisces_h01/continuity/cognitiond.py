@@ -253,15 +253,20 @@ class Cognition:
             await asyncio.to_thread(self.g.peer_relay.advance)
         tickets, total = self.candidates()
         fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
-        if not tickets and self.g.image_cognition:
+        managed=available.managed_image
+        if not tickets and self.g.image_cognition and not (managed and fresh):
             if not self.cfg.exploration or now<self.next_open:
                 return
             tid=await asyncio.to_thread(self.g.image_cognition.idle)
-            self.next_open=now+self.cfg.idle_ms/1000
-            if not tid:
+            if tid:
+                self.next_open=now+self.cfg.idle_ms/1000
+                tickets, total=[Ready(tid)], 1
+            elif not managed or self.g.image_cognition._idle_state()[1].get("active"):
+                self.next_open=now+self.cfg.idle_ms/1000
                 return
-            tickets, total=[Ready(tid)], 1
-        elif not tickets or fresh and not self.g.image_cognition:
+            # A private identity need not already have a sourced impression
+            # to retain its native opportunity for unprompted exploration.
+        if not tickets or fresh and (managed or not self.g.image_cognition):
             if not self.cfg.exploration or now<self.next_open:
                 return
             # This is open, with no synthetic obligation or attributed memory.

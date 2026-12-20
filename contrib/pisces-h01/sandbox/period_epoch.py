@@ -12,7 +12,7 @@ import os
 from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
-from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED
+from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL
 from . import managed_period as owner,period_pair,period_window,period_span as span
 
 NEW="pisces.paired.until/8"
@@ -43,7 +43,7 @@ def closed(base,report,now):
     carry=info["carry"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
-    obj=fields(record["terms"],KEYS)
+    obj=fields(record["terms"],KEYS,("owl",))
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
     summary=frame["summary"]
@@ -55,6 +55,7 @@ def closed(base,report,now):
             and reason==end["reason"] and not end["automatic_resume"] and
             obj["schema"] in SCHEMAS and carry["span"]==obj["id"]
             and record["stamp"]==carry["authority"]==hashed(obj)
+            and obj.get("owl")==carry.get("owl")
             and record["started"]<=info["start"]<=end["ended"]<=now
             and end["blocks"]==carry["block"] and end["until"]==carry["until"]==obj["until"]
             and 0<obj["until"]-record["started"]<=span.MAXIMUM
@@ -153,7 +154,8 @@ def boundary(base,grant,total,parent):
 
 def bind(obj,report,template,book,now,target,pair):
     """This entry accepts only a new, separately supplied root operator document."""
-    fields(obj,KEYS)
+    fields(obj,KEYS,("owl",))
+    require("owl" not in obj or obj["owl"]==OWL,"owl_authority")
     terms=book.prior
     prior,info=template
     carry=info["carry"]
@@ -169,13 +171,14 @@ def bind(obj,report,template,book,now,target,pair):
         inbox=now
     else:
         require(obj["schema"]==CONTINUE and obj["allow"]==FOLLOW and book.end=="drain"
-                and terms["schema"] in SCHEMAS and
+                and terms["schema"] in SCHEMAS and obj.get("owl")==terms.get("owl") and
                 all(obj[k]==terms[k] for k in ("funding","until","context","study","pair"))
                 and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")
         balance=book.spent(obj)
         inbox=book.inbox
     require(all(obj[k]==terms[k] for k in FIXED) and uid(obj["study"])
             and requested is not None and digest(obj["pair"])==pair
+            and ("owl" not in obj or requested==524288)
             and uid(obj["id"]) not in (prior.id,uid(obj["predecessor_span"]))
             and obj["predecessor_span"]==carry["span"]==terms["id"]
             and carry["authority"]==hashed(terms) and carry["until"]==terms["until"]

@@ -312,6 +312,7 @@ def describe(g):
     require(g.policy_version==MIXED,"mixed_scope")
     b=g.backends["deepseek"]
     return dict(period_grant.describe(g),mode="preflight-paired",provider="codex+deepseek",
+                owl=g.managed_image,background_slots=g.scheduling.background,
                 flash_calls=b.limit if g.flash_paid_micro is None else None,
                 paid_micro_cny=g.flash_paid_micro,peak_micro_cny=b.cost_cap,flash_mode=b.mode,
                 flash_model=b.model,flash=g.choices("deepseek","monolith"),

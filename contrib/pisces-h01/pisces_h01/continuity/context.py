@@ -451,8 +451,14 @@ class Compiler:
                 labels.update(r.domains)
                 refs.add(r.ref)
                 keys.update(r.data["dependencies"])
+                content=r.data["content"]
+                # A later event on the same channel does not revoke an
+                # earlier receipt. Mutable measurements remain version-bound.
+                historical=(self.cfg.image_cognition and not r.data["dependencies"] and
+                            (content["kind"]=="soma" or content["kind"]=="observation"
+                             and content["data"].get("matcher")=="event/v1"))
                 included.append(dict(kind="broadcast", id=ident, refs=[r.ref], hash=hashed(item),
-                                     domains=list(r.domains)))
+                                     domains=list(r.domains),**({"historical":True} if historical else {})))
         raw = serialize()
         readset = self.inbox.deps.snapshot(keys)
         direct = hashlib.sha256(raw).hexdigest()

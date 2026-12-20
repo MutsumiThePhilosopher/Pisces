@@ -135,6 +135,9 @@ async def run(home, file, channels):
                     (period_grant.LIVE if real else native_model.SIMULATED)
                 and grant.profiles[0].domains==(period_grant.PRIVATE if real else ("synthetic",)),
                 "authority_scope")
+        if grant.scheduling.image_cognition:
+            require(grant.managed_image and (not real or admission.get("pair_digest")),
+                    "image_cognition_authority")
         c=Control(home/"private")
         v=replay(c)
         require(c.root==admission["root"] and cv.anchor(c)==admission["prefix"] and

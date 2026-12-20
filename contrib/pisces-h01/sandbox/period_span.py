@@ -293,7 +293,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     return hashed(obj)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None):
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None):
     if output is None:
         output=prior.backends["deepseek"].max_output
     require(balance.room(output,target=target) and 0<=balance.groups<=3 and
@@ -305,6 +305,9 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     if target:
         b=token_window(b,target)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
+    from pisces_h01.continuity.policy import OWL
+    require(owl is None or owl==OWL and target==524288,"owl_authority")
+    schedule=replace(schedule,image_cognition=owl==OWL)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
@@ -315,7 +318,7 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl"))
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
@@ -340,7 +343,7 @@ class Span:
             require(self.review and self.review==o.get("incident") and o["allow"]==RESUME,
                     "incident_binding")
         if not self.funded:
-            require("funding" not in o and "pair" not in o,"unexpected_funding")
+            require("funding" not in o and "pair" not in o and "owl" not in o,"unexpected_funding")
             self.balance,template=account(base,guard,report,review=self.review,window=self.window)
             self.prior,info=template
             self.origin=info["carry"]["origin"]
@@ -405,7 +408,7 @@ class Span:
         ident=key("span-block",o["id"],self.index,report["continuity_digest"])
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
-                     target=requested_window(o))
+                     target=requested_window(o),owl=o.get("owl"))
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -413,6 +416,9 @@ class Span:
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
+        if "owl" in o:
+            require(g.managed_image and self.funded,"owl_authority")
+            p.carry["owl"]=o["owl"]
         return g
 
     def recount(self,base,guard,report):

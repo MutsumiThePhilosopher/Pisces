@@ -263,6 +263,9 @@ def usage_rows(path,g):
                     state="not_submitted" if withdrawn else one(receipt["state"],TERMINALS) if receipt else "pending",
                     **{k:counts.get(k) for k in ("in_tok","out_tok","think_tok",
                                                 "cached","uncached","cache_write")})
+        if g.managed_image and role=="monolith" and "owl_workspace" in b:
+            require(type(b["owl_workspace"]) is bool,"image_observation")
+            sample["owl_workspace"]=b["owl_workspace"]
         detail=receipt.get("protocol") or {}
         size=detail.get("capacity") or {}
         if g.native_history and size:
@@ -396,6 +399,8 @@ def snapshot(base,current_period,*,display=False):
         messages=m,counters=counts,unresolved=sum(not x["resolved"] for x in entries),
         metered=sum(x["sample"]["out_tok"] is not None for x in entries),
         usage=totals,withdrawn=sum(x["withdrawn"] for x in entries))
+    if g.managed_image:
+        flags.update(owl=True,background_slots=g.scheduling.background)
     if not display:
         flags.update(active_provider=working["provider"] if live and working else None,
                      pending_request=working["id"] if working else None,

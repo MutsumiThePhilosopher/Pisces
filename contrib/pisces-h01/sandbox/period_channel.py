@@ -130,7 +130,11 @@ class Remote:
         try:
             await self.io.send("submit",request=request)
             while True:
-                row=await self.receive(request,"present","terminal")
+                row=await self.receive(request,"present","terminal","sources.check")
+                if row["op"]=="sources.check":
+                    from . import period_sources
+                    await period_sources.respond(self,packet,activity,row)
+                    continue
                 if row["op"]=="present":
                     await activity.present(digest(row["digest"]))
                     continue
@@ -172,7 +176,28 @@ class Outgoing:
         self.seen={}
         self.last=0
         self.presented=self.stopped=False
+        self.source_query=self.source_segment=None
+        self.source_withdrawal=self.flash_bound=False
         self.binding=dict(request=self.e["request"],grant=self.e["grant"],epoch=self.e["epoch"])
+
+    async def check_sources(self,segment):
+        from . import period_sources
+        self.source_segment=segment
+        return await period_sources.query(self,segment)
+
+    async def refresh_sources(self):
+        if self.gate.grant.managed_image:
+            segment=self.source_segment
+            witness=await self.check_sources(segment)
+            if segment is not None and not witness.matches(segment):
+                self.invalidate_sources()
+
+    def invalidate_sources(self):
+        # Only a verified negative challenge at a pre-dispatch fence calls this.
+        # A worker terminal carrying the same text cannot release any funds.
+        require(not self.presented and self.gate.active is self,"image_request")
+        self.source_withdrawal=True
+        raise Rejected("source_changed")
 
     def sending(self):
         require(not self.stopped and self.gate.active is self,"stale_outgoing")
@@ -229,6 +254,14 @@ class Authority:
         self.flash_withdrawn=0
         from .period_observer import Projection
         self.observer=Projection(self)
+        if grant.scheduling.image_cognition:
+            from pisces_h01.continuity.policy import OWL
+            require(grant.managed_image and (not owner.real or
+                    carry.get("owl")==OWL and admission.get("pair_digest")
+                    and owner.continuity.span and owner.continuity.span.obj.get("owl")==OWL
+                    and owner.continuity.span.obj["pair"]==admission["pair_digest"]
+                    and owner.continuity.span.stamp==carry.get("authority")
+                    ==hashed(owner.continuity.span.obj)),"image_cognition_authority")
         if grant.flash_paid_micro is not None:
             require(grant.purpose=="synthetic" or (carry.get("monetary") is True and
                     carry.get("prior_peak")==grant.flash_paid_micro),"carry_meter")
@@ -271,6 +304,9 @@ class Authority:
         require(all(e[k]==v for k,v in expected.items() if k!="receive") and
                 e["receive"]<=expected["receive"],"outer_limits")
         expected["receive"]=e["receive"]
+        if self.grant.managed_image and e["role"]=="monolith":
+            expected["owl_workspace"]=any(x["kind"]=="image_workspace"
+                                          for x in p.manifest["included"])
         self.controls.check(e["role"],e["fence"])
         item=self.active=Outgoing(self,p)
         held=b.price(b.max_input,e["receive"])
@@ -303,7 +339,8 @@ class Authority:
             require(not item.presented and not proof["usage"] and proof["state"]=="rejected"
                     and not proof.get("activity_hash") and proof["remote_end"] and proof["harness_end"],
                     "withdrawal_denied")
-            self.flash_withdrawn+=1
+            if not item.flash_bound:
+                self.flash_withdrawn+=1
         if self.grant.flash_paid_micro is None:
             return
         b=self.grant.backends["deepseek"]
@@ -334,6 +371,12 @@ class Authority:
                 and (not rec.tools or rec.provider=="deepseek" and rec.state=="completed"
                      and item.e["mode"]=="tools" and not rec.response),"outer_terminal")
         from pisces_h01.continuity.gateway import check_native
+        if item.source_withdrawal:
+            require(self.grant.managed_image and not item.presented and rec.state=="rejected"
+                    and rec.reason=="source_changed" and not rec.usage and not rec.calls
+                    and not rec.activity and rec.remote_end and rec.harness_end,"withdrawal_denied")
+            rec=bound_receipt(item.packet,"rejected",reason="changed_before_send",
+                              activity=None,usage=None,calls=0)
         rec=check_native(rec,item.e)
         proof=rec.wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
@@ -341,7 +384,9 @@ class Authority:
         if self.tokens is not None and item.e["provider"]=="codex":
             from pisces_h01.continuity.policy import TERRA_HOLD,TERRA_TOTAL
             use=proof.get("usage") or {}
-            if (proof["remote_end"] and proof["harness_end"] and proof["state"]!="unknown"
+            if item.source_withdrawal:
+                self.tokens-=TERRA_HOLD
+            elif (proof["remote_end"] and proof["harness_end"] and proof["state"]!="unknown"
                     and proof["retries"]==0 and {"in_tok","out_tok"}<=use.keys()):
                 self.tokens+=use["in_tok"]+use["out_tok"]-TERRA_HOLD
                 if self.tokens>TERRA_TOTAL:
@@ -350,9 +395,10 @@ class Authority:
                 self.draining=True
         if self.observer.enabled:
             await asyncio.to_thread(self.observer.finish,item,proof)
-        if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or not rec.usage:
+        if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or (
+                not rec.usage and not item.source_withdrawal):
             self.draining=True
-        if self.mail and not self.draining and not item.stopped:
+        if self.mail and not self.draining and not item.stopped and not item.source_withdrawal:
             self.mail.authorize(item.packet,rec)
         self.totals.append(hashed(proof))
         self.active=None
@@ -419,6 +465,9 @@ class Authority:
                 elif op in ("mail","mail.ack"):
                     require(self.mail is not None,"unpaired")
                     self.mail.receive(row)
+                elif op=="sources.checked":
+                    from . import period_sources
+                    period_sources.receive(self.active,row)
                 elif op=="flash.results":
                     from .period_flash import feedback
                     feedback(self,row)

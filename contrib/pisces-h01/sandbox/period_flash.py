@@ -189,6 +189,7 @@ class Service:
         require(last["segment"]==item.e["segment"] and last["through"]==item.e["seq"]
                 and actual==native["messages"][-1],"last_input")
         self.seen.add(request)
+        item.flash_bound=True
         self.wire=(request,meta["wire"],actual["content"])
         return meta
 
@@ -204,6 +205,9 @@ class Service:
         try:
             fence()
             if not self.external:
+                if self.a.grant.managed_image:
+                    await self.a.active.refresh_sources()
+                    fence()
                 await sent()
                 feed(self.fixture.respond(body))
                 return HTTPResult(200)
@@ -215,6 +219,8 @@ class Service:
             await wire.transmit(worker.stdin,b"N" if meta["profile"] in wire.NATIVE else b"B",body)
             unit=request.encode()
             require(await wire.receive(worker.stdout)==(b"R",unit),"no_tls_ready")
+            if self.a.grant.managed_image:
+                await self.a.active.refresh_sources()
             fence()
             require(self.approved(self.a.grant) and self.wire[:2]==(request,meta["wire"]),"changed")
             # After release a missing response is unknown, never an automatic retry.

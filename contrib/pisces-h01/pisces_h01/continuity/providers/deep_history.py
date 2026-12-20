@@ -123,7 +123,7 @@ def world_bindings(manifest):
     for part in included:
         if part["kind"]=="image_workspace":
             refs.update((x["id"],x["ref"]) for x in part.get("native_cards",()))
-        elif part["kind"]=="broadcast":
+        elif part["kind"]=="broadcast" and not part.get("historical"):
             refs[part["id"]]=part["refs"][0]
     return refs
 
@@ -131,7 +131,7 @@ def world_bindings(manifest):
 def world_live(gate, refs):
     if not refs:
         return True
-    if gate is None or gate.compiler.workspace is None:
+    if getattr(gate,"compiler",None) is None or gate.compiler.workspace is None:
         return False
     j=gate.j
     with j._mutex:

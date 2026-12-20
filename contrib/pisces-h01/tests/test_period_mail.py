@@ -49,6 +49,9 @@ class PairedPeriod(unittest.TestCase):
     def test_D06_M11_sealed_long_tools_and_ordinary_reply(self):
         self.exercise("offline-long",180)
 
+    def test_sealed_owl_two_providers_one_inbox_source_fences_and_archive_replay(self):
+        self.exercise("offline-owl",180)
+
     def exercise(self,action,count):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
@@ -64,11 +67,39 @@ class PairedPeriod(unittest.TestCase):
             prior=launch("shadow")
             self.assertEqual(prior["shadow"]["compute"],0)
             self.assertFalse(prior["shadow"]["may_start"])
-            if action=="offline-long":
+            if action in ("offline-long","offline-owl"):
                 self.assertEqual(launch("extend-archive")["limit"],96)
                 self.assertFalse(launch("extend-image")["started"])
             one=launch(action)
             self.assertEqual(one["channels"],count)
+            if action=="offline-owl":
+                from pisces_h01.continuity.policy import Grant
+                path,=slot.glob("v2-*")
+                auth=Grant.load(managed.read(path/"grant")["authority"])
+                self.assertTrue(auth.managed_image and auth.scheduling.image_recall)
+                self.assertEqual(auth.scheduling.background,3)
+                self.assertEqual(auth.purpose,"synthetic")
+                from types import SimpleNamespace
+                from pisces_h01.continuity.journal import attachment
+                ctl=SimpleNamespace(directory=slot/"checkpoints/v2/private")
+                shown=set()
+                for raw in private_log(slot,2).splitlines():
+                    row=json.loads(raw)
+                    if row["type"]!="continuity.event":
+                        continue
+                    item=row["body"]
+                    if item["kind"]!="workspace.consumed" or item["grant"]!=auth.id:
+                        continue
+                    payload=attachment(ctl,item["attachment"])
+                    f=payload["facts"]
+                    if f.get("cognition_image"):
+                        self.assertEqual((f["stage"],f["consumer"],f["result"]),
+                                         ("presented","monolith","completed"))
+                        shown.add(payload["changes"][0]["data"]["request"])
+                sent=[managed.read(p) for p in path.glob("reservation-*")]
+                self.assertEqual(shown,{r["request"] for r in sent if r["role"]=="monolith"})
+                self.assertEqual({r["provider"] for r in sent if r["request"] in shown},
+                                 {"codex","deepseek"})
             self.assertFalse(one["external"])
             self.assertEqual(one["provider_turns"],0)
             self.assertEqual(one["charged"],0)
@@ -96,15 +127,23 @@ class PairedPeriod(unittest.TestCase):
             self.assertNotIn("call_incomplete",view)
             self.assertEqual(len(view["calls"]),stats["reserved"])
             self.assertEqual([x["n"] for x in view["calls"]],list(range(1,stats["reserved"]+1)))
+            if action=="offline-owl":
+                self.assertTrue(view["owl"])
+                self.assertEqual(view["background_slots"],3)
+                self.assertEqual({x["provider"] for x in view["calls"] if x.get("owl_workspace")},
+                                 {"deepseek","codex"})
+                self.assertTrue(all(("owl_workspace" in x)==(x["role"]=="monolith") for x in view["calls"]))
+            else:
+                self.assertTrue(all("owl_workspace" not in x for x in view["calls"]))
             self.assertEqual(sum(len(x["posts"]) for x in view["calls"]),4)
             seen_posts=[x for x in view["calls"] if x.get("reply_texts")]
             self.assertGreaterEqual(sum(x["reply_texts"] for x in seen_posts),4)
             self.assertTrue(all(x["role"]=="monolith" for x in seen_posts))
-            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long","offline-owl"):
                 self.assertTrue(any(x["provider"]=="deepseek" for x in seen_posts))
             self.assertTrue(all("request" not in x and "protocol" not in x and
                                 "response" not in x and "result_hash" not in x for x in view["calls"]))
-            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long","offline-owl"):
                 self.assertTrue(any(x["provider"]=="deepseek" and x["proposed"]==1 for x in view["calls"]))
                 self.assertTrue(any(x["carried_tools"] for x in view["calls"]))
                 self.assertTrue(any(x["provider"]=="deepseek" and
@@ -127,7 +166,7 @@ class PairedPeriod(unittest.TestCase):
             self.assertEqual(one["root"],more["root"])
             self.assertEqual(one["digest"],more["continuity_digest"])
             self.assertEqual(more["conversation_version"],1)
-            if action=="offline-long":
+            if action in ("offline-long","offline-owl"):
                 self.assertTrue(more["wide_archive"])
                 self.assertEqual(more["remaining_snapshots"],94)
             else:
@@ -144,15 +183,15 @@ class PairedPeriod(unittest.TestCase):
             self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
             path,=slot.glob("v2-*")
             plan,frame=managed.receipts(path)
-            if action=="offline-long":
+            if action in ("offline-long","offline-owl"):
                 from pisces_h01.meter import TARGET,INPUT_FRAME
                 self.assertEqual(plan["authority"]["profiles"][1]["max_input"],TARGET)
                 self.assertEqual(plan["authority"]["scheduling"]["context_bytes"],INPUT_FRAME)
-            if action in ("offline-budget","offline-long"):
+            if action in ("offline-budget","offline-long","offline-owl"):
                 requested=[managed.read(p) for p in path.glob("reservation-*")]
                 flash=[x for x in requested if x["provider"]=="deepseek"]
                 self.assertEqual(len(flash),4)
-                self.assertEqual({x["receive"] for x in flash},{15000 if action=="offline-long" else 4096})
+                self.assertEqual({x["receive"] for x in flash},{15000 if action in ("offline-long","offline-owl") else 4096})
                 self.assertEqual({x["effort"] for x in flash},{"max"})
                 self.assertEqual({x["receive"] for x in requested if x["role"]=="responder"},{2048})
                 lanes=frame["report"]["providers"]
@@ -177,7 +216,7 @@ class PairedPeriod(unittest.TestCase):
                 self.assertLess(lane["committed_micro"],lane["reserved_micro"])
                 self.assertEqual(lane["committed_micro"],frame["report"]["providers"]["deepseek"]["committed"])
                 self.assertFalse(list(path.glob("owner-???")))
-            if action in ("offline-dual","offline-amount","offline-budget","offline-long"):
+            if action in ("offline-dual","offline-amount","offline-budget","offline-long","offline-owl"):
                 providers=frame["report"]["providers"]
                 self.assertEqual(set(providers),{"codex","deepseek"})
                 self.assertEqual(providers["deepseek"]["units"],4)
@@ -212,7 +251,7 @@ class PairedPeriod(unittest.TestCase):
                 with vault.locked(str(slot),None):
                     self.fail("duplicate owner")
             if os.getenv("H01_EVIDENCE"):
-                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-long.json" if action=="offline-long" else
+                dest=Path(os.environ["H01_EVIDENCE"])/("sealed-owl.json" if action=="offline-owl" else "sealed-long.json" if action=="offline-long" else
                        "sealed-budget.json" if action=="offline-budget" else
                        "sealed-amount.json" if action=="offline-amount" else
                        "sealed-dual.json" if action=="offline-dual" else

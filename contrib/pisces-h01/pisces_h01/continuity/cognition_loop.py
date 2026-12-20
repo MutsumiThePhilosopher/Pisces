@@ -227,7 +227,7 @@ class CognitiveLoop:
                         break
             pools=remaining
         election=select({},projected,trusted_refs=authorized,slots=slots,
-                        bytes_budget=byte_cap,lane_age=debt)
+                        bytes_budget=byte_cap,lane_age=debt,native=origins)
         groups=fanout(election,{inv.role:allowed})[inv.role]
         cards=[card for group in groups for card in group["cards"]]
         refs=sorted({ref for card in cards for ref in card["refs"]})

@@ -142,7 +142,7 @@ class ModelStub:
 
 class Window:
     """Cognition on the original root, owned by one operator for exactly this foreground period."""
-    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False, span=None, extended=False, long_stream=False):
+    def __init__(self, admission, *, compat=False, paired=False, authority=None, scale=False, dual=False, priced=False, span=None, extended=False, long_stream=False, owl=False):
         require(span is None or (dual and authority is not None and not scale),"span_binding")
         require(not extended or priced,"synthetic_span")
         self.span=span
@@ -150,6 +150,8 @@ class Window:
         self.previous={}
         self.pairing=None
         require(not long_stream or extended,"synthetic_long")
+        require(not owl or long_stream and authority is None and span is None,"synthetic_owl")
+        self.owl=owl
         self.long_stream=long_stream
         self.extended=extended
         require(not priced or (dual and scale and authority is None),"synthetic_amount")
@@ -200,12 +202,13 @@ class Window:
             p.control=p.base/"continuity-control"
         self.stage=p.path/"stage"
 
-    def simulation(self):
+    def simulation(self,*,rounds=1):
         p=self.p
         ctrl=p.controls
+        require(not p.real and 1<=integer(rounds)<=min(p.limit,ctrl.shared_rounds),"synthetic_rounds")
         p.requests=min(p.requests,(180 if self.scale else 12) if self.paired else native_model.CALLS)
-        p.limit=1
-        duration=min(native_model.SECONDS,ctrl.shared_seconds)
+        p.limit=rounds
+        duration=min(rounds*native_model.SECONDS+(rounds-1)*p.rest,ctrl.shared_seconds)
         p.until=min(p.started+duration,p.until)
         p.deadline=min(p.deadline,p.elapsed()+duration)
         period=uuid4()
@@ -237,7 +240,7 @@ class Window:
                                  origin=p.started-14400,inbox_start=p.started,until=p.until)
                     self.grant=replace(self.grant,profiles=(window(replace(b,max_output=15000)) if self.long_stream else replace(b,max_output=15000),flash),
                                   flash_paid_micro=500,terra_spent=12000,receive=15000,
-                                  scheduling=self.grant.scheduling.window()
+                                  scheduling=replace(self.grant.scheduling.window(),image_cognition=self.owl)
                                   if self.long_stream else self.grant.scheduling)
                 else:
                     self.grant=replace(self.grant,profiles=(b,flash),flash_paid_micro=0)
@@ -627,16 +630,16 @@ def entry(action,slot,raw=None):
             save(dest,"returned",dict(at=millis(),digest=report["continuity_digest"],
                  generation=report["generation"],guard=hashed(guard)))
             return restore_owner(base,guard,report,dest)
-        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long"))
+        require(report["ready"] and report["personal"]==(action in ("offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long","offline-owl"))
                 and guard["profile"]==native_model.SIMULATED,"ineligible_transition")
-        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long"),"unsupported")
+        require(action in ("offline","offline-compat","offline-paired","offline-scale","offline-dual","offline-amount","offline-budget","offline-long","offline-owl"),"unsupported")
         period=connected.Connected(slot,base,guard,real=False,
                continuity=Window(report,compat=action!="offline",paired=report["personal"],
-                                 scale=action in ("offline-scale","offline-amount","offline-budget","offline-long"),
-                                 dual=action in ("offline-dual","offline-amount","offline-budget","offline-long"),
-                                 priced=action in ("offline-amount","offline-budget","offline-long"),
-                                 extended=action in ("offline-budget","offline-long"),
-                                 long_stream=action=="offline-long"))
+                                 scale=action in ("offline-scale","offline-amount","offline-budget","offline-long","offline-owl"),
+                                 dual=action in ("offline-dual","offline-amount","offline-budget","offline-long","offline-owl"),
+                                 priced=action in ("offline-amount","offline-budget","offline-long","offline-owl"),
+                                 extended=action in ("offline-budget","offline-long","offline-owl"),
+                                 long_stream=action in ("offline-long","offline-owl"),owl=action=="offline-owl"))
         trial=runpy.run_path(str(BASE/"deploy/chatgpt-session"))
         return period.run_joined(trial["launch"],emit=lambda _:None)
 

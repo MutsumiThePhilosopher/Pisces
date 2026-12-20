@@ -119,12 +119,17 @@ class Gateway:
         self.cfg = self.grant.scheduling
         self.image_cognition = self.peer_relay = None
         if self.cfg.image_cognition:
-            require(not mirror and all(p.external is False for p in providers.values()),
-                    "image_cognition_offline")
+            if self.grant.managed_image:
+                require(workspace is True and self._paired_image_transport(opening=True),
+                        "image_cognition_transport")
+            else:
+                require(self.grant.purpose=="synthetic" and not mirror and
+                        all(p.external is False for p in providers.values()),"image_cognition_offline")
             from .cognition_loop import CognitiveLoop
             self.image_cognition = CognitiveLoop(self)
-            from .peer_relay import Relay
-            self.peer_relay = Relay(self)
+            if not self.grant.managed_image:
+                from .peer_relay import Relay
+                self.peer_relay = Relay(self)
         self.ledger = Ledger(journal, controls)
         self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
@@ -155,6 +160,34 @@ class Gateway:
 
     async def __aexit__(self, typ, value, traceback):
         await self.close(force=typ is not None)
+
+    def _paired_image_transport(self,*,opening=False):
+        """Only the existing sealed controller and its single inherited channel.
+
+        No external adapter or arbitrary callback may opt into the experiment.
+        Host wraps the exact reservation method while the dispatcher is open.
+        """
+        from sandbox.period_channel import Port,Remote
+        from sandbox.period_flash import Link
+        from .native import Host
+        codex=self.providers.get("codex")
+        flash=self.providers.get("deepseek")
+        if (type(codex) is not Remote or type(flash) is not Link or type(codex.io) is not Port
+                or set(self.providers)!={"codex","deepseek"} or flash.remote is not codex
+                or codex.profile!=self.grant.backends["codex"] or codex.closed
+                or flash.profile!=self.grant.backends["deepseek"]
+                or codex.external is not False or flash.external is not False
+                or self.j.grant!=self.grant.id or self.j._domain!=self.grant.purpose):
+            return False
+        callback=self.mirror
+        if not opening:
+            h=getattr(callback,"__self__",None)
+            if (type(h) is not Host or h.g is not self or h.closed or codex.gate is not self
+                    or getattr(callback,"__func__",None) is not Host.before):
+                return False
+            callback=h.outer
+        return (getattr(callback,"__self__",None) is codex and
+                getattr(callback,"__func__",None) is Remote.reserve)
 
     def _local_image_transport(self):
         if not all(p.external is False for p in self.providers.values()):
@@ -282,7 +315,11 @@ class Gateway:
     async def _dispatch(self, item, plan):
         j, inv = self.j, item.invocation
         if self.image_cognition:
-            require(self._local_image_transport(), "image_cognition_offline")
+            if self.grant.managed_image:
+                require(self._paired_image_transport() and inv.preferred_backend is None,
+                        "image_cognition_transport")
+            else:
+                require(self._local_image_transport(), "image_cognition_offline")
         require(not self.ledger.pending(), "reconciliation_required")
         require(self.ledger.remaining() > 0, "budget_exhausted")
         offer=None
@@ -295,7 +332,7 @@ class Gateway:
                 require(inv.preferred_backend in (None,relay.data["backend"]),"peer_relay_binding")
                 offer=relay
                 inv=replace(inv,preferred_backend=relay.data["backend"])
-        if self.image_cognition and inv.preferred_backend is None:
+        if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
             from .cognition_compute import choose_owner_backend
             preferred=choose_owner_backend(self,inv)
             if preferred is not None:
@@ -315,7 +352,8 @@ class Gateway:
             if self.inbox.deps.valid({"paired.conversation":version}):
                 exchanges=fetched
         render = dict(exchanges=exchanges)
-        if self.image_cognition and not binding.get("read_test"):
+        if (self.image_cognition and not binding.get("read_test")
+                and (not self.grant.managed_image or inv.role=="monolith")):
             profile=self.grant.backends[binding["provider"]]
             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)

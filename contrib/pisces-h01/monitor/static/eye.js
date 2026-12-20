@@ -288,10 +288,12 @@ function actionLine(x){
   if(x.reason==="unknown_tool")return "工具未注册，这次提案未执行，调用已计量";
   if(x.reason==="output_limit")return "本次输出达到或超过接收上限"+(x.cap?"（"+fmt(x.cap)+" token）":"")+"，未执行不完整的提案，未保存的正文无法恢复";
   if(x.incident==="protected_refusal")return "模型已返回。受保护的路径阻止了文件写入，旧适配器无法核对拒绝回执，本段停止。";
-  if(x.state==="not_submitted")return "发送前对话已更新，旧请求已撤销";
+  if(x.state==="not_submitted")return "发送前上下文已更新，旧请求已撤销，本次未调用模型";
   const text=[];
   if(x.state==="pending")text.push("已预留，等待模型回执");
   else if(x.state!=="completed")text.push(callStates[x.state]||"待核对");
+  if(x.owl_workspace===true)text.push("Owl 已选入关联资料");
+  if(x.owl_workspace===false)text.push("Owl 本次未选入资料");
   if(x.reset)text.push("已切换模型上下文");
   if(x.carried_tools)text.push("模型对话中有 "+x.carried_tools+" 项工具结果");
   if(x.proposed)text.push("提出 "+x.proposed+" 项工具调用");
