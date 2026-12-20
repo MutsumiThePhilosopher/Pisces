@@ -77,6 +77,7 @@ class Unified(AsyncCase):
                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
 
     def test_old_author_cannot_reclaim_or_close_another_lease(self):
+        from pisces_h01.continuity.cognitiond import Cognition
         from pisces_h01.continuity.direct import Reply
         from pisces_h01.continuity.journal import uuid4
         from pisces_h01.continuity.threads import Threads
@@ -86,6 +87,8 @@ class Unified(AsyncCase):
                 dm=Paired(host,self.store,self.start,route=lambda _:((t,),()))
                 ticket=self.post("Which edition?")
                 await dm.poll()
+                owner=Cognition(host,direct=dm)
+                self.assertEqual(owner.status()["mailbox"],1)
                 old=Reply(dm,j.get("reply",ticket).data)
                 await dm.assign(other)
                 with self.assertRaisesRegex(Rejected,"superseded"):
@@ -97,7 +100,10 @@ class Unified(AsyncCase):
                 await dm.transition(ticket,("queued",),"composing",lease=lease,unit=uuid4())
                 await old.close(None,1)
                 self.assertEqual(j.get("reply",ticket).data["state"],"composing")
+                self.assertFalse(dm.ready())
+                self.assertEqual(owner.status()["mailbox"],1)
                 await dm.recover()
+                self.assertEqual(owner.status()["mailbox"],0)
                 row=j.get("reply",ticket).data
                 self.assertEqual((row["state"],row["reason"],row["lease"]),("failed","claim_lost",None))
                 self.assertFalse(dm.ready() or self.native.rows("reply_claim"))
@@ -145,6 +151,51 @@ class Unified(AsyncCase):
                 self.assertFalse(feedback.recall(j,g.grant,hashed("another"))[0]["exchanges"])
         self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,
                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
+    def test_exhausted_reader_leaves_unclaimed_mail_for_an_available_thread(self):
+        from continuity_fixture import Provider, invoke
+        from pisces_h01.continuity.cognitiond import Cognition
+        from pisces_h01.continuity.policy import MIXED
+        from pisces_h01.continuity.providers.tariff import companion
+        from pisces_h01.continuity.sessions import session_key
+        from pisces_h01.continuity.threads import Threads
+        async def run(j,t,g,terra):
+            other=Threads(j).open("Another open book")
+            g.sessions.bind(invoke(other,preferred_backend="codex"))
+            self.assertTrue((await g.submit(invoke(t,preferred_backend="deepseek"))).usable)
+            self.assertEqual(g.ledger.report()["providers"]["deepseek"]["left"],0)
+            key=session_key(t,"monolith")
+            prior=j.get("session",key).ref
+            async with Host(g,self.native) as host:
+                dm=Paired(host,self.store,self.start,route=lambda _:((t,),()))
+                ticket=self.post("What is on that page?")
+                await dm.poll()
+                self.assertEqual(j.get("reply",ticket).data["author"],t)
+                owner=Cognition(host,direct=dm)
+                host.authorize=owner.authorize
+                async def model(pkt,activity,wire):
+                    if pkt.envelope["role"]=="recap":
+                        return canonical(dict(summary="Reading.",themes=[],step_ids=[]))
+                    self.assertEqual((pkt.envelope["role"],pkt.envelope["thread"]),("monolith",other))
+                    if "first_reply" in pkt.manifest:
+                        self.assertEqual(pkt.manifest["first_reply"]["ticket"],ticket)
+                        self.assertIn("What is on that page?",pkt.raw.decode())
+                        return bash(literal("reply","A small lighthouse."))
+                    return bash("FINAL='resume'")
+                terra.respond=model
+                await owner.opportunity()
+                self.assertIsNotNone(owner.foreground)
+                await owner.foreground
+                await owner.finish()
+                row=j.get("reply",ticket).data
+                self.assertEqual((row["state"],row["author"]),("simulated",other))
+                self.assertEqual(len(self.native.rows("reply_claim")),1)
+                self.assertEqual(j.get("session",key).ref,prior)
+                self.assertEqual(len(g.providers["deepseek"].calls),1)
+                self.assertFalse(dm.ready() or g.ledger.pending())
+        self.drive(run,calls=8,paired_dm=True,policy_version=MIXED,options=dict(workspace=True),
+                   extra=(Provider(companion(1,"synthetic")),),duration=240000,
+                   scheduling=Scheduling(shared_mind=True,unified_agency=True,image_cognition=True))
 
     def test_one_wake_per_version_without_forcing_a_decision(self):
         from pisces_h01.continuity.cognitiond import Cognition

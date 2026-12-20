@@ -68,8 +68,17 @@ class Matched(AsyncCase):
                 self.assertEqual((part["state"],part["text"]),("simulated",note))
                 self.assertTrue(part["receipt"])
                 return bash("printf %s 'blue' > colour\nFINAL='Return to the next entry.'")
+            # The gateway correctly records an adapter exception as an
+            # unknown result. Preserve the original assertion for diagnostics.
+            failures=[]
+            async def checked_model(*args):
+                try:
+                    return await model(*args)
+                except Exception as exc:
+                    failures.append(exc)
+                    raise
             for provider in g.providers.values():
-                provider.respond=model
+                provider.respond=checked_model
             async with Host(g,self.native) as host:
                 dm=Paired(host,self.store,self.start)
                 execute=host.broker.execute
@@ -83,13 +92,17 @@ class Matched(AsyncCase):
                     return result
                 host.broker.execute=after_lookup
                 stretch=await host.step(t)
-                self.assertEqual(stretch.finish,"local_final",trace)
+                if failures:
+                    raise failures[0]
+                self.assertEqual(stretch.finish,"local_final",(trace,stretch.errors))
                 ticket,=received
                 reply=j.get("reply",ticket).data
                 self.assertEqual(reply["state"],"simulated")
                 author=j.get("unit",reply["unit"]).data
                 self.assertEqual((author["role"],author["provider"]),
                                  ("monolith",backend) if unified else ("responder","codex"))
+                self.assertLessEqual(reply["received"],author["presented"])
+                self.assertLessEqual(author["presented"],reply["ended"])
                 self.assertEqual(sum(role=="responder" for role,_ in trace),int(not unified))
                 self.assertEqual(len(set(focus)),1)
                 self.assertEqual(len(self.native.rows("reply_claim")),1)
@@ -97,9 +110,17 @@ class Matched(AsyncCase):
                 self.assertEqual((self.native.work/"colour").read_text(),"blue")
                 self.assertFalse(any(op=="chat.postMessage" for op,_ in self.web.calls))
                 if os.getenv("H01_EVIDENCE"):
+                    meters=[u.data["receipt"]["usage"] for u in j.items("unit").values()
+                            if u.data["grant"]==g.grant.id]
+                    self.assertEqual(len(meters),len(trace))
+                    cached=sum(m["cached"] for m in meters) if all("cached" in m for m in meters) else None
                     report=dict(mode="unified" if unified else "shared",backend=backend,
                         simulated=True,calls=trace,ack_ms=reply["ended"]-reply["received"],
-                        resumed=True,claims=1,confirmed=1)
+                        author_presented_ms=author["presented"]-reply["received"],
+                        author_to_ack_ms=reply["ended"]-author["presented"],
+                        fixture_input=sum(m["in_tok"] for m in meters),fixture_cached=cached,
+                        answer_matches=True,resumed=True,claims=len(self.native.rows("reply_claim")),
+                        confirmed=self.count())
                     (Path(os.environ["H01_EVIDENCE"])/f"h03-match-{backend}-{int(unified)}.json").write_text(
                         json.dumps(report,sort_keys=True,indent=2)+"\n")
         self.drive(run,calls=12,paired_dm=True,policy_version=MIXED,

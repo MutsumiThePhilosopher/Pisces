@@ -153,7 +153,7 @@ class Cognition:
         return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
                     controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
                     started=self.started, ended=self.ended, exploratory=self.opened,
-                    role=active.e["role"] if active else None, mailbox=len(self.dm.ready()) if self.dm else 0,
+                    role=active.e["role"] if active else None, mailbox=self.dm.mailbox_count() if self.dm else 0,
                     inflight=int(active is not None), tools=len(self.h.broker.running),
                     queued=len(self.g.queue), projection=self.frontier, computing=bool(active and
                         active.presented and not active.terminal and not active.stopped),
@@ -264,9 +264,9 @@ class Cognition:
         preferred=mail[-1].get("author") if mail else None
         tickets, total = self.candidates(preferred)
         if mail:
-            if preferred and preferred in ordinary(self.j,self.j.clock()):
-                if not any(t.thread==preferred for t in tickets):
-                    return
+            # A runnable reader can have exhausted its bound provider. Only
+            # the unclaimed message may move to another admitted thread.
+            if preferred and any(t.thread==preferred for t in tickets):
                 tickets=[Ready(preferred)]
             elif not tickets:
                 tid=await asyncio.to_thread(Threads(self.j).open)

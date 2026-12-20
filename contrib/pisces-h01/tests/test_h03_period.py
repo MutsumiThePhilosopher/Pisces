@@ -66,6 +66,7 @@ class SealedUnified(unittest.TestCase):
                 return await exchange(service,request,body,profile,opts,fence,submitted,feed)
             start=[]
             ack=[]
+            first_inputs=[]
             inputs=[]
             arrived=period_mail.Mailbox.arrived
             submit=period_mail.Mailbox.submit
@@ -75,6 +76,8 @@ class SealedUnified(unittest.TestCase):
                 e=packet.envelope
                 if e["role"]=="monolith":
                     inputs.append((e["thread"],e["session"],e["generation"],packet.manifest["system_hash"]))
+                    if packet.manifest.get("first_reply"):
+                        first_inputs.append((e["request"],time.monotonic()))
                 return posts
             async def incoming(box,*args):
                 start.append(time.monotonic())
@@ -98,6 +101,9 @@ class SealedUnified(unittest.TestCase):
             self.assertTrue(result["replay_matches"])
             self.assertEqual(len(start),1)
             self.assertEqual(len(ack),2)
+            self.assertTrue(first_inputs)
+            seen_at=first_inputs[0][1]
+            self.assertLessEqual(start[0],seen_at)
             reservations=[owner.read(p) for p in sorted(path.glob("reservation-*"))]
             calls=[r for r in reservations if r["role"]=="monolith"]
             self.assertNotIn("responder",[r["role"] for r in reservations])
@@ -113,6 +119,10 @@ class SealedUnified(unittest.TestCase):
             attempts=[owner.read(p) for p in path.glob("mail-attempt-*")]
             self.assertEqual(sorted((r["purpose"],r["index"]) for r in attempts),[("reply",1),("reply",2)])
             self.assertEqual({r["request"] for r in attempts},{calls[-2]["request"]})
+            # A reader may observe the question and look something up first.
+            presented_at,=[at for req,at in first_inputs if req==calls[-2]["request"]]
+            self.assertLessEqual(seen_at,presented_at)
+            self.assertLessEqual(presented_at,ack[0])
             self.assertTrue(private_log(slot,2).startswith(before))
             self.assertEqual((slot/"guard").read_bytes(),guard)
             stats=launch("status")
@@ -133,6 +143,9 @@ class SealedUnified(unittest.TestCase):
             self.assertEqual(after["continuity_digest"],result["digest"])
             if os.getenv("H01_EVIDENCE"):
                 report=dict(provider=provider,external=False,transport="simulated",model="simulated",
+                    first_seen_seconds=round(seen_at-start[0],3),
+                    author_presented_seconds=round(presented_at-start[0],3),
+                    author_to_ack_seconds=round(ack[0]-presented_at,3),
                     first_ack_seconds=round(ack[0]-start[0],3),monolith=len(calls),responder=0,
                     monolith_input=sum(u["in_tok"] for u in usage),monolith_cached=cached,
                     stable_session_and_system=True,messages=stats["messages"],replay_matches=True)

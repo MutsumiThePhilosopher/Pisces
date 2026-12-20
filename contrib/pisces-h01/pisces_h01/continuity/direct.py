@@ -357,6 +357,12 @@ class Paired:
                        if r.data["state"]=="queued" and r.data["grant"]==self.j.grant),
                       key=lambda r:r["ordinal"])
 
+    def mailbox_count(self):
+        """Keep quiet drain blocked while an autonomous first answer owns a lease."""
+        states=("queued",*IN_FLIGHT) if self.g.cfg.unified_agency else ("queued",)
+        return sum(row.data["grant"]==self.j.grant and row.data["state"] in states
+                   for row in self.j.items("reply").values())
+
     async def assign(self, tid, *, expected=None):
         """Assign one frontier. A finished proposal can only confirm its existing author."""
         require(self.g.cfg.unified_agency and tid!=self.thread and
