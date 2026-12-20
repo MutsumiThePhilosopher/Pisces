@@ -131,3 +131,43 @@ class TestNativeSources(AsyncCase):
         self.drive(run,paired_dm=True,policy_version=MIXED,
                    scheduling=Scheduling(image_cognition=True,context_bytes=12000),
                    options=dict(workspace=True),extra=(Provider(companion(6,"synthetic")),))
+
+    def test_native_bound_data_changes_two_consumer_outputs_only_with_broadcast(self):
+        from dataclasses import replace
+        from consumer_probe import compare, recall_links, reconcile
+        from native_sources import fixture_cards, shown_groups
+        async def run(j,tid,g,terra):
+            a=message(tid,1,'{"variable":"height","value":3}')
+            b=message(tid,2,'{"variable":"height","value":7}')
+            ia,ib=await g.inbox.receive(a),await g.inbox.receive(b)
+            source=snapshot(j,(ia,ib))
+            cards=fixture_cards(j,source)
+            self.assertEqual(len(cards),2)
+            live={root:s.revision for root,s in source.items()}
+            package=Unit("canonical-pair",tuple(c["id"] for c in cards),("synthetic",),
+                         tuple(live.items()),"world",1,payload=fingerprint(cards))
+            d=select(cards,[package],live,slots=2,byte_cap=1000)
+            call=await g.submit(invoke(tid))
+            self.assertTrue(call.usable)
+            self.assertEqual([x[0] for x in shown_groups(j,call.id,project(d,["synthetic"],live),source)],
+                             ["canonical-pair"])
+            off,on,used=compare(reconcile,{},d,["synthetic"],live)
+            self.assertEqual(off.state,{})
+            self.assertEqual(on.state,{"height":(3,7)})
+            self.assertTrue(used)
+            _,on,used=compare(recall_links,{},d,["synthetic"],live)
+            self.assertTrue(used)
+            self.assertEqual(on.state,{"height":tuple(sorted(live.items()))})
+            edit=await g.inbox.receive(replace(b,revision=2,phase="edited",content='{"variable":"height","value":3}'))
+            changed=snapshot(j,(ia,ib,edit))
+            revised={root:s.revision for root,s in changed.items()}
+            self.assertEqual(len(fixture_cards(j,source)),1)
+            self.assertEqual(project(d,["synthetic"],revised),[])
+            newer=fixture_cards(j,changed)
+            fresh_pkg=Unit("canonical-pair",tuple(c["id"] for c in newer),("synthetic",),
+                           tuple(revised.items()),"world",1,payload=fingerprint(newer))
+            new_d=select(newer,[fresh_pkg],revised,slots=2,byte_cap=1000)
+            _,on,used=compare(reconcile,{},new_d,["synthetic"],revised)
+            self.assertTrue(used)
+            self.assertEqual(on.state,{"height":3})
+        self.drive(run)

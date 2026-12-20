@@ -84,3 +84,24 @@ def shown_groups(view, request, projected, sources):
             credited.add(group["id"])
             result.append((group["id"],event))
     return tuple(result)
+
+
+def fixture_cards(view, sources):
+    """Build claims from version-bound synthetic structured input; no NLP inference."""
+    import json
+    eligible=snapshot(view,[s.input_id for s in sources.values()])
+    cards=[]
+    for root,source in sources.items():
+        if eligible.get(root)!=source:
+            continue
+        content=view.get("inbox",source.input_id,required=True).data["observation"]["content"]
+        try:
+            body=json.loads(content)
+        except (ValueError,TypeError):
+            continue
+        if (type(body) is not dict or set(body)!={"variable","value"}
+                or type(body["variable"]) is not str or not body["variable"]
+                or type(body["value"]) is not int):
+            continue
+        cards.append(dict(id=source.input_id,scope=list(source.domains),refs=[root],body=body))
+    return cards
