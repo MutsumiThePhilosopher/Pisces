@@ -40,9 +40,16 @@ def outer(base,guard,path,info):
                  and g.flash_paid_micro is None and 0<count==len(files))
     auxiliary=bool(mixed and info.get("carry",{}).get("monetary") is True
                    and g.flash_paid_micro is not None and 0<count==len(files))
+    # The quiet-drain race guard writes an empty mtime marker on input.
+    # It has no send authority. Never discount other files or data here.
+    mail=list(path.glob("mail-*"))
+    edge=path/"mail-edge"
+    if edge in mail:
+        require(private(edge).stat().st_size==0,"invalid_mail_edge")
+        mail.remove(edge)
     require(len(files)==count+int(mixed and not (limited or auxiliary)) and count<g.calls and
             (not mixed or 0<count<=len(files)<=g.calls) and
-            (limited or auxiliary or not list(path.glob("mail-*"))),"missing_terminal")
+            (limited or auxiliary or not mail),"missing_terminal")
     tickets=[]
     unused=None
     for n,entry in enumerate(files,1):
@@ -91,7 +98,7 @@ def outer(base,guard,path,info):
                     result["status"]==("delivered" if g.purpose=="private" else "simulated"),
                     "past_send_uncertain")
             confirmed[ident]=[uid(post["request"]),uid(post["out"]),post["version"]]
-        require(len(list(path.glob("mail-*")))==2*len(confirmed),"mail_unsettled")
+        require(len(mail)==2*len(confirmed),"mail_unsettled")
     return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
                 prefix=info["prefix"],tickets=tickets,unused=unused,
                 limit=tickets[-1][0] if limited else None,confirmed=confirmed,auxiliary=auxiliary)

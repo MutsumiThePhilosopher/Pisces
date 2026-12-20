@@ -71,6 +71,12 @@ class Closure(unittest.TestCase):
             self.assertFalse((path/"drained").exists())
             self.assertFalse(list(path.glob("mail-attempt-*")))
             self.assertTrue((path/"stage").is_dir())
+            edge=path/"mail-edge"
+            self.assertEqual(edge.read_bytes(),b"")
+            edge.write_bytes(b"unexplained")
+            with self.assertRaisesRegex(Rejected,"invalid_mail_edge"):
+                owner.entry("verify-closed",str(slot))
+            edge.write_bytes(b"")
             state=invoke("verify-closed")
             self.assertEqual(state["unsubmitted"],1)
             self.assertEqual(state["new_calls"],0)
