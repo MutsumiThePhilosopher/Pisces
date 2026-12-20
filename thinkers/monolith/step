@@ -239,7 +239,11 @@ PENDING_MAX_AGE="${MONOLITH_PENDING_MAX_AGE:-14d}"
 PENDING_OVERDUE_S="${MONOLITH_PENDING_OVERDUE_S:-14400}"
 PENDING_LIST_MAX="${MONOLITH_PENDING_LIST_MAX:-5}"
 pending_req=""
-if [[ "$h01_cognition" == 1 ]]; then
+if [[ "$h01_cognition" == 1 && "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
+    # Managed deferrals live on their own thread under a current delivery lease.
+    # A historical chat pending age tick is not a new request to every thread.
+    :
+elif [[ "$h01_cognition" == 1 ]]; then
     pending_req=$(chat pending --json --max-age "$PENDING_MAX_AGE" 2>/dev/null | jq -c \
         --argjson max "$PENDING_LIST_MAX" '.[0:$max][] | {pending:.request, age_s}' 2>/dev/null) || pending_req=""
 elif command -v chat >/dev/null 2>&1; then

@@ -19,12 +19,13 @@ MAX_ARGS=24576
 MAX_TOOLS=4
 # Local input limits are bytes and a conservative reservation, not exact BPE counts.
 TOOLS={
-    "memory_read":("Read a native personal memory by ID. Use index to see available IDs.",
+    "memory_read":("Read a saved mem entry by ID. index lists up to 32 such IDs and an omitted count. "
+                   "The trajectory, books, files and World have separate stores.",
                    "memory","index or one memory ID"),
     "world_query":("Look up an entity in this identity's H01 World. Unknown is a possible result.",
                    "entity","H01 entity ID"),
     "sandbox_job":("Propose one Bash computation in the restricted work area. Use stdout for results. "
-                   "A successful FINAL or FINAL_FILE pauses this run. No external effects, secrets, private sources or background jobs.",
+                   "A successful FINAL or FINAL_FILE pauses this run. Local authorized files only. No external effects, secrets or background jobs.",
                    "code","Bash code without Markdown fences"),
 }
 

@@ -503,11 +503,13 @@ class Job:
             return Result(125, stderr="Sandbox effect withheld: "+str(reason)).raw()
         self.check()
         if state=="finished":
-            if report.final and not self.delta:
+            handoff = bool(report.final and not self.delta)
+            if handoff:
                 self.delta = {"note": limited(report.final.encode(), 8192)}
             if self.delta:
                 await self.b.validate_evidence(self.u)
                 self.check()
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
-                    self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"])
+                    self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"],
+                    handoff=handoff)
         return report.raw()

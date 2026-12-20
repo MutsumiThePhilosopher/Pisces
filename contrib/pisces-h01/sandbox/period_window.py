@@ -108,8 +108,8 @@ def linked(path,info,frame,seal,child):
     return True
 
 
-def maintenance(base,report,now):
-    """Manual maintenance of a repaired window. No new terms or failed seals.
+def maintenance(base,report,now,*,supervised=False):
+    """Manual handoff after a clean drain. A time extension requires a fresh /5.
 
     Follow actual ancestry back to the reviewed clock fault. Neither a halt
     nor a partially processed message can qualify as a planned drain.
@@ -132,7 +132,9 @@ def maintenance(base,report,now):
             obj["id"]==carry["span"] and obj["generation"]+carry["block"]==seal["generation"] and
             auth["stamp"]==hashed(obj)==carry["authority"] and
             obj["until"]==carry["until"]==end["until"] and end["blocks"]==carry["block"] and
-            auth["started"]<=info["start"]<=end["ended"]<=now<obj["until"] and
+            auth["started"]<=info["start"]<=end["ended"]<=now and end["ended"]<obj["until"] and
+            (supervised and obj["schema"]==SCHEMA and now<obj["until"]+span.MAX_EXTENSION
+             or not supervised and now<obj["until"]) and
             0<obj["until"]-auth["started"]<=span.MAXIMUM and
             seal["ok"] and end["ok"] and seal["stopped"] and end["stopped"] and
             not end["automatic_resume"] and not seal["automatic_resume"] and seal["replay_matches"]
@@ -154,14 +156,14 @@ def maintenance(base,report,now):
         require(plan["previous"]+1==cursor["generation"]==stamp["generation"]
                 and plan["original_guard"]==cursor["guard"] and
                 plan["carry"]["span"]==cursor["predecessor_span"] and
-                plan["carry"]["until"]==cursor["until"] and
+                (cursor["schema"]==span.OBSERVE or plan["carry"]["until"]==cursor["until"]) and
                 carry["origin"]==plan["carry"]["origin"],"maintenance_clock")
         if cursor["schema"]==SCHEMA:
             require(cursor["allow"]==ALLOW and plan["start"]==carry["inbox_start"],"maintenance_clock")
             ancestor,proof=inspect(past,plan,ledger,stamp)
             require(proof==obj["window"],"maintenance_clock")
             return obj,ancestor["incident"],carry["inbox_start"]
-        require(cursor["schema"]==span.SUCCESSOR and cursor["allow"]==span.FOLLOW
+        require(cursor["schema"] in (span.SUCCESSOR,span.OBSERVE)
                 and stamp["ok"] and stamp["reason"]=="drain" and
                 plan["carry"]["inbox_start"]==carry["inbox_start"],"maintenance_clock")
         old=private(base/("span-"+uid(cursor["predecessor_span"])),True)
@@ -169,7 +171,8 @@ def maintenance(base,report,now):
         previous=fields(record["terms"],span.KEYS+span.EXTRA+("window",))
         require(hashed(previous)==record["stamp"]==plan["carry"]["authority"]
                 and previous["id"]==cursor["predecessor_span"] and
-                previous["generation"]<cursor["generation"] and
+                previous["generation"]<cursor["generation"] and span.window_scope(cursor,previous)
+                and previous["until"]==plan["carry"]["until"] and
                 all(previous[k]==cursor[k] for k in ("guard","study","export","material","target","max_output",
-                         "terra_limit","peak_micro_cny","until","flash_output","wide","window")),"maintenance_clock")
+                         "terra_limit","peak_micro_cny","flash_output","wide","window")),"maintenance_clock")
         cursor=previous

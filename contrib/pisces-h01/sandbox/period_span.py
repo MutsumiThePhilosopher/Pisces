@@ -28,6 +28,10 @@ KEYS=("schema","id","guard","prefix","generation","previous","study","until","ex
       "terra_spent","paid_micro_cny","initiatives")
 SUCCESSOR="pisces.paired.until/2"
 FOLLOW="one-drained-span-successor-with-same-deadline"
+# Explicit operator input only. A maintenance grant can never extend a clock.
+OBSERVE="pisces.paired.until/5"
+SUPERVISED="one-supervised-extension-original-total-budgets"
+MAX_EXTENSION=3*3600
 REVIEW="pisces.paired.until/3"
 RESUME="one-manual-handoff-after-verified-stage-refusal"
 EXTRA=("predecessor_span","flash_output","wide")
@@ -177,19 +181,28 @@ def prior_span(base,info,now,*,review=None):
     return terms
 
 
+def window_scope(obj, prior):
+    """Authorize at most one bounded extension at the drained /4 handoff."""
+    if obj["schema"]==OBSERVE:
+        return (obj["allow"]==SUPERVISED and prior["schema"]==period_window.SCHEMA
+                and prior["allow"]==period_window.ALLOW and
+                prior["until"]<integer(obj["until"],1)<=prior["until"]+MAX_EXTENSION)
+    return (obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW and
+            (prior["schema"],prior["allow"]) in ((period_window.SCHEMA,period_window.ALLOW),
+                 (SUCCESSOR,FOLLOW),(OBSERVE,SUPERVISED)) and obj["until"]==prior["until"])
+
+
 def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     prior,info=template
     carry=info["carry"]
     successor=prior.terra_spent is not None
     incident=obj.get("schema")==REVIEW
     repair=obj.get("schema")==period_window.SCHEMA
-    maintenance=obj.get("schema")==SUCCESSOR and "window" in obj
+    maintenance=obj.get("schema") in (SUCCESSOR,OBSERVE) and "window" in obj
     if maintenance:
         fields(obj,KEYS+EXTRA+("window",))
         require(successor and ancestor and window and obj["window"]==window==ancestor.get("window")
-                and obj["allow"]==FOLLOW and
-                (ancestor["schema"],ancestor["allow"]) in ((period_window.SCHEMA,period_window.ALLOW),
-                    (SUCCESSOR,FOLLOW)) and obj["wide"] is ancestor["wide"] is True and
+                and window_scope(obj,ancestor) and obj["wide"] is ancestor["wide"] is True and
                 obj["flash_output"]==ancestor["flash_output"]==FLASH_LONG,"maintenance_binding")
     elif repair:
         fields(obj,KEYS+EXTRA+("window",))
@@ -211,7 +224,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
                 and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW)
                 and hashed(ancestor)==carry["authority"]
                 and obj["id"]!=uid(obj["predecessor_span"])==ancestor["id"]==carry["span"]
-                and obj["until"]==ancestor["until"]==carry["until"]
+                and ancestor["until"]==carry["until"] and (maintenance or obj["until"]==ancestor["until"])
                 and type(obj["wide"]) is bool and obj["wide"] is report["wide_archive"]
                 and all(obj[k]==ancestor[k] for k in ("guard","study","export","material",
                         "target","max_output","terra_limit","peak_micro_cny"))
@@ -268,8 +281,10 @@ class Span:
         if o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
             self.review=ancestor["incident"]
-        elif o["schema"]==SUCCESSOR and "window" in o:
-            ancestor,self.review,self.inbox_start=period_window.maintenance(base,report,self.start)
+        elif o["schema"] in (SUCCESSOR,OBSERVE) and "window" in o:
+            ancestor,self.review,self.inbox_start=period_window.maintenance(
+                base,report,self.start,supervised=o["schema"]==OBSERVE)
+            require(o["until"]-self.inbox_start<=MAXIMUM,"inbox_clock")
             self.window=ancestor["window"]
         elif o["schema"]==REVIEW:
             self.review=report.get("fault_review")

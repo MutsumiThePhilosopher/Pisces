@@ -496,7 +496,8 @@ HISTORY = 4
 def prior_periods(current):
     """Verify immutable predecessors, including shortened or extended blocks of one span."""
     from sandbox import managed_period as owner,period_status
-    from sandbox.period_span import MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME
+    from sandbox.period_span import (MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
+                                     OBSERVE,SUPERVISED,window_scope)
     from sandbox.period_review import linked
     from sandbox import period_window
     path,info,g=current
@@ -526,6 +527,25 @@ def prior_periods(current):
             auth=owner.read(folder/"authority")
             obj=auth["terms"]
             block=count(carry["block"],96)
+            if obj["schema"]==OBSERVE:
+                require(obj["allow"]==SUPERVISED and seal["ok"] and
+                        carry["inbox_start"]==older["carry"]["inbox_start"] and
+                        g.backends["deepseek"].max_output==obj["flash_output"],"observation_history")
+                if block==1:
+                    previous=path.parent/("span-"+uid(obj["predecessor_span"]))
+                    require(not previous.is_symlink() and older["carry"]["span"]==obj["predecessor_span"]
+                            and seal["reason"]=="drain","observation_parent")
+                    parent=owner.read(previous/"authority")
+                    earlier=parent["terms"]
+                    require(parent["stamp"]==hashed(earlier)==older["carry"]["authority"] and
+                            earlier["id"]==obj["predecessor_span"] and window_scope(obj,earlier) and
+                            earlier["until"]==older["carry"]["until"] and
+                            all(obj[k]==earlier[k] for k in ("guard","study","export","material",
+                                "target","max_output","terra_limit","peak_micro_cny","flash_output",
+                                "wide","window")) and
+                            g.terra_spent==obj["terra_spent"] and
+                            g.flash_paid_micro==obj["paid_micro_cny"] and
+                            g.initiative_limit==obj["initiatives"],"observation_scope")
             if obj["schema"]==SUCCESSOR:
                 if "window" in obj:
                     require(seal["ok"] and carry["inbox_start"]==older["carry"]["inbox_start"],
@@ -543,7 +563,7 @@ def prior_periods(current):
                         (block>1 and carry["inbox_start"]==older["carry"]["inbox_start"] or
                          block==1 and seal["ok"] is False and frame["mail"]["fault"]),"inbox_history")
             require(block>0 and g.terra_spent is not None and
-                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA) and
+                    obj["schema"] in (SCHEMA,SUCCESSOR,REVIEW,period_window.SCHEMA,OBSERVE) and
                     auth["stamp"]==carry["authority"]==hashed(obj) and
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and

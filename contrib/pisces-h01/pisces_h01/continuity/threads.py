@@ -62,6 +62,14 @@ def validate_work(data):
     return data
 
 
+def note_source(work):
+    """Notes from older revisions have unknown provenance. Keep them intact."""
+    if "note" not in work["material"]:
+        return None
+    latest = work["artifacts"][-1] if work["artifacts"] else {}
+    return latest.get("note_source", "earlier")
+
+
 class Threads:
     def __init__(self, journal):
         self.j = journal
@@ -102,12 +110,13 @@ class Threads:
                     dict(thread=tid), event=event, domains=domains)
         return tid
 
-    def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None):
+    def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None,
+               handoff=False):
         """A partial material update; retain earlier versions and distinguish inference from result."""
         with self.j._mutex:
-            return self._revise(tid, expected, delta, refs, unit, receipts, versions)
+            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff)
 
-    def _revise(self, tid, expected, delta, refs, unit, receipts, versions):
+    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff):
         p = validate_delta(delta)
         t, w = self.get(tid)
         if t.version != integer(expected, 1):
@@ -130,6 +139,16 @@ class Threads:
         for rid in receipts:
             event = self.j.events[uid(rid)]
             require(event["kind"] in ("action.terminal", "action.reconciled"), "not_receipt")
+        source = note_source(w.data)
+        if handoff:
+            require(unit and receipts and set(p)=={"note"}, "handoff_scope")
+            # shellm persists FINAL independently. An incidental pause must
+            # not replace a deliberately kept note, including legacy material.
+            if source in ("kept", "earlier"):
+                return w.ref
+            source = "previous_final"
+        elif "note" in p:
+            source = "kept"
         causes = list(dict.fromkeys([t.ref, w.ref, *refs, *p.get("evidence", []), *receipts]))
         event = uuid4()
         thread = {**t.data, **{k: p[k] for k in (*OPTIONAL, "topic", "entities") if k in p},
@@ -143,6 +162,8 @@ class Threads:
         history = list(dict.fromkeys([*w.data["receipts"], *receipts]))
         artifacts = [*w.data["artifacts"], dict(id=event, unit=unit, status="provisional",
                      content_hash=hashed(p), evidence=p.get("evidence", []))]
+        if source:
+            artifacts[-1]["note_source"] = source
         lost = []
         for key_, values, cap in (("coverage", coverage, 64), ("receipts", history, 24),
                                   ("artifacts", artifacts, 16)):
@@ -193,7 +214,10 @@ class Threads:
         t, w = self.get(tid)
         work = w.data if not abbreviated else dict(page=w.data["material"].get("page"),
                                                     missing="summary_only")
-        return dict(thread=tid, revision=t.version, topic=t.data["topic"], goal=t.data["goal"],
+        view = dict(thread=tid, revision=t.version, topic=t.data["topic"], goal=t.data["goal"],
                     next_action=t.data["next_action"], workset=work,
                     work_ref=w.ref, thread_ref=t.ref, waiting=t.data["waiting"],
                     domains=sorted(set(t.domains+w.domains)))
+        if not abbreviated and note_source(w.data):
+            view["note_source"] = note_source(w.data)
+        return view

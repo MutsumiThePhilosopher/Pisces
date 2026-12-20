@@ -338,8 +338,57 @@ class Rebind(unittest.TestCase):
                             study=uuid4(),target=hashed("new"),initiatives=4,flash_output=4096).items():
                 with self.subTest(maintenance=k),self.assertRaises(Rejected):
                     finish(**{k:v})
+            # A separately approved observation window after the same clean
+            # drain can extend time once, without resetting a budget or cursor.
+            extension=dict(follow,schema=span.OBSERVE,allow=span.SUPERVISED,
+                           until=old["until"]+span.MAX_EXTENSION)
+            after_expiry=old["until"]+90
+            with self.assertRaises(Rejected):
+                clock.maintenance(base,final,after_expiry)
+            self.assertEqual(clock.maintenance(base,final,after_expiry,supervised=True),
+                             (repaired,finding,floor))
+            def watch(**kw):
+                return span.bind(dict(extension,**kw),final,tpl,later,after_expiry,f.target,
+                                 ancestor=old,window=proof)
+            self.assertEqual(watch(),hashed(extension))
+            for k,v in dict(allow=span.FOLLOW,until=extension["until"]+1,
+                            paid_micro_cny=0,terra_spent=0,window=hashed("other"),initiatives=4,
+                            flash_output=4096,schema=span.SUCCESSOR,previous=uuid4()).items():
+                with self.subTest(window=k),self.assertRaises(Rejected):
+                    watch(**{k:v})
+            self.assertFalse(span.window_scope(dict(extension,until=extension["until"]+1),extension))
+            self.assertTrue(span.window_scope(dict(follow,until=extension["until"]),extension))
+            fourth=directory("span-"+extension["id"])
+            owner.save(fourth,"authority",dict(terms=extension,stamp=watch(),started=after_expiry))
+            extended=span.next_grant(after,later,uuid4(),after_expiry,extension["until"],f.c,
+                                     live=False,output=15000)
+            chain=dict(state,previous=after.id,authority=watch(),span=extension["id"],
+                       until=extension["until"])
+            newpath,e,_,out,_=install(extended,terminal["generation"]+1,terminal["digest"],
+                            after_expiry+1,extension["until"],hashed("observed"),"codex",carry=chain)
+            self.assertEqual(len(list(readout.prior_periods((newpath,e,extended)))),4)
+            with self.assertRaises(Rejected):
+                list(readout.prior_periods((newpath,dict(e,carry=dict(chain,inbox_start=floor-1)),extended)))
+            newest=dict(final,last_grant=extended.id,generation=out["generation"],
+                        prefix=out["compatibility"]["prefix"],continuity_digest=out["digest"],
+                        epoch=out["epoch"])
+            owner.save(fourth,"closed",dict(closed3,until=extension["until"],ended=after_expiry+500))
+            frame4=owner.read(newpath/"drained")
+            frame4["summary"]["phase"]="drain"
+            put(newpath/"drained",frame4)
+            put(newpath/"sealed",dict(out,reason="drain"))
+            for d in (newpath,fourth):
+                (d/"drain").touch(mode=0o600)
+            self.assertEqual(clock.maintenance(base,newest,after_expiry+510),(extension,finding,floor))
+            with self.assertRaises(Rejected):
+                clock.maintenance(base,newest,after_expiry+510,supervised=True)
+            total,_=span.account(base,guard,newest,review=finding,window=proof)
+            self.assertEqual((total.submitted,total.terra,total.flash),
+                             (later.submitted+1,later.terra+12000,later.flash))
             for d in (lastpath,third):
                 (d/"halt").touch(mode=0o600)
+                with self.assertRaises(Rejected):
+                    clock.maintenance(base,final,after_expiry,supervised=True)
                 with self.assertRaises(Rejected):
                     clock.maintenance(base,final,now3)
                 (d/"halt").unlink()
