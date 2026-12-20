@@ -3,7 +3,12 @@ import hashlib
 import json
 import subprocess
 
+import os
+from pathlib import Path
+
 from support import Case
+from sandbox.profile import install
+from pisces_h01 import budget
 
 
 def sha(text):
@@ -11,6 +16,32 @@ def sha(text):
 
 
 class History(Case):
+    def test_T09_long_local_trigger_and_inner_context(self):
+        n=self.native
+        install(n,self.control)
+        budget.create(self.control.directory,"offline-h01",max_calls=2,max_seconds=60,max_output=8192)
+        n.env.update(OFFLINE_MODE="no-reply",HEADLONG_H01_NATIVE_HISTORY="1",
+                     HEADLONG_H01_CONTEXT_TARGET="524288",RESPONDER_PERSON_NOTES="0")
+        for i in range(14):
+            n.append("thought",source="monolith",content=f"earlier local entry {i}.")
+        message="first\n"+("direct question 🪻\t"*8200)+"last\n"
+        sid=n.append("message",source="chat",content=message,**{"from":"peer","to":n.name})
+        step=n.rows("message")[-1]
+        self.assertEqual(step["step_id"],sid)
+        self.assertGreater(len(message.encode()),131072)
+        path=Path(n.env["THINKERS_DIR"])/"responder/step"
+        proc=n.call(str(path),data=json.dumps(step))
+        self.assertNotIn("Argument list too long",proc.stderr)
+        rec,=n.requests("responder")
+        self.assertEqual(sha(rec["messages"][-1]["content"]),sha(message))
+        self.assertEqual(sum(m["content"]==message for m in rec["messages"]),1)
+        for i in range(14):
+            self.assertIn(f"earlier local entry {i}.",rec["messages"][-2]["content"])
+        self.assertEqual(n.rows("message"),[step])
+        if "H01_EVIDENCE" in os.environ:
+            (Path(os.environ["H01_EVIDENCE"])/"local-responder.json").write_text(
+                json.dumps(rec,ensure_ascii=False,sort_keys=True))
+
     def test_native_show_filter_tree_and_history(self):
         n=self.native
         n.env["HEADLONG_H01_COGNITION"]="1"

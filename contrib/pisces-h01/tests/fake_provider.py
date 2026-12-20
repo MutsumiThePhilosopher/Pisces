@@ -32,7 +32,7 @@ elif "Choose ONE function for this wakeup" in req or "Follow what holds your int
     reply = "```bash\n" + code + "\n```"
 elif ("Check before you answer:" in sys_prompt or "Respond to the latest message using the available protocol." in sys_prompt) and ("reply" in sys_prompt.lower() or "Respond to the latest message" in sys_prompt):
     role = "responder"
-    reply = "Local receipt."
+    reply = "NO_REPLY" if os.environ.get("OFFLINE_MODE")=="no-reply" else "Local receipt."
 else:
     role = "auxiliary"
     reply = "Local note."

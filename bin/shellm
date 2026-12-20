@@ -1574,12 +1574,12 @@ make_env_name() {
 
 # Stop parents before discovering children, so a producer cannot keep forking
 # while we kill its tree. Linux exposes children in /proc (no procps dependency
-# in a minimal container); macOS has ps. Walk all Linux threads, since a worker
-# thread can create children too. This also reaches nested shellm process groups.
+# on full kernels). Some kernels omit task children; use the same ps fallback as macOS.
+# Walk all Linux threads, including workers and nested shellm process groups.
 _kill_exec_tree() {
     local pid="$1" children="" child task
     kill -STOP "$pid" 2>/dev/null || return 0
-    if [[ -d "/proc/$pid/task" ]]; then
+    if [[ -r "/proc/$pid/task/$pid/children" ]]; then
         for task in /proc/"$pid"/task/*/children; do
             children=""
             read -r children < "$task" 2>/dev/null || true

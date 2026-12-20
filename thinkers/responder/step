@@ -294,9 +294,9 @@ fi
 # history and thread context, de-duplicated by step id, in time order. The
 # trigger always ends the list exactly once (it is usually already indexed,
 # but may not be if the index update lost a race).
-convo_sel=$(printf '%s\n' "$history_json" "$thread_json" | jq -sc --arg h "$_h01" \
-    --arg me "$IDENTITY_NAME" --arg c "$trigger_content" --arg t "$trigger_step_id" "$_age_jq"'
-    .[0] as $person | .[1] as $thread | ($person | INDEX(.step_id // "")) as $pids
+convo_sel=$(printf '%s\n' "$history_json" "$thread_json" "$step_json" | jq -sc --arg h "$_h01" --arg w "$_wide" \
+    --arg me "$IDENTITY_NAME" --arg t "$trigger_step_id" "$_age_jq"'
+    (.[2].content|tostring|if $w=="1" then . else sub("\n+$";"") end) as $c | .[0] as $person | .[1] as $thread | ($person | INDEX(.step_id // "")) as $pids
     | ($person + $thread)
     | unique_by(.step_id) | sort_by(.ts // "")
     | map((.step_id // "") as $sid
@@ -305,15 +305,15 @@ convo_sel=$(printf '%s\n' "$history_json" "$thread_json" | jq -sc --arg h "$_h01
             else empty end)
     | map(select(.step_id != $t)) + [{role:"user", content:$c, step_id:$t, thread_only:false}]
     | (if $h!="1" and (.[0].role // "user") == "assistant" then .[1:] else . end)' 2>/dev/null) \
-    || convo_sel=$(jq -nc --arg c "$trigger_content" --arg t "$trigger_step_id" '[{role:"user", content:$c, step_id:$t, thread_only:false}]')
+    || convo_sel=$(printf '%s' "$trigger_content" | jq -Rsc --arg t "$trigger_step_id" '[{role:"user", content:., step_id:$t, thread_only:false}]')
 convo_json=$(printf '%s' "$convo_sel" | jq -c --arg w "$_wide" 'map(if $w=="1" then {role,content,step_id} else {role,content} end)')
 now_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 
 inner_sel="" inner_context=""
 if [[ "${HEADLONG_H01_MANAGED:-}" != 2 || "${HEADLONG_H01_WORKSPACE:-}" != 1 ]]; then
     # In managed workspace mode only signed activity may cross this boundary.
-    inner_sel=$(printf '%s\n' "$recent_context" | jq -cn --rawfile rows /dev/stdin \
-        '$rows | split("\n")[] | fromjson? // empty | select(.type != "message")' 2>/dev/null | tail -n 8) || inner_sel=""
+    inner_sel=$(printf '%s\n' "$recent_context" | jq -cn --rawfile rows /dev/stdin --arg w "$_wide" \
+        '[$rows | split("\n")[] | fromjson? // empty | select(.type != "message")] | (if $w=="1" then . else .[-8:] end)[]' 2>/dev/null) || inner_sel=""
     inner_context=$(printf '%s\n' "$inner_sel" | jq -r \
         '"[\(.type)] \(.content|tostring)"' 2>/dev/null) || inner_context=""
 fi
