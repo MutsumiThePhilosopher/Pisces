@@ -1,0 +1,242 @@
+{
+  "schema": "pisces.deepseek.public_synthetic_receipts/1",
+  "source": "sandbox/deep_trial.py",
+  "runner_commit": "5dad65e29e5ff0f4c7191d875513f53a3051b30e",
+  "runner_sha256": "829b146755db18608aacb6f0d4cde013adc01e7b8dd79907660f59abfd977fb6",
+  "date": "2026-12-19",
+  "scope": "One synthetic pair. Nominal effort from request acknowledgement. No private model data, identity, text, service IDs or authentication data.",
+  "method": "deploy/deepseek-study --authorize-flash-synthetic-only <new-study-uuid>",
+  "external": true,
+  "synthetic": true,
+  "seed_commitment": "97e6696ddb06a551641033712367a485be74d0eb82c3eae2040a5510822d0298",
+  "max_calls": 10,
+  "max_seconds": 900,
+  "max_micro_cny": 2000000,
+  "provider_hard_cap": false,
+  "elapsed_ms": 34959,
+  "status": "PASS",
+  "billed": null,
+  "quote": "migration/deepseek-catalog.json",
+  "tests": [
+    {
+      "mode": "tools",
+      "status": "PASS",
+      "model": "deepseek-flash",
+      "simulated": false,
+      "stream": true,
+      "result": {
+        "code": 0,
+        "finish": "local_final",
+        "first_used": true,
+        "pair_used": true,
+        "tools": 1,
+        "units": 3,
+        "unknown": 0,
+        "withheld": 0,
+        "stopped": true
+      },
+      "totals": {
+        "in_tok": 14788,
+        "out_tok": 596,
+        "think_tok": 474,
+        "cached": 9344,
+        "uncached": 5444,
+        "estimated_offpeak_micro_cny": 8016,
+        "estimated_peak_micro_cny": 16031
+      },
+      "calls": [
+        {
+          "number": 1,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 0,
+            "feedback": 0,
+            "opaque": 0,
+            "toolless": 0
+          },
+          "http": 200,
+          "request_bytes": 17226,
+          "usage": {
+            "cached": 0,
+            "in_tok": 4145,
+            "out_tok": 231,
+            "think_tok": 182,
+            "uncached": 4145
+          },
+          "dispatch_to_end_ms": 1194,
+          "first_byte_ms": null,
+          "wire_sha256": "d8cc439424bdbc61b5ba18d8f7b12b343f4ae4a040f73b2fe3deef9247fcf06e",
+          "actions": 1,
+          "finish": "tool_calls",
+          "estimated_offpeak_micro_cny": 5069,
+          "estimated_peak_micro_cny": 10138
+        },
+        {
+          "number": 2,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 1,
+            "feedback": 1,
+            "opaque": 1,
+            "toolless": 0
+          },
+          "http": 200,
+          "request_bytes": 20321,
+          "usage": {
+            "cached": 4352,
+            "in_tok": 4962,
+            "out_tok": 116,
+            "think_tok": 87,
+            "uncached": 610
+          },
+          "dispatch_to_end_ms": 821,
+          "first_byte_ms": null,
+          "wire_sha256": "84acebf67833a69a01b5a421f018c955096e822183d7032cc5c1c02a9a96238f",
+          "actions": 0,
+          "finish": "stop",
+          "estimated_offpeak_micro_cny": 1162,
+          "estimated_peak_micro_cny": 2323
+        },
+        {
+          "number": 3,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 2,
+            "feedback": 1,
+            "opaque": 2,
+            "toolless": 1
+          },
+          "http": 200,
+          "request_bytes": 22864,
+          "usage": {
+            "cached": 4992,
+            "in_tok": 5681,
+            "out_tok": 249,
+            "think_tok": 205,
+            "uncached": 689
+          },
+          "dispatch_to_end_ms": 1410,
+          "first_byte_ms": null,
+          "wire_sha256": "017730bbd19e4ad6c221521d907c96a08e7fddd8f7c2aa7165ea68ce884ed4f2",
+          "actions": 0,
+          "finish": "stop",
+          "estimated_offpeak_micro_cny": 1785,
+          "estimated_peak_micro_cny": 3570
+        }
+      ]
+    },
+    {
+      "mode": "text",
+      "status": "PASS",
+      "model": "deepseek-flash",
+      "simulated": false,
+      "stream": false,
+      "result": {
+        "code": 0,
+        "finish": "local_final",
+        "first_used": true,
+        "pair_used": true,
+        "tools": 0,
+        "units": 3,
+        "unknown": 0,
+        "withheld": 0,
+        "stopped": true
+      },
+      "totals": {
+        "in_tok": 12819,
+        "out_tok": 532,
+        "think_tok": 448,
+        "cached": 7808,
+        "uncached": 5011,
+        "estimated_offpeak_micro_cny": 7296,
+        "estimated_peak_micro_cny": 14591
+      },
+      "calls": [
+        {
+          "number": 1,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 0,
+            "feedback": 0,
+            "opaque": 0,
+            "toolless": 0
+          },
+          "http": 200,
+          "request_bytes": 15800,
+          "usage": {
+            "cached": 0,
+            "in_tok": 3646,
+            "out_tok": 170,
+            "think_tok": 154,
+            "uncached": 3646
+          },
+          "dispatch_to_end_ms": 815,
+          "first_byte_ms": null,
+          "wire_sha256": "4ccc5260190a8fc8a74a0102c620582febe4c842a7d4893243141899aa36c363",
+          "actions": 0,
+          "finish": "stop",
+          "estimated_offpeak_micro_cny": 4326,
+          "estimated_peak_micro_cny": 8652
+        },
+        {
+          "number": 2,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 1,
+            "feedback": 0,
+            "opaque": 0,
+            "toolless": 1
+          },
+          "http": 200,
+          "request_bytes": 17926,
+          "usage": {
+            "cached": 3584,
+            "in_tok": 4266,
+            "out_tok": 159,
+            "think_tok": 129,
+            "uncached": 682
+          },
+          "dispatch_to_end_ms": 1083,
+          "first_byte_ms": null,
+          "wire_sha256": "d599589530914f95ee5aaeb4e676f428d25bc1da406ad646843e92214496ede3",
+          "actions": 0,
+          "finish": "stop",
+          "estimated_offpeak_micro_cny": 1390,
+          "estimated_peak_micro_cny": 2780
+        },
+        {
+          "number": 3,
+          "request_effort": "max",
+          "effort_basis": "request_ack",
+          "history": {
+            "assistants": 2,
+            "feedback": 0,
+            "opaque": 0,
+            "toolless": 2
+          },
+          "http": 200,
+          "request_bytes": 20121,
+          "usage": {
+            "cached": 4224,
+            "in_tok": 4907,
+            "out_tok": 203,
+            "think_tok": 165,
+            "uncached": 683
+          },
+          "dispatch_to_end_ms": 2440,
+          "first_byte_ms": null,
+          "wire_sha256": "0cc64992c076038fa640235857c6d04b30d04ef467d631805249e2febb4766b2",
+          "actions": 0,
+          "finish": "stop",
+          "estimated_offpeak_micro_cny": 1580,
+          "estimated_peak_micro_cny": 3159
+        }
+      ]
+    }
+  ]
+}

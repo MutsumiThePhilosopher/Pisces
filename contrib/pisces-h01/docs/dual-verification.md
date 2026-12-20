@@ -83,7 +83,7 @@ python3 -B tests/check_release.py --compare "$H01_EVIDENCE/test.log"
 | M2 | PASS | `gateway`、`ledger`、`scheduler`、[实际时间线](../migration/native-continuity.json) | 一槽，允许异步收件和并行工具，未知远端占用不回收 |
 | M3 | PASS | `native`、`direct`、`outbound`、[先答后补](../migration/two-stage.json)、[跨段样例](../migration/synthetic-handoff.json) | 真实 dispatcher 与沙箱，合成 Slack 对端 |
 | M4 | PARTIAL | [Codex schema](../migration/codex-schema.json)、[隔离策略](../migration/codex-policy.json)、[本地线协议](../migration/codex-wire.json) | 真实授权的高级会话实验 NOT_RUN。仅临时会话可进入正式路径 |
-| M5 | PASS | [Flash 真实合成数据](../migration/deepseek-synthetic.json)和 D01–D07 离线故障注入 | 仅已探测的 Flash 工具和文本协议。不推断其他型号、实际算力或账单 |
+| M5 | PASS | [Flash 真实合成数据](../migration/deepseek-synthetic-5dad65e.json)和 D01–D07 离线故障注入 | 仅已探测的 Flash 工具和文本协议。不推断其他型号、实际算力或账单 |
 | M6 | PARTIAL | [双向对照](../migration/transfer-pair.json)、[启用广播](../migration/board-on.json)与[关闭广播](../migration/board-off.json) | 迁移、读测和两个消费者的因果性已验证。长期真实行为及自动路由未验证 |
 | M7 | PARTIAL | [交接与交还](../migration/foreground-rehearsal.json)、[停止及故障](../migration/controlled-termination.json)、两机原生回归 | 云开发内核存在原生失败。未强制对实际身份回退、复现损坏或触发未知外发 |
 
@@ -150,12 +150,21 @@ python3 -B tests/check_release.py --compare "$H01_EVIDENCE/test.log"
 | D04 | PASS | 真实工具组还包含无调用的 assistant 消息。历史回传逐条核对，离线缺项拒绝 |
 | D05 | PASS | deep_tools、flash_long。模拟残缺 JSON、超限及断流，无未完成工具执行。没有在线人为断流 |
 | D06 | PASS | deep_protocol、period_span、period_pair、flash_long。协议段切换、撤权、长流、价格和累计额度校验 |
-| D07 | PARTIAL | [实际用量](../migration/deepseek-synthetic.json)能核算缓存、输入、输出和推理子项。effort 仅有请求被接受依据，无法独立量出服务端算力 |
+| D07 | PARTIAL | [实际用量](../migration/deepseek-synthetic-5dad65e.json)能核算缓存、输入、输出和推理子项。effort 仅有请求被接受依据，无法独立量出服务端算力 |
 | D08 | NOT_RUN | 可选 Beta 前缀续写未启用，DEFERRED |
 
 ### 真实合成数据与尚欠对照
 
-[真实 Flash 合成试验](../migration/deepseek-synthetic.json)共用 34.959 秒、6 次提交，身份和消息均为合成。没有取得账单和首字节计时。输入中已含缓存，输出中已含推理，峰价为本地报价估算。
+2026-12-20 的[最新独立验收](../migration/deepseek-synthetic.json)使用 `409fe95` 中的合成测试程序。测试指令明确要求把结束赋值写在产生答案的同一个 Bash 块里。两个校验值仍须从隔离工作目录读出，执行、计量和结束判定保持原样。`tests/check_continuity.py` 直接核对本次程序摘要和每次请求的用量。两组共用 41.010 秒，均返回 `local_final`。本项只检验 DeepSeek 工具和文本协议。
+
+| 本次条件 | 请求 | 输入 | 缓存命中 | 输出 | 其中推理 | 峰价估算（元） |
+|---|---:|---:|---:|---:|---:|---:|
+| 工具与协议继承 | 3 | 10241 | 6912 | 756 | 637 | 0.012984 |
+| 无工具 | 3 | 7839 | 4480 | 1891 | 1805 | 0.022027 |
+
+此前两份未通过记录分别在输出截断和提案拒绝时终止。两份记录均保留在控制端，合计 14 次请求，估算 0.148560 元。本轮 6 次请求估算 0.035011 元，三轮共计 0.183571 元。旧测试的成功项未用于补足本轮。以下为保留的历史数据。
+
+[真实 Flash 合成试验](../migration/deepseek-synthetic-5dad65e.json)共用 34.959 秒、6 次提交，身份和消息均为合成。没有取得账单和首字节计时。输入中已含缓存，输出中已含推理，峰价为本地报价估算。
 
 | 条件 | 请求 | 输入 | 缓存命中 | 输出 | 其中推理 | 峰价估算（元） |
 |---|---:|---:|---:|---:|---:|---:|
