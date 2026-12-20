@@ -64,7 +64,7 @@ def run(slot, source, *, telemetry):
     launch,model=session["launch"],session["model"]
     records,answers=[],[]
     def offline(auth,_,prompt):
-        require(auth is None and "Follow what holds your interest" in prompt["messages"][0]["content"],
+        require(auth is None and "H01 queries and proposals:" in prompt["messages"][0]["content"],
                 "unexpected_model_request")
         code,action=decision(prompt["messages"])
         block=data(prompt["messages"][0]["content"])

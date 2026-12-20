@@ -6,11 +6,11 @@ import re
 import tempfile
 from dataclasses import replace
 
-from .. import belief
+from .. import belief, meter
 from ..codec import Rejected, canonical, hashed, one, public_data, require
 from ..runtime import session
-from .actions import Result, limited, tool_script
-from .providers.deep_wire import TOOLS,correctable
+from .actions import Result, tool_script
+from .providers.deep_wire import TOOLS,correctable,selector
 from .policy import MIXED
 from .stage import content, stamp
 
@@ -34,26 +34,65 @@ def operation(item):
     return "sandbox job "+hashed(value)[:12]
 
 
-def read(c,kind,value):
-    if kind=="memory_read":
-        directory=c.identity/"memories"
-        require(directory.resolve(strict=True)==directory,"memory_store")
-        ids=sorted(p.stem for p in directory.glob("*.md") if p.is_file() and not p.is_symlink()
-                   and re.fullmatch("[a-zA-Z0-9_-]{1,96}",p.stem))
-        if value=="index":
-            result=dict(ids=ids[-32:],omitted=max(0,len(ids)-32))
-        elif value in ids:
-            data=content(directory/(value+".md"))
-            result=dict(id=value,text=limited(data,6144),truncated=len(data)>6144,hash=stamp(data))
+def memory(directory,value,profile):
+    require(directory.resolve(strict=True)==directory,"memory_store")
+    ids=sorted(p.stem for p in directory.glob("*.md") if p.is_file() and not p.is_symlink()
+               and re.fullmatch("[a-zA-Z0-9_-]{1,96}",p.stem))
+    which,start,count,expected=selector(value)
+    if which=="index":
+        rows,version,field=ids,hashed(ids),"ids"
+    elif which in ids:
+        raw=content(directory/(which+".md"))
+        rows,version,field=raw.decode(),stamp(raw),"text"
+    else:
+        return dict(id=which,status="unknown")
+    if expected and expected!=version:
+        return dict(id=which,status="version_changed",version=version)
+    require(0<=start<max(1,len(rows)),"memory_offset")
+    # Decode before slicing. Keep enough space even for another layer of JSON
+    # escaping in the assistant/tool exchange. Actual requests are metered again.
+    end=min(len(rows),start+count)
+    wide=profile is not None and profile.target
+    def result(pos):
+        item=dict(id=which,offset=start,total=len(rows),version=version,truncated=pos<len(rows),
+                  next=f"{which}@{pos},{count},{version}" if pos<len(rows) else None)
+        item[field]=rows[start:pos]
+        if field=="ids":
+            item["omitted"]=len(rows)-pos
         else:
-            result=dict(id=value,status="unknown")
+            item["hash"]=version
+        return item
+    from .capacity import counter
+    def fits(pos):
+        encoded=canonical(result(pos))
+        if not wide:
+            return len(encoded.encode())<=6144
+        return len(encoded.encode())<meter.FIELD//2 and (
+            counter(profile.provider).text(encoded)<(min(profile.verified_window_tokens or profile.target,
+                profile.target)-profile.max_output)*3//4)
+    if not fits(end):
+        lo,hi=start,end
+        while lo<hi:
+            mid=(lo+hi+1)//2
+            if fits(mid):
+                lo=mid
+            else:
+                hi=mid-1
+        end=lo
+        require(end>start,"memory_too_large")
+    return result(end)
+
+
+def read(c,kind,value,profile=None):
+    if kind=="memory_read":
+        result=memory(c.identity/"memories",value,profile)
     else:
         one(kind,("world_query",))
         with session(c) as r:
             r.drain()
             result=belief.query(r.db,dict(entity=value))
     answer=public_data(canonical(result))
-    require(len(answer.encode())<=24576,"read_too_large")
+    require(len(answer.encode())<=(meter.FIELD if profile and profile.target else 24576),"read_too_large")
     return Result(0,stdout=answer).raw()
 
 
@@ -72,7 +111,7 @@ async def execute(launch,unit,item):
         try:
             b.check(unit)
             await b.record(ident,"running",capability=kind,attempts=1,started=b.j.clock())
-            receipt=await asyncio.to_thread(read,b.c,kind,value)
+            receipt=await asyncio.to_thread(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
             b.check(unit)
         except Rejected:
             await b.record(ident,"cancelled",reason="read_denied",ended=b.j.clock())
@@ -132,6 +171,7 @@ async def native_tools(launch, outcome, invocation):
                                 provider.checkpoint(unit["session"]))
         # The same, networkless result verifier authorizes the provider feedback
         # and the native record. No free-form assistant or reasoning fields enter it.
+        from .parts import link
         outputs=[]
         commands=[]
         for item,(ident,raw),ref in zip(batch[:len(proofs)],proofs,refs,strict=True):
@@ -147,12 +187,14 @@ async def native_tools(launch, outcome, invocation):
                 step=await asyncio.to_thread(launch.host.n.append,"reasoning",run_id=launch.run,
                     cmd=code,action_ref=ref,request_ref=outcome.id)
                 commands.append(step)
+                launch.verified_rows[step]=link("assistant",item["id"],raw,code)
             record={"run_id":launch.run,"tool":item["name"],"action_ref":ref,
                     "operation":operation(item),
                     "request_ref":outcome.id,"result_ref":hashed(raw),
                     "stdout":raw["stdout"],"stderr":raw["stderr"],"exit":raw["rc"]}
             sid=await asyncio.to_thread(launch.host.n.append,"shell-output",**record)
             outputs.append(sid)
+            launch.verified_rows[sid]=link("user",item["id"],raw,None,record)
         if final is not None:
             # Only the settled receipt can close this run. Nothing in stdout,
             # private protocol fields or a failed worker can do so.

@@ -16,18 +16,18 @@ sys_prompt = ""
 if "--system-prompt-file" in sys.argv:
     sys_prompt = Path(sys.argv[sys.argv.index("--system-prompt-file") + 1]).read_text()
 
-if sys_prompt.startswith("You are the AI agent whose life log this is."):
+if sys_prompt.startswith(("You are the AI agent whose life log this is.","Trajectory rollup v2.")):
     role = "recap"
     reply = '{"summary":"I recorded a local test sequence.","themes":["local"],"step_ids":[]}'
-elif "Analyze the context and goal of this shellm run." in req:
+elif "Analyze the context and goal of this shellm run." in req or "Describe the supplied run inputs." in sys_prompt:
     role = "summary"
     reply = '{"tldr":"Offline run","full_summary":null}'
-elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
+elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req or "Headlong Monolith Bash protocol" in sys_prompt:
     role = "monolith"
     code = decision(req, os.getenv("OFFLINE_MODE", ""), not any(capture.glob("*-monolith.json")),
                     feedback=msgs[-1]["content"] if len(msgs) > 1 and msgs[-1]["role"] == "user" else None)
     reply = "```bash\n" + code + "\n```"
-elif "Check before you answer:" in sys_prompt and "reply" in sys_prompt.lower():
+elif ("Check before you answer:" in sys_prompt or "Respond to the latest message using the available protocol." in sys_prompt) and ("reply" in sys_prompt.lower() or "Respond to the latest message" in sys_prompt):
     role = "responder"
     reply = "Local receipt."
 else:

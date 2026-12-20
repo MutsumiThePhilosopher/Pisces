@@ -8,7 +8,7 @@ from .journal import change, integer, uuid4
 from .threads import Threads
 
 PENDING = ("reserved", "running", "cancelling", "unknown")
-USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached")
+USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached", "cache_write")
 TERMINALS = ("completed", "cancelled", "failed", "rejected", "unknown")
 
 
@@ -17,7 +17,8 @@ def usage(values):
         return None
     fields(values, (), USAGE_KEYS)
     result = {k: integer(x) for k, x in values.items() if x is not None}
-    for field, parent in (("think_tok", "out_tok"), ("cached", "in_tok"), ("uncached", "in_tok")):
+    for field, parent in (("think_tok", "out_tok"), ("cached", "in_tok"), ("uncached", "in_tok"),
+                          ("cache_write", "in_tok")):
         if field in result and parent in result:
             require(result[field] <= result[parent], "usage_breakdown")
     if {"cached", "uncached", "in_tok"} <= result.keys():
@@ -85,7 +86,7 @@ class Receipt:
         if self.protocol is not None:
             fields(self.protocol, (), ("usage_basis","tail","segment","counts","manifest",
                                        "rollover","capability","presentation","result","retry_after",
-                                       "wire_bytes","input_kind","effort_field"))
+                                       "wire_bytes","input_kind","effort_field","capacity","prefix"))
         # No raw completion, reasoning stream, native endpoint or rollout goes to the ledger.
         return dict(request=uid(self.request), grant=uid(self.grant), epoch=integer(self.epoch, 1),
                     generation=integer(self.generation, 1), provider=name(self.provider),

@@ -52,7 +52,13 @@ def failure_report(obj):
 
 def task_hint(prompt):
     """Diagnostic only. This classification never grants or selects a capability."""
-    if "You are the AI agent whose life log" in prompt["system"]:
+    if limits.private_shell(prompt["system"]):
+        return "monolith"
+    if prompt["system"].startswith("Private person notes v2."):
+        return "notes"
+    if "Respond to the latest message using the available protocol." in prompt["system"]:
+        return "responder"
+    if "You are the AI agent whose life log" in prompt["system"] or prompt["system"].startswith("Trajectory rollup v2.") :
         return "recap"
     if "Check before you answer:" in prompt["system"]:
         return "responder"
@@ -90,13 +96,15 @@ def decode(obj, limit, *, operator=False, shared=False, span=None):
     return result
 
 
-def system_text(args):
+def system_text(args, *, maximum=65536):
     system = ""
     if "--system-prompt-file" in args:
         path = Path(args[args.index("--system-prompt-file")+1])
         require(path.parent.name.startswith("llm-adapter.") and not path.is_symlink(), "prompt_file")
         with path.open("rb") as f:
-            system = f.read(65537).decode()
+            raw=f.read(maximum+1)
+            require(len(raw)<=maximum,"message_text")
+            system=raw.decode()
     return system
 
 

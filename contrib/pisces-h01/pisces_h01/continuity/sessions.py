@@ -38,7 +38,8 @@ class Sessions:
 
     def policy(self, backend, inv):
         g = self.controls.grant
-        return hashed([g.policy_version, g.purpose, vars(g.backends[backend]), inv.role,
+        from .context import REVISION
+        return hashed([REVISION,g.policy_version, g.purpose, vars(g.backends[backend]), inv.role,
                        inv.native["system"], self.providers[backend].version])
 
     def staged(self, e):

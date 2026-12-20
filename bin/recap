@@ -44,6 +44,8 @@ KEEP_TYPES='["thought","action","observation","message","feedback","final","shel
 # stale rendered.tsv is rebuilt instead of mixing formats. (A KEEP_TYPES
 # change is detected independently — the keep set is stored in the meta.)
 RENDER_VERSION=1
+_wide="${HEADLONG_H01_NATIVE_HISTORY:-0}"
+[[ "$_wide" == 1 ]] && RENDER_VERSION=2
 
 # --- Tiered rollups / --context (see design/tiered_memory.md) ---
 CONTEXT=0
@@ -194,7 +196,7 @@ _render_steps() {
     # high-water mark and duplicate on the next incremental pass.
     tail -n "+$from_line" "$JSONL" \
         | { if [[ -n "$limit" ]]; then head -n "$limit"; else cat; fi; } \
-        | jq -r --argjson keep "$KEEP_TYPES" --argjson off "$((from_line - 1))" '
+        | jq -r --arg wide "$_wide" --argjson keep "$KEEP_TYPES" --argjson off "$((from_line - 1))" '
         def epoch_min:
           (tostring
            | capture("^(?<y>[0-9]{4})-(?<mo>[0-9]{2})-(?<d>[0-9]{2})T(?<h>[0-9]{2}):(?<mi>[0-9]{2})(:[0-9]{2})?([.][0-9]+)?(?<tz>Z|[+-][0-9]{4})?")
@@ -238,11 +240,11 @@ _render_steps() {
                        + "model " + ((.model // "?") | tostring)
                        + (if (.launched_by // "") == "" and (.command // "") != ""
                           then ", cmd " + ((.command | tostring
-                                            | gsub("[\\t\\n\\r]+"; " "))[-200:])
+                                            | gsub("[\\t\\n\\r]+"; " ")) | if $wide=="1" then . else .[-200:] end)
                           else "" end)
                    else
                        ((.content // .command // .tldr // "") | tostring
-                        | gsub("[\\t\\n\\r]+"; " ") | .[0:500])
+                        | if $wide=="1" then . else gsub("[\\t\\n\\r]+"; " ") | .[0:500] end)
                    end)
             ),
             ((.ts // "") | epoch_min)
@@ -287,6 +289,10 @@ _llm_json() {
     # Returns 2 when the model refused the input: that is decided by the
     # content, so a retry gets the same answer.
     local model="$1" system="$2" user="$3" max_tokens="${4:-2048}" attempt raw cleaned errf
+    local kind="$system"
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+        system=$("${HEADLONG_H01_HOOK:?}" render summary "$kind" </dev/null) || return 1
+    fi
     errf=$(mktemp "${TMPDIR:-/tmp}/recap-llm.XXXXXX") || return 1
     for attempt in 1 2; do
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "$attempt" == 2 ]]; then break; fi
@@ -296,7 +302,9 @@ _llm_json() {
         cleaned=$(printf '%s\n' "$raw" | sed '/^```/d')
         if printf '%s' "$cleaned" | jq -se 'length == 1 and (.[0] | type == "object")' >/dev/null 2>&1; then
             rm -f "$errf"
-            printf '%s' "$cleaned"
+            if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+                printf '%s\0%s' "$user" "$cleaned" | "${HEADLONG_H01_HOOK:?}" render validate "$kind" || return 1
+            else printf '%s' "$cleaned"; fi
             return 0
         fi
         note "model did not return a single JSON object (attempt $attempt), retrying"
@@ -342,22 +350,20 @@ _summarize_window() {
     body=$(_llm_json "$MAP_MODEL" "$_WINDOW_SYSTEM" "$window_text") \
         || die "episode $idx: model did not produce valid JSON"
 
-    jq -n -c \
-        --argjson idx "$idx" \
-        --argjson body "$body" \
+    jq -c --argjson idx "$idx" \
         --argjson start "$first_line" --argjson stop "$last_line" \
         --arg fs "$first_step" --arg ls "$last_step" \
         --arg fts "$first_ts" --arg lts "$last_ts" \
         --argjson n "$n" --argjson partial "$partial" \
         --arg model "$MAP_MODEL" --arg created "$(date +%Y-%m-%dT%H:%M:%S)" '
-        {idx: $idx, raw_start_line: $start, raw_end_line: $stop,
+        . as $body | {idx: $idx, raw_start_line: $start, raw_end_line: $stop,
          first_step: $fs, last_step: $ls, first_ts: $fts, last_ts: $lts,
          n_steps: $n, partial: $partial, model: $model, created: $created}
         + {title: ($body.title // "untitled"),
            summary: ($body.summary // ""),
            themes: ($body.themes // []),
            notable_steps: ($body.notable_steps // [])}
-    ' >> "$EPISODES"
+    ' <<<"$body" >> "$EPISODES"
 }
 
 _reduce_themes() {
@@ -373,6 +379,7 @@ _reduce_themes() {
         + "  notable: " + ([.notable_steps[]? | "[\(.step)] \(.note)"] | join("; "))
     ' "$EPISODES")
 
+    [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]] && episode_text=$(jq -cs '.' "$EPISODES")
     note "reducing $n_episodes episodes into themes"
     local body
     body=$(_llm_json "$REDUCE_MODEL" "$_REDUCE_SYSTEM" "$episode_text" 8192) \
@@ -381,16 +388,14 @@ _reduce_themes() {
     local last_end total_lines
     last_end=$(tail -1 "$EPISODES" | jq -r '.raw_end_line')
     total_lines=$(wc -l < "$JSONL" | tr -d ' ')
-    jq -n \
-        --argjson body "$body" \
-        --argjson episodes "$n_episodes" \
+    jq --argjson episodes "$n_episodes" \
         --argjson last_end "$last_end" \
         --argjson total "$total_lines" \
         --arg model "$REDUCE_MODEL" --arg generated "$(date +%Y-%m-%dT%H:%M:%S)" '
-        {generated_at: $generated, model: $model,
+        . as $body | {generated_at: $generated, model: $model,
          episodes: $episodes, raw_end_line: $last_end, total_lines: $total,
          arc: ($body.arc // ""), themes: ($body.themes // [])}
-    ' > "$THEMES.tmp" && mv "$THEMES.tmp" "$THEMES"
+    ' <<<"$body" > "$THEMES.tmp" && mv "$THEMES.tmp" "$THEMES"
 }
 
 # ---------------------------------------------------------------------------
@@ -522,6 +527,11 @@ _ROLLUP_SYSTEM='You are the AI agent whose life log this is. Summarize this one 
  "themes": ["1-4 short kebab-case topics"],
  "step_ids": ["up to 4 of the most important 8-char step ids that literally appear in the input"]}'
 
+if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+    _WINDOW_SYSTEM=episode _REDUCE_SYSTEM=overview _ROLLUP_SYSTEM=rollup ROLLUP_PROMPT_VERSION=6
+fi
+if [[ "$_wide" == 1 && "$CTX_BUDGET" == auto ]]; then CTX_BUDGET="${HEADLONG_H01_CONTEXT_TARGET:?}"; fi
+
 _ctx_pow() { local b=$1 e=$2 r=1 i=0; while [ "$i" -lt "$e" ]; do r=$((r * b)); i=$((i + 1)); done; printf '%s' "$r"; }
 
 _ctx_blockfile() { printf '%s/t%s/%012d-%012d.json' "$ROLLUP_DIR" "$1" "$2" "$3"; }
@@ -545,6 +555,7 @@ _ctx_model_window() {
 _ctx_resolve_R() {
     local n=$1
     if [[ "$CTX_RAW_TAIL" != "auto" ]]; then printf '%s' "$CTX_RAW_TAIL"; return; fi
+    if [[ "$_wide" == 1 ]]; then "${HEADLONG_H01_HOOK:?}" render raw-tail "$CTX_BUDGET" < "$RENDERED_TSV"; return; fi
     local budget win r cap
     if [[ "$CTX_BUDGET" == "auto" ]]; then
         win=$(_ctx_model_window)
@@ -606,7 +617,7 @@ _ctx_request() {
 
 # Write one sealed tier-1 block over filtered-step indices [s,e) (TSV lines s+1..e).
 _ctx_seal_tier1() {
-    local s=$1 e=$2 file rows text fid lid body
+    local s=$1 e=$2 file rows text fid lid
     file=$(_ctx_blockfile 1 "$s" "$e"); [[ -f "$file" ]] && return 0
     # Keepalive: _ctx_run breaks locks idle >30min as stale, but a --backfill
     # legitimately seals for hours. Refresh the lock before each seal so a
@@ -618,22 +629,12 @@ _ctx_seal_tier1() {
     fid=$(head -1 <<<"$rows" | cut -f2); lid=$(tail -1 <<<"$rows" | cut -f2)
     note "rollup t1 [$s,$e)"
     _ctx_request 1 "$s" "$e" "$text" || return 1
-    body=$_CTX_BODY
-    mkdir -p "$(dirname "$file")"
-    jq -n -c --argjson tier 1 --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
-        --argjson body "$body" --arg fid "$fid" --arg lid "$lid" \
-        --arg model "$MAP_MODEL" --argjson pv "$ROLLUP_PROMPT_VERSION" --arg created "$(date +%Y-%m-%dT%H:%M:%S)" '
-        {tier:$tier, start:$start, end:$stop, n:$n,
-         summary:($body.summary // ""), themes:($body.themes // []),
-         step_ids:(($body.step_ids // []) | if length==0 then [$fid,$lid] else . end),
-         model:$model, prompt_version:$pv, created:$created}
-        + (if $body.refused then {refused:true} else {} end)' > "$file"
-    _CTX_SEALED=$((_CTX_SEALED + 1))
+    _ctx_write 1 "$s" "$e" "$file" "$(printf '%s\n' "$fid" "$lid")"
 }
 
 # Write one sealed tier-k block (k>1) over indices [s,e), rolled up from tier k-1.
 _ctx_seal_tierk() {
-    local tier=$1 s=$2 e=$3 file childblk c cf lines fallback body
+    local tier=$1 s=$2 e=$3 file childblk c cf lines fallback
     file=$(_ctx_blockfile "$tier" "$s" "$e"); [[ -f "$file" ]] && return 0
     touch "$ROLLUP_LOCK" 2>/dev/null || true   # keepalive, see _ctx_seal_tier1
     childblk=$(_ctx_pow "$FANOUT" $((tier - 1)))
@@ -641,26 +642,29 @@ _ctx_seal_tierk() {
     while (( c < e )); do
         cf=$(_ctx_blockfile $((tier - 1)) "$c" $((c + childblk)))
         [[ -f "$cf" ]] || die "rollup t$tier [$s,$e): missing child $cf"
-        lines+="$(jq -r '"[" + (.step_ids | join(",")) + "] " + .summary' "$cf")"$'\n'
+        lines+="$(jq -r --argjson v "$ROLLUP_PROMPT_VERSION" '"[" + (.step_ids | join(",")) + "] " + (if $v>=6 then (.summary|@json) else .summary end)' "$cf")"$'\n'
         fallback+="$(jq -r '.step_ids[0] // empty' "$cf")"$'\n'
         c=$((c + childblk))
     done
     note "rollup t$tier [$s,$e)"
     _ctx_request "$tier" "$s" "$e" "$lines" || return 1
-    body=$_CTX_BODY
-    local fb_json
+    _ctx_write "$tier" "$s" "$e" "$file" "$fallback"
+}
+
+_ctx_write() {
+    local tier="$1" s="$2" e="$3" file="$4" fallback="$5" fb_json
     # awk, not `grep | head`: head's early exit SIGPIPEs grep under pipefail
     # once the payload outgrows the pipe buffer (large --fanout).
-    fb_json=$(printf '%s' "$fallback" | awk 'NF && ++c <= 4' | jq -R . | jq -sc .)
+    fb_json=$(printf '%s' "$fallback" | awk -v pv="$ROLLUP_PROMPT_VERSION" 'NF && (pv>=6 || ++c <= 4)'  | jq -R . | jq -sc .)
     mkdir -p "$(dirname "$file")"
-    jq -n -c --argjson tier "$tier" --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
-        --argjson body "$body" --argjson fb "$fb_json" \
+    jq -c --argjson tier "$tier" --argjson start "$s" --argjson stop "$e" --argjson n "$((e - s))" \
+        --argjson fb "$fb_json" \
         --arg model "$MAP_MODEL" --argjson pv "$ROLLUP_PROMPT_VERSION" --arg created "$(date +%Y-%m-%dT%H:%M:%S)" '
-        {tier:$tier, start:$start, end:$stop, n:$n,
+        . as $body | {tier:$tier, start:$start, end:$stop, n:$n,
          summary:($body.summary // ""), themes:($body.themes // []),
          step_ids:(($body.step_ids // []) | if length==0 then $fb else . end),
          model:$model, prompt_version:$pv, created:$created}
-        + (if $body.refused then {refused:true} else {} end)' > "$file"
+        + (if $body.refused then {refused:true} else {} end)' <<<"$_CTX_BODY" > "$file.tmp" && mv "$file.tmp" "$file" || return 1
     _CTX_SEALED=$((_CTX_SEALED + 1))
 }
 

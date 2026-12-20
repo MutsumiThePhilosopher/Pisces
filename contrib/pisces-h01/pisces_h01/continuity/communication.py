@@ -21,15 +21,10 @@ def offer(g, j, inv, remaining, version):
     entry = j.get("followup", inv.thread)
     parts = g.reply_parts
     if inv.role=="responder":
-        text = ("Write the reply itself. Or NO_REPLY. A straightforward answer may be complete. ")
+        text = "Reply text or NO_REPLY. "
         if g.followups and remaining>=3:
-            text += ("When the question would benefit from more reflection or checking, you may "
-                     "give a useful initial answer now and hand off the deeper question. In that "
-                     "case write DEFER: followed by the work on one line, then a newline and only "
-                     "the first message. The handoff stays private. You can give a provisional "
-                     "answer without claiming you checked anything. No automatic filler. ")
-        else:
-            text += "Further work is unavailable in this reply. Do not defer. "
+            text += ("DEFER: <private work> on one line (up to 1024 UTF-8 bytes), then one "
+                     "newline and one line of initial reply text requests a follow-up. ")
         op = "reply"
     elif inv.role=="monolith":
         if entry:
@@ -39,25 +34,20 @@ def offer(g, j, inv, remaining, version):
                                 for r in j.items("part").values())):
                 return None
             op = "answer"
-            text = ("The first message has already been handled. The original question and "
-                    "initial response are in the focus. You may investigate further and offer "
-                    "a distinct follow-up to that question. ")
+            text = "Follow-up for the question and initial reply in focus. "
         elif initiative_used(j)<g.initiative_limit:
             op = "share"
-            text = ("You can start a conversation with the paired person if you want. "
-                    "This is optional. Respect quiet and do not duplicate a reply. ")
+            text = "Initiative available. "
         else:
             return None
-        text += ("To propose a finished message use a standalone Bash block consisting only of "
-                 "continuity "+op+" <<'MESSAGE' on its own first line, literal plain text on "
-                 "the following lines, then MESSAGE alone on the last line. No variables, "
-                 "files, or commands. Check the receipt before assuming delivery. ")
+        text += ("Standalone Bash block: continuity "+op+" <<'MESSAGE' on line one, "
+                 "literal message text, then MESSAGE alone. No substitutions or other commands. ")
     else:
         return None
     if parts>1:
-        text += ("If distinct parts read more naturally, separate them with an exact [[next]] "
-                 "line, at most "+str(parts)+" messages. An initial deferred answer is one message.")
-    text += " Each message is plain text, up to 1600 characters and 3900 UTF-8 bytes."
+        text += "Separate up to "+str(parts)+" distinct parts with [[next]] alone on a line. "
+    text += ("Paired DM only. Plain text up to 1600 characters and 3900 UTF-8 bytes per message. "
+             "No links, addresses, angle brackets, commands, mentions or credentials.")
     return dict(operation=op, version=version, owner="responder", options=text)
 
 

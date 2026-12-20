@@ -261,7 +261,19 @@ def usage_rows(path,g):
                     effort=one(b["effort"],("high","max")),role=role,
                     request_ms=max(0,end-at) if end is not None else None,
                     state="not_submitted" if withdrawn else one(receipt["state"],TERMINALS) if receipt else "pending",
-                    **{k:counts.get(k) for k in ("in_tok","out_tok","think_tok")})
+                    **{k:counts.get(k) for k in ("in_tok","out_tok","think_tok",
+                                                "cached","uncached","cache_write")})
+        detail=receipt.get("protocol") or {}
+        size=detail.get("capacity") or {}
+        if g.native_history and size:
+            sample.update(context=integer(size["effective_tokens"],1,524288),
+                          estimated_input=integer(size["input_tokens"]),
+                          reserved_output=integer(size["reserved_output_tokens"]),
+                          margin=integer(size["framing_tokens"])+integer(size["uncertainty_tokens"]))
+        reason=detail.get("rollover")
+        if reason in ("segment_age","scope_changed","expired","context_boundary","feedback_incomplete",
+                      "compaction","retention_expired","source_withdrawn","transport_uncertain"):
+            sample.update(rebuilt=reason)
         provider=one(b["provider"],g.backends)
         profile=g.backends[provider]
         require(b["model"]==profile.model and role in profile.roles and
@@ -273,6 +285,17 @@ def usage_rows(path,g):
                    provider=provider,held=b.get("held"),charge=charge,
                    cap=integer(b["receive"]),idle=integer(b["inactivity_ms"]),
                    resolved=resolved,sample=sample)
+
+
+def cache_totals(rows):
+    # Divide only over requests with both figures. Never impute missing hits.
+    known=[r["sample"] for r in rows if r["sample"].get("in_tok") and
+           r["sample"].get("cached") is not None and not r["withdrawn"] and r["resolved"]]
+    parts={}
+    for k in ("in_tok","cached","uncached","cache_write"):
+        parts[k]=sum(s[k] for s in known) if known and all(s.get(k) is not None for s in known) else None
+    return dict(**parts,known=len(known),unknown=sum(not r["withdrawn"] for r in rows)-len(known),
+                fraction=parts["cached"]/parts["in_tok"] if known else None)
 
 
 def messages(path,g,pulse,*,presentations=None):
@@ -387,6 +410,7 @@ def snapshot(base,current_period,*,display=False):
                 reserved_micro=sum(x["held"] for x in rows) if b.tariff else None,
                 estimated_micro=sum(values) if b.tariff and None not in values else None,
                 cap_micro=b.cost_cap,tariff="CNY-peak" if b.tariff else None)
+            flags["providers"][key].update(cache=cache_totals(rows))
         if g.flash_paid_micro is not None:
             flash=flags["providers"]["deepseek"]
             bound=g.backends["deepseek"]

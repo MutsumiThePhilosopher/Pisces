@@ -291,8 +291,8 @@ mem_prefilter() {
     # pipe". That fired live twice on 2026-10-02 against a healthy 250-file
     # store, and a 3000-file store kills every trial. awk drains the sort,
     # so the writer fails only on its own terms.
-    LC_ALL=C awk -v terms="$terms" '
-        BEGIN { n = split(terms, T, " "); for (i = 1; i <= n; i++) gsub(/[.]/, "[.]", T[i]) }
+    printf '%s\n' "$terms" | LC_ALL=C awk '
+        FILENAME=="-" { n = split($0, T, " "); for (i = 1; i <= n; i++) gsub(/[.]/, "[.]", T[i]); next }
         FNR == 1 { nf++; files[nf] = FILENAME }
         { line = tolower($0); len[nf] += length($0) + 1
           for (i = 1; i <= n; i++) { c = gsub(T[i], "&", line); if (c > 0) cnt[nf, i] += c } }
@@ -307,7 +307,7 @@ mem_prefilter() {
                   tf = cnt[f, i]
                   s += idf[i] * (tf * 2.2) / (tf + 1.2 * (0.25 + 0.75 * len[f] / avg)) }
               if (s > 0) printf "%f\t%s\n", s, files[f] }
-        }' "$MEM_DIR"/*.md | sort -t "$(printf '\t')" -k1,1 -gr | awk -v n="$top" 'NR <= n' | cut -f2-
+        }' - "$MEM_DIR"/*.md | sort -t "$(printf '\t')" -k1,1 -gr | awk -v n="$top" 'NR <= n' | cut -f2-
 }
 
 # `mem prefilter <query> [--top N]`: the candidate paths stage 1 would hand
@@ -317,6 +317,7 @@ action_prefilter() {
     local top="${MEM_SEARCH_TOP:-40}" query=""
     while [[ $# -gt 0 ]]; do
         case "$1" in
+            --query-stdin) query=$(cat); shift ;;
             --top) top="${2:?--top requires N}"; shift 2 ;;
             *) query="${query:+$query }$1"; shift ;;
         esac
@@ -698,7 +699,7 @@ Usage:
   mem add [--type TYPE] [--until YYYY-MM-DD] [--schedule "HH:MM ..." [--tz ZONE]] <text>
                                  Add a memory (or pipe text via stdin); --until
                                  dates a todo, and the wake prompt drops it after
-  mem prefilter <query> [--top N] The candidate files a search would read, best
+  mem prefilter <query>|--query-stdin [--top N] The candidate files a search would read, best
                                  first, no model call
   mem search <query>             Semantic search: a local keyword score picks
                                  the top MEM_SEARCH_TOP memories, the model ranks them

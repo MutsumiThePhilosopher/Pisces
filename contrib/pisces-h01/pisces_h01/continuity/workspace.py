@@ -9,11 +9,12 @@ import asyncio
 import threading
 from collections import Counter
 
-from .. import attention, candidates, experience, library, soma
+from .. import attention, candidates, experience, library, meter, soma
 from ..codec import Rejected, canonical, hashed, key, parse, require, uid
 from ..runtime import session
 from ..store import value
 from . import association
+from .capacity import counter
 from .journal import change, safe, uuid4
 
 PARTS = ("recent", "recap", "memory", "map", "delivery", "promise", "goal", "schedule")
@@ -70,6 +71,10 @@ def sensitive_card(item):
                 and data["local"]=="traj show "+refs[0],"association_pointer")
         item=dict(item,refs=["source","trigger"],target="association",
                   data=dict(data,local="traj show source"))
+    elif item["kind"]=="recent" and "step" in item["data"]:
+        require(uid(item["data"]["step"])==item["refs"][0] and
+                item["target"]==key("native","recent",item["data"]),"recent_pointer")
+        item=dict(item,refs=["source"],target="recent",data=dict(item["data"],step="source"))
     elif item["kind"] in ("belief","contradiction","episode","forecast","prediction_error",
                           "coverage_gap","observation","relation","soma"):
         # Reuse the native attention schema on a scan-only copy. Only typed
@@ -82,11 +87,26 @@ def sensitive_card(item):
     return bool(attention.CARD.search(canonical(item)))
 
 
-def fragments(r, raw, now):
+def fragments(r, raw, now, *, wide=False, paired=None):
     """Only redacted renderer output from an authenticated Monolith launch."""
     if not raw:
         return
     parts = raw
+    # A paired exchange already has a complete broker receipt. Native
+    # observation and chat-sent projections are retained as references.
+    incoming={}
+    outgoing={}
+    retired=set()
+    if wide and paired:
+        from .scope import retired_steps
+        retired=retired_steps(paired)
+        for kind in ("reply","part"):
+            for record in paired.items(kind).values():
+                x=record.data
+                if x.get("incoming"):
+                    incoming[x["incoming"]]=x
+                if x.get("out"):
+                    outgoing[x["out"]]=x
     require(type(parts) is list and len(parts)==len(PARTS)
             and all(type(x) is str for x in parts), "background_frame")
     for kind, body in zip(PARTS, parts):
@@ -94,29 +114,68 @@ def fragments(r, raw, now):
         if not body or kind=="goal" and body=="(no goals set)":
             continue
         if kind == "recent":
-            for i, line in enumerate(reversed(body.splitlines()[-8:])):
+            lines=body.split("\n")
+            for i, line in enumerate(reversed(lines if wide else lines[-8:])):
                 try:
-                    data = parse(line, 16384)
+                    data = parse(line, meter.INPUT_FRAME if wide else 16384)
                     prefix = data.get("step_id")
-                    if not prefix or len(prefix)!=8 or data["type"] in ("message","idle","error"):
+                    if not prefix or data["type"] in ("message","idle","error"):
                         continue
-                    rows = list(r.db.execute("SELECT id,ts FROM steps WHERE branch=? AND "
-                        "substr(id,1,8)=? AND visible LIMIT 2", (r.control.root,prefix)))
+                    if wide:
+                        rows=list(r.db.execute("SELECT id,ts FROM steps WHERE branch=? AND "
+                            "id=? AND kind=? AND visible",(r.control.root,uid(prefix),data["type"])))
+                        excerpt=data["content"]
+                        if incoming and data["type"]=="observation" and len(rows)==1:
+                            native=r.store.adapter.original(r.db,prefix)
+                            sid=native.get("trigger_step")
+                            if native.get("source")=="responder" and sid in incoming:
+                                if sid in retired:
+                                    continue
+                                x=incoming[sid]
+                                if x["state"] in ("sent","simulated"):
+                                    excerpt="Paired reply "+x["state"]+". See conversation record "+x["id"]
+                        obj=dict(kind=data["type"],excerpt=excerpt,clipped=False,
+                                 digest=hashed(data),step=prefix)
+                    else:
+                        rows=list(r.db.execute("SELECT id,ts FROM steps WHERE branch=? AND "
+                            "substr(id,1,8)=? AND visible LIMIT 2",(r.control.root,prefix)))
+                        obj=dict(kind=data["type"], excerpt=data["content"][:224],
+                                 clipped=len(data["content"])>224)
                     if len(rows)!=1:
                         continue
-                    obj = dict(kind=data["type"], excerpt=data["content"][:224],
-                               clipped=len(data["content"])>224)
                     yield optional(kind, obj, [rows[0][0]], rows[0][1] or now, .12-i*.01)
                 except (Rejected, KeyError, TypeError):
                     continue
             continue
         # Retain a path to the original without injecting full summaries, notes
         # or age-changing volatile clock lines. These are native views, not facts.
+        if kind=="delivery" and outgoing:
+            clean=[]
+            for line in body.splitlines():
+                if line.startswith("Outbound records."):
+                    clean.append(line)
+                    continue
+                try:
+                    entry=parse(line,meter.FIELD)
+                    step=entry.get("step_id")
+                    if step in retired or entry.get("reply_to") in retired:
+                        continue
+                    source=outgoing.get(step)
+                    if source and source["state"] in ("sent","simulated"):
+                        # The verified text is in paired_feedback or the
+                        # conversation cursor. Keep the native disposition.
+                        entry.pop("content",None)
+                        entry["conversation_entry"]=source["id"]
+                    clean.append(canonical(entry))
+                except (Rejected,ValueError,AttributeError):
+                    # An unknown format is not an alternate delivery channel.
+                    continue
+            body="\n".join(clean)
         if kind == "schedule":
             body = "\n".join(x for x in body.splitlines() if "goal" in x.casefold())
         if not body:
             continue
-        data = dict(excerpt=body[:320], clipped=len(body)>320, digest=hashed(body))
+        data = dict(excerpt=body if wide else body[:320], clipped=not wide and len(body)>320, digest=hashed(body))
         yield optional(kind, data, [r.control.root], now,
                        {"promise":.48, "recap":.23, "memory":.24, "goal":.22}.get(kind,.09))
 
@@ -218,6 +277,15 @@ class Workspace:
         self.serial = threading.Lock()
         self.tasks = {}
         self.associations = {}
+        self.wide=gate.grant.native_history
+
+    def _charge(self,items):
+        if not self.wide or not items:
+            return charge(items)
+        # One signed board, usable by backends with different vocabularies.
+        text=canonical(items)
+        return max(counter(p.provider).text(text) for p in self.g.grant.profiles)
+
 
     def alive(self, row, ident):
         if not row or self.j.get("workspace",ident).ref != row.ref:
@@ -275,13 +343,18 @@ class Workspace:
             pressure = current["pressure"] if current else "unknown"
             cap = min(limits["context_max_candidates"], cfg.background)
             capacity = min(limits["context_token_budget"], cfg.workspace_tokens)
+            if self.wide and capacity:
+                capacity=min(cfg.workspace_tokens,*(
+                    min(p.target,p.verified_window_tokens or p.target)-p.max_output
+                    for p in self.g.grant.profiles))
             if pressure=="low":
                 cap,capacity=min(cap,1),min(600,capacity)
             if not limits["attention"] or pressure=="blocked":
                 cap = 0
             items = candidates.rank(r,j.control.root,pressure) if cap else []
             if cap and limits["background"]:
-                items.extend(fragments(r,raw,now))
+                items.extend(fragments(r,raw,now,wide=self.wide,
+                                       paired=j if self.g.grant.paired_dm else None))
                 items.extend(shelf(r,now))
                 if cfg.broadcast and cfg.exploration and pressure!="low":
                     items.extend(association.link(r,self.g,optional))
@@ -372,7 +445,7 @@ class Workspace:
                         reason = "cooldown"
                     elif same:
                         item = display(i,previous.data,previous.ref)
-                        if charge([*snapshot,item])>capacity:
+                        if self._charge([*snapshot,item])>capacity:
                             reason = "token_limit"
                         else:
                             snapshot.append(item)
@@ -385,10 +458,13 @@ class Workspace:
                         item = display(i,proposed,event)
                         if until<=now:
                             reason = "expired"
-                        elif charge([*snapshot,item])>capacity:
+                        elif self._charge([*snapshot,item])>capacity:
                             reason = "token_limit"
                         else:
                             dependencies = {}
+                            if self.wide and self.g.grant.paired_dm and c["kind"] in PARTS:
+                                from .scope import RETRACTIONS
+                                dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
                             if c["kind"]=="association" and data["data"]["origin"]=="conversation":
                                 from .communication import CONVERSATION
                                 dependencies[CONVERSATION]=self.g.inbox.deps.version(CONVERSATION)
@@ -412,7 +488,7 @@ class Workspace:
                             reason = "selected"
                 decision.append(dict(id=i,kind=c["kind"],score=c["score"],reason=reason,
                                      revision=version,source=refs_[0],inputs=c.get("inputs",{})))
-            charge_total = charge(snapshot)
+            charge_total = self._charge(snapshot)
             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,
                          charged=charge_total, budget=capacity, pressure=pressure,
                          pool=hashed([(c["id"],c["reason"],c["revision"]) for c in decision]))
@@ -426,7 +502,8 @@ class Workspace:
             self.g.controls.check("monolith")
             return j.emit("workspace.broadcast" if added else "workspace.selected", updates,
                           refs+[live[i].ref for i in retained],
-                          dict(ranked=decision,added=added,retained=retained,charge="utf8_bytes",
+                          dict(ranked=decision,added=added,retained=retained,
+                               charge="estimated_tokens" if self.wide else "utf8_bytes",
                                cap=cap, budget=capacity, charged=charge_total),event=event)
 
     def _events(self, consumer):

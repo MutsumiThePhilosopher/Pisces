@@ -18,6 +18,7 @@ import threading
 import time
 import uuid
 
+from .. import meter
 from ..adapter import Adapter, plain_file
 from ..codec import (Fault, array, canonical, fields, hashed, millis, name,
                      number, one, parse, public_data, require, timestamp, uid, unique_ids)
@@ -28,7 +29,10 @@ from . import DOMAINS, SCHEMA
 
 KIND = "continuity.event"
 SOURCE = "pisces-cognition"
-MAX = 112 * 1024
+# The raw Headlong step is still small. Large authenticated deltas stay
+# inside the same digest-bound atomic attachment, never a second timeline.
+MAX = meter.OUTER_FRAME
+INLINE_REFS = 192
 # The writer only accepts internal commands. Model work has a different, small vocabulary.
 FAMILIES = {
     "runtime": "opened closed offline control clock drain stopped resumed checkpoint gap",
@@ -56,6 +60,17 @@ BODY = ("schema", "identity", "instance", "grant", "epoch", "seq", "parent", "mo
         "fingerprint", "attachment")
 PAYLOAD = ("schema", "facts", "changes")
 ATTACHMENT = "pisces.continuity.delta/1"
+EXTENDED = "pisces.continuity.delta/2"
+
+
+def parents(body,payload):
+    if payload["schema"]==ATTACHMENT:
+        fields(payload,PAYLOAD)
+        return unique_ids(body["refs"],INLINE_REFS,1)
+    fields(payload,(*PAYLOAD,"remaining_refs"))
+    require(payload["schema"]==EXTENDED and len(body["refs"])==INLINE_REFS
+            and type(payload["remaining_refs"]) is list and payload["remaining_refs"],"continuity_version")
+    return unique_ids(body["refs"]+payload["remaining_refs"],meter.PROTOCOL_ROWS,1)
 
 
 def uuid4():
@@ -111,7 +126,7 @@ def attachment(control, sha, data=None):
             raw = f.read(MAX+1)
         if len(raw) > MAX or hashlib.sha256(raw).hexdigest() != sha:
             raise Fault("attachment_digest")
-        return fields(parse(raw, MAX), PAYLOAD)
+        return fields(parse(raw, MAX), PAYLOAD, ("remaining_refs",))
     except FileNotFoundError:
         raise Fault("attachment_gap") from None
 
@@ -173,7 +188,7 @@ class View:
 
     def check(self, b, payload, store, native_seq):
         fields(b, BODY)
-        require(b["schema"] == SCHEMA and payload["schema"] == ATTACHMENT, "continuity_version")
+        require(b["schema"] == SCHEMA and payload["schema"] in (ATTACHMENT,EXTENDED), "continuity_version")
         one(b["kind"], KINDS)
         opened = b["kind"] == "runtime.opened"
         require(b["identity"] == b["branch"] == self.control.root and b["mode"] == "actual",
@@ -191,7 +206,7 @@ class View:
                 and b["event"] not in self.events, "continuity_order")
         domains = {one(x, DOMAINS) for x in array(b["domains"], len(DOMAINS), 1)}
         require(sorted(domains) == b["domains"], "domains")
-        for sid in unique_ids(b["refs"], 192, 1):
+        for sid in parents(b,payload):
             if sid in self.events:
                 require(domains.issuperset(self.events[sid]["domains"]), "lost_domain")
             else:
@@ -202,7 +217,7 @@ class View:
                 b["fingerprint"] == fingerprint(b["kind"], b["refs"], b["domains"], payload),
                 "continuity_fingerprint")
         seen = set()
-        for entry in array(payload["changes"], 256):
+        for entry in array(payload["changes"], meter.PROTOCOL_ROWS):
             fields(entry, ("collection", "id", "expected", "data"))
             ident = (one(entry["collection"], COLLECTIONS), name(entry["id"], 160))
             prior = self.records.get(ident)
@@ -299,15 +314,19 @@ class Journal(View):
             instance, grant, epoch = self._owner
             require(self.epoch + int(opening) == epoch and
                     (opening or (instance, grant) == (self.instance, self.grant)), "lost_owner")
-            payload = safe(dict(schema=ATTACHMENT, facts=facts, changes=list(changes)))
             labels = {self._domain, *domains}
             refs = list(dict.fromkeys(refs)) or [self.control.root]
+            delta=dict(schema=ATTACHMENT,facts=facts,changes=list(changes))
+            if len(refs)>INLINE_REFS:
+                delta.update(schema=EXTENDED,remaining_refs=refs[INLINE_REFS:])
+            payload=safe(delta)
             for sid in refs:
                 if sid in self.events:
                     labels.update(self.events[sid]["domains"])
                 elif sid != self.control.root:
                     # A private history cannot be re-tagged by a caller on a single event.
                     labels.add(self._domain)
+            refs=refs[:INLINE_REFS]
             identifier = uid(event) if event is not None else uuid4()
             existing = self.events.get(identifier)
             if existing:

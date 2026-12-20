@@ -398,7 +398,8 @@ def build_messages($kept; $limit; $blobs; $elision; $total; $skip; $full; $run):
        else .msgs end) as $m |
       (if ($it | priority) then $recent else row_limit($it.i; $total; $limit; $blocklimit) end) as $size |
       ($it.row | render_step($size; $blobs; $full) | rtrim) as $c |
-      {msgs: (if $c == "" then $m else $m + [{role: $it.role, content: $c}] end),
+      {msgs: (if $c == "" then $m else $m + [({role: $it.role, content: $c} +
+          (if $parts == "1" then {parts:[[$it.row.step_id, ($c|length)]]} else {} end))] end),
        last: $it.i}
   ) |
   (gap_between(.last; $total) as $gap |
@@ -410,6 +411,8 @@ def build_messages($kept; $limit; $blobs; $elision; $total; $skip; $full; $run):
 def merge_roles:
   reduce .[] as $msg ([];
       if (length > 0) and (.[-1].role == $msg.role) then
+          if $parts=="1" then .[-1].parts = ((.[-1].parts // [[null, (.[-1].content|length)]]) +
+              ($msg.parts // [[null, ($msg.content|length)]])) else . end |
           .[-1].content += ("\n---\n" + $msg.content)
       else . + [$msg]
       end
@@ -470,8 +473,28 @@ if [[ -s "$RESOLVED_TRAJ_FILE" ]] \
     TOTAL_LINES=$(( TOTAL_LINES + 1 ))
 fi
 
+# Pins as a JSON array
+PINS_JSON='[]'
+if [[ ${#CTX_PINS[@]} -gt 0 ]]; then
+    PINS_JSON=$(printf '%s\n' "${CTX_PINS[@]}" | jq -R . | jq -s -c .)
+fi
+
 _tail_read=$(( CTX_TAIL + CTX_TAIL_BLOCK - 1 ))
-if [[ "$TOTAL_LINES" -le $(( CTX_HEAD + _tail_read )) ]]; then
+if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 &&
+      "$CTX_HEAD" == 0 && "$CTX_RUN" =~ ^[a-f0-9-]{36}$ ]]; then
+    # Count the native window in this run. Journal receipts and concurrent
+    # replies on the same trajectory must not evict the run's own turns.
+    RAW_ROWS=$(LC_ALL=C awk -v r="$CTX_RUN" -v p="$PINS_JSON" '
+        BEGIN{n=split(p,ids,"\"")}
+        index($0,r){print; next}
+        {for(i=2;i<n;i+=2) if(index($0,ids[i])) {print; break}}' "$RESOLVED_TRAJ_FILE" |
+        jq -cRr --arg r "$CTX_RUN" --argjson p "$PINS_JSON" \
+            'fromjson? | select(.type!="continuity.event" and
+              (.run_id==$r or (.step_id as $s | ($p|index($s))!=null)))' |
+        awk '{printf "%d\t%s\n", NR-1, $0}')
+    TOTAL_LINES=$(printf '%s\n' "$RAW_ROWS" | wc -l | tr -d '[:space:]')
+    CTX_TAIL=$TOTAL_LINES
+elif [[ "$TOTAL_LINES" -le $(( CTX_HEAD + _tail_read )) ]]; then
     RAW_ROWS=$(awk '{printf "%d\t%s\n", NR-1, $0}' "$RESOLVED_TRAJ_FILE")
 else
     _head_rows=""
@@ -498,12 +521,6 @@ else
     RAW_ROWS=$(printf '%s\n' "$_head_rows" "$_pin_rows" "$_tail_rows")
 fi
 
-# Pins as a JSON array
-PINS_JSON='[]'
-if [[ ${#CTX_PINS[@]} -gt 0 ]]; then
-    PINS_JSON=$(printf '%s\n' "${CTX_PINS[@]}" | jq -R . | jq -s -c .)
-fi
-
 _ctx_jq() {
     # _ctx_jq <mode> <prompt_limit> <blobs_file> [block_limit]
     # jq 1.7 raw slurp can split a UTF-8 code point when reading a large
@@ -518,6 +535,7 @@ _ctx_jq() {
         start='$source | '
     fi
     printf '%s\n' "$RAW_ROWS" | jq "${input[@]}" \
+        --arg parts "${HEADLONG_H01_ROWS:-0}" \
         --arg mode "$1" \
         --argjson head "$CTX_HEAD" \
         --argjson tail "$CTX_TAIL" \
@@ -551,6 +569,18 @@ trap cleanup EXIT
 _blob_base="$(dirname "$RESOLVED_TRAJ_FILE")"
 _refs=$(_ctx_jq refs "$CTX_PROMPT_LIMIT" /dev/null)
 if [[ -n "$_refs" ]]; then
+    if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]]; then
+        _blob_args=()
+        while IFS= read -r _ref; do
+            [[ "$_ref" =~ ^blobs/[a-f0-9-]+\.(stdout|stderr)$ && -f "$_blob_base/$_ref" ]] || continue
+            _blob_args+=(--rawfile "$_ref" "$_blob_base/$_ref")
+        done <<< "$_refs"
+        if [[ ${#_blob_args[@]} -gt 0 ]]; then
+            _BLOBS_TMP=$(mktemp)
+            jq -n "${_blob_args[@]}" '$ARGS.named' > "$_BLOBS_TMP"
+            BLOBS_FILE="$_BLOBS_TMP"
+        fi
+    else
     _blobs_json='{}'
     while IFS= read -r _ref; do
         [[ -n "$_ref" && -f "$_blob_base/$_ref" ]] || continue
@@ -561,6 +591,7 @@ if [[ -n "$_refs" ]]; then
         _BLOBS_TMP=$(mktemp)
         printf '%s' "$_blobs_json" > "$_BLOBS_TMP"
         BLOBS_FILE="$_BLOBS_TMP"
+    fi
     fi
 fi
 

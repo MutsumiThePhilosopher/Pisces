@@ -30,6 +30,11 @@ _load_env_defaults() {
 # ---------------------------------------------------------------------------
 
 _require_env() {
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+        # Installed only in the temporary, release-verified thinker tree.
+        # shellcheck disable=SC1091
+        source "${BASH_SOURCE[0]%/*}/h01.sh" || exit 1
+    fi
     [[ -n "${IDENTITY_DIR:-}" ]] || { printf 'thinker: error: IDENTITY_DIR not set. Run: identity shell <name>\n' >&2; exit 1; }
     [[ -n "${TRAJ_DIR:-}" ]] || { printf 'thinker: error: TRAJ_DIR not set. Run: identity shell <name>\n' >&2; exit 1; }
     [[ -n "${TRAJ_ID:-}" ]] || { printf 'thinker: error: TRAJ_ID not set. Run: identity shell <name>\n' >&2; exit 1; }
@@ -191,7 +196,9 @@ _workspace_section() {  # _workspace_section <workdir>
         [[ ${#lines[@]} -gt "$max" ]] && printf -- '- and %d more directories\n' $(( ${#lines[@]} - max ))
     fi
     printf -- '- %s loose files at the top level\n' "$(_coarse_count "$loose")"
-    if [[ -f "$wd/WORKSPACE.md" ]]; then
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+        _h01_workspace "$wd"
+    elif [[ -f "$wd/WORKSPACE.md" ]]; then
         printf 'WORKSPACE.md (yours to keep current; first lines):\n'
         head -n 8 "$wd/WORKSPACE.md" | cut -c1-160
     else
@@ -212,6 +219,7 @@ _outbound_section() {
     local since="${OUTBOUND_SINCE:-24h}" max="${OUTBOUND_MAX:-10}" rows
     rows=$(chat sent --since "$since" -n 200 --json) || return 1
     [[ -n "$rows" && "$rows" != "[]" ]] || return 0
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then _h01_sent "$rows" "$max"; return; fi
     printf '%s' "$rows" | jq -r --arg since "$since" --argjson max "$max" '
         def age_text: if . < 3600 then "\(. / 60 | floor)m"
                       elif . < 86400 then "\(. / 3600 | floor)h"
@@ -261,9 +269,12 @@ _schedule_signals() {
                 if [[ -z "$next" ]]; then next="$t $zone, in $(( (t_m - now_m) / 60 ))h$(( (t_m - now_m) % 60 ))m"; fi
             elif [[ -n "$at" ]]; then said="${said}the $t window was sent at $at; "; due=""
             elif (( now_m - t_m <= grace )); then due="$t $key"
+            elif [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then said="${said}missed $t. "
             else said="${said}the $t window was missed, let it go; "; fi
         done
-        if [[ -n "$due" ]]; then
+        if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+            printf -- '- Scheduled goal "%s" (%s %s) %s%s\n' "$title" "$day" "$zone" "$said" "${due:-next ${next:-tomorrow at ${sched%% *}}}"
+        elif [[ -n "$due" ]]; then
             printf -- '- DUE NOW: "%s", the %s %s window of %s. Send it once, this wake, with: chat send --to <name> --key %s <<"MSG" (the message on stdin as a quoted heredoc). The key marks this window done; a second send with it is refused.\n' \
                 "$title" "${due%% *}" "$zone" "$day" "${due#* }"
         else
@@ -278,6 +289,7 @@ _schedule_signals() {
 # Calls `identity prompt` and `skills prompt` to assemble identity context.
 _build_system_prompt() {
     local identity_text skills_text
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then _h01_identity; return; fi
     identity_text=$(_prompt_section identity identity prompt) || identity_text=""
     skills_text=$(_prompt_section skills skills prompt) || skills_text=""
 
@@ -313,11 +325,12 @@ get_goals() {
         case "$ftype" in goal|intention|objective|todo) ;; *) continue ;; esac
         until=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit} f && /^until:/{sub(/^until:[[:space:]]*/, ""); print}' "$f")
         [[ -n "$until" && "$until" < "$today" ]] && continue
-        body=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{f=0; next} !f{print}' "$f" | sed '/./,$!d' | head -3)
+        body=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{f=0; next} !f{print}' "$f" | sed '/./,$!d' | awk -v w="${HEADLONG_H01_NATIVE_HISTORY:-0}" 'w || NR<=3')
         [[ -n "$body" ]] || continue
         if (( shown >= max )); then hidden=$((hidden + 1)); continue; fi
         created=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit} f && /^created:/{sub(/^created:[[:space:]]*/, ""); print}' "$f")
         age=$(_mem_age "$created" "$f" "$now")
+        [[ "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]] && age="$created"
         goals="${goals}- [${ftype}${age:+, $age}${until:+, until $until}] ${body}
 "
         shown=$((shown + 1))
@@ -394,12 +407,12 @@ _related_memories() {  # _related_memories <query> [prev-names, one per line] [n
             (( elapsed < fresh )) && continue
         fi
         ftype=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{exit} f && /^type:/{sub(/^type:[[:space:]]*/, ""); print}' "$f")
-        body=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{f=0; next} !f{print}' "$f" | sed '/./,$!d' | head -1 | sed 's/^# *//' | cut -c1-140)
+        body=$(awk 'NR==1 && /^---$/{f=1; next} f && /^---$/{f=0; next} !f{print}' "$f" | sed '/./,$!d' | awk -v w="${HEADLONG_H01_NATIVE_HISTORY:-0}" 'w{print; next} NR==1{sub(/^# */, ""); print substr($0,1,140)}')
         [[ -n "$body" ]] || continue
         printf -- '- %s [%s%s]: %s\n' "$name" "${ftype:-memory}" "${age:+, $age}" "$body"
         shown=$((shown + 1))
         (( shown >= n )) && break
-    done < <(MEM_DIR="$MEM_DIR" mem prefilter "$cleaned" --top $(( n * 4 )) 2>/dev/null)
+    done < <(printf '%s' "$cleaned" | MEM_DIR="$MEM_DIR" mem prefilter --query-stdin --top $(( n * 4 )) 2>/dev/null)
     return 0
 }
 
@@ -612,11 +625,11 @@ _RECENT_STREAM_PAIR_JQ='
 # delivered ones are not, they would double every send inside the window and
 # belong to the sent ledger (design/outbound_delivery.md, part 4).
 _recent_stream() {
-    local n="${1:-${THINK_CONTEXT_TAIL:-20}}"
+    local n="${1:-${THINK_CONTEXT_TAIL:-20}}" wide="${HEADLONG_H01_NATIVE_HISTORY:-0}"
     # Tolerant parse (fromjson?): skip corrupt lines rather than dying —
     # concurrent appends have historically produced occasional bad lines.
     _root_traj_raw_tail \
-        | jq -cR 'fromjson? // empty
+        | jq -cR --arg wide "$wide" 'fromjson? // empty
             | select(.type == "thought" or .type == "action" or .type == "observation"
                      or .type == "message" or .type == "idle" or .type == "merge"
                      or .type == "final" or .type == "error"
@@ -627,7 +640,7 @@ _recent_stream() {
                  then "[file: \(.filename)]"
                  else (.content // "") end)
                 | tostring
-                | if length > 1500 then .[0:1500] + "…[truncated]" else . end)
+                | if $wide != "1" and length > 1500 then .[0:1500] + "…[truncated]" else . end)
             | if .type == "final" and ((.run_id // "") | tostring) != ""
               then .details = "traj tail --full-scan -n 400 --filter run_id=" + (.run_id | tostring) else . end
             | with_entries(select(.key | IN("type", "content", "source", "ts", "from", "to", "run_id", "step_id", "request", "person", "resolves", "trigger_step", "reply_to", "follow_up", "decision", "deferred", "rc", "details", "status", "reason")))' \
@@ -635,9 +648,9 @@ _recent_stream() {
         | jq -cs "$_RECENT_STREAM_PAIR_JQ" 2>/dev/null \
         | jq -cs "$_RECENT_STREAM_COLLAPSE_JQ" 2>/dev/null \
         | tail -n "$n" \
-        | jq -c '.ts |= (tostring | .[0:16])
+        | jq -c --arg wide "$wide" 'if $wide=="1" then . else .ts |= (tostring | .[0:16])
             | .step_id |= (tostring | .[0:8])
-            | if .run_id then .run_id |= (tostring | .[0:8]) else . end' 2>/dev/null
+            | if .run_id then .run_id |= (tostring | .[0:8]) else . end end' 2>/dev/null
 }
 
 # ---------------------------------------------------------------------------

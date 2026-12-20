@@ -1,0 +1,89 @@
+"""Live source checks, independent of recency, context width or provider caching."""
+from __future__ import annotations
+
+from .. import meter
+from ..codec import canonical, fields, key, parse, require, uid
+
+RETRACTIONS="source.withdrawals"
+
+
+def retires(observation):
+    # An ordinary corrected hypothesis remains legitimate history. A Slack
+    # replacement retires the old account utterance. A gap is not consent.
+    return (observation.phase in ("deleted","gap") or
+            observation.phase=="edited" and observation.source=="paired.dm")
+
+
+def retired_steps(j):
+    """Native IDs, not text matches. Distinct observations may be byte-identical."""
+    from .feedback import live
+    lost=set()
+    groups=set()
+    replies=j.items("reply")
+    for record in replies.values():
+        row=record.data
+        if not live(j,row):
+            lost.add(row["incoming"])
+            if row.get("out"):
+                lost.add(row["out"])
+            if row.get("unit"):
+                groups.add(key("outbound",row["grant"],row["unit"],"reply"))
+    for record in j.items("part").values():
+        row=record.data
+        answer=False
+        if row["purpose"]=="answer":
+            follow=j.get("followup",row["thread"])
+            reply=follow and replies.get(follow.data["reply"])
+            answer=not reply or not live(j,reply.data)
+        if row.get("out") and (answer or row.get("group") in groups):
+            lost.add(row["out"])
+    return lost
+
+
+def dialogue(j,role,prompt,trigger):
+    """Apply the same revocations as continuity conversation to native chat history.
+
+    Source metadata arrives from the managed launcher. Exclude it from the
+    model-visible schema and record the actual visible step IDs separately.
+    """
+    lost=retired_steps(j)
+    shown=[]
+    kept=[]
+    excluded=[]
+    src=prompt["messages"]
+    require(trigger not in lost and src,"stale_dialogue")
+    if role=="responder":
+        require(len(src)>=2 and src[-1].get("step_id")==trigger,"dialogue_trigger")
+        for i,msg in enumerate(src):
+            fields(msg,("role","content"),("step_id","note_from"))
+            sid=msg.get("step_id")
+            if sid is not None and uid(sid) in lost:
+                excluded.append(sid)
+                continue
+            if sid is None:
+                require(i==len(src)-2,"dialogue_coordinate")
+                if msg.get("note_from") in lost:
+                    excluded.append(msg["note_from"])
+                    kept.append(dict(role="user",content="Earlier notes reference a withdrawn message."))
+                    continue
+            else:
+                shown.append(sid)
+            kept.append(dict(role=msg["role"],content=msg["content"]))
+    else:
+        require(role=="notes","dialogue_role")
+        for msg in src[:-1]:
+            row=parse(msg["content"],meter.INPUT_FRAME)
+            sid=uid(row["step_id"])
+            if sid in lost or row.get("reply_to") in lost:
+                excluded.append(sid)
+                continue
+            shown.append(sid)
+            kept.append(msg)
+        previous=src[-1]
+        if previous.get("note_from") in lost:
+            excluded.append(previous["note_from"])
+            previous=dict(role="user",content=canonical(dict(previous_notes="",version=None,
+                omitted="withdrawn source")))
+        kept.append({k:previous[k] for k in ("role","content")})
+    require(kept,"dialogue_missing")
+    return dict(prompt,messages=kept),tuple(shown),tuple(sorted(set(excluded)))

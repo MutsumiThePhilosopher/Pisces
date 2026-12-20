@@ -35,6 +35,7 @@ def current(data,op):
         if op=="budget":
             lane=dict(allocated=len(here),limit=b.limit,resolved=len(paid),unresolved=pending,
                       withdrawn=sum(x["withdrawn"] for x in here),unknown_usage=unknown,
+                      cache=status.cache_totals(here),
                       measured={k:sum(x["sample"][k] for x in measured if x["sample"][k] is not None)
                       if any(x["sample"][k] is not None for x in measured) else None
                       for k in ("in_tok","out_tok","think_tok")})

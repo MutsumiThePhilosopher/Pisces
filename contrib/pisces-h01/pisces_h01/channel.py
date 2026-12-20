@@ -1,20 +1,82 @@
 """Single narrow per-block descriptor. Appends and optional operator-brokered public reads."""
+import hashlib
 import os
+import struct
 import socket
 
 from .codec import Rejected, canonical, fields, number, parse, require, uid
 
 MAX_REQUEST = 24 * 1024
+# Single anonymous channel, same peer credentials. Long records have a
+# complete length/digest and strictly numbered SOCK_SEQPACKET chunks.
+BLOCK_FRAME = 8 * 1024**2
+START = b"\0H01-multipart-1"
+HEADER = struct.Struct("!I32s")
+PART = struct.Struct("!cI")
+
+
+def packets(raw,limit=BLOCK_FRAME):
+    require(0<len(raw)<=limit,"frame_size")
+    if len(raw)<=MAX_REQUEST:
+        yield raw
+        return
+    yield START+HEADER.pack(len(raw),hashlib.sha256(raw).digest())
+    for offset in range(0,len(raw),MAX_REQUEST):
+        yield PART.pack(b"\0",offset)+raw[offset:offset+MAX_REQUEST]
+
+
+def decoder(start,limit):
+    if not start.startswith(START):
+        require(len(start)<=min(limit,MAX_REQUEST),"frame_size")
+        return start
+    require(len(start)==len(START)+HEADER.size,"frame_header")
+    total,digest=HEADER.unpack_from(start,len(START))
+    require(MAX_REQUEST<total<=limit,"frame_size")
+    data=bytearray()
+    while len(data)<total:
+        packet=yield
+        require(len(packet)==PART.size+min(MAX_REQUEST,total-len(data)) and
+                PART.unpack_from(packet)==(b"\0",len(data)),"frame_chunk")
+        data.extend(packet[PART.size:])
+    require(hashlib.sha256(data).digest()==digest,"frame_digest")
+    return bytes(data)
+
+
+def send(sock,raw,limit=BLOCK_FRAME):
+    for packet in packets(raw,limit):
+        require(sock.send(packet)==len(packet),"short_packet")
+
+
+def receive(sock,limit=BLOCK_FRAME):
+    read=lambda: sock.recv(MAX_REQUEST+PART.size+1)
+    stream=decoder(read(),limit)
+    try:
+        next(stream)
+        while True:
+            stream.send(read())
+    except StopIteration as result:
+        return result.value
+
+
+async def receive_async(loop,sock,limit=BLOCK_FRAME):
+    read=lambda: loop.sock_recv(sock,MAX_REQUEST+PART.size+1)
+    stream=decoder(await read(),limit)
+    try:
+        next(stream)
+        while True:
+            stream.send(await read())
+    except StopIteration as result:
+        return result.value
 
 
 def submit(row):
     raw = canonical(row).encode()
-    require(len(raw) <= MAX_REQUEST, "append_size")
+    require(len(raw) <= BLOCK_FRAME, "append_size")
     # No listening port, named socket, path or caller-chosen operation.
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "append_transport")
         fd.settimeout(10)
-        fd.sendall(raw)
+        send(fd,raw)
         result = parse(fd.recv(512))
     if "refused" in result:
         raise Rejected(result["refused"])

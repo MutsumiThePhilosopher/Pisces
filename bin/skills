@@ -21,7 +21,7 @@ VERBOSE=0
 # Source rc file (flags > env vars > rc file)
 # SKILLSRC env var overrides the default ./.skillsrc location.
 _skillsrc="${SKILLSRC:-.skillsrc}"
-if [[ -f "$_skillsrc" ]]; then
+if [[ "${HEADLONG_H01_REFERENCE:-}" != 1 && -f "$_skillsrc" ]]; then
     _pre_env=$(env | grep '^SKILLS_') || true
     # shellcheck disable=SC1090  # user rc file, location is runtime
     source "$_skillsrc"
@@ -44,6 +44,7 @@ die() { echo "skills: error: $*" >&2; exit 1; }
 # Reads from stdin, writes processed output to stdout.
 # Quarto-inspired directives: eval, echo, stdout, stderr.
 _process_skill_blocks() {
+    if [[ "${HEADLONG_H01_REFERENCE:-}" == 1 ]]; then cat; return; fi
     local state="passthrough"
     local -a code_lines=()
     local eval_dir="false" echo_dir="false" stdout_dir="true" stderr_dir="true"
@@ -494,7 +495,11 @@ action_prompt() {
         done
     done
     printf '## Skills\n'
-    printf 'Playbooks I load only when a task calls for one: `skills show <name>` prints it, `skills` lists them, `skills init <name>` starts a new one and `skills install <owner/repo>` fetches one. Nothing below is in my context until I ask for it.\n'
+    if [[ "${HEADLONG_H01_REFERENCE:-}" == 1 ]]; then
+        printf 'Local reference. skills show NAME displays its source as data.\n'
+    else
+        printf 'Playbooks I load only when a task calls for one: `skills show <name>` prints it, `skills` lists them, `skills init <name>` starts a new one and `skills install <owner/repo>` fetches one. Nothing below is in my context until I ask for it.\n'
+    fi
     if [[ -n "$list" ]]; then
         printf '%s' "$list"
     else
@@ -512,6 +517,10 @@ action_prompt() {
 # ---------------------------------------------------------------------------
 
 usage() {
+    if [[ "${HEADLONG_H01_REFERENCE:-}" == 1 ]]; then
+        printf 'skills list [--all] [--format=prompt] | list-json | prompt | show NAME [--requires]\n'
+        exit 0
+    fi
     cat <<'EOF'
 skills — list, show, and render the skills the mind can use
 

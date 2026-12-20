@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import re
 
+from ... import meter
 from ...codec import fields, hashed, one, parse, public_data, require
 from ..journal import integer
 from ..ledger import usage
@@ -14,19 +15,14 @@ MODELS=("deepseek-flash","deepseek-v4-pro")
 WIRE=2*1024**2
 # Long SSE has many small events. This never widens a field, frame, tool or input.
 LONG_WIRE=12*1024**2
-MAX_RESULT=192*1024
-MAX_ARGS=24576
+MAX_RESULT=meter.OUTPUT_FRAME
+MAX_ARGS=meter.OUTPUT_FRAME
 MAX_TOOLS=4
-# Local input limits are bytes and a conservative reservation, not exact BPE counts.
 TOOLS={
-    "memory_read":("Read a saved mem entry by ID. index lists up to 32 such IDs and an omitted count. "
-                   "The trajectory, books, files and World have separate stores.",
-                   "memory","index or one memory ID"),
-    "world_query":("Look up an entity in this identity's H01 World. Unknown is a possible result.",
-                   "entity","H01 entity ID"),
-    "sandbox_job":("Propose one Bash computation in the restricted work area. Use stdout for results. "
-                   "A successful FINAL or FINAL_FILE pauses this run. Local authorized files only. No external effects, secrets or background jobs.",
-                   "code","Bash code without Markdown fences"),
+    "memory_read":("Read a saved mem entry or list IDs and versions.",
+                   "memory","index or one memory ID. Pass next unchanged for another page. Optional @offset,count in items or Unicode characters."),
+    "world_query":("Query this identity's H01 World by entity.","entity","H01 entity ID"),
+    "sandbox_job":("Propose one staged local Bash block.","code","Bash without Markdown fences"),
 }
 
 
@@ -61,6 +57,14 @@ def ident(v):
     return v
 
 
+def selector(value):
+    match=re.fullmatch(r"([a-zA-Z0-9_-]{1,96})(?:@([0-9]{1,8}),([0-9]{1,8})(?:,([0-9a-f]{64}))?)?",value)
+    require(match,"memory_id")
+    name,offset,count,version=match.groups()
+    return (name,integer(int(offset or 0),0,meter.FIELD),
+            integer(int(count or meter.FIELD),1,meter.FIELD),version)
+
+
 def proposal(call):
     fields(call,("id","type","function"))
     ref=ident(call["id"])
@@ -73,7 +77,7 @@ def proposal(call):
     value=public_data(data[arg])
     require(type(value) is str and value.strip() and "\0" not in value,"argument")
     if kind=="memory_read":
-        require(value=="index" or re.fullmatch("[a-zA-Z0-9_-]{1,96}",value),"memory_id")
+        selector(value)
     if kind=="world_query":
         from ...codec import name
         name(value)
@@ -86,7 +90,7 @@ def metering(u):
     require(type(u) is dict, "usage")
     x = {dst:integer(u[src]) for src,dst in
          (("prompt_tokens","in_tok"),("completion_tokens","out_tok"),("prompt_cache_hit_tokens","cached"),
-          ("prompt_cache_miss_tokens","uncached")) if src in u}
+          ("prompt_cache_miss_tokens","uncached"),("prompt_cache_write_tokens","cache_write")) if src in u}
     extra=u.get("completion_tokens_details") or {}
     if "reasoning_tokens" in extra:
         x["think_tok"]=integer(extra["reasoning_tokens"])

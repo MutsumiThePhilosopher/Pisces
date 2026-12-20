@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from deep_fixture import call,chat
+from pisces_h01.continuity.providers.increment import confirmed,read
 
 
 class Synthetic:
@@ -19,7 +20,10 @@ class Synthetic:
         assert data["reasoning_effort"]=="max"
         messages=data["messages"]
         current=json.loads(messages[-1]["content"])["input"][-1]
-        marker=json.loads(current["content"].split("\n",1)[1])
+        marker=read(confirmed(messages))
+        if "unchanged" in read(current):
+            assert self.called>1 and "role" in read(current)["unchanged"]
+            assert len(messages)>2
         assert marker["role"]=="monolith"
         seen=[x for x in messages if x["role"]=="assistant"]
         assert all(x.get("reasoning_content")=="volatile-protocol-test" for x in seen)

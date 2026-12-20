@@ -30,7 +30,10 @@ def _traj(directory, root, *args, data=b"", binary=TRAJ):
 
 def append(directory, root, record, *, binary=TRAJ):
     raw = canonical(record).encode()
-    require(len(raw) < 144 * 1024, "event_size")
+    # The trusted appender still validates the typed proposal. Headlong
+    # accepts the record on stdin and seals one line below the replay cap.
+    large = record.get("source")=="monolith" and record.get("type") in ("thought","action","observation")
+    require(len(raw)<(LINE_MAX//2 if large else 144*1024), "event_size")
     result = _traj(directory, root, "append", data=raw, binary=binary)
     if result != uid(record["step_id"]):
         raise Fault("append_id")

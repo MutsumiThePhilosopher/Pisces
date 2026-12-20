@@ -49,7 +49,7 @@ def exit_for(reason):
 
 # Only the complete, release-pinned shellm system prompt in an operator
 # window is eligible. Neither a role hint nor history can opt in.
-MONOLITH = "3bae52381c49a84c2f03799af511e3b236b9d91d675da5ecb49fa087582b99ac"
+MONOLITH = "0ca0901513eda0ca1f8e631be1f1bca434e5579876805bdfd2366852962564c9"
 
 
 def private_shell(system):

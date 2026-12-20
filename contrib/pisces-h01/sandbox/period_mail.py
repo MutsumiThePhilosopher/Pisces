@@ -11,6 +11,7 @@ import os
 import re
 import threading
 
+from pisces_h01.meter import OUTER_FRAME
 from pisces_h01.codec import Fault, Rejected, fields, hashed, key, one, require, uid
 from pisces_h01.continuity.communication import CONVERSATION, literal, parse_product
 from pisces_h01.continuity.journal import integer, uuid4
@@ -350,8 +351,8 @@ class Mailbox:
         else:
             instructions,data=render(packet,self.g,self.real)
             require(wire==hashed([instructions,data,e["model"],e["effort"]]),"wire_mismatch")
-            content=parse(data,256*1024)[-1]["content"].split("\n",1)[1]
-        entries=parse(content,128*1024)["paired_feedback"]["recent"]
+            content=parse(data,OUTER_FRAME)[-1]["content"].split("\n",1)[1]
+        entries=parse(content,OUTER_FRAME)["paired_feedback"]["recent"]
         matches=[]
         for x in entries:
             require(items[x["id"]]["hash"]==hashed(x),"paired_bytes")

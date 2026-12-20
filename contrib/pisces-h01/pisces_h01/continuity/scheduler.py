@@ -1,7 +1,9 @@
 """Measured service and dispatch opportunities are distinct clocks. No topic generator."""
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
+
+from .. import meter
 
 from ..codec import flag, name, require
 from .journal import integer
@@ -38,14 +40,18 @@ class Scheduling:
         integer(self.batch_ms, 1, 100)
         integer(self.queue, self.admitted+1, 256)
         integer(self.idle_ms, 300_000, 1_800_000)
-        integer(self.context_bytes, 1024, 118*1024)
-        integer(self.workspace_tokens, 16, min(4096, self.context_bytes))
+        integer(self.context_bytes, 1024, meter.INPUT_FRAME)
+        integer(self.workspace_tokens, 16, min(meter.TARGET, self.context_bytes))
         integer(self.broadcast_ms, 1, 3_600_000)
         integer(self.fresh_ms, 1, 3_600_000)
         integer(self.projection_ms, 250, 60_000)
         integer(self.repeat_limit, 2, 10)
         for attr in ("retain_focus", "broadcast", "worksets", "exploration"):
             flag(getattr(self, attr))
+
+    def window(self,target=meter.TARGET):
+        require(type(target) is int and target in meter.TARGETS,"context_profile")
+        return replace(self,context_bytes=meter.INPUT_FRAME,workspace_tokens=target)
 
     @property
     def bound(self):

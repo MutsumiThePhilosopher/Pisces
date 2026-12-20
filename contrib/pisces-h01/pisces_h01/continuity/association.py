@@ -15,7 +15,7 @@ from ..store import value
 
 
 def terms(text):
-    text=text[:4096].casefold()
+    text=text.casefold()
     result={x for x in re.findall(r"\b[a-z][a-z0-9]{4,47}\b",text) if x.isalnum()}
     for chunk in re.findall(r"[\u3400-\u9fff]{3,}",text):
         result.update(chunk[i:i+3] for i in range(len(chunk)-2))
@@ -36,8 +36,7 @@ def current(j, sid):
 
 def material(r, sql, args):
     for row in r.db.execute(sql,args):
-        if row["stop"]-row["start"]<=32768:
-            yield r.store.adapter.original(r.db,row["id"]),row["seq"],row["ts"]
+        yield r.store.adapter.original(r.db,row["id"]),row["seq"],row["ts"]
 
 
 def prior(r,g,before):

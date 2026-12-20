@@ -89,7 +89,8 @@ def groups(j,grant,inv,previous=None):
                 continue
         refs=[x.ref for x in records]
         old=j.get("access","feedback."+ident)
-        if old and old.data["refs"]==refs and old.data["segment"]!=inv.segment:
+        if (not grant.native_history and old and old.data["refs"]==refs
+                and old.data["segment"]!=inv.segment):
             continue
         yield ident,first,tail,refs
 
@@ -102,7 +103,7 @@ def read(j,grant,inv,previous=None):
         pending=[]
         for row in groups(j,grant,inv,previous):
             pending.append(row)
-            if len(pending)==3:
+            if not grant.native_history and len(pending)==3:
                 break
     if not pending:
         return []
@@ -147,8 +148,9 @@ def recall(j,grant,binding,data=None):
     require(grant.id==j.grant and grant.paired_dm and j.control.identity.name=="pisces"
             and j.control.cfg["identity_scope"]=="single_user" and binding,"history_scope")
     digest(binding)
-    from .recall import cursor,page
-    before,offset=cursor({} if data is None else data)
+    from .recall import cursor,page,finish
+    data={} if data is None else data
+    before,offset,limit,size=cursor(data,grant,3)
     private=grant.purpose=="private"
     terminal={"sent" if private else "simulated","skipped","no_reply","failed","unknown","dropped"}
     with j._mutex:
@@ -172,26 +174,25 @@ def recall(j,grant,binding,data=None):
                 extra.extend(sorted((p for p in tails.get(k,[]) if p.data["state"] in terminal
                                      and p.data["grant"]==x["grant"]),key=lambda r:r.data["index"]))
             selected.append((ident,record,extra,[r.ref for r in (record,*extra)]))
-            if len(selected)==4:
+            if len(selected)>limit:
                 break
-    history=dict(scope="Private history, newest first. Only sent confirms delivery. "
-                       "Skipped was not sent. Simulated is offline. No reply or resend authority.",
-                 exchanges=[])
+    history=dict(scope="Paired history, newest first. Only sent confirms delivery. "
+                       "simulated=offline, skipped=not sent, unknown=unconfirmed. No send authority.",exchanges=[])
     refs=[]
     last=None
-    for entry,sources,domains in material(j,grant,selected[:3]):
+    for entry,sources,domains in material(j,grant,selected[:limit]):
         seq=j.events[sources[0]]["seq"]
         require(not offset or seq+1==before,"history_cursor")
-        if not page(history,refs,"exchanges",entry,sources,seq,offset):
+        if not page(history,refs,"exchanges",entry,sources,seq,offset,size,data.get("record_hash")):
             if "next" not in history:
                 history["next"]=dict(before=last)
             break
         last=seq
-    if len(selected)>3 and "next" not in history:
+    if len(selected)>limit and "next" not in history:
         history["next"]=dict(before=last)
     if "next" in history:
         history["older_omitted"]=True
-    return history,refs
+    return finish(history,data,offset),refs
 
 
 def presentations(j,e,m):

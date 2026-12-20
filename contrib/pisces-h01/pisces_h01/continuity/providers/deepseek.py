@@ -10,8 +10,9 @@ from ...codex_rpc import native_reply
 from ..journal import integer
 from ..policy import MIXED, FLASH_LONG, FLASH_OUTPUT
 from ..ledger import bound_receipt, unknown
-from .deep_history import Transcript, inspect, scope, summary
-from .deep_wire import Decoder, MODELS, definitions
+from ..capacity import flash_size
+from .deep_history import Transcript, inspect, scope, summary, payload
+from .deep_wire import Decoder, MODELS
 
 
 @dataclass(frozen=True)
@@ -21,7 +22,7 @@ class HTTPResult:
 
 
 class DeepSeek:
-    version="chat.completions-2026-12-20"
+    version="chat.completions-2026-12-20.protocol3"
     def __init__(self,profile,service,*,stream=True):
         require(profile.provider=="deepseek" and profile.model in MODELS,"deepseek_model")
         self.profile,self.service=profile,service
@@ -29,6 +30,7 @@ class DeepSeek:
         self.external=service.external
         self.active=None
         self.transcripts={}
+        self.retired={}
         self.revoked=False
         self.seen=set()
         self.sequence=0
@@ -43,16 +45,25 @@ class DeepSeek:
                 and g.backends.get("deepseek")==self.profile
                 and self.service.approved(g))
 
-    def drop(self,sid,expected=None):
+    def drop(self,sid,expected=None,reason=None):
         old=self.transcripts.get(sid)
         if old and (expected is None or expected==old.sequence):
             self.transcripts.pop(sid)
+            if reason and self.profile.target:
+                # No content, protocol field or rolling digest survives expiry.
+                self.retired[sid]=dict(reason=reason,sequence=old.sequence,
+                    messages=len(old.messages),through=old.watermark,
+                    unfinished=len(old.pending),input_tokens=old.last_tokens,
+                    cached=old.cached,recoverable="explicit_only")
             old.clear()
 
     def new(self,packet,enabled):
         self.sequence+=1
-        return Transcript(scope(packet,self.version),time.monotonic()+self.profile.buffer_seconds,
-                          enabled,tuple(packet.manifest["domains"]),self.sequence)
+        now=time.monotonic()
+        limit=getattr(self.profile,"segment_age_seconds",None)
+        return Transcript(scope(packet,self.version),now+self.profile.buffer_seconds,
+                          enabled,tuple(packet.manifest["domains"]),self.sequence,
+                          age_limit=now+limit if limit else None)
 
     def select(self,packet,native):
         e=packet.envelope
@@ -61,36 +72,43 @@ class DeepSeek:
         old=self.transcripts.get(sid)
         reason=None
         if old:
-            if old.bound!=scope(packet,self.version) or old.tools!=enabled:
+            if old.withdrawal_version!=packet.manifest.get("withdrawal_version",0):
+                reason="source_withdrawn"
+            elif old.bound!=scope(packet,self.version) or old.tools!=enabled:
                 reason="scope_changed"
             elif time.monotonic()>=old.expiry:
                 reason="expired"
             elif old.pending:
                 reason="feedback_incomplete"
+            elif old.age_limit is not None and time.monotonic()>=old.age_limit:
+                reason="segment_age"
         if reason:
-            self.drop(sid)
+            self.drop(sid,reason=reason)
             old=None
         segment=old or self.new(packet,enabled)
         messages,checks=segment.delta(packet,native)
         def encode():
-            request=dict(model=self.profile.model,thinking=dict(type="enabled"),
-                         reasoning_effort=e["effort"],max_tokens=e["receive"],messages=messages,
-                         stream=self.stream)
-            if self.stream:
-                request["stream_options"]=dict(include_usage=True)
-            if enabled:
-                request["tools"]=definitions()
-            return canonical(request).encode()
-        body=encode()
-        limit=min(self.profile.max_input,(self.profile.context_window or 2**24)-e["receive"]-512)
-        if len(body)>limit and old:
+            obj=payload(self.profile.model,e["effort"],e["receive"],messages,
+                        stream=self.stream,enabled=enabled)
+            body=canonical(obj).encode()
+            limit=self.profile.wire_bytes
+            stats=None
+            if self.profile.target:
+                stats=flash_size(self.profile,obj)
+            return body,stats,len(body)<=limit and (not stats or stats["fits"])
+        body,size,ok=encode()
+        if not ok and old:
             # Never delete part of an assistant turn, tool sequence or reasoning field to fit.
             reason="context_boundary"
-            self.drop(sid)
+            self.drop(sid,reason=reason)
             segment=self.new(packet,enabled)
             messages,checks=segment.delta(packet,native)
-            body=encode()
-        require(len(body)<=limit,"provider_input_limit")
+            body,size,ok=encode()
+        require(ok,"provider_input_limit")
+        self.size=size
+        retired=self.retired.get(sid)
+        if retired:
+            reason=retired["reason"]
         return segment,messages,checks,body,reason
 
     async def run(self,packet,activity):
@@ -159,6 +177,17 @@ class DeepSeek:
                           presentation=wire,manifest=audit,rollover=reason,
                           effort_field="reasoning_effort",
                           input_kind="delta" if segment.messages else "cold"))
+            if self.size:
+                from ..capacity import counter
+                count=counter("deepseek")
+                prior=self.retired.get(sid)
+                prefix=dict(previous=prior,reused_messages=len(segment.messages),
+                    reused_content_tokens=sum(count.message(x) for x in segment.messages),
+                    rows=checks[2],after=segment.watermark,through=e["seq"],
+                    retained_seconds=self.profile.buffer_seconds,age_seconds=self.profile.segment_age_seconds,
+                    previous_cached=segment.cached if not prior else prior.get("cached"),
+                    prefix_id=segment.anchor,origin="local_exact_messages")
+                result["protocol"].update(capacity=self.size,wire_bytes=len(body),prefix=prefix)
             if decoder.id in self.seen:
                 decoder.usage=None
                 raise Rejected("duplicate_completion")
@@ -168,15 +197,19 @@ class DeepSeek:
             msg,tools=decoder.accepted(segment.tools)
             response=None
             if not tools:
-                response=native_reply(dict(response=msg["content"]),e["receive"],shared=e["role"]=="monolith")
+                response=native_reply(dict(response=msg["content"]),e["receive"],
+                            shared=e["role"]=="monolith",measured=decoder.usage["out_tok"])
             require(not self.revoked,"revoked")
             if self.profile.buffer_seconds:
                 require(time.monotonic()<segment.expiry,"buffer_expired")
                 segment.commit(packet,messages,checks,msg)
+                segment.last_tokens=decoder.usage["in_tok"]
+                segment.cached=decoder.usage.get("cached")
+                self.retired.pop(sid,None)
                 self.transcripts[sid]=segment
                 if not segment.timer:
                     segment.timer=asyncio.get_running_loop().call_later(
-                        max(0,segment.expiry-time.monotonic()),self.drop,sid,segment.sequence)
+                        max(0,segment.expiry-time.monotonic()),self.drop,sid,segment.sequence,"expired")
                 committed=True
             return bound_receipt(packet,"completed",response=response,tools=tools,**result)
         except (Exception,asyncio.CancelledError) as error:
@@ -228,6 +261,7 @@ class DeepSeek:
 
     async def revoke(self):
         self.revoked=True
+        self.retired.clear()
         for sid in tuple(self.transcripts):
             self.drop(sid)
 
@@ -256,7 +290,7 @@ def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
                 "unverified_tool")
         profile.allows(set(domains)|set(action.domains),e["role"])
         payload=canonical(raw)
-        if len(payload.encode())>8192:
+        if not profile.target and len(payload.encode())>8192:
             payload=canonical(dict(truncated=True,rc=raw["rc"],hash=hashed(raw),
                               prefix=payload.encode()[:4096].decode("utf-8","ignore")))
         rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))

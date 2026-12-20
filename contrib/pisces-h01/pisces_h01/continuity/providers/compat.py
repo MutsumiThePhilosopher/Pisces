@@ -18,6 +18,8 @@ import time
 
 from ... import codex_rpc as rpc, limits, native_model
 from ...codec import Fault, Rejected, canonical, fields, hashed, one, parse, require
+from ... import meter
+from .. import capacity
 from ..context import BOUNDARY, SHARED, Packet, native_request
 from ..journal import digest, integer
 from ..ledger import bound_receipt, unknown, usage
@@ -25,8 +27,8 @@ from ..policy import Grant, MIXED
 from .app_rpc import PROGRESS
 
 LIVE="gpt-6.1-terra"
-MAX=256*1024
-RECEIPT=48*1024
+MAX=meter.OUTER_FRAME
+RECEIPT=meter.INPUT_FRAME
 
 
 def validate(packet,g,live):
@@ -37,8 +39,8 @@ def validate(packet,g,live):
             and e["grant"]==g.id and e["policy"]==g.fingerprint and
             e["model"]==(LIVE if live else native_model.SIMULATED)
             and e["mode"]=="codex_ephemeral","compat_route")
-    data=native_request(packet.validate(g.profiles[0]))
-    require(len(packet.raw)<=native_model.LIMIT and e["inactivity_ms"]%1000==0,
+    data=native_request(packet.validate(g.profiles[0]),extended=g.native_history)
+    require(len(packet.raw)<=g.profiles[0].wire_bytes and e["inactivity_ms"]%1000==0,
             "compat_frame")
     spec=g.choices("codex",e["role"])
     require(e["effort"]==spec["effort"] and e["receive"]<=spec["receive"]
@@ -51,7 +53,7 @@ def validate(packet,g,live):
         require(g.paired_dm,"unpaired")
     meta=data["messages"][-1]["content"]
     tag,raw=meta.split("\n",1)
-    state=parse(raw,100000)
+    state=parse(raw,g.profiles[0].wire_bytes)
     require(tag=="[Pisces continuity data]" and state["schema"]=="pisces.input/2"
             and state["thread"]==e["thread"] and state["role"]==e["role"] and
             state["revision"]==e["revision"] and
@@ -63,9 +65,11 @@ def validate(packet,g,live):
 
 def render(packet,g,live):
     block=validate(packet,g,live)
-    ceiling=("The receiver accepts at most "+str(block["max_output"])+
-             " output tokens for this response, including reasoning. This is a ceiling.\n\n")
-    return rpc.NATIVE_RULE+ceiling+block["system"],canonical(block["messages"])
+    system,text=capacity.terra(block["system"],block["messages"])
+    if g.native_history:
+        size=capacity.terra_size(g.profiles[0],system,text,block["max_output"])
+        require(size==packet.manifest["capacity"] and size["fits"],"compat_capacity")
+    return system,text
 
 
 class Meter(rpc.IdleClock):
@@ -99,6 +103,9 @@ class Meter(rpc.IdleClock):
 class Client(rpc.Client):
     def __init__(self,proc,clock,send,wire):
         super().__init__(proc,clock)
+        self.managed=True
+        self.remaining=2*meter.OUTER_FRAME
+        self.line_limit=meter.OUTER_FRAME
         self.send,self.wire=send,wire
         self.notified=self.complete=False
         self.items={}
@@ -183,7 +190,7 @@ def serve(data,cli,env,emit,*,live):
 
 
 class Ephemeral:
-    version="pisces.codex.compat/2"
+    version="pisces.codex.compat/2.protocol3"
     def __init__(self, grant, probe, auth):
         self.profile=grant.backends["codex"]
         self.probe,self.auth,self.grant=probe,auth,grant
@@ -275,14 +282,15 @@ class Ephemeral:
                 require(value["turn"] and activity.presented and value["effort"]==e["effort"]
                         and not value["retries"],"unverified_completion")
                 rpc.native_reply(dict(response=value["response"]),e["receive"],
-                                 shared=e["role"]=="monolith")
+                                 shared=e["role"]=="monolith",measured=value["usage"]["out_tok"])
             return bound_receipt(packet,state,effective=value["effort"],
                 effort_basis="request_ack" if value["turn"] else "unknown",
                 remote_end=value["remote_end"],activity=value["turn"],usage=usage(value["usage"]),
                 reason=value["reason"],response=value["response"] if state=="completed" else None,
                 first_ms=first,retries=integer(value["retries"]),calls=None,
                 protocol=dict(usage_basis="ephemeral",input_kind="cold",
-                              effort_field="turn/start.effort",wire_bytes=len(raw)))
+                              effort_field="turn/start.effort",wire_bytes=len(raw),
+                              **({"capacity":packet.manifest["capacity"]} if self.profile.target else {})))
         except (Exception,asyncio.CancelledError) as exc:
             reason=str(exc) if type(exc) in (Fault,Rejected) else "compat_transport"
             if dispatched:

@@ -270,8 +270,17 @@ function tokenLine(x){
   const t=splitTokens([x]);
   if(x.state==="not_submitted")return "已计入本地额度，未发给模型";
   if(x.out_tok==null)return x.state==="pending"?"等待用量回执":"未取得用量";
+  const ratio=x.cached!=null&&x.in_tok>0?" ("+(100*x.cached/x.in_tok).toFixed(1)+"%)":"";
+  const cache=" · 缓存命中 "+(x.cached==null?"未知":fmt(x.cached)+ratio)+
+    (x.uncached==null?"":" · 未命中 "+fmt(x.uncached))+
+    (x.cache_write==null?"":" · 写入 "+fmt(x.cache_write));
+  const rebuilt={segment_age:"段落到期",scope_changed:"授权或协议变化",expired:"保留期满",
+    context_boundary:"窗口已满",feedback_incomplete:"反馈不完整",compaction:"上下文压缩",
+    retention_expired:"保留期满",source_withdrawn:"来源撤回",transport_uncertain:"传输中断"}[x.rebuilt];
   return "输入 "+fmt(x.in_tok)+" · 输出 "+fmt(x.out_tok)+" · "+(t.think==null?"未拆分":
-    "推理 "+fmt(t.think)+" · 其他 "+fmt(t.other));
+    "推理 "+fmt(t.think)+" · 其他 "+fmt(t.other))+cache+
+    (x.context?" · 总窗口 "+fmt(x.context)+" · 预留输出 "+fmt(x.reserved_output):"")+
+    (rebuilt?" · 重建原因 "+rebuilt:"");
 }
 const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"整理对话笔记",recap:"整理上下文"};
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};

@@ -85,7 +85,9 @@ class WakeChoice(unittest.TestCase):
             self.assertIsNone(auth)
             stream=prompt["messages"]
             self.assertEqual(model.task_hint(prompt), "monolith")
-            self.assertTrue(any("Follow what holds your interest" in x["content"] for x in stream))
+            self.assertFalse(any("Follow what holds your interest" in x["content"] for x in stream))
+            self.assertTrue(any("H01 queries and proposals:" in x["content"] for x in stream))
+            self.assertIn("Headlong Monolith Bash protocol",prompt["system"])
             self.assertFalse(any("Choose ONE function for this wakeup" in x["content"] for x in stream))
             self.assertTrue(any("pisces-h01 shelf read PAGE" in x["content"] for x in stream))
             issued.append(1)

@@ -15,23 +15,31 @@ V1_STEP = "5abb4547667e8145ebee599b3d692fea0a1f9977e32ba63e4a074ca9eede94be"
 V1_COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
 V1_RESPONDER = "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325"
 H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
-SHELLM = "ec9ce257153a786f2620dde63be7876374958119be20b46021aa2d081237f73f"
-STEP = "8763b8e29a03499a59e400e822e586df9a44d53191ab9cbe72ad23c999d70178"
+SHELLM = "bca5fac121183b1401162936524640f1193e57379996bb51fbbc37a0002ed876"
+BRIEF_STEP = "8763b8e29a03499a59e400e822e586df9a44d53191ab9cbe72ad23c999d70178"
+STEP = "327eb6fa2743e1c8aae7d3200357a19718fcbbe4b0c5569508cde5820d7549c4"
 MIXED_STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
 PREVIOUS_STEP = "aa46728b37c1c9e48fbab46a6b8a54667b7aa88b39ab1f3b27a75c2b3b0c5547"
 STOCK_PROMPT = "9b1e442b9465aacbf2a34a5a82ad8bd04bf38db25bf241002ebe01fee947d070"
 TRAJ = "12238438649a140c6a6a7c3ee354b4282cd481a925a3048aef1fd860355d2298"
 STOCK_COMMON = "d42bc68eba9018cdf8c0c9d2de3c0cb0dff77d9bf1459478ce187b25d05dc60a"
-COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
-CONTEXT = "937c4d53aef59b088c778c54818fb643bf12ab619ec7cc855132aa548a1905bd"
+BRIEF_COMMON = "809a83a886d9aabdf5d875ff7bd534cb5f82381c7e63b8c5edea31bc26d8ab89"
+COMMON = "4f0599ff9f24d80bee3f95738458ca52db55e61cd03505b5b7afac1175aef353"
+CONTEXT = "e8bd9e306206893bc19917635ced2d06fe7cb76abeb85c92574e9b4960aade7b"
 
 
 PREVIOUS_RESPONDER = "a075f6a34ce7ba1e16fcf28d6edd3c2ccedae8fb0ffb95149a4387f33e13dad3"
-RESPONDER = "3f1d3a80ed07f880eb1e3c44286173ac2ade9049a3a2855c8bd79b1b9a79badc"
+BRIEF_RESPONDER = "3f1d3a80ed07f880eb1e3c44286173ac2ade9049a3a2855c8bd79b1b9a79badc"
+RESPONDER = "1f39a7acca918e27a9bb2f72fcd1f4229643e806d8ef81a865d8f5b111c27fc4"
 
 DISPATCHER = "261d851d28aafed0658bc905ae98069500437c14fbd2ae5625586d1be2dcf135"
 
-RECAP = "41d9417766f5c1572b69eab9b7e5a0ece1d76856445d2c9c747f2ac1ff7b4974"
+RECAP = "9e518294bab2b3d2e859435377bd5c3e2bbbd1dae332de6f240b971b51c78bef"
+
+OVERLAY = "fe88893041ea5286230c42c25430f9dcee56a235f9d759c4d04592c4bb4edd49"
+
+SKILLS = "3bb13894dc2b303702853c793c44500b5c162bb9009bb73f31d71cc7a2c01941"
+MEM = "22cf431f93eb0b755ee998515e643996c65606875ad268549a50738d3479d33a"
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -47,17 +55,18 @@ def render_tree(native):
     source = native.id / "thinkers"
     require(source.resolve(strict=True) == source and not any(p.is_symlink() for p in source.rglob("*")),
             "thinker_tree")
-    require(digest(source/"monolith/step") in (STEP, MIXED_STEP, PREVIOUS_STEP, V1_STEP, M3_STEP)
+    require(digest(source/"monolith/step") in (STEP, BRIEF_STEP, MIXED_STEP, PREVIOUS_STEP, V1_STEP, M3_STEP)
             and digest(source/"monolith/prompt.md") == STOCK_PROMPT
             and not (source/"monolith/shellm.md").exists(), "custom_thinker_review")
     step = native.repo/"thinkers/monolith/step"
     require(digest(step) == STEP, "unreviewed_step")
     common = native.repo/"thinkers/_lib/common.sh"
-    require(digest(source/"_lib/common.sh") in (STOCK_COMMON, COMMON, V1_COMMON) and
-            digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT,
+    require(digest(source/"_lib/common.sh") in (STOCK_COMMON, BRIEF_COMMON, COMMON, V1_COMMON) and
+            digest(common) == COMMON and digest(native.repo/"bin/context") == CONTEXT
+            and digest(native.repo/"bin/mem")==MEM and digest(native.repo/"bin/skills")==SKILLS,
             "unreviewed_context")
     responder = native.repo/"thinkers/responder/step"
-    require(digest(source/"responder/step") in (RESPONDER, PREVIOUS_RESPONDER, V1_RESPONDER, M3_RESPONDER, M6_RESPONDER) and
+    require(digest(source/"responder/step") in (RESPONDER, BRIEF_RESPONDER, PREVIOUS_RESPONDER, V1_RESPONDER, M3_RESPONDER, M6_RESPONDER) and
             digest(responder) == RESPONDER and digest(native.repo/"bin/thinkers") == DISPATCHER
             and digest(native.repo/"bin/recap") == RECAP,
             "unreviewed_responder")
@@ -66,6 +75,9 @@ def render_tree(native):
     shutil.copy2(step, overlay/"monolith/step")
     shutil.copy2(responder, overlay/"responder/step")
     shutil.copy2(common, overlay/"_lib/common.sh")
+    lib = BASE/"thinkers/h01.sh"
+    require(digest(lib)==OVERLAY and not (overlay/"_lib/h01.sh").exists(), "unreviewed_overlay")
+    shutil.copy2(lib, overlay/"_lib/h01.sh")
     for name in ("prompt.md", "shellm.md"):
         shutil.copy2(BASE/"thinkers/monolith"/name, overlay/"monolith"/name)
     native.env.update(THINKERS_DIR=str(overlay), HEADLONG_H01_COGNITION="1")

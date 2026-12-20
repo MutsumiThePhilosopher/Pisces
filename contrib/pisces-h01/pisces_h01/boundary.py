@@ -62,6 +62,9 @@ def main():
             and Path(os.environ["LLM_ADAPTER"]).resolve() == budget.GATE
             and budget.snapshot(c.directory), "restricted_provider_required")
     phase = sys.argv[1]
+    if phase=="render":
+        from .render import render
+        return render(sys.argv[2:],os.environ.get("HEADLONG_H01_MANAGED")=="2")
     if os.environ.get("HEADLONG_H01_MANAGED") == "2" and phase not in ("before", "after"):
         from .continuity.transport import native_hook
         return native_hook(sys.argv[1:])

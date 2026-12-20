@@ -5,7 +5,7 @@ import sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, "/lab/client")
-from pisces_h01.channel import submit
+from pisces_h01.channel import BLOCK_FRAME, submit
 from pisces_h01.codec import Rejected, parse, require
 
 args = sys.argv[1:]
@@ -25,7 +25,7 @@ try:
             record[k] = v
             args = args[2:]
     else:
-        record = parse(sys.stdin.buffer.read(16385))
+        record = parse(sys.stdin.buffer.read(BLOCK_FRAME+1), BLOCK_FRAME)
     print(submit(record))
 except (Rejected, KeyError, OSError, ValueError):
     print("traj: isolated append refused", file=sys.stderr)

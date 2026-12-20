@@ -22,6 +22,7 @@ sys.dont_write_bytecode = True
 if __name__ == "__main__":
     sys.path.insert(0, "/lab/client")
 from pisces_h01.adapter import plain_file
+from pisces_h01.channel import receive, send as send_frame
 from pisces_h01.codec import Fault, require, uid
 from pisces_h01.config import write_private
 
@@ -65,7 +66,7 @@ class RemoteBlock:
         if self.code is None:
             require(select.select([self.link], [], [], max(0, self.end - time.monotonic()))[0],
                     "block_timeout")
-            data = self.link.recv(65536 + PACKET.size + 1)
+            data = receive(self.link,65536+PACKET.size)
             require(PACKET.size <= len(data) <= 65536 + PACKET.size, "worker_lost")
             self.code, present = PACKET.unpack_from(data)
             if present:
@@ -168,9 +169,9 @@ def worker(fd):
             payload = None
             if final.exists():
                 with plain_file(final) as stream:
-                    payload = stream.read(65537)
-                require(len(payload) <= 65536, "final_size")
-            link.sendall(PACKET.pack(child.returncode, payload is not None) + (payload or b""))
+                    payload = stream.read(2*1024**2+1)
+                require(len(payload) <= 2*1024**2, "final_size")
+            send_frame(link,PACKET.pack(child.returncode, payload is not None) + (payload or b""))
         finally:
             if child.poll() is None:
                 child.kill()

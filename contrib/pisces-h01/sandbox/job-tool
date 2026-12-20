@@ -5,13 +5,26 @@ import socket
 import sys
 sys.path.insert(0, "/lab/client")
 from pisces_h01.codec import canonical, fields, parse, public_data, require
-from pisces_h01.channel import MAX_REQUEST
+from pisces_h01.channel import BLOCK_FRAME as MAX_REQUEST, send, receive
 
 
 def invoke():
     nested = os.path.basename(sys.argv[0]) == "llm"
     require(len(sys.argv) == (1 if nested else 2), "syntax")
     op = "auxiliary" if nested else sys.argv[1]
+    if op=="help" and not nested:
+        print("""continuity read: current workset, abbreviated in a legacy grant.
+For paired continuity experience or conversation, optional stdin JSON fields limit and page_bytes set page size.
+Pass next back unchanged for continuation. Concatenate JSON fragments by record_hash and character offset.
+continuity keep: one JSON object on stdin per block. Supplied fields replace their prior values.
+Strings: page, note, draft, position, topic, goal, next_action. Arrays of strings: open,
+arguments, exceptions, questions, hypotheses, discarded, attempts, predictions, counterfactuals,
+links, continuations. entities is an array of identifiers. status is runnable or dormant
+(dormant requires reason). The staged update commits only on success and valid dependencies.
+traj append --field type=TYPE --field source=monolith --field content="$text"
+TYPE: thought, action, observation, idle. idle uses content=idle. A self-report retains its source.
+Longer entries: pipe the JSON object (type, source, content) into traj append.""")
+        return
     raw = sys.stdin.buffer.read(MAX_REQUEST+1)
     require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer"), "syntax")
     if op in ("read","conversation","experience") and not raw.strip():
@@ -25,8 +38,8 @@ def invoke():
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as conn:
         require(conn.type == socket.SOCK_SEQPACKET, "channel")
         conn.settimeout(90)
-        conn.sendall(frame)
-        result = fields(parse(conn.recv(32769),32768), ("value",))
+        send(conn,frame)
+        result = fields(parse(receive(conn),MAX_REQUEST), ("value",))
         print(result["value"] if nested else canonical(result["value"]))
 
 

@@ -144,6 +144,10 @@ class PairedPeriod(unittest.TestCase):
             self.assertTrue(all(x["state"]=="simulated" for x in last.values()))
             path,=slot.glob("v2-*")
             plan,frame=managed.receipts(path)
+            if action=="offline-long":
+                from pisces_h01.meter import TARGET,INPUT_FRAME
+                self.assertEqual(plan["authority"]["profiles"][1]["max_input"],TARGET)
+                self.assertEqual(plan["authority"]["scheduling"]["context_bytes"],INPUT_FRAME)
             if action in ("offline-budget","offline-long"):
                 requested=[managed.read(p) for p in path.glob("reservation-*")]
                 flash=[x for x in requested if x["provider"]=="deepseek"]

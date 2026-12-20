@@ -1,6 +1,7 @@
 """Explicit work products. A provider return never retires a thread."""
 from __future__ import annotations
 
+from .. import meter
 from ..codec import (Rejected, array, canonical, fields, hashed, name, one,
                      public_data, require, timestamp, uid, unique_ids)
 from .journal import change, integer, safe, uuid4
@@ -11,7 +12,7 @@ LISTS = ("open", "arguments", "exceptions", "questions", "hypotheses", "discarde
 SCALARS = ("page", "note", "draft", "position")
 OPTIONAL = ("goal", "next_action")
 CONTENT = LISTS + SCALARS
-MATERIAL_LIMIT = 32 * 1024
+MATERIAL_LIMIT = meter.FIELD // 2
 THREAD = "pisces.cognitive_thread.v2"
 WORK = "pisces.working_set.v1"
 
@@ -27,15 +28,15 @@ def validate_delta(p):
     fields(p, (), CONTENT + OPTIONAL + ("topic", "status", "reason", "evidence", "entities"))
     require(p, "empty_proposal")
     for k in p.keys() & set(LISTS):
-        for v in array(p[k], 20):
-            prose(v)
+        for v in array(p[k],meter.PROTOCOL_ROWS):
+            prose(v,MATERIAL_LIMIT)
     for k in p.keys() & set(SCALARS):
-        prose(p[k], 8192 if k != "page" else 3072)
+        prose(p[k],MATERIAL_LIMIT)
     for k in p.keys() & set(OPTIONAL):
         if p[k] is not None:
-            prose(p[k])
+            prose(p[k],meter.OUTPUT_FRAME)
     if "topic" in p:
-        prose(p["topic"], 512)
+        prose(p["topic"], 32768)
     if "entities" in p:
         for entity in array(p["entities"], 16):
             name(entity)
@@ -47,6 +48,7 @@ def validate_delta(p):
             require("reason" in p, "missing_reason")
     if "reason" in p:
         prose(p["reason"], 512)
+    require(len(canonical(p).encode())<=MATERIAL_LIMIT,"workset_full")
     return safe(p)
 
 

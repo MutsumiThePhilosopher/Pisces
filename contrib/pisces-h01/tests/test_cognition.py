@@ -87,9 +87,13 @@ class Cognition(TestCase):
                            "must complete","sudo apt","setsid -f","end early","I am concise","GOAL REVIEW","No WORKSPACE.md yet: write one",
                            "fix the address and send again","Send it once, this wake"):
                 self.assertNotIn(banned.lower(),rendered.lower())
-            for feature in ("autobiographical","counterfactual","A first answer","private reasoning",
+            for removed in ("autobiographical","counterfactual","A first answer","second voice in the poem",
+                            "Follow what holds","a handoff sentence","Browse for pleasure"):
+                self.assertNotIn(removed,rendered)
+            self.assertIn("private model reasoning",rendered)
+            for feature in ("hypothetical","record","Receipts".lower(),"Available Bash turns",
                             "workspace","responder","ACTUAL TITLE", "FINAL","pisces-h01 help",
-                            "receiv","untrusted","Each block starts","type=thought","source=monolith"):
+                            "receiv","untrusted","Each block starts","type=TYPE","thought, action","source=monolith"):
                 self.assertIn(feature,rendered)
             self.assertEqual(prompt["max_output"],1200)
             self.assertEqual(opts["requested_effort"],"high")

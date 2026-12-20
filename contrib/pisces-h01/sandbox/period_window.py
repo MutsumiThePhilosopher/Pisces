@@ -111,7 +111,7 @@ def linked(path,info,frame,seal,child):
 def window_terms(record,span):
     t=record["terms"]
     return fields(t,span.KEYS+span.EXTRA+("window",)+
-                  (("withdrawal",) if t.get("schema")==period_queue.SCHEMA else ()))
+                  (("withdrawal",) if t.get("schema")==period_queue.SCHEMA else ()),("context",))
 
 
 def maintenance(base,report,now,*,supervised=False):

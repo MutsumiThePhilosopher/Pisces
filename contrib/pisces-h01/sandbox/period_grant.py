@@ -6,7 +6,8 @@ import os
 from pisces_h01 import limits
 from pisces_h01.codec import fields, hashed, parse, require, uid
 from pisces_h01.continuity.journal import integer
-from pisces_h01.continuity.policy import Backend, Grant
+from pisces_h01.continuity.policy import Backend, Grant, selected, window
+from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.providers.compat import LIVE
 from . import web_gate
 
@@ -19,7 +20,9 @@ KEYS=("schema","id","guard","prefix","generation","until","requests","rounds",
 
 def validate(data, report, pin, controls, now, *, policy_installed, reads):
     """The operator supplies exact expected hashes from the last stopped preflight."""
-    obj=fields(data,KEYS)
+    obj=fields(data,KEYS,("context",))
+    target=selected(obj.get("context"))
+    require("context" not in obj or target,"context_profile")
     require(obj["schema"]==LIVE_VERSION and obj["model"]==pin==LIVE and
             obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
             and report["personal"] and report["ready"] and report["remaining_snapshots"]>=1
@@ -41,9 +44,12 @@ def validate(data, report, pin, controls, now, *, policy_installed, reads):
     profile=Backend("codex",LIVE,"codex_ephemeral",calls,PRIVATE,
              roles=("monolith","recap","responder","notes"),
              max_output=max(output,controls.max_output))
+    if target:
+        profile=window(profile,target)
     return Grant(uid(obj["id"]),(end-limits.COMMIT_SECONDS)*1000,
              (end-now-limits.COMMIT_SECONDS)*1000,calls,"codex",(profile,),mode="active",
              policy_version="compat.2",purpose="private",receive=output,
+             scheduling=Scheduling().window(target) if target else Scheduling(),
              ordinary_receive=controls.max_output,effort=controls.autonomous_effort,
              ordinary_effort=controls.ordinary_effort,inactivity_ms=idle*1000,
              rounds=rounds,rest_ms=controls.rest_seconds*1000,paired_dm=True,

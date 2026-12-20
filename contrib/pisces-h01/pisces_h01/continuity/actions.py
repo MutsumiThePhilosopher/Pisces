@@ -18,7 +18,8 @@ import tempfile
 from sandbox import execute
 
 from ..adapter import plain_file
-from ..channel import MAX_REQUEST
+from .. import meter
+from ..channel import MAX_REQUEST, BLOCK_FRAME, packets, receive_async
 from ..codec import (Fault, Rejected, canonical, fields, hashed, key, one, parse, public_data,
                      require, uid)
 from ..runtime import session
@@ -55,8 +56,7 @@ STAGE_REFUSALS=frozenset(("protected_name","protected_file","deletion_denied","s
 def stage_denial(reason):
     one(reason,STAGE_REFUSALS)
     return Result(125,stderr="Sandbox publication refused: "+reason+
-        ". No file changes were committed. Worker output was withheld. "
-        "Keep existing files and use ordinary filenames in the permitted workspace.").raw()
+        ". No file changes were committed. Worker output was withheld.").raw()
 
 
 def denial_proof(ident,worker,raw):
@@ -80,13 +80,13 @@ def limited(raw, size):
     return raw[:size].decode("utf-8", "ignore")
 
 
-async def collect(reader):
+async def collect(reader, limit=OUTPUT):
     kept, count = bytearray(), 0
     while block := await reader.read(8192):
         count += len(block)
-        kept.extend(block[:max(0, OUTPUT-len(kept))])
-    msg = limited(kept, OUTPUT)
-    if count > OUTPUT:
+        kept.extend(block[:max(0, limit-len(kept))])
+    msg = limited(kept, limit)
+    if count > limit:
         msg += "\n[truncated by the sandbox]"
     return public_data(msg), count
 
@@ -148,7 +148,7 @@ class Broker:
         unit = self.j.get("unit", uid(unit_id), required=True)
         u = unit.data
         await asyncio.to_thread(current_run, self.c, run)
-        code = public_data(prose(code, 65536))
+        code = public_data(prose(code, meter.OUTPUT_FRAME if self.g.grant.native_history else 65536))
         ident = key("proposal", unit_id, call_id or "block")
         require(not self.j.get("action", ident), "duplicate_action")
         await self.record(ident, "proposed", refs=[unit.ref, run], id=ident, request=unit_id,
@@ -227,7 +227,11 @@ class Job:
         self.product = None
         self.refusals = []
         self.recalled_conversation=False
+        self.output_limit=meter.FIELD if self.g.grant.native_history else OUTPUT
+        self.final_limit=meter.OUTPUT_FRAME if self.g.grant.native_history else FINAL
+        self.request_limit=BLOCK_FRAME if self.g.grant.native_history else MAX_REQUEST
         self.explicit=None
+        self.entries=[]
 
     def check(self):
         require(not self.cancelled and (self.deadline is None or
@@ -294,8 +298,24 @@ class Job:
             self.refs.extend(refs)
             return result
         if op=="read":
-            fields(data, ())
-            return Threads(self.j).portable(self.u["thread"], abbreviated=True)
+            if not self.g.grant.native_history:
+                fields(data, ())
+                return Threads(self.j).portable(self.u["thread"], abbreviated=True)
+            from .recall import cursor, finish, page
+            fields(data,(),("before","offset","page_bytes","record_hash"))
+            before,offset,_,size=cursor(data,self.g.grant)
+            view=Threads(self.j).portable(self.u["thread"])
+            self.g.grant.backends[self.u["provider"]].allows(view["domains"],"monolith")
+            ref=view["work_ref"]
+            seq=self.j.events[ref]["seq"]
+            require(not offset or before==seq+1,"history_cursor")
+            if not offset and len(canonical(view).encode())<=size:
+                return view
+            result=dict(scope="Current working set",entries=[])
+            page(result,self.refs,"entries",view,[ref],seq,offset,size,data.get("record_hash"))
+            if "offset" not in result.get("next",{}):
+                result.pop("next",None)
+            return finish(result,data,offset)
         require(self.g.grant.auxiliary and not self.pending, "auxiliary_denied")
         msg = prose(data, 8192)
         inv = Invocation("auxiliary", self.u["thread"], self.u["segment"],
@@ -311,7 +331,7 @@ class Job:
 
     async def submit(self, raw):
         self.check()
-        obj = public_data(parse(raw, MAX_REQUEST))
+        obj = public_data(parse(raw, self.request_limit))
         require(type(obj) is dict, "append")
         if obj.get("type")=="job":
             return dict(value=await self.job_tool(obj))
@@ -338,22 +358,24 @@ class Job:
             await self.begin("append", hashed(obj))
             try:
                 ref = await asyncio.to_thread(execute._submit, raw, self.c, self.run,
-                                              self.b.n.repo, True, fence=self.check)
+                                              self.b.n.repo, True, fence=self.check,wide=self.g.grant.native_history)
             except Rejected:
                 self.pending = None
                 raise
             self.refs.append(uid(ref))
             self.receipt(ref)
             if obj["type"] in ("thought","action","observation") and type(obj.get("content")) is str:
-                self.explicit=dict(step=ref,kind=obj["type"],text=obj["content"][:1600],
-                                   more=len(obj["content"])>1600)
+                if self.g.grant.native_history:
+                    self.entries.append(dict(step=ref,kind=obj["type"],version=hashed(obj["content"])))
+                else:
+                    self.explicit=dict(step=ref,kind=obj["type"],text=obj["content"],more=False)
             await self.audit()
             return dict(id=ref)
 
     async def serve(self, sock):
         loop = asyncio.get_running_loop()
         for _ in range(16):
-            raw = await loop.sock_recv(sock, MAX_REQUEST+1)
+            raw = await receive_async(loop,sock,self.request_limit)
             if not raw:
                 return
             try:
@@ -365,8 +387,8 @@ class Job:
                 self.cancelled = True
                 reply = dict(refused="unavailable")
             data = canonical(reply).encode()
-            require(len(data) <= 65536, "job_response")
-            await loop.sock_sendall(sock, data)
+            for part in packets(data,BLOCK_FRAME if self.g.grant.native_history else 65536):
+                await loop.sock_sendall(sock,part)
 
     async def launch(self, stage, output, data):
         enable = self.c.cfg["h01_enabled"]
@@ -392,7 +414,7 @@ class Job:
                     stderr=asyncio.subprocess.PIPE, start_new_session=True)
                 child.close()
                 tasks = [asyncio.create_task(fn) for fn in
-                         (collect(proc.stdout), collect(proc.stderr), proc.wait())]
+                         (collect(proc.stdout,self.output_limit), collect(proc.stderr,self.output_limit), proc.wait())]
                 try:
                     # Serialize the worker-start receipt before its first effect request.
                     await self.audit(started=self.j.clock())
@@ -408,7 +430,7 @@ class Job:
                             if t.done() and t.exception():
                                 raise t.exception()
                     (out, size), (err, esize), rc, _ = await asyncio.gather(*tasks)
-                    self.sizes = dict(stdout=size, stderr=esize, truncated=max(size,esize)>OUTPUT)
+                    self.sizes = dict(stdout=size, stderr=esize, truncated=max(size,esize)>self.output_limit)
                 finally:
                     await terminate(proc)
                     for t in tasks:
@@ -419,8 +441,8 @@ class Job:
         f = output/"final"
         if rc==0 and f.exists():
             with plain_file(f) as stream:
-                final = stream.read(FINAL+1)
-            require(len(final)<=FINAL, "final_size")
+                final = stream.read(self.final_limit+1)
+            require(len(final)<=self.final_limit, "final_size")
             final = public_data(final.decode())
         return Result(rc if rc>=0 else 128-rc, out, err, final)
 
@@ -509,10 +531,12 @@ class Job:
                                              self.recalled_conversation)
                 if note:
                     proof["activity"]=note
-                if self.explicit:
+                if self.entries:
+                    proof["entries"]=self.entries
+                elif self.explicit:
                     proof["explicit"]=self.explicit
                 elif report.final:
-                    proof["explicit"]=dict(kind="final",text=report.final[:1600],more=len(report.final)>1600)
+                    proof["explicit"]=dict(kind="final",text=report.final,more=False)
             if (self.denial and state=="cancelled" and reason in STAGE_REFUSALS and
                     not self.effects and not self.pending and report and report.rc==0):
                 proof["denial"]=denial_proof(self.id,self.feedback,self.denial)
@@ -536,7 +560,7 @@ class Job:
         if state=="finished":
             handoff = bool(report.final and not self.delta)
             if handoff:
-                self.delta = {"note": limited(report.final.encode(), 8192)}
+                self.delta = {"note": report.final if self.g.grant.native_history else limited(report.final.encode(),8192)}
             if self.delta:
                 await self.b.validate_evidence(self.u)
                 self.check()

@@ -5,6 +5,7 @@ from dataclasses import asdict, dataclass, field
 import re
 import time
 
+from .. import meter
 from ..limits import SHARED_OUTPUT
 from ..codec import fields, flag, hashed, millis, name, one, require, uid
 from . import DOMAINS, MODE, PROVIDERS, ROLES
@@ -62,7 +63,7 @@ class Backend:
         if p=="deepseek" and self.max_output>10000:
             require(self.max_output==FLASH_LONG and self.model=="deepseek-flash"
                     and self.mode=="tools" and self.roles==("monolith",)
-                    and self.buffer_seconds==450 and self.max_input==65536
+                    and self.buffer_seconds==450 and (self.max_input==65536 or self.target is not None)
                     and self.cost_cap==EXTENDED_MICRO and self.tariff and
                     self.tariff.startswith("CNY.peak."),"extended_flash_scope")
         if self.context_window is not None:
@@ -79,7 +80,7 @@ class Backend:
             require(set(self.domains) <= PUBLIC or
                     self.domains==PAIRED and self.mode=="tools" and self.model=="deepseek-flash"
                     and self.roles==("monolith",) and
-                    self.buffer_seconds==450 and self.max_input==65536 and self.max_output in (FLASH_OUTPUT,FLASH_LONG)
+                    self.buffer_seconds==450 and (self.max_input==65536 or self.target is not None) and self.max_output in (FLASH_OUTPUT,FLASH_LONG)
                     and self.cost_cap in (FLASH_MICRO,EXTENDED_MICRO) and self.tariff and self.tariff.startswith("CNY.peak."),
                     "new_provider_private")
         integer(self.buffer_seconds, 0, 10800)
@@ -94,6 +95,15 @@ class Backend:
             if self.cost_cap is not None:
                 integer(self.cost_cap, 1)
 
+    @property
+    def target(self):
+        # Legacy policies keep their original serialized body bounds and fingerprint.
+        return getattr(self,"context_target_tokens",None)
+
+    @property
+    def wire_bytes(self):
+        return meter.INPUT_FRAME if self.target else self.max_input
+
     def allows(self, domains, role):
         require(role in self.roles and domains and "unknown" not in domains
                 and set(domains) <= set(self.domains), "export_denied")
@@ -105,6 +115,49 @@ class Backend:
         integer(cached, 0, incoming)
         return ((incoming-cached)*self.input_price + cached*self.cache_price
                 + outgoing*self.output_price + 999_999)//1_000_000
+
+
+@dataclass(frozen=True)
+class Window(Backend):
+    """A new signed capacity contract. max_input is a conservative token hold."""
+    context_target_tokens: int = meter.TARGET
+    context_schema: str = meter.VERSION
+    verified_window_tokens: int | None = None
+    # Separate from the permission to retain protocol material. No additional
+    # time-based reset in a live session unless the operator explicitly asks.
+    segment_age_seconds: int | None = None
+
+    def __post_init__(self):
+        super().__post_init__()
+        require(self.context_schema==meter.VERSION and type(self.target) is int
+                and self.target in meter.TARGETS and self.max_input==self.target,
+                "context_profile")
+        if self.verified_window_tokens is not None:
+            integer(self.verified_window_tokens,self.max_output+1,2**24)
+        if self.segment_age_seconds is not None:
+            integer(self.segment_age_seconds,1,self.buffer_seconds)
+
+    def measure(self,used,parts,output):
+        return meter.allowance(self.target,self.provider,output,used,parts,
+                               verified=self.verified_window_tokens)
+
+
+def window(profile,target=meter.TARGET):
+    # Only the trusted grant builder calls this for a fresh id. Never lift
+    # an existing authorization while loading, replaying or validating it.
+    params=asdict(profile)
+    params.update(context_target_tokens=target,max_input=target)
+    return Window(**params)
+
+
+def selected(context):
+    if context is None:
+        return None
+    fields(context,("schema",),("target_tokens",))
+    target=context.get("target_tokens",meter.TARGET)
+    require(context["schema"]==meter.VERSION and type(target) is int and target in meter.TARGETS,
+            "context_profile")
+    return target
 
 
 @dataclass(frozen=True)
@@ -172,9 +225,13 @@ class Grant:
         from ..public_read import MAX_READS
         integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
-                and self.profiles and all(type(p) is Backend for p in self.profiles), "grant")
+                and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
+        if any(b.target for b in self.profiles):
+            require(all(b.target and b.target==self.profiles[0].target for b in self.profiles) and
+                    self.scheduling.context_bytes==meter.INPUT_FRAME and
+                    self.scheduling.workspace_tokens<=self.profiles[0].target,"context_profile")
         if self.terra_spent is not None:
             require(self.flash_paid_micro is not None,"combined_budget")
             integer(self.terra_spent,0,TERRA_TOTAL-TERRA_HOLD)
@@ -192,7 +249,8 @@ class Grant:
             priced=self.flash_paid_micro is not None
             b=self.profiles[1]
             require(b==companion(self.calls if priced else b.limit,self.purpose,money=priced,
-                                 extended=self.terra_spent is not None,output=b.max_output)
+                                 extended=self.terra_spent is not None,output=b.max_output,
+                                 target=b.target)
                     and self.profiles[0].domains==b.domains
                     and (b.max_output!=FLASH_LONG or self.receive==FLASH_LONG and self.effort=="max"),"mixed_tariff")
             if priced:
@@ -207,6 +265,10 @@ class Grant:
             one(e, ("high", "max"))
         for profile in self.profiles:
             require(profile.limit <= self.calls, "provider_limit")
+
+    @property
+    def native_history(self):
+        return self.profiles[0].target is not None
 
     @property
     def backends(self):
@@ -245,14 +307,17 @@ class Grant:
         require(type(obj["profiles"]) is list, "profiles")
         profiles = []
         for value in obj["profiles"]:
+            kind=Window if type(value) is dict and "context_schema" in value else Backend
             fields(value, ("provider", "model", "mode", "limit", "domains"),
-                   Backend.__dataclass_fields__)
+                   kind.__dataclass_fields__)
+            if kind is Window:
+                require("context_target_tokens" in value and "max_input" in value,"context_profile")
             b = dict(value)
             for attr in ("roles", "domains", "efforts"):
                 if attr in b:
                     require(type(b[attr]) is list, "profile_array")
                     b[attr] = tuple(b[attr])
-            profiles.append(Backend(**b))
+            profiles.append(kind(**b))
         cfg = obj.get("scheduling", {})
         fields(cfg, (), Scheduling.__dataclass_fields__)
         return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))

@@ -12,13 +12,14 @@ import sys
 
 from ..codec import Fault, Rejected, canonical, fields, name, one, parse, require, uid
 from ..native_model import system_text
+from .. import meter
 from . import FRAME
 from .journal import integer, uuid4
 from .ledger import usage
 
 RELAY_FD = "HEADLONG_H01_RELAY"
 CHUNK = 48*1024
-MAX = 2*1024*1024 + 2**16
+MAX = meter.OUTER_FRAME
 OPS = ("gap", "model", "proposal", "execute", "reply", "note", "claim", "complete", "background", "recap")
 ROOT = ("protocol", "id", "op", "size")
 
@@ -73,7 +74,7 @@ def native_exchange(args):
     """Called only by bin/llm's adapter. Never accept a role from a prompt."""
     raw = sys.stdin.buffer.read(MAX+1)
     invocation = dict(model=name(args[1]), role=os.environ.get("HEADLONG_H01_ROLE"),
-                      prompt=dict(system=system_text(args), messages=parse(raw, MAX),
+                      prompt=dict(system=system_text(args,maximum=meter.FIELD), messages=parse(raw, MAX),
                                   max_output=integer(int(args[3]), 1, 2**20)))
     result = request("model", invocation)
     if result.get("boundary")=="drain_before_admission":
@@ -90,7 +91,7 @@ def native_exchange(args):
                 and os.getenv("LLM_USAGE_FILE") and result["usage"],"invalid_boundary")
     else:
         require(isinstance(result["response"], str) and
-                0 < len(result["response"].encode()) <= 65536, "response_role")
+                0 < len(result["response"].encode()) <= meter.OUTPUT_FRAME, "response_role")
     if os.getenv("LLM_USAGE_FILE"):
         record = dict(usage(result["usage"]) or {}, h01_request=uid(result["request"]),
                       h01_request_ms=integer(result["elapsed_ms"]))
@@ -109,7 +110,7 @@ def native_exchange(args):
 
 def native_hook(args):
     op = one(args[0], OPS)
-    size = 512*1024 if op == "background" else 65536 if op == "proposal" else 16384
+    size = meter.INPUT_FRAME if op=="background" else meter.OUTPUT_FRAME if op in ("proposal","reply","note","recap") else 16384
     body = sys.stdin.buffer.read(size+1)
     require(len(body) <= size, "hook_size")
     payload = body.decode()

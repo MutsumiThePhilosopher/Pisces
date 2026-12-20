@@ -1,0 +1,19 @@
+#!/usr/bin/python3 -IS
+"""No network or authorization. Drive the actual ephemeral worker and synthetic stdio."""
+import json
+import os
+from pathlib import Path
+import sys
+
+base=Path(__file__).resolve().parent
+sys.path.insert(0,str(base.parent))
+sys.dont_write_bytecode=True
+from pisces_h01.continuity.providers.compat import serve,MAX
+
+assert len(sys.argv)==3 and sys.argv[2]=="--simulate-compat" and os.geteuid()!=0
+data=json.loads(sys.stdin.buffer.read(MAX+1))
+assert data["grant"]["purpose"]=="synthetic"
+root=Path(sys.argv[1])
+assert root.is_dir() and root.stat().st_uid==os.geteuid() and root.stat().st_mode&0o077==0
+serve(data,str(base/"audit-stdio"),dict(CODEX_HOME=str(root),LANG="C.UTF-8",PATH="/usr/bin:/bin"),
+      lambda item:print(json.dumps(item,ensure_ascii=False),flush=True),live=False)

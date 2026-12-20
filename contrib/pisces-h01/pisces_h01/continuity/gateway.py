@@ -22,7 +22,8 @@ def check_native(rec,e):
     """Use the same acceptance decision on both sides of the period socket."""
     if rec.state == "completed" and not rec.tools:
         try:
-            native_reply({"response":rec.response},e["receive"],shared=e["role"]=="monolith")
+            native_reply({"response":rec.response},e["receive"],shared=e["role"]=="monolith",
+                         measured=(rec.usage or {}).get("out_tok"))
         except Rejected:
             from dataclasses import replace
             return replace(rec,state="rejected",reason="response_format",response=None)

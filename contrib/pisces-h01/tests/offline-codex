@@ -90,7 +90,7 @@ for line in sys.stdin:
                 body='{"summary":"An observation","themes":[],"step_ids":[]}'
             else:
                 body="Your note arrived." if marker["role"]=="responder" else "A short note."
-        elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req:
+        elif "Choose ONE function for this wakeup" in req or "Follow what holds your interest" in req or "Headlong Monolith Bash protocol" in instructions:
             code = decision(req, "feedback", len(history)==1,
                             feedback=history[-1]["content"] if len(history)>1 else None)
             if '"slack":"note"' in req and "type=slack-draft" in req:
@@ -131,12 +131,12 @@ SHELLM_WORKDIR=/tmp pisces-h01 files read MyNotes.md || exit 83"""
 FINAL='Read a page. May continue later.'"""
             fence = chr(96)*3
             body = fence + "bash\n" + code + "\n" + fence
-        elif "Check before you answer:" in instructions:
+        elif ("Check before you answer:" in instructions or "Respond to the latest message using the available protocol." in instructions):
             # Give different incoming messages distinct acknowledgements.
             # The stock chat repeat guard must remain active across resumes.
             receipt = hashlib.sha256(history[-1]["content"].encode()).hexdigest()[:12]
             body = "Local receipt. " + receipt.translate(str.maketrans("0123456789", "ghijklmnop"))
-        elif "AI agent whose life log" in instructions:
+        elif "AI agent whose life log" in instructions or "Trajectory rollup v2." in instructions:
             body = '{"summary":"Offline trial","themes":[],"step_ids":[]}'
         else:
             body = "Offline note."

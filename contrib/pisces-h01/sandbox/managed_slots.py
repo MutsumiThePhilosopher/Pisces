@@ -22,6 +22,7 @@ import time
 
 from pisces_h01.codec import public_data, require, uid
 from pisces_h01.continuity.actions import Result, collect
+from pisces_h01.channel import receive_async
 from pisces_h01.continuity.stage import FOLDERS
 from . import execute, sealed, slots
 from .native import BASE
@@ -95,7 +96,7 @@ class Pool:
                    "--ro-bind",str(BASE/"sandbox/slots.py"),"/lab/one.py"]
             # The controller's canonical skill links refer to its own /repo.
             if str(sealed.ROOT)!="/repo":
-                args+=["--perms","0755","--dir","/repo","--ro-bind",str(sealed.ROOT/"skills"),"/repo/skills"]
+                args+=["--perms","0755","--dir","/repo","--ro-bind",str(BASE/"skills"),"/repo/skills"]
             a,b=socket.socketpair(socket.AF_UNIX,socket.SOCK_SEQPACKET)
             self.inputs.append(stack.enter_context(a))
             self.queue.register(stack.enter_context(b),selectors.EVENT_READ)
@@ -141,13 +142,13 @@ class Pool:
         return controller.returncode
 
 
-async def readpipe(fd):
+async def readpipe(fd,limit):
     loop=asyncio.get_running_loop()
     stream=asyncio.StreamReader()
     io,_=await loop.connect_read_pipe(lambda:asyncio.StreamReaderProtocol(stream),
                                       os.fdopen(fd,"rb",buffering=0))
     try:
-        return await collect(stream)
+        return await collect(stream,limit)
     finally:
         io.close()
 
@@ -215,11 +216,11 @@ class Controller:
                 os.close(we)
                 b.close()
                 send.close()
-            tasks=[asyncio.create_task(readpipe(v)) for v in (out,err)]
+            tasks=[asyncio.create_task(readpipe(v,job.output_limit)) for v in (out,err)]
             async def receive():
                 require(await loop.sock_recv(peer,64)==slots.READY,"worker_ready")
-                raw=await loop.sock_recv(result,slots.PACKET.size+65537)
-                require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+65536,"worker_reply")
+                raw=await receive_async(loop,result,slots.PACKET.size+job.final_limit)
+                require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+job.final_limit,"worker_reply")
                 # Do not validate/publish until the PID namespace, including descendants, exited.
                 require(await loop.sock_recv(peer,64)==EXIT,"worker_exit")
                 self.completed.add(stage.root)
@@ -235,7 +236,7 @@ class Controller:
                         if t.done() and t.exception():
                             raise t.exception()
                 (text,size),(stderr,esize),raw,_=await asyncio.gather(*tasks)
-                job.sizes=dict(stdout=size,stderr=esize,truncated=max(size,esize)>24576)
+                job.sizes=dict(stdout=size,stderr=esize,truncated=max(size,esize)>job.output_limit)
             finally:
                 result.close()
                 for t in tasks:

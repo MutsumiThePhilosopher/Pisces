@@ -85,7 +85,7 @@ def session_info(view,ident):
                 units=len(own),last_segment=nullable(checkpoint.get("sequence")) if mode=="tools" else None,
                 rollovers=counter((x["rollover"] for x in events if x.get("rollover")),
                        ("context_boundary","expired","scope_changed","feedback_incomplete","compaction",
-                        "retention_expired","resume_unverified")),
+                        "retention_expired","segment_age","source_withdrawn","transport_uncertain","resume_unverified")),
                 protocol_retention={"tools":"volatile","text":"none","codex_ephemeral":"ephemeral",
                                     "codex_session":"operator_checkpoint"}[mode],
                 live_resume_verified=False,compaction="observed" if compact else "unknown",

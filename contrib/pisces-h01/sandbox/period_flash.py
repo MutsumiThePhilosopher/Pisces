@@ -13,6 +13,7 @@ import os
 import runpy
 import time
 
+from pisces_h01 import meter
 from pisces_h01.codec import fields,parse,require,uid
 from pisces_h01.continuity.policy import MIXED
 from pisces_h01.continuity.providers import secure_http as wire
@@ -90,9 +91,10 @@ def feedback(authority,row):
     segment=flash.transcripts.get(uid(row["session"]))
     require(segment and not flash.revoked and time.monotonic()<segment.expiry
             and segment.pending and segment.origin==uid(row["request"]),"feedback_expired")
+    limit=meter.INPUT_FRAME if authority.grant.native_history else 16384
     for msg in row["rows"]:
         fields(msg,("role","tool_call_id","content"))
-        require(msg["role"]=="tool" and len(msg["content"].encode())<=16384,"feedback_content")
+        require(msg["role"]=="tool" and type(msg["content"]) is str and len(msg["content"].encode())<=limit,"feedback_content")
     previous=segment.messages[-1]
     segment.receipts(row["request"],row["rows"])
     if row["rows"][-1]["content"]==SKIPPED:
@@ -107,7 +109,7 @@ def feedback(authority,row):
         for call,msg in zip(previous["tool_calls"],row["rows"],strict=True):
             if msg["content"]==SKIPPED:
                 continue
-            data=parse(msg["content"],16384)
+            data=parse(msg["content"],limit)
             rc=data.get("rc")
             actions.append([call["function"]["name"],rc if type(rc) is int and 0<=rc<=255 else None])
         item=dict(grant=authority.grant.id,request=request,receipt=authority.totals[n-1],
@@ -149,7 +151,8 @@ class Service:
                 (not self.external or not os.geteuid()) and
                 g.backends["deepseek"]==companion(g.backends["deepseek"].limit,g.purpose,
                     live=self.external,money=g.flash_paid_micro is not None,
-                    extended=g.terra_spent is not None,output=g.backends["deepseek"].max_output))
+                    extended=g.terra_spent is not None,output=g.backends["deepseek"].max_output,
+                    target=g.backends["deepseek"].target))
 
     def verified_input(self,request,wire_hash):
         require(self.wire and self.wire[:2]==(request,wire_hash),"wire_mismatch")
@@ -173,13 +176,20 @@ class Service:
         native=item.sending()
         meta=dict(unit=request,wire=inspect(body,profile,**opts),options=opts,
                   grant=self.bound,profile=wire.PAIRED_LONG if wide else profile.mode)
+        if profile.target:
+            meta.update(profile=wire.PAIRED_NATIVE if wide else wire.PAIRED_STANDARD,
+                        context_target_tokens=profile.target)
         wire.verify(meta,body,live=self.external)
-        data=parse(body,wire.INPUT)
-        last=parse(data["messages"][-1]["content"],wire.INPUT)
+        data=parse(body,profile.wire_bytes)
+        last=parse(data["messages"][-1]["content"],profile.wire_bytes)
+        actual=last["input"][-1]
+        if profile.target:
+            from pisces_h01.continuity.providers.increment import confirmed
+            actual=confirmed(data["messages"])
         require(last["segment"]==item.e["segment"] and last["through"]==item.e["seq"]
-                and last["input"][-1]==native["messages"][-1],"last_input")
+                and actual==native["messages"][-1],"last_input")
         self.seen.add(request)
-        self.wire=(request,meta["wire"],last["input"][-1]["content"])
+        self.wire=(request,meta["wire"],actual["content"])
         return meta
 
     def preview(self,request,parts):
@@ -202,7 +212,7 @@ class Service:
                      stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
                      stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
             await wire.transmit(worker.stdin,b"M",meta)
-            await wire.transmit(worker.stdin,b"B",body)
+            await wire.transmit(worker.stdin,b"N" if meta["profile"] in wire.NATIVE else b"B",body)
             unit=request.encode()
             require(await wire.receive(worker.stdout)==(b"R",unit),"no_tls_ready")
             fence()
@@ -219,7 +229,7 @@ class Service:
                     require(await worker.wait()==0,"worker_exit")
                     return HTTPResult(**status)
                 size+=len(chunk)
-                maximum=wire.LONG_WIRE if meta["profile"]==wire.PAIRED_LONG else wire.WIRE
+                maximum=wire.LONG_WIRE if meta["profile"] in wire.LONG else wire.WIRE
                 require(tag==b"D" and size<=maximum,"service_frame")
                 feed(chunk)
         finally:

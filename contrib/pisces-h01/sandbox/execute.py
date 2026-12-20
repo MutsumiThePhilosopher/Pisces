@@ -23,7 +23,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pisces_h01 import budget, events
 from pisces_h01.adapter import append, plain_file
-from pisces_h01.channel import MAX_REQUEST
+from pisces_h01.channel import BLOCK_FRAME, MAX_REQUEST
 from pisces_h01.codec import (Fault, Rejected, canonical, fields, one, parse, public_data,
                               require, uid)
 from pisces_h01.config import Control, private, write_private
@@ -94,10 +94,10 @@ def _local_message(row, c, run, repo):
     return step
 
 
-def _submit(raw, c, run, repo, enabled, *, fence=lambda: None):
+def _submit(raw, c, run, repo, enabled, *, fence=lambda: None, wide=False):
     cap = budget.snapshot(c.directory)
     require(cap and not cap["paused"] and not cap["expired"], "paused")
-    row = public_data(parse(raw, MAX_REQUEST))
+    row = public_data(parse(raw, BLOCK_FRAME if wide else MAX_REQUEST))
     require(isinstance(row, dict), "append")
     if row.get("type") == "message":
         return _local_message(row, c, run, repo)
@@ -121,7 +121,7 @@ def _submit(raw, c, run, repo, enabled, *, fence=lambda: None):
     fields(row, ["type", "content"], ["source"])
     require(row.get("source", "monolith") == "monolith", "native_source")
     one(row["type"], ("idle", "thought", "action", "observation"), "native_type")
-    require(isinstance(row["content"], str) and len(row["content"].encode()) <= 8192, "content")
+    require(isinstance(row["content"], str) and len(row["content"].encode()) <= (BLOCK_FRAME//2 if wide else 8192), "content")
     data = dict(row, step_id=str(uuid.uuid4()), run_id=run, source="monolith")
     fence()
     return append(c.trajectories, c.root, data, binary=repo / "bin/traj")
@@ -187,7 +187,7 @@ def block_mounts(c, repo, enabled, ns, *, stage=None, auxiliary=False):
             "--ro-bind", str(BASE / "pisces_h01"), "/lab/client/pisces_h01",
             "--ro-bind", str(c.trajectories), str(c.trajectories),
             "--ro-bind", str(c.identity / "chat/.chatrc"), "/lab/from",
-            "--ro-bind", str(repo / "skills"), str(repo / "skills")]
+            "--ro-bind", str((BASE if enabled else repo) / "skills"), str(repo / "skills")]
     for tool in ("mem", "skills", "context", "chat", "recap"):
         args += ["--ro-bind", str(repo / "bin" / tool), "/lab/bin/" + tool]
     # Debian's /usr/bin/awk is an absolute symlink. Rebuild only this
@@ -225,6 +225,8 @@ def block_env(c, run, rundir, append_fd, enabled):
            "TRAJ_ID": c.root, "ROOT_TRAJ_ID": c.root, "IDENTITY_NAME": c.identity.name,
            "IDENTITY_DIR": str(c.identity), "MEM_DIR": str(c.identity / "memories"),
            "SKILLS_DIR": str(c.identity / "skills"), "SKILLS_KERNEL_DIR": str(c.identity / "kernel")}
+    if enabled:
+        env.update(HEADLONG_H01_REFERENCE="1")
     if enabled and c.view.is_file():
         env.update(HEADLONG_H01_VIEW="/lab/view/projection.sqlite", PATH="/lab/client/bin:"+env["PATH"])
     env["CHATRC"] = "/lab/from"

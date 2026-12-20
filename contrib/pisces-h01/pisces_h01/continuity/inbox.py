@@ -94,6 +94,9 @@ class Inbox:
                 all(type(o) is Observation for o in observations), "input_batch")
         # Fence relevant effects *before* queueing behind a slow disk commit.
         dirty = {k for o in observations for k in o.effects}
+        from .scope import retires, RETRACTIONS
+        if any(retires(o) for o in observations):
+            dirty.add(RETRACTIONS)
         self.deps.begin(dirty)
         received = self.j.clock()
         ids = []
@@ -151,6 +154,9 @@ class Inbox:
             entries[ident] = row
             updates.append(change("inbox", ident, None, row))
             dirty.update(obs.effects)
+            from .scope import retires, RETRACTIONS
+            if retires(obs):
+                dirty.add(RETRACTIONS)
         if updates:
             for stream, data in streams.items():
                 updates.append(change("stream", stream, self.j.get("stream", stream), data))
@@ -248,7 +254,8 @@ class Inbox:
         visible = set(submitted)
         through = max([old.data["through"] if old else 0]+[r.data["ordinal"] for _, r in candidates])
         skipped = [k for k, _ in candidates if k not in visible]
-        require(len(skipped) <= 256, "context_backlog")
+        from ..meter import PROTOCOL_ROWS
+        require(len(skipped) <= PROTOCOL_ROWS, "context_backlog")
         return change("cursor", "shown."+tid, old, dict(through=through, exceptions=skipped))
 
     async def project(self, handle, *, consumer="routing"):

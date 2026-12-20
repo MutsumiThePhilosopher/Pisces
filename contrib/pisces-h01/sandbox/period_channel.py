@@ -19,7 +19,7 @@ from pisces_h01.continuity.ledger import Receipt,bound_receipt
 from pisces_h01.continuity.policy import Controls,MIXED
 from pisces_h01.continuity.providers.deep_wire import correctable
 
-MAX_FRAME=256*1024
+from pisces_h01.meter import OUTER_FRAME as MAX_FRAME
 
 
 class Port:
@@ -259,7 +259,7 @@ class Authority:
         p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
         b=self.providers[one(e["provider"],self.providers)].profile
         block=p.validate(b)
-        native_request(block)
+        native_request(block,extended=self.grant.native_history)
         request=e["request"]
         require(e["grant"]==self.grant.id and e["policy"]==self.grant.fingerprint and
                 e["epoch"]==self.admission["epoch"]+1 and e["identity"]==self.admission["root"]

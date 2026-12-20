@@ -23,7 +23,10 @@ from .store import connect, lock, state_digest, value
 HELP = """Pisces H01 v1.0. UTF-8 JSON on stdin. All times are UTC milliseconds.
 Read: status | doctor | world query | belief explain UUID | predict list [STATE]
       episode query | relation query ACCOUNT | inspect context [SELECTION] | receipt REQUEST
-Private wake only: shelf list | shelf info | shelf read PAGE | shelf find WORD
+Private wake only: shelf list | shelf info | shelf read PAGE | shelf find WORD [OFFSET]
+      shelf read FIRST-LAST | shelf read chars START END | shelf read paragraph NUMBER
+      Pages and paragraphs start at 1. Character ranges use Unicode offsets, zero-based, end exclusive.
+      Find returns paragraph, offset, end, version and next. files read NAME accepts the same ranges.
       web list | web read SOURCE [EDITION] | web compare SOURCE [EDITION] | web find WORD
       web search (JSON query, 1 to 72 characters on stdin) | web open (JSON url and optional page on stdin)
       Only when explicitly granted. Anonymous public HTTPS, no personal data or private excerpts.

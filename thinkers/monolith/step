@@ -104,11 +104,10 @@ fi
 _save_state() {
     local tmp
     tmp=$(mktemp) || return 0
-    if jq -nc --argjson l "$level" --argjson t "$ticks_at_level" \
+    if printf '%s' "${related_shown:-}" | jq -Rsc --argjson l "$level" --argjson t "$ticks_at_level" \
         --argjson w "$wakes_since_share_hint" --argjson g "$goal_review_at" \
-        --arg rp "${related_shown:-}" \
         '{level:$l, ticks_at_level:$t, wakes_since_share_hint:$w, goal_review_at:$g,
-          related_prev: ($rp | split("\n") | map(select(. != "")))}' > "$tmp" 2>/dev/null; then
+          related_prev: (. | split("\n") | map(select(. != "")))}' > "$tmp" 2>/dev/null; then
         mv "$tmp" "$state_file"
     else
         rm -f "$tmp"
@@ -188,16 +187,10 @@ if [[ "$h01_cognition" == 1 ]]; then
     # The controller provides a temporary thinker tree with the reviewed
     # profile. Keep personal identity text intact when one was supplied.
     [[ -s "$SCRIPT_DIR/shellm.md" && -x "$h01_hook" ]] || exit 1
-    system_prompt="You are $IDENTITY_NAME. Your identity, memories and skills continue across wakes."
-    if [[ -f "$IDENTITY_DIR/core_identity_prompt.md" ]]; then
-        system_prompt=$(_prompt_section identity identity prompt)
-    fi
-    system_prompt="$system_prompt
-
-Local skill references are available through skills show. Their descriptions do not authorize access to any service."
+    system_prompt=$(_h01_identity)
     SHARE_HINT_EVERY=0
     GOAL_REVIEW_DAYS=0
-    closing="Follow what holds your interest, or pause here."
+    closing=""
 else
     system_prompt=$(_build_system_prompt)
     closing="Choose ONE function for this wakeup and carry it out now."
@@ -212,7 +205,7 @@ fi
 hints=""
 # (No reply-state hint: replies are the responder thinker's job, not ours.)
 last_three=$(printf '%s\n' "$recent_context" | tail -n 3)
-if printf '%s' "$recent_context" | tail -n 1 | jq -e 'select(.type == "action")' >/dev/null 2>&1; then
+if [[ "$h01_cognition" != 1 ]] && printf '%s' "$recent_context" | tail -n 1 | jq -e 'select(.type == "action")' >/dev/null 2>&1; then
     hints="${hints}- The most recent step is an ACTION that has no observation yet — it may need carrying out (act).
 "
 fi
@@ -288,22 +281,18 @@ if [[ "$GOAL_REVIEW_DAYS" -gt 0 ]] && (( _now_s - goal_review_at >= GOAL_REVIEW_
 fi
 # The query for related memories is the wake's own material: the real hints
 # (before the placeholder below) and the last three stream steps.
-related_query="$hints $(printf '%s\n' "$recent_context" | tail -n 3 | jq -r '.content // ""' 2>/dev/null | cut -c1-600 | tr '\n' ' ')"
-if [[ -z "$hints" ]]; then
-    if [[ "$h01_cognition" == 1 ]]; then
-        hints="- No special signals."
-    else
-        hints="- (no special signals — pick what best serves the mind right now)"
-    fi
+if [[ "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]]; then
+    related_query=$(printf '%s\n' "$recent_context" | jq -r '.content // ""')
+else
+    related_query="$hints $(printf '%s\n' "$recent_context" | tail -n 3 | jq -r '.content // ""' 2>/dev/null | cut -c1-600 | tr '\n' ' ')"
+fi
+if [[ -z "$hints" && "$h01_cognition" != 1 ]]; then
+    hints="- (no special signals — pick what best serves the mind right now)"
 fi
 # Clock and scheduled-goal windows go first, after the placeholder test and
 # the related-memories query: they are present on every wake and are not the
 # wake's topic (design/scheduled_goals.md).
 _sched=$(_prompt_section schedule _schedule_signals "$MEM_DIR") || _sched=""
-if [[ "$h01_cognition" == 1 ]]; then
-    # A scheduled goal is still visible, never an instruction to send.
-    _sched=$(printf '%s\n' "$_sched" | sed 's/\. Send it once, this wake, with:.*$/. No delivery grant./')
-fi
 [[ -n "$_sched" ]] && hints="$_sched
 $hints"
 
@@ -357,7 +346,7 @@ fi
 # remove the reason for the pwd/ls/find opening and the per-wake re-grep of
 # bin/ and thinkers/ that took ~64% of reasoning steps on 2026-09-04.
 if [[ "$h01_cognition" == 1 ]]; then
-    runtime_line="Runtime: Headlong H01, isolated Bash workers. Operator controls and hard limits apply across responses."
+    runtime_line="Headlong H01 · Monolith"
 else
     runtime_line=$(_prompt_section runtime _runtime_line) || runtime_line=""
 fi
@@ -368,21 +357,12 @@ workspace_section=$(_prompt_section workspace _workspace_section "$run_dir") || 
 # cached prefix does not change when a send lands.
 outbound_section=$(_prompt_section outbound _outbound_section) || outbound_section=""
 if [[ "$h01_cognition" == 1 ]]; then
-    # The stock helper offers housekeeping and follow-up delivery. Keep the
-    # data and replace those headings, without rewriting personal entries.
-    if [[ ! -f "$run_dir/WORKSPACE.md" ]]; then
-        workspace_section=${workspace_section%$'\n'No WORKSPACE.md yet:*}
-    fi
-    if [[ -n "$outbound_section" ]]; then
-        outbound_section="Delivery history. No retry or contact is authorized by this record.
-${outbound_section#*$'\n'}"
-    fi
-    if [[ -n "$related_section" ]]; then
-        related_section="Related memories. Use mem show to revisit an entry in context.
-$_rm
-
+    [[ -z "${_lc:-}" ]] || life_section="Trajectory summaries (oldest first)
+$_lc
 "
-    fi
+    [[ -z "$related_section" ]] || related_section="Related memories
+$_rm
+"
 fi
 
 # Optional operator-owned contribution. Its output is data inside the
@@ -396,20 +376,11 @@ else
 fi
 
 if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && "${HEADLONG_H01_WORKSPACE:-}" == 1 ]]; then
-    # Keep the native renderers. Other-thread material competes for bounded
-    # access before the first model request instead of entering a second time.
-    {
-        for part in "$recent_context" "$life_section" "$related_section" "$workspace_section" \
-                    "$outbound_section" "$pending_req" "$goals" "$_sched"; do
-            prompt_redact "$part" || exit 78
-            printf '\0'
-        done
-    } | "$h01_hook" background "$trigger_step_id" || exit 78
-    think_prompt=$(load_prompt "$prompt_file" "$IDENTITY_NAME" "Use mem to revisit goals.")
+    _h01_background || exit 78
+    think_prompt=$(load_prompt "$prompt_file" "$IDENTITY_NAME" "")
     route_prompt="<context>
 $system_prompt
 $runtime_line
-The recent stream, memories and summaries remain available through the native tools.
 $think_prompt
 </context>
 

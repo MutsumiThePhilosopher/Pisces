@@ -125,11 +125,14 @@ def adapter():
     prompt_bytes = os.fstat(0).st_size
     if "--system-prompt-file" in args:
         prompt_bytes += os.stat(args[args.index("--system-prompt-file")+1]).st_size
-    require(0 < prompt_bytes <= 2*1024*1024, "input_limit")
     if os.environ.get("HEADLONG_H01_MANAGED") == "2":
+        from .meter import OUTER_FRAME
+        ceiling=OUTER_FRAME if os.environ.get("HEADLONG_H01_NATIVE_HISTORY")=="1" else 2*1024*1024
+        require(0 < prompt_bytes <= ceiling, "input_limit")
         from .continuity.transport import native_exchange
         native_exchange(args)
         sys.exit(0)
+    require(0 < prompt_bytes <= 2*1024*1024, "input_limit")
     run = os.environ.get("LLM_RUN_ID", os.environ.get("SHELLM_RUN_STEP_ID", ""))
     cap, output, n = reserve(d, args[1], int(args[3]), prompt_bytes, run, adapter_args=args)
     args[3] = str(output)

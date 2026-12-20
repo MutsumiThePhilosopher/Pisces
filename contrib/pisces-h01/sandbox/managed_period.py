@@ -227,14 +227,18 @@ class Window:
             if self.priced:
                 from dataclasses import replace
                 from pisces_h01.continuity.providers.tariff import companion
+                from pisces_h01.continuity.policy import window
+                from pisces_h01.meter import TARGET
                 flash=companion(p.requests,"synthetic",money=True,extended=self.extended,
-                                output=15000 if self.long_stream else 4096)
+                                output=15000 if self.long_stream else 4096,target=TARGET if self.long_stream else None)
                 if self.extended:
                     # Exercise a later accounting block with a separately scoped DM floor.
                     p.carry=dict(span=uuid4(),block=1,monetary=True,terra_spent=12000,prior_peak=500,
                                  origin=p.started-14400,inbox_start=p.started,until=p.until)
-                    self.grant=replace(self.grant,profiles=(replace(b,max_output=15000),flash),
-                                  flash_paid_micro=500,terra_spent=12000,receive=15000)
+                    self.grant=replace(self.grant,profiles=(window(replace(b,max_output=15000)) if self.long_stream else replace(b,max_output=15000),flash),
+                                  flash_paid_micro=500,terra_spent=12000,receive=15000,
+                                  scheduling=self.grant.scheduling.window()
+                                  if self.long_stream else self.grant.scheduling)
                 else:
                     self.grant=replace(self.grant,profiles=(b,flash),flash_paid_micro=0)
 

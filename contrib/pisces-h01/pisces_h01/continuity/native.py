@@ -7,6 +7,7 @@ can admit a step. The same root log supplies the durable cursor after lost hints
 from __future__ import annotations
 
 import asyncio
+from .. import meter
 from dataclasses import dataclass
 import fcntl
 import os
@@ -44,7 +45,8 @@ def prepare(n, c, controls):
     require(overlay!=n.id/"thinkers", "profile_required")
     def paths(folder):
         return {p.relative_to(folder) for p in folder.rglob("*")}
-    custom = {Path("monolith/shellm.md"), Path("monolith/prompt.md")}
+    require(profile.digest(overlay/"_lib/h01.sh")==profile.OVERLAY, "unreviewed_overlay")
+    custom = {Path("_lib/h01.sh"), Path("monolith/shellm.md"), Path("monolith/prompt.md")}
     ledger = Path(".retired_done")
     require((overlay/ledger).is_file() and (overlay/ledger).stat().st_size < 512, "retired_marker")
     require(paths(overlay)==(paths(stock)-{Path("README.md")})|custom|{ledger}, "unreviewed_tree")
@@ -67,6 +69,13 @@ def prepare(n, c, controls):
     budget.provision(c.directory, controls)
     time = str(max(1,(controls.left()+999)//1000))
     n.env["HEADLONG_H01_RECAP_CLAIMS"] = tempfile.mkdtemp(dir=n.home/"tmp",prefix="recap-")
+    if controls.grant.native_history:
+        n.env["HEADLONG_H01_CONTEXT_TARGET"]=str(min(p.target for p in controls.grant.profiles))
+        n.env["RECAP_MAX_WINDOW_BYTES"]=str(meter.INPUT_FRAME)
+        n.env["THINK_CONTEXT_TAIL"]=str(meter.PROTOCOL_ROWS)
+        n.env["MONOLITH_RELATED_MEMORIES"]=str(meter.PROTOCOL_ROWS)
+        n.env["GOALS_MAX"]=str(meter.PROTOCOL_ROWS)
+    n.env["HEADLONG_H01_NATIVE_HISTORY"]="1" if controls.grant.native_history else "0"
     n.env.update(HEADLONG_H01_MANAGED="2", HEADLONG_H01_WINDOW="1", THINK_MODEL=ALIAS,
                  LLM_MODEL=ALIAS, SHELLM_MODEL=ALIAS, SHELLM_FAST_MODEL=ALIAS,
                  MONOLITH_REPLY_MODEL=ALIAS, RESPONDER_NOTES_MODEL=ALIAS,
@@ -279,6 +288,7 @@ class Launch:
         self.segment, self.run, self.proc = uuid4(), None, None
         self.latest, self.units, self.jobs = {}, [], []
         self.tool_refs = ()
+        self.verified_rows={}
         self.authorized = self.code = None
         self.finish = None
 
@@ -319,9 +329,18 @@ class Launch:
             self.reply.check(role)
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),limits.SHARED_OUTPUT)
+        material=steps=excluded=()
+        if self.g.grant.native_history and self.reply and role in ("responder","notes"):
+            from .scope import dialogue
+            prompt,steps,excluded=dialogue(self.j,role,prompt,self.reply.incoming)
+            self.check(role)
+        if self.g.grant.native_history and role=="monolith":
+            from .parts import unframe
+            prompt,material=unframe(prompt,self.verified_rows)
         inv = Invocation(role,self.thread,self.segment,prompt,self.dependencies,
                          tuple(dict.fromkeys([*self.sources,*self.tool_refs,*([self.run] if self.run else [])])),
-                         prior_jobs=tuple(self.jobs) if role=="monolith" else ())
+                         prior_jobs=tuple(self.jobs) if role=="monolith" else (),native_parts=material,
+                         dialogue_steps=steps,withdrawn=excluded)
         self.tool_refs=()
         try:
             outcome = await self.g.submit(inv)

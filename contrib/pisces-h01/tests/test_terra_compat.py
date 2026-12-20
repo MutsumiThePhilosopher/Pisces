@@ -45,7 +45,10 @@ class LegacyService(AsyncCase):
                 self.assertFalse(p.calls)
                 self.assertEqual(len(captured),2)
                 self.assertIn("[Pisces continuity data]",captured[0]["input"][-1]["content"])
-                self.assertTrue(all("10000 output tokens" in c["system"] for c in captured))
+                self.assertTrue(all("10000 output tokens" not in c["system"] and
+                    json.loads(c["input"][-1]["content"].split("\n",1)[1])["conditions"]["receive"]==10000
+                    for c in captured))
+                self.assertEqual(captured[0]["system"],captured[1]["system"])
                 self.assertEqual(g.grant.purpose,"synthetic")
                 self.assertEqual(len(j.items("action")),2)
                 if os.environ.get("H01_EVIDENCE"):

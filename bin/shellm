@@ -1950,7 +1950,9 @@ extract_code() {
     local response="$1"
     local toolcall_lifted=0
     local _normalized _rc calls_dropped=0
-    _rc=0; _normalized=$(normalize_toolcall_markup "$response") || _rc=$?
+    local _h01="${HEADLONG_H01_COGNITION:-0}"
+    _rc=1
+    if [[ "$_h01" != 1 ]]; then _rc=0; _normalized=$(normalize_toolcall_markup "$response") || _rc=$?; fi
     if [[ "$_rc" -ne 1 ]]; then
         response="$_normalized"
         toolcall_lifted=1
@@ -2055,6 +2057,7 @@ extract_code() {
 
             print
         }
+        END { if (!first_block_closed) print "MISSING_FENCE" > "/dev/stderr" }
     ' 2>"$truncation_file")
 
     local truncation_signal
@@ -2065,7 +2068,11 @@ extract_code() {
     # tool-call closing tags ("done</parameter></function></tool_call>"), a
     # syntax error that killed 263 fenced replies on Audel (09-22 to 09-25).
     # Strip that suffix only when it turns a broken script into a valid one.
-    if [[ "$toolcall_lifted" -eq 0 && "$code" == *"</"* ]]; then
+    if [[ "$_h01" == 1 && ( -z "$code" || "$truncation_signal" == *MISSING_FENCE* ) ]]; then
+        printf '%s\n' '[shellm] Missing complete fenced Bash block. Nothing executed.' >&2
+        return 78
+    fi
+    if [[ "$_h01" != 1 && "$toolcall_lifted" -eq 0 && "$code" == *"</"* ]]; then
         local _trimmed
         _trimmed=$(printf '%s\n' "$code" | strip_markup_suffix)
         if [[ "$_trimmed" != "$code" && "$_trimmed" =~ [^[:space:]] ]] &&
@@ -2124,9 +2131,6 @@ NOTICE
 printf '%s\n' '[shellm: your reply had no ```bash code block, so your whole message was run as one shell command and most likely failed. Put commands inside a ```bash block. To END the run, set FINAL="your handoff sentence" inside a ```bash block. Do not finish with a bare sentence outside a block.]' >&2
 NOTICE
 )
-        if [[ "${HEADLONG_H01_COGNITION:-}" == "1" ]]; then
-            nofence_notice="printf '%s\\n' '[shellm] Use a fenced bash block. Set FINAL inside the block when pausing.' >&2"
-        fi
         code="$nofence_notice"$'\n'"$code"
     fi
 
@@ -2145,7 +2149,8 @@ build_system_prompt() {
     # The opt-in sealed Monolith supplies the entire sandbox-specific
     # prompt. Appending generic host, package and Docker advice would
     # misdescribe this runtime. This changes text only, never permissions.
-    if [[ "${HEADLONG_H01_COGNITION:-}" == "1" && -n "${SHELLM_SYSTEM_PROMPT:-}" && "$docker_active" -eq 0 ]]; then
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+        [[ -n "${SHELLM_SYSTEM_PROMPT:-}" && "$docker_active" -eq 0 ]] || return 78
         printf '%s\n' "$SHELLM_SYSTEM_PROMPT"
         return 0
     fi
@@ -2402,6 +2407,7 @@ generate_run_summary() {
 
     # Build combined context for LLM (cap at 20K chars)
     local max_ctx=20000
+    [[ "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]] && max_ctx=16777216
     local combined="CLI argument: ${prompt:0:$max_ctx}"
 
     if [[ -n "$stdin_content" ]]; then
@@ -2441,20 +2447,15 @@ generate_run_summary() {
 Inputs to the run:
 ${combined}"
 
-    # Non-streaming API call to fast model
-    local msg_json
-    local _prompt_tmp
-    _prompt_tmp=$(mktemp)
-    printf '%s' "$llm_prompt" > "$_prompt_tmp"
-    msg_json=$(jq -n --rawfile p "$_prompt_tmp" '[{"role":"user","content":$p}]')
-    rm -f "$_prompt_tmp"
-
-    local text
-    local summary_role="${HEADLONG_H01_ROLE:-}"
+    local text summary_role="${HEADLONG_H01_ROLE:-}"
+    local summary_system="You produce concise summaries as JSON. Output only valid JSON. No markdown fences. No preamble."
+    if [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]]; then
+        summary_system='Describe the supplied run inputs. JSON only, with fields tldr (string) and full_summary (string or null).'
+        llm_prompt="$combined"
+    fi
     if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then summary_role=recap; fi
-    text=$(HEADLONG_H01_ROLE="$summary_role" llm -m "$summary_model" -t 2048 \
-        -s "You produce concise summaries as JSON. Output only valid JSON. No markdown fences. No preamble." \
-        -M "$msg_json" 2>/dev/null) || true
+    text=$(printf '%s' "$llm_prompt" | HEADLONG_H01_ROLE="$summary_role" llm -m "$summary_model" -t 2048 \
+        -s "$summary_system" 2>/dev/null) || true
 
     # Parse JSON response
     local tldr="" full_summary=""
@@ -2961,9 +2962,14 @@ run_loop() {
             _h01_pins=""
         fi
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
-            # Keep native prompt and head/tail rendering. Reserve room for
-            # current messages, the workset and provider framing.
-            messages_json=$(context "${_ctx_args[@]}" --max-bytes 28672 --prefer-results 2>/dev/null) || return 78
+            if [[ "${HEADLONG_H01_NATIVE_HISTORY:-}" == 1 ]]; then
+                # Keep Headlong's run, tail, pins and blob resolution. Carry full
+                # blocks to the compiler, which knows the actual wire format.
+                _ctx_args+=(--prompt-limit 16777216 --block-limit 16777216)
+            else
+                _ctx_args+=(--max-bytes 28672 --prefer-results)
+            fi
+            messages_json=$(HEADLONG_H01_ROWS="${HEADLONG_H01_NATIVE_HISTORY:-0}" context "${_ctx_args[@]}" 2>/dev/null) || return 78
             printf '%s' "$messages_json" | jq -e 'type=="array" and length>0' >/dev/null || return 78
         else
             messages_json=$(context "${_ctx_args[@]}" 2>/dev/null) || messages_json='[]'
@@ -3022,6 +3028,7 @@ run_loop() {
         # to the empty string for unlimited).
         local empty_retries=0
         local max_empty_retries="${SHELLM_EMPTY_RESPONSE_RETRIES-8}"
+        [[ "${HEADLONG_H01_COGNITION:-}" == 1 ]] && max_empty_retries=0
         local retry_messages_json="$messages_json"
         while [[ -z "$response" ]]; do
             if [[ -n "$max_empty_retries" && "$empty_retries" -ge "$max_empty_retries" ]]; then
@@ -3064,7 +3071,7 @@ run_loop() {
         done
 
         if [[ -z "$response" ]]; then
-            if [[ -n "$thinking" ]]; then
+            if [[ -n "$thinking" && "${HEADLONG_H01_COGNITION:-}" != 1 ]]; then
                 die "Empty response from $SHELLM_MODEL after $empty_retries retries: $(truncate_output "$thinking")"
             fi
             die "Empty response from $SHELLM_MODEL after $empty_retries retries"
@@ -3085,7 +3092,7 @@ run_loop() {
 
         # Extract bash code
         local code
-        code=$(extract_code "$response")
+        code=$(extract_code "$response") || return 78
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
             printf '%s' "$code" | "${HEADLONG_H01_HOOK:?}" proposal "$_run_step_id" || return 78
         fi

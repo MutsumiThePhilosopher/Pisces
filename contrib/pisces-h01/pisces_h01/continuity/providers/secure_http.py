@@ -16,6 +16,7 @@ from ..journal import digest, integer
 from .deep_history import inspect
 from .deep_wire import HOST, ROUTE, WIRE, LONG_WIRE
 from ..policy import FLASH_LONG, FLASH_OUTPUT
+from ...meter import INPUT_FRAME
 from .deepseek import HTTPResult
 from .tariff import quoted
 
@@ -24,6 +25,10 @@ LIMIT=65536
 INPUT=65536
 OUTPUT=FLASH_OUTPUT
 PAIRED_LONG="paired_tools_15000"
+PAIRED_NATIVE="paired_native_15000"
+PAIRED_STANDARD="paired_native_4096"
+NATIVE=(PAIRED_STANDARD,PAIRED_NATIVE)
+LONG=(PAIRED_LONG,PAIRED_NATIVE)
 MODEL="deepseek-flash"
 SERVICE_USER="ph01-deepseek"
 BINARY=Path(__file__).resolve().parents[3]/"deploy/deepseek-unit"
@@ -32,13 +37,13 @@ CREDENTIAL=Path("/etc/pisces-h01/deepseek.credential")
 
 def encode(tag,data):
     raw=data if type(data) is bytes else canonical(data).encode()
-    return HEADER.pack(tag,integer(len(raw),1,LIMIT))+raw
+    return HEADER.pack(tag,integer(len(raw),1,INPUT_FRAME if tag==b'N' else LIMIT))+raw
 
 
 def header(raw):
     require(len(raw)==HEADER.size,"pipe_closed")
     tag,n=HEADER.unpack(raw)
-    return tag,integer(n,1,LIMIT)
+    return tag,integer(n,1,INPUT_FRAME if tag==b'N' else LIMIT)
 
 
 def read(file):
@@ -67,7 +72,7 @@ def options(meta):
     opts=fields(meta["options"],("stream","enabled","max_tokens","effort"))
     flag(opts["stream"])
     flag(opts["enabled"])
-    if meta.get("profile")==PAIRED_LONG:
+    if meta.get("profile") in LONG:
         require(opts["enabled"] and opts["stream"] and opts["effort"]=="max","extended_flash_scope")
         integer(opts["max_tokens"],OUTPUT+1,FLASH_LONG)
     else:
@@ -77,16 +82,20 @@ def options(meta):
 
 
 def verify(meta,body,*,live):
-    fields(meta,("unit","wire","options","profile","grant"))
+    fields(meta,("unit","wire","options","profile","grant"),("context_target_tokens",))
     uid(meta["unit"])
     digest(meta["grant"])
     opts=options(meta)
-    extended=meta["profile"]==PAIRED_LONG
-    mode="tools" if extended else one(meta["profile"],("tools","text"))
+    extended=meta["profile"] in LONG
+    native=meta["profile"] in NATIVE
+    require(("context_target_tokens" in meta)==native and
+            (not native or meta["context_target_tokens"] is not None),"context_profile")
+    mode="tools" if extended or native else one(meta["profile"],("tools","text"))
     require(mode==("tools" if opts["enabled"] else "text"),"mode")
-    if extended:
+    if extended or native:
         from .tariff import companion
-        p=companion(1,"private",money=True,extended=True,live=live,output=FLASH_LONG)
+        p=companion(1,"private",money=True,extended=True,live=live,output=FLASH_LONG if extended else OUTPUT,
+                    target=meta.get("context_target_tokens"))
     else:
         p=quoted(MODEL,mode,5,cap=1000000,live=live,buffer_seconds=450)
     require(digest(meta["wire"])==inspect(body,p,**opts),"unit_body")
@@ -112,8 +121,8 @@ def material():
 def worker(source,sink):
     tag,raw=read(source)
     kind,body=read(source)
-    require((tag,kind)==(b"M",b"B"),"sequence")
     m=parse(raw,4096)
+    require(tag==b"M" and kind==(b"N" if m.get("profile") in NATIVE else b"B"),"sequence")
     verify(m,body,live=True)
     # Only the restricted transient service receives the systemd credential.
     key=material()
@@ -137,7 +146,7 @@ def worker(source,sink):
             count=0
             while chunk:=result.read1(8192):
                 count+=len(chunk)
-                require(count<=(LONG_WIRE if m["profile"]==PAIRED_LONG else WIRE),"response_limit")
+                require(count<=(LONG_WIRE if m["profile"] in LONG else WIRE),"response_limit")
                 emit(sink,b"D",chunk)
             require(result.length in (0,None),"truncated_http")
         # No headers, error text, redirects or vendor messages cross this boundary.
