@@ -1,7 +1,9 @@
 import json
 from dataclasses import replace
 
+from compiler_bindings import CompilerBindings
 from compiler_trial import install_trial
+from nominations import EvidenceHead, Nominations, Proposal
 from test_native_sources import (
     MIXED,
     AsyncCase,
@@ -11,6 +13,7 @@ from test_native_sources import (
     companion,
     invoke,
     message,
+    snapshot,
 )
 
 
@@ -50,7 +53,21 @@ class CompilerTrial(AsyncCase):
             tight = "Assess available observations. " + "history " * 840
             await check(terra, "codex", wide, [stable, claim, counter])
             await check(flash, "deepseek", tight, [stable, claim])
-            with install_trial(g.compiler, lambda _: ((claim, counter),)):
+            source = snapshot(j, (stable, claim, counter))
+            roots = {v.input_id: k for k, v in source.items()}
+            heads = {k: EvidenceHead(v.revision, v.domains) for k, v in source.items()}
+            board = Nominations({"evidence": "perception", "condition": "recall"})
+            board.update("evidence", 1, (Proposal("pair", tuple(
+                (roots[i], 1, {"selected": i}) for i in (claim, counter)
+            ), .8),))
+            board.update("condition", 1, (Proposal("pinned", (
+                (roots[stable], 1, {"selected": stable}),
+            ), .4),))
+            chosen = board.elect(1, heads, slots=3, byte_cap=4096)
+            bound = CompilerBindings(j, chosen, source)
+            self.assertEqual({frozenset(g) for g in bound(invoke(tid))},
+                             {frozenset((claim, counter)), frozenset((stable,))})
+            with install_trial(g.compiler, bound):
                 self.assertEqual(await check(terra, "codex", wide, [stable, claim, counter]), [])
                 self.assertEqual(await check(flash, "deepseek", tight, [stable]), [claim, counter])
             await check(flash, "deepseek", tight, [stable, claim])
