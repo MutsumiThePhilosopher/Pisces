@@ -32,6 +32,7 @@ class Scheduling:
     coalition_rank: bool = False
     image_cognition: bool = False
     image_recall: bool = True
+    shared_mind: bool = False
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -49,7 +50,7 @@ class Scheduling:
         integer(self.fresh_ms, 1, 3_600_000)
         integer(self.projection_ms, 250, 60_000)
         integer(self.repeat_limit, 2, 10)
-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall"):
+        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind"):
             flag(getattr(self, attr))
         require(self.image_recall or self.image_cognition,"image_recall_control")
 

@@ -231,6 +231,7 @@ class Grant:
         integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+        require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
@@ -324,6 +325,8 @@ class Grant:
             fields["scheduling"].pop("image_cognition")
         if self.scheduling.image_recall:
             fields["scheduling"].pop("image_recall")
+        if not self.scheduling.shared_mind:
+            fields["scheduling"].pop("shared_mind")
         return hashed(fields)
 
     def choices(self, backend, role):

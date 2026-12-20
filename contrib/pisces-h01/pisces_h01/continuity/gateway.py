@@ -219,6 +219,12 @@ class Gateway:
             return False
         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
             return False
+        if effect and self.cfg.shared_mind:
+            from .cognitive_view import live as shared_live
+            for part in unit.data["manifest"]["included"]:
+                if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
+                        self.j,e,part,self.compiler.workspace):
+                    return False
         if effect and self.image_cognition:
             from .peer_relay import live, ticket
             offer=ticket(self.j,e["thread"])
@@ -356,6 +362,11 @@ class Gateway:
                 and (not self.grant.managed_image or inv.role=="monolith")):
             profile=self.grant.backends[binding["provider"]]
             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
+        if self.cfg.shared_mind and inv.role=="responder" and not binding.get("read_test"):
+            from .cognitive_view import project
+            profile=self.grant.backends[binding["provider"]]
+            render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
+                                                          self.compiler.workspace)
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)
         if offer:
             require(p.manifest.get("peer_relay")==offer.data["source"],"peer_relay_not_presented")

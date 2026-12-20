@@ -129,7 +129,7 @@ class Compiler:
         self.workspace, self.horizon = workspace, horizon
         self.pair_digest = None
 
-    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None):
+    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None):
         j, g = self.j, self.control.grant
         require(g.id == j.grant and binding["thread"] == inv.thread, "grant_scope")
         self.control.check(inv.role)
@@ -445,6 +445,29 @@ class Compiler:
                 del data["image_workspace"]
                 data.pop("image_recall_citations",None)
                 omitted.append(dict(kind="image_workspace",why="capacity"))
+        if shared_view and not probe and inv.role=="responder":
+            from .cognitive_view import SCHEMA
+            view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
+                         ("workspace","shared_workspace"))
+            data["shared_mind_schema"]=SCHEMA
+            for kind,field in view_fields:
+                for row in shared_view[kind]:
+                    b.allows(row["domains"],inv.role)
+                    values=data.setdefault(field,[])
+                    values.append(row["value"])
+                    if not fits():
+                        values.pop()
+                        if not values:
+                            del data[field]
+                        omitted.append(dict(kind=field,id=row["binding"]["thread"],why="capacity"))
+                        continue
+                    refs.update(row["refs"])
+                    labels.update(row["domains"])
+                    keys.update(row.get("dependencies",()))
+                    included.append(dict(kind=field,refs=row["refs"],domains=row["domains"],
+                                         hash=hashed(row["value"]),view=row["binding"]))
+            if not any(field in data for _,field in view_fields):
+                del data["shared_mind_schema"]
         if self.workspace and self.cfg.broadcast and not probe:
             from .cognition_loop import WORLD_KINDS
             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):

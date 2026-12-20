@@ -8,7 +8,8 @@ from ..parts import SEP,slices
 
 HEADER="[Pisces continuity data]\n"
 TABLES=(("current_wake","recent"),("paired_feedback","recent"),("recent_activity","recent"),
-        ("broadcast",None),("deltas",None))
+        ("broadcast",None),("deltas",None),("shared_working_memory",None),
+        ("shared_workspace",None),("shared_focus",None))
 
 
 def read(item):
