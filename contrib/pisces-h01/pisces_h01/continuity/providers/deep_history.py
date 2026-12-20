@@ -14,7 +14,7 @@ from .deep_wire import MODELS, TOOLS as FUNCTIONS, definitions, proposal
 
 BASE="""Runtime input uses JSON. Each user frame follows the preceding confirmed input.
 The last item gives the current state. In a delta, unchanged lists the fields
-inherited from the last such state. A prior_index reuses that entry of the
+inherited at the same path from the previous state. A prior_index reuses that entry of the
 preceding list (zero-based). prior_exchange also includes the paired input from
 the preceding deltas. Other omitted fields no longer apply."""
 TOOLS="""API calls use the declared function names with JSON arguments. For sandbox_job.code

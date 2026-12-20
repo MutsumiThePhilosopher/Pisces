@@ -34,11 +34,46 @@ def replace(data,k,child,rows):
     data[k]=rows if child is None else {**data[k],child:rows}
 
 
+# Only static descriptions can inherit at this level. Always transmit live
+# permissions, balances and public request counters when available changes.
+DESCRIPTIONS = ("private_files", "public_https", "originals")
+
+
+def capabilities(state):
+    orientation=state.get("orientation")
+    value=orientation.get("available") if type(orientation) is dict else None
+    return value if type(value) is dict else {}
+
+
+def compact_capabilities(before,delta):
+    current=capabilities(delta)
+    old=capabilities(before)
+    require("unchanged" not in current,"nested_reference")
+    same=[k for k in DESCRIPTIONS if k in old and k in current
+          and canonical(current[k])==canonical(old[k])]
+    if same:
+        kept={k:v for k,v in current.items() if k not in same}
+        delta["orientation"]=dict(delta["orientation"],available=dict(kept,unchanged=same))
+
+
+def restore_capabilities(previous,state):
+    current=capabilities(state)
+    if "unchanged" not in current:
+        return
+    old=capabilities(previous)
+    same=current.pop("unchanged")
+    require(type(same) is list and same and
+            same==[k for k in DESCRIPTIONS if k in same and k in old and k not in current],
+            "missing_capability_reference")
+    current.update({k:old[k] for k in same})
+
+
 def state_delta(before,after):
     # The changed fields, plus the retained ones, are the entire new state.
     # If a field disappeared (e.g. an expired offer), it cannot be inherited.
     delta={k:v for k,v in after.items() if k=="schema" or k not in before or before[k]!=v}
     delta["unchanged"]=sorted(after.keys()-delta.keys())
+    compact_capabilities(before,delta)
     for k,child in TABLES:
         old,new=table(before.get(k),child),table(delta.get(k),child)
         if type(old) is not list or type(new) is not list:
@@ -73,10 +108,13 @@ def state_delta(before,after):
 def state_apply(previous,item):
     state=read(item)
     if "unchanged" not in state:
+        require("unchanged" not in capabilities(state),"orphaned_capability_reference")
         return state
     same=state.pop("unchanged")
     require(previous is not None and type(same) is list and
+            all(type(k) is str for k in same) and len(set(same))==len(same) and
             set(same)<=previous.keys() and set(same).isdisjoint(state),"missing_reference")
+    restore_capabilities(previous,state)
     for k,child in TABLES:
         rows=table(state.get(k),child)
         if type(rows) is not list:

@@ -31,7 +31,10 @@ class ReleaseCapture(unittest.TestCase):
     def test_direct_csv_and_xlsx_only_inside_explicit_readonly_job(self):
         self.exercise(True)
 
-    def exercise(self, reading):
+    def test_note_and_script_from_readonly_sources_survive_two_real_wakes(self):
+        self.exercise(True,rounds=2)
+
+    def exercise(self, reading,rounds=1):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
             slot = base/"slot"
@@ -60,7 +63,7 @@ class ReleaseCapture(unittest.TestCase):
                 for k,v in files.items()])
 
             def synthetic(window):
-                simulate(window,terra_target_tokens=400000,autonomous_output=50000)
+                simulate(window,rounds=rounds,terra_target_tokens=400000,autonomous_output=50000)
                 if reading:
                     stream=io.BytesIO(canonical(obj).encode()+b"\n"+b"".join(files.values()))
                     p=window.p
@@ -75,6 +78,20 @@ class ReleaseCapture(unittest.TestCase):
                 self.assertFalse(service.external)
                 respond=service.fixture.respond
                 def first_job(body):
+                    if service.fixture.called>=4:
+                        self.assertEqual(rounds,2)
+                        service.fixture.called+=1
+                        if service.fixture.called==5:
+                            return chat(tools=[call("sandbox_job",
+                                    "python3 -I -S /lab/notes/revisit.py")],
+                                    opaque="volatile-protocol-test")
+                        self.assertEqual(service.fixture.called,6)
+                        msg=json.loads(body)["messages"]
+                        tool=json.loads([m["content"] for m in msg if m["role"]=="tool"][-1])
+                        self.assertEqual(tool["rc"],0)
+                        self.assertIn("revised-"+marker[::-1],tool["stdout"])
+                        return chat("```bash\nFINAL='I changed my source index.'\n```",
+                                    opaque="volatile-protocol-test")
                     first=service.fixture.called==0
                     reply=respond(body)
                     if not first:
@@ -90,7 +107,12 @@ for p in (d/'forbidden',d/'往事.csv'):
     except OSError: pass
     else: raise RuntimeError
 with (d/'往事.csv').open(encoding='utf-8-sig',newline='') as f:
-    print(next(csv.DictReader(f))['record'])
+    value=next(csv.DictReader(f))['record']
+    print(value)
+work=pathlib.Path('/lab/notes')
+(work/'index.md').write_text('earlier-'+value)
+(work/'revisit.py').write_text("from pathlib import Path; p=Path('/lab/notes/index.md'); "
+            "v='revised-'+p.read_text().split('-')[1][::-1]; p.write_text(v); print(v)")
 with zipfile.ZipFile(d/'workbook.xlsx') as z:
     print(E.fromstring(z.read('xl/worksheets/sheet1.xml')).findtext('v'))
 READ"""
@@ -135,6 +157,14 @@ READ"""
             self.assertEqual(len(frames),stats["reserved"])
             self.assertEqual(stats["messages"]["simulated"],4)
             self.assertTrue(stats["archived"])
+            self.assertEqual((stats["rounds"],stats["completed"]),(rounds,rounds))
+            if reading:
+                archive=slot/"checkpoints/v2/ids/pisces/workdir"
+                self.assertEqual((archive/"linked-flash").read_text(),marker)
+                self.assertTrue((archive/"revisit.py").is_file())
+                self.assertEqual((archive/"index.md").read_text(),
+                       "revised-"+marker[::-1] if rounds==2 else "earlier-"+marker)
+                self.assertFalse(list((slot/"checkpoints").rglob("往事.csv")))
             self.assertFalse(stats["active"] or stats["unresolved"])
             self.assertTrue(private_log(slot,2).startswith(original))
             self.assertTrue(owner.read(path/"sealed")["replay_matches"])
@@ -154,6 +184,16 @@ READ"""
                 first_context=canonical(flash_docs[0])
                 self.assertIn("/lab/originals", first_context)
                 self.assertIn("往事.csv", first_context)
+                from pisces_h01.continuity.providers import increment
+                first=increment.read(increment.confirmed(flash_docs[0]["messages"]))
+                cap=increment.capabilities(first)
+                self.assertEqual(cap["originals"]["writable_workspace"]["path"],"/lab/notes")
+                self.assertEqual(cap["originals"]["writable_workspace"]["file_bytes"],8*1024**2)
+                for doc in flash_docs[1:4]:
+                    self.assertEqual(canonical(doc).count("Earlier personal material"),len(files))
+                    current=increment.read(increment.confirmed(doc["messages"]))
+                    self.assertEqual(increment.capabilities(current)["originals"],cap["originals"])
+                    self.assertLess(increment.capabilities(current)["open_submissions"],cap["open_submissions"])
                 self.assertNotIn(obj["files"][0]["sha256"], first_context)
                 self.assertNotIn(marker, first_context)
                 self.assertNotIn(other, first_context)
@@ -166,7 +206,7 @@ READ"""
             else:
                 self.assertNotIn("/lab/originals", canonical(frames))
             if os.environ.get("H01_EVIDENCE"):
-                root=Path(os.environ["H01_EVIDENCE"])/("source-renders" if reading else "paired-renders")
+                root=Path(os.environ["H01_EVIDENCE"])/("revisit-renders" if rounds==2 else "source-renders" if reading else "paired-renders")
                 root.mkdir(exist_ok=True)
                 for i,(lane,role,data) in enumerate(frames,1):
                     (root/f"{i:02d}-{lane}-{role}.json").write_text(canonical(data)+"\n")
