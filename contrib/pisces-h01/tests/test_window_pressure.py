@@ -26,7 +26,10 @@ class Pressure(AsyncCase):
         self.sample("codex","roll",256,verified=True)
 
     def test_terra_exact_470000_window_pressure(self):
-        self.sample("codex","roll",458,decimal=True)
+        self.sample("codex","roll",458,decimal=470000)
+
+    def test_terra_exact_400000_window_pressure(self):
+        self.sample("codex","roll",390,decimal=400000)
 
     def sample(self,lane,mode,level=512,*,verified=False,decimal=False):
         n=self.native
@@ -34,7 +37,7 @@ class Pressure(AsyncCase):
         model=profile(calls=8,buffer_seconds=450) if deep else Backend(
               "codex","gpt-offline-terra","codex_ephemeral",8,("synthetic",),max_output=10000)
         from sandbox.period_span import verified_terra
-        target=470000 if decimal else 524288 if verified else level*1024
+        target=decimal if decimal else 524288 if verified else level*1024
         effective=level*1024 if verified else target
         backend=verified_terra(window(model,target),level*1024 if verified else None)
         cfg=dict(profile=backend,calls=8,receive=10000,tool_seconds=25,

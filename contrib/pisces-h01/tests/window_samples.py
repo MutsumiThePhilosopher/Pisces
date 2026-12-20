@@ -34,6 +34,9 @@ WIDE=hasattr(policy,"window")
 
 
 class Synthetic(AsyncCase):
+    def test_terra_400000_window(self):
+        self.capture("codex",400000)
+
     def test_terra_decimal_window(self):
         self.capture("codex",470000)
 
@@ -55,10 +58,10 @@ class Synthetic(AsyncCase):
         if level:
             from test_window_ladder import workload,label
             labels=[label() for _ in range(3)]
-            # Exact 470000 TOTAL is a separate explicit target. Reserve room
+            # Decimal TOTAL is a separate explicit target. Reserve room
             # for instructions, protocol framing, uncertainty and the reply.
-            decimal=level==470000
-            material=workload(lane,430 if decimal else level,labels)
+            decimal=level in (400000,470000)
+            material=workload(lane,{470000:430,400000:356}.get(level,level),labels)
             n.work.mkdir(exist_ok=True)
             (n.work/"source.txt").write_text(material)
             n.append("thought",source="monolith",content=GOAL)

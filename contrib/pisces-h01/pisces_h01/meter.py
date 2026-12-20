@@ -22,7 +22,9 @@ MIB=K*K
 TARGET=512*K
 # An explicit per-backend target in tokens. The 512 Ki-token profile remains
 # available for exact replay and for separately authorized measurements.
-TERRA_TARGET=470_000
+TERRA_TARGET=400_000
+# A previously rendered target must remain readable without changing its digest.
+TERRA_PROFILES=(TERRA_TARGET,470_000)
 TARGETS=(128*K,256*K,TARGET)
 # Independent parser resources. The logical check always includes the output.
 INPUT_FRAME=16*MIB
@@ -228,7 +230,7 @@ class Meter:
 def allowance(target,provider,received,measured,parts,*,verified=None):
     """Total context including output, protocol and an explicit uncertainty reserve."""
     require(type(target) is int and provider in TABLES and
-            (target in TARGETS or provider=="codex" and target==TERRA_TARGET),"capacity_profile")
+            (target in TARGETS or provider=="codex" and target in TERRA_PROFILES),"capacity_profile")
     require(verified is None or type(verified) is int and verified>0,"provider_window")
     require(all(type(n) is int and n>=0 for n in (received,measured,parts)),"capacity_measure")
     effective=min(target,verified) if verified is not None else target

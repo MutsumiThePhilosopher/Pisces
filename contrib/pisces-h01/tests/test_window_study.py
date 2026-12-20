@@ -56,6 +56,7 @@ class Caps(unittest.TestCase):
         from experiments.window_transport import rejection
         from types import SimpleNamespace
         self.assertEqual(category({"code":"context_length_exceeded"}),"context_limit")
+        self.assertEqual(category({"code":"contextWindowExceeded"}),"context_limit")
         for reason in ("context_limit","opaque provider detail"):
             r=SimpleNamespace(remote_end=False,harness_end=True,reason=reason,usage=None)
             result=rejection(r,True)
@@ -101,9 +102,21 @@ class Caps(unittest.TestCase):
             self.assertEqual(used["deepseek"],totals["deepseek"])
             with self.assertRaises(Rejected):
                 validate_seal(path,hashed("changed"))
-            write("reserve-24",{})
+            last=dict(record,number=24,level="470000",hash=hashed(24),parent=digest,
+                      prior_including_holds=used)
+            write("reserve-24",last)
             with self.assertRaises(Rejected):
                 validate_seal(path,digest)
+            with self.assertRaises(Rejected):
+                validate_seal(path,digest,supplement=True)
+            write("submit-24",hashed(24))
+            write("final-24",dict(status="unknown",prior=used,hold=hold,retry=False,at=40))
+            _,extra,again=validate_seal(path,digest,supplement=True)
+            self.assertEqual(extra["codex"],totals["codex"]+hold*2)
+            self.assertEqual(again,hold)
+            write("reserve-25",{})
+            with self.assertRaises(Rejected):
+                validate_seal(path,digest,supplement=True)
 
     def test_tamper_and_partial_sets_do_not_start(self):
         raw=gzip.compress(b"{}")

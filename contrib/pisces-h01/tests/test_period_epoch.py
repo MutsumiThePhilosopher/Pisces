@@ -122,7 +122,12 @@ class Epoch(unittest.TestCase):
             span.requested_window(dict(obj,schema=span.WINDOW_SCHEMA))
 
     def test_separate_exact_decimal_terra_target(self):
-        obj=dict(self.obj,context=dict(self.obj["context"],terra_target_tokens=470000),owl=epoch.OWL)
+        self.assertEqual(meter.TERRA_TARGET,400000)
+        for tokens in (400000,470000):
+            self.decimal(tokens)
+
+    def decimal(self,tokens):
+        obj=dict(self.obj,context=dict(self.obj["context"],terra_target_tokens=tokens),owl=epoch.OWL)
         self.bind(context=obj["context"],owl=epoch.OWL)
         self.assertLessEqual(len(canonical(obj).encode()),2048)
         g=span.next_grant(self.template[0],span.Meter(),uuid4(),self.now,self.now+10800,
@@ -130,17 +135,17 @@ class Epoch(unittest.TestCase):
               owl=epoch.OWL,terra_target_tokens=span.terra_target(obj))
         self.assertEqual(Grant.load(json.loads(canonical(asdict(g)))),g)
         self.assertTrue(g.managed_image)
-        for p,v in zip(g.profiles,[470000,524288],strict=True):
+        for p,v in zip(g.profiles,[tokens,524288],strict=True):
             self.assertEqual(p.target,v)
             self.assertIsNone(p.verified_window_tokens)
             self.assertEqual(p.measure(0,1,15000)["effective_tokens"],v)
-        for v in (470*1024,470,470000.0,470001,0,True,None,524288):
+        for v in (400*1024,400,400000.0,400001,470*1024,470,470000.0,470001,0,True,None,524288):
             with self.subTest(tokens=v),self.assertRaises(Rejected):
                 self.bind(context=dict(obj["context"],terra_target_tokens=v),owl=epoch.OWL)
         with self.assertRaises(Rejected):
             self.bind(context=dict(obj["context"],terra_verified_tokens=524288),owl=epoch.OWL)
         with self.assertRaises(Rejected):
-            replace(g.profiles[1],context_target_tokens=470000,max_input=470000)
+            replace(g.profiles[1],context_target_tokens=tokens,max_input=tokens)
 
     def test_maintenance_neither_refunds_use_nor_extends_clock(self):
         old=self.obj

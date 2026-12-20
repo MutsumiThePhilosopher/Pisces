@@ -224,10 +224,10 @@ def requested_window(obj):
         target=selected(spec)
         source=obj["context"]
         if "terra_target_tokens" in source:
-            require(type(configured) is int and configured==meter.TERRA_TARGET and target==meter.TARGET,
+            require(type(configured) is int and configured in meter.TERRA_PROFILES and target==meter.TARGET,
                     "terra_target")
         if "terra_verified_tokens" in source:
-            require(type(confirmed) is int and confirmed in (*meter.TARGETS,meter.TERRA_TARGET)
+            require(type(confirmed) is int and confirmed in (*meter.TARGETS,*meter.TERRA_PROFILES)
                     and confirmed<=(configured or target),"terra_window")
         return target
     return selected(spec)
@@ -323,7 +323,7 @@ def verified_terra(profile,limit):
     if limit is None:
         return profile
     from pisces_h01 import meter
-    require(profile.provider=="codex" and type(limit) is int and limit in (*meter.TARGETS,meter.TERRA_TARGET) and
+    require(profile.provider=="codex" and type(limit) is int and limit in (*meter.TARGETS,*meter.TERRA_PROFILES) and
             profile.target and limit<=profile.target,"terra_window")
     return replace(profile,verified_window_tokens=limit)
 
@@ -340,7 +340,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     if terra_target_tokens is not None:
         from pisces_h01 import meter
         require(terra_target_tokens==target or
-                (target==meter.TARGET and terra_target_tokens==meter.TERRA_TARGET),"terra_target")
+                (target==meter.TARGET and terra_target_tokens in meter.TERRA_PROFILES),"terra_target")
     if target:
         b=token_window(b,terra_target_tokens or target)
     b=verified_terra(b,terra_verified)

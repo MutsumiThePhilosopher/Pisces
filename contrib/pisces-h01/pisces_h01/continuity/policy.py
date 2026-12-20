@@ -131,7 +131,7 @@ class Window(Backend):
     def __post_init__(self):
         super().__post_init__()
         require(self.context_schema==meter.VERSION and type(self.target) is int
-                and (self.target in meter.TARGETS or self.provider=="codex" and self.target==meter.TERRA_TARGET)
+                and (self.target in meter.TARGETS or self.provider=="codex" and self.target in meter.TERRA_PROFILES)
                 and self.max_input==self.target,
                 "context_profile")
         if self.verified_window_tokens is not None:
@@ -237,7 +237,8 @@ class Grant:
                     "image_cognition_scope")
         if any(b.target for b in self.profiles):
             targets=tuple(b.target for b in self.profiles)
-            paired=(self.policy_version==MIXED and targets==(meter.TERRA_TARGET,meter.TARGET))
+            paired=(self.policy_version==MIXED and targets[0] in meter.TERRA_PROFILES and
+                    targets[1:]==(meter.TARGET,))
             require((paired or all(n and n==targets[0] for n in targets)) and
                     self.scheduling.context_bytes==meter.INPUT_FRAME and
                     self.scheduling.workspace_tokens<=max(targets),"context_profile")
@@ -283,7 +284,7 @@ class Grant:
                 and self.policy_version==MIXED and self.terra_spent is not None
                 and self.paired_dm and self.max_outstanding==1 and not self.web_reads
                 and all(p.max_output==FLASH_LONG and (p.target==meter.TARGET or
-                        p.provider=="codex" and p.target==meter.TERRA_TARGET) for p in self.profiles)
+                        p.provider=="codex" and p.target in meter.TERRA_PROFILES) for p in self.profiles)
                 and self.scheduling.background==3 and self.scheduling.broadcast
                 and self.receive==FLASH_LONG and self.effort=="max")
 

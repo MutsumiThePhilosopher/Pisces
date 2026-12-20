@@ -41,6 +41,12 @@ class Proof(unittest.IsolatedAsyncioTestCase):
 
 class BeforeRelease(unittest.TestCase):
     def test_negative_renewal_after_flash_binding_never_sends_or_spends(self):
+        self.exercise(470000)
+
+    def test_active_decimal_configuration_and_rest(self):
+        self.exercise(400000)
+
+    def exercise(self,capacity):
         # Inject only a stale-source answer after the real controller has
         # replied to both challenges. Leave the transport and meters intact.
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,7 +71,7 @@ class BeforeRelease(unittest.TestCase):
             # Only the synthetic round budget changes; no fast clock.
             schedule=owner.Window.simulation
             with patch.object(sources,"receive",delayed), patch.object(
-                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=470_000)):
+                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)):
                 owner.entry("offline-owl",str(slot))
             (rid,ordinal),=seen
             path,=slot.glob("v2-*")
@@ -77,12 +83,12 @@ class BeforeRelease(unittest.TestCase):
             stats=run([cli,"--status",slot],None,sealed.BASE_ENV)
             grant=owner.read(path/"grant")["authority"]
             self.assertEqual([p["verified_window_tokens"] for p in grant["profiles"]],[None,None])
-            self.assertEqual([p["context_target_tokens"] for p in grant["profiles"]],[470000,524288])
+            self.assertEqual([p["context_target_tokens"] for p in grant["profiles"]],[capacity,524288])
             for f in path.glob("receipt-*"):
                 unit=owner.read(f)
                 if unit["usage"]:
                     cap=unit["protocol"]["capacity"]
-                    target=470000 if unit["provider"]=="codex" else 524288
+                    target=capacity if unit["provider"]=="codex" else 524288
                     self.assertEqual((cap["target_tokens"],cap["effective_tokens"]),(target,target))
                     self.assertLessEqual(cap["safe_total_tokens"],target)
             self.assertEqual(stats["withdrawn"],1)
