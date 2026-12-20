@@ -21,6 +21,8 @@ CTX_PROMPT_LIMIT="${SHELLM_STDOUT_PROMPT_LIMIT:-2048}"
 CTX_BLOCK_LIMIT=""      # empty: same as CTX_PROMPT_LIMIT (no band)
 CTX_WHOLE_BLOCKS=1
 CTX_MAX_BYTES=""
+CTX_RECENT=-1
+CTX_COMPACT=0
 CTX_ELISION_STYLE="count"  # none|count
 CTX_PINS=()
 
@@ -83,6 +85,8 @@ Elision:
 
 Budget:
   --max-bytes BYTES     Cap total output. Default: unset.
+  --prefer-results      Prefer latest and pinned shell output over older rows.
+                        Requires --max-bytes. Reject an unfit mandatory prompt.
 
 Output:
   A JSON array: [{"role":"user","content":"..."},{"role":"assistant","content":"..."},...]
@@ -109,6 +113,7 @@ while [[ $# -gt 0 ]]; do
         --block-limit)      CTX_BLOCK_LIMIT="${2:?--block-limit requires BYTES}"; shift 2 ;;
         --whole-blocks)     CTX_WHOLE_BLOCKS="${2:?--whole-blocks requires W}"; shift 2 ;;
         --elision-style)    CTX_ELISION_STYLE="${2:?--elision-style requires a value}"; shift 2 ;;
+        --prefer-results)   CTX_RECENT=24576; shift ;;
         --max-bytes)        CTX_MAX_BYTES="${2:?--max-bytes requires BYTES}"; shift 2 ;;
         --assistant-types)  CTX_ASSISTANT_TYPES="${2:?--assistant-types requires LIST}"; shift 2 ;;
         --user-types)       CTX_USER_TYPES="${2:?--user-types requires LIST}"; shift 2 ;;
@@ -236,13 +241,23 @@ def jqr_empty:
   end;
 
 # Byte-aware truncation helpers (limit is in UTF-8 bytes).
+# Avoid quadratic rescans of large multibyte observations.
+def fitbytes($n; $tail):
+  . as $s |
+  {lo:0, hi:([($n+1), (($s|length)+1)] | min)} |
+  until(.hi-.lo <= 1;
+    ((.lo+.hi)/2 | floor) as $m |
+    if ((if $tail then $s[-$m:] else $s[:$m] end) | utf8bytelength) <= $n
+    then .lo=$m else .hi=$m end) |
+  .lo as $m |
+  if $m==0 then "" elif $tail then $s[-$m:] else $s[:$m] end;
 def btrunc_head($n):
   if utf8bytelength <= $n then .
-  else .[0:$n] | until(utf8bytelength <= $n; .[0:length-1])
+  else fitbytes($n; false)
   end;
 def btrunc_tail($n):
   if utf8bytelength <= $n then .
-  else (if length > $n then .[length-$n:] else . end) | until(utf8bytelength <= $n; .[1:])
+  else fitbytes($n; true)
   end;
 
 def truncate_field($limit; $sid):
@@ -365,12 +380,21 @@ def build_messages($kept; $limit; $blobs; $elision; $total; $skip; $full; $run):
     if $run == "" then [{role: "user", content: "[\($gap) steps elided]"}]
     elif $first then []
     else [{role: "user", content: "[earlier steps elided]"}] end;
-  reduce $kept[] as $it ({msgs: [], last: -1};
+  # Never hide an intervening operator message. Pins also protect a
+  # multi-call result batch whose members are separate native rows.
+  (if $recent >= 0 then [$kept[] | select(.row.type=="shell-output") | .i][-1] else null end) as $latest |
+  (if $compact==1 then [$kept[] | select(.row.type=="reasoning") | .i][-1] else null end) as $command |
+  def pinned: (.row.step_id|tostring) as $id | ($pins|index($id))!=null;
+  def priority: $recent>=0 and .row.type=="shell-output" and (.i==$latest or pinned);
+  reduce ($kept[] | select($compact==0 or priority or pinned or
+          (.row.type!="shell-output" and .row.type!="reasoning") or
+          (.row.type=="reasoning" and .i==$command))) as $it ({msgs: [], last: -1};
       gap_between(.last; $it.i) as $gap |
       (if $elision != "none" and $gap > 0
        then .msgs + marker($gap; .last == -1)
        else .msgs end) as $m |
-      ($it.row | render_step(row_limit($it.i; $total; $limit; $blocklimit); $blobs; $full) | rtrim) as $c |
+      (if ($it | priority) then $recent else row_limit($it.i; $total; $limit; $blocklimit) end) as $size |
+      ($it.row | render_step($size; $blobs; $full) | rtrim) as $c |
       {msgs: (if $c == "" then $m else $m + [{role: $it.role, content: $c}] end),
        last: $it.i}
   ) |
@@ -486,7 +510,7 @@ _ctx_jq() {
     if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
         excluded="${excluded:+$excluded,}continuity.event"
     fi
-    if [[ "${HEADLONG_H01_COGNITION:-0}" == 1 ]]; then
+    if [[ "${HEADLONG_H01_COGNITION:-0}" == 1 || "$CTX_RECENT" -ge 0 ]]; then
         input=(-n -r --rawfile source /dev/stdin)
         start='$source | '
     fi
@@ -500,6 +524,8 @@ _ctx_jq() {
         --argjson limit "$2" \
         --argjson blocklimit "${4:-$2}" \
         --argjson pins "$PINS_JSON" \
+        --argjson recent "$CTX_RECENT" \
+        --argjson compact "$CTX_COMPACT" \
         --arg astr "$CTX_ASSISTANT_TYPES" \
         --arg ustr "$CTX_USER_TYPES" \
         --arg estr "$excluded" \
@@ -549,6 +575,9 @@ render_at() {
     RENDER_MSGS="${out#*$'\n'}"
 }
 
+if [[ "$CTX_RECENT" -ge 0 && -z "$CTX_MAX_BYTES" ]]; then
+    die "--prefer-results requires --max-bytes"
+fi
 render_at "$CTX_PROMPT_LIMIT" "${CTX_BLOCK_LIMIT:-$CTX_PROMPT_LIMIT}"
 
 if [[ "$RENDER_TOTAL" -eq 0 ]]; then
@@ -577,9 +606,29 @@ hi="$CTX_PROMPT_LIMIT"
 best_result="$result"
 best_bytes="$result_bytes"
 
+# Keep the prompt and the newest observations intact when they fit.
+# Only split a new batch if the mandatory material alone cannot fit.
+if [[ "$CTX_RECENT" -ge 0 ]]; then
+    hi="$CTX_RECENT"
+    for CTX_COMPACT in 0 1; do
+        render_at 384
+        try_bytes=$(printf '%s' "$RENDER_MSGS" | LC_ALL=C wc -c | tr -d ' ')
+        if [[ "$try_bytes" -le "$CTX_MAX_BYTES" ]]; then
+            printf '%s' "$RENDER_MSGS"
+            exit 0
+        fi
+    done
+    lo=128
+fi
+
 while [[ "$lo" -le "$hi" ]]; do
     mid=$(( (lo + hi) / 2 ))
-    render_at "$mid"
+    if [[ "$CTX_RECENT" -ge 0 ]]; then
+        CTX_RECENT=$mid
+        render_at 384
+    else
+        render_at "$mid"
+    fi
     try_result="$RENDER_MSGS"
     try_bytes=$(printf '%s' "$try_result" | LC_ALL=C wc -c | tr -d ' ')
 
@@ -593,6 +642,7 @@ while [[ "$lo" -le "$hi" ]]; do
 done
 
 if [[ "$best_bytes" -gt "$CTX_MAX_BYTES" ]]; then
+    [[ "$CTX_RECENT" -lt 0 ]] || die "mandatory context exceeds budget"
     printf '%s' "$best_result" | head -c "$CTX_MAX_BYTES"
     printf '[budget exceeded: trajectory too dense]' >&2
 else

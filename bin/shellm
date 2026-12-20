@@ -2918,7 +2918,7 @@ run_loop() {
     local iteration=0
     # Spin/stall guard state (see SHELLM_MAX_*_FAILURES).
     local _consec_fail=0 _repeat_fail=0 _prev_fail_code=""
-    local _h01_pins="" _h01_pin _h01_budget=""
+    local _h01_pins="" _h01_pin
     while [[ -z "$SHELLM_MAX_ITERATIONS" || "$iteration" -lt "$SHELLM_MAX_ITERATIONS" ]]; do
         if [[ "${HEADLONG_H01_COGNITION:-}" == 1 && "${HEADLONG_H01_WINDOW:-}" == 1 ]]; then
             local gate_rc=0
@@ -2960,10 +2960,10 @@ run_loop() {
             done <<< "$_h01_pins"
             _h01_pins=""
         fi
-        if [[ -n "$_h01_budget" ]]; then
+        if [[ "${HEADLONG_H01_MANAGED:-}" == 2 ]]; then
             # Keep native prompt and head/tail rendering. Reserve room for
             # current messages, the workset and provider framing.
-            messages_json=$(context "${_ctx_args[@]}" --max-bytes "$_h01_budget" 2>/dev/null) || return 78
+            messages_json=$(context "${_ctx_args[@]}" --max-bytes 28672 --prefer-results 2>/dev/null) || return 78
             printf '%s' "$messages_json" | jq -e 'type=="array" and length>0' >/dev/null || return 78
         else
             messages_json=$(context "${_ctx_args[@]}" 2>/dev/null) || messages_json='[]'
@@ -2997,7 +2997,6 @@ run_loop() {
         # the ordinary gap and context path without executing a second time.
         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&
             _h01_pins=$(jq -er 'select(.h01_boundary=="tool_observed") | .h01_outputs[]' "$usage_file" 2>/dev/null); then
-            _h01_budget=28672
             continue
         fi
         # A managed, fully metered local stop has no executable output.

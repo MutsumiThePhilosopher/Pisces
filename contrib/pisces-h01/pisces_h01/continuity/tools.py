@@ -15,6 +15,25 @@ from .policy import MIXED
 from .stage import content, stamp
 
 
+# A cold provider conversation no longer has the preceding tool-call frame.
+# Carry the requested selector on the verified user-side observation. Never
+# replicate a general script, inline payload, URL or protocol-only field.
+_SELECTOR=re.compile(
+    r"(?:(?:cat|head|tail)(?: -n [0-9]{1,5})? (?:-- )?(?:\./)?[\w][\w./-]{0,95}"
+    r"|(?:pisces-h01 )?(?:shelf (?:info|read)|files (?:read|list)|mem (?:show|list)"
+    r"|traj (?:tail|show))(?: [\w.,=-]{1,96}){0,8})"
+)
+
+
+def operation(item):
+    value=item["value"].strip()
+    if item["name"] in ("world_query","memory_read"):
+        return value
+    if (len(value.encode())<=192 and ".." not in value and _SELECTOR.fullmatch(value)):
+        return value
+    return "sandbox job "+hashed(value)[:12]
+
+
 def read(c,kind,value):
     if kind=="memory_read":
         directory=c.identity/"memories"
@@ -118,6 +137,7 @@ async def native_tools(launch, outcome, invocation):
             action=j.get("action",ident,required=True)
             require(action.ref==ref and action.data["call"]==item["id"],"tool_origin")
             record={"run_id":launch.run,"tool":item["name"],"action_ref":ref,
+                    "operation":operation(item),
                     "request_ref":outcome.id,"result_ref":hashed(raw),
                     "stdout":raw["stdout"],"stderr":raw["stderr"],"exit":raw["rc"]}
             sid=await asyncio.to_thread(launch.host.n.append,"shell-output",**record)
