@@ -22,5 +22,7 @@ python attention_probe.py /path/to/Pisces --strict  # 有未达标项时返回 1
 
 ```sh
 cd contrib/pisces-h01/experiments/h03_attention
-python -m unittest -v test_shadow test_receipts test_pressure
+python -m unittest -v test_shadow test_receipts test_pressure test_replay
 ```
+
+第三轮回放加入两路同时呈现、重复收据、输入修订、无投递机会和持续感知压力。模拟单槽下，等待中的思路在三次有效呈现机会之后重新获选；中途撤回与空轮都不计为等待机会。合成回放不测真实耗时、不把获选当成模型已经利用证据。
