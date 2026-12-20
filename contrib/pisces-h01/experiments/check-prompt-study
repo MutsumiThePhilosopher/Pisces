@@ -15,7 +15,8 @@ sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parent
 sys.path[:0] = [str(BASE), str(HERE)]
-from pisces_h01 import attention, codex_rpc, limits
+from pisces_h01 import attention
+import study_contract as archive
 from pisces_h01.codec import canonical, hashed
 from prompt_seed import CASES, SEED, CARDS
 
@@ -315,16 +316,16 @@ def check_window(folder=ROOT.parent/"unicode"):
           "private example scope")
     for q in requests:
         wire = q["wire"]
-        base = (BASE/"thinkers/monolith/shellm.md").read_text().rstrip("\n")
+        base = archive.SYSTEM
         check(hashed(wire) == q["sha256"] and wire["model"] == "gpt-offline-terra"
-              and wire["effort"] == "max" and limits.private_shell(base), "profile")
+              and wire["effort"] == "max" and archive.private_shell(base), "profile")
         prompt = dict(system=base,messages=messages(wire),max_output=q["max_output"])
         flag = q["shared"]
-        extra = codex_rpc.wake_instructions(q["blocks"],shared=flag)
+        extra = archive.wake_instructions(q["blocks"],shared=flag)
         check(hashed(prompt) == q["prompt_sha256"] and
-              codex_rpc.render(prompt,extra,shared=flag)
+              archive.render(prompt,extra,shared=flag)
               == (wire["baseInstructions"],wire["input"][0]["text"]), "render drift")
-        limits.worker_timeout(base, flag, q["blocks"], q["worker_seconds"])
+        archive.worker_timeout(base, flag, q["blocks"], q["worker_seconds"])
     return requests
 
 
@@ -407,19 +408,19 @@ def check_inline(folder=ROOT.parent/"unicode"):
         w = q["wire"]
         flag = q["shared"]
         check(hashed(w)==q["sha256"] and w["model"]=="gpt-offline-terra" and
-              w["effort"]==("max" if flag else "high") and w["outputSchema"]==codex_rpc.TEXT_SCHEMA,
+              w["effort"]==("max" if flag else "high") and w["outputSchema"]==archive.TEXT_SCHEMA,
               "inline wire")
         history = messages(w)
         recorded.append(history)
-        extra = codex_rpc.wake_instructions(q["blocks"],shared=flag)
+        extra = archive.wake_instructions(q["blocks"],shared=flag)
         if flag:
-            base = (BASE/"thinkers/monolith/shellm.md").read_text().rstrip("\n")
+            base = archive.SYSTEM
         else:
-            base = w["baseInstructions"].removeprefix(codex_rpc.NATIVE_RULE)
+            base = w["baseInstructions"].removeprefix(archive.NATIVE_RULE)
         p = dict(system=base,messages=history,max_output=q["max_output"])
-        check(hashed(p)==q["prompt_sha256"] and codex_rpc.render(p,extra,shared=flag)
+        check(hashed(p)==q["prompt_sha256"] and archive.render(p,extra,shared=flag)
               == (w["baseInstructions"],w["input"][0]["text"]), "inline assembly")
-        limits.worker_timeout(base,flag,q["blocks"],q["worker_seconds"])
+        archive.worker_timeout(base,flag,q["blocks"],q["worker_seconds"])
     msg = d["message"]
     first, reply, notes, last = recorded
     check(msg.startswith("Please acknowledge this synthetic direct message ") and "$(false)" in msg and
