@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from archive_fragments import ArchiveFragments
+
 
 @dataclass(frozen=True)
 class CueScan:
@@ -11,13 +13,13 @@ class CueScan:
     partial_records: int
 
 
-def read_current_seeds(journal, grant, backend, binding, query, *, pages=2):
+def read_current_seeds(journal, grant, backend, binding, query, *, pages=2, page_bytes=4096):
     """Use the actual signed history reader and its continuation.
 
     Read only in a disposable identity. A historical match is not a current
     candidate: require the current thread version at collection and return.
-    Fragments remain explicit unresolved material rather than compressing an
-    incomplete entry or attaching a current-source label to it.
+    Fragments are nominations only after verified full reassembly; otherwise
+    they remain explicit unresolved material.
     """
     from pisces_h01.continuity.recall import experiences
     from pisces_h01.continuity.threads import image_recall_current
@@ -26,13 +28,21 @@ def read_current_seeds(journal, grant, backend, binding, query, *, pages=2):
         raise ValueError("synthetic history only")
     if type(pages) is not int or not 1 <= pages <= 4:
         raise ValueError("history page limits")
-    cursor = {"query": query}
+    if type(page_bytes) is not int or not 1024 <= page_bytes <= 8192:
+        raise ValueError("history page bytes")
+    cursor = {"query": query, "page_bytes": page_bytes}
     seen = {}
-    fragments = 0
+    pending = ArchiveFragments()
     for visited in range(1, pages + 1):
         page, refs = experiences(journal, grant, backend, binding, cursor)
-        fragments += int("fragment" in page)
-        for row in page["revisions"]:
+        rows = page["revisions"]
+        if "fragment" in page:
+            whole = pending.append(page, refs)
+            if whole is not None:
+                rows = [*rows, whole]
+        elif pending.step is not None:
+            raise ValueError("missing history fragment")
+        for row in rows:
             ref, thread = row["step"], row["thread"]
             if ref not in refs or not image_recall_current(journal, ref, thread, backend.domains):
                 continue
@@ -49,4 +59,4 @@ def read_current_seeds(journal, grant, backend, binding, query, *, pages=2):
             break
     out = tuple(row for ref, row in seen.items()
                 if image_recall_current(journal, ref, row["thread"], backend.domains))
-    return CueScan(out, visited, cursor is None, fragments)
+    return CueScan(out, visited, cursor is None, int(pending.step is not None))

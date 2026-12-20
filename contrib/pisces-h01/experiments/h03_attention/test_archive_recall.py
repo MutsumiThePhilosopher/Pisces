@@ -33,3 +33,37 @@ class ArchiveRecall(AsyncCase):
             self.assertEqual(two.proposals[0]["thread"], target)
             self.assertEqual(provider.calls, [])
         self.drive(run, paired_dm=True)
+
+    def test_fragment_is_not_a_candidate_until_same_source_is_complete(self):
+        from pisces_h01.codec import hashed
+        from pisces_h01.config import Control
+        from sandbox.native import Native
+
+        archive = Native(self.home / "fragment-archive", personal=True)
+        self.addCleanup(archive.stop)
+        self.control = Control.create(self.home / "fragment-control", archive.id, archive.root,
+                                      {"h01_enabled": True})
+        binding = hashed("synthetic archive reader")
+
+        async def run(j, tid, gate, provider):
+            threads = Threads(j)
+            note = "cavitation " + "水泵检测" * 100
+            source = threads.open("Long lab note", delta={"note": note})
+            source_ref = threads.get(source)[1].ref
+
+            def scan(pages):
+                return read_current_seeds(
+                    j, gate.grant, provider.profile, binding, "cavitation",
+                    pages=pages, page_bytes=1024,
+                )
+
+            partial = scan(1)
+            self.assertEqual(partial.proposals, ())
+            self.assertEqual(partial.partial_records, 1)
+            full = scan(4)
+            self.assertEqual(full.partial_records, 0)
+            self.assertEqual([r["ref"] for r in full.proposals], [source_ref])
+            self.assertEqual(full.proposals[0]["text"], note)
+            threads.revise(source, 1, {"note": "Withdrawn. Inspection scheduled."})
+            self.assertEqual(scan(4).proposals, ())
+        self.drive(run, paired_dm=True)
