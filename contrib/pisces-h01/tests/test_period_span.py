@@ -31,6 +31,37 @@ class SpanTests(unittest.TestCase):
                     guard=f.next["guard_digest"],generation=f.next["generation"],prefix=f.next["prefix"]["sha256"],
                     until=self.now+43000,max_output=15000,terra_limit=TERRA_TOTAL,
                     peak_micro_cny=EXTENDED_MICRO,**self.m.terms())
+    def test_new_capacity_authorization_preserves_shared_meter_and_scope(self):
+        from pisces_h01 import meter
+        old=self.obj.copy()
+        self.assertIsNone(span.requested_window(old))
+        for limit in (None,*meter.TARGETS):
+            obj=dict(old,schema=span.WINDOW_SCHEMA)
+            if limit:
+                obj["context"]=dict(schema=meter.VERSION,target_tokens=limit)
+            self.assertEqual(span.bind(obj,self.report,(self.g,self.prior),self.m,
+                             self.now,self.target),hashed(obj))
+            target=span.requested_window(obj)
+            self.assertEqual(target,limit or 524288)
+            new=span.next_grant(self.g,self.m,uuid4(),self.now,self.now+4000,self.c,
+                                live=False,target=target)
+            self.assertEqual([p.target for p in new.profiles],[target,target])
+            self.assertEqual(new.scheduling.workspace_tokens,target)
+            self.assertEqual(new.flash_paid_micro,self.m.flash)
+            self.assertEqual(new.terra_spent,self.m.terra)
+            self.assertEqual(new.calls,self.c.shared_requests)
+            self.assertEqual(new.backends["deepseek"].max_output,self.g.backends["deepseek"].max_output)
+            self.assertEqual(new.max_outstanding,1)
+            self.assertEqual(new,Grant.load(json.loads(json.dumps(asdict(new)))))
+            self.assertTrue(all(p.wire_bytes==meter.INPUT_FRAME for p in new.profiles))
+            self.assertTrue(all(not p.verified_window_tokens for p in new.profiles))
+        self.assertEqual(old,self.obj)
+        for bad in (None,dict(schema=meter.VERSION,target_tokens=524289),
+                    dict(schema=meter.VERSION,verified_window_tokens=524288)):
+            with self.assertRaises(Rejected):
+                span.bind(dict(old,schema=span.WINDOW_SCHEMA,context=bad),
+                          self.report,(self.g,self.prior),self.m,self.now,self.target)
+
     def test_D06_M07_M11_token_price_and_ancestry(self):
         def check(**kw):
             return span.bind(dict(self.obj,**kw),self.report,(self.g,self.prior),self.m,

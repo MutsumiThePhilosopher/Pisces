@@ -23,10 +23,21 @@ KEYS=("schema","id","guard","prefix","generation","previous","study","until","re
       "rounds","initiatives","flash_calls","peak_micro_cny","export","allow")
 
 
+def fixed_count(calls,target):
+    """A fixed-count handoff reserves *all* calls at peak price up front."""
+    if not target:
+        return min(calls,FLASH_MAX)
+    quote=companion(1,"private",target=target)
+    price=quote.price(quote.max_input,quote.max_output)
+    return min(calls,FLASH_MAX,FLASH_MICRO//price)
+
+
 def paired(g,*,live):
     require(g.paired_dm and g.policy_version=="compat.2" and not g.web_reads and
             live==(g.purpose=="private"),"pairing_required")
-    return replace(g,profiles=g.profiles+(companion(g.calls,g.purpose,live=live),),
+    target=g.profiles[0].target
+    flash=companion(fixed_count(g.calls,target),g.purpose,live=live,target=target)
+    return replace(g,profiles=g.profiles+(flash,),
                    policy_version=MIXED)
 
 
@@ -70,7 +81,7 @@ def residual(prior,summary,spent,groups,end,after,now,controls,*,installed=True,
             and end-max(after,now)>=limits.admission(prior.inactivity_ms//1000)+30,
             "insufficient_remainder")
     return dict(until=end,requests=calls,rounds=rounds,initiatives=shares,
-                flash_calls=min(calls,FLASH_MAX),peak_micro_cny=FLASH_MICRO)
+                flash_calls=fixed_count(calls,prior.profiles[0].target),peak_micro_cny=FLASH_MICRO)
 
 
 def bind(obj,adoption,prior,remaining,now,*,live):
@@ -128,7 +139,7 @@ def continuation(prior,info,frame,rows,adoption,obj,start,controls,*,installed=T
             all(integer(obj[k])==v for k,v in left.items()),"manual_scope")
     primary=replace(prior.profiles[0],limit=left["requests"])
     g=replace(prior,id=obj["id"],duration_ms=prior.until_ms-start*1000,calls=left["requests"],
-              profiles=(primary,companion(n,prior.purpose,live=live)),rounds=left["rounds"])
+              profiles=(primary,companion(n,prior.purpose,live=live,target=primary.target)),rounds=left["rounds"])
     return g,dict(previous=prior.id,manual=True,study=carry["study"],export=EXPORT,
                   origin=carry["origin"],prior_requests=carry["prior_requests"]+len(rows)-1,
                   prior_unsubmitted=carry["prior_unsubmitted"]+1,
@@ -217,7 +228,7 @@ def monetary(prior,info,frame,rows,groups,adoption,obj,start,controls,proof,*,in
             "amount_scope")
     primary=replace(prior.profiles[0],limit=left["requests"],
                     max_output=max(prior.ordinary_receive,maximum))
-    flash=companion(left["requests"],prior.purpose,live=live,money=True)
+    flash=companion(left["requests"],prior.purpose,live=live,money=True,target=primary.target)
     g=replace(prior,id=obj["id"],duration_ms=prior.until_ms-start*1000,calls=left["requests"],
               profiles=(primary,flash),rounds=left["rounds"],initiative_limit=left["initiatives"],
               flash_paid_micro=paid,receive=maximum)

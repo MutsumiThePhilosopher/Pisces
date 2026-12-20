@@ -23,6 +23,8 @@ from . import period_grant,period_pair,period_status,period_service,period_revie
 from .native import BASE
 
 SCHEMA="pisces.paired.until/1"
+WINDOW_SCHEMA="pisces.paired.until/7"
+INITIAL=(SCHEMA,WINDOW_SCHEMA)
 ALLOW="one-foreground-span-with-original-identity"
 KEYS=("schema","id","guard","prefix","generation","previous","study","until","export",
       "allow","material","target","max_output","terra_limit","peak_micro_cny",
@@ -177,7 +179,7 @@ def prior_span(base,info,now,*,review=None):
         require(period_review.verify(grant,info,frame,sealed,review) and stop["ok"] is False
                 and stop["reason"]==sealed["reason"] and not os.path.lexists(path/"drain"),
                 "unreviewed_failure")
-    require(terms["schema"]==SCHEMA and terms["allow"]==ALLOW and
+    require(terms["schema"] in INITIAL and terms["allow"]==ALLOW and
             terms["guard"]==info["original_guard"] and terms["id"]==carry["span"]
             and terms["generation"]+carry["block"]-1==info["previous"]
             and record["stamp"]==carry["authority"]==hashed(terms)
@@ -206,9 +208,15 @@ def window_scope(obj, prior):
             and obj["until"]==prior["until"])
 
 
+def requested_window(obj):
+    from pisces_h01 import meter
+    default=dict(schema=meter.VERSION) if obj.get("schema")==WINDOW_SCHEMA else None
+    return selected(obj.get("context",default))
+
+
 def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
     prior,info=template
-    requested=selected(obj.get("context"))
+    requested=requested_window(obj)
     if "context" in obj:
         require(requested is not None,"context_profile")
     if prior.native_history:
@@ -247,7 +255,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
                 "incident_binding")
     if successor:
         require(ancestor and (repair or maintenance or (incident or obj["schema"]==SUCCESSOR and obj["allow"]==FOLLOW)
-                and ancestor["schema"]==SCHEMA and ancestor["allow"]==ALLOW)
+                and ancestor["schema"] in INITIAL and ancestor["allow"]==ALLOW)
                 and hashed(ancestor)==carry["authority"]
                 and obj["id"]!=uid(obj["predecessor_span"])==ancestor["id"]==carry["span"]
                 and ancestor["until"]==carry["until"] and (maintenance or obj["until"]==ancestor["until"])
@@ -262,7 +270,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
                 and (obj["flash_output"]==FLASH_OUTPUT or obj["max_output"]==FLASH_LONG),
                 "successor_scope")
     else:
-        require(obj["schema"]==SCHEMA and obj["allow"]==ALLOW and ancestor is None,"span_scope")
+        require(obj["schema"] in INITIAL and obj["allow"]==ALLOW and ancestor is None,"span_scope")
     require(uid(obj["id"])!=prior.id
             and obj["previous"]==prior.id==report["last_grant"] and
             obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
@@ -383,7 +391,7 @@ class Span:
         ident=key("span-block",o["id"],self.index,report["continuity_digest"])
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
-                     target=selected(o.get("context")))
+                     target=requested_window(o))
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -442,7 +450,7 @@ def run(slot,base,guard,report,raw,check):
         report=owner.status(base,guard)
         require(report["last_grant"]==g.id and report["ready"],"span_archive")
         s.balance,(s.prior,_)=account(base,guard,report,review=s.review,window=s.window)
-        if not s.balance.room(s.output,target=selected(s.obj.get("context"))) or s.remaining()<=MINIMUM+10 or s.stopping():
+        if not s.balance.room(s.output,target=requested_window(s.obj)) or s.remaining()<=MINIMUM+10 or s.stopping():
             break
         from .period_echo import capture
         s.previous_feedback=capture(p.path,info,frame,p.continuity.confirmed,p.continuity.pairing)

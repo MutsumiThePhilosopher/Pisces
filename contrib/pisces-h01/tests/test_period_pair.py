@@ -46,6 +46,30 @@ class DualConsent(unittest.TestCase):
             clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
             return pair.bind(dict(self.payload,**changes),self.next,self.first,self.left,self.now,live=True)
 
+    def test_fresh_window_preflight_preserves_peak_hold_and_dual_roles(self):
+        self.assertIsNone(self.first.profiles[0].target)
+        self.first=policy.validate(dict(self.start,schema=policy.WINDOW_VERSION),self.old,
+                                   policy.LIVE,self.ctrl,self.now-1250,policy_installed=True,reads=4)
+        self.left=self.check()
+        self.payload.update(self.left)
+        self.assertEqual(self.first.profiles[0].target,524288)
+        g=self.accept()
+        self.assertEqual(g.calls,153)
+        self.assertEqual(g.rounds,31)
+        flash=g.backends["deepseek"]
+        self.assertEqual(flash.target,g.profiles[0].target)
+        self.assertEqual(g.profiles[0].domains,flash.domains)
+        self.assertEqual(flash.roles,("monolith",))
+        peak=flash.price(flash.max_input,flash.max_output)
+        self.assertLessEqual(flash.limit*peak,flash.cost_cap)
+        self.assertEqual(flash.limit,min(g.calls,pair.FLASH_MAX,flash.cost_cap//peak))
+        self.assertEqual(flash.limit,self.payload["flash_calls"])
+        self.assertEqual(flash.cost_cap,pair.FLASH_MICRO)
+        self.assertEqual(g,Grant.load(json.loads(json.dumps(asdict(g)))))
+        self.assertEqual(len(pair.describe(g)["configured_profiles"]),2)
+        with self.assertRaises(Rejected):
+            self.accept(flash_calls=flash.limit+1)
+
     def test_M07_M09_D06_separate_admission_and_shared_remainder(self):
         g=self.accept()
         self.assertEqual((g.calls,g.rounds,g.initiative_limit),(153,31,1))

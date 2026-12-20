@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 
-from pisces_h01 import limits
+from pisces_h01 import limits, meter
 from pisces_h01.codec import fields, hashed, parse, require, uid
 from pisces_h01.continuity.journal import integer
 from pisces_h01.continuity.policy import Backend, Grant, selected, window
@@ -12,6 +12,7 @@ from pisces_h01.continuity.providers.compat import LIVE
 from . import web_gate
 
 LIVE_VERSION="pisces.terra.foreground/2"
+WINDOW_VERSION="pisces.terra.foreground/3"
 PRIVATE=("private","workspace","slack","public")
 KEYS=("schema","id","guard","prefix","generation","until","requests","rounds",
       "model","max_output","idle","reply_parts","followups","initiative_limit",
@@ -21,9 +22,10 @@ KEYS=("schema","id","guard","prefix","generation","until","requests","rounds",
 def validate(data, report, pin, controls, now, *, policy_installed, reads):
     """The operator supplies exact expected hashes from the last stopped preflight."""
     obj=fields(data,KEYS,("context",))
-    target=selected(obj.get("context"))
+    default=dict(schema=meter.VERSION) if obj["schema"]==WINDOW_VERSION else None
+    target=selected(obj.get("context",default))
     require("context" not in obj or target,"context_profile")
-    require(obj["schema"]==LIVE_VERSION and obj["model"]==pin==LIVE and
+    require(obj["schema"] in (LIVE_VERSION,WINDOW_VERSION) and obj["model"]==pin==LIVE and
             obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
             and report["personal"] and report["ready"] and report["remaining_snapshots"]>=1
             and integer(obj["generation"],1)==report["generation"],"wrong_handoff")
@@ -74,6 +76,11 @@ def describe(grant):
     return dict(mode="preflight-terra",grant=grant.id,policy=grant.fingerprint,
                 until=grant.until_ms//1000+limits.COMMIT_SECONDS,provider="codex",
                 requests=grant.calls,model=grant.profiles[0].model,concurrency=1,
+                context_target_tokens=grant.profiles[0].target,
+                input_frame_bytes=grant.profiles[0].wire_bytes,
+                configured_profiles=[dict(provider=p.provider,target_tokens=p.target,
+                     verified_window_tokens=getattr(p,"verified_window_tokens",None),
+                     mode=p.mode,output_ceiling=p.max_output) for p in grant.profiles],
                 roles={k:grant.choices("codex",k) for k in ("responder","monolith")},
                 public_reads=grant.web_reads,reply_parts=grant.reply_parts,followups=grant.followups,
                 initiative_limit=grant.initiative_limit,paired_only=True,started=False,
