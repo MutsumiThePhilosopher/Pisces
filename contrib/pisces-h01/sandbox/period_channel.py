@@ -124,10 +124,9 @@ class Remote:
     async def run(self, packet, activity):
         try:
             activity.sending()
-            if packet.envelope["provider"]=="deepseek":
-                # This submits to the outer authority, not the HTTP writer;
-                # the adapter must independently recheck its actual release.
-                generation_release(activity)
+            # Socket submission is not actual generation release. The outer
+            # adapter independently checks its actual writer boundary.
+            generation_release(activity)
         except Rejected:
             return await self.withdraw(packet)
         request=packet.envelope["request"]
@@ -400,7 +399,8 @@ class Authority:
                     and not rec.activity and rec.remote_end and rec.harness_end,"withdrawal_denied")
             rec=bound_receipt(item.packet,"rejected",reason="changed_before_send",
                               activity=None,usage=None,calls=0)
-        if (item.e["provider"]=="deepseek" and rec.reason=="changed_before_send" and rec.calls==0):
+        withdrawn=rec.reason=="changed_before_send" and rec.calls==0
+        if withdrawn:
             # An already-submitted outer item needs this exact owner's
             # trusted pre-writer witness (or the existing source witness).
             # Never release a hold based only on matching receipt text.
@@ -416,7 +416,7 @@ class Authority:
         if self.tokens is not None and item.e["provider"]=="codex":
             from pisces_h01.continuity.policy import TERRA_HOLD,TERRA_TOTAL
             use=proof.get("usage") or {}
-            if item.source_withdrawal:
+            if withdrawn:
                 self.tokens-=TERRA_HOLD
             elif (proof["remote_end"] and proof["harness_end"] and proof["state"]!="unknown"
                     and proof["retries"]==0 and {"in_tok","out_tok"}<=use.keys()):
@@ -428,7 +428,7 @@ class Authority:
         if self.observer.enabled:
             await asyncio.to_thread(self.observer.finish,item,proof)
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or (
-                not rec.usage and not item.source_withdrawal):
+                not rec.usage and not withdrawn):
             self.draining=True
         if self.mail and not self.draining and not item.stopped and not item.source_withdrawal:
             self.mail.authorize(item.packet,rec)

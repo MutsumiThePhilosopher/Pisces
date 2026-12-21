@@ -21,3 +21,37 @@ Offline tests cover direct actual DeepSeek adapter, local Pipe framing with no S
 Not solved: Codex AppRPC/Compat generation fences are separate transport paths, and completely independent local-only drain after a remote submit when no outer control notification or source challenge exists has not been verified. The managed external owner ordinarily establishes drain first and sends its control frame. Do not generalize this DeepSeek offline proof to full all-provider drain safety. Native admitted-but-not-launched accounting and unified END/WAIT/RUN policy also require separate regressions; no pure function can collapse actual journal commit and asynchronous provider wire writes into one atomic state.
 
 No production restart. Preserve earlier negative tests and actual unknown accounting. No live credential or request used.
+
+## Terra / Codex continuation
+
+The same owner fact is consulted at the two distinct Codex delegation boundaries:
+the ephemeral compatibility worker receives its complete, validated request frame
+only after the final gate; AppRPC checks inside its actual write lock immediately
+before writing `turn/start`. The latter does not gate setup RPCs as generation
+(they contain no new turn), nor does it retroactively revoke an already released
+turn. The dispatched/submitted flags remain adapter-owned and independent of
+the request-local drain witness.
+
+For compatibility mode, writing the complete frame irrevocably releases control
+to the credential worker. Its later internal `turn/start` is outside this
+owner's immediate control. A new worker-side revocation protocol would require
+a separate authenticated handshake; this change neither claims that no remote
+generation took place after a frame was released nor refunds an unmetered
+terminal. AppRPC's send callback records presentation after the synchronous
+write; a lost ACK after that write remains ambiguous, with the existing hold.
+
+Outer socket submission is also fenced for Codex before actual submit. After
+submit, a matching request-local witness (or existing exact source withdrawal)
+and successful signed outer settlement are required for zero-use classification.
+The same request/epoch/fence/generation/manifest binding is checked for both
+providers; terminal reason text alone cannot release a Terra hold. An admitted
+permit still counts against the period's request budget.
+
+The offline tests replace only the process pipe, process-creation boundary or
+App Server conversation preparation. Gateway, Journal, compat serialization,
+AppRPC write lock and request serialization, and the outer run_one settlement
+remain real. The two red tests each observed one forbidden actual adapter write;
+the fixes withhold the write. Additional tests retain known metered delayed
+presentation, unknown after released AppRPC loss, and reject forged/wrong-
+generation outer proofs. No real worker, provider, credentials or production
+identity were started by the new tests.

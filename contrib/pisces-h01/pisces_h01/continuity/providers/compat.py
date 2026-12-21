@@ -22,7 +22,8 @@ from ... import meter
 from .. import capacity
 from ..context import BOUNDARY, SHARED, Packet, native_request
 from ..journal import digest, integer
-from ..ledger import bound_receipt, unknown, usage
+from ..ledger import (GenerationDrain, bound_receipt, generation_drain_witness,
+                      generation_release, unknown, usage)
 from ..policy import Grant, MIXED
 from .app_rpc import PROGRESS
 
@@ -302,6 +303,7 @@ class Ephemeral:
             if self.grant.managed_image:
                 await activity.refresh_sources()
             activity.sending()
+            generation_release(activity)
             dispatched=True
             process.stdin.write(raw)
             await process.stdin.drain()
@@ -351,6 +353,10 @@ class Ephemeral:
                               **({"capacity":packet.manifest["capacity"]} if self.profile.target else {})))
         except (Exception,asyncio.CancelledError) as exc:
             reason=str(exc) if type(exc) in (Fault,Rejected) else "compat_transport"
+            if (isinstance(exc,GenerationDrain) and not dispatched
+                    and generation_drain_witness(activity)):
+                return bound_receipt(packet,"rejected",reason="changed_before_send",
+                                     activity=None,usage=None,calls=0)
             if dispatched:
                 return unknown(packet,reason)
             return bound_receipt(packet,"rejected",activity=None,usage=None,reason=reason)

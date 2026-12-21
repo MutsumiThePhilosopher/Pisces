@@ -14,7 +14,8 @@ from ...codec import (Fault, Rejected, canonical, fields, hashed, name, one, par
 from ...codex_rpc import NATIVE_RULE, TEXT_SCHEMA, native_reply
 from ..journal import integer
 from ..context_budget import ContextBudget
-from ..ledger import Cumulative, bound_receipt, unknown
+from ..ledger import (Cumulative, GenerationDrain, bound_receipt,
+                      generation_drain_witness, generation_release, unknown)
 from .app_policy import DISABLED, FLAGS, check_config
 from .native_history import native_delta
 from .app_rpc import AppRPC, PROGRESS, MAX_FRAME
@@ -236,7 +237,10 @@ class Codex:
                 nonlocal submitted
                 submitted = True
                 await activity.present(digest)
-            reply = await rpc.send("turn/start",params,check=activity.sending,dispatch=on_send)
+            def release():
+                activity.sending()
+                generation_release(activity)
+            reply = await rpc.send("turn/start",params,check=release,dispatch=on_send)
             tid = rpc.turn
             require(reply["turn"]["id"]==tid, "wrong_activity")
             handle.active = True
@@ -297,6 +301,10 @@ class Codex:
             return bound_receipt(packet,"completed",response=answer,**result)
         except (Exception,asyncio.CancelledError) as exc:
             why = str(exc) if isinstance(exc,(Fault,Rejected)) else "provider_protocol"
+            if (isinstance(exc,GenerationDrain) and not submitted
+                    and generation_drain_witness(activity)):
+                return bound_receipt(packet,"rejected",reason="changed_before_send",
+                                     activity=None,usage=None,calls=0)
             if submitted and not received:
                 return unknown(packet,why,**result)
             return bound_receipt(packet,"rejected",reason=why,**result)
