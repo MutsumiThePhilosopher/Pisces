@@ -23,6 +23,11 @@ from pisces_h01.continuity.providers.deep_wire import correctable,metered_limit
 from pisces_h01.meter import OUTER_FRAME as MAX_FRAME
 
 
+def _withdrawal(packet):
+    return bound_receipt(packet,"rejected",reason="changed_before_send",
+                         activity=None,usage=None,calls=0)
+
+
 class Port:
     def __init__(self, reader, writer):
         self.reader, self.writer = reader, writer
@@ -116,8 +121,7 @@ class Remote:
         require(not self.active and not self.closed,"transport_busy")
         await self.io.send("withdraw",request=e["request"],grant=e["grant"],epoch=e["epoch"])
         ack=await self.receive(e["request"],"withdrawn")
-        rec=bound_receipt(packet,"rejected",reason="changed_before_send",activity=None,
-                          usage=None,calls=0)
+        rec=_withdrawal(packet)
         require(ack["proof"]==hashed(rec.wire()),"withdrawal_mismatch")
         return rec
 
@@ -397,17 +401,15 @@ class Authority:
             require(self.grant.managed_image and not item.presented and rec.state=="rejected"
                     and rec.reason=="source_changed" and not rec.usage and not rec.calls
                     and not rec.activity and rec.remote_end and rec.harness_end,"withdrawal_denied")
-            rec=bound_receipt(item.packet,"rejected",reason="changed_before_send",
-                              activity=None,usage=None,calls=0)
+            rec=_withdrawal(item.packet)
         withdrawn=rec.reason=="changed_before_send" and rec.calls==0
         if withdrawn:
             # An already-submitted outer item needs this exact owner's
             # trusted pre-writer witness (or the existing source witness).
             # Never release a hold based only on matching receipt text.
-            require((item.source_withdrawal or generation_drain_witness(item))
-                    and rec.generation==item.e["generation"]
-                    and not item.presented and rec.state=="rejected" and not rec.usage
-                    and not rec.activity and rec.remote_end and rec.harness_end,
+            witnessed=item.source_withdrawal or generation_drain_witness(item)
+            require(witnessed and not item.presented
+                    and canonical(asdict(rec))==canonical(asdict(_withdrawal(item.packet))),
                     "withdrawal_denied")
         rec=check_native(rec,item.e)
         proof=rec.wire()
@@ -442,8 +444,7 @@ class Authority:
         require(item and not self.operation and not item.presented and not item.stopped
                 and all(row[k]==v for k,v in item.binding.items())
                 and self.p.used==len(self.totals)+1,"withdrawal_denied")
-        proof=bound_receipt(item.packet,"rejected",reason="changed_before_send",
-                            activity=None,usage=None,calls=0).wire()
+        proof=_withdrawal(item.packet).wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
         self.settle_flash(item,proof)
         if self.tokens is not None and item.e["provider"]=="codex":

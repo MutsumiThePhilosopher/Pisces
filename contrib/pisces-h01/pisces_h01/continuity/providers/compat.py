@@ -286,6 +286,9 @@ class Ephemeral:
         try:
             require(self.approved(activity.gate.grant) and not self.current,"compat_authorization")
             activity.sending()
+            # Avoid route setup and worker startup if the owner has already
+            # drained. The actual frame write has its own final guard.
+            generation_release(activity)
             block=validate(packet,self.grant,self.external)
             end=int(activity.gate.controls.deadline*1000)
             data=dict(frame="pisces.compat/2",grant=asdict(self.grant),envelope=e,
@@ -296,6 +299,7 @@ class Ephemeral:
             route=asyncio.create_task(asyncio.to_thread(self.command,scope,e["inactivity_ms"]//1000,end))
             args=await asyncio.shield(route)
             activity.sending()
+            generation_release(activity)
             process=await asyncio.create_subprocess_exec(*args,limit=RECEIPT,close_fds=True,
                         stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
