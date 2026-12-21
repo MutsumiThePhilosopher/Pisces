@@ -129,7 +129,9 @@ class Remote:
         request=packet.envelope["request"]
         self.active=activity
         try:
-            await self.io.send("submit",request=request)
+            timing = (dict(idle_since=int(activity.start*1000))
+                      if packet.envelope["mode"]=="codex_ephemeral" else {})
+            await self.io.send("submit",request=request,**timing)
             while True:
                 row=await self.receive(request,"present","terminal","sources.check")
                 if row["op"]=="sources.check":
@@ -155,7 +157,8 @@ class Remote:
     async def interrupt(self, request):
         if not self.active or self.closed:
             return "unknown"
-        await self.io.send("interrupt",request=uid(request))
+        await self.io.send("interrupt",request=uid(request),
+                           idle=self.active.interruption=="inactivity")
         # No synchronizing the reader with itself. Only a terminal settles a unit.
         return "unknown"
 
@@ -497,12 +500,22 @@ class Authority:
                 elif op=="withdraw":
                     await self.withdraw(row)
                 elif op in ("submit","interrupt"):
+                    # A final receipt can cross cancellation on the duplex channel.
+                    # There is nothing to stop only for this exact settled request.
+                    if (op=="interrupt" and self.active is None and self.p.used
+                            and self.ordinals.get(row["request"])==self.p.used==len(self.totals)):
+                        continue
                     require(self.active and row["request"]==self.active.e["request"],"not_reserved")
                     if op=="submit":
                         require(not self.operation,"single_operation")
+                        if self.active.e["mode"]=="codex_ephemeral":
+                            self.active.idle_since=min(integer(row["idle_since"],1),
+                                                       int(self.active.start*1000))
                         self.operation=asyncio.create_task(self.run_one(self.active))
                     else:
                         self.active.stopped=True
+                        if row.get("idle") is True:
+                            self.active.interruption="inactivity"
                         await self.active.provider.interrupt(row["request"])
                 else:
                     require(op=="closed" and not self.operation and not self.active and
