@@ -30,9 +30,13 @@ def tokens(spec):
 
 def binding(p, version):
     e = p.envelope
-    return hashed([e[k] for k in ("grant","epoch","identity","provider","model","role",
-                        "thread","session","generation","policy")]+
-                  [version,p.manifest["domains"],p.manifest["system_hash"]])
+    bound=[e[k] for k in ("grant","epoch","identity","provider","model","role",
+                        "thread","session","generation","policy")]+[version,p.manifest["domains"],p.manifest["system_hash"]]
+    from ..dynamics_view import scope_binding
+    lineage=scope_binding(p.manifest)
+    if lineage:
+        bound.append(("h02_source_lineage",lineage))
+    return hashed(bound)
 
 
 @dataclass

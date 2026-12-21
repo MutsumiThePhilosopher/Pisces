@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import test_managed_direct as direct_fixture
 from deep_fixture import HTTP, call, chat, profile
+from pisces_h01.codec import Rejected
 from pisces_h01.continuity import tools
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.direct import Paired
@@ -54,7 +55,8 @@ class NativeReadPark(AsyncCase):
                         await owner.opportunity()
                         self.assertIs(owner.foreground, first)
                         self.assertEqual((owner.started, len(wire.calls)), (1, 1))
-                        self.assertNotIn(other, owner.allowed)
+                        with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
+                            owner.authorize(other,"monolith")
                     finally:
                         release.set()
                     stretch = await asyncio.wait_for(first, 20)
@@ -64,7 +66,9 @@ class NativeReadPark(AsyncCase):
                     closed, = j.items("action").values()
                     self.assertEqual((closed.data["state"], closed.data["effects"],
                                       closed.data["attempts"]), ("finished", [], 1))
-                    self.assertFalse(gate.ledger.pending() or owner.allowed)
+                    self.assertFalse(gate.ledger.pending())
+                    with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
+                        owner.authorize(tid,"monolith")
                     self.assertEqual(replay(self.control).checksum(), j.checksum())
         self.drive(run, profile=profile(buffer_seconds=900),
                    scheduling=Scheduling(shared_mind=True, unified_agency=True, exploration=False),

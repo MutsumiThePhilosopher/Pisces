@@ -37,7 +37,7 @@ class ForegroundGrant(unittest.TestCase):
               effort="max",receive=10000,inactivity_ms=300000))
         self.assertEqual(g.choices("codex","responder"),dict(
               effort="high",receive=2048,inactivity_ms=63000))
-        self.assertEqual(g.rest_ms,300000)
+        self.assertEqual(g.rest_ms,0)
         self.assertEqual((g.max_outstanding,g.calls,g.rounds,g.paired_dm,g.followups,
               g.reply_parts,g.initiative_limit,g.coalesce_ms),(1,180,36,True,True,3,3,350))
         self.assertFalse(g.steering or g.auxiliary)

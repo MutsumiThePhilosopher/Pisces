@@ -218,6 +218,7 @@ class Broker:
         """Invoked from shellm *after* extraction. Only a hash crosses the audit boundary."""
         unit = self.j.get("unit", uid(unit_id), required=True)
         u = unit.data
+        require(not u["manifest"].get("side_draft"),"side_draft_no_effect")
         await asyncio.to_thread(current_run, self.c, run)
         code = public_data(prose(code, meter.OUTPUT_FRAME if self.g.grant.native_history else 65536))
         ident = key("proposal", unit_id, call_id or "block")
@@ -390,12 +391,25 @@ class Job:
             if op=="conversation":
                 result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest,data)
                 self.recalled_conversation=self.recalled_conversation or bool(refs)
+            elif isinstance(data,dict) and data.get("kind")=="native":
+                from .native_recall import native
+                self.check()
+                result,refs=await asyncio.to_thread(native,self.g,grant.backends[self.u["provider"]],data)
+            elif isinstance(data,dict) and data.get("kind")=="intention":
+                # Historical intention is explicit nonfactual recall, not an
+                # impression citation and not a new current working-set goal.
+                from .intention_history import intentions
+                self.check()
+                result,refs=await asyncio.to_thread(intentions,self.j,grant,
+                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,
+                     self.u,data)
             else:
                 from .recall import experiences
                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
-                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data)
+                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data,
+                     encoder=getattr(getattr(self.g,"image_cognition",None),"memory_encoder",None))
             self.check()
-            if op=="experience":
+            if op=="experience" and result.get("kind") not in ("intention","native"):
                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
             self.refs.extend(refs)
             return result

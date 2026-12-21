@@ -1,7 +1,7 @@
 """Read-only, request-scoped view of explicitly shared work in one paired Pisces."""
 from __future__ import annotations
 
-from ..codec import key
+from ..codec import fields, hashed, key, require
 from . import feedback
 from .scope import retired_steps
 from .threads import Threads, impression_stale
@@ -160,19 +160,81 @@ def project(j, grant, inv, backend, board):
                 # Separate role-sharing allow rule; never call visible as a
                 # different role. Require an explicit current subject anchor.
                 match=next((x for x in reported if x in own_refs),None)
-                if not match or not sources_in(j,[row.ref,*reported],allowed,revoked):
+                coordinate=row.ref
+                if grant.scheduling.common_projection:
+                    from .common_workspace import publication
+                    proof=publication(board,bid,row)
+                    if not proof:
+                        continue
+                    coordinate=proof[0]
+                if not match or not sources_in(j,[coordinate,*reported],allowed,revoked):
                     continue
                 tid,thread_ref,basis=own_refs[match]
                 items["workspace"].append(dict(
-                    value=dict(id=bid,ref=row.ref,kind=card["kind"],data=card["data"]),
-                    refs=list(dict.fromkeys([*basis,row.ref,*reported])),
+                    value=dict(id=bid,ref=coordinate,kind=card["kind"],data=card["data"]),
+                    refs=list(dict.fromkeys([*basis,coordinate,*reported])),
                     dependencies=list(row.data["dependencies"]),
                     binding=dict(reply=ident,observation=obs.ref,thread=tid,thread_ref=thread_ref,
-                                 work_ref=match,card=bid,card_ref=row.ref)))
+                                 work_ref=match,card=bid,card_ref=coordinate)))
         for entries in items.values():
             for item in entries:
                 item["domains"]=sorted({domain for ref in item["refs"] for domain in j.events[ref]["domains"]})
         return items
+
+
+
+def workspace_carrier(image, frame, row):
+    """Alias only a proven identical card which actually fits the wire."""
+    value, proof = row["value"], row["binding"]
+    identity = (value["id"], value["ref"])
+    if identity!=(proof["card"],proof["card_ref"]) or "source_refs" in value["data"]:
+        return None
+    native=[x for x in frame["native_cards"] if (x["id"],x["ref"])==identity]
+    if len(native)!=1:
+        return None
+    native,=native
+    matches=[]
+    for item in image:
+        body=item["body"]
+        roots=body.get("source_refs")
+        if (item["kind"]==value["kind"] and item["refs"]==[value["ref"]]
+                and hashed(body)==native["hash"] and type(roots) is list
+                and proof["work_ref"] in roots and set(roots)<=set(row["refs"])
+                and {k:v for k,v in body.items() if k!="source_refs"}==value["data"]):
+            matches.append(item)
+    return native if len(matches)==1 else None
+
+
+def validate_workspace_proofs(manifest,data):
+    """Reconstruct proof-only shared cards from the exact serialized carrier."""
+    proofs=manifest["shared_workspace_proofs"]
+    image=[x for x in manifest["included"] if x["kind"]=="image_workspace"]
+    cards=data.get("image_workspace")
+    require(type(proofs) is list and proofs and len(image)==1 and type(cards) is list
+            and image[0]["hash"]==hashed(cards),"shared_workspace_proof")
+    used=set()
+    for part in proofs:
+        fields(part,("kind","refs","domains","view","carrier","hash"))
+        carrier=fields(part["carrier"],("id","ref","hash"))
+        p=part["view"]
+        ident,ref=carrier["id"],carrier["ref"]
+        identity=(ident,ref)
+        require(part["kind"]=="shared_workspace" and identity==(p["card"],p["card_ref"])
+                and identity not in used and carrier in image[0]["native_cards"]
+                and {ref,p["work_ref"],p["observation"],p["thread_ref"]}<=set(part["refs"])
+                and set(part["refs"])<=set(manifest["refs"])
+                and set(part["domains"])<=set(manifest["domains"])
+                and not any((c["id"],c["ref"])==identity for c in data.get("shared_workspace",())),
+                "shared_workspace_proof")
+        matches=[c for c in cards if c["refs"]==[ref] and hashed(c["body"])==carrier["hash"]]
+        require(len(matches)==1,"shared_workspace_proof")
+        card,=matches
+        roots=card["body"].get("source_refs")
+        value=dict(id=ident,ref=ref,kind=card["kind"],
+                   data={k:v for k,v in card["body"].items() if k!="source_refs"})
+        require(type(roots) is list and p["work_ref"] in roots and set(roots)<=set(part["refs"])
+                and hashed(value)==part["hash"],"shared_workspace_proof")
+        used.add(identity)
 
 
 def live(j, e, part, board):
@@ -206,7 +268,16 @@ def live(j, e, part, board):
                 return False
         if p.get("card"):
             row=j.get("workspace",p["card"])
-            if not board or not row or row.ref!=p["card_ref"] or not board.alive(row,p["card"]):
+            if not board or not row or not board.alive(row,p["card"]):
+                return False
+            coordinate=row.ref
+            if board.cfg.common_projection:
+                from .common_workspace import publication
+                proof=publication(board,p["card"],row)
+                if not proof or not set(proof[1])<=domains:
+                    return False
+                coordinate=proof[0]
+            if coordinate!=p["card_ref"]:
                 return False
             cursor=j.get("cursor","board")
             if not cursor or p["card"] not in cursor.data["selected"]:

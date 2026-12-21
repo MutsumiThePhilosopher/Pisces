@@ -1,11 +1,9 @@
-from unittest.mock import patch
-
 from recall_window import useful_worksets
 from test_native_sources import AsyncCase, Threads
 
 
 class RecallWindow(AsyncCase):
-    def test_blank_worksets_displace_old_evidence_before_lexical_ranking(self):
+    def test_blank_worksets_no_longer_displace_old_evidence_before_lexical_ranking(self):
         from pisces_h01.continuity import cognition_loop
 
         async def run(j, tid, gate, _):
@@ -15,13 +13,11 @@ class RecallWindow(AsyncCase):
             for i in range(96):
                 threads.open(f"Empty notebook {i}")
             loop = cognition_loop.CognitiveLoop(gate)
-            self.assertEqual(loop._memory({"synthetic"}, "cobalt inlet"), [])
             shortlist = useful_worksets(j, {"synthetic"})
             self.assertEqual([row.ref for row in shortlist], [old_ref])
             self.assertEqual(useful_worksets(j, set()), [])
-            # Swap the shortlist only; run the real encoder boundary and ranker.
-            with patch.object(cognition_loop, "nlargest", return_value=shortlist):
-                hits = loop._memory({"synthetic"}, "cobalt inlet")
+            # The real native path now applies eligibility before ranking.
+            hits = loop._memory({"synthetic"}, "cobalt inlet")
             self.assertEqual([hit["seed"]["ref"] for hit in hits], [old_ref])
             self.assertTrue(all(hit["match"] == ["exact"] for hit in hits))
         self.drive(run)

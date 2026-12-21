@@ -41,7 +41,7 @@ def cue_terms(query):
     return terms
 
 
-def cue_matches(terms, entry, nearby=None):
+def cue_text(entry):
     # Search natural-language material, not receipt IDs, timestamps or keys.
     values=[entry.get(k) for k in ("topic","goal","next_action")]
     for k,v in entry["material"].items():
@@ -49,7 +49,10 @@ def cue_matches(terms, entry, nearby=None):
             values.extend((v["cue"],v["statement"]))
         else:
             values.extend(v if isinstance(v,list) else [v])
-    corpus=[normalize(v) for v in values if isinstance(v,str)]
+    return [normalize(v) for v in values if isinstance(v,str)]
+
+def cue_matches(terms, entry, nearby=None):
+    corpus=cue_text(entry)
     if all(any(term in value for value in corpus) for term in terms):
         return True
     if nearby:
@@ -111,7 +114,7 @@ def finish(result,data,offset):
     return result
 
 
-def experiences(j,grant,backend,binding,data):
+def experiences(j,grant,backend,binding,data,*,encoder=None):
     """Previous versions are selected from verified journal events, including closed threads."""
     from .feedback import live
     from .journal import digest
@@ -124,10 +127,10 @@ def experiences(j,grant,backend,binding,data):
     query=data.get("query")
     require("query" not in data or query is not None,"history_query")
     terms=cue_terms(query)
-    mode=one(data.get("match","exact"),("exact","association"))
+    mode=one(data.get("match","exact"),("exact","association","semantic"))
     require("match" not in data or terms,"history_query")
     nearby=None
-    if mode=="association":
+    if mode in ("association","semantic"):
         from .association import terms as association_terms
         nearby=association_terms(normalize(query))
     before,offset,limit,size=cursor({k:v for k,v in data.items() if k not in ("query","match")},grant)
@@ -136,34 +139,63 @@ def experiences(j,grant,backend,binding,data):
     refs=[]
     last=before
     with j._mutex:
-        events=(j.events[k] for k in reversed(j.order) if j.events[k]["seq"]<before
-                and j.events[k]["kind"] in ("workset.committed","thread.created"))
-        for scanned,e in enumerate(events):
-            if terms and not offset and scanned>=SCAN_LIMIT:
-                if "next" not in result:
-                    result["next"]=dict(before=e["seq"]+1)
-                break
-            if not set(e["domains"])<=set(backend.domains):
-                continue
-            payload=j.detail(e["event"])
-            thread=payload["facts"]["thread"]
-            # Conversation-specific questions are visible only while their
-            # paired input is still live. No transfer to another pairing.
-            follow=j.get("followup",thread)
-            if follow:
-                reply=j.get("reply",follow.data["reply"],required=True).data
-                if not live(j,reply) or hashed(reply["ticket"]["address"])!=binding:
+        from .workset_history import Revision
+        history=getattr(getattr(j,"intent_index",None),"history",None)
+        require(history is not None,"history_index_unavailable")
+        allowed=set(backend.domains)
+        scan_next=None
+        def entries():
+            nonlocal scan_next
+            for scanned,coord in enumerate(history.slice(before,allowed,SCAN_LIMIT+1)):
+                e=j.events.get(coord.ref)
+                require(type(coord) is Revision and e and e["seq"]==coord.seq
+                        and tuple(e["domains"])==coord.domains
+                        and e["kind"] in ("thread.created","workset.committed"),"history_index")
+                if scanned>=SCAN_LIMIT:
+                    scan_next=dict(before=e["seq"]+1)
+                    break
+                thread=coord.thread
+                # Current narrowed scope and paired revocation are resolved
+                # before opening the historical signed source attachment.
+                tnow=j.get("thread",thread);wnow=j.get("workset",thread)
+                if (not tnow or not wnow or not set(tnow.domains+wnow.domains)<=allowed):
                     continue
-            if offset and e["seq"]+1!=before:
-                require(False,"history_cursor")
-            changes={c["collection"]:c["data"] for c in payload["changes"] if c["id"]==thread}
-            w=validate_work(changes["workset"])
-            t=changes["thread"]
-            item=dict(step=e["event"],thread=thread,when=e["ingested"],version=w["revision"],
-                      topic=t["topic"],goal=t["goal"],next_action=t["next_action"],
-                      material=w["material"],source=note_source(w),
-                      changed=payload["facts"].get("changed",list(w["material"])))
-            if terms and not cue_matches(terms,item,nearby):
+                follow=j.get("followup",thread)
+                if follow:
+                    reply=j.get("reply",follow.data["reply"],required=True).data
+                    if not live(j,reply) or hashed(reply["ticket"]["address"])!=binding:
+                        continue
+                if offset and e["seq"]+1!=before:
+                    require(False,"history_cursor")
+                payload=j.detail(e["event"])
+                require(payload["facts"]["thread"]==thread,"history_index")
+                changes={c["collection"]:c["data"] for c in payload["changes"] if c["id"]==thread}
+                w=validate_work(changes["workset"])
+                t=changes["thread"]
+                item=dict(step=e["event"],thread=thread,when=e["ingested"],version=w["revision"],
+                          topic=t["topic"],goal=t["goal"],next_action=t["next_action"],
+                          material=w["material"],source=note_source(w),
+                          revision_status="current" if wnow.ref==e["event"] else "historical",
+                          changed=payload["facts"].get("changed",list(w["material"])))
+                yield e,item
+                if offset:
+                    break
+        selected=entries()
+        semantic={}
+        if mode=="semantic":
+            # Explicit bounded history-page semantic lookup. No unbounded
+            # history retrieval or new persisted text; use only the supplied
+            # trusted local adapter on records already checked above.
+            from .cognition_memory import _embed, MAX_SOURCE_CHARS
+            import math
+            selected=list(selected)
+            vectors=_embed(encoder,[normalize(query),*(" ".join(cue_text(x))[:MAX_SOURCE_CHARS] for _,x in selected)])
+            result["semantic_available"]=bool(vectors)
+            if vectors:
+                semantic={e["event"]:math.fsum(a*b for a,b in zip(vectors[0],v))
+                          for (e,_),v in zip(selected,vectors[1:],strict=True)}
+        for e,item in selected:
+            if terms and not (cue_matches(terms,item,nearby) or semantic.get(e["event"],0)>=.35):
                 require(not offset,"history_query_cursor")
                 continue
             if len(result["revisions"])>=limit:
@@ -174,6 +206,8 @@ def experiences(j,grant,backend,binding,data):
                     result["next"]=dict(before=last)
                 break
             last=e["seq"]
+        if scan_next is not None:
+            result.setdefault("next",scan_next)
     if terms and "next" in result:
         result["next"]["query"]=query
         if mode!="exact":

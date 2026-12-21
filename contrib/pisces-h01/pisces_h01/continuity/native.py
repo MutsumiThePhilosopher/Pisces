@@ -21,14 +21,18 @@ from ..codec import Rejected, canonical, fields, one, parse, public_data, requir
 from ..runtime import session
 from .actions import Broker
 from .context import Invocation
+from .common_workspace import BackgroundNotSelected
 from .inbox import PendingRevision
 from .journal import change, integer, uuid4
+from .policy import ScopedNativeEntryDeclined, NativeSelectionDeclined
 from .threads import Threads
 from .transport import RELAY_FD, Relay
 
 HINT = "HEADLONG_H01_HINT_FD"
 ALIAS = "h01-managed"
 PRIMARY = ("monolith", "responder")
+
+
 CLASSES = {"monolith": ("monolith", "recap"), "responder": ("responder", "notes")}
 
 
@@ -155,6 +159,8 @@ class Host:
         self.lifecycle = self.g.controls.lifecycle
         self.authorize = guard
         self.launches = {}
+        self.read_parks = {}
+        self.parked_read_enabled=False
         self.wake = asyncio.Event()
         self.hints = {}
         self.pin = self.file = self.watcher = None
@@ -222,7 +228,22 @@ class Host:
     async def before(self, p):
         self.g.controls.check(p.envelope["role"], p.envelope["fence"])
         binding = self.launches.get(p.envelope["segment"])
-        if p.manifest.get("read_test"):
+        if p.manifest.get("side_draft") is not None:
+            # Only the existing local synthetic loan may reserve through
+            # this native budget mirror. It does not get a Launch or reply.
+            with self.g.j._mutex:
+                active = self.g.active
+                loan = getattr(active,"read_loan",None)
+                require(active and loan and active.packet is p and
+                        self.outer is None and not binding and self.g.mirror==self.before
+                        and loan.owner.h is self,"side_binding")
+                u = self.g.j.get("unit",p.envelope["request"],required=True).data
+                require(u["state"]=="reserved" and u["accounting"]=="reserved" and
+                        u["manifest"]==p.manifest and all(u[k]==p.envelope[k] for k in
+                        ("request","thread","segment","epoch","provider","grant","payload_hash"))
+                        and p.manifest["side_draft"]==loan.proof(),"side_binding")
+                loan.check(self.g,envelope=p.envelope,manifest=p.manifest)
+        elif p.manifest.get("read_test"):
             require(not binding and self.g.sessions.staged(p.envelope) and
                     all(s.thread!=p.envelope["thread"] for s in self.launches.values()),
                     "unsafe_read_test")
@@ -263,8 +284,21 @@ class Host:
         """Issue one local native stretch. Never directly process a model-provided role."""
         require(not reply or not self.g.cfg.unified_agency,"unified_author")
         role = "responder" if reply else "monolith"
-        self.g.controls.check(role)
+        try:
+            self.g.controls.check(role)
+        except Rejected:
+            controls=self.g.controls
+            # This exact exception has no Launch, permit, or provider effect.
+            # Do not reclassify any other native/authority rejection.
+            if (role=="monolith" and controls.scoped_stopped(role) and
+                    not self.g.draining):
+                raise ScopedNativeEntryDeclined(controls.fence(role)) from None
+            raise
         t, w = Threads(self.g.j).get(thread)
+        if (role=="monolith" and not self.g.draining
+                and t.data["state"] in ("dormant","archived")
+                and not any(x.thread==thread for x in self.launches.values())):
+            raise NativeSelectionDeclined(thread,t.ref)
         require(not self.g.draining and t.data["state"]=="runnable" and
                 sum(s.role==role for s in self.launches.values())<
                 (1 if reply else self.g.cfg.admitted) and
@@ -392,9 +426,9 @@ class Launch:
                 self.finish="time_margin"
             elif str(exc)=="peer_relay_stale":
                 self.finish="stale"
-            elif isinstance(exc, PendingRevision) and self.role==role=="monolith" and not self.authorized:
-                # Context capture failed before reservation. End only this
-                # slice; the next normal wake must use the revised input.
+            elif isinstance(exc, (PendingRevision, BackgroundNotSelected)) and self.role==role=="monolith" and not self.authorized:
+                # Current evidence/selection changed before reservation. End
+                # only this slice; the next normal wake must re-evaluate.
                 self.finish="stale"
             elif str(exc)=="peer_relay_not_presented":
                 self.finish="yield"
@@ -470,6 +504,13 @@ class Launch:
             if stop:
                 self.finish = "drain" if self.g.draining else (
                     "budget" if not self.g.ledger.remaining() else "yield")
+            if not stop and previous:
+                with self.j._mutex:
+                    rate_ready=self.g.ledger.rate_ready(previous["provider"])
+                if not rate_ready:
+                    self.check(self.role)
+                    self.finish="yield"
+                    return dict(stop=True)
             return dict(stop=stop)
         if op=="unparsed":
             # Only shellm's own parser can mark an unaccepted response. Neither

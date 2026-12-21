@@ -121,7 +121,7 @@ class Direct(AsyncCase):
                 self.assertEqual(g.arbiter.snapshot(),j.get("focus",j.grant).data)
                 self.assertEqual(owner.arbiter.snapshot(),j.get("focus","period").data)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),
+        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),
                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                    scheduling=Scheduling(projection_ms=60000))
 
@@ -191,7 +191,7 @@ class Direct(AsyncCase):
                 self.assertEqual(len(j.items("action")),2)
                 self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),receive=15000,
+        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),receive=15000,
                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                    scheduling=Scheduling(projection_ms=60000))
 

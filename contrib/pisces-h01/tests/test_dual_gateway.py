@@ -434,7 +434,7 @@ class SingleSlot(AsyncCase):
             with self.assertRaises(Rejected):
                 replace(g.grant, max_outstanding=2)
             with self.assertRaises(Rejected):
-                replace(g.grant, rest_ms=0)
+                replace(g.grant, rest_ms=1)
             nested = Threads(j).open("Another interest")
             first = await g.submit(invoke(tid))
             self.assertTrue(first.usable)

@@ -109,7 +109,7 @@ class Recovery(AsyncCase):
                              replies=self.count(),calls=len(states),actions=len(j.items("action")))
                 self.assertFalse((self.native.work/"forbidden").exists())
                 self.assertEqual((self.native.work/"resumed").read_text(),"recovered")
-        self.drive(scenario,rounds=2,clock=dict(now=clock,monotonic=mono),
+        self.drive(scenario,rounds=2,rest_ms=300_000,clock=dict(now=clock,monotonic=mono),
                    journal=j,duration=660000,**opts)
         self.assertEqual(replay(self.control).checksum(),j.checksum())
         if os.getenv("H01_EVIDENCE"):

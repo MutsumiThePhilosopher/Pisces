@@ -7,7 +7,8 @@ import unittest
 
 from native import BASE
 from sandbox import connected, focus, interval, night_review, slack_api, vault
-from pisces_h01 import native_model
+from pisces_h01 import native_model, limits
+from unittest.mock import patch
 from pisces_h01.codec import Rejected
 from test_slack_pair import BINDING, FakeWeb, synthetic
 
@@ -27,7 +28,8 @@ class Joined(unittest.TestCase):
         with self.assertRaises(Rejected):
             get(1764026001)
 
-    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self):
+    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
+    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self,_):
         with tempfile.TemporaryDirectory() as temp:
             slot=str(Path(temp)/"fish")
             subprocess.run([BASE/"deploy/pisces-night","--offline",slot,"--once"],
@@ -72,7 +74,8 @@ class Joined(unittest.TestCase):
                 with self.assertRaises((OSError,Rejected)):
                     focus.status(slot)
 
-    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self):
+    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
+    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self,_):
         import time
         from pisces_h01.codec import canonical
         from pisces_h01.config import write_private

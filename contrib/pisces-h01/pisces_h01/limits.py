@@ -79,6 +79,13 @@ def adapter_seconds(seconds):
     return 105 if seconds <= WORKER_SECONDS else seconds + 80
 
 
+def round_rest(value):
+    """Zero is the normal event-driven cadence; retain explicit legacy intervals."""
+    number(value,0,10800,integer=True)
+    require(value==0 or value>=300,"range")
+    return value
+
+
 @dataclass(frozen=True)
 class Limits:
     ordinary_effort: str = "high"
@@ -90,7 +97,7 @@ class Limits:
     shared_requests: int = 180
     shared_seconds: int = 10800
     shared_rounds: int = 36
-    rest_seconds: int = 300
+    rest_seconds: int = 0
 
     def __post_init__(self):
         for effort in (self.ordinary_effort, self.autonomous_effort):
@@ -99,8 +106,9 @@ class Limits:
                               (self.shared_max_output, 1, SHARED_OUTPUT),
                               (self.shared_timeout, 1, SHARED_SECONDS),
                               (self.shared_requests, 1, 180), (self.shared_seconds, 200, 10800),
-                              (self.shared_rounds, 1, 36), (self.rest_seconds, 300, 10800)):
+                              (self.shared_rounds, 1, 36)):
             number(value, lo, hi, integer=True)
+        round_rest(self.rest_seconds)
 
     def effort(self, reflective):
         require(type(reflective) is bool, "effort_mode")

@@ -225,4 +225,5 @@ class DualConsent(unittest.TestCase):
         self.assertIs(original["scheduling"].pop("image_recall"),True)
         self.assertIs(original["scheduling"].pop("shared_mind"),False)
         self.assertIs(original["scheduling"].pop("unified_agency"),False)
+        self.assertIs(original["scheduling"].pop("common_projection"),False)
         self.assertEqual(grant.fingerprint,hashed(original))

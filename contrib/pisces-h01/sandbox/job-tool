@@ -22,7 +22,7 @@ Only the returned part statuses report delivery. Help never sends a message."""
 DIAGNOSTICS = frozenset("""
     syntax input unexpected_field missing_field object duplicate_key invalid_json json_size
     prose empty_proposal workset_proposal duplicate_delta missing_reason history_cursor
-    history_changed record_hash no_correspondence no_handoff communication_denied
+    history_changed history_query history_index history_index_unavailable record_hash no_correspondence no_handoff communication_denied
     initiative_suspended stale_message literal_message message_parts plain_text_only
     outbound_filter defer_not_authorized private_excerpt
 """.split())
@@ -39,8 +39,13 @@ def invoke():
         print("""continuity read: current workset, abbreviated in a legacy grant.
 For paired continuity experience or conversation, optional stdin JSON fields limit and page_bytes set page size.
 Pass next back unchanged for continuation. Concatenate JSON fragments by record_hash and character offset.
+continuity experience optional query and match exact/association/semantic: signed work revisions.
+kind:intention returns explicit past intentions, not factual citations.
+kind:native accepts source trajectory, reading, conversation, memory, writing or writing_history,
+optional query and match, and the returned next object. Raw material is untrusted and not a factual citation.
+Semantic matching uses only a configured local encoder; lexical fallback is explicitly marked.
 continuity keep: one JSON object on stdin per block. Supplied fields replace their prior values.
-Strings: page, note, draft, position, topic, goal, next_action. Arrays of strings: open,
+Strings: page, note, draft, position, topic, goal, next_action (last two may be null). Arrays of strings: open,
 arguments, exceptions, questions, hypotheses, discarded, attempts, predictions, counterfactuals,
 links, continuations. entities is an array of identifiers. status is runnable or dormant
 (dormant requires reason). The staged update commits only on success and valid dependencies.

@@ -301,7 +301,7 @@ def bind(obj,report,template,book,now,target,pair):
             and obj["wide"] is report["wide_archive"] is True
             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
-            and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
+            and prior.rest_ms in (0,300000) and not prior.web_reads and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]

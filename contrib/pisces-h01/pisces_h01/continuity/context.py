@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import hashlib
 
-from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
+from ..codec import Rejected, array, canonical, fields, hashed, name, one, parse, public_data, require, uid
 from ..codex_rpc import _body
 from ..limits import SHARED_OUTPUT,PAIRED_OUTPUT
 from .. import meter
@@ -100,6 +100,34 @@ class Packet:
         for item in m["included"]:
             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
         result = parse(self.raw, backend.wire_bytes)
+        for part in m["included"]:
+            if part["kind"]=="h02_state":
+                from .providers.increment import read
+                from .dynamics_view import SCHEMA
+                try:
+                    view=read(result["messages"][-1])["h02_state"]
+                    require(view["schema"]==SCHEMA and view["thread"]==e["thread"]==part["thread"]
+                            and [view["source"]]==part["refs"] and hashed(view)==part["hash"]
+                            and digest(part["lineage"]),
+                            "h02_view")
+                except (KeyError,TypeError,ValueError,IndexError):
+                    raise Rejected("h02_view") from None
+            if "common_board" in part or part.get("common_projection"):
+                from .common_workspace import validate
+                from .providers.increment import read
+                try:
+                    require(part["kind"]=="image_workspace" and e["role"]=="monolith","common_carrier")
+                    validate(part,read(result["messages"][-1]))
+                except (KeyError,TypeError,ValueError,AttributeError,IndexError):
+                    raise Rejected("common_carrier") from None
+        if "shared_workspace_proofs" in m:
+            from .cognitive_view import validate_workspace_proofs
+            from .providers.increment import read
+            try:
+                require(e["role"]=="monolith","shared_workspace_proof")
+                validate_workspace_proofs(m,read(result["messages"][-1]))
+            except (KeyError,TypeError,ValueError,AttributeError,IndexError):
+                raise Rejected("shared_workspace_proof") from None
         require(fields(result, ("system", "messages", "max_output"))["max_output"] == e["receive"],
                 "bound_output")
         if backend.target:
@@ -129,7 +157,7 @@ class Compiler:
         self.workspace, self.horizon = workspace, horizon
         self.pair_digest = None
 
-    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None):
+    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None, side_draft=None, allow_provisional=False):
         j, g = self.j, self.control.grant
         require(g.id == j.grant and binding["thread"] == inv.thread, "grant_scope")
         self.control.check(inv.role)
@@ -146,6 +174,7 @@ class Compiler:
             labels.add("private")
         b.allows(labels, inv.role)
         included, omitted, refs = [], [], set(inv.sources)
+        shared_workspace_proofs=[]
         for sid in refs:
             if sid in j.events:
                 labels.update(j.events[sid]["domains"])
@@ -166,8 +195,12 @@ class Compiler:
         if primary and g.paired_dm and self.pair_digest:
             data["orientation"]["conversation"]=(
                 "continuity conversation: paired exchanges and delivery states. "
-                "continuity experience: earlier explicit work. Both accept the returned next "
-                "object as JSON on stdin. Fragments are indexed by offset. Impressions require supplied source refs.")
+                "continuity experience: earlier signed work; query and match exact/association/semantic "
+                "(semantic uses a local encoder if available). kind:intention retrieves nonfactual past intentions. "
+                "kind:native with source trajectory, reading, conversation, memory, writing or writing_history "
+                "retrieves untrusted native material, not factual citations. Both continuity history tools accept "
+                "the returned next object unchanged as JSON on stdin; signed record fragments use character offsets. "
+                "Impressions require supplied signed work source refs.")
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
@@ -443,29 +476,42 @@ class Compiler:
                 data["image_recall_citations"]=dict(refs=sorted(recalls),
                     format="The impression field of continuity keep takes full recall source refs.")
             if fits():
-                refs.update(image_frame["refs"]+[image_frame["event"]])
+                frame_refs=image_frame["refs"]+([] if image_frame.get("common_projection") else [image_frame["event"]])
+                refs.update(frame_refs)
                 cards_domains=sorted({d for row in candidate for d in row["scope"]})
                 b.allows(cards_domains,inv.role)
                 labels.update(cards_domains)
                 keys.update(image_frame["dependencies"])
                 included.append(dict(kind="image_workspace",
-                                    refs=image_frame["refs"]+[image_frame["event"]],
+                                    refs=frame_refs,
                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
                                     recall_sources=image_frame.get("recall_sources",recalls),
                                     recall_claims=image_frame.get("recall_claims",{}),
-                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"]))
+                                    **({"recall_intentions":image_frame["recall_intentions"]} if image_frame.get("recall_intentions") else {}),
+                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
+                                    **({"common_board":image_frame["common_board"]}
+                                       if "common_board" in image_frame else
+                                       {"common_projection":True} if image_frame.get("common_projection") else {})))
             else:
                 del data["image_workspace"]
                 data.pop("image_recall_citations",None)
                 omitted.append(dict(kind="image_workspace",why="capacity"))
         if shared_view and not probe and (inv.role=="responder" or first):
-            from .cognitive_view import SCHEMA
+            from .cognitive_view import SCHEMA, workspace_carrier
             view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
                          ("workspace","shared_workspace"))
             data["shared_mind_schema"]=SCHEMA
             for kind,field in view_fields:
                 for row in shared_view[kind]:
                     b.allows(row["domains"],inv.role)
+                    if (field=="shared_workspace" and primary and "image_workspace" in data
+                            and (carrier:=workspace_carrier(data["image_workspace"],image_frame,row))):
+                        refs.update(row["refs"])
+                        labels.update(row["domains"])
+                        keys.update(row.get("dependencies",()))
+                        shared_workspace_proofs.append(dict(kind=field,refs=row["refs"],domains=row["domains"],
+                            hash=hashed(row["value"]),view=row["binding"],carrier=carrier))
+                        continue
                     values=data.setdefault(field,[])
                     values.append(row["value"])
                     if not fits():
@@ -481,7 +527,11 @@ class Compiler:
                                          hash=hashed(row["value"]),view=row["binding"]))
             if not any(field in data for _,field in view_fields):
                 del data["shared_mind_schema"]
-        if self.workspace and self.cfg.broadcast and not probe:
+        # Scoped responder uses only the explicit reply-bound shared view.
+        # Legacy preference carrier has no narrow role certificate yet.
+        if (self.workspace and self.cfg.broadcast and not probe
+                and not (self.cfg.common_projection and inv.role=="responder")
+                and not (image_frame is not None and ("common_board" in image_frame or image_frame.get("common_projection")))):
             from .cognition_loop import WORLD_KINDS
             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):
                 # Native world facts compete in the image board exactly once.
@@ -510,6 +560,29 @@ class Compiler:
                              and content["data"].get("matcher")=="event/v1"))
                 included.append(dict(kind="broadcast", id=ident, refs=[r.ref], hash=hashed(item),
                                      domains=list(r.domains),**({"historical":True} if historical else {})))
+        if allow_provisional and primary and not probe and not side_draft and g.purpose=="synthetic" and not g.paired_dm and not self.cfg.image_cognition and not self.cfg.shared_mind and self.cfg.worksets:
+            from .parked_read import project_draft
+            found=project_draft(j,self.inbox.deps,inv.thread,b.domains)
+            if found:
+                item,ident,proof_refs,versions=found
+                data["prior_side_draft"]=item
+                if fits():
+                    keys.update(versions);refs.update(proof_refs)
+                    included.append(dict(kind="prior_side_draft",id=ident,refs=proof_refs,hash=hashed(item),domains=["synthetic"]))
+                else:
+                    del data["prior_side_draft"]
+                    omitted.append(dict(kind="prior_side_draft",id=ident,why="capacity"))
+        if side_draft:
+            refs.update((side_draft["parent_action"],side_draft["runtime"],side_draft["thread_ref"],side_draft["work_ref"]))
+        if self.cfg.h02_dynamics and not probe and self.workspace and inv.role in ("monolith","responder"):
+            from .dynamics_view import present
+            viewed=present(self.workspace.g,inv.thread,b.domains)
+            if viewed:
+                data["h02_state"],part=viewed
+                if fits():
+                    labels.update(part["domains"]);refs.update(part["refs"]);included.append(part)
+                else:
+                    del data["h02_state"];omitted.append(dict(kind="h02_state",why="capacity"))
         raw = serialize()
         readset = self.inbox.deps.snapshot(keys)
         direct = hashlib.sha256(raw).hexdigest()
@@ -518,6 +591,8 @@ class Compiler:
                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
                         system_hash=hashed(system), work_revision=w.version,
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
+        if shared_workspace_proofs:
+            manifest["shared_workspace_proofs"]=shared_workspace_proofs
         if "image_workspace" in data:
             if image_frame.get("peer_relay"):
                 manifest["peer_relay"]=image_frame["peer_relay"]
@@ -529,6 +604,10 @@ class Compiler:
                 manifest["native_versions"]=coordinates
             manifest.update(capacity=measure(),prompt_version=REVISION,
                        broadcast_tokens=counter.text(canonical(data["broadcast"])) if data["broadcast"] else 0)
+        if side_draft:
+            require(g.purpose=="synthetic" and primary and not g.paired_dm and not probe and
+                    not inv.prior_jobs and not inv.invalid_proposal,"side_scope")
+            manifest["side_draft"]=side_draft
         if first:
             require(first.data["source"] in submitted and first.data["version"]==readset[CONVERSATION],
                     "reply_input")

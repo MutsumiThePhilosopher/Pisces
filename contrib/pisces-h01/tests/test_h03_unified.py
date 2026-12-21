@@ -228,7 +228,7 @@ class Unified(AsyncCase):
                     self.assertEqual(owner.started,n)
                 g.controls.stop("stop",role="monolith")
                 self.assertEqual(owner.stop_reason(),"monolith_stopped")
-        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,
+        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,rest_ms=300_000,
                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
 
     def test_arrival_during_work_then_supersession(self):

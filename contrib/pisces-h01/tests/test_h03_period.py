@@ -23,7 +23,10 @@ class SealedUnified(unittest.TestCase):
     def test_flash_receives_while_active(self):
         self.exercise("deepseek")
 
-    def exercise(self,provider):
+    def test_signed_common_managed_terra_at_rest(self):
+        self.exercise("codex",common=True)
+
+    def exercise(self,provider,common=False):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp).resolve()
             slot=base/"slot"
@@ -43,7 +46,7 @@ class SealedUnified(unittest.TestCase):
                 simulation(window)
                 g=window.grant
                 self.assertTrue(g.managed_image and g.purpose=="synthetic")
-                window.grant=replace(g,scheduling=replace(g.scheduling,shared_mind=True,unified_agency=True))
+                window.grant=replace(g,scheduling=replace(g.scheduling,shared_mind=True,unified_agency=True,common_projection=common))
             store=owner.offline_store
             def simulated(p,stack):
                 fake=store(p,stack)
@@ -68,6 +71,7 @@ class SealedUnified(unittest.TestCase):
             ack=[]
             first_inputs=[]
             inputs=[]
+            projection_parts=[]
             arrived=period_mail.Mailbox.arrived
             submit=period_mail.Mailbox.submit
             confirm=period_mail.Mailbox.confirm_input
@@ -75,6 +79,7 @@ class SealedUnified(unittest.TestCase):
                 posts=confirm(box,packet,wire)
                 e=packet.envelope
                 if e["role"]=="monolith":
+                    projection_parts.extend(p for p in packet.manifest["included"] if p.get("kind")=="image_workspace" and p.get("common_projection") is True)
                     inputs.append((e["thread"],e["session"],e["generation"],packet.manifest["system_hash"]))
                     if packet.manifest.get("first_reply"):
                         first_inputs.append((e["request"],time.monotonic()))
@@ -99,6 +104,9 @@ class SealedUnified(unittest.TestCase):
             self.assertFalse(result["external"] or result["charged"] or result["provider_turns"])
             self.assertFalse(result["mail"]["sent"] or result["mail"]["unknown"])
             self.assertTrue(result["replay_matches"])
+            if common:
+                self.assertTrue(projection_parts,"signed common projection was not actually presented")
+                self.assertTrue(all("common_board" not in p for p in projection_parts))
             self.assertEqual(len(start),1)
             self.assertEqual(len(ack),2)
             self.assertTrue(first_inputs)

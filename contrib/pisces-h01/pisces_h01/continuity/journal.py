@@ -169,6 +169,9 @@ class View:
         self.records = {}
         self.events = {}
         self.order = []
+        # Disposable coordinate-only projection of verified intent revisions.
+        from .intention_history import IntentIndex
+        self.intent_index = IntentIndex(control)
 
     def get(self, collection, item, *, required=False):
         record = self.records.get((collection, item))
@@ -240,6 +243,13 @@ class View:
                     "continuity_seal")
             payload = attachment(self.control, b["attachment"])
             self.check(b, payload, store, row["seq"])
+            if self.intent_index is not None:
+                try:
+                    self.intent_index.consume(b, payload, self.records)
+                except Exception:
+                    # The disposable accelerator has no authority to interrupt
+                    # verified Journal reduction. Refuse its reads until replay.
+                    self.intent_index = None
             for entry in payload["changes"]:
                 self.records[entry["collection"], entry["id"]] = Record(
                     entry["expected"]+1, b["event"], tuple(b["domains"]), entry["data"])

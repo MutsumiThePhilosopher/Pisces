@@ -318,7 +318,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
             and integer(obj["generation"],1)==report["generation"] and report["ready"] and
             report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
             and prior.policy_version==MIXED and prior.purpose=="private" and prior.paired_dm and
-            prior.rest_ms==300000 and not prior.web_reads and prior.flash_paid_micro is not None
+            prior.rest_ms in (0,300000) and not prior.web_reads and prior.flash_paid_micro is not None
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
             and prior.receive==integer(obj["max_output"],1,limits.SHARED_OUTPUT)
@@ -346,7 +346,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
         output=prior.backends["deepseek"].max_output
     require(type(unlimited) is bool and (not unlimited or owl==OWL)
             and balance.room(output,target=target) and 0<=balance.groups and (unlimited or balance.groups<=3) and
-            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
+            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds in (0,300),
             "insufficient_span")
     calls=controls.shared_requests
     receive=prior.receive
@@ -374,6 +374,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
+             rest_ms=controls.rest_seconds*1000,
              initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
              flash_paid_micro=balance.flash,terra_spent=balance.terra)
 

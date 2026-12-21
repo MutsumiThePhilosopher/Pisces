@@ -314,6 +314,8 @@ class Authority:
                 and self.p.active,"outer_budget")
         e=row["envelope"]
         p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
+        from pisces_h01.continuity.common_workspace import policy_bound
+        policy_bound(self.grant,p.manifest)
         b=self.providers[one(e["provider"],self.providers)].profile
         block=p.validate(b)
         native_request(block,extended=self.grant.native_history)

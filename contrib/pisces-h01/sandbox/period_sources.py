@@ -19,7 +19,8 @@ def references(segment):
     if segment is None:
         return None
     return dict(domains=list(segment.domains),sources=dict(segment.recall_sources),
-                claims=dict(segment.recall_claims),world=dict(segment.world_sources))
+                claims=dict(segment.recall_claims),world=dict(segment.world_sources),
+                **({"intentions":dict(segment.recall_intentions)} if getattr(segment,"recall_intentions",{}) else {}))
 
 
 def binding(e):
@@ -39,10 +40,10 @@ def validate(activity,previous):
             return False,False,False
         if previous is None:
             return True,True,True
-        fields(previous,("domains","sources","claims","world"))
+        fields(previous,("domains","sources","claims","world"),("intentions",))
         require(activity.e["provider"]=="deepseek" and
                 set(previous["domains"])<=set(activity.profile.domains),"image_domains")
-        return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"]),
+        return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],previous.get("intentions",{})),
                 world_live(gate,previous["world"]))
 
 

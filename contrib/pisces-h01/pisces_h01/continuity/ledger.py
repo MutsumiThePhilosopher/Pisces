@@ -224,13 +224,39 @@ class Ledger:
         return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
                     remaining=self.remaining(), pending=list(self.pending()), providers=providers)
 
-    def reserve(self, packet, arbitration, scheduler_state):
+    def capacity(self, provider, receive=None):
+        """Shared current feasibility; no reservation or refund is made here.
+
+        Call under the journal lock for an atomic decision. An unknown receive
+        at prelaunch only checks known lane constraints, never guesses cost.
+        """
+        require(not self.grant.scheduling.h02_local_only,"h02_local_only")
+        require(self.remaining() > 0 and not self.pending(), "permit_unavailable")
+        b = self.grant.backends[provider]
+        account = self.report()["providers"][provider]
+        require(account["left"] > 0, "provider_exhausted")
+        held = None if receive is None else b.price(b.max_input, receive)
+        if receive is not None and b.cost_cap is not None:
+            require(held is not None and account["committed"]+held <= b.cost_cap,
+                    "cost_reservation")
+        require(self.rate_ready(provider), "rate_limit")
+        return held
+
+    def rate_ready(self,provider):
+        b=self.grant.backends[provider]
+        last=[r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==provider]
+        return not last or not b.minimum_interval_ms or self.j.clock()>=max(last)+b.minimum_interval_ms
+
+    def reserve(self, packet, arbitration, scheduler_state, *, read_loan=None,routing=None):
+        require(not self.grant.scheduling.h02_local_only,"h02_local_only")
         e, m, g = packet.envelope, packet.manifest, self.grant
         self.controls.check(e["role"], e["fence"])
         require(g.id == e["grant"] == self.j.grant and self.j.epoch == e["epoch"]
                 and self.j.control.root == e["identity"] and e["policy"] == g.fingerprint,
                 "wrong_grant")
         b = g.backends[e["provider"]]
+        from .common_workspace import policy_bound
+        policy_bound(g,m)
         packet.validate(b)
         require(self.remaining() > 0 and not self.pending(), "permit_unavailable")
         require(not self.j.get("unit", e["request"]), "duplicate_request")
@@ -241,15 +267,7 @@ class Ledger:
             prior = self.j.get("unit", uid(e["retry_of"]), required=True)
             require(prior.data["state"] in ("failed", "rejected") and
                     prior.data["thread"] == e["thread"], "retry_not_reconciled")
-        account = self.report()["providers"][b.provider]
-        require(account["left"] > 0, "provider_exhausted")
-        held = b.price(b.max_input, e["receive"])
-        if b.cost_cap is not None:
-            require(held is not None and account["committed"]+held <= b.cost_cap,
-                    "cost_reservation")
-        last = [r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==b.provider]
-        if last and b.minimum_interval_ms:
-            require(self.j.clock() >= max(last)+b.minimum_interval_ms, "rate_limit")
+        held = self.capacity(b.provider,e["receive"])
         t, _ = Threads(self.j).get(e["thread"])
         require(t.version == e["revision"], "stale_revision")
         phase = self.j.get("focus", g.id)
@@ -267,7 +285,17 @@ class Ledger:
         with self.j._mutex:
             self.controls.check(e["role"],e["fence"])
             require(self.admit is None or self.admit(),"drain_before_admission")
-            return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
+            self.capacity(b.provider,e["receive"])
+            if read_loan:
+                read_loan.check(read_loan.owner.g,envelope=e,manifest=m)
+            history_refs=[]
+            if routing is not None and g.scheduling.measured_routing and set(m["domains"])=={"synthetic"}:
+                current,work=Threads(self.j).get(e["thread"])
+                if routing["guard"]==dict(thread=current.ref,workset=work.ref):
+                    entry["routing"]={k:v for k,v in routing.items() if k!="guard"}
+                    update[0]=change("unit",e["request"],None,entry)
+                    history_refs=[ref for v in routing.get("observed",{}).values() for ref in v["refs"]]
+            return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"],*history_refs])),
                                dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
 
     def start(self, packet, candidates, inbox, wire_hash, *, ticket=None):
@@ -280,14 +308,15 @@ class Ledger:
         state = "running" if before.data["state"] == "reserved" else "cancelling"
         x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
         changes = [change("unit", e["request"], before, x)]
-        if candidates:
-            changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
-        from .workspace import presentations
-        changes.extend(presentations(self.j, e, m))
-        from . import feedback
-        changes.extend(feedback.presentations(self.j,e,m))
+        if not m.get("side_draft"):
+            if candidates:
+                changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
+            from .workspace import presentations
+            changes.extend(presentations(self.j, e, m))
+            from . import feedback
+            changes.extend(feedback.presentations(self.j,e,m))
         return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
-                           received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
+                           received_by_adapter=now, inputs=[] if m.get("side_draft") else m["shown"], hash=wire_hash))
 
     def cancel(self, request):
         row = self.j.get("unit", request, required=True)

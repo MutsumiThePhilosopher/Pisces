@@ -66,7 +66,7 @@ def residual(prior,summary,spent,groups,end,after,now,controls,*,installed=True,
     require(prior.purpose=="private" and prior.mode=="active" and prior.policy_version=="compat.2"
             and prior.primary=="codex" and prior.paired_dm and prior.profiles[0].model==period_grant.LIVE
             and prior.profiles[0].domains==period_grant.PRIVATE and prior.initiative_limit<=3
-            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms==300_000
+            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms in (0,300_000)
             and prior.calls<=controls.shared_requests and prior.rounds<=controls.shared_rounds
             and (not installed or (prior.receive<=controls.shared_max_output
                  and prior.inactivity_ms<=controls.shared_timeout*1000))

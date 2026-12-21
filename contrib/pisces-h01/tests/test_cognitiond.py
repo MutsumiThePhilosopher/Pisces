@@ -20,7 +20,7 @@ class Period(AsyncCase):
         self.mono=lambda:self.clock()/1000
         self.j=Journal(self.control,clock=self.clock,monotonic=self.mono)
         return dict(clock={"now":self.clock,"monotonic":self.mono},journal=self.j,
-                    options=dict(workspace=True),duration=960000,
+                    options=dict(workspace=True),duration=960000,rest_ms=300_000,
                     scheduling=Scheduling(projection_ms=60000))
 
     def test_M01_M14_C13_same_thread_across_three_intervals(self):

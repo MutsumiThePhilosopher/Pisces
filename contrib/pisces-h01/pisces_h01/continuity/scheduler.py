@@ -34,6 +34,10 @@ class Scheduling:
     image_recall: bool = True
     shared_mind: bool = False
     unified_agency: bool = False
+    common_projection: bool = False
+    measured_routing: bool = False
+    h02_dynamics: bool = False
+    h02_local_only: bool = False
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -51,10 +55,12 @@ class Scheduling:
         integer(self.fresh_ms, 1, 3_600_000)
         integer(self.projection_ms, 250, 60_000)
         integer(self.repeat_limit, 2, 10)
-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency"):
+        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "common_projection", "measured_routing", "h02_dynamics", "h02_local_only"):
             flag(getattr(self, attr))
+        require(not self.h02_local_only or self.h02_dynamics,"h02_scope")
         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
         require(self.image_recall or self.image_cognition,"image_recall_control")
+        require(not self.common_projection or self.image_cognition and self.broadcast and (not self.image_recall or self.shared_mind),"common_projection_scope")
 
     def window(self,target=meter.TARGET):
         require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
@@ -153,6 +159,13 @@ class Arbiter:
             self.consecutive = 0
 
     def snapshot(self):
+        policy=asdict(self.cfg)
+        if not self.cfg.measured_routing:
+            policy.pop("measured_routing")
+        if not self.cfg.h02_dynamics:
+            policy.pop("h02_dynamics")
+        if not self.cfg.h02_local_only:
+            policy.pop("h02_local_only")
         return dict(gap=dict(self.gap), admitted=list(self.active), cost=dict(self.cost), last=self.last,
                     consecutive=self.consecutive, burst=self.burst, count=self.count,
-                    policy=asdict(self.cfg))
+                    policy=policy)

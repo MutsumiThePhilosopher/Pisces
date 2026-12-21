@@ -86,7 +86,7 @@ class DeepSeek:
     def select(self,packet,native,*,gate=None,witness=None):
         e=packet.envelope
         sid=e["session"]
-        enabled=self.profile.mode=="tools" and e["role"]=="monolith"
+        enabled=self.profile.mode=="tools" and e["role"]=="monolith" and not packet.manifest.get("side_draft")
         old=self.transcripts.get(sid)
         reason=None
         if old:
@@ -290,6 +290,9 @@ class DeepSeek:
             # A trusted typed rejection *at our pre-writer fence* plus our
             # independent submitted flag is positive zero-generation proof.
             # A similar string, transport loss or late ACK is not.
+            from ..parked_read import ReadLoanRevoked, revocation_witness
+            if isinstance(error,ReadLoanRevoked) and revocation_witness(activity) and not self.external and not submitted:
+                return bound_receipt(packet,"rejected",reason="changed_before_send",activity=None,usage=None,calls=0)
             if (isinstance(error,GenerationDrain) and generation_drain_witness(activity)
                     and not submitted):
                 return bound_receipt(packet,"rejected",reason="changed_before_send",

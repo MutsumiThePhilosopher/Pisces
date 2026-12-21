@@ -103,9 +103,15 @@ def impression_stale(j, claim):
         detail = j.detail(ref)
         tid = detail["facts"]["thread"]
         current = j.get("workset", tid)
-        if not current or j.get("followup", tid):
+        thread = j.get("thread", tid)
+        if not current or not thread or not set(thread.domains)<=set(current.domains) or j.get("followup", tid):
             return True
         if current.ref not in cited:
+            # Identical text may now depend on a newly restricted cause.
+            # An older citation cannot attest the current source's expanded
+            # evidence scope until the replacement is explicitly cited.
+            if not set(current.domains)<=set(j.events[ref]["domains"]):
+                return True
             prior = next((c["data"]["material"] for c in detail["changes"]
                           if c["collection"] == "workset" and c["id"] == tid), None)
             new = current.data["material"]
@@ -119,15 +125,24 @@ def impression_stale(j, claim):
 
 def image_recall_current(j, ref, tid, domains):
     row = j.get("workset", tid)
-    return bool(row and row.ref == ref and set(row.domains) <= set(domains)
+    thread = j.get("thread", tid)
+    return bool(row and thread and row.ref == ref and set(row.domains+thread.domains) <= set(domains)
                 and not j.get("followup", tid))
 
 
-def image_recall_live(j, domains, sources, claims):
+def image_recall_live(j, domains, sources, claims, intentions=None):
     """Every shown excerpt and traversed claim still has the same provenance."""
     with j._mutex:
         if not all(image_recall_current(j,ref,tid,domains) for ref,tid in sources.items()):
             return False
+        if intentions:
+            from .common_workspace import current_intention
+            for ref,thread_ref in intentions.items():
+                tid=sources.get(ref)
+                t=j.get("thread",tid) if tid else None
+                w=j.get("workset",tid) if tid else None
+                if not t or t.ref!=thread_ref or not current_intention(j,t,w,domains):
+                    return False
         for ref,tid in claims.items():
             if sources.get(ref)!=tid:
                 return False
@@ -266,6 +281,7 @@ class Threads:
             binding=self.j.get("session",session_key(tid,u.data["role"]),required=True)
             require(u.data["thread"] == tid and u.data["revision"] == expected
                     and u.data["state"] == "completed" and not u.data["manifest"].get("read_test")
+                    and not u.data["manifest"].get("side_draft")
                     and u.data["epoch"]==self.j.epoch and u.data["grant"]==self.j.grant
                     and u.data["session"]==binding.data["id"] and binding.data["status"] in ("cold","warm")
                     and u.data["generation"]==binding.data["generation"], "semantic_source")

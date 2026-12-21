@@ -116,4 +116,4 @@ class BackgroundInterrupt(AsyncCase):
 
         self.drive(run, profile=profile(buffer_seconds=900), scheduling=settings,
                    options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
-                   duration=720_000, rounds=2, paired_dm=True)
+                   duration=720_000, rounds=2, rest_ms=300_000, paired_dm=True)

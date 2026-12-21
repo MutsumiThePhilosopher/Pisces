@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass, replace
 
-from ..codec import Fault, Rejected, one, require
+from ..codec import Fault, Rejected, one, require, hashed
 from ..codex_rpc import native_reply
 from .context import Compiler, Invocation
 from .inbox import Dependencies, Inbox
@@ -36,6 +36,7 @@ class Pending:
     invocation: Invocation
     future: asyncio.Future
     queued: int
+    read_loan: object = None
 
 
 @dataclass(frozen=True)
@@ -49,8 +50,9 @@ class Outcome:
 
 class Activity:
     """Scoped notifications. No text from a stream is executable."""
-    def __init__(self, gate, packet, candidates, ticket=None):
+    def __init__(self, gate, packet, candidates, ticket=None, *, read_loan=None):
         self.gate, self.packet, self.candidates, self.ticket = gate, packet, candidates, ticket
+        self.read_loan=read_loan
         self.e = packet.envelope
         self.profile = gate.grant.backends[self.e["provider"]]
         self.backend = gate.providers[self.e["provider"]]
@@ -66,9 +68,20 @@ class Activity:
 
     def sending(self):
         """Last check immediately before the adapter dispatches the serialized request."""
-        self.gate.controls.check(self.e["role"], self.e["fence"])
-        require(not self.stopped and not self.terminal and self.gate.active is self
-                and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+        try:
+            self.gate.controls.check(self.e["role"], self.e["fence"])
+            require(not self.stopped and not self.terminal and self.gate.active is self
+                    and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+            if self.read_loan:self.read_loan.check(self.gate,envelope=self.e,manifest=self.packet.manifest)
+        except Rejected as exc:
+            # This exact trusted adapter-side check can attest no egress
+            # only before the provider records its submission.
+            if self.read_loan and self.gate.active is self and not self.presented and not self.terminal:
+                from .parked_read import ReadLoanRevoked
+                from .ledger import generation_binding
+                self.read_loan_revoked=generation_binding(self)
+                raise ReadLoanRevoked(str(exc)) from exc
+            raise
         return self.packet.validate(self.profile)
 
     async def present(self, wire_hash):
@@ -113,11 +126,34 @@ class Activity:
 
 class Gateway:
     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
-                 workspace=None, horizon=None):
+                 workspace=None, horizon=None, common_attention=False, multi_reflections=False, memory_encoder=None):
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.providers, self.mirror = providers, mirror
         self.cfg = self.grant.scheduling
+        require(type(common_attention) is bool and (not self.cfg.common_projection or common_attention),"common_scope")
+        if common_attention:
+            from .. import native_model
+            managed_common = (mirror is not None and self.cfg.common_projection
+                              and self.grant.managed_image and self.grant.purpose=="synthetic"
+                              and all(p.domains==("synthetic",) for p in self.grant.profiles)
+                              and self.grant.backends["codex"].model==native_model.SIMULATED
+                              and self._paired_image_transport(opening=True))
+            require(self.grant.purpose=="synthetic" and self.j._domain==self.grant.purpose
+                    and self.cfg.image_cognition and self.cfg.broadcast
+                    and (not self.grant.paired_dm or self.cfg.common_projection and self.cfg.shared_mind)
+                    and (mirror is None or managed_common) and workspace is True
+                    and len(providers)==2 and all(p.external is False and
+                        (self.j._domain in p.profile.domains if self.cfg.common_projection else
+                         set(p.profile.domains)=={self.j._domain}) for p in providers.values()),
+                    "common_scope")
+        require(type(multi_reflections) is bool and (not multi_reflections or common_attention
+                and not self.grant.paired_dm and all(set(p.profile.domains)=={"synthetic"} for p in providers.values())),
+                "multi_reflection_scope")
+        require(not self.cfg.h02_dynamics or common_attention and multi_reflections,"h02_scope")
+        self.multi_reflections=multi_reflections
+        self.common_attention=common_attention
         self.image_cognition = self.peer_relay = None
+        require(memory_encoder is None or self.cfg.image_cognition and callable(memory_encoder),"local_memory_encoder")
         if self.cfg.image_cognition:
             if self.grant.managed_image:
                 require(workspace is True and self._paired_image_transport(opening=True),
@@ -127,6 +163,7 @@ class Gateway:
                         all(p.external is False for p in providers.values()),"image_cognition_offline")
             from .cognition_loop import CognitiveLoop
             self.image_cognition = CognitiveLoop(self)
+            self.image_cognition.memory_encoder = memory_encoder
             if not self.grant.managed_image:
                 from .peer_relay import Relay
                 self.peer_relay = Relay(self)
@@ -147,6 +184,10 @@ class Gateway:
         self.drain_requested = asyncio.Event()
         self.detached = set()
         self.control_log = []
+        self.dynamics=None
+        if self.cfg.h02_dynamics:
+            from .dynamics_owner import DynamicsOwner
+            self.dynamics=DynamicsOwner(self)
 
     async def __aenter__(self):
         require(self.j.grant == self.grant.id and not self.runner and self.grant.mode == "active",
@@ -215,13 +256,29 @@ class Gateway:
             return False
         if unit.data["manifest"].get("read_test") and not (testing and allow_pending):
             return False
+        if effect and not allow_pending and unit.data["manifest"].get("side_draft"):
+            return False
         if not allow_pending and unit.data["state"] != "completed":
             return False
         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
             return False
+        for part in unit.data["manifest"]["included"]:
+            if part["kind"]=="prior_side_draft":
+                if not self._local_image_transport():
+                    return False
+                from .parked_read import project_draft
+                found=project_draft(self.j,self.inbox.deps,e["thread"],self.grant.backends[e["provider"]].domains,part["id"])
+                if not found or found[2]!=part["refs"] or hashed(found[0])!=part["hash"]:
+                    return False
+        if self.cfg.h02_dynamics:
+            from .dynamics_view import live as h02_live
+            for part in unit.data["manifest"]["included"]:
+                if part["kind"]=="h02_state" and not h02_live(self,part,e["thread"],unit.data["manifest"]["domains"]):
+                    return False
         if effect and self.cfg.shared_mind:
             from .cognitive_view import live as shared_live
-            for part in unit.data["manifest"]["included"]:
+            manifest=unit.data["manifest"]
+            for part in (*manifest["included"],*manifest.get("shared_workspace_proofs",())):
                 if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
                         self.j,e,part,self.compiler.workspace):
                     return False
@@ -243,12 +300,18 @@ class Gateway:
             for part in unit.data["manifest"]["included"]:
                 if part["kind"]!="image_workspace":
                     continue
+                if "common_board" in part or part.get("common_projection"):
+                    from .common_workspace import live
+                    if not live(self.compiler.workspace,e,part):
+                        return False
                 if not image_recall_live(self.j,part["domains"],
-                        part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{})):
+                        part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{}),
+                        part.get("recall_intentions",{})):
                     return False
         return not effect or self.inbox.deps.valid(e["readset"])
 
-    def enqueue(self, invocation):
+    def enqueue(self, invocation, *, read_loan=None):
+        require(not self.cfg.h02_local_only,"h02_local_only")
         if self.draining and type(invocation) is Invocation:
             self.controls.check(invocation.role)
             raise Rejected("drain_before_admission")
@@ -259,12 +322,28 @@ class Gateway:
         require(len(self.queue) < self.cfg.queue, "queue_full")
         require(self.ledger.remaining() > 0, "budget_exhausted")
         future = asyncio.get_running_loop().create_future()
-        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock()))
+        if read_loan:
+            from .parked_read import Loan
+            require(type(read_loan) is Loan,"side_scope")
+            read_loan.check(self,invocation=invocation)
+        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock(),read_loan))
         self.wake.set()
         return future
 
     async def submit(self, invocation):
         return await self.enqueue(invocation)
+
+    async def submit_read_loan(self,invocation,loan):
+        from .parked_read import Loan,ReadLoanAdmissionDeclined,PRE_ADMISSION_DECLINES,admitted_unit
+        require(type(loan) is Loan and loan.owner.g is self and
+                loan.owner.side_loan is loan,"side_binding")
+        try:
+            return await self.enqueue(invocation,read_loan=loan)
+        except Rejected as exc:
+            with self.j._mutex:
+                if str(exc) in PRE_ADMISSION_DECLINES and not admitted_unit(self,loan):
+                    raise ReadLoanAdmissionDeclined(str(exc)) from exc
+            raise
 
     def _pick(self):
         first = {}
@@ -321,6 +400,8 @@ class Gateway:
 
     async def _dispatch(self, item, plan):
         j, inv = self.j, item.invocation
+        loan=item.read_loan
+        if loan:loan.check(self,invocation=inv)
         if self.image_cognition:
             if self.grant.managed_image:
                 require(self._paired_image_transport() and inv.preferred_backend is None,
@@ -330,7 +411,8 @@ class Gateway:
         require(not self.ledger.pending(), "reconciliation_required")
         require(self.ledger.remaining() > 0, "budget_exhausted")
         offer=None
-        if self.peer_relay and inv.role=="monolith":
+        routing=None
+        if self.peer_relay and inv.role=="monolith" and not loan:
             from .peer_relay import live, ticket
             relay=ticket(j,inv.thread)
             if (relay and relay.data["state"]=="offered" and relay.data["grant"]==j.grant
@@ -339,18 +421,38 @@ class Gateway:
                 require(inv.preferred_backend in (None,relay.data["backend"]),"peer_relay_binding")
                 offer=relay
                 inv=replace(inv,preferred_backend=relay.data["backend"])
-        if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
-            from .cognition_compute import choose_owner_backend
-            preferred=choose_owner_backend(self,inv)
-            if preferred is not None:
-                inv=replace(inv,preferred_backend=preferred)
-        binding = await asyncio.to_thread(self.sessions.bind, inv)
+        if loan:
+            # Fresh B ownership is checked and opened atomically; never borrow
+            # or later retire a pre-existing ordinary B session.
+            def bind_fresh_side():
+                with j._mutex:
+                    loan.check(self,invocation=inv)
+                    return self.sessions.bind(inv)
+            binding=await asyncio.to_thread(bind_fresh_side)
+        else:
+            def bind_owner():
+                nonlocal routing
+                with j._mutex:
+                    chosen=inv
+                    if self.cfg.measured_routing and not offer:
+                        from .cognition_compute import route_profile
+                        routing=route_profile(self,inv)
+                    if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
+                        from .cognition_compute import choose_owner_backend
+                        preferred=choose_owner_backend(self,inv,profile=routing["footprint"] if routing else None,audit=routing)
+                        if preferred is not None:
+                            chosen=replace(inv,preferred_backend=preferred)
+                    return chosen,self.sessions.bind(chosen)
+            inv,binding=await asyncio.to_thread(bind_owner)
         if "replaces" in binding:
             service=self.providers[binding["provider"]]
             if hasattr(service,"replace_scope"):
                 service.replace_scope(binding["replaces"],binding["id"])
-        if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
-            await self.compiler.workspace.update()
+        if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test") and not loan:
+            if self.common_attention and self.cfg.image_recall:
+                await self.compiler.workspace.update(reader=inv.thread)
+            else:
+                await self.compiler.workspace.update()
         exchanges=()
         if self.grant.paired_dm and inv.role=="monolith" and not binding.get("read_test"):
             from . import feedback
@@ -360,7 +462,8 @@ class Gateway:
                 exchanges=fetched
         render = dict(exchanges=exchanges)
         if (self.image_cognition and not binding.get("read_test")
-                and (not self.grant.managed_image or inv.role=="monolith")):
+                and (not self.grant.managed_image or inv.role=="monolith")
+                and (not self.cfg.common_projection or inv.role=="monolith")):
             profile=self.grant.backends[binding["provider"]]
             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
         if self.cfg.shared_mind and (inv.role=="responder" or self.cfg.unified_agency and inv.role=="monolith") and not binding.get("read_test"):
@@ -368,7 +471,16 @@ class Gateway:
             profile=self.grant.backends[binding["provider"]]
             render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
                                                           self.compiler.workspace)
+        if loan:render["side_draft"]=loan.proof()
+        render["allow_provisional"]=bool(not loan and self.grant.purpose=="synthetic" and self._local_image_transport())
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)
+        if self.common_attention and inv.role=="monolith":
+            row,info,_=self.image_cognition._idle_state()
+            active_plan=info.get("active")
+            if active_plan and active_plan["thread"]==inv.thread:
+                if p.manifest.get("background_plan")!=dict(ref=row.ref,sources=active_plan["refs"]):
+                    from .common_workspace import BackgroundNotSelected
+                    raise BackgroundNotSelected("background_not_selected")
         if offer:
             require(p.manifest.get("peer_relay")==offer.data["source"],"peer_relay_not_presented")
         if self.image_cognition:
@@ -379,16 +491,24 @@ class Gateway:
                        versions=tuple(frame.get("dependencies",{}).items()) if presented else ()))
         e = p.envelope
         self.controls.check(inv.role,e["fence"])
+        if loan:
+            loan.check(self,envelope=e,manifest=p.manifest)
+            require(p.manifest.get("side_draft")==loan.proof() and not p.manifest.get("first_reply"),"side_binding")
         require(not self.draining,"drain_before_admission")
         require(self.controls.room(inv.role),"time_margin")
+        if routing is not None and any(self.inbox.relevant(inv.thread)):
+            routing=None
         prior = self.arbiter.snapshot()
         snapshot = self.arbiter.commit(plan)
         try:
-            await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot)
+            if loan:
+                await asyncio.to_thread(self.ledger.reserve,p,dict(plan,queued=item.queued),snapshot,read_loan=loan)
+            else:
+                await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot,routing=routing)
         except BaseException:
             self.arbiter = Arbiter(self.cfg, prior)
             raise
-        active = self.active = Activity(self, p, candidates)
+        active = self.active = Activity(self, p, candidates,read_loan=loan)
         task = None
         rec = None
         try:
@@ -410,11 +530,13 @@ class Gateway:
                 else:
                     task = asyncio.create_task(active.backend.run(p, active))
             except Rejected:
-                if not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
+                if loan and task is None and active.ticket is None:
+                    rec=bound_receipt(p,"rejected",reason="changed_before_send",activity=None,usage=None,calls=0)
+                elif not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
                     raise
                 # A mirrored reservation requires the existing positive
                 # outer withdrawal proof. Never synthesize it locally.
-                task=asyncio.create_task(active.backend.withdraw(p))
+                else:task=asyncio.create_task(active.backend.withdraw(p))
             if task is not None:
                 rec = await active.wait(task)
                 if rec is None:
@@ -449,11 +571,19 @@ class Gateway:
         if active.steered:
             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
                                     tuple(active.steered), usable and self.valid(e))
-        if row.data["state"] == "completed":
+        if loan and loan.persist_draft and not active.stopped:
+            from .parked_read import record_provisional
+            await asyncio.to_thread(record_provisional,loan,row,rec)
+        if loan and (loan.common_board or loan.persist_draft):
+            # The ordinary signed compute receipt is retained; the tool-free
+            # draft's volatile transcript and cognitive credit are not.
+            retire=getattr(active.backend,"retire",None)
+            if retire:await retire(e["session"])
+        elif row.data["state"] == "completed":
             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
         outcome = Outcome(item.id,row.data["state"],rec,usable and self.valid(e),active.interruption)
-        if self.image_cognition:
+        if self.image_cognition and not loan:
             await asyncio.to_thread(self.image_cognition.receipt,p,outcome)
         return outcome
 
