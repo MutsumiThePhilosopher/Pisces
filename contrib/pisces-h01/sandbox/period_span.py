@@ -22,6 +22,7 @@ from pisces_h01.continuity.policy import selected,window as token_window
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
 from . import period_refresh as refresh
+from . import period_timeout as timeout
 
 SCHEMA="pisces.paired.until/1"
 WINDOW_SCHEMA="pisces.paired.until/7"
@@ -460,7 +461,7 @@ class Span:
             info,frame=owner.receipts(path)
             return period_late.verify(path,info,frame,stamp)
         if proof:
-            allowed=(period_terminal.allowed(self.obj) and terminal==report.get("terminal_review")
+            allowed=(period_terminal.matches(self.obj,terminal) and terminal==report.get("terminal_review")
                      and not report.get("crossed_review") if terminal else
                      self.obj["allow"]==period_crossed.ALLOW and proof==report.get("crossed_review"))
             return bool(self.funded and self.index==0 and allowed
@@ -524,6 +525,8 @@ class Span:
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
+        if o["schema"]==timeout.SCHEMA:
+            p.carry["inbox_start"]=timeout.inbox_start(self.start,p.started)
         if o["schema"]==refresh.SCHEMA:
             p.carry["study_debit"]=refresh.fee(o)
         if not self.index and self.crossing:

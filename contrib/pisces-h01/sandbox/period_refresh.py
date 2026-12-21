@@ -34,8 +34,10 @@ def charged(meter,obj):
 
 def inherited(obj,parent,started):
     """One handoff after the existing 50k approval, before its original deadline."""
-    from . import period_epoch as epoch,period_span as span
+    from . import period_epoch as epoch,period_span as span,period_timeout as timeout
     fee(obj)
+    if obj["schema"]==timeout.SCHEMA:
+        return timeout.inherited(obj,parent,started)
     if obj["schema"]!=SCHEMA:
         return all(obj[k]==parent[k] for k in ("funding","until","context","study","pair"))
     return (parent["schema"]==epoch.RESIZE and obj["allow"]==ALLOW

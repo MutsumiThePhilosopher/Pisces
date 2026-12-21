@@ -501,7 +501,7 @@ HISTORY = 4
 def funded_boundary(folder,auth,info,g,older,seal):
     """A new budget starts a fresh view. Only a continuation inherits earlier calls."""
     from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed,period_late
-    from sandbox import period_refresh as refresh
+    from sandbox import period_refresh as refresh,period_timeout as timeout
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
@@ -511,6 +511,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
     renewed=obj["schema"]==refresh.SCHEMA
+    timed=obj["schema"]==timeout.SCHEMA
     require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
     late=not new and (obj["allow"]==period_late.FOLLOW or renewed)
     if late:
@@ -522,9 +523,14 @@ def funded_boundary(folder,auth,info,g,older,seal):
     if "terminal" in auth:
         from sandbox import period_terminal
         require(not new and reviewed and "crossing" not in auth and
-                obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.allowed(obj),
+                obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.matches(obj,auth["terminal"]),
                 "terminal_parent")
-        expected=period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
+        expected=timeout.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
+    if timed:
+        require("terminal" in auth and timeout.window(obj,auth["started"])
+                and funding["issued"]<=carry["origin"]<=auth["started"]
+                and carry["inbox_start"]==timeout.inbox_start(auth["started"],info["start"]),
+                "timeout_boundary")
     require((crossing or first and late or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
             and g.backends["codex"].target==span.terra_target(obj)
@@ -532,9 +538,9 @@ def funded_boundary(folder,auth,info,g,older,seal):
             and g.backends["deepseek"].target==span.requested_window(obj)
             and g.backends["deepseek"].max_output==obj["flash_output"]
             and g.receive==g.backends["codex"].max_output==obj["max_output"]
-            and funding["issued"]<=carry["inbox_start"]==carry["origin"]<=auth["started"]
+            and (timed or funding["issued"]<=carry["inbox_start"]==carry["origin"]<=auth["started"])
             and all(carry[k]==obj[k] for k in ("material","export","target","study"))
-            and obj["until"]<=funding["issued"]+span.MAXIMUM,"epoch_scope")
+            and (timed or obj["until"]<=funding["issued"]+span.MAXIMUM),"epoch_scope")
     if first:
         require(old["span"]==obj["predecessor_span"] and
                 g.terra_spent==obj["terra_spent"] and g.flash_paid_micro==obj["paid_micro_cny"]
@@ -553,7 +559,8 @@ def funded_boundary(folder,auth,info,g,older,seal):
                 and obj.get("owl")==terms.get("owl") and epoch.same_scope(obj,terms)
                 and old["until"]==terms["until"]
                 and refresh.inherited(obj,terms,auth["started"]),"epoch_continuation")
-    require(old["inbox_start"]==carry["inbox_start"] and (first and renewed or old["until"]==carry["until"])
+    require((timed or old["inbox_start"]==carry["inbox_start"])
+            and (first and (renewed or timed) or old["until"]==carry["until"])
             and old.get("owl")==carry.get("owl") and old["target"]==carry["target"],"epoch_inbox")
     return False
 
@@ -561,7 +568,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
 def prior_periods(current):
     """Verify immutable predecessors, including shortened or extended blocks of one span."""
     from sandbox import managed_period as owner,period_status
-    from sandbox.period_span import (MAXIMUM,SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
+    from sandbox.period_span import (SCHEMA,SUCCESSOR,FOLLOW,REVIEW,RESUME,
                                      OBSERVE,SUPERVISED,window_scope)
     from sandbox.period_review import linked
     from sandbox import period_window,period_queue,period_epoch,period_crossed,period_late
@@ -642,7 +649,7 @@ def prior_periods(current):
                     obj["guard"]==info["original_guard"] and obj["id"]==carry["span"] and
                     obj["generation"]+block-1==info["previous"] and
                     auth["started"]<=info["start"] and info["end"]<=carry["until"]==obj["until"]
-                    and 0<obj["until"]-auth["started"]<=MAXIMUM and
+                    and period_epoch.valid_clock(obj,auth["started"]) and
                     (boundary or carry["origin"]==older["carry"]["origin"]) and
                     (block==1 and obj["previous"]==ident or block>1 and
                      older["carry"]["authority"]==auth["stamp"] and

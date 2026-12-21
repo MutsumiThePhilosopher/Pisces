@@ -1,4 +1,4 @@
-"""Manual continuation after an old shellm rejected an unexecutable text turn.
+"""Manual review of two legacy shellm terminal conditions.
 
 Never re-run the returned text, claim an old DM, or rewrite a failed seal.
 New parser reports take the normal local proposal_rejected path instead.
@@ -12,6 +12,7 @@ from pisces_h01.config import private
 from pisces_h01.continuity.cognition_compute import known_unsent
 from pisces_h01.continuity.journal import digest
 from pisces_h01.continuity.policy import Grant, MIXED
+from . import period_timeout as timeout
 
 PROOF = "pisces.closed-text/1"
 ALLOW = "reviewed-closed-text-same-funds"
@@ -38,7 +39,8 @@ def finding(view, report):
     if len(failed) != 1:
         return None
     s = failed[0]
-    if (s["role"] != "monolith" or s.get("code") != 78 or s["errors"] or not s["units"]
+    deadline = s.get("code") == 1 and report.get("generation") == timeout.GENERATION
+    if (s["role"] != "monolith" or not (deadline or s.get("code") == 78 and not s["errors"]) or not s["units"]
             or any(x["state"] != "closed" or x["reason"] not in
                    ("failed","local_final","stale","yield","output_limit","proposal_rejected")
                    for x in services)):
@@ -55,10 +57,15 @@ def finding(view, report):
     replies = owned("reply") + owned("part") + owned("followup")
     if not (s["units"][-1] == u["request"] and u["role"] == "monolith" and u["mode"] == "tools"
             and u["segment"] == s["segment"] and u["epoch"] == view.epoch
-            and plain_stop(u["receipt"]) and not any(x["request"] == u["request"] for x in acts)
             and [hashed(x["receipt"]) for x in units] == report["proofs"]
             and sorted(x["request"] for x in units) == sorted(k for x in services for k in x["units"])
-            and sorted(x["id"] for x in acts) == sorted(k for x in services for k in x["jobs"])
+            and sorted(x.get("id","") for x in acts) == sorted(k for x in services for k in x["jobs"])):
+        return None
+    if deadline:
+        action = timeout.review(s,u,acts,replies)
+        if not action:
+            return None
+    elif not (plain_stop(u["receipt"]) and not any(x["request"] == u["request"] for x in acts)
             and all(x["result"] and not x.get("partial") and not x.get("pending") and
                     (x["state"] == "finished" or x["state"] == "failed" and
                      x.get("reason") == "command_error") for x in acts)
@@ -72,9 +79,10 @@ def finding(view, report):
                 and x["presented"] and not x.get("cancel_at") and r.get("usage")
                 and r["remote_end"] and r["harness_end"]):
             return None
-    return dict(schema=PROOF, grant=uid(view.grant), state=digest(report["continuity_digest"]),
+    evidence = [s,u,action,report["proofs"]] if deadline else [s,u,report["proofs"]]
+    return dict(schema=timeout.PROOF if deadline else PROOF, grant=uid(view.grant), state=digest(report["continuity_digest"]),
                 epoch=view.epoch, request=uid(u["request"]), receipt=hashed(u["receipt"]),
-                evidence=hashed([s,u,report["proofs"]]), sent=len(owned("reply")))
+                evidence=hashed(evidence), sent=len(owned("reply")))
 
 
 def verify(path, info, frame, seal, proof):
@@ -88,7 +96,7 @@ def verify(path, info, frame, seal, proof):
     auth = owner.read(folder/"authority")
     end = owner.read(folder/"closed")
     summary, m = frame["summary"], frame["mail"]
-    require(proof["schema"] == PROOF and uid(proof["grant"]) == g.id == frame["grant"] == summary["grant"]
+    require(proof["schema"] in (PROOF,timeout.PROOF) and uid(proof["grant"]) == g.id == frame["grant"] == summary["grant"]
             and g.purpose == "private" and g.paired_dm and g.policy_version == MIXED and g.managed_image
             and proof["state"] == frame["digest"] == seal["digest"]
             and proof["epoch"] == frame["epoch"] == seal["epoch"] == summary["epoch"]
@@ -125,7 +133,13 @@ def verify(path, info, frame, seal, proof):
                  or not row["withdrawn"] and r["usage"] and r["retries"] == 0
                  and (r["state"] == "completed" or
                       row["provider"] == "deepseek" and metered_limit(r,row["cap"]))), "terminal_meter")
-    require(plain_stop(r), "terminal_stop")
+    if proof["schema"] == timeout.PROOF:
+        require(timeout.tool_turn(r) and not proof["sent"] and not m["received"]
+                and frame["actions"] == seal["executions"] and seal["reserved"] == len(rows)
+                and timeout.parent_matches(seal["generation"],seal["digest"],g.id,auth["stamp"],
+                                           proof["receipt"]), "terminal_timeout")
+    else:
+        require(plain_stop(r), "terminal_stop")
     return True
 
 
@@ -135,7 +149,14 @@ def linked(path, info, frame, seal, child, auth):
     current = auth["terms"]
     parent = owner.read(private(path.parent/("span-"+uid(old["span"])),True)/"authority")["terms"]
     proof = auth["terminal"]
-    require("crossing" not in auth and allowed(current)
+    if current["schema"] == timeout.SCHEMA:
+        inherited = (timeout.inherited(current,parent,auth["started"])
+                     and carry["origin"] == old["origin"]
+                     and carry["inbox_start"] == timeout.inbox_start(auth["started"],child["start"]))
+    else:
+        inherited = (old["inbox_start"] == carry["inbox_start"] and
+                     all(current[k] == parent[k] for k in ("funding","until","context","study","pair","owl")))
+    require("crossing" not in auth and matches(current,proof) and inherited
             and current["reviewed"] == hashed(proof) and current["id"] == carry["span"]
             and auth["stamp"] == carry["authority"] == hashed(current)
             and current["previous"] == carry["previous"] == frame["grant"] and carry["block"] == 1
@@ -144,9 +165,8 @@ def linked(path, info, frame, seal, child, auth):
             and child["previous_digest"] == seal["digest"]
             and current["prefix"] == seal["compatibility"]["prefix"]["sha256"]
             and all(child[k] == info[k] for k in ("root","instance","original_guard"))
-            and current["guard"] == info["original_guard"] and old["inbox_start"] == carry["inbox_start"]
+            and current["guard"] == info["original_guard"]
             and epoch.same_scope(current,parent)
-            and all(current[k] == parent[k] for k in ("funding","until","context","study","pair","owl"))
             and carry["owl"] == parent["owl"] and carry["until"] == current["until"]
             and carry.get("reading") == current.get("reading")
             and auth["started"] <= child["start"] < child["end"] <= current["until"]
@@ -157,4 +177,9 @@ def linked(path, info, frame, seal, child, auth):
 def allowed(obj):
     from . import period_epoch as epoch
     return ("reviewed" in obj and (obj["schema"], obj["allow"]) in
-            ((epoch.CONTINUE, ALLOW),(epoch.RESIZE, RESIZE)))
+            ((epoch.CONTINUE, ALLOW),(epoch.RESIZE, RESIZE),(timeout.SCHEMA, timeout.ALLOW)))
+
+
+def matches(obj, proof):
+    return (allowed(obj) and type(proof) is dict and
+            proof.get("schema") == (timeout.PROOF if obj["schema"] == timeout.SCHEMA else PROOF))
