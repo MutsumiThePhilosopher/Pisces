@@ -512,3 +512,51 @@ class Handoff(unittest.TestCase):
             terminal.linked(path, info, frame, seal, child, auth)
         with patch.dict(seal, reason="drain"), self.assertRaises(Rejected):
             readout.funded_boundary(folder, auth, child, g, info, seal)
+
+    def test_history_checks_each_seal_without_reclassifying_the_current_one(self):
+        c = self.c
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        older = uuid4()
+        previous = {
+            "generation": 67,
+            "epoch": 24,
+            "ok": True,
+            "stopped": True,
+            "replay_matches": True,
+            "automatic_resume": False,
+            "digest": hashed(older),
+            "pending": dict.fromkeys(resume.PENDING, 0),
+            "compatibility": {"prefix": {"sha256": self.parent["prefix"]}},
+        }
+        for grant, terms in (
+            (self.prior.id, self.parent),
+            (self.parent["previous"], {"schema": "legacy", "id": older}),
+        ):
+            folder = root / ("span-" + terms["id"])
+            period = root / ("v2-" + grant)
+            for directory in (folder, period):
+                directory.mkdir(mode=0o700)
+            owner.save(folder, "authority", {"terms": terms})
+            owner.save(period, "grant", {"carry": {"span": terms["id"]}})
+        sealed = root / ("v2-" + self.parent["previous"])
+        self.enterContext(patch.object(epoch, "closed", return_value=(self.parent, {}, resume.PHASE)))
+        archive = self.enterContext(
+            patch.object(epoch.period_window, "archived", return_value=({}, {}, 0))
+        )
+        for changes, expected in (
+            ({}, True),
+            ({"stopped": False}, False),
+            ({"ok": False}, False),
+            ({"pending": resume.PENDING}, False),
+            ({"replay_matches": False}, False),
+        ):
+            owner.save(sealed, "sealed", dict(previous, **changes))
+            epoch.history(root, c.report, c.now)
+            old = archive.call_args.args[1]
+            self.assertIs(old["ready"], expected)
+            self.assertEqual(old["generation"], 67)
+            self.assertIsNone(old["terminal_review"])
+            self.assertFalse(c.report["ready"])
+            self.assertEqual(c.report["pending"], resume.PENDING)
+            self.assertEqual(c.report["terminal_review"], self.proof)
+            (sealed / "sealed").unlink()

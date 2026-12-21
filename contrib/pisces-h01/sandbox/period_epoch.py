@@ -163,8 +163,15 @@ def history(base,report,now):
                 (terminal and period_terminal.matches(terms,terminal) and terms["reviewed"]==hashed(terminal)) or
                 (review and terms["reviewed"]==hashed(review) and terms["schema"]==CONTINUE
                  and terms["allow"]==period_crossed.ALLOW),"review_history")
+        # The historical window must prove its own clean drain. The current
+        # tip's pending unit belongs only to the tip, which stays ineligible
+        # for every ordinary launch.
+        historical_ready=(prior["ok"] and prior["stopped"] and prior["replay_matches"]
+                          and not prior["automatic_resume"] and not any(prior["pending"].values())
+                          and not report.get("pending_periods") and not report.get("old_incomplete"))
         cursor=dict(report,generation=terms["generation"],last_grant=terms["previous"],
-                    epoch=prior["epoch"],continuity_digest=prior["digest"],crossed_review=review,terminal_review=terminal)
+                    epoch=prior["epoch"],continuity_digest=prior["digest"],ready=historical_ready,
+                    pending=prior["pending"],crossed_review=review,terminal_review=terminal)
 
 
 @dataclass(frozen=True)
