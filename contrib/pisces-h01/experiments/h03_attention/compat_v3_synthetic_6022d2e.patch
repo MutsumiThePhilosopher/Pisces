@@ -1,0 +1,727 @@
+diff --git a/contrib/pisces-h01/deploy/chatgpt-probe b/contrib/pisces-h01/deploy/chatgpt-probe
+index 8cf071a..0fd1083 100755
+--- a/contrib/pisces-h01/deploy/chatgpt-probe
++++ b/contrib/pisces-h01/deploy/chatgpt-probe
+@@ -278,7 +278,7 @@ def main(args):
+     if args in ([], ["-h"], ["--help"]):
+         print(HELP)
+         return 0
+-    if args==["--simulate-compat"]:
++    if args in (["--simulate-compat"],["--simulate-compat-v3"]):
+         import tempfile
+         from pisces_h01.continuity.providers import compat
+         require(os.geteuid() and Path.cwd()==Path("/tmp") and socket.gethostname()=="h01-check"
+@@ -287,7 +287,8 @@ def main(args):
+         with tempfile.TemporaryDirectory() as tmp:
+             env=dict(PATH="/usr/bin:/bin",LANG="C.UTF-8",HOME=tmp,CODEX_HOME=tmp,
+                      H01_TEST_EFFORT=data["envelope"]["effort"],H01_TEST_COMPAT="1")
+-            compat.serve(data,BASE/"tests/offline-codex",env,emit,live=False)
++            compat.serve(data,BASE/"tests/offline-codex",env,emit,live=False,
++                         release_reader=sys.stdin.buffer if args==["--simulate-compat-v3"] else None)
+         return 0
+     if args == ["--native"]:
+         native()
+diff --git a/contrib/pisces-h01/experiments/h03_attention/COMPAT_WORKER_RELEASE_CONTRACT.md b/contrib/pisces-h01/experiments/h03_attention/COMPAT_WORKER_RELEASE_CONTRACT.md
+index 2ca5fd9..bc5ce4a 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/COMPAT_WORKER_RELEASE_CONTRACT.md
++++ b/contrib/pisces-h01/experiments/h03_attention/COMPAT_WORKER_RELEASE_CONTRACT.md
+@@ -162,3 +162,68 @@ reservation rejection, altered slot/hash/epoch/generation/order rejection,
+ crash before/after signature/close, legacy replay, false/missing marker,
+ subsequent budget not replenished, independently provable zero effect. Until
+ then current conservative unknown behavior remains deliberate.
++
++## Synthetic implementation status (candidate; not live)
++
++The isolated opt-in `Ephemeral(..., experimental_v3=True)` implements the
++above ready/release/withhold protocol with a deliberately experimental
++`pisces.compat/3.synthetic` version. Constructor rejects credentials and
++non-synthetic grants; `serve` rejects v3 live mode; the only new probe argument
++is the existing networkless simulation's `--simulate-compat-v3`. The normal
++production constructor/entry remains v2. No automatic upgrade or fallback.
++Worker proof is canonical hash of the complete exact control frame. The
++parent independently compares the owner marker, zero fields and that proof.
++Worker validates one frame plus EOF under its original worker deadline and
++rechecks time immediately before any turn. Any invalid post-stage proof
++returns unknown, retaining hold.
++
++`test_compat_v3` exercises real Gateway, real compat parent/worker and actual
++RPC serialization, substituting a deterministic in-memory app-server.
++A separate actual subprocess worker fixture exercises real OS pipes and timer
++with no app provider or credentials. Actual Remote/Authority outer run_one
++was exercised against that subprocess, matching local and outer proof and
++retaining the booked permit while releasing the synthetic Terra token hold.
++Covered: pre-release signed drain (zero
++actual turn/start and known withdrawal), normal released/metred delayed ACK,
++released/no ACK unknown, wrong readiness, bad/missing withhold terminal,
++canonical control binding and duplicates, explicit no-live/no-fallback
++constructor guard, and unchanged v2 witness. It does not demonstrate a live
++provider or deployment.
++
++Still required before a live version: an independently installed trusted
++worker version pin and real dedicated credential-service boundary checks
++with an approved separate experimental protocol; end-to-end managed owner
++bootstrap and close/replay (synthetic outer test includes actual settlement,
++not complete managed bootstrap), mid-source-refresh and force/expiry failure injection,
++crash at actual release-write boundary, full backwards-compatibility archive
++replay. No production activation is proposed. The separate local-only booked
++slot gap remains unchanged.
++
++### Follow-up: actual managed channel and persisted receipt close
++
++A separate test-only follow-up `test_compat_v3_close` now constructs the
++actual Authority and Remote, including reserve/ack and the durable reservation,
++runs the actual v3 subprocess worker with simulated app-server, receives
++signed drain, reconciles its matching withheld receipt, and sends the existing
++CLOSED message through Authority.serve. It verifies signed local journal replay,
++the actual closed.proof/outer.totals equality and count, and reads back durable
++reservation/receipt via actual managed_period.receipts. Tampering with the
++closed proof fails receipt_mismatch. No runtime code changed.
++
++This is a channel+receipt verifier experiment; it does not execute the actual
++managed native budget DB or checkpoint-vault seal/check/commit. The full
++unchanged baseline test `test_period_mail.PairedPeriod.test_M05_M06_M10_C17_sealed_first_two_followups_and_initiative`
++was attempted on the current host and failed before the new candidate could
++run. Its pinned old `94d2c670024983debfaa21b6bff3812d1bf9accb`
++`pisces-night --offline` initial bootstrap exits 4, controller_exit, with
++0 checkpoints, 0 reserved and 0 submitted. The host's direct bwrap namespace
++preflight separately fails creating NETLINK_ROUTE for loopback (EPERM).
++Thus full real managed bootstrap/seal remains NOT_RUN beyond the failed
++legacy setup; do not weaken its isolation to get a passing result.
++
++The smallest safe next integration is precisely this test-only channel
++verification. Turning v3 on in Window.run would require a separate explicit
++synthetic-only configuration path into its worker command and testing on a
++host where the already-required namespaces work. No live activation is
++justified. The longhead public h03-alpha.2 ref remains
++`08e917a4eeda0474c55780e5ca190b5e3d261b41` at this review; no new upstream merge.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py b/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
+index 0712209..11ca26a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
+@@ -187,10 +187,34 @@ class Client(rpc.Client):
+             return
+
+
+-def serve(data,cli,env,emit,*,live):
++V3="pisces.compat/3.synthetic"
++CONTROL_FRAME=4096
++
++
++def release_binding(data,wire):
++    e=data["envelope"]
++    return dict(version=V3,request=e["request"],grant=e["grant"],epoch=e["epoch"],
++                generation=e["generation"],fence=e["fence"],payload_hash=e["payload_hash"],
++                staged=hashed(data),wire=wire)
++
++
++def release_choice(reader,binding):
++    """One bounded frame and EOF; no alternate or repeated release."""
++    raw=reader.readline(CONTROL_FRAME+1)
++    require(raw.endswith(b"\n") and len(raw)<=CONTROL_FRAME,"release_frame")
++    row=fields(parse(raw,CONTROL_FRAME),("op","binding"))
++    require(hashed(row["binding"])==hashed(binding) and row["op"] in ("release","withhold"),
++            "release_binding")
++    require(reader.read(1)==b"","release_duplicate")
++    return row
++
++
++def serve(data,cli,env,emit,*,live,release_reader=None):
+     """Runs only in the restricted provider unit or in a networkless test namespace."""
+     fields(data,("frame","grant","envelope","manifest","block","deadline"),("idle_since",))
+-    require(data["frame"]=="pisces.compat/2","compat_version")
++    v3=release_reader is not None
++    require(data["frame"]==(V3 if v3 else "pisces.compat/2") and not (live and v3),
++            "compat_version")
+     grant=Grant.load(data["grant"])
+     p=Packet(data["envelope"],canonical(data["block"]).encode(),data["manifest"])
+     instructions,text=render(p,grant,live)
+@@ -214,13 +238,26 @@ def serve(data,cli,env,emit,*,live):
+                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
+             client=Client(proc,clock,send,hashed([instructions,text,e["model"],e["effort"]]))
+             result=None
++            withheld=None
+             try:
+                 with clock:
+                     client.prepare(directory,e["model"],instructions=instructions,
+                                    reflective=e["role"]=="monolith",effort=e["effort"])
+-                    reply=client.run(text,maximum=e["receive"],shared=e["role"]=="monolith")
+-                    result=dict(response=reply["response"],usage=usage(reply["usage"]),
+-                                state="completed",reason=None,remote_end=True)
++                    if v3:
++                        binding=release_binding(data,client.wire)
++                        send("ready",binding=binding)
++                        choice=release_choice(release_reader,binding)
++                        clock.checked_now()
++                        if choice["op"]=="withhold":
++                            require(client.started==0,"release_after_turn")
++                            withheld=hashed(choice)
++                    if withheld:
++                        result=dict(response=None,usage=None,state="rejected",
++                                    reason="withheld",remote_end=True)
++                    else:
++                        reply=client.run(text,maximum=e["receive"],shared=e["role"]=="monolith")
++                        result=dict(response=reply["response"],usage=usage(reply["usage"]),
++                                    state="completed",reason=None,remote_end=True)
+             except (rpc.ProtocolError,Rejected) as exc:
+                 if str(exc)=="idle_timeout":
+                     client.finish_idle(data["deadline"])
+@@ -236,12 +273,19 @@ def serve(data,cli,env,emit,*,live):
+                     proc.wait(timeout=3)
+             send("terminal",**result,effort=client.effort if client.notified else None,
+                  retries=client.retries,submitted=client.started,
+-                 turn=hashed(client.turn) if getattr(client,"turn",None) else None)
++                 turn=hashed(client.turn) if getattr(client,"turn",None) else None,
++                 **({"withheld":withheld} if v3 else {}))
+
+
+ class Ephemeral:
+     version="pisces.codex.compat/2.protocol4"
+-    def __init__(self, grant, probe, auth):
++    def __init__(self, grant, probe, auth, *, experimental_v3=False):
++        require(type(experimental_v3) is bool and
++                (not experimental_v3 or auth is None and grant.purpose=="synthetic"),
++                "experimental_compat")
++        self.experimental_v3=experimental_v3
++        if experimental_v3:
++            self.version=V3
+         self.profile=grant.backends["codex"]
+         self.probe,self.auth,self.grant=probe,auth,grant
+         self.external=auth is not None
+@@ -268,7 +312,7 @@ class Ephemeral:
+                 else:
+                     require(cmd[0]=="/usr/bin/systemd-run" and "--pipe" in cmd,
+                             "sealed_stub")
+-            cmd[-1]="--simulate-compat"
++            cmd[-1]="--simulate-compat-v3" if self.experimental_v3 else "--simulate-compat"
+             return cmd
+         route=self.auth["restricted_route"](model=True,worker_seconds=seconds,
+                          window_seconds=limits.span(end,time.monotonic()))
+@@ -282,13 +326,15 @@ class Ephemeral:
+         process=first=terminal=None
+         scope=ExitStack()
+         dispatched=False
++        staged=False
++        withheld=None
+         route=None
+         try:
+             require(self.approved(activity.gate.grant) and not self.current,"compat_authorization")
+             activity.sending()
+             block=validate(packet,self.grant,self.external)
+             end=int(activity.gate.controls.deadline*1000)
+-            data=dict(frame="pisces.compat/2",grant=asdict(self.grant),envelope=e,
++            data=dict(frame=V3 if self.experimental_v3 else "pisces.compat/2",grant=asdict(self.grant),envelope=e,
+                       manifest=packet.manifest,block=block,deadline=end,
+                       idle_since=getattr(activity,"idle_since",int(activity.start*1000)))
+             raw=(canonical(data)+"\n").encode()
+@@ -304,9 +350,36 @@ class Ephemeral:
+                 await activity.refresh_sources()
+             activity.sending()
+             generation_release(activity)
+-            dispatched=True
++            staged=True
++            dispatched=not self.experimental_v3
+             process.stdin.write(raw)
+             await process.stdin.drain()
++            if self.experimental_v3:
++                # The selected version is synthetic only: no legacy fallback.
++                wire=hashed([*render(packet,self.grant,False),e["model"],e["effort"]])
++                binding=release_binding(data,wire)
++                line=await process.stdout.readline()
++                require(line.endswith(b"\n"),"ready_missing")
++                ready=fields(parse(line,CONTROL_FRAME),("op","request","epoch","grant","binding"))
++                require(hashed(ready)==hashed(dict(op="ready",request=req,epoch=e["epoch"],
++                        grant=e["grant"],binding=binding)),"ready_binding")
++                if self.grant.managed_image:
++                    await activity.refresh_sources()
++                activity.sending()
++                op="release"
++                try:
++                    generation_release(activity)
++                except GenerationDrain:
++                    require(generation_drain_witness(activity),"release_witness")
++                    op="withhold"
++                choice=dict(op=op,binding=binding)
++                if op=="withhold":
++                    withheld=hashed(choice)
++                else:
++                    # From the first attempted write, remote use is ambiguous.
++                    dispatched=True
++                process.stdin.write((canonical(choice)+"\n").encode())
++                await process.stdin.drain()
+             process.stdin.close()
+             notices=0
+             while True:
+@@ -316,8 +389,11 @@ class Ephemeral:
+                 require(line.endswith(b"\n") and not terminal and notices<100000,"bad_terminal")
+                 row=parse(line,RECEIPT)
+                 notices+=1
+-                require(all(row[k]==e[k] for k in ("request","epoch","grant")), "worker_binding")
++                keys=("request","epoch","grant")
++                require(hashed([row[k] for k in keys])==hashed([e[k] for k in keys])
++                        if self.experimental_v3 else all(row[k]==e[k] for k in keys),"worker_binding")
+                 op=one(row["op"],("progress","present","terminal"))
++                require(not self.experimental_v3 or dispatched or op=="terminal","premature_generation")
+                 if op=="present":
+                     await activity.present(digest(row["digest"]))
+                 elif op=="progress":
+@@ -326,9 +402,23 @@ class Ephemeral:
+                         first=max(0,int((activity.gate.controls.monotonic()-activity.start)*1000))
+                 else:
+                     terminal=fields(row,("op","request","epoch","grant","state","response","usage",
+-                            "reason","remote_end","effort","retries","submitted","turn"))
++                            "reason","remote_end","effort","retries","submitted","turn",
++                            *(("withheld",) if self.experimental_v3 else ())))
+             require(await process.wait()==0 and terminal, "compat_lost")
+             value=terminal
++            if self.experimental_v3:
++                if withheld:
++                    require(not dispatched and generation_drain_witness(activity) and
++                            value["withheld"]==withheld and value["state"]=="rejected" and
++                            value["reason"]=="withheld" and value["remote_end"] is True and
++                            type(value["submitted"]) is int and value["submitted"]==0 and
++                            type(value["retries"]) is int and value["retries"]==0 and
++                            value["effort"] is None and
++                            value["response"] is None and value["usage"] is None and
++                            value["turn"] is None and not activity.presented,"withhold_proof")
++                    return bound_receipt(packet,"rejected",reason="changed_before_send",
++                                         activity=None,usage=None,calls=0)
++                require(dispatched and value["withheld"] is None,"unexpected_withhold")
+             state=one(value["state"],("completed","rejected","unknown"))
+             require(type(value["remote_end"]) is bool and value["remote_end"]==(state!="unknown")
+                     and integer(value["submitted"],0,1)==int(activity.presented),"submission_mismatch")
+@@ -353,11 +443,11 @@ class Ephemeral:
+                               **({"capacity":packet.manifest["capacity"]} if self.profile.target else {})))
+         except (Exception,asyncio.CancelledError) as exc:
+             reason=str(exc) if type(exc) in (Fault,Rejected) else "compat_transport"
+-            if (isinstance(exc,GenerationDrain) and not dispatched
++            if (isinstance(exc,GenerationDrain) and not staged and not dispatched
+                     and generation_drain_witness(activity)):
+                 return bound_receipt(packet,"rejected",reason="changed_before_send",
+                                      activity=None,usage=None,calls=0)
+-            if dispatched:
++            if dispatched or staged:
+                 return unknown(packet,reason)
+             return bound_receipt(packet,"rejected",activity=None,usage=None,reason=reason)
+         finally:
+diff --git a/contrib/pisces-h01/tests/compat-v3-worker-fixture.py b/contrib/pisces-h01/tests/compat-v3-worker-fixture.py
+new file mode 100644
+index 0000000..79a2565
+--- /dev/null
++++ b/contrib/pisces-h01/tests/compat-v3-worker-fixture.py
+@@ -0,0 +1,29 @@
++"""Real subprocess harness, fake app-server stream: no credentials or network."""
++import os
++import sys
++import time
++from pathlib import Path
++from unittest.mock import patch
++
++from test_compat_worker_boundary import InnerProcess
++from pisces_h01.codec import canonical,parse
++from pisces_h01.continuity.providers import compat
++
++if __name__=="__main__":
++    home=Path(sys.argv[1])
++    data=parse(sys.stdin.buffer.readline(compat.MAX+1),compat.MAX)
++    inner=InnerProcess()
++    def emit(row):
++        if row["op"]=="ready":
++            (home/"ready").touch()
++            until=time.monotonic()+5
++            while not (home/"resume").exists() and time.monotonic()<until:
++                time.sleep(.01)
++            if not (home/"resume").exists():
++                raise RuntimeError("fixture_timeout")
++        print(canonical(row),flush=True)
++    with patch.object(compat.subprocess,"Popen",return_value=inner):
++        compat.serve(data,"synthetic",dict(CODEX_HOME=str(home)),
++                     emit,live=False,release_reader=sys.stdin.buffer)
++    (home/"methods").write_text(canonical([parse(line)["method"]
++                           for line in inner.stdin.getvalue().splitlines()]))
+diff --git a/contrib/pisces-h01/tests/test_compat_v3.py b/contrib/pisces-h01/tests/test_compat_v3.py
+new file mode 100644
+index 0000000..877f77d
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_compat_v3.py
+@@ -0,0 +1,284 @@
++"""Synthetic-only negotiated v3 with real worker code and bound fake stdio."""
++import asyncio
++import queue
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,invoke
++from native import BASE
++from pisces_h01.codec import canonical,parse
++from pisces_h01.continuity.providers import compat
++from test_compat_worker_boundary import InnerProcess
++from test_terra_drain import Pipe
++
++
++class ControlReader:
++    def __init__(self, frames):
++        self.frames=frames
++    def readline(self,size):
++        return self.frames.get(timeout=5)
++    def read(self,size):
++        return self.frames.get(timeout=5)
++
++
++class V3Pipe(Pipe):
++    def __init__(self):
++        super().__init__()
++        self.frames=queue.Queue()
++    def write(self,raw):
++        super().write(raw)
++        self.frames.put(raw)
++    def close(self):
++        self.frames.put(b"")
++
++
++class V3(AsyncCase):
++    def exercise(self,stage):
++        async def run(j,t,g,p):
++            outer=V3Pipe()
++            inner=InnerProcess()
++            if stage=="complete":
++                common=dict(threadId="synthetic",turnId="turn")
++                rows=[dict(id=4,result=dict(turn=dict(id="turn"))),
++                      dict(method="thread/tokenUsage/updated",params=dict(**common,
++                           tokenUsage=dict(total=dict(inputTokens=13,outputTokens=7)))),
++                      dict(method="item/completed",params=dict(**common,
++                           item=dict(type="agentMessage",text=canonical(dict(response="Synthetic reply"))))),
++                      dict(method="turn/completed",params=dict(**common,
++                           turn=dict(id="turn",status="completed")))]
++                inner.stdout.seek(0,2)
++                inner.stdout.write(b"".join((canonical(row)+"\n").encode() for row in rows))
++                inner.stdout.seek(0)
++            provider=compat.Ephemeral(g.grant,{},None,experimental_v3=True)
++            provider.command=lambda *args:["synthetic"]
++            async def launch(*args,**kwargs):
++                return outer
++            g.providers["codex"]=provider
++            inv=invoke(t)
++            inv.native["system"]=(BASE/"thinkers/continuous/shellm.md").read_text().rstrip("\n")
++            loop=asyncio.get_running_loop()
++            captured=[]
++            ready=asyncio.Event()
++            resume=asyncio.Event()
++            present_ready,present_resume=asyncio.Event(),asyncio.Event()
++            # Disable only actual OS signal timer plumbing in this thread
++            # fixture. The real protocol and app-server write code run.
++            real_popen=compat.subprocess.Popen
++            def only_fake(args,*rest,**kwargs):
++                return inner if args[0]=="synthetic" else real_popen(args,*rest,**kwargs)
++            def worker(frame):
++                def emit(row):
++                    captured.append(row)
++                    if row["op"]=="ready":
++                        loop.call_soon_threadsafe(ready.set)
++                        # Owner's drain must precede delivery of readiness.
++                        turn=asyncio.run_coroutine_threadsafe(resume.wait(),loop)
++                        turn.result(timeout=5)
++                        if stage=="bad_ready":
++                            row=dict(row,binding=dict(row["binding"],generation=999))
++                    if row["op"]=="present" and stage=="complete":
++                        loop.call_soon_threadsafe(present_ready.set)
++                        asyncio.run_coroutine_threadsafe(present_resume.wait(),loop).result(timeout=5)
++                    if row["op"]=="terminal" and stage in ("bad_ack","missing_ack"):
++                        if stage=="missing_ack":
++                            return
++                        row=dict(row,withheld="forged")
++                    if not (stage=="bad_ready" and row["op"]=="terminal"):
++                        loop.call_soon_threadsafe(outer.stdout.feed_data,(canonical(row)+"\n").encode())
++                try:
++                    with patch.object(compat.subprocess,"Popen",side_effect=only_fake), \
++                         patch.object(compat.Meter,"__enter__",lambda self:self), \
++                         patch.object(compat.Meter,"__exit__",lambda *args:None):
++                        compat.serve(frame,"synthetic",dict(CODEX_HOME=str(self.home)),
++                                     emit,live=False,release_reader=ControlReader(outer.frames))
++                finally:
++                    outer.returncode=0
++                    loop.call_soon_threadsafe(outer.stdout.feed_eof)
++            with patch.object(compat.asyncio,"create_subprocess_exec",launch):
++                result_task=g.enqueue(inv)
++                await asyncio.wait_for(outer.ready.wait(),5)
++                frame=parse(outer.frames.get_nowait(),compat.MAX)
++                self.assertEqual(frame["frame"],compat.V3)
++                worker_task=asyncio.create_task(asyncio.to_thread(worker,frame))
++                await asyncio.wait_for(ready.wait(),5)
++                if stage in ("drain","bad_ack","missing_ack"):
++                    await g.drain()
++                resume.set()
++                if stage=="complete":
++                    await asyncio.wait_for(present_ready.wait(),5)
++                    await g.drain()
++                    present_resume.set()
++                result=await asyncio.wait_for(result_task,8)
++                if stage=="bad_ready":
++                    # Parent rejects malformed readiness; it did not send
++                    # a valid release nor close as a valid protocol proof.
++                    outer.frames.put(b"")
++                await asyncio.wait_for(worker_task,8)
++            methods=[parse(row)["method"] for row in inner.stdin.getvalue().splitlines()]
++            unit=j.get("unit",result.id).data
++            if stage=="complete":
++                self.assertEqual(methods.count("turn/start"),1)
++                self.assertEqual(result.state,"completed")
++                self.assertEqual(unit["accounting"],"known")
++                self.assertEqual(result.receipt.usage["in_tok"],13)
++            elif stage=="released":
++                self.assertEqual(methods.count("turn/start"),1)
++                self.assertEqual(result.state,"unknown")
++                self.assertEqual(unit["accounting"],"unknown")
++            else:
++                self.assertEqual(methods.count("turn/start"),0)
++                if stage=="drain":
++                    self.assertEqual(result.receipt.calls,0)
++                    self.assertEqual(result.receipt.reason,"changed_before_send")
++                    self.assertEqual(unit["accounting"],"withdrawn")
++                else:
++                    self.assertEqual(result.state,"unknown")
++                    self.assertEqual(unit["accounting"],"unknown")
++        self.drive(run)
++
++    def test_opt_in_cannot_use_credentials_and_legacy_remains_default(self):
++        async def run(j,t,g,p):
++            self.assertEqual(compat.Ephemeral(g.grant,{},None).version,
++                             "pisces.codex.compat/2.protocol4")
++            with self.assertRaisesRegex(Rejected,"experimental_compat"):
++                compat.Ephemeral(g.grant,{},{"pin":"irrelevant"},experimental_v3=True)
++            frame=dict(frame=compat.V3,grant={},envelope={},manifest={},block={},deadline=1)
++            for live,reader in ((True,BytesIO()),(False,None)):
++                with self.assertRaisesRegex(Rejected,"compat_version"):
++                    compat.serve(frame,"synthetic",{},lambda row:None,live=live,release_reader=reader)
++        self.drive(run)
++
++    def subprocess_worker(self,delegated):
++        import sys
++        import socket
++        from pathlib import Path
++        from types import SimpleNamespace
++        from pisces_h01.codec import hashed
++        from pisces_h01.continuity.policy import TERRA_HOLD
++        from sandbox.period_channel import Authority,Outgoing,Port,Remote
++        async def run(j,t,g,p):
++            provider=compat.Ephemeral(g.grant,{},None,experimental_v3=True)
++            worker=Path(__file__).with_name("compat-v3-worker-fixture.py")
++            home=self.home/"v3-worker"
++            home.mkdir()
++            provider.command=lambda *args:[sys.executable,"-B",str(worker),str(home)]
++            g.providers["codex"]=provider
++            inv=invoke(t)
++            inv.native["system"]=(BASE/"thinkers/continuous/shellm.md").read_text().rstrip("\n")
++            serving=None
++            if delegated:
++                a,b=await asyncio.gather(*(Port.connect(s) for s in socket.socketpair()))
++                remote=Remote(a,p.profile)
++                remote.gate=g
++                remote.listener=asyncio.create_task(remote.listen())
++                g.providers["codex"]=remote
++                path=self.home/"v3-outer"
++                path.mkdir()
++                records={}
++                def record(k,v):
++                    with (path/k).open("x") as f:
++                        f.write(canonical(v))
++                    records[k]=v
++                outer=Authority.__new__(Authority)
++                outer.p=SimpleNamespace(used=1,record=record,path=path,control=path,cause=lambda:"")
++                outer.port,outer.controls,outer.grant=b,g.controls,g.grant
++                outer.providers={"codex":provider}
++                outer.active=outer.operation=None
++                outer.totals=[]
++                outer.tokens=TERRA_HOLD
++                outer.draining=False
++                outer.mail=None
++                outer.observer=SimpleNamespace(enabled=False)
++                async def mirror(packet):
++                    outer.active=Outgoing(outer,packet)
++                    return {"outer":{"ordinal":1,"request":packet.envelope["request"]}}
++                async def serve():
++                    row=await b.read()
++                    self.assertEqual(row["op"],"submit")
++                    self.assertEqual(row["request"],outer.active.e["request"])
++                    await outer.run_one(outer.active)
++                g.mirror=mirror
++                serving=asyncio.create_task(serve())
++            task=g.enqueue(inv)
++            async def ready():
++                while not (home/"ready").exists():
++                    if task.done():
++                        self.fail(str(task.result()))
++                    await asyncio.sleep(.01)
++            try:
++                await asyncio.wait_for(ready(),5)
++                if delegated:
++                    (path/"drain").touch()
++                    await outer.control()
++                    await asyncio.wait_for(g.drain_requested.wait(),5)
++                else:
++                    await g.drain()
++                (home/"resume").touch()
++                result=await asyncio.wait_for(task,5)
++                self.assertEqual(result.receipt.calls,0)
++                self.assertEqual(result.receipt.reason,"changed_before_send")
++                self.assertNotIn("turn/start",parse((home/"methods").read_bytes()))
++                unit=j.get("unit",result.id).data
++                self.assertEqual(unit["accounting"],"withdrawn")
++                if delegated:
++                    await serving
++                    self.assertEqual(outer.tokens,0)
++                    self.assertEqual(outer.p.used,1)
++                    self.assertEqual(outer.totals,[hashed(records["receipt-001"])])
++                    self.assertEqual(records["receipt-001"],unit["receipt"])
++                    self.assertFalse(outer.active)
++                self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
++            finally:
++                (home/"resume").touch()
++                if serving is not None:
++                    serving.cancel()
++                    await asyncio.gather(serving,return_exceptions=True)
++                    await remote.close()
++                    await asyncio.gather(a.close(),b.close())
++        self.drive(run)
++
++    def test_real_subprocess_worker_withholds_before_turn(self):
++        self.subprocess_worker(False)
++
++    def test_actual_outer_settlement_with_subprocess_v3_worker(self):
++        self.subprocess_worker(True)
++
++    def test_real_worker_withhold_after_signed_drain(self):
++        self.exercise("drain")
++
++    def test_real_worker_delayed_presentation_known_meter_after_drain(self):
++        self.exercise("complete")
++
++    def test_real_worker_released_lost_turn_ack_is_unknown(self):
++        self.exercise("released")
++
++    def test_bad_ready_never_releases(self):
++        self.exercise("bad_ready")
++
++    def test_bad_withhold_ack_keeps_hold(self):
++        self.exercise("bad_ack")
++
++    def test_missing_withhold_ack_keeps_hold(self):
++        self.exercise("missing_ack")
++
++
++from io import BytesIO
++from unittest import TestCase
++from pisces_h01.codec import Rejected
++
++
++class ReleaseFrame(TestCase):
++    def test_exact_control_and_eof(self):
++        binding=dict(request="synthetic",epoch=1,generation=1,fence=[1,1])
++        release=dict(op="release",binding=binding)
++        raw=(canonical(release)+"\n").encode()
++        self.assertEqual(compat.release_choice(BytesIO(raw),binding),release)
++        for forged in (
++            b"",raw+raw,raw.rstrip(b"\n"),raw+b"x",
++            (canonical(dict(op="retry",binding=binding))+"\n").encode(),
++            (canonical(dict(op="release",binding=dict(binding,request="other")))+"\n").encode(),
++            (canonical(dict(op="release",binding=dict(binding,fence=[2,1])))+"\n").encode(),
++            (canonical(dict(op="release",binding=dict(binding,generation=True)))+"\n").encode(),
++        ):
++            with self.subTest(forged=forged):
++                with self.assertRaises(Rejected):
++                    compat.release_choice(BytesIO(forged),binding)
+diff --git a/contrib/pisces-h01/tests/test_compat_v3_close.py b/contrib/pisces-h01/tests/test_compat_v3_close.py
+new file mode 100644
+index 0000000..3efcf0c
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_compat_v3_close.py
+@@ -0,0 +1,91 @@
++"""Actual managed channel reserve/settle/CLOSED/receipt replay, not namespace boot."""
++import asyncio
++from dataclasses import asdict
++from pathlib import Path
++import socket
++import sys
++from types import SimpleNamespace
++
++from continuity_fixture import AsyncCase,invoke
++from native import BASE
++from pisces_h01.codec import Rejected,hashed
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.providers import compat
++from sandbox import managed_period as managed
++from sandbox.period_channel import Authority,Port,Remote
++
++
++class CloseProtocol(AsyncCase):
++    def test_actual_reserve_withhold_close_and_read_persisted_receipts(self):
++        async def run(j,t,g,p):
++            provider=compat.Ephemeral(g.grant,{},None,experimental_v3=True)
++            worker=Path(__file__).with_name("compat-v3-worker-fixture.py")
++            home=self.home/"v3-worker"
++            home.mkdir(mode=0o700)
++            provider.command=lambda *args:[sys.executable,"-B",str(worker),str(home)]
++            a,b=await asyncio.gather(*(Port.connect(s) for s in socket.socketpair()))
++            remote=Remote(a,p.profile)
++            remote.gate=g
++            remote.listener=asyncio.create_task(remote.listen())
++            g.providers["codex"]=remote
++            g.mirror=remote.reserve
++            path=self.home/("v2-"+g.grant.id)
++            path.mkdir(mode=0o700)
++            owner=SimpleNamespace(active=True,real=False,path=path,control=path,
++                requests=g.grant.calls,used=0,left=lambda:60,cause=lambda:"",
++                info=dict(instance=j.instance),record=lambda k,v:managed.save(path,k,v))
++            admission=dict(epoch=j.epoch-1,root=j.control.root)
++            outer=Authority(owner,b,g.grant,provider,admission)
++            serving=asyncio.create_task(outer.serve())
++            inv=invoke(t)
++            inv.native["system"]=(BASE/"thinkers/continuous/shellm.md").read_text().rstrip("\n")
++            query=g.enqueue(inv)
++            async def ready():
++                while not (home/"ready").exists():
++                    if query.done():
++                        self.fail(str(query.result()))
++                    await asyncio.sleep(.01)
++            try:
++                await asyncio.wait_for(ready(),5)
++                self.assertEqual(owner.used,1)
++                self.assertEqual(len(list(path.glob("reservation-*"))),1)
++                self.assertFalse(outer.active.presented)
++                (path/"drain").touch()
++                await asyncio.wait_for(g.drain_requested.wait(),5)
++                (home/"resume").touch()
++                result=await asyncio.wait_for(query,5)
++                unit=j.get("unit",result.id).data
++                self.assertEqual(unit["accounting"],"withdrawn")
++                self.assertEqual(result.receipt.calls,0)
++                self.assertNotIn("turn/start",(home/"methods").read_text())
++                proof=[hashed(unit["receipt"])]
++                self.assertEqual(proof,outer.totals)
++                signature=j.checksum()
++                self.assertEqual(replay(self.control).checksum(),signature)
++                report=g.ledger.report()
++                self.assertEqual(report["used"],owner.used)
++                self.assertEqual(report["remaining"],g.grant.calls-1)
++                # Canonical existing CLOSED frame fields relevant to receipt
++                # replay. This does not invoke namespace checkpoint sealing.
++                await a.send("closed",grant=g.grant.id,epoch=j.epoch,digest=signature,
++                             root=j.control.root,proof=proof,report=report,channels=g.grant.calls)
++                closed=await asyncio.wait_for(serving,5)
++                managed.save(path,"grant",dict(authority=asdict(g.grant),root=j.control.root))
++                managed.save(path,"drained",closed)
++                _,verified=managed.receipts(path)
++                self.assertEqual(verified["proof"],proof)
++                self.assertEqual(verified["report"]["used"],1)
++                # The explicit persisted verifier rejects a false receipt
++                # hash. Never manipulate the authentic sealed archive.
++                altered=dict(closed,proof=[hashed("forged")])
++                (path/"drained").unlink()
++                managed.save(path,"drained",altered)
++                with self.assertRaisesRegex(Rejected,"receipt_mismatch"):
++                    managed.receipts(path)
++            finally:
++                (home/"resume").touch()
++                serving.cancel()
++                await asyncio.gather(serving,return_exceptions=True)
++                await remote.close()
++                await asyncio.gather(a.close(),b.close())
++        self.drive(run)
