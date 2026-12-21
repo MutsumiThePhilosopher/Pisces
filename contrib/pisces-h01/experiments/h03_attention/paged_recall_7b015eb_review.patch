@@ -46,7 +46,7 @@ index 0c9a58c..5c6dac2 100644
 -                              encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2)
 +                              encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2,
 +                              pages=memory.MAX_PAGES)
- 
+
      def frame(self, inv, profile, *, slots=3, byte_cap=3200):
          j = self.j
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
@@ -55,21 +55,21 @@ index 8af8555..d520b1f 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
 @@ -8,6 +8,7 @@ import unicodedata
  from .association import terms as lexical_terms
- 
+
  MAX_RECORDS = 96
 +MAX_PAGES = 2
  MAX_LINKS = 8
  MAX_SOURCE_CHARS = 4096
  MAX_PREVIEW_BYTES = 2048
 @@ -84,14 +85,16 @@ def _activation(record, now):
- 
- 
+
+
  def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode="current",
 -            hops=1):
 -    """Read up to 96 caller-selected evidence records, and return ranked bundles.
 +            hops=1, pages=1):
 +    """Read bounded caller-selected pages and return globally ranked bundles.
- 
+
      Records are dictionaries: ref, kind, text; optional status, links (a list
      of typed ref dictionaries), when (milliseconds), accessed (use count).
      Caller must project statuses from the verified current source/claim state.
@@ -248,6 +248,3 @@ index 65301a0..2a9979b 100644
 +            self.assertFalse(g.ledger.pending() or j.items("action") or j.items("reply"))
 +        self.drive(run,scheduling=Scheduling(image_cognition=True,broadcast=False),
 +                   options=dict(workspace=True))
--- 
-2.56.1
-

@@ -21,7 +21,7 @@ index eacf4a0..a442989 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
 @@ -80,6 +80,9 @@ class CognitiveLoop:
                                pages=memory.MAX_PAGES)
- 
+
      def frame(self, inv, profile, *, slots=3, byte_cap=3200):
 +        if getattr(self.g,"common_attention",False):
 +            from .common_workspace import frame
@@ -255,7 +255,7 @@ index fa740c1..1b68d6f 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 @@ -113,10 +113,19 @@ class Activity:
- 
+
  class Gateway:
      def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
 -                 workspace=None, horizon=None):
@@ -428,9 +428,6 @@ index 0000000..b9d8099
 +
 +    def test_common_generation_drives_two_distinct_backend_packets(self):
 +        self.exercise(True)
--- 
-2.56.1
-
 
 From ff6d95d4b3dc7130b2b5e9281caf4d4c410d48f3 Mon Sep 17 00:00:00 2001
 From: Owl <owl@local>
@@ -492,7 +489,7 @@ index b9d8099..04c9112 100644
  from dataclasses import replace
 +from copy import deepcopy
  from unittest.mock import patch
- 
+
  from continuity_fixture import AsyncCase, Provider, invoke, message
 -from pisces_h01.codec import canonical
 +from pisces_h01.codec import Rejected, canonical, hashed, key
@@ -554,7 +551,7 @@ index b9d8099..04c9112 100644
                  self.assertTrue(continued.usable)
                  new_a,ca=view(p)
 @@ -99,3 +123,41 @@ class NativeCommonBoard(AsyncCase):
- 
+
      def test_common_generation_drives_two_distinct_backend_packets(self):
          self.exercise(True)
 +
@@ -595,6 +592,3 @@ index b9d8099..04c9112 100644
 +            self.drive(never,calls=6,receive=1024,extra=(Provider(flash),),
 +                       scheduling=Scheduling(image_cognition=True,image_recall=False),
 +                       options=dict(workspace=True,common_attention=True),paired_dm=True)
--- 
-2.56.1
-

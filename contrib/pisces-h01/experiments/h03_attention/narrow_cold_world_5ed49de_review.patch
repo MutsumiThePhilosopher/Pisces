@@ -28,7 +28,7 @@ index 42715c8..eacf4a0 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
 @@ -136,11 +136,11 @@ class CognitiveLoop:
                                 pending=bool(self.g.ledger.pending())),.1)
- 
+
          if self.g.compiler.workspace:
 -            # A wide request may rebuild from cold after compilation. Keep
 -            # still-elected world rows eligible for the same image election;
@@ -48,7 +48,7 @@ index 196f70c..48884ac 100644
 +++ b/contrib/pisces-h01/tests/test_image_cold_world.py
 @@ -15,13 +15,21 @@ class ColdWorld(AsyncCase):
      setup_run=fixture.WorldFeedback.setup_run
- 
+
      def test_currently_elected_belief_survives_cold_request(self):
 +        self.exercise_current(True)
 +
@@ -102,7 +102,7 @@ index 196f70c..48884ac 100644
          self.drive(run,journal=j,profile=p,calls=4,receive=10000,
 -                   scheduling=Scheduling(image_cognition=True).window(),options=dict(workspace=True))
 +                   scheduling=cfg.window() if wide else cfg,options=dict(workspace=True))
- 
+
      def test_old_world_row_is_not_replayed_after_measurement_changes(self):
 +        self.exercise_revision(True)
 +
@@ -121,7 +121,7 @@ index 196f70c..48884ac 100644
 +        p=profile(mode="tools",calls=4,buffer_seconds=450)
 +        if wide:
 +            p=window(p)
- 
+
          async def run(j,t,g,_):
              http=HTTP([chat("One."),chat("Two.")])
 @@ -80,5 +101,6 @@ class ColdWorld(AsyncCase):
@@ -132,6 +132,3 @@ index 196f70c..48884ac 100644
          self.drive(run,journal=j,profile=p,calls=4,receive=10000,
 -                   scheduling=Scheduling(image_cognition=True).window(),options=dict(workspace=True))
 +                   scheduling=cfg.window() if wide else cfg,options=dict(workspace=True))
--- 
-2.56.1
-
