@@ -738,6 +738,7 @@ def refusal_label(receipt, cap):
     from pisces_h01.continuity.ledger import metered_refusal
     if metered_refusal(receipt, cap):
         return {"incomplete_content_filter": "provider_filter",
+                "idle_timeout": "provider_idle_timeout",
                 "incomplete_insufficient_system_resource": "provider_resource",
                 "empty_response": "empty_response"}.get(receipt["reason"], "unusable_response")
 

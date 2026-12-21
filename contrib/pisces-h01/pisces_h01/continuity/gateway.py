@@ -392,7 +392,8 @@ class Gateway:
             if rec is None:
                 # Timeouts cannot be renewed by keep-alives. Revoke before signalling.
                 if not active.stopped:
-                    await self._interrupt(active, "expired" if not self.controls.left() else "inactivity")
+                    cause=self.controls.status(e["role"])
+                    await self._interrupt(active, cause or "inactivity")
                 grace = max(0, min(2, self.controls.left()/1000))
                 done, _ = await asyncio.wait([task], timeout=grace)
                 rec = task.result() if done and not task.cancelled() else unknown(p, "interrupt_unconfirmed")
@@ -401,7 +402,7 @@ class Gateway:
                         ("epoch", "provider", "model", "generation", "grant")), "receipt_binding")
             rec.wire()
             rec = check_native(rec,e)
-        except (Exception, asyncio.CancelledError) as exc:
+        except (Exception, asyncio.CancelledError):
             # A reservation before any adapter dispatch is still counted against the local ceiling.
             rec = (unknown(p, "transport_or_schema") if task is not None else
                    bound_receipt(p, "rejected", reason="before_dispatch", activity=None, usage=None))

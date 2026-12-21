@@ -142,10 +142,53 @@ class Client(rpc.Client):
             self.turn=reply["turn"]["id"]
         return reply
 
+    def finish_idle(self,deadline):
+        """Revoke this exact turn. Only harvest a raced, billed completion.
+
+        The interrupt ACK and the app-server's local interrupted event say
+        nothing about upstream billing. Never decode output or renew progress.
+        """
+        if (self.complete or self.started!=1 or not self.notified
+                or not getattr(self,"turn",None) or self.retries or self.phase!="response"):
+            return
+        self.phase="interrupt"
+        meter=None
+        try:
+            with rpc.IdleClock(1,min(deadline,int(time.monotonic()*1000)+400)):
+                cancel=dict(id=5,method="turn/interrupt",
+                            params=dict(threadId=self.thread,turnId=self.turn))
+                self.p.stdin.write((canonical(cancel)+"\n").encode())
+                self.p.stdin.flush()
+                while True:
+                    row=self.pending.pop(0) if self.pending else self.read()
+                    method=row.get("method")
+                    params=row.get("params",{})
+                    if method=="error":
+                        return
+                    if (params.get("threadId")!=self.thread
+                            or params.get("turnId",self.turn)!=self.turn):
+                        continue
+                    if method=="thread/tokenUsage/updated" and params.get("turnId")==self.turn:
+                        current=self.token_counts(params)
+                        prior=meter or self.measured or {}
+                        if any(current[k]<prior.get(k,0) for k in ("in_tok","out_tok")):
+                            return
+                        meter=current
+                    if method=="turn/completed" and params["turn"]["id"]==self.turn:
+                        if (params["turn"]["status"]=="completed" and meter
+                                and meter["in_tok"]>0 and meter["out_tok"]>0
+                                and not params["turn"].get("error") and not self.retries):
+                            self.measured=meter
+                            self.complete=True
+                        return
+        except (rpc.ProtocolError,Rejected,OSError,KeyError,TypeError,ValueError,AttributeError):
+            # Lost or malformed evidence leaves the reservation in place.
+            return
+
 
 def serve(data,cli,env,emit,*,live):
     """Runs only in the restricted provider unit or in a networkless test namespace."""
-    fields(data,("frame","grant","envelope","manifest","block","deadline"))
+    fields(data,("frame","grant","envelope","manifest","block","deadline"),("idle_since",))
     require(data["frame"]=="pisces.compat/2","compat_version")
     grant=Grant.load(data["grant"])
     p=Packet(data["envelope"],canonical(data["block"]).encode(),data["manifest"])
@@ -161,6 +204,10 @@ def serve(data,cli,env,emit,*,live):
     def send(op,**content):
         emit(dict(op=op,request=e["request"],epoch=e["epoch"],grant=grant.id,**content))
     clock=Meter(e["inactivity_ms"]//1000,integer(data["deadline"],1),send)
+    # Both controllers and the worker share CLOCK_MONOTONIC. Route setup
+    # consumes the original quiet interval, never a second full interval.
+    if live or "idle_since" in data:
+        clock.last=min(clock.last,integer(data.get("idle_since"),1)/1000)
     with tempfile.TemporaryDirectory() as directory:
         with subprocess.Popen([cli,*rpc.FLAGS,"--log-dir",directory],env=env,cwd=directory,
                 stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL) as proc:
@@ -174,13 +221,15 @@ def serve(data,cli,env,emit,*,live):
                     result=dict(response=reply["response"],usage=usage(reply["usage"]),
                                 state="completed",reason=None,remote_end=True)
             except (rpc.ProtocolError,Rejected) as exc:
+                if str(exc)=="idle_timeout":
+                    client.finish_idle(data["deadline"])
                 known=client.complete or not client.started
                 result=dict(response=None,reason=str(exc),state="rejected" if known else "unknown",
                             remote_end=known,usage=client.measured)
             finally:
                 proc.terminate()
                 try:
-                    proc.wait(timeout=3)
+                    proc.wait(timeout=.15 if client.phase=="interrupt" else 3)
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     proc.wait(timeout=3)
@@ -190,7 +239,7 @@ def serve(data,cli,env,emit,*,live):
 
 
 class Ephemeral:
-    version="pisces.codex.compat/2.protocol3"
+    version="pisces.codex.compat/2.protocol4"
     def __init__(self, grant, probe, auth):
         self.profile=grant.backends["codex"]
         self.probe,self.auth,self.grant=probe,auth,grant
@@ -239,7 +288,8 @@ class Ephemeral:
             block=validate(packet,self.grant,self.external)
             end=int(activity.gate.controls.deadline*1000)
             data=dict(frame="pisces.compat/2",grant=asdict(self.grant),envelope=e,
-                      manifest=packet.manifest,block=block,deadline=end)
+                      manifest=packet.manifest,block=block,deadline=end,
+                      idle_since=getattr(activity,"idle_since",int(activity.start*1000)))
             raw=(canonical(data)+"\n").encode()
             integer(len(raw),1,MAX)
             route=asyncio.create_task(asyncio.to_thread(self.command,scope,e["inactivity_ms"]//1000,end))
@@ -248,7 +298,7 @@ class Ephemeral:
             process=await asyncio.create_subprocess_exec(*args,limit=RECEIPT,close_fds=True,
                         stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
-            self.current=(req,process)
+            self.current=(req,process,activity)
             if self.grant.managed_image:
                 await activity.refresh_sources()
             activity.sending()
@@ -285,6 +335,11 @@ class Ephemeral:
                         and not value["retries"],"unverified_completion")
                 rpc.native_reply(dict(response=value["response"]),e["receive"],
                                  shared=e["role"]=="monolith",measured=value["usage"]["out_tok"])
+                if getattr(activity,"interruption",None)=="inactivity":
+                    state="rejected"
+                    value=dict(value,reason="idle_timeout")
+            idle=(state=="rejected" and value["reason"]=="idle_timeout" and
+                  value["submitted"] and value["turn"] and value["remote_end"])
             return bound_receipt(packet,state,effective=value["effort"],
                 effort_basis="request_ack" if value["turn"] else "unknown",
                 remote_end=value["remote_end"],activity=value["turn"],usage=usage(value["usage"]),
@@ -292,6 +347,7 @@ class Ephemeral:
                 first_ms=first,retries=integer(value["retries"]),calls=None,
                 protocol=dict(usage_basis="ephemeral",input_kind="cold",
                               effort_field="turn/start.effort",wire_bytes=len(raw),
+                              **({"tail":"idle_completed"} if idle else {}),
                               **({"capacity":packet.manifest["capacity"]} if self.profile.target else {})))
         except (Exception,asyncio.CancelledError) as exc:
             reason=str(exc) if type(exc) in (Fault,Rejected) else "compat_transport"
@@ -319,7 +375,17 @@ class Ephemeral:
 
     async def interrupt(self,request):
         if self.current and self.current[0]==request:
-            await self.stop(self.current[1])
+            _,process,activity=self.current
+            if getattr(activity,"interruption",None)=="inactivity":
+                # The worker already enforces this same idle deadline. Keep
+                # its pipe open briefly for the receipt, never for new work.
+                grace=min(.75,activity.gate.controls.left()/1000)
+                if grace>0:
+                    try:
+                        await asyncio.wait_for(process.wait(),grace)
+                    except TimeoutError:
+                        pass
+            await self.stop(process)
             # A dead transport is not proof of a remote terminal.
             return "unknown"
         return "unsupported"
