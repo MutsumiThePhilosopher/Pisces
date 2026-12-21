@@ -17,7 +17,7 @@ index 63befa4..06c50d4 100644
 @@ -279,13 +279,16 @@ class Cognition:
          self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
          self.h.wake.set()
- 
+
 -    def candidates(self,preferred=None):
 -        ready = list(ordinary(self.j,self.j.clock()))
 +    def eligible_threads(self):
@@ -37,7 +37,7 @@ index 63befa4..06c50d4 100644
 @@ -293,19 +296,23 @@ class Cognition:
          # stretch, permits continue to compete with other requests.
          return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
- 
+
 +    def _outbound_busy(self):
 +        return self.dm.outbound.ready() or self.dm.outbound.working or self.dm.acting.locked()
 +
@@ -101,7 +101,7 @@ index 63befa4..06c50d4 100644
 +            if not self.cfg.exploration and not self.eligible_threads():
                  return "quiet"
          return None
- 
+
 diff --git a/contrib/pisces-h01/tests/test_scheduler_consolidation.py b/contrib/pisces-h01/tests/test_scheduler_consolidation.py
 new file mode 100644
 index 0000000..3483622
@@ -302,6 +302,3 @@ index 0000000..3483622
 +                await future
 +            self.assertFalse(p.calls)
 +        self.drive(run)
--- 
-2.56.1
-

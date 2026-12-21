@@ -28,6 +28,11 @@ before and after. Room call sites in stop_reason 3 -> 2; full candidates
 call 1 -> 0; shared outbound readiness one helper. This is modest genuine
 deduplication; not full state-machine simplification or formal deployment.
 
-Patch hash a706eae03e7c77594e90aeaa0fe33ededf1c277910ad3910a7d299403b036402;
+Patch hash 191f90ad92e609a187689c937c45276dc384dc713cb43ffe2467baa131d8f3b5;
 green log 761ae1e3dcabd985c3890ca8536cad5990b2e552c39ef40802634f25ad8c4d00,
 base log 6147c952fc0499213ca9b71ae86a2c7d6590d0cae02d37a24be7d01e96434e94.
+
+The patch in this checkout omits the Git mail footer and normalizes empty
+context lines. The original in `c11f63c` has SHA256
+`a706eae03e7c77594e90aeaa0fe33ededf1c277910ad3910a7d299403b036402`. Both versions produce the same
+tree on the base named above. Apply this candidate only to that base.

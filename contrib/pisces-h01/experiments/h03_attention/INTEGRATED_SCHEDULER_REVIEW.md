@@ -27,5 +27,10 @@ run if10 ->11, shutdown if6 ->7; helper foreground_authorized one if.
 This removes duplicate policy/transition construction, not net branch
 count; two previously separate correctness fixes add explicit checks.
 No production deployment or real model calls.
-Patch SHA256 083020653a5fae71abcec7a063072dd57ac2576c432290341d0f2e9557dbd8e2;
+Patch SHA256 f4f35d9f633698a48d7d89a5f6cfd0bf30a15d71a5e7d01c33983e0453aa0a8c;
 test log SHA256 ef7d1f57c0a2d974e6287a2244424fea92a6cffdfa9e24611eb749502f63af1e.
+
+The patch in this checkout omits the Git mail footer and normalizes empty
+context lines. The original in `f582162` has SHA256
+`083020653a5fae71abcec7a063072dd57ac2576c432290341d0f2e9557dbd8e2`. Both versions produce the same
+tree on the base named above. Apply this candidate only to that base.
