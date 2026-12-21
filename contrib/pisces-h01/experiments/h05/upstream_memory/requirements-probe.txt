@@ -1,0 +1,4 @@
+# Probe-only; exact installed CPU versions. Upstream full locks are separately pinned.
+# Install torch from official CPU wheel index, not default GPU wheel.
+numpy==2.3.5
+torch==2.9.1+cpu

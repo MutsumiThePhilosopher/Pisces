@@ -1,0 +1,41 @@
+{
+  "cuda_available": false,
+  "cuda_build": null,
+  "install": [
+    "python -m venv env/venv",
+    "env/venv/bin/python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.9.1+cpu",
+    "env/venv/bin/python -m pip install -r requirements-cpu.txt"
+  ],
+  "libseccomp": "libseccomp.so.2",
+  "logical_cpus": 9,
+  "machine": "x86_64",
+  "notes": "Actual test venv inherited system-site packages; versions are pinned here for recreation. No provider calls/GPU/Runpod. Pin OS kernel/libseccomp separately; measured baseline uses CPU-only torch.",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "python": "3.12.16",
+  "torch_version": "2.9.1+cpu",
+  "versions": {
+    "PyYAML": "6.0.3",
+    "certifi": "2026.10.19",
+    "charset-normalizer": "3.5.3",
+    "filelock": "4.6.1",
+    "fsspec": "2026.9.0",
+    "hf-xet": "1.8.2",
+    "huggingface-hub": "0.35.3",
+    "idna": "3.18",
+    "jinja2": "3.1.6",
+    "markupsafe": "3.0.3",
+    "mpmath": "1.3.0",
+    "networkx": "3.7",
+    "numpy": "2.3.5",
+    "packaging": "26.4",
+    "psutil": "7.2.2",
+    "requests": "2.34.2",
+    "scipy": "1.17.0",
+    "setuptools": "84.2.1",
+    "sympy": "1.14.0",
+    "torch": "2.9.1+cpu",
+    "tqdm": "4.70.2",
+    "typing-extensions": "4.16.0",
+    "urllib3": "2.8.1"
+  }
+}

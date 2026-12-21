@@ -1,0 +1,242 @@
+[
+  {
+    "run": "cmm_full_101.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 377,
+    "normal_gold_hits": 199,
+    "swapped_gold_hits": 67,
+    "swapped_donor_hits": 204,
+    "normal_donor_hits": 61,
+    "prediction_changed": 292
+  },
+  {
+    "run": "cmm_full_101.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 375,
+    "normal_gold_hits": 196,
+    "swapped_gold_hits": 62,
+    "swapped_donor_hits": 203,
+    "normal_donor_hits": 44,
+    "prediction_changed": 296
+  },
+  {
+    "run": "cmm_full_101.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 390,
+    "normal_gold_hits": 192,
+    "swapped_gold_hits": 64,
+    "swapped_donor_hits": 171,
+    "normal_donor_hits": 67,
+    "prediction_changed": 294
+  },
+  {
+    "run": "cmm_full_101.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 387,
+    "normal_gold_hits": 184,
+    "swapped_gold_hits": 60,
+    "swapped_donor_hits": 187,
+    "normal_donor_hits": 61,
+    "prediction_changed": 293
+  },
+  {
+    "run": "cmm_full_233.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 375,
+    "normal_gold_hits": 194,
+    "swapped_gold_hits": 51,
+    "swapped_donor_hits": 196,
+    "normal_donor_hits": 69,
+    "prediction_changed": 287
+  },
+  {
+    "run": "cmm_full_233.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 396,
+    "normal_gold_hits": 200,
+    "swapped_gold_hits": 60,
+    "swapped_donor_hits": 226,
+    "normal_donor_hits": 66,
+    "prediction_changed": 306
+  },
+  {
+    "run": "cmm_full_233.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 387,
+    "normal_gold_hits": 200,
+    "swapped_gold_hits": 80,
+    "swapped_donor_hits": 191,
+    "normal_donor_hits": 64,
+    "prediction_changed": 279
+  },
+  {
+    "run": "cmm_full_233.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 379,
+    "normal_gold_hits": 196,
+    "swapped_gold_hits": 50,
+    "swapped_donor_hits": 198,
+    "normal_donor_hits": 55,
+    "prediction_changed": 294
+  },
+  {
+    "run": "cmm_full_509.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 388,
+    "normal_gold_hits": 200,
+    "swapped_gold_hits": 58,
+    "swapped_donor_hits": 196,
+    "normal_donor_hits": 50,
+    "prediction_changed": 303
+  },
+  {
+    "run": "cmm_full_509.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 394,
+    "normal_gold_hits": 152,
+    "swapped_gold_hits": 85,
+    "swapped_donor_hits": 168,
+    "normal_donor_hits": 95,
+    "prediction_changed": 204
+  },
+  {
+    "run": "cmm_full_509.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 385,
+    "normal_gold_hits": 184,
+    "swapped_gold_hits": 65,
+    "swapped_donor_hits": 200,
+    "normal_donor_hits": 68,
+    "prediction_changed": 284
+  },
+  {
+    "run": "cmm_full_509.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 360,
+    "normal_gold_hits": 139,
+    "swapped_gold_hits": 64,
+    "swapped_donor_hits": 135,
+    "normal_donor_hits": 70,
+    "prediction_changed": 186
+  },
+  {
+    "run": "plastic_full_101.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 377,
+    "normal_gold_hits": 198,
+    "swapped_gold_hits": 69,
+    "swapped_donor_hits": 204,
+    "normal_donor_hits": 55,
+    "prediction_changed": 297
+  },
+  {
+    "run": "plastic_full_101.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 375,
+    "normal_gold_hits": 196,
+    "swapped_gold_hits": 60,
+    "swapped_donor_hits": 215,
+    "normal_donor_hits": 43,
+    "prediction_changed": 300
+  },
+  {
+    "run": "plastic_full_101.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 390,
+    "normal_gold_hits": 183,
+    "swapped_gold_hits": 64,
+    "swapped_donor_hits": 170,
+    "normal_donor_hits": 69,
+    "prediction_changed": 289
+  },
+  {
+    "run": "plastic_full_101.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 387,
+    "normal_gold_hits": 179,
+    "swapped_gold_hits": 61,
+    "swapped_donor_hits": 189,
+    "normal_donor_hits": 60,
+    "prediction_changed": 295
+  },
+  {
+    "run": "plastic_full_233.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 375,
+    "normal_gold_hits": 183,
+    "swapped_gold_hits": 56,
+    "swapped_donor_hits": 205,
+    "normal_donor_hits": 65,
+    "prediction_changed": 290
+  },
+  {
+    "run": "plastic_full_233.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 396,
+    "normal_gold_hits": 192,
+    "swapped_gold_hits": 74,
+    "swapped_donor_hits": 199,
+    "normal_donor_hits": 62,
+    "prediction_changed": 283
+  },
+  {
+    "run": "plastic_full_233.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 387,
+    "normal_gold_hits": 188,
+    "swapped_gold_hits": 89,
+    "swapped_donor_hits": 176,
+    "normal_donor_hits": 65,
+    "prediction_changed": 268
+  },
+  {
+    "run": "plastic_full_233.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 379,
+    "normal_gold_hits": 185,
+    "swapped_gold_hits": 62,
+    "swapped_donor_hits": 177,
+    "normal_donor_hits": 69,
+    "prediction_changed": 282
+  },
+  {
+    "run": "plastic_full_509.pairs.npz",
+    "split": "heldout_iid",
+    "same_input_different_answer_n": 388,
+    "normal_gold_hits": 193,
+    "swapped_gold_hits": 51,
+    "swapped_donor_hits": 201,
+    "normal_donor_hits": 53,
+    "prediction_changed": 297
+  },
+  {
+    "run": "plastic_full_509.pairs.npz",
+    "split": "delay_ood",
+    "same_input_different_answer_n": 394,
+    "normal_gold_hits": 159,
+    "swapped_gold_hits": 71,
+    "swapped_donor_hits": 174,
+    "normal_donor_hits": 71,
+    "prediction_changed": 225
+  },
+  {
+    "run": "plastic_full_509.pairs.npz",
+    "split": "revision_heldout",
+    "same_input_different_answer_n": 385,
+    "normal_gold_hits": 184,
+    "swapped_gold_hits": 67,
+    "swapped_donor_hits": 179,
+    "normal_donor_hits": 72,
+    "prediction_changed": 275
+  },
+  {
+    "run": "plastic_full_509.pairs.npz",
+    "split": "revision_delay_noisy_ood",
+    "same_input_different_answer_n": 360,
+    "normal_gold_hits": 140,
+    "swapped_gold_hits": 69,
+    "swapped_donor_hits": 142,
+    "normal_donor_hits": 76,
+    "prediction_changed": 225
+  }
+]

@@ -1,0 +1,19 @@
+requirement,status,evidence,scope_limit
+N01,PARTIAL,baseline structured synthetic events only,no natural language encoder robustness evidence
+N02,PARTIAL,run_pairs.py and pairs/manifest.json,three paired histories only; correctness not guaranteed; broader ablations sibling baselines
+N03,PARTIAL,advance(2) executes after seal; run_closed.py checks parent/child equivalence,not evidence extra steps improve correctness
+N04,PARTIAL,zero external requests during real sealed internal ticks,time controlled; no sustained autonomous continuous clock
+N05,NOT_RUN,long matrix research sibling,runner itself only GRU
+N06,NOT_RUN,plastic research sibling,runner itself only GRU
+N07,PARTIAL,preset test worlds and heldout twohop cases isolated,small sample and weak accuracy cannot claim transfer
+N08,PARTIAL,dynamic tasks scored in run_closed,no robust calibration/unknown rejection in harness
+N09,PASS,12 preset sealed learned-GRU cases and negative tests; state after seal; query after restore,scoped fixed trusted adapter and generated histories only; not arbitrary native code bootstrap isolation
+N09_NATIVE_BOOT_AUDIT,PARTIAL,Python startup audit read allowlist; seccomp kernel wall verified after sealing,host ptrace denied; Landlock ENOSYS; cannot exhaustively audit native preseal reads
+N10,NOT_RUN,no runtime schedule or GWT integration,P0 research only
+N11,PARTIAL,child CPU readout wall time RSS state bytes,actual remote comparison NOT_RUN
+N12,PARTIAL,malformed/cross-scope/profile snapshot rejected and local controlled errors,production fault routing and authority integration NOT_RUN
+N13,PARTIAL,cold process restore numeric state exact across 12 Cases,longitudinal life and migration/forgotten data NOT_RUN
+PS04,PARTIAL,paired historical state contributes to local output,no long production behavior
+PS06,NOT_RUN,zero API multi-tick execution alone insufficient,no reproducible unseen-task tick benefit claim in this harness
+PS08,PARTIAL,bounded state closed synthetic structured question tests,strict long speech/code/natural language open answer NOT_RUN
+PS09,NOT_RUN,weights frozen for evaluation,plasticity evidence separate sibling

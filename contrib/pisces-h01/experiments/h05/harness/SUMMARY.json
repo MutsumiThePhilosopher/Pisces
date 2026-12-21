@@ -1,0 +1,45 @@
+{
+  "checkpoint_version": "numeric-state.v2",
+  "unittest": {
+    "passed": 5,
+    "total": 5,
+    "source": "unit-final.log"
+  },
+  "n09": {
+    "cases": 12,
+    "boundary_pass": 12,
+    "correct": 5,
+    "state_bytes": 256,
+    "checkpoint_wire_bytes": 777,
+    "wall_s": 18.501973765999992,
+    "max_child_peak_rss_kib": 290252,
+    "median_readout_ms": 0.23901,
+    "median_whole_process_s": 1.4870297835,
+    "min_audit_events": 1254,
+    "max_audit_events": 1254
+  },
+  "paired_n02": {
+    "pairs": 3,
+    "changed_logits": 3,
+    "changed_class": 3,
+    "both_correct": 2
+  },
+  "scope": "trusted harness synthetic data; bootstrap native audit PARTIAL; PS06/08/09 strict unattained",
+  "source_hashes": {
+    "closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "run_closed.py": "83078428ecd8428df11ed1292226f8b53371c1458f00f303f4bab184978ac035",
+    "run_pairs.py": "e6a37245baebd63d1a780b090e4da84f03be99f3f58f405df0df2bb6acac2810",
+    "seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e"
+  },
+  "results_hashes": {
+    "results/manifest.json": "05fd288b81f99f4bd25a836fc753bb8040579d79ec5dedcbb09bf6069b03d42f",
+    "pairs/manifest.json": "fb4ee5a6c047d5bdaa143b90b523c904b2c8e3cc374778e2e4108223225790be"
+  },
+  "unit_test_source_hashes": {
+    "tests/test_harness.py": "d8fe0aaa6ecb729913b1458ece01d005b0b67da26048a3f8cf856de220bc95ab",
+    "tests/synthetic_core.py": "4384ccaf492ff27f8592a3ad8e7be51fb48e81088573b3c392350ac0d30d8cbe"
+  },
+  "test_log_sha256": "90ae2c9e76b66695f37a580ec478a7f79f2063d239345d703a2891d4ee91231f"
+}

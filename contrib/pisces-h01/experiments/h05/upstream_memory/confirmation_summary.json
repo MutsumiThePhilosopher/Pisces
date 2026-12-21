@@ -1,0 +1,4398 @@
+{
+  "runs": 15,
+  "raw_pairs_rows_audited": 184320,
+  "summary": [
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.232421875,
+        0.251953125,
+        0.255859375
+      ],
+      "mean": 0.24674479166666666,
+      "sample_std": 0.012556836928376244,
+      "t95_interval": [
+        0.21554936190982085,
+        0.2779402214235125
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.244140625,
+        0.265625,
+        0.21484375
+      ],
+      "mean": 0.24153645833333334,
+      "sample_std": 0.0254905884771509,
+      "t95_interval": [
+        0.17820921542691037,
+        0.3048637012397563
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.529296875,
+        0.453125,
+        0.265625
+      ],
+      "mean": 0.416015625,
+      "sample_std": 0.13569651322407617,
+      "t95_interval": [
+        0.07889959246122585,
+        0.7531316575387741
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.248046875,
+        0.263671875,
+        0.234375
+      ],
+      "mean": 0.24869791666666666,
+      "sample_std": 0.014659284178642842,
+      "t95_interval": [
+        0.212279296875,
+        0.28511653645833335
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.232421875,
+        0.251953125,
+        0.22265625
+      ],
+      "mean": 0.23567708333333334,
+      "sample_std": 0.014917238590351042,
+      "t95_interval": [
+        0.19861761754065452,
+        0.2727365491260122
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.244140625,
+        0.26953125,
+        0.248046875
+      ],
+      "mean": 0.25390625,
+      "sample_std": 0.013671875,
+      "t95_interval": [
+        0.21994068855808452,
+        0.2878718114419155
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.537109375,
+        0.494140625,
+        0.51171875
+      ],
+      "mean": 0.5143229166666666,
+      "sample_std": 0.02160242190499617,
+      "t95_interval": [
+        0.4606551945357718,
+        0.5679906387975615
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.259765625,
+        0.248046875,
+        0.22265625
+      ],
+      "mean": 0.24348958333333334,
+      "sample_std": 0.0189697946410592,
+      "t95_interval": [
+        0.19636219770250984,
+        0.29061696896415684
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2265625,
+        0.2734375,
+        0.255859375
+      ],
+      "mean": 0.251953125,
+      "sample_std": 0.023680382134730744,
+      "t95_interval": [
+        0.19312304687499998,
+        0.310783203125
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.248046875,
+        0.244140625,
+        0.220703125
+      ],
+      "mean": 0.23763020833333334,
+      "sample_std": 0.014788823817188212,
+      "t95_interval": [
+        0.20088976826813607,
+        0.27437064839853065
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.4765625,
+        0.431640625,
+        0.2734375
+      ],
+      "mean": 0.3938802083333333,
+      "sample_std": 0.10669736738261262,
+      "t95_interval": [
+        0.12880786181723686,
+        0.6589525548494297
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.25,
+        0.232421875
+      ],
+      "mean": 0.24088541666666666,
+      "sample_std": 0.008807128423482215,
+      "t95_interval": [
+        0.21900553101860265,
+        0.26276530231473066
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.21875,
+        0.25390625,
+        0.248046875
+      ],
+      "mean": 0.240234375,
+      "sample_std": 0.018835255392564365,
+      "t95_interval": [
+        0.19344123036473126,
+        0.28702751963526874
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.28125,
+        0.251953125
+      ],
+      "mean": 0.2578125,
+      "sample_std": 0.021126277004671814,
+      "t95_interval": [
+        0.20532768283767908,
+        0.3102973171623209
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.515625,
+        0.498046875,
+        0.4375
+      ],
+      "mean": 0.4837239583333333,
+      "sample_std": 0.040984611290461305,
+      "t95_interval": [
+        0.38190432255117573,
+        0.585543594115491
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.28515625,
+        0.248046875
+      ],
+      "mean": 0.2578125,
+      "sample_std": 0.024000401811415054,
+      "t95_interval": [
+        0.198187384764798,
+        0.317437615235202
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.53125,
+        0.498046875,
+        0.3671875
+      ],
+      "mean": 0.4654947916666667,
+      "sample_std": 0.08674015548503304,
+      "t95_interval": [
+        0.2500029091993248,
+        0.6809866741340086
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.228515625,
+        0.267578125
+      ],
+      "mean": 0.24544270833333334,
+      "sample_std": 0.02004531812283939,
+      "t95_interval": [
+        0.19564335862277477,
+        0.2952420580438919
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.228515625,
+        0.259765625
+      ],
+      "mean": 0.24283854166666666,
+      "sample_std": 0.01578692142315383,
+      "t95_interval": [
+        0.2036184895833333,
+        0.28205859375
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.521484375,
+        0.50390625,
+        0.37890625
+      ],
+      "mean": 0.4680989583333333,
+      "sample_std": 0.07774157211238533,
+      "t95_interval": [
+        0.27496260035943976,
+        0.6612353163072269
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.5234375,
+        0.501953125,
+        0.37109375
+      ],
+      "mean": 0.4654947916666667,
+      "sample_std": 0.08245642542033313,
+      "t95_interval": [
+        0.26064514347320056,
+        0.6703444398601328
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.5,
+        0.501953125,
+        0.26953125
+      ],
+      "mean": 0.423828125,
+      "sample_std": 0.13362858189919785,
+      "t95_interval": [
+        0.0918495332638089,
+        0.755806716736191
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.52734375,
+        0.50390625,
+        0.375
+      ],
+      "mean": 0.46875,
+      "sample_std": 0.08203125,
+      "t95_interval": [
+        0.2649566313485072,
+        0.6725433686514928
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.25390625,
+        0.228515625,
+        0.248046875
+      ],
+      "mean": 0.24348958333333334,
+      "sample_std": 0.013294647042097745,
+      "t95_interval": [
+        0.2104611837204821,
+        0.27651798294618457
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.517578125,
+        0.51953125,
+        0.51171875
+      ],
+      "mean": 0.5162760416666666,
+      "sample_std": 0.00406575390520729,
+      "t95_interval": [
+        0.5061753338943219,
+        0.5263767494390114
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.23828125,
+        0.28125
+      ],
+      "mean": 0.2604166666666667,
+      "sample_std": 0.021513947450336336,
+      "t95_interval": [
+        0.2069687450039438,
+        0.31386458832938957
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.23828125,
+        0.29296875
+      ],
+      "mean": 0.2643229166666667,
+      "sample_std": 0.027436598314720673,
+      "t95_interval": [
+        0.1961611271669968,
+        0.3324847061663366
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.513671875,
+        0.5234375,
+        0.51953125
+      ],
+      "mean": 0.5188802083333334,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        0.5066690480767868,
+        0.5310913685898799
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.51171875,
+        0.5234375,
+        0.509765625
+      ],
+      "mean": 0.5149739583333334,
+      "sample_std": 0.007394411908594106,
+      "t95_interval": [
+        0.49660373830073473,
+        0.5333441783659321
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.513671875,
+        0.51171875,
+        0.435546875
+      ],
+      "mean": 0.4869791666666667,
+      "sample_std": 0.04455237528886881,
+      "t95_interval": [
+        0.37629599846498624,
+        0.5976623348683472
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.515625,
+        0.5234375,
+        0.521484375
+      ],
+      "mean": 0.5201822916666666,
+      "sample_std": 0.00406575390520729,
+      "t95_interval": [
+        0.5100815838943219,
+        0.5302829994390114
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.251953125,
+        0.25,
+        0.220703125
+      ],
+      "mean": 0.24088541666666666,
+      "sample_std": 0.017505637577797856,
+      "t95_interval": [
+        0.19739549237108925,
+        0.28437534096224404
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.458984375,
+        0.49609375,
+        0.3828125
+      ],
+      "mean": 0.4459635416666667,
+      "sample_std": 0.057752203212617426,
+      "t95_interval": [
+        0.30248753661072925,
+        0.5894395467226041
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.255859375,
+        0.248046875,
+        0.24609375
+      ],
+      "mean": 0.25,
+      "sample_std": 0.005167483029423029,
+      "t95_interval": [
+        0.2371622244691439,
+        0.26283777553085613
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.255859375,
+        0.248046875,
+        0.255859375
+      ],
+      "mean": 0.2532552083333333,
+      "sample_std": 0.004510548978043951,
+      "t95_interval": [
+        0.24204947916666664,
+        0.2644609375
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.455078125,
+        0.517578125,
+        0.396484375
+      ],
+      "mean": 0.4563802083333333,
+      "sample_std": 0.06055737476163273,
+      "t95_interval": [
+        0.3059352084172766,
+        0.60682520824939
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.453125,
+        0.50390625,
+        0.37890625
+      ],
+      "mean": 0.4453125,
+      "sample_std": 0.06286514429465266,
+      "t95_interval": [
+        0.28913422005705824,
+        0.6014907799429418
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.431640625,
+        0.5078125,
+        0.265625
+      ],
+      "mean": 0.4016927083333333,
+      "sample_std": 0.12384003623048448,
+      "t95_interval": [
+        0.09403217460584107,
+        0.7093532420608255
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.458984375,
+        0.517578125,
+        0.39453125
+      ],
+      "mean": 0.45703125,
+      "sample_std": 0.06154668459604973,
+      "t95_interval": [
+        0.30412846986243147,
+        0.6099340301375685
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.22265625,
+        0.21484375,
+        0.25
+      ],
+      "mean": 0.22916666666666666,
+      "sample_std": 0.018460217290049253,
+      "t95_interval": [
+        0.18330524351905317,
+        0.2750280898142801
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.494140625,
+        0.517578125,
+        0.47265625
+      ],
+      "mean": 0.4947916666666667,
+      "sample_std": 0.022468012925439318,
+      "t95_interval": [
+        0.43897352369090364,
+        0.5506098096424297
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2109375,
+        0.255859375
+      ],
+      "mean": 0.24153645833333334,
+      "sample_std": 0.02651746335210456,
+      "t95_interval": [
+        0.17565811093989614,
+        0.30741480572677055
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2109375,
+        0.26953125
+      ],
+      "mean": 0.24609375,
+      "sample_std": 0.031004898176538172,
+      "t95_interval": [
+        0.16906709681486337,
+        0.32312040318513663
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.49609375,
+        0.515625,
+        0.474609375
+      ],
+      "mean": 0.4954427083333333,
+      "sample_std": 0.020515561532016575,
+      "t95_interval": [
+        0.4444751149541438,
+        0.5464103017125228
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.490234375,
+        0.51953125,
+        0.47265625
+      ],
+      "mean": 0.494140625,
+      "sample_std": 0.023680382134730744,
+      "t95_interval": [
+        0.435310546875,
+        0.552970703125
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.498046875,
+        0.51171875,
+        0.423828125
+      ],
+      "mean": 0.4778645833333333,
+      "sample_std": 0.04729359537412501,
+      "t95_interval": [
+        0.3603712973364286,
+        0.595357869330238
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.49609375,
+        0.515625,
+        0.47265625
+      ],
+      "mean": 0.4947916666666667,
+      "sample_std": 0.021513947450336336,
+      "t95_interval": [
+        0.4413437450039438,
+        0.5482395883293896
+      ]
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.265625,
+        0.24609375
+      ],
+      "mean": 0.2506510416666667,
+      "sample_std": 0.013294647042097745,
+      "t95_interval": [
+        0.21762264205381543,
+        0.28367944127951794
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "delay_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.228515625,
+        0.255859375
+      ],
+      "mean": 0.24153645833333334,
+      "sample_std": 0.013718299157360336,
+      "t95_interval": [
+        0.2074555635834984,
+        0.27561735308316826
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "delay_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.228515625,
+        0.255859375
+      ],
+      "mean": 0.24153645833333334,
+      "sample_std": 0.013718299157360336,
+      "t95_interval": [
+        0.2074555635834984,
+        0.27561735308316826
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "delay_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.44140625,
+        0.41796875,
+        0.470703125
+      ],
+      "mean": 0.443359375,
+      "sample_std": 0.026421385270446646,
+      "t95_interval": [
+        0.37771971805580795,
+        0.508999031944192
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "delay_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.236328125,
+        0.244140625,
+        0.265625
+      ],
+      "mean": 0.24869791666666666,
+      "sample_std": 0.015170807549128962,
+      "t95_interval": [
+        0.2110084998212512,
+        0.2863873335120821
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "heldout_iid",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.23828125,
+        0.22265625
+      ],
+      "mean": 0.24088541666666666,
+      "sample_std": 0.019661027175184243,
+      "t95_interval": [
+        0.19204077564048042,
+        0.2897300576928529
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "heldout_iid",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.23828125,
+        0.22265625
+      ],
+      "mean": 0.24088541666666666,
+      "sample_std": 0.019661027175184243,
+      "t95_interval": [
+        0.19204077564048042,
+        0.2897300576928529
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "heldout_iid",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.515625,
+        0.498046875,
+        0.513671875
+      ],
+      "mean": 0.5091145833333334,
+      "sample_std": 0.00963453684046142,
+      "t95_interval": [
+        0.4851791353410799,
+        0.5330500313255868
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "heldout_iid",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.25,
+        0.255859375,
+        0.232421875
+      ],
+      "mean": 0.24609375,
+      "sample_std": 0.012197261715621872,
+      "t95_interval": [
+        0.21579162668296573,
+        0.27639587331703425
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.255859375,
+        0.248046875,
+        0.255859375
+      ],
+      "mean": 0.2532552083333333,
+      "sample_std": 0.004510548978043951,
+      "t95_interval": [
+        0.24204947916666664,
+        0.2644609375
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_delay_noisy_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.255859375,
+        0.2421875,
+        0.255859375
+      ],
+      "mean": 0.2513020833333333,
+      "sample_std": 0.007893460711576915,
+      "t95_interval": [
+        0.23169205729166664,
+        0.270912109375
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_delay_noisy_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.421875,
+        0.4453125,
+        0.484375
+      ],
+      "mean": 0.4505208333333333,
+      "sample_std": 0.03157384284630766,
+      "t95_interval": [
+        0.3720807291666666,
+        0.5289609375
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.275390625,
+        0.232421875,
+        0.302734375
+      ],
+      "mean": 0.2701822916666667,
+      "sample_std": 0.03544442080420885,
+      "t95_interval": [
+        0.18212636279089345,
+        0.3582382205424399
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_heldout",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2109375,
+        0.248046875
+      ],
+      "mean": 0.23893229166666666,
+      "sample_std": 0.024731015512008566,
+      "t95_interval": [
+        0.17749208489955598,
+        0.30037249843377734
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_heldout",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2109375,
+        0.248046875
+      ],
+      "mean": 0.23893229166666666,
+      "sample_std": 0.024731015512008566,
+      "t95_interval": [
+        0.17749208489955598,
+        0.30037249843377734
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_heldout",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.4921875,
+        0.486328125,
+        0.46875
+      ],
+      "mean": 0.482421875,
+      "sample_std": 0.012197261715621872,
+      "t95_interval": [
+        0.45211975168296575,
+        0.5127239983170343
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "split": "revision_heldout",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.26953125,
+        0.236328125
+      ],
+      "mean": 0.2545572916666667,
+      "sample_std": 0.01683921504736662,
+      "t95_interval": [
+        0.21272298632632686,
+        0.2963915970070065
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.232421875,
+        0.228515625,
+        0.255859375
+      ],
+      "mean": 0.23893229166666666,
+      "sample_std": 0.014788823817188212,
+      "t95_interval": [
+        0.20219185160146938,
+        0.2756727317318639
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.23828125,
+        0.255859375
+      ],
+      "mean": 0.24479166666666666,
+      "sample_std": 0.00963453684046142,
+      "t95_interval": [
+        0.22085621867441318,
+        0.26872711465892013
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.421875,
+        0.341796875,
+        0.396484375
+      ],
+      "mean": 0.38671875,
+      "sample_std": 0.04092251335890032,
+      "t95_interval": [
+        0.28505338648187717,
+        0.48838411351812283
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "delay_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.25390625,
+        0.240234375,
+        0.25390625
+      ],
+      "mean": 0.24934895833333334,
+      "sample_std": 0.007893460711576915,
+      "t95_interval": [
+        0.22973893229166667,
+        0.268958984375
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.263671875,
+        0.23828125,
+        0.22265625
+      ],
+      "mean": 0.24153645833333334,
+      "sample_std": 0.020700668093209175,
+      "t95_interval": [
+        0.1901089976515618,
+        0.2929639190151049
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.23046875,
+        0.22265625
+      ],
+      "mean": 0.23828125,
+      "sample_std": 0.020669932117692115,
+      "t95_interval": [
+        0.18693014787657558,
+        0.2896323521234244
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.5078125,
+        0.505859375,
+        0.51953125
+      ],
+      "mean": 0.5110677083333334,
+      "sample_std": 0.007394411908594106,
+      "t95_interval": [
+        0.49269748830073473,
+        0.5294379283659321
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "heldout_iid",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.25,
+        0.255859375,
+        0.236328125
+      ],
+      "mean": 0.24739583333333334,
+      "sample_std": 0.010022659061419695,
+      "t95_interval": [
+        0.22249615847805407,
+        0.27229550818861264
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2421875,
+        0.255859375
+      ],
+      "mean": 0.251953125,
+      "sample_std": 0.008513474499102879,
+      "t95_interval": [
+        0.23080277501629554,
+        0.27310347498370446
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.263671875,
+        0.220703125,
+        0.255859375
+      ],
+      "mean": 0.24674479166666666,
+      "sample_std": 0.022888536238602795,
+      "t95_interval": [
+        0.18988192655652106,
+        0.30360765677681223
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.3984375,
+        0.349609375,
+        0.39453125
+      ],
+      "mean": 0.380859375,
+      "sample_std": 0.02713367966689415,
+      "t95_interval": [
+        0.31345013787113907,
+        0.44826861212886093
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.25390625,
+        0.220703125,
+        0.287109375
+      ],
+      "mean": 0.25390625,
+      "sample_std": 0.033203125,
+      "t95_interval": [
+        0.17141845792677673,
+        0.33639404207322327
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.2109375,
+        0.248046875
+      ],
+      "mean": 0.23893229166666666,
+      "sample_std": 0.024731015512008566,
+      "t95_interval": [
+        0.17749208489955598,
+        0.30037249843377734
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.228515625,
+        0.248046875
+      ],
+      "mean": 0.24479166666666666,
+      "sample_std": 0.014917238590351042,
+      "t95_interval": [
+        0.20773220087398783,
+        0.28185113245934545
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.451171875,
+        0.4765625,
+        0.478515625
+      ],
+      "mean": 0.46875,
+      "sample_std": 0.015254393898255184,
+      "t95_interval": [
+        0.43085292639375605,
+        0.506647073606244
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "split": "revision_heldout",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2265625,
+        0.26953125,
+        0.236328125
+      ],
+      "mean": 0.244140625,
+      "sample_std": 0.0225245363177164,
+      "t95_interval": [
+        0.188182058801139,
+        0.30009919119886097
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.529296875,
+        0.474609375,
+        0.466796875
+      ],
+      "mean": 0.490234375,
+      "sample_std": 0.034053897996411515,
+      "t95_interval": [
+        0.4056329750651822,
+        0.5748357749348179
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.265625,
+        0.26171875,
+        0.234375
+      ],
+      "mean": 0.25390625,
+      "sample_std": 0.017026948998205758,
+      "t95_interval": [
+        0.2116055500325911,
+        0.29620694996740893
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.365234375,
+        0.244140625,
+        0.44140625
+      ],
+      "mean": 0.3502604166666667,
+      "sample_std": 0.09948163786742988,
+      "t95_interval": [
+        0.10311438268606243,
+        0.5974064506472709
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.265625,
+        0.26171875,
+        0.26171875
+      ],
+      "mean": 0.2630208333333333,
+      "sample_std": 0.0022552744890219755,
+      "t95_interval": [
+        0.25741796875,
+        0.2686236979166666
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.5234375,
+        0.4765625,
+        0.421875
+      ],
+      "mean": 0.4739583333333333,
+      "sample_std": 0.05083130545818525,
+      "t95_interval": [
+        0.3476761790046283,
+        0.6002404876620383
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.291015625,
+        0.2578125,
+        0.44921875
+      ],
+      "mean": 0.3326822916666667,
+      "sample_std": 0.10227986834220583,
+      "t95_interval": [
+        0.07858450680188284,
+        0.5867800765314506
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.5,
+        0.369140625,
+        0.31640625
+      ],
+      "mean": 0.3951822916666667,
+      "sample_std": 0.09452667645616743,
+      "t95_interval": [
+        0.1603460576408276,
+        0.6300185256925057
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.529296875,
+        0.474609375,
+        0.466796875
+      ],
+      "mean": 0.490234375,
+      "sample_std": 0.034053897996411515,
+      "t95_interval": [
+        0.4056329750651822,
+        0.5748357749348179
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.529296875,
+        0.474609375,
+        0.392578125
+      ],
+      "mean": 0.4654947916666667,
+      "sample_std": 0.06881359511314486,
+      "t95_interval": [
+        0.2945385480750148,
+        0.6364510352583186
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "delay_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.259765625,
+        0.244140625,
+        0.23046875
+      ],
+      "mean": 0.24479166666666666,
+      "sample_std": 0.014659284178642842,
+      "t95_interval": [
+        0.208373046875,
+        0.28121028645833335
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.51953125,
+        0.482421875,
+        0.521484375
+      ],
+      "mean": 0.5078125,
+      "sample_std": 0.022010600917157508,
+      "t95_interval": [
+        0.45313072315335723,
+        0.5624942768466428
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.236328125,
+        0.259765625,
+        0.25390625
+      ],
+      "mean": 0.25,
+      "sample_std": 0.012197261715621872,
+      "t95_interval": [
+        0.21969787668296573,
+        0.28030212331703425
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.458984375,
+        0.30078125,
+        0.498046875
+      ],
+      "mean": 0.4192708333333333,
+      "sample_std": 0.1044571957571268,
+      "t95_interval": [
+        0.15976383077963224,
+        0.6787778358870344
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.236328125,
+        0.259765625,
+        0.248046875
+      ],
+      "mean": 0.248046875,
+      "sample_std": 0.01171875,
+      "t95_interval": [
+        0.2189335366212153,
+        0.27716021337878466
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.515625,
+        0.4921875,
+        0.517578125
+      ],
+      "mean": 0.5084635416666666,
+      "sample_std": 0.014129254175918428,
+      "t95_interval": [
+        0.4733616956623257,
+        0.5435653876710075
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.42578125,
+        0.35546875,
+        0.51171875
+      ],
+      "mean": 0.4309895833333333,
+      "sample_std": 0.07825510000685791,
+      "t95_interval": [
+        0.2365774483901619,
+        0.6254017182765047
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.498046875,
+        0.498046875,
+        0.40234375
+      ],
+      "mean": 0.4661458333333333,
+      "sample_std": 0.0552542249810384,
+      "t95_interval": [
+        0.32887565104166666,
+        0.6034160156249999
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.51953125,
+        0.482421875,
+        0.521484375
+      ],
+      "mean": 0.5078125,
+      "sample_std": 0.022010600917157508,
+      "t95_interval": [
+        0.45313072315335723,
+        0.5624942768466428
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.521484375,
+        0.4921875,
+        0.51171875
+      ],
+      "mean": 0.5084635416666666,
+      "sample_std": 0.014917238590351042,
+      "t95_interval": [
+        0.4714040758739878,
+        0.5455230074593455
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "heldout_iid",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.248046875,
+        0.25,
+        0.21875
+      ],
+      "mean": 0.23893229166666666,
+      "sample_std": 0.017505637577797856,
+      "t95_interval": [
+        0.19544236737108925,
+        0.28242221596224404
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.4375,
+        0.4609375,
+        0.431640625
+      ],
+      "mean": 0.443359375,
+      "sample_std": 0.015502449088269086,
+      "t95_interval": [
+        0.40484604840743166,
+        0.48187270159256834
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.240234375,
+        0.26171875,
+        0.240234375
+      ],
+      "mean": 0.24739583333333334,
+      "sample_std": 0.012404009689620866,
+      "t95_interval": [
+        0.21658007812500002,
+        0.27821158854166667
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.330078125,
+        0.25390625,
+        0.388671875
+      ],
+      "mean": 0.32421875,
+      "sample_std": 0.06757360895314919,
+      "t95_interval": [
+        0.15634305140341703,
+        0.49209444859658297
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.24609375,
+        0.26171875,
+        0.27734375
+      ],
+      "mean": 0.26171875,
+      "sample_std": 0.015625,
+      "t95_interval": [
+        0.22290096549495375,
+        0.30053653450504625
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.443359375,
+        0.470703125,
+        0.392578125
+      ],
+      "mean": 0.435546875,
+      "sample_std": 0.03964410767614148,
+      "t95_interval": [
+        0.3370575035652922,
+        0.5340362464347078
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.287109375,
+        0.255859375,
+        0.439453125
+      ],
+      "mean": 0.3274739583333333,
+      "sample_std": 0.09822749589865779,
+      "t95_interval": [
+        0.08344363716441097,
+        0.5715042795022557
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.416015625,
+        0.359375,
+        0.341796875
+      ],
+      "mean": 0.3723958333333333,
+      "sample_std": 0.038784820334912706,
+      "t95_interval": [
+        0.2760412222723684,
+        0.46875044439429825
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.4375,
+        0.4609375,
+        0.431640625
+      ],
+      "mean": 0.443359375,
+      "sample_std": 0.015502449088269086,
+      "t95_interval": [
+        0.40484604840743166,
+        0.48187270159256834
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.4453125,
+        0.46875,
+        0.388671875
+      ],
+      "mean": 0.4342447916666667,
+      "sample_std": 0.04117034310875619,
+      "t95_interval": [
+        0.3319637352318178,
+        0.5365258481015156
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_delay_noisy_ood",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.234375,
+        0.240234375,
+        0.26953125
+      ],
+      "mean": 0.248046875,
+      "sample_std": 0.018835255392564365,
+      "t95_interval": [
+        0.20125373036473126,
+        0.29484001963526874
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.470703125,
+        0.486328125,
+        0.458984375
+      ],
+      "mean": 0.4720052083333333,
+      "sample_std": 0.013718299157360336,
+      "t95_interval": [
+        0.43792431358349837,
+        0.5060861030831683
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.259765625,
+        0.26953125,
+        0.26171875
+      ],
+      "mean": 0.263671875,
+      "sample_std": 0.005167483029423029,
+      "t95_interval": [
+        0.25083409946914387,
+        0.27650965053085613
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.365234375,
+        0.294921875,
+        0.4609375
+      ],
+      "mean": 0.3736979166666667,
+      "sample_std": 0.08333079016301663,
+      "t95_interval": [
+        0.1666760507349414,
+        0.580719782598392
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "frozen_initial",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.259765625,
+        0.26953125,
+        0.244140625
+      ],
+      "mean": 0.2578125,
+      "sample_std": 0.012807497117777344,
+      "t95_interval": [
+        0.22599434555731956,
+        0.28963065444268044
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.474609375,
+        0.48828125,
+        0.470703125
+      ],
+      "mean": 0.4778645833333333,
+      "sample_std": 0.009230108645024626,
+      "t95_interval": [
+        0.4549338717595266,
+        0.50079529490714
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.333984375,
+        0.341796875,
+        0.4765625
+      ],
+      "mean": 0.3841145833333333,
+      "sample_std": 0.08015748100500482,
+      "t95_interval": [
+        0.18497629058967796,
+        0.5832528760769886
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.470703125,
+        0.490234375,
+        0.380859375
+      ],
+      "mean": 0.447265625,
+      "sample_std": 0.05833275204323468,
+      "t95_interval": [
+        0.3023473403023629,
+        0.5921839096976371
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.470703125,
+        0.486328125,
+        0.458984375
+      ],
+      "mean": 0.4720052083333333,
+      "sample_std": 0.013718299157360336,
+      "t95_interval": [
+        0.43792431358349837,
+        0.5060861030831683
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.46875,
+        0.49609375,
+        0.4609375
+      ],
+      "mean": 0.4752604166666667,
+      "sample_std": 0.018460217290049253,
+      "t95_interval": [
+        0.4293989935190532,
+        0.5211218398142802
+      ]
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "split": "revision_heldout",
+      "condition": "swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.236328125,
+        0.291015625,
+        0.2421875
+      ],
+      "mean": 0.2565104166666667,
+      "sample_std": 0.030025657702083867,
+      "t95_interval": [
+        0.1819165280073532,
+        0.3311043053259802
+      ]
+    }
+  ],
+  "paired_differences": [
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.0078125,
+        0.05078125,
+        0.11328125
+      ],
+      "mean": 0.052083333333333336,
+      "sample_std": 0.06055737476163273,
+      "t95_interval": [
+        -0.09836166658272333,
+        0.20252833324939
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.28125,
+        0.275390625,
+        0.111328125
+      ],
+      "mean": 0.22265625,
+      "sample_std": 0.09645748613176364,
+      "t95_interval": [
+        -0.016976768275922427,
+        0.4622892682759224
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.267578125,
+        0.275390625,
+        0.130859375
+      ],
+      "mean": 0.224609375,
+      "sample_std": 0.08128379705736255,
+      "t95_interval": [
+        0.02267293225282485,
+        0.42654581774717515
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.009765625,
+        0.005859375,
+        0.01171875
+      ],
+      "mean": 0.0026041666666666665,
+      "sample_std": 0.011105938873197904,
+      "t95_interval": [
+        -0.024986741615318123,
+        0.03019507494865146
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.005859375,
+        0.0,
+        0.00390625
+      ],
+      "mean": -0.0006510416666666666,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        -0.012862201923213228,
+        0.011560118589879896
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.001953125,
+        0.001953125,
+        0.0078125
+      ],
+      "mean": 0.0026041666666666665,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        -0.009606993589879896,
+        0.014815326923213228
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.021484375,
+        0.001953125,
+        0.109375
+      ],
+      "mean": 0.044270833333333336,
+      "sample_std": 0.057221340596506985,
+      "t95_interval": [
+        -0.09788632944203066,
+        0.18642799610869734
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.0234375,
+        0.029296875,
+        0.0078125
+      ],
+      "mean": 0.004557291666666667,
+      "sample_std": 0.02651746335210456,
+      "t95_interval": [
+        -0.061321055726770525,
+        0.07043563906010386
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.251953125,
+        0.28515625,
+        0.23828125
+      ],
+      "mean": 0.2584635416666667,
+      "sample_std": 0.02410613096559065,
+      "t95_interval": [
+        0.1985757594540126,
+        0.31835132387932075
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.26171875,
+        0.2734375,
+        0.298828125
+      ],
+      "mean": 0.2779947916666667,
+      "sample_std": 0.0189697946410592,
+      "t95_interval": [
+        0.2308674060358432,
+        0.32512217729749016
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.00390625,
+        0.00390625,
+        0.0078125
+      ],
+      "mean": 0.0026041666666666665,
+      "sample_std": 0.005966895436140417,
+      "t95_interval": [
+        -0.012219619650404863,
+        0.017427952983738195
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.001953125,
+        0.0,
+        -0.001953125
+      ],
+      "mean": -0.0013020833333333333,
+      "sample_std": 0.0011276372445109878,
+      "t95_interval": [
+        -0.004103515625,
+        0.0014993489583333332
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.001953125,
+        0.0,
+        0.009765625
+      ],
+      "mean": 0.00390625,
+      "sample_std": 0.005167483029423029,
+      "t95_interval": [
+        -0.008931525530856107,
+        0.016744025530856105
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0,
+        0.01171875,
+        0.083984375
+      ],
+      "mean": 0.031901041666666664,
+      "sample_std": 0.045484475194553564,
+      "t95_interval": [
+        -0.08109777794468065,
+        0.144899861278014
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.021484375,
+        0.0859375,
+        0.123046875
+      ],
+      "mean": 0.0625,
+      "sample_std": 0.07506202676006107,
+      "t95_interval": [
+        -0.1239794610741802,
+        0.2489794610741802
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.19921875,
+        0.26953125,
+        0.150390625
+      ],
+      "mean": 0.20638020833333334,
+      "sample_std": 0.05989229495889023,
+      "t95_interval": [
+        0.05758749158281376,
+        0.3551729250838529
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.232421875,
+        0.302734375,
+        0.146484375
+      ],
+      "mean": 0.22721354166666666,
+      "sample_std": 0.07825510000685791,
+      "t95_interval": [
+        0.03280140672349524,
+        0.4216256766098381
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.00390625,
+        0.021484375,
+        0.013671875
+      ],
+      "mean": 0.010416666666666666,
+      "sample_std": 0.013004547106405064,
+      "t95_interval": [
+        -0.021891026591711223,
+        0.04272435992504455
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.00390625,
+        0.0,
+        0.001953125
+      ],
+      "mean": -0.0006510416666666666,
+      "sample_std": 0.0029834477180702085,
+      "t95_interval": [
+        -0.008062934825202431,
+        0.0067608514918690975
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.001953125,
+        0.013671875,
+        0.017578125
+      ],
+      "mean": 0.011067708333333334,
+      "sample_std": 0.00813150781041458,
+      "t95_interval": [
+        -0.009133707211356179,
+        0.031269123878022845
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0234375,
+        0.009765625,
+        0.130859375
+      ],
+      "mean": 0.0546875,
+      "sample_std": 0.0663200267435533,
+      "t95_interval": [
+        -0.11007387641600999,
+        0.21944887641601
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.01953125,
+        0.017578125,
+        0.037109375
+      ],
+      "mean": 0.01171875,
+      "sample_std": 0.028771327856750458,
+      "t95_interval": [
+        -0.0597589590987119,
+        0.0831964590987119
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.23828125,
+        0.3046875,
+        0.21875
+      ],
+      "mean": 0.25390625,
+      "sample_std": 0.0450490726354328,
+      "t95_interval": [
+        0.141989117602278,
+        0.365823382397722
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.255859375,
+        0.25,
+        0.228515625
+      ],
+      "mean": 0.24479166666666666,
+      "sample_std": 0.014396708585609362,
+      "t95_interval": [
+        0.20902537345334612,
+        0.2805579598799872
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/clear_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.001953125,
+        -0.001953125,
+        0.001953125
+      ],
+      "mean": 0.0006510416666666666,
+      "sample_std": 0.0022552744890219755,
+      "t95_interval": [
+        -0.004951822916666666,
+        0.00625390625
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/swap_ltm",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0,
+        0.0,
+        0.001953125
+      ],
+      "mean": 0.0006510416666666666,
+      "sample_std": 0.0011276372445109878,
+      "t95_interval": [
+        -0.002150390625,
+        0.003452473958333333
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/no_read",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.005859375,
+        -0.00390625,
+        0.001953125
+      ],
+      "mean": 0.0013020833333333333,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        -0.010909076923213228,
+        0.013513243589879896
+      ]
+    },
+    {
+      "family": "cmm",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/no_write",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.001953125,
+        0.00390625,
+        0.05078125
+      ],
+      "mean": 0.017578125,
+      "sample_std": 0.028903610521384262,
+      "t95_interval": [
+        -0.05422821897676043,
+        0.08938446897676043
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "base/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.08203125,
+        0.05859375,
+        -0.048828125
+      ],
+      "mean": 0.030598958333333332,
+      "sample_std": 0.06977696809616127,
+      "t95_interval": [
+        -0.14275062956889228,
+        0.20394854623555897
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.1015625,
+        0.134765625,
+        0.025390625
+      ],
+      "mean": 0.08723958333333333,
+      "sample_std": 0.05607657365273139,
+      "t95_interval": [
+        -0.052073591183983844,
+        0.2265527578506505
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.2578125,
+        0.21484375,
+        0.1875
+      ],
+      "mean": 0.22005208333333334,
+      "sample_std": 0.03544442080420885,
+      "t95_interval": [
+        0.13199615445756008,
+        0.3081080122091066
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.263671875,
+        0.232421875,
+        0.19140625
+      ],
+      "mean": 0.22916666666666666,
+      "sample_std": 0.03624261890551245,
+      "t95_interval": [
+        0.13912774375001402,
+        0.3192055895833193
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.005859375,
+        0.001953125,
+        -0.044921875
+      ],
+      "mean": -0.016276041666666668,
+      "sample_std": 0.025113673856752488,
+      "t95_interval": [
+        -0.0786669011803583,
+        0.046114817847024966
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.005859375,
+        0.001953125,
+        0.029296875
+      ],
+      "mean": 0.008463541666666666,
+      "sample_std": 0.018460217290049253,
+      "t95_interval": [
+        -0.03739788148094682,
+        0.05432496481428015
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.005859375,
+        0.001953125,
+        -0.044921875
+      ],
+      "mean": -0.016276041666666668,
+      "sample_std": 0.025113673856752488,
+      "t95_interval": [
+        -0.0786669011803583,
+        0.046114817847024966
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0234375,
+        0.107421875,
+        0.10546875
+      ],
+      "mean": 0.07877604166666667,
+      "sample_std": 0.04793453159947908,
+      "t95_interval": [
+        -0.04030954668398348,
+        0.19786163001731683
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/full",
+      "right": "full/multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.232421875,
+        0.21875,
+        -0.02734375
+      ],
+      "mean": 0.14127604166666666,
+      "sample_std": 0.1461889381854402,
+      "t95_interval": [
+        -0.2219067231015858,
+        0.5044588064349191
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "delay_ood",
+      "left": "full/multi_full",
+      "right": "full/freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.07421875,
+        0.013671875,
+        0.0078125
+      ],
+      "mean": -0.017578125,
+      "sample_std": 0.04913963134925439,
+      "t95_interval": [
+        -0.13965758870385742,
+        0.1045013387038574
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "base/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0,
+        -0.005859375,
+        0.00390625
+      ],
+      "mean": -0.0006510416666666666,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        -0.012862201923213228,
+        0.011560118589879896
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0078125,
+        -0.013671875,
+        -0.001953125
+      ],
+      "mean": -0.0026041666666666665,
+      "sample_std": 0.010756973725168168,
+      "t95_interval": [
+        -0.029328127498028107,
+        0.02411979416469477
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.279296875,
+        0.232421875,
+        0.263671875
+      ],
+      "mean": 0.2584635416666667,
+      "sample_std": 0.023867581744561668,
+      "t95_interval": [
+        0.19916839639838058,
+        0.3177586869349528
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.267578125,
+        0.2421875,
+        0.298828125
+      ],
+      "mean": 0.26953125,
+      "sample_std": 0.028370779387370995,
+      "t95_interval": [
+        0.1990486387680528,
+        0.3400138612319472
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.00390625,
+        0.009765625,
+        -0.00390625
+      ],
+      "mean": 0.0006510416666666666,
+      "sample_std": 0.007893460711576915,
+      "t95_interval": [
+        -0.018958984375,
+        0.020261067708333337
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.005859375,
+        0.0,
+        0.005859375
+      ],
+      "mean": 0.0,
+      "sample_std": 0.005859375,
+      "t95_interval": [
+        -0.014556669189392342,
+        0.014556669189392342
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.00390625,
+        0.009765625,
+        -0.00390625
+      ],
+      "mean": 0.0006510416666666666,
+      "sample_std": 0.007893460711576915,
+      "t95_interval": [
+        -0.018958984375,
+        0.020261067708333337
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.017578125,
+        -0.005859375,
+        0.115234375
+      ],
+      "mean": 0.042317708333333336,
+      "sample_std": 0.06422584612051314,
+      "t95_interval": [
+        -0.1172410151457284,
+        0.2018764318123951
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/full",
+      "right": "full/multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.08984375,
+        0.13671875,
+        0.005859375
+      ],
+      "mean": 0.07747395833333333,
+      "sample_std": 0.0663008507920917,
+      "t95_interval": [
+        -0.08723977853377969,
+        0.24218769520044636
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "heldout_iid",
+      "left": "full/multi_full",
+      "right": "full/freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.033203125,
+        0.0546875,
+        0.013671875
+      ],
+      "mean": 0.01171875,
+      "sample_std": 0.04397785253592852,
+      "t95_interval": [
+        -0.097537109375,
+        0.120974609375
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "base/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.021484375,
+        0.025390625,
+        -0.091796875
+      ],
+      "mean": -0.014973958333333334,
+      "sample_std": 0.06655925999547947,
+      "t95_interval": [
+        -0.18032967105780487,
+        0.15038175439113818
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.044921875,
+        0.12109375,
+        -0.001953125
+      ],
+      "mean": 0.0546875,
+      "sample_std": 0.062102004279627525,
+      "t95_interval": [
+        -0.09959488204531461,
+        0.2089698820453146
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.203125,
+        0.208984375,
+        0.15234375
+      ],
+      "mean": 0.18815104166666666,
+      "sample_std": 0.031148108629962725,
+      "t95_interval": [
+        0.11076860528025614,
+        0.26553347805307714
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.208984375,
+        0.23046875,
+        0.123046875
+      ],
+      "mean": 0.1875,
+      "sample_std": 0.05684231332365331,
+      "t95_interval": [
+        0.04628446916058282,
+        0.3287155308394172
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.005859375,
+        0.009765625,
+        -0.0390625
+      ],
+      "mean": -0.0078125,
+      "sample_std": 0.02713367966689415,
+      "t95_interval": [
+        -0.07522173712886093,
+        0.05959673712886093
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.001953125,
+        0.001953125,
+        0.00390625
+      ],
+      "mean": 0.0013020833333333333,
+      "sample_std": 0.0029834477180702085,
+      "t95_interval": [
+        -0.0061098098252024315,
+        0.008713976491869098
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.005859375,
+        0.009765625,
+        -0.0390625
+      ],
+      "mean": -0.0078125,
+      "sample_std": 0.02713367966689415,
+      "t95_interval": [
+        -0.07522173712886093,
+        0.05959673712886093
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.02734375,
+        0.111328125,
+        0.05078125
+      ],
+      "mean": 0.06315104166666667,
+      "sample_std": 0.043337081355840155,
+      "t95_interval": [
+        -0.044512925382847596,
+        0.17081500871618094
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/full",
+      "right": "full/multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.15625,
+        0.21484375,
+        -0.046875
+      ],
+      "mean": 0.10807291666666667,
+      "sample_std": 0.1373497344164554,
+      "t95_interval": [
+        -0.23315027644714448,
+        0.44929610978047785
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_delay_noisy_ood",
+      "left": "full/multi_full",
+      "right": "full/freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.04296875,
+        0.001953125,
+        0.05078125
+      ],
+      "mean": 0.0032552083333333335,
+      "sample_std": 0.04688856140633031,
+      "t95_interval": [
+        -0.1132318363017104,
+        0.11974225296837705
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "base/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.017578125,
+        0.001953125,
+        0.001953125
+      ],
+      "mean": -0.004557291666666667,
+      "sample_std": 0.011276372445109878,
+      "t95_interval": [
+        -0.03257161458333333,
+        0.02345703125
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "ext/full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.0234375,
+        0.01171875,
+        -0.0078125
+      ],
+      "mean": 0.009114583333333334,
+      "sample_std": 0.01578692142315383,
+      "t95_interval": [
+        -0.030105468750000003,
+        0.048334635416666674
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/clear_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.21484375,
+        0.21875,
+        0.208984375
+      ],
+      "mean": 0.21419270833333334,
+      "sample_std": 0.004915256793796061,
+      "t95_interval": [
+        0.20198154807678678,
+        0.2264038685898799
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/swap_state",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.23828125,
+        0.197265625,
+        0.228515625
+      ],
+      "mean": 0.22135416666666666,
+      "sample_std": 0.02142510764570877,
+      "t95_interval": [
+        0.16812695312499998,
+        0.27458138020833334
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/clear_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.00390625,
+        0.001953125,
+        0.01171875
+      ],
+      "mean": 0.005859375,
+      "sample_std": 0.005167483029423029,
+      "t95_interval": [
+        -0.0069784005308561065,
+        0.018697150530856105
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/swap_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.005859375,
+        -0.0078125,
+        0.009765625
+      ],
+      "mean": 0.0026041666666666665,
+      "sample_std": 0.009230108645024626,
+      "t95_interval": [
+        -0.020326544907140073,
+        0.02553487824047341
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/off_query_p",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.00390625,
+        0.001953125,
+        0.01171875
+      ],
+      "mean": 0.005859375,
+      "sample_std": 0.005167483029423029,
+      "t95_interval": [
+        -0.0069784005308561065,
+        0.018697150530856105
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/off_every_step",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.00390625,
+        -0.001953125,
+        0.08984375
+      ],
+      "mean": 0.030598958333333332,
+      "sample_std": 0.051391069978817414,
+      "t95_interval": [
+        -0.09707384038164178,
+        0.15827175704830845
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/full",
+      "right": "full/multi_full",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        0.140625,
+        0.146484375,
+        -0.005859375
+      ],
+      "mean": 0.09375,
+      "sample_std": 0.08631398357025138,
+      "t95_interval": [
+        -0.12068312729613573,
+        0.30818312729613573
+      ]
+    },
+    {
+      "family": "plastic",
+      "split": "revision_heldout",
+      "left": "full/multi_full",
+      "right": "full/freeze_p_multi",
+      "seeds": [
+        101,
+        233,
+        509
+      ],
+      "seed_values": [
+        -0.03125,
+        0.046875,
+        0.015625
+      ],
+      "mean": 0.010416666666666666,
+      "sample_std": 0.039322054350368486,
+      "t95_interval": [
+        -0.08727261538570583,
+        0.10810594871903917
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "family": "cmm",
+      "kind": "ext",
+      "parameters": 1156,
+      "state_bytes": 640,
+      "train_seconds": {
+        "seed_values": [
+          6.508088165000004,
+          5.935971568000014,
+          6.423737554000013
+        ],
+        "mean": 6.2892657623333434,
+        "sample_std": 0.3088548966849084,
+        "t95_interval": [
+          5.521965741671385,
+          7.0565657829953015
+        ]
+      },
+      "total_seconds": {
+        "seed_values": [
+          7.485200511000016,
+          6.7664950360000375,
+          7.316694525999992
+        ],
+        "mean": 7.189463357666682,
+        "sample_std": 0.3758659569518509,
+        "t95_interval": [
+          6.255685199603326,
+          8.123241515730038
+        ]
+      },
+      "peak_rss_kib_max": 356660,
+      "per_query_amortized_seconds": {
+        "seed_values": [
+          1.6476800292930527e-05,
+          1.1235521972741136e-05,
+          1.1057180175855219e-05
+        ],
+        "mean": 1.292316748050896e-05,
+        "sample_std": 3.078827873277188e-06,
+        "t95_interval": [
+          5.274317758076722e-06,
+          2.05720172029412e-05
+        ]
+      }
+    },
+    {
+      "family": "cmm",
+      "kind": "full",
+      "parameters": 2788,
+      "state_bytes": 640,
+      "train_seconds": {
+        "seed_values": [
+          18.14454461999992,
+          15.716981129999908,
+          16.673030342999937
+        ],
+        "mean": 16.84485203099992,
+        "sample_std": 1.2228688171041209,
+        "t95_interval": [
+          13.806832304901452,
+          19.88287175709839
+        ]
+      },
+      "total_seconds": {
+        "seed_values": [
+          20.59921612300002,
+          17.61400414700006,
+          18.814585482999973
+        ],
+        "mean": 19.009268584333352,
+        "sample_std": 1.5020981219187988,
+        "t95_interval": [
+          15.27754882740032,
+          22.740988341266384
+        ]
+      },
+      "peak_rss_kib_max": 362500,
+      "per_query_amortized_seconds": {
+        "seed_values": [
+          2.560366845694162e-05,
+          2.4182754882695612e-05,
+          3.139848095690123e-05
+        ],
+        "mean": 2.706163476551282e-05,
+        "sample_std": 3.822423970753279e-06,
+        "t95_interval": [
+          1.7565440846560888e-05,
+          3.6557828684464754e-05
+        ]
+      }
+    },
+    {
+      "family": "plastic",
+      "kind": "base",
+      "parameters": 997,
+      "state_bytes": 448,
+      "train_seconds": {
+        "seed_values": [
+          7.2477510780000785,
+          7.775767096999971,
+          6.9528158159999975
+        ],
+        "mean": 7.325444663666683,
+        "sample_std": 0.416940550516707,
+        "t95_interval": [
+          6.289623323418819,
+          8.361266003914547
+        ]
+      },
+      "total_seconds": {
+        "seed_values": [
+          8.220518449999986,
+          8.798172579000038,
+          7.871761099999958
+        ],
+        "mean": 8.296817376333328,
+        "sample_std": 0.4678949686900839,
+        "t95_interval": [
+          7.1344080281344775,
+          9.45922672453218
+        ]
+      },
+      "peak_rss_kib_max": 362216,
+      "per_query_amortized_seconds": {
+        "seed_values": [
+          1.1902773437710845e-05,
+          1.3829973632806247e-05,
+          1.4104426757532984e-05
+        ],
+        "mean": 1.3279057942683359e-05,
+        "sample_std": 1.1997709816413486e-06,
+        "t95_interval": [
+          1.0298421051754611e-05,
+          1.6259694833612106e-05
+        ]
+      }
+    },
+    {
+      "family": "plastic",
+      "kind": "ext",
+      "parameters": 3157,
+      "state_bytes": 3328,
+      "train_seconds": {
+        "seed_values": [
+          8.950520058000052,
+          9.373667334999936,
+          9.764224573999968
+        ],
+        "mean": 9.362803988999985,
+        "sample_std": 0.406961016627392,
+        "t95_interval": [
+          8.351775186094601,
+          10.37383279190537
+        ]
+      },
+      "total_seconds": {
+        "seed_values": [
+          10.151137988999949,
+          10.498642129000018,
+          10.71383068700004
+        ],
+        "mean": 10.454536935000002,
+        "sample_std": 0.28392731323173165,
+        "t95_interval": [
+          9.74916546235193,
+          11.159908407648073
+        ]
+      },
+      "peak_rss_kib_max": 364020,
+      "per_query_amortized_seconds": {
+        "seed_values": [
+          1.978477148417701e-05,
+          1.7222660644578003e-05,
+          1.5815276855457583e-05
+        ],
+        "mean": 1.76075696614042e-05,
+        "sample_std": 2.0125451834141956e-06,
+        "t95_interval": [
+          1.2607726766271973e-05,
+          2.2607412556536424e-05
+        ]
+      }
+    },
+    {
+      "family": "plastic",
+      "kind": "full",
+      "parameters": 1477,
+      "state_bytes": 3328,
+      "train_seconds": {
+        "seed_values": [
+          9.675963389999993,
+          10.46629244899998,
+          10.660963616000004
+        ],
+        "mean": 10.267739818333325,
+        "sample_std": 0.5216547916615977,
+        "t95_interval": [
+          8.971772887853664,
+          11.563706748812987
+        ]
+      },
+      "total_seconds": {
+        "seed_values": [
+          11.242903328000011,
+          12.022922803999904,
+          12.308235100000047
+        ],
+        "mean": 11.858020410666654,
+        "sample_std": 0.5514776020868477,
+        "t95_interval": [
+          10.487963532767973,
+          13.228077288565336
+        ]
+      },
+      "peak_rss_kib_max": 370156,
+      "per_query_amortized_seconds": {
+        "seed_values": [
+          1.6818715332156398e-05,
+          1.8139689941742976e-05,
+          1.524741259723017e-05
+        ],
+        "mean": 1.6735272623709847e-05,
+        "sample_std": 1.4479430491528953e-06,
+        "t95_interval": [
+          1.3138092383223659e-05,
+          2.0332452864196035e-05
+        ]
+      }
+    }
+  ],
+  "screening": {
+    "cmm": {
+      "history_mechanism_pass_splits": [
+        "delay_ood",
+        "heldout_iid",
+        "revision_delay_noisy_ood",
+        "revision_heldout"
+      ],
+      "complex_candidate_witness": [],
+      "decision": "NOT RECOMMENDED at this budget/task"
+    },
+    "plastic": {
+      "history_mechanism_pass_splits": [
+        "delay_ood",
+        "heldout_iid",
+        "revision_delay_noisy_ood",
+        "revision_heldout"
+      ],
+      "complex_candidate_witness": [],
+      "decision": "NOT RECOMMENDED at this budget/task"
+    }
+  }
+}

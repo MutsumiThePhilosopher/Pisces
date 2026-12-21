@@ -1,0 +1,10 @@
+requirement,status,evidence,scope
+"fixed original source",PASS,"4a6c9c3a7fb5dc4bca6381cc7883a3b9252c6466 + per-file SHA256 + Apache license","original CTM/LSTM source; reduced trainer local"
+"CPU smoke + actual upstream task training",PASS,"smoke/*.json; results/ (12 runs); results_1200/ (12 more diagnostic runs)","recorded no GPU/model requests"
+"official full parity reproduction",NOT_RUN,"paper section 8/Appendix G: single H100/200k steps/64 sign vector","budget reduced to 16/350/1200"
+"N03 state causality",PARTIAL,"freeze 52.53%/swap55.15% vs intact59.49%","full current vector remains readable; not historical memory"
+"N03 useful complex extra computation",FAIL,"350 steps tail last-first -0.59pp;1200 steps -1.48pp","preregistered threshold5pp missed"
+"N07 unseen sequence + OOD",PARTIAL,"fixed disjoint train/test/val + 274 extreme heldout sequences","one family only"
+"N01/N02/N04/N05/N06/N08/N09",NOT_RUN,"scope of separate experiments","not measured in original static parity task"
+"N10/N11/N12/N13",NOT_RUN,"no official Pisces integration","P0 research only"
+"PS06/08/09 strict acceptance",NOT_RUN,"CTM static task has original input KV accessible","no strict closed-book or online experience adaptation"
