@@ -15,7 +15,7 @@ index 2e7587a..0a677e0 100644
 +++ b/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
 @@ -22,3 +22,9 @@ Prior review-only prototype JOINT_AUTO_LINKED_REVIEW.md and preceding JOINT_NATI
  A/B/A actual native launches with distinct segments, A physical read held, B selected naturally by same owner; verify actual B packet/readset, no duplicate local A receipt and no B effects, A resumes exactly once. Compare no side child with same budget/material. Include: read ends before B reservation; ends before actual transport release; B released then A ends before ACK; B unknown; source correction on either lane; signed global drain, scoped revoke, budget exhaustion; owner crash between marker, reservation and ACK; wrong thread/epoch/fence/receipt; duplicate B submission; repeated physical A hold and independent responder; joint common workspace/image/recall and provider route compatibility. Assert zero new provider release on pre-egress rejection and exact known/unknown accounting after release. Native tests require a host with the approved namespace preflight; current synthetic test covers only existing authority/provider/read causality and cannot validate OS-level launch or automatic B.
- 
+
  No runtime modification proposed or enabled by this document. No provider call to a real service, external communication, deployment or spending.
 +
 +## Minimal additional-lease counterexample
@@ -28,8 +28,8 @@ index 841a2cd..bf40d60 100644
 --- a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
 +++ b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
 @@ -23,7 +23,7 @@ from pisces_h01.continuity.threads import Threads
- 
- 
+
+
  class TypedReadParkGateway(AsyncCase):
 -    def exercise(self,unconfirmed,revise=False):
 +    def exercise(self,unconfirmed,revise=False,naive=False):
@@ -72,12 +72,9 @@ index 841a2cd..bf40d60 100644
                      self.assertEqual(await g.inbox.project(owner.route),1)
                      self.assertIn(incoming,[key for key,_ in g.inbox.relevant(t)])
 @@ -154,3 +182,6 @@ class TypedReadParkGateway(AsyncCase):
- 
+
      def test_a_revision_during_park_cancels_old_read_without_releasing_stale_output(self):
          self.exercise(False,revise=True)
 +
 +    def test_naive_b_lease_does_not_restrict_ordinary_bash_proposal(self):
 +        self.exercise(False,naive=True)
--- 
-2.56.1
-

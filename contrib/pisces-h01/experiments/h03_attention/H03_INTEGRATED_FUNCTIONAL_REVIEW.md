@@ -2,7 +2,7 @@
 
 ## Apply target and integrity
 
-Public stable exact base: `owl/h03-alpha.3 @2fcfd088035e396bc76fc4254f8fc07bff0f3838`, tree `7ba4d7ae846360119cf3ef58581a7186cab8a824`. Local equivalent base commit 4f8c72c has identical tree. The single unified patch `h03-integrated-functional.patch` (SHA256 20df8d61c5be2a1d2fe504d8829cee74b9b54314210ea423109bdb4addfd24fc) was actually applied with `git apply --cached --check` then `git apply --cached` to a clean independent index of this tree. Expected exact result tree `b2f698895cf9ca816c3f5e676fb3190ff9a819d1`; local detached review commit 32956f920e25ff767fe5f0f4b3527f5dd8b68c9c. This local commit hash does not identify a published branch.
+Public stable exact base: `owl/h03-alpha.3 @2fcfd088035e396bc76fc4254f8fc07bff0f3838`, tree `7ba4d7ae846360119cf3ef58581a7186cab8a824`. Local equivalent base commit 4f8c72c has identical tree. The single unified patch `h03-integrated-functional.patch` (SHA256 4afdc85a00ae9d8f1f621d8beba7fe16332aa1392bb80b789b9792ebf96a36c9) was actually applied with `git apply --cached --check` then `git apply --cached` to a clean independent index of this tree. Expected exact result tree `b2f698895cf9ca816c3f5e676fb3190ff9a819d1`; local detached review commit 32956f920e25ff767fe5f0f4b3527f5dd8b68c9c. This local commit hash does not identify a published branch.
 
 Review on a separate checkout from the exact public base; do not patch a running identity. Commands after obtaining the matching public base:
 ```sh
@@ -42,3 +42,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=.. OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 ## Unresolved acceptance
 
 Full native namespace preflight unavailable in this environment; native multi-process dispatcher/read-park acceptance NOT_RUN. The separate physical typed-read synthetic test and unsafe-naive-extra-lease control establish that ordinary B cognition still cannot run during A's read in safe scope. No full H03 alpha.4 local continuous clock or unique global producer election is claimed. The distinct independent consumer tests use separate elections, not a unified global winner. Authentic Terra/Flash and real cache/semantic performance, full historic archive index, opt-in compatibility worker handshake and complete native integration suite remain unverified. Existing explicit installed policies are unchanged; no production or real API calls were made. H02 and H05 experimental work are separate.
+
+## Reproducing the review
+
+The local copy of `h03-integrated-functional.patch` omits Git mail footers where present and normalizes blank context lines. Its SHA256 is `4afdc85a00ae9d8f1f621d8beba7fe16332aa1392bb80b789b9792ebf96a36c9`. The original in `c65fdab` has SHA256 `20df8d61c5be2a1d2fe504d8829cee74b9b54314210ea423109bdb4addfd24fc`. Both copies yielded tree `b2f698895cf9ca816c3f5e676fb3190ff9a819d1` from tree `7ba4d7ae846360119cf3ef58581a7186cab8a824` in independent Git indexes.

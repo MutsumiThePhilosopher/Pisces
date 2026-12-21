@@ -221,7 +221,7 @@ index d67de35..a5a1d71 100644
 @@ -1,7 +1,7 @@
  """Read-only, request-scoped view of explicitly shared work in one paired Pisces."""
  from __future__ import annotations
- 
+
 -from ..codec import key
 +from ..codec import fields, hashed, key, require
  from . import feedback
@@ -229,8 +229,8 @@ index d67de35..a5a1d71 100644
  from .threads import Threads, impression_stale
 @@ -175,6 +175,61 @@ def project(j, grant, inv, backend, board):
          return items
- 
- 
+
+
 +
 +def workspace_carrier(image, frame, row):
 +    """Alias only a proven identical card which actually fits the wire."""
@@ -296,7 +296,7 @@ index 151ce7d..4d0a614 100644
 @@ -4,7 +4,7 @@ from __future__ import annotations
  from dataclasses import dataclass
  import hashlib
- 
+
 -from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
 +from ..codec import Rejected, array, canonical, fields, hashed, name, one, parse, public_data, require, uid
  from ..codex_rpc import _body
@@ -371,6 +371,3 @@ index ecfddcb..fa740c1 100644
                  if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
                          self.j,e,part,self.compiler.workspace):
                      return False
--- 
-2.56.1
-

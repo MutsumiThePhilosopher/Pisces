@@ -53,7 +53,7 @@ index 5c6dac2..42715c8 100644
          debt=acknowledged.data["debt"] if acknowledged else {}
 @@ -241,7 +251,7 @@ class CognitiveLoop:
          deps={k:v for c in cards for k,v in revisions.get(c["id"],{}).items()}
- 
+
          state=dict(segment=inv.segment, selected=[v["id"] for v in cards],
 -                   history=prior.get("history",[]),deferred=prior.get("deferred",[]),
 +                   history=prior.get("history",[]),deferred=deferred,
@@ -63,7 +63,7 @@ index 5c6dac2..42715c8 100644
 @@ -472,6 +482,36 @@ class CognitiveLoop:
                   facts=dict(cognition_image=True,source="background",outcome=label,
                              semantic_quality="unassessed",workset_changed=modified))
- 
+
 +    def _retire_presented_continuation(self,e,part):
 +        """Only the exact signed selected frame can retire its deferred proposal."""
 +        j=self.j
@@ -243,6 +243,3 @@ index 0000000..72eee33
 +        self.drive(run,calls=14,receive=1024,extra=(Provider(backend),),
 +                   scheduling=Scheduling(image_cognition=True,image_recall=False),
 +                   options=dict(workspace=True))
--- 
-2.56.1
-
