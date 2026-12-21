@@ -1,0 +1,751 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md b/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md
+new file mode 100644
+index 0000000..09d2968
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md
+@@ -0,0 +1,7 @@
++# Beta.1 native candidate (review only)
++
++Base: 59e782f5fc6759d1b3fd913a6de1b5e16cb93b75. No default configuration change. Opt in on a paired synthetic Gateway by calling the local image loop's use_bounded_archive with an exact offline profile, digest-bound history binding, and optional local encoder. No deployment or automatic crawl. It scans at most 24 pages / 144 rows, picks latest authorized workset revisions and sends only ordinary workspace evidence cards to the existing compiler. No encoder input includes stale revisions or an unauthorized note. This is bounded recent-to-old traversal with measured exhaustion, not an indefinitely complete index. A route other than the bound profile uses stock retrieval. This opt-in lane covers source workset notes; structured impression associations remain a production integration gate. It leaves wire, prefix code, persistence format, and provider configuration unchanged; it makes no measured prefix-cache claim.
++
++Native cognition_consolidation.consolidate is separately, explicitly invoked. It requires a local synthetic provider, completed current signed unit, same-unit successful terminal/reconciled action receipt, and fresh current supporting versions actually presented to the reviewer. Review runs outside the lock, followed by revalidation and one guarded Threads revision. The example replays the signed journal; one dependent impression changes, an independent impression survives. No scheduler or model is added.
++
++The paraphrase test uses deterministic fixture vectors. The consolidation text is selected by a deterministic reviewer. Its action receipt is deliberately a signed Broker fixture, not an executed action; shell sandbox preflight on the worker does not allow the network namespace. The tests assess wiring and lineage, not semantic quality, throughput or deployed behavior.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py b/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py
+new file mode 100644
+index 0000000..0161401
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py
+@@ -0,0 +1,26 @@
++"""Offline Beta.1 selective consolidation over signed H03 worksets."""
++
++
++def archive_claims(j, grant, backend, binding, cue):
++    from pisces_h01.codec import require
++    from pisces_h01.continuity.recall import experiences
++    from pisces_h01.continuity.threads import image_recall_current, impression_stale
++
++    require(j._domain == "synthetic", "beta_synthetic_only")
++    cursor = {"query": cue}
++    claims = []
++    for _ in range(4):
++        rows, refs = experiences(j, grant, backend, binding, cursor)
++        for row in rows["revisions"]:
++            claim = row["material"].get("impression")
++            if claim is not None and row["step"] in refs:
++                current = image_recall_current(
++                    j, row["step"], row["thread"], backend.domains
++                )
++                claims.append(
++                    (row["step"], current and not impression_stale(j, claim), claim)
++                )
++        cursor = rows.get("next")
++        if not cursor:
++            break
++    return claims
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py b/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py
+new file mode 100644
+index 0000000..d9c3538
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py
+@@ -0,0 +1,191 @@
++import json
++
++from beta_consolidation import archive_claims
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++from pisces_h01.continuity.cognition_consolidation import consolidate
++
++
++class BetaConsolidation(AsyncCase):
++    def test_selective_reconsolidation_through_native_receipts(self):
++        from pisces_h01.codec import Rejected, hashed
++        from pisces_h01.config import Control
++        from pisces_h01.continuity.actions import Broker
++        from pisces_h01.continuity.journal import replay, uuid4
++        from sandbox.native import Native
++
++        archive = Native(self.home / "beta-archive", personal=True)
++        self.addCleanup(archive.stop)
++        self.control = Control.create(
++            self.home / "beta-control", archive.id, archive.root, {"h01_enabled": True}
++        )
++        peer = Provider(companion(8, "synthetic"))
++
++        async def run(j, _, gate, provider):
++            threads = Threads(j)
++            first = threads.open(
++                "First observation", delta={"note": "harbor timetable Monday open"}
++            )
++            other = threads.open(
++                "Separate observation", delta={"note": "harbor timetable Tuesday open"}
++            )
++            zebra = threads.open(
++                "Zebra research", delta={"note": "Zebra population unchanged"}
++            )
++            old = threads.get(first)[1].ref
++            stable = threads.get(other)[1].ref
++            independent = threads.get(zebra)[1].ref
++
++            def seed(thread, cue, statement, sources):
++                return threads.revise(
++                    thread,
++                    1,
++                    {
++                        "impression": {
++                            "cue": cue,
++                            "statement": statement,
++                            "assessment": "tentative",
++                            "supports": list(sources),
++                            "challenges": [],
++                        }
++                    },
++                    impression_refs=sources,
++                )
++
++            independent_thread = threads.open("Zebra estimate")
++            independent_revision = seed(
++                independent_thread, "Zebra", "Population is unchanged.", (independent,)
++            )
++            mind = threads.open(
++                "harbor timetable", delta={"goal": "Reconcile harbor timetable"}
++            )
++            prior = seed(
++                mind, "harbor timetable", "Monday open; Tuesday open", (old, stable)
++            )
++            initial = threads.get(mind)[1].data["material"]["impression"]
++            latest = threads.revise(
++                first, 1, {"note": "harbor timetable Monday closed"}
++            )
++            bind = hashed("synthetic archive")
++            self.assertIn(
++                (prior, False, initial),
++                archive_claims(
++                    j, gate.grant, provider.profile, bind, "harbor timetable"
++                ),
++            )
++            result = await gate.submit(
++                invoke(
++                    mind,
++                    body="Reconcile the current record.",
++                    preferred_backend="codex",
++                )
++            )
++            self.assertTrue(result.usable, result.receipt.reason)
++
++            with self.assertRaisesRegex(Rejected, "beta_action_receipt"):
++                consolidate(
++                    gate, result.id, prior, uuid4(), lambda _: initial["statement"]
++                )
++            broker = Broker(gate, archive)
++            unit = j.get("unit", result.id, required=True)
++            # Explicit signed test fixture only. The offline host cannot
++            # exercise the successful sandbox path in this acceptance test.
++            receipt = await broker.record(
++                uuid4(),
++                "finished",
++                refs=(unit.ref,),
++                request=result.id,
++                thread=mind,
++                rc=0,
++                pending=None,
++                reason="synthetic_test_receipt_no_sandbox",
++            )
++            with self.assertRaisesRegex(Rejected, "beta_no_revision"):
++                consolidate(
++                    gate, result.id, prior, receipt, lambda _: initial["statement"]
++                )
++            self.assertEqual(threads.get(mind)[1].ref, prior)
++            reviewed = []
++
++            def review(readings):
++                reviewed.extend(readings)
++                return "; ".join(
++                    sorted(" ".join(r.text.split()[-2:]) for r in readings)
++                )
++
++            current = consolidate(gate, result.id, prior, receipt, review)
++            expected = {
++                **initial,
++                "statement": "Monday closed; Tuesday open",
++                "assessment": "revised",
++                "challenges": [latest],
++            }
++            self.assertEqual(
++                {(x.ref, x.version) for x in reviewed}, {(latest, 2), (stable, 1)}
++            )
++            self.assertEqual(
++                [x.corrects for x in reviewed if x.ref == latest], [(old,)]
++            )
++            self.assertEqual(
++                threads.get(independent_thread)[1].ref, independent_revision
++            )
++            self.assertEqual(threads.get(other)[1].ref, stable)
++            recovered = Threads(replay(self.control)).get(mind)[1]
++            self.assertEqual(recovered.ref, current)
++            self.assertIn(receipt, recovered.data["receipts"])
++            self.assertEqual(recovered.data["material"]["impression"], expected)
++            self.assertEqual(
++                archive_claims(
++                    j, gate.grant, provider.profile, bind, "harbor timetable"
++                ),
++                [(current, True, expected), (prior, False, initial)],
++            )
++
++            fresh = threads.open("harbor timetable")
++            follow = await gate.submit(
++                invoke(
++                    fresh,
++                    body="What is the current position?",
++                    preferred_backend="codex",
++                )
++            )
++            self.assertTrue(follow.usable, follow.receipt.reason)
++            packet, _ = provider.calls[-1]
++            frame = json.loads(
++                packet.validate(provider.profile)["messages"][-1]["content"].split(
++                    "\n", 1
++                )[1]
++            )
++            recalled = [
++                x["body"]["seed"]
++                for x in frame["image_workspace"]
++                if x["kind"] == "recall"
++            ]
++            self.assertTrue(
++                any(
++                    x["ref"] == current and expected["statement"] in x["excerpt"]
++                    for x in recalled
++                )
++            )
++            self.assertNotIn(prior, json.dumps(recalled))
++            self.assertNotIn(initial["statement"], json.dumps(recalled))
++            self.assertTrue(j.get("unit", follow.id, required=True).data["presented"])
++            self.assertEqual((len(provider.calls), len(peer.calls)), (2, 0))
++
++        self.drive(
++            run,
++            paired_dm=True,
++            policy_version=MIXED,
++            calls=8,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True},
++            extra=(peer,),
++        )
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py b/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py
+new file mode 100644
+index 0000000..d040f6d
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py
+@@ -0,0 +1,121 @@
++"""Native image-request integration, with independent deterministic fixture vectors."""
++
++import json
++
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++
++class BetaArchiveRanking(AsyncCase):
++    def test_bounded_paged_paraphrase_reaches_native_packet_with_current_scope(self):
++        from pisces_h01.codec import hashed
++        from pisces_h01.config import Control
++        from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++        from sandbox.native import Native
++
++        archive = Native(self.home / "beta-archive", personal=True)
++        self.addCleanup(archive.stop)
++        self.control = Control.create(
++            self.home / "beta-control", archive.id, archive.root, {"h01_enabled": True}
++        )
++
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            earlier = threads.open("Chart", delta={"note": "Ferry berth is closed."})
++            old = threads.get(earlier)[1].ref
++            for i in range(MAX_RECORDS):
++                threads.open(
++                    f"Recent task {i}", delta={"note": f"Recorded cloud pattern {i}."}
++                )
++            threads.open(
++                "Restricted",
++                delta={"note": "Ferry berth secret east diversion."},
++                domains=("private",),
++            )
++
++            seen = []
++
++            def fixture_encoder(texts):
++                seen.extend(texts)
++                return [
++                    (1, 0) if "港口停用了吗" in x or "ferry berth" in x else (0, 1)
++                    for x in texts
++                ]
++
++            async def evidence():
++                # A fresh native frame uses the task's actual workset goal,
++                # not an injected anchor from the historic file.
++                question = threads.open("港口停用了吗")
++                outcome = await gate.submit(invoke(question, preferred_backend="codex"))
++                self.assertTrue(outcome.usable, outcome.receipt.reason)
++                packet, _ = provider.calls[-1]
++                frame = json.loads(
++                    packet.validate(provider.profile)["messages"][-1]["content"].split(
++                        "\n", 1
++                    )[1]
++                )
++                evidence = [
++                    x["body"]["seed"]
++                    for x in frame["image_workspace"]
++                    if x["kind"] == "recall"
++                ]
++                self.assertTrue(
++                    j.get("unit", outcome.id, required=True).data["presented"]
++                )
++                manifest = [
++                    m
++                    for m in packet.manifest["included"]
++                    if m["kind"] == "image_workspace"
++                ]
++                self.assertTrue(
++                    {x["ref"] for x in evidence} <= set(manifest[0]["refs"])
++                )
++                return evidence
++
++            # Even a functioning encoder can't rescue the stock newest-only candidate set.
++            gate.image_cognition.memory_encoder = fixture_encoder
++            self.assertEqual(await evidence(), [])
++            self.assertFalse(any("ferry berth" in x for x in seen))
++            bind = hashed("bounded synthetic archive")
++            no_encoder = gate.image_cognition.use_bounded_archive(
++                provider.profile, bind
++            )
++            self.assertEqual(await evidence(), [])
++            self.assertGreater(no_encoder.last["eligible_records"], MAX_RECORDS)
++
++            ranker = gate.image_cognition.use_bounded_archive(
++                provider.profile, bind, encoder=fixture_encoder
++            )
++            (seed,) = await evidence()
++            self.assertEqual(
++                (seed["ref"], seed["kind"], seed["excerpt"]),
++                (old, "workset", "Ferry berth is closed."),
++            )
++            self.assertEqual(ranker.last["evidence"], ((old, 1),))
++            self.assertGreater(ranker.last["pages"], 1)
++            new = threads.revise(earlier, 1, {"note": "Ferry berth reopened."})
++            seen.clear()
++            (seed,) = await evidence()
++            self.assertEqual(
++                (seed["ref"], seed["excerpt"]), (new, "Ferry berth reopened.")
++            )
++            self.assertEqual(ranker.last["evidence"], ((new, 2),))
++            self.assertFalse(any("closed" in x or "secret" in x for x in seen))
++            self.assertEqual(len(provider.calls), 4)
++
++        self.drive(
++            run,
++            calls=6,
++            paired_dm=True,
++            policy_version=MIXED,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True},
++            extra=(Provider(companion(6, "synthetic")),),
++        )
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+new file mode 100644
+index 0000000..de13b28
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -0,0 +1,203 @@
++"""Explicitly opt-in offline archive candidate sourcing for the native image lane."""
++
++import json
++from collections.abc import Callable
++from dataclasses import dataclass, field
++from itertools import islice
++from types import SimpleNamespace
++
++
++@dataclass
++class ArchiveFragments:
++    step: str | None = None
++    record_hash: str | None = None
++    offset: int = 0
++    parts: list[str] = field(default_factory=list)
++
++    def append(self, page, refs):
++        from ..codec import hashed
++
++        ref = page["record_step"]
++        if refs != [ref] or not page["fragment"]:
++            raise ValueError("fragment source mismatch")
++        if self.step is None:
++            self.step, self.record_hash = ref, page["record_hash"]
++        if (
++            self.step != ref
++            or self.record_hash != page["record_hash"]
++            or self.offset != page["offset"]
++        ):
++            raise ValueError("fragment discontinuity")
++        if self.offset + len(page["fragment"]) > 262144:
++            raise ValueError("archive fragment cap")
++        self.parts.append(page["fragment"])
++        self.offset += len(page["fragment"])
++        cursor = page.get("next", {})
++        if cursor.get("offset") is not None:
++            if (
++                cursor["offset"] != self.offset
++                or cursor.get("record_hash") != self.record_hash
++            ):
++                raise ValueError("fragment cursor mismatch")
++            return None
++        row = json.loads("".join(self.parts))
++        if row.get("step") != ref or hashed(row) != self.record_hash:
++            raise ValueError("fragment payload mismatch")
++        self.step, self.record_hash, self.offset = None, None, 0
++        self.parts.clear()
++        return row
++
++
++class BoundedArchive:
++    """Use the signed archive and native ranker without editing native state or prompts."""
++
++    def __init__(
++        self,
++        gate,
++        backend,
++        binding,
++        *,
++        encoder: Callable | None = None,
++        pages=24,
++        page_rows=6,
++        page_bytes=8192,
++    ):
++        self.j = gate.j
++        self.grant = gate.grant
++        if self.j._domain != "synthetic" or not self.grant.paired_dm:
++            raise ValueError("only signed synthetic paired grants")
++        if self.grant.backends.get(backend.provider) != backend or getattr(
++            gate.providers.get(backend.provider), "external", True
++        ):
++            raise ValueError("experimental backend must be the bound offline provider")
++        if not (
++            type(pages) is int
++            and 1 <= pages <= 24
++            and type(page_rows) is int
++            and 1 <= page_rows <= (48 if self.grant.native_history else 6)
++            and pages * page_rows <= 144
++            and type(page_bytes) is int
++            and 1024 <= page_bytes <= 65536
++        ):
++            raise ValueError("experimental archive limits")
++        if encoder is not None and not callable(encoder):
++            raise ValueError("archive encoder must be callable")
++        self.profile = backend
++        self.domains = frozenset(backend.domains)
++        self.pages, self.page_rows, self.page_bytes = pages, page_rows, page_bytes
++        self.binding = binding
++        self.encoder = encoder
++        self.last = None
++
++    def __call__(self, authorized, query):
++        from . import cognition_memory
++        from .recall import experiences
++        from .threads import image_recall_current
++
++        domains = self.domains.intersection(authorized)
++        cursor = {"limit": self.page_rows, "page_bytes": self.page_bytes}
++        records = {}
++        buffer = ArchiveFragments()
++
++        def current(ref, kind):
++            record = records.get(ref)
++            if kind != "workset" or not record:
++                return False
++            thread = record["thread"]
++            with self.j._mutex:
++                if not image_recall_current(self.j, ref, thread, domains):
++                    return False
++                return (
++                    self.j.get("workset", thread, required=True).version
++                    == record["version"]
++                )
++
++        for count in range(1, self.pages + 1):
++            page, refs = experiences(
++                self.j,
++                self.grant,
++                SimpleNamespace(domains=domains),
++                self.binding,
++                cursor,
++            )
++            rows = page["revisions"]
++            if "fragment" in page:
++                complete = buffer.append(page, refs)
++                if complete is not None:
++                    rows = [*rows, complete]
++            elif buffer.step is not None:
++                raise ValueError("missing archive fragment")
++            for row in rows:
++                ref, thread = row["step"], row["thread"]
++                if (
++                    ref not in refs
++                    or self.j.get("followup", thread)
++                    or not image_recall_current(self.j, ref, thread, domains)
++                ):
++                    continue
++                note = next(
++                    (
++                        row["material"][f]
++                        for f in ("note", "page", "draft", "position")
++                        if isinstance(row["material"].get(f), str)
++                        and row["material"][f].strip()
++                    ),
++                    None,
++                )
++                if note is not None:
++                    records[ref] = {
++                        "ref": ref,
++                        "kind": "workset",
++                        "thread": thread,
++                        "version": row["version"],
++                        "text": note,
++                        "when": row["when"],
++                    }
++            cursor = page.get("next")
++            if cursor is None:
++                break
++
++        now = self.j.clock()
++
++        def rank(rows):
++            return cognition_memory.propose(
++                rows,
++                query,
++                authorize=current,
++                encoder=self.encoder,
++                now=now,
++                limit=3,
++                hops=2,
++            )
++
++        size = cognition_memory.MAX_RECORDS
++        stream = iter(records.values())
++        first = list(islice(stream, size))
++        tail = list(stream)
++        if not tail:
++            hits = rank(first)
++        else:
++            # Keep the three winners of each shard, then compare their native
++            # scores in one identical ranker call. This preserves global top-3
++            # for independent embeddings with fixed query/time and stable ties.
++            # Only workset notes enter this experiment: outgoing graph edges
++            # would need a separate cross-shard edge pool.
++            finalists = [records[hit["seed"]["ref"]] for hit in rank(first)]
++            for start in range(0, len(tail), size):
++                finalists.extend(
++                    records[hit["seed"]["ref"]]
++                    for hit in rank(tail[start : start + size])
++                )
++            hits = rank(finalists)
++        self.last = {
++            "pages": count,
++            "exhausted": cursor is None,
++            "partial_records": int(buffer.step is not None),
++            "eligible_records": len(records),
++            "rank_input": "signed_authorized_current_workset",
++            "encoder": "injected" if self.encoder else "disabled",
++            "evidence": tuple(
++                (h["seed"]["ref"], records[h["seed"]["ref"]]["version"]) for h in hits
++            ),
++        }
++        return hits
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+new file mode 100644
+index 0000000..546ee65
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+@@ -0,0 +1,131 @@
++"""Offline Beta.1 selective consolidation over signed H03 worksets."""
++
++from dataclasses import dataclass
++
++MATERIAL = ("note", "page", "draft", "position")
++
++
++@dataclass(frozen=True)
++class Reading:
++    ref: str
++    version: int
++    text: str
++    corrects: tuple
++
++
++def source_text(material):
++    return next((material[k] for k in MATERIAL if material.get(k)), None)
++
++
++def collect(gate, request, expected, receipt):
++    from ..codec import require
++    from .threads import (
++        Threads,
++        image_impression_sources,
++        impression_stale,
++    )
++
++    j = gate.j
++    require(j._domain == gate.grant.purpose == "synthetic", "beta_synthetic_only")
++    unit = j.get("unit", request, required=True).data
++    require(
++        unit["state"] == "completed"
++        and unit["grant"] == j.grant
++        and unit["epoch"] == j.epoch
++        and gate.inbox.deps.valid(unit["readset"]),
++        "beta_stale_unit",
++    )
++    require(gate.providers[unit["provider"]].external is False, "beta_synthetic_only")
++    ev = j.events.get(receipt)
++    require(
++        ev and ev["kind"] in ("action.terminal", "action.reconciled"),
++        "beta_action_receipt",
++    )
++    body = j.detail(receipt)
++    act = next(
++        (
++            c["data"]
++            for c in body["changes"]
++            if c["collection"] == "action" and c["id"] == body["facts"].get("action")
++        ),
++        {},
++    )
++    require(
++        act.get("request") == request
++        and act.get("thread") == unit["thread"]
++        and act.get("state") == "finished"
++        and act.get("rc") == 0
++        and not act.get("pending"),
++        "beta_action_receipt",
++    )
++    t, w = Threads(j).get(unit["thread"])
++    claim = w.data["material"].get("impression")
++    require(
++        w.ref == expected
++        and t.version == unit["revision"]
++        and claim
++        and impression_stale(j, claim),
++        "beta_stale_claim_required",
++    )
++    shown = image_impression_sources(j, unit)
++    readings = {}
++    for ref in (*claim["supports"], *claim["challenges"]):
++        detail = j.detail(ref)
++        tid = detail["facts"]["thread"]
++        head = j.get("workset", tid, required=True)
++        require(head.ref in shown and tid != t.data["id"], "beta_support_not_presented")
++        prior = next(
++            c["data"]["material"]
++            for c in detail["changes"]
++            if c["collection"] == "workset" and c["id"] == tid
++        )
++        current = source_text(head.data["material"])
++        require(current, "beta_support_missing")
++        row = readings.setdefault(head.ref, [head.version, current, []])
++        if current != source_text(prior):
++            row[2].append(ref)
++    sources = tuple(
++        Reading(ref, version, text, tuple(old))
++        for ref, (version, text, old) in sorted(readings.items())
++    )
++    require(
++        len(sources) >= 2 and any(s.corrects for s in sources),
++        "beta_no_cross_history_change",
++    )
++    return unit, claim, sources
++
++
++def consolidate(gate, request, expected, receipt, review):
++    """Apply a reviewed statement only to the original signed workset."""
++    from ..codec import canonical, require
++    from .threads import Threads, impression_stale
++
++    j = gate.j
++    with j._mutex:
++        _, claim, sources = collect(gate, request, expected, receipt)
++        before = canonical(claim)
++    statement = review(sources)
++    with j._mutex:
++        unit, claim, checked = collect(gate, request, expected, receipt)
++        require(sources == checked and before == canonical(claim), "beta_review_stale")
++        require(
++            type(statement) is str and statement != claim["statement"],
++            "beta_no_revision",
++        )
++        corrected = tuple(s.ref for s in sources if s.corrects)
++        after = {
++            **claim,
++            "statement": statement,
++            "assessment": "revised",
++            "challenges": list(dict.fromkeys([*claim["challenges"], *corrected])),
++        }
++        require(not impression_stale(j, after), "beta_review_incomplete")
++        return Threads(j).revise(
++            unit["thread"],
++            unit["revision"],
++            {"impression": after},
++            unit=request,
++            receipts=(receipt,),
++            versions=unit["readset"],
++            impression_refs=corrected,
++        )
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 17e1554..3e04c71 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -27,6 +27,22 @@ class CognitiveLoop:
+     def __init__(self, gate):
+         self.g, self.j = gate, gate.j
+         self.memory_encoder = None
++        self._bounded_archive = None
++
++    def use_bounded_archive(self, profile, binding, *, encoder=None):
++        """Explicit trial opt-in; default runtime and provider prefix remain untouched."""
++        from .cognition_archive import BoundedArchive
++
++        self._bounded_archive = BoundedArchive(
++            self.g, profile, binding, encoder=encoder
++        )
++        return self._bounded_archive
++
++    def _memory_for_profile(self, authorized, query, profile):
++        archive = self._bounded_archive
++        if archive is not None and profile == archive.profile:
++            return archive(authorized, query)
++        return self._memory(authorized, query)
+ 
+     def _memory(self, authorized, query):
+         j = self.j
+@@ -151,7 +167,7 @@ class CognitiveLoop:
+             add("impression",[src.ref],dict(cue=claim["cue"],statement=claim["statement"],
+                 assessment=claim["assessment"],peer=True),.82,dependency={dep:self.g.inbox.deps.version(dep)})
+             relay_ref=src.ref
+-        hits=self._memory(allowed,query[:512]) if self.g.cfg.image_recall and query.strip() else ()
++        hits=self._memory_for_profile(allowed,query[:512],profile) if self.g.cfg.image_recall and query.strip() else ()
+         for hit in hits:
+             refs=[hit["seed"]["ref"],*(v["ref"] for v in hit["linked"])]
+             deps={}

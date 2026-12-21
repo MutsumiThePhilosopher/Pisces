@@ -1,0 +1,186 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index f793fb4..1533db5 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -22,6 +22,26 @@ from .sessions import session_key
+ from .threads import Threads
+ 
+ 
++def settled_rest(j, focus, cap_ms):
++    """Recover timing only from the same signed transaction as the settled arbiter."""
++    event = j.events[focus.ref]
++    if event["kind"] != "runtime.clock" or event["epoch"] >= j.epoch:
++        return 0
++    payload = j.detail(focus.ref)
++    queues = [x for x in payload["changes"] if x["collection"] == "queue"]
++    if len(queues) != 1:
++        return 0
++    row = queues[0]
++    saved = row["data"]
++    service = j.get("service", saved["through"])
++    if (not service or service.data["state"] != "closed" or service.data["thread"] != row["id"]
++            or service.data["owner"] != event["epoch"] or service.ref not in event["refs"]):
++        return 0
++    # Do not let a backward wall-clock jump extend the original rest allowance.
++    now = max(j.clock(), saved["at"])
++    return max(0, min(cap_ms, saved["rest_until"] - now))
++
++
+ def correspondence(j):
+     return key("operator.private",j.control.root,j.instance)
+ 
+@@ -91,7 +111,7 @@ def maintenance(j, cfg, controls):
+ 
+ class Cognition:
+     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
+-    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
++    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None, recover_rest=False):
+         self.h, self.g = host, host.g
+         self.j, self.cfg = self.g.j, self.g.cfg
+         self.dm, self.notify, self.displayed = direct, notify, displayed
+@@ -110,6 +130,13 @@ class Cognition:
+         self.inputs = self.collecting = self.delivering = self.research = None
+         prior = self.j.get("focus","period")
+         previous = prior.data if prior and prior.data.get("policy")==Arbiter(self.cfg).snapshot()["policy"] else None
++        require(type(recover_rest) is bool and
++                (not recover_rest or (self.grant.purpose == "synthetic" and direct is None and
++                    all(getattr(p, "external", True) is False for p in self.g.providers.values()))),
++                "rest_recovery_scope")
++        if recover_rest and previous is not None:
++            self.until_rest += settled_rest(self.j, prior, self.grant.rest_ms) / 1000
++            self.next_open = self.until_rest
+         self.arbiter = Arbiter(self.cfg, previous)
+         self.failures = []
+         self.allowed = set()
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+new file mode 100644
+index 0000000..fe51d78
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+@@ -0,0 +1,126 @@
++"""Recover a signed rest boundary and unfinished work in a separate owner process."""
++import asyncio
++import multiprocessing as mp
++import os
++import time
++import traceback
++from unittest.mock import patch
++
++from deep_fixture import HTTP, call, chat, profile
++from test_native_sources import AsyncCase, Scheduling, Threads, message
++
++from pisces_h01 import budget
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class ProcessRestRecovery(AsyncCase):
++    def test_fresh_owner_respects_rest_and_never_replays_consumed_read(self):
++        options = {"workspace": True}
++        cfg = Scheduling(exploration=False)
++        settings = {"profile": profile(), "scheduling": cfg, "options": options}
++        op = call("memory_read", "index")
++        parent_pid = os.getpid()
++        prior = {}
++
++        async def first(j, tid, gate, provider):
++            threads = Threads(j)
++            threads.revise(tid, 1, {"continuations": ["Continue after the next fresh measurement."]})
++            unrelated = threads.open()
++            threads.transition(unrelated, 1, "archived", "not runnable")
++            http = HTTP([chat(tools=[op]), chat(finish="length")])
++            gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                await owner.opportunity()
++                first_slice = await asyncio.wait_for(owner.foreground, 15)
++                await owner.finish()
++                self.assertEqual(first_slice.finish, "output_limit")
++                action, = j.items("action").values()
++                self.assertEqual(action.data["state"], "finished")
++                self.assertEqual(action.data["call"], op["id"])
++                t, w = threads.get(tid)
++                threads.transition(tid, t.version, "dormant", "wait for fresh measurement")
++                prior.update(epoch=j.epoch, grant=j.grant, work=w, tid=tid, action=action,
++                             unrelated=unrelated, focus=j.get("focus", "period").data,
++                             rest=j.get("queue", tid).data["rest_until"])
++
++        self.drive(first, **settings)
++        # Native Host requires a fresh per-grant mirror. Preserve the closed
++        # fixture's paused mirror untouched rather than reusing its allowance.
++        self.assertTrue(budget.snapshot(self.control.directory)["paused"])
++        old_mirror = self.control.directory / budget.FILENAME
++        old_mirror.rename(old_mirror.with_suffix(".old-grant.sqlite"))
++
++        async def second():
++            self.assertNotEqual(os.getpid(), parent_pid)
++            offset = 0
++            clock = {"monotonic": lambda: time.monotonic() + offset}
++            async with self.env(journal=Journal(self.control), duration=720_000,
++                                clock=clock, **settings) as (j, spare, gate, provider):
++                self.assertNotEqual(j.grant, prior["grant"])
++                self.assertGreater(j.epoch, prior["epoch"])
++                threads = Threads(j)
++                threads.transition(spare, 1, "archived", "fixture bootstrap only")
++                http = HTTP([chat(finish="length")])
++                gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++                async with Host(gate, self.native) as host:
++                    owner = Cognition(host, recover_rest=True)
++                    host.authorize = owner.authorize
++                    self.assertEqual(owner.arbiter.snapshot(), prior["focus"])
++                    self.assertGreater(owner.status()["rest_ms"], 0)
++                    self.assertAlmostEqual(owner.status()["rest_ms"],
++                                           prior["rest"] - j.clock(), delta=50)
++                    await gate.inbox.receive(message(prior["unrelated"], 1, "Separate signal."))
++                    self.assertEqual(await gate.inbox.project(owner.route), 1)
++                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "dormant")
++                    await owner.opportunity()
++                    self.assertIsNone(owner.foreground)
++                    related = await gate.inbox.receive(message(prior["tid"], 2, "Fresh measurement."))
++                    self.assertEqual(await gate.inbox.project(owner.route), 1)
++                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "runnable")
++                    await owner.opportunity()
++                    self.assertIsNone(owner.foreground)
++                    self.assertFalse(http.calls)
++                    offset += owner.status()["rest_ms"] / 1000 + 1
++                    with patch.object(tools, "read", wraps=tools.read) as read:
++                        await owner.opportunity()
++                        resumed = await asyncio.wait_for(owner.foreground, 15)
++                        await owner.finish()
++                        self.assertEqual(resumed.thread, prior["tid"])
++                        self.assertEqual(read.call_count, 0)
++                    self.assertEqual(threads.get(prior["tid"])[1], prior["work"])
++                    self.assertEqual(tuple(j.items("action").values()), (prior["action"],))
++                    unit = j.get("unit", resumed.units[0], required=True).data
++                    self.assertIn(related, unit["manifest"]["shown"])
++                    self.assertEqual(len(http.calls), 1)
++                    self.assertFalse(gate.ledger.pending())
++
++        def child(conn):
++            try:
++                asyncio.run(second())
++                conn.send(None)
++            except Exception:  # noqa: BLE001 - relay child test failures to parent
++                conn.send(traceback.format_exc())
++            finally:
++                conn.close()
++
++        ctx = mp.get_context("fork")
++        reader, writer = ctx.Pipe(duplex=False)
++        worker = ctx.Process(target=child, args=(writer,))
++        worker.start()
++        writer.close()
++        try:
++            self.assertTrue(reader.poll(55), "restarted owner timed out")
++            self.assertIsNone(reader.recv())
++        finally:
++            reader.close()
++            worker.join(5)
++            if worker.is_alive():
++                worker.terminate()
++                worker.join(5)
++        self.assertEqual(worker.exitcode, 0)

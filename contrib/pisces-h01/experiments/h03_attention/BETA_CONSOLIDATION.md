@@ -1,0 +1,5 @@
+# Beta.1 selective consolidation
+
+An offline native provider request compiles the current versions of two saved notes. Only one note is corrected. The experiment requires the same unit's independently verified, complete recall excerpts and its successful action receipt before a trusted deterministic reviewer can revise the stale impression. It revalidates the source versions and dependency clock after review, writes with native Threads.revise, and retains old support, new challenge, and historical versions. There is no new writer, runtime default, or context replay.
+
+The native Gateway frame, signed write, replay and following fresh request are exercised in the fixture. The same-unit signed action receipt is an explicit fixture, not a successful sandbox action: host preflight reports network namespace unavailable. The fixture's reviewer combines two controlled statements; it does not establish unrestricted model reasoning, autonomous consolidation or deployment readiness. No live model/API, spending or deployment.
