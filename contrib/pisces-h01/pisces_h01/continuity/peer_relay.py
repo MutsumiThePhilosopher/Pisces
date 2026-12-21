@@ -57,13 +57,9 @@ class Relay:
                 t,tw=threads.get(target)
                 old=ticket(j,target)
                 if (old and old.data["state"]=="offered" and not live(j,old)):
-                    # Only a thread made runnable by this exact offer can be put
-                    # back to sleep. Preserve independently admitted work.
-                    if t.ref==old.ref and t.data["state"]=="runnable":
-                        self._transition(t,target,"dormant","peer_relay_stale",old,
-                                         dict(old.data,state="stale"),[old.ref])
-                        t,tw=threads.get(target)
-                        old=ticket(j,target)
+                    self._retire(t,target,old,"stale")
+                    t,tw=threads.get(target)
+                    old=ticket(j,target)
                 if t.data["state"]!="dormant" or t.data["waiting"] or t.data["eligible_at"]:
                     continue
                 if any(j.get(k,target) for k in ("followup","migration")):
@@ -104,6 +100,19 @@ class Relay:
         return Threads(self.j).transition(target,t.version,state,reason,refs=refs,
                 peer_access=(old,data))
 
+    def _retire(self,row,target,old,state,refs=()):
+        """Under the journal mutex, retire access; sleep only its exact unfrozen thread."""
+        j=self.j
+        frozen=j.get("migration",target)
+        data=dict(old.data,state=state)
+        causes=[old.ref,*refs]
+        if (row.ref==old.ref and row.data["state"]=="runnable" and
+                not (frozen and frozen.data["state"]=="prepared")):
+            self._transition(row,target,"dormant","peer_relay_"+state,old,data,causes)
+        else:
+            j.emit("workspace.consumed",[change("access","peer-relay."+target,old,data)],
+                   causes,facts=dict(kind="peer_relay_settlement",used="unassessed"))
+
     def settle(self,target,service):
         """Seal one offer even on yield; stale and ambiguous work is not replayed."""
         j=self.j
@@ -113,14 +122,4 @@ class Relay:
                 return
             state="settled" if live(j,old) else "stale"
             row=j.get("thread",target,required=True)
-            frozen=j.get("migration",target)
-            # The read has settled, but a prepared transfer owns the exact
-            # thread revision. Consume only this offer, preserving that anchor.
-            if (row.ref==old.ref and row.data["state"]=="runnable" and
-                    not (frozen and frozen.data["state"]=="prepared")):
-                self._transition(row,target,"dormant","peer_relay_"+state,old,
-                                 dict(old.data,state=state),[old.ref,service])
-            else:
-                j.emit("workspace.consumed",[change("access","peer-relay."+target,old,
-                           dict(old.data,state=state))],
-                       [old.ref,service],facts=dict(kind="peer_relay_settlement",used="unassessed"))
+            self._retire(row,target,old,state,[service])

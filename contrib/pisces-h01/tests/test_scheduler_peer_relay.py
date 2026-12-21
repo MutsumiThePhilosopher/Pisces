@@ -56,6 +56,48 @@ class RelaySchedule(AsyncCase):
                 return SimpleNamespace(id=service,finish="local_final",units=[result.id])
             host=SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event())
             cog=Cognition(host)
+            if scenario in ("stale-offer-revised", "stale-offer-frozen"):
+                from pisces_h01.continuity.migration import Transfer, abort
+                self.assertEqual(g.peer_relay.advance(), target)
+                offer = ticket(j,target)
+                self.assertEqual(offer.ref, threads.get(target)[0].ref)
+                self.assertEqual(offer.data["source"], handoff)
+                if scenario == "stale-offer-frozen":
+                    request = invoke(target)
+                    g.sessions.bind(request)
+                    Transfer(g).prepare(target, "deepseek", request.native["system"])
+                else:
+                    threads.revise(target,threads.get(target)[0].version,
+                                   {"goal":"A new independent question"})
+                preserved = threads.get(target)[0]
+                threads.revise(origin,threads.get(origin)[0].version,
+                               {"note":cue+" corrected to west alignment."})
+                self.assertIsNone(g.peer_relay.advance())
+                self.assertEqual(threads.get(target)[0], preserved)
+                retired = ticket(j,target)
+                self.assertEqual(retired.data, dict(offer.data,state="stale"))
+                self.assertFalse(p.calls)
+                self.assertEqual(j.detail(retired.ref)["facts"]["kind"],"peer_relay_settlement")
+                # Retirement is idempotent, not a renewed offer or cost.
+                self.assertIsNone(g.peer_relay.advance())
+                self.assertEqual(ticket(j,target), retired)
+                if scenario == "stale-offer-frozen":
+                    self.assertEqual(j.get("migration",target).data["state"],"prepared")
+                    self.assertTrue(abort(j,target,"operator_abort"))
+                await cog.opportunity()
+                self.assertEqual(cog.current[0],target)
+                await cog.foreground
+                await cog.finish()
+                self.assertEqual(len(p.calls),1)
+                self.assertEqual(len(outcomes),1)
+                self.assertTrue(outcomes[0].usable)
+                self.assertNotIn("peer_relay",p.calls[0][0].manifest)
+                self.assertEqual(threads.get(target)[0],preserved)
+                self.assertEqual(ticket(j,target),retired)
+                self.assertFalse(j.items("reply"))
+                self.assertTrue(all(r.data["thread"]!=target for r in j.items("action").values()))
+                self.assertEqual(replay(self.control).checksum(),j.checksum())
+                return
             if scenario=="native":
                 from pisces_h01.continuity.native import Host
                 async def invalidate_native(*_):
@@ -209,3 +251,9 @@ class RelaySchedule(AsyncCase):
 
     def test_prepared_migration_after_peer_read_settles_access_without_thread_write(self):
         self.exercise("prepared-after")
+
+    def test_stale_offer_does_not_block_independently_revised_thread(self):
+        self.exercise("stale-offer-revised")
+
+    def test_stale_offer_retires_without_modifying_prepared_migration(self):
+        self.exercise("stale-offer-frozen")
