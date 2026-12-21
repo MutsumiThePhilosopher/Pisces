@@ -1,0 +1,443 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py b/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py
+new file mode 100644
+index 0000000..c71c6e3
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py
+@@ -0,0 +1,160 @@
++"""Measure shared/image duplicate native presentation, no live route."""
++import json
++from contextlib import nullcontext
++from copy import deepcopy
++from dataclasses import replace
++from unittest.mock import patch
++
++import test_managed_direct as direct_fixture
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.policy import Backend, Grant
++from pisces_h01.continuity.providers.increment import state_apply, state_delta, write
++from pisces_h01.continuity.workspace import optional
++
++from native_sources import observed, snapshot
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++
++class FormalDualRender(AsyncCase):
++    setUp = direct_fixture.Direct.setUp
++    post = direct_fixture.Direct.post
++
++    def test_same_native_card_is_present_in_both_layers(self):
++        self.exercise("baseline")
++
++    def test_exact_alias_preserves_shared_provenance_and_workset(self):
++        self.exercise("alias")
++
++    def test_stale_alias_rejected_after_board_revision(self):
++        self.exercise("stale")
++
++    def test_without_image_presentation_keeps_shared_wire_body(self):
++        self.exercise("fallback")
++
++    def test_flash_carrier_matches_same_proof_contract(self):
++        self.exercise("flash")
++
++    def test_flag_off_preserves_old_grant_fingerprint_and_wire(self):
++        b = Backend("codex", "gpt-offline-terra", "codex_ephemeral", 12, ("synthetic",))
++        cfg = Scheduling(shared_mind=True, unified_agency=True, image_cognition=True)
++        g = Grant("11111111-1111-4111-8111-111111111111", 1796600200000, 120000, 12,
++                  "codex", (b,), mode="active", paired_dm=True, scheduling=cfg)
++        self.assertEqual(g.fingerprint, "9010cba604b86454725d027d04afd32332e09082234555b532d616a7c2045240")
++        self.assertNotIn("shared_workspace_dedup", g.wire()["scheduling"])
++        self.assertEqual(Grant.load(json.loads(json.dumps(g.wire()))).fingerprint, g.fingerprint)
++        enabled = replace(g, scheduling=replace(cfg, shared_workspace_dedup=True))
++        self.assertNotEqual(enabled.fingerprint, g.fingerprint)
++        self.assertTrue(enabled.wire()["scheduling"]["shared_workspace_dedup"])
++        self.assertEqual(Grant.load(json.loads(json.dumps(enabled.wire()))).fingerprint, enabled.fingerprint)
++        with self.assertRaisesRegex(Rejected, "shared_workspace_dedup_scope"):
++            Scheduling(shared_workspace_dedup=True)
++
++    def exercise(self, arm):
++        flash = Provider(companion(6, "synthetic"))
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            threads.revise(tid, 1, {"note": "Retain this stable comparison."})
++            _, work = threads.get(tid)
++            async with Host(gate, self.native) as host:
++                paired = Paired(host, self.store, self.start, route=lambda _: ((tid,), ()))
++                ticket = self.post("What did the gauge show?")
++                self.assertEqual(await paired.poll(), ticket)
++            reply = j.get("reply", ticket, required=True).data
++            self.assertEqual(reply["author"], tid)
++            source, = snapshot(j, (reply["source"],)).values()
++            card = optional("coverage_gap", {"reading": "native reading"},
++                            [work.ref], j.clock(), .9)
++            board = gate.compiler.workspace
++            collected = ([card], "normal", 4, 10000, [], 0)
++
++            async def replace_board(packet, activity, wire):
++                with patch.object(board, "_collect", return_value=([], "normal", 4, 10000, [], 0)):
++                    board.refresh()
++                return "a complete result"
++
++            if arm == "stale":
++                provider.respond = replace_board
++            if arm == "flash":
++                provider = flash
++            frame = gate.image_cognition.frame
++            image_capacity = (patch.object(gate.image_cognition, "frame", side_effect=lambda inv, profile:
++                                            frame(inv, profile, slots=0))
++                              if arm == "fallback" else nullcontext())
++            with patch.object(board, "_collect", return_value=collected), image_capacity:
++                out = await gate.submit(invoke(tid, preferred_backend="deepseek" if arm=="flash" else "codex"))
++            self.assertEqual(out.usable, arm != "stale", out.receipt.reason)
++            self.assertIsNotNone(observed(j, out.id, (source,)))
++            packet, wire = provider.calls[-1]
++            self.assertEqual(packet.manifest["first_reply"]["ticket"], ticket)
++            payload = json.loads(wire["messages"][-1]["content"].split("\n", 1)[1])
++            if arm == "fallback":
++                self.assertNotIn("image_workspace", payload)
++                shared, = [row for row in packet.manifest["included"]
++                           if row["kind"] == "shared_workspace"]
++                self.assertNotIn("shared_workspace_proofs", packet.manifest)
++                self.assertEqual(payload["shared_workspace"][0]["data"], card["_data"])
++                self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++                return
++            image, = [row for row in packet.manifest["included"]
++                      if row["kind"] == "image_workspace"]
++            shared_rows = [row for row in packet.manifest["included"] if row["kind"] == "shared_workspace"]
++            if arm == "baseline":
++                shared, = shared_rows
++            else:
++                self.assertEqual(shared_rows, [])
++                shared, = packet.manifest["shared_workspace_proofs"]
++            native, = image["native_cards"]
++            self.assertEqual(native["id"], card["id"])
++            self.assertEqual((shared["view"]["card"], shared["view"]["card_ref"]),
++                             (native["id"], native["ref"]))
++            self.assertTrue({source.input_ref, work.ref, native["ref"]} <= set(shared["refs"]))
++            image_item, = [row for row in payload["image_workspace"]
++                           if row["refs"] == [native["ref"]]]
++            self.assertEqual(image_item["body"], dict(card["_data"], source_refs=[work.ref]))
++            if arm == "baseline":
++                shared_item, = payload["shared_workspace"]
++                self.assertEqual((shared_item["id"], shared_item["ref"]),
++                                 (native["id"], native["ref"]))
++                self.assertEqual(shared_item["data"], card["_data"])
++                self.assertNotIn("shared_workspace_proofs", packet.manifest)
++                # Exercise actual warm-prefix delta codec when the next view
++                # omits the repeated table; it must not silently inherit it.
++                next_payload = {k: v for k, v in payload.items() if k != "shared_workspace"}
++                restored = state_apply(payload, write(state_delta(payload, next_payload)))
++                self.assertEqual(restored, next_payload)
++            else:
++                self.assertNotIn("shared_workspace", payload)
++                self.assertEqual(shared["carrier"], native)
++                cold = j.get("unit", out.id, required=True).data
++                self.assertEqual(cold["manifest"]["shared_workspace_proofs"], [shared])
++                for field, value in (("carrier", None), ("view", {}), ("refs", [{}])):
++                    bad = deepcopy(packet.manifest)
++                    bad["shared_workspace_proofs"][0][field] = value
++                    forged = replace(packet, manifest=bad, envelope=dict(packet.envelope, manifest_hash=hashed(bad)))
++                    with self.assertRaisesRegex(Rejected, "^shared_workspace_proof$"):
++                        forged.validate(provider.profile)
++                bad = deepcopy(packet.manifest)
++                bad["shared_workspace_proofs"][0]["carrier"]["hash"] = "0"*64
++                forged = replace(packet, manifest=bad, envelope=dict(packet.envelope, manifest_hash=hashed(bad)))
++                with self.assertRaisesRegex(Rejected, "^shared_workspace_proof$"):
++                    forged.validate(provider.profile)
++            self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++            self.assertEqual(payload["shared_working_memory"][0]["material"]["note"],
++                             "Retain this stable comparison.")
++            self.assertFalse(j.items("action") or self.native.rows("reply_claim"))
++            self.assertFalse(any(method == "chat.postMessage" for method, _ in self.web.calls))
++
++        self.drive(run, calls=12, paired_dm=True, duration=240000, options={"workspace": True},
++                   policy_version=MIXED, extra=(flash,),
++                   scheduling=Scheduling(shared_mind=True, unified_agency=True,
++                                         image_cognition=True, shared_workspace_dedup=arm!="baseline"))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+index d67de35..9e065a1 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+@@ -1,7 +1,7 @@
+ """Read-only, request-scoped view of explicitly shared work in one paired Pisces."""
+ from __future__ import annotations
+ 
+-from ..codec import key
++from ..codec import fields, hashed, key, require
+ from . import feedback
+ from .scope import retired_steps
+ from .threads import Threads, impression_stale
+@@ -175,6 +175,52 @@ def project(j, grant, inv, backend, board):
+         return items
+ 
+ 
++def workspace_carrier(image, frame, row):
++    """Find an already-rendered identical native card; no partial text matching."""
++    value, proof = row["value"], row["binding"]
++    card, ref = value["id"], value["ref"]
++    if (card, ref)!=(proof["card"], proof["card_ref"]):
++        return None
++    natives = [x for x in frame["native_cards"] if (x["id"], x["ref"])==(card, ref)]
++    if len(natives)!=1 or "source_refs" in value["data"]:
++        return None
++    native, = natives
++    for item in image:
++        body = item["body"]
++        sources = body.get("source_refs")
++        if (item["kind"]==value["kind"] and item["refs"]==[ref]
++                and hashed(body)==native["hash"] and type(sources) is list
++                and proof["work_ref"] in sources and set(sources)<=set(row["refs"])
++                and {k:v for k,v in body.items() if k!="source_refs"}==value["data"]):
++            return dict(id=card, ref=ref, hash=native["hash"])
++    return None
++
++
++def validate_workspace_proofs(manifest, data):
++    """Proof-only rows point to a native carrier that actually crossed the wire."""
++    proofs = manifest["shared_workspace_proofs"]
++    image = [x for x in manifest["included"] if x["kind"]=="image_workspace"]
++    cards = data.get("image_workspace")
++    require(type(proofs) is list and proofs and len(image)==1 and type(cards) is list
++            and image[0]["hash"]==hashed(cards), "shared_workspace_proof")
++    seen = set()
++    for part in proofs:
++        fields(part, ("kind", "refs", "domains", "view", "carrier"))
++        carrier = fields(part["carrier"], ("id", "ref", "hash"))
++        p = part["view"]
++        identity = (carrier["id"],carrier["ref"])
++        require(part["kind"]=="shared_workspace" and identity==(p["card"],p["card_ref"])
++                and identity not in seen and carrier in image[0]["native_cards"]
++                and {p["card_ref"],p["work_ref"],p["observation"]}<=set(part["refs"])
++                and set(part["refs"])<=set(manifest["refs"])
++                and set(part["domains"])<=set(manifest["domains"])
++                and sum(c["refs"]==[carrier["ref"]] and hashed(c["body"])==carrier["hash"]
++                        for c in cards)==1
++                and not any((c["id"],c["ref"])==identity for c in data.get("shared_workspace",())),
++                "shared_workspace_proof")
++        seen.add(identity)
++
++
+ def live(j, e, part, board):
+     """Check exact material and registered provenance rather than caller-supplied text."""
+     if e["role"] not in ("responder","monolith"):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index 151ce7d..122a618 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ from dataclasses import dataclass
+ import hashlib
+ 
+-from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
++from ..codec import Rejected, array, canonical, fields, hashed, name, one, parse, public_data, require, uid
+ from ..codex_rpc import _body
+ from ..limits import SHARED_OUTPUT,PAIRED_OUTPUT
+ from .. import meter
+@@ -100,6 +100,14 @@ class Packet:
+         for item in m["included"]:
+             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
+         result = parse(self.raw, backend.wire_bytes)
++        if "shared_workspace_proofs" in m:
++            from .cognitive_view import validate_workspace_proofs
++            from .providers.increment import read
++            try:
++                require(e["role"]=="monolith", "shared_workspace_proof")
++                validate_workspace_proofs(m, read(result["messages"][-1]))
++            except (KeyError, TypeError, ValueError, AttributeError, IndexError):
++                raise Rejected("shared_workspace_proof") from None
+         require(fields(result, ("system", "messages", "max_output"))["max_output"] == e["receive"],
+                 "bound_output")
+         if backend.target:
+@@ -146,6 +154,7 @@ class Compiler:
+             labels.add("private")
+         b.allows(labels, inv.role)
+         included, omitted, refs = [], [], set(inv.sources)
++        shared_workspace_proofs = []
+         for sid in refs:
+             if sid in j.events:
+                 labels.update(j.events[sid]["domains"])
+@@ -459,13 +468,22 @@ class Compiler:
+                 data.pop("image_recall_citations",None)
+                 omitted.append(dict(kind="image_workspace",why="capacity"))
+         if shared_view and not probe and (inv.role=="responder" or first):
+-            from .cognitive_view import SCHEMA
++            from .cognitive_view import SCHEMA, workspace_carrier
+             view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
+                          ("workspace","shared_workspace"))
+             data["shared_mind_schema"]=SCHEMA
+             for kind,field in view_fields:
+                 for row in shared_view[kind]:
+                     b.allows(row["domains"],inv.role)
++                    if (self.cfg.shared_workspace_dedup and field=="shared_workspace" and primary and
++                            "image_workspace" in data and
++                            (carrier:=workspace_carrier(data["image_workspace"], image_frame, row))):
++                        refs.update(row["refs"])
++                        labels.update(row["domains"])
++                        keys.update(row.get("dependencies",()))
++                        shared_workspace_proofs.append(dict(kind=field, refs=row["refs"],
++                            domains=row["domains"], view=row["binding"], carrier=carrier))
++                        continue
+                     values=data.setdefault(field,[])
+                     values.append(row["value"])
+                     if not fits():
+@@ -518,6 +536,8 @@ class Compiler:
+                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
+                         system_hash=hashed(system), work_revision=w.version,
+                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
++        if shared_workspace_proofs:
++            manifest["shared_workspace_proofs"] = shared_workspace_proofs
+         if "image_workspace" in data:
+             if image_frame.get("peer_relay"):
+                 manifest["peer_relay"]=image_frame["peer_relay"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index 59fbd89..ed60d76 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -221,7 +221,11 @@ class Gateway:
+             return False
+         if effect and self.cfg.shared_mind:
+             from .cognitive_view import live as shared_live
+-            for part in unit.data["manifest"]["included"]:
++            manifest=unit.data["manifest"]
++            proofs=manifest.get("shared_workspace_proofs",())
++            if proofs and not self.cfg.shared_workspace_dedup:
++                return False
++            for part in (*manifest["included"], *proofs):
+                 if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
+                         self.j,e,part,self.compiler.workspace):
+                     return False
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index 0ee20d4..0cb5cd3 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -232,6 +232,8 @@ class Grant:
+         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
+                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
++        require(not self.scheduling.shared_workspace_dedup or self.purpose=="synthetic",
++                "shared_workspace_dedup_scope")
+         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
+                 "provider_binding")
+         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
+@@ -329,8 +331,16 @@ class Grant:
+             fields["scheduling"].pop("unified_agency")
+         if not self.scheduling.shared_mind:
+             fields["scheduling"].pop("shared_mind")
++        if not self.scheduling.shared_workspace_dedup:
++            fields["scheduling"].pop("shared_workspace_dedup")
+         return hashed(fields)
+ 
++    def wire(self):
++        data=asdict(self)
++        if not self.scheduling.shared_workspace_dedup:
++            data["scheduling"].pop("shared_workspace_dedup")
++        return data
++
+     def choices(self, backend, role):
+         one(role, ROLES)
+         b = self.backends[one(backend, self.backends)]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py b/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
+index e72ebe7..b42dadb 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
+@@ -238,7 +238,7 @@ class Ephemeral:
+             activity.sending()
+             block=validate(packet,self.grant,self.external)
+             end=int(activity.gate.controls.deadline*1000)
+-            data=dict(frame="pisces.compat/2",grant=asdict(self.grant),envelope=e,
++            data=dict(frame="pisces.compat/2",grant=self.grant.wire(),envelope=e,
+                       manifest=packet.manifest,block=block,deadline=end)
+             raw=(canonical(data)+"\n").encode()
+             integer(len(raw),1,MAX)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+index 7ee8c44..9e5c955 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+@@ -34,6 +34,7 @@ class Scheduling:
+     image_recall: bool = True
+     shared_mind: bool = False
+     unified_agency: bool = False
++    shared_workspace_dedup: bool = False
+ 
+     def __post_init__(self):
+         integer(self.admitted, 1, 32)
+@@ -51,9 +52,11 @@ class Scheduling:
+         integer(self.fresh_ms, 1, 3_600_000)
+         integer(self.projection_ms, 250, 60_000)
+         integer(self.repeat_limit, 2, 10)
+-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency"):
++        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "shared_workspace_dedup"):
+             flag(getattr(self, attr))
+         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
++        require(not self.shared_workspace_dedup or self.shared_mind and self.unified_agency and self.image_cognition,
++                "shared_workspace_dedup_scope")
+         require(self.image_recall or self.image_cognition,"image_recall_control")
+ 
+     def window(self,target=meter.TARGET):
+diff --git a/contrib/pisces-h01/sandbox/deep_trial.py b/contrib/pisces-h01/sandbox/deep_trial.py
+index 64c85c3..ccabb75 100644
+--- a/contrib/pisces-h01/sandbox/deep_trial.py
++++ b/contrib/pisces-h01/sandbox/deep_trial.py
+@@ -236,7 +236,7 @@ class Authority:
+             env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"},start_new_session=True)
+         try:
+             async with asyncio.timeout(self.left()):
+-                await wire.transmit(proc.stdin,b"G",dict(grant=asdict(self.grant),seed=self.seed))
++                await wire.transmit(proc.stdin,b"G",dict(grant=self.grant.wire(),seed=self.seed))
+                 while True:
+                     tag,raw=await wire.receive(proc.stdout)
+                     if tag==b"F":
+@@ -292,7 +292,7 @@ async def study(folder,ident,live):
+         path.mkdir(mode=0o700)
+         b=config(mode,live)
+         g=grant(uuid4(),min(end,millis()+SPAN*1000),b)
+-        store(path/"grant",grant=asdict(g))
++        store(path/"grant",grant=g.wire())
+         entry=Authority(path,g,b,live,min(deadline,time.monotonic()+SPAN),seed)
+         try:
+             result=await entry.run()
+diff --git a/contrib/pisces-h01/sandbox/managed_period.py b/contrib/pisces-h01/sandbox/managed_period.py
+index e183eb1..3d6353b 100644
+--- a/contrib/pisces-h01/sandbox/managed_period.py
++++ b/contrib/pisces-h01/sandbox/managed_period.py
+@@ -296,7 +296,7 @@ class Window:
+                        if outer else asyncio.to_thread(pool.run,proc,p.deadline-30))
+             stream=None
+             try:
+-                await port.send("launch",admission=self.admission,guard=p.info,grant=asdict(g),started=p.started)
++                await port.send("launch",admission=self.admission,guard=p.info,grant=g.wire(),started=p.started)
+                 stream=asyncio.create_task(boss.serve())
+                 done,_=await asyncio.wait([following,stream],timeout=p.left()-20,
+                                           return_when=asyncio.FIRST_COMPLETED)
+@@ -357,7 +357,7 @@ class Window:
+         private(p.control,True)
+         p.path.mkdir(mode=0o700)
+         vault.sync_dir(p.base)
+-        p.record("grant",dict(schema=HANDOVER,authority=asdict(self.grant),instance=p.info["instance"],
++        p.record("grant",dict(schema=HANDOVER,authority=self.grant.wire(),instance=p.info["instance"],
+                   previous=p.seq,previous_digest=self.admission["continuity_digest"],
+                   prefix=self.admission["prefix"],root=self.admission["root"],
+                   original_guard=hashed(read(formal)),start=p.started,end=p.until,
+diff --git a/contrib/pisces-h01/sandbox/period_recovery.py b/contrib/pisces-h01/sandbox/period_recovery.py
+index 6f730db..56bd247 100644
+--- a/contrib/pisces-h01/sandbox/period_recovery.py
++++ b/contrib/pisces-h01/sandbox/period_recovery.py
+@@ -105,7 +105,7 @@ def outer(base,guard,path,info):
+                     "past_send_uncertain")
+             confirmed[ident]=[uid(post["request"]),uid(post["out"]),post["version"]]
+         require(len(mail)==2*len(confirmed),"mail_unsettled")
+-    return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
++    return dict(grant=g.wire(),generation=info["previous"]+1,root=info["root"],
+                 prefix=info["prefix"],tickets=tickets,unused=unused,interrupted_feedback=interrupted,
+                 limit=tickets[-1][0] if limited else None,confirmed=confirmed,auxiliary=auxiliary)
+ 
