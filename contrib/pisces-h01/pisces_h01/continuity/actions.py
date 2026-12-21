@@ -288,6 +288,20 @@ class Job:
                 self.g.controls.monotonic() < self.deadline), "tool_expired")
         self.b.check(self.u)
 
+    def checked_result(self, receipt, raw):
+        """Return an audited outcome. This check never admits work or publishes a delta."""
+        require(not self.cancelled and not self.g.draining, "job_cancelled")
+        self.b.check(self.u)
+        row = self.j.get("action", self.id, required=True)
+        a = row.data
+        require(row.ref == receipt and a["request"] == self.u["request"]
+                and a["run"] == self.run and a["attempts"] == 1
+                and not a.get("pending") and not a.get("partial")
+                and (a["state"] in ("finished", "failed") and a["result"] == hashed(raw)
+                     and a["rc"] == raw["rc"] or verified_denial(a, raw)
+                     or verified_timeout(a, raw)), "unverified_tool")
+        return raw
+
     async def audit(self, state="running", **details):
         return await self.b.record(self.id, state, refs=tuple(self.refs[-16:]),
                     effects=list(self.effects), pending=self.pending, **details)
@@ -620,11 +634,9 @@ class Job:
                     proof["timeout"]=timeout_proof(action,timeout_result())
             receipt = await self.audit(state,**outcome,**proof)
         if "timeout" in proof:
-            self.b.check(self.u)
-            return timeout_result()
+            return self.checked_result(receipt, timeout_result())
         if "denial" in proof:
-            self.check()
-            return self.denial
+            return self.checked_result(receipt, self.denial)
         if self.expired_output:
             value = canonical(dict(source="sandbox", stale=True, action=self.id, rc=report.rc,
                               stdout=self.expired_output))
@@ -635,6 +647,11 @@ class Job:
             if state=="unknown":
                 await self.g.control("force")
             return Result(125, stderr="Sandbox effect withheld: "+str(reason)).raw()
+        # A transport may acknowledge an already admitted post after the worker
+        # deadline. Record its exact result without buying a second deadline.
+        # The message loop checks the full guard before every subsequent part.
+        if state == "failed" or not (report.final or self.delta):
+            return self.checked_result(receipt, report.raw())
         self.check()
         if state=="finished":
             handoff = bool(report.final and not self.delta)
