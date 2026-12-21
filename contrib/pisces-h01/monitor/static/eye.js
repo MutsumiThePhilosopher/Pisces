@@ -301,6 +301,7 @@ function actionLine(x){
   if(x.incident==="feedback_interrupted")return "模型已返回，工具执行成功。旧宿主在接收工具结果时中断。已核对账本并保留结果，没有重试。";
   if(x.incident==="superseded_tool")return "新消息到达，沙箱动作在执行前取消。旧版把取消当成工具结果，校验失败后停止。";
   if(x.incident==="staged_timeout")return "模型已返回。沙箱工具超时且未提交更改，旧版未能交付超时回执，本段停止。";
+  if(x.incident==="late_delivery")return "Slack 已确认送达。旧版在返回结果时再次检查工具时限，导致本段停止。该消息没有重发。";
   if(x.incident==="protected_refusal")return "模型已返回。受保护的路径阻止了文件写入，旧适配器无法核对拒绝回执，本段停止。";
   if(x.state==="not_submitted")return "发送前上下文已更新，旧请求已撤销，本次未调用模型";
   const text=[];

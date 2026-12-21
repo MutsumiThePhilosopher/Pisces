@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 import test_period_timeout as old
 
+from monitor import readout
 from pisces_h01.codec import Rejected, hashed, key
 from pisces_h01.continuity.journal import uuid4
 from sandbox import managed_period as owner
@@ -297,6 +298,34 @@ class Continuation(unittest.TestCase):
             reviewed=hashed(proof),
             **paid.terms(),
         )
+
+    def test_history_distinguishes_delivery_from_staged_timeout(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp)
+            g, info = self.c.template
+            owner.save(path, "sealed", {"ok": False, "generation": delivery.GENERATION})
+            frame = {
+                "summary": {"phase": "segment_failed"},
+                "grant": g.id,
+                "digest": self.proof["state"],
+                "proof": [self.proof["receipt"]],
+            }
+            prior = ((path, dict(info, start=delivery.INBOX), g), frame)
+            current = (path / "new", {}, g)
+            for expected in ("late_delivery", "protected_refusal"):
+                view = {"active": True, "reserved": 0, "rows": []}
+                calls = [{"role": "monolith", "provider": "deepseek", "state": "completed"}]
+                with (
+                    patch.object(readout, "prior_periods", return_value=[prior]),
+                    patch.object(readout, "call_log", side_effect=[[], calls]),
+                ):
+                    readout.call_view(view, current)
+                self.assertNotIn("call_incomplete", view)
+                self.assertEqual(view["history"][0]["calls"][0]["incident"], expected)
+                frame["proof"] = [hashed("unrelated")]
 
     def test_no_new_funds_or_repeat_admission(self):
         c = self.c
