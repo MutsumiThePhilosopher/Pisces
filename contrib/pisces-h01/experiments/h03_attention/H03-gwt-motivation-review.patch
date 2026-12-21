@@ -5,7 +5,7 @@ index 6b42175..d7f539d 100644
 @@ -317,6 +317,14 @@ class CognitiveLoop:
                    for d in value.get("deferred",[])))
          return row,value,state
- 
+
 +    def _history_rows(self,rows):
 +        result=[asdict(x) for x in rows]
 +        if not self.g.multi_reflections:
@@ -39,7 +39,7 @@ index 6b42175..d7f539d 100644
 +                return False
          return active_current(self.j,row,marker,active,self.j.get("thread",tid),
                                self.j.get("workset",tid),allowed)
- 
+
 @@ -384,10 +401,12 @@ class CognitiveLoop:
              defer=tuple(d for d in state.deferred if d.thread!=tid)
              state=motivation.MotivationState(state.history,defer)
@@ -59,7 +59,7 @@ index 6b42175..d7f539d 100644
 @@ -399,14 +418,17 @@ class CognitiveLoop:
                         refs,facts=dict(cognition_image=True,source="background",outcome=label))
              return label
- 
+
 -    def idle_candidate(self):
 +    def idle_candidates(self):
          """Read-only grounded producer proposal, before any runnable transition."""
@@ -127,11 +127,11 @@ index 6b42175..d7f539d 100644
 +    def idle_candidate(self):
 +        candidates=self.idle_candidates()
 +        return candidates[0] if candidates else None
- 
+
      def idle(self):
          j=self.j
 @@ -466,15 +517,28 @@ class CognitiveLoop:
- 
+
      def _activate_idle(self):
          j=self.j
 -        candidate=self.idle_candidate()
@@ -167,7 +167,7 @@ index 6b42175..d7f539d 100644
 @@ -504,7 +568,7 @@ class CognitiveLoop:
                      dict(hypotheses=hs,probes=ps,refs=refs))],refs,
                      facts=dict(cognition_image=True,source="operator",kind="hypotheses"))
- 
+
 -    def settle_idle(self, thread, service, *, interrupted, modified, completed):
 +    def settle_idle(self, thread, service, *, interrupted, modified, completed, check_refs=()):
          j=self.j
@@ -220,7 +220,7 @@ index 6b42175..d7f539d 100644
 +                            **({"feedback_kind":("verified_observation_change" if label=="useful" else
 +                                  "verified_observation_equal" if feedback else label)}
 +                               if self.g.multi_reflections else {})))
- 
+
      def _retire_presented_continuation(self,e,part):
          """Only the exact signed selected frame can retire its deferred proposal."""
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
@@ -233,13 +233,13 @@ index c42c70b..b1c0771 100644
      until: int = 0
 +    feedback: tuple = ()  # bounded, owner-attested (before, after, outcome)
 +    tried_pair: bool = False
- 
- 
+
+
  @dataclass(frozen=True)
 @@ -131,21 +133,22 @@ def defer(state: MotivationState, continuation: Deferred) -> MotivationState:
      return replace(state, deferred=(*keep, continuation))
- 
- 
+
+
 -def propose(resources: Resources, state: MotivationState,
 +def nominate(resources: Resources, state: MotivationState,
              hypotheses: tuple[Hypothesis, ...] = (), probes: tuple[Probe, ...] = (),
@@ -292,8 +292,8 @@ index c42c70b..b1c0771 100644
 +    """Legacy single producer; preserve prior precedence."""
 +    return nominate(resources,state,hypotheses,probes,wanders,min_gain=min_gain)[0]
 +
- 
- 
+
+
  def settle(state: MotivationState, proposal: Proposal, now: int,
 @@ -209,3 +218,33 @@ def settle(state: MotivationState, proposal: Proposal, now: int,
                        max(current.until, now + base_cooldown * multiplier))
@@ -334,9 +334,9 @@ index d97961b..1730a99 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 @@ -110,7 +110,7 @@ def recall_query(g,tid,t,w,now):
- 
- 
- 
+
+
+
 -def reflection(board):
 +def reflections(board):
      """Existing grounded active non-probe proposal, not a second idle selector."""
@@ -389,13 +389,13 @@ index d97961b..1730a99 100644
 +def reflection(board):
 +    rows=reflections(board)
 +    return rows[0] if rows else None
- 
- 
+
+
  def unactivated_preview(board,ident,row):
 @@ -156,7 +160,7 @@ def unactivated_preview(board,ident,row):
                  and not (access and access.data["ref"]==row.ref)
                  and source_current(board,item))
- 
+
 -def selected_reflection(board,thread):
 +def selected_reflection(board,thread,proposal=None):
      """Only the existing current board selection may admit an idle proposal."""
@@ -413,7 +413,7 @@ index d97961b..1730a99 100644
 +                    continue
              return True
      return False
- 
+
 @@ -202,9 +212,15 @@ def nominations(board, now, reader=None, audit=None):
              if intent:
                  append("common_continuation",w,tid,intent,.8,
@@ -451,7 +451,7 @@ index afee07b..02a8949 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 @@ -126,7 +126,7 @@ class Activity:
- 
+
  class Gateway:
      def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
 -                 workspace=None, horizon=None, common_attention=False):

@@ -560,18 +560,18 @@ index f9a7540..68607f2 100644
  from dataclasses import dataclass
 -from ..codec import hashed, require
 +from ..codec import Rejected, hashed, require
- 
+
  SUPPORTED = frozenset(("text","typed_tools","resumable","steer"))
  VERIFIED = frozenset(("verified","probed"))
 @@ -79,34 +79,102 @@ def known_unsent(unit):
              r.get("harness_end") is True and r.get("remote_end") is True)
- 
- 
+
+
 -def choose_owner_backend(gate, inv):
 -    """Claim an eligible lane for a NEW local semantic session.
 +class NoFeasibleLane(Rejected):
 +    """Only fresh local routing found no feasible backend at this boundary."""
- 
+
 -    Existing sessions continue under their recorded provider; moving one still
 -    requires the existing migration fences. A response never chooses a lane.
 -    """
@@ -701,7 +701,7 @@ index 1103f65..6b42175 100644
 @@ -339,6 +339,15 @@ class CognitiveLoop:
                      return False
          return True
- 
+
 +    def fresh_plan(self,row,active,marker,allowed):
 +        if (marker.get("recorded_intention") and self.g.controls.status("monolith") or
 +                not self.fresh_refs(active["refs"],allowed)):
@@ -798,10 +798,10 @@ index b7ad38c..ededce2 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
 @@ -6,6 +6,7 @@ from pathlib import Path
  import unicodedata
- 
+
  from .association import terms as lexical_terms
 +from ..codec import Fault, Rejected
- 
+
  MAX_RECORDS = 96
  MAX_PAGES = 2
 @@ -58,7 +59,10 @@ def _embed(encoder, texts):
@@ -815,7 +815,7 @@ index b7ad38c..ededce2 100644
 +    except (OSError, RuntimeError, ValueError, TypeError, OverflowError, IndexError, KeyError):
          # A failed encoder is a lexical fallback, not permission to retry remotely.
          return ()
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
 index a869b06..c42c70b 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
@@ -825,8 +825,8 @@ index a869b06..c42c70b 100644
      cost: float
      refs: tuple[str, ...]
 +    reason: str = "revisit_linked_experiences"
- 
- 
+
+
  @dataclass(frozen=True)
 @@ -173,7 +174,7 @@ def propose(resources: Resources, state: MotivationState,
                  and resources.now >= hist.until):
@@ -849,9 +849,9 @@ index 89ec38d..e65df0f 100644
 +from .policy import MIXED, ScopedNativeEntryDeclined, ScopedProjectionDeclined
  from .sessions import session_key
  from .threads import Threads
- 
+
 @@ -88,14 +88,14 @@ def measure(j, tid):
- 
+
  def maintenance(j, cfg, controls):
      """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
 -    controls.check("monolith")
@@ -869,7 +869,7 @@ index 89ec38d..e65df0f 100644
          r.tick()
 @@ -280,10 +280,19 @@ class Cognition:
                  await self.g.inbox.changed.wait()
- 
+
      async def project(self):
 -        result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
 -        self.frontier = result["watermark"]
@@ -893,7 +893,7 @@ index 89ec38d..e65df0f 100644
              deadlines.append(result["deadline"])
 @@ -300,7 +309,11 @@ class Cognition:
          return [t for t in ready if admitted(t)]
- 
+
      def candidates(self,preferred=None):
 -        ready=self.eligible_threads()
 +        from .cognition_compute import prelaunch_possible
@@ -985,8 +985,8 @@ index 66f0aca..d97961b 100644
      t,w=j.get("thread",target),j.get("workset",target)
 @@ -156,7 +169,7 @@ def selected_reflection(board,thread):
      return False
- 
- 
+
+
 -def nominations(board, now):
 +def nominations(board, now, reader=None, audit=None):
      """Current sources only, no reader-specific replacement after selection."""
@@ -1051,8 +1051,8 @@ index 66f0aca..d97961b 100644
                                     j.events[seed["ref"]]["ingested"],
 @@ -230,7 +265,7 @@ def nominations(board, now):
      return out
- 
- 
+
+
 -def pool(board, items, now, cap):
 +def pool(board, items, now, cap, reader=None, audit=None):
      if not cap:
@@ -1066,7 +1066,7 @@ index 66f0aca..d97961b 100644
 +    result+=nominations(board,now,reader,audit)
      require(len(result)<=POOL_LIMIT,"common_nomination_limit")
      return result
- 
+
 @@ -308,11 +343,27 @@ def source_current(board, item, thread=None):
              if preview!=exact:
                  return False
@@ -1075,8 +1075,8 @@ index 66f0aca..d97961b 100644
 +        refs.update(r for x in readers for r in query_refs(x))
          return set(item["refs"])==refs and image_recall_live(j,scope(g),sources,claims,intentions)
      return True
- 
- 
+
+
 +
 +def query_refs(reader):
 +    source=reader.get("query_source") or {}
@@ -1098,8 +1098,8 @@ index 66f0aca..d97961b 100644
              for ref in (row["ref"],*([row["thread_ref"]] if row["kind"]=="intention" else []))}
 @@ -332,24 +383,37 @@ def recall_bindings(j,hit):
      return sources,claims,intentions
- 
- 
+
+
 -def publication(board,ident,row):
 +def publication(board,ident,row,thread=None):
      """Verify a narrow immutable certificate against the single current local board."""
@@ -1148,7 +1148,7 @@ index 66f0aca..d97961b 100644
 +        proof=publication(board,ident,row,thread)
          return bool(proof and set(proof[1])<=set(allowed))
      return scope(board.g)<=set(allowed)
- 
+
 @@ -411,7 +475,7 @@ def frame(board, inv, profile, slots, byte_cap):
              row=j.get("workspace",ident)
              if not eligible(board,ident,row,inv.thread,inv.role,allowed):
@@ -1169,8 +1169,8 @@ index 66f0aca..d97961b 100644
 -            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[0]["refs"])
 +            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[0]["refs"])
          return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
- 
- 
+
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 index 6ad1b81..afee07b 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
@@ -1262,7 +1262,7 @@ index 6ad1b81..afee07b 100644
 +        if self.image_cognition and not loan:
              await asyncio.to_thread(self.image_cognition.receipt,p,outcome)
          return outcome
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/grounded_intention.py b/contrib/pisces-h01/pisces_h01/continuity/grounded_intention.py
 new file mode 100644
 index 0000000..0f67d05
@@ -1753,7 +1753,7 @@ index 6f47705..d10001c 100644
 +        # Disposable coordinate-only projection of verified intent revisions.
 +        from .intention_history import IntentIndex
 +        self.intent_index = IntentIndex(control)
- 
+
      def get(self, collection, item, *, required=False):
          record = self.records.get((collection, item))
 @@ -240,6 +243,13 @@ class View:
@@ -1777,7 +1777,7 @@ index 36f4762..61b7518 100644
 @@ -224,6 +224,25 @@ class Ledger:
          return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
                      remaining=self.remaining(), pending=list(self.pending()), providers=providers)
- 
+
 +    def capacity(self, provider, receive=None):
 +        """Shared current feasibility; no reservation or refund is made here.
 +
@@ -1827,26 +1827,26 @@ index 36f4762..61b7518 100644
 +                read_loan.check(read_loan.owner.g,envelope=e,manifest=m)
              return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
                                 dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/parked_read.py b/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
 index 6ea2b9f..16df0bc 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
 @@ -49,7 +49,7 @@ class ReadLoanAdmissionDeclined(Rejected):
- 
+
  # Closed local admission conditions only. Integrity errors and unknown results
  # must reach the existing controller reconciliation path.
 -PRE_ADMISSION_DECLINES=frozenset(("park_ended","side_source_changed","drain_before_admission",
 +PRE_ADMISSION_DECLINES=frozenset(("park_ended","side_source_changed","side_common_changed","side_session_changed","drain_before_admission",
      "not_permitted","closed","stopped","queue_full","budget_exhausted","permit_unavailable",
      "stale_revision","time_margin","provider_exhausted","rate_limit","cost_reservation"))
- 
+
 @@ -82,15 +82,17 @@ class Loan:
      contenders: tuple
      reason: str
      position: int
 +    common_board: str | None = None
- 
+
      def proof(self):
          return dict(schema="pisces.parked_read_draft/1",parent=self.park.launch.segment,
                      parent_action=self.park.action_ref,runtime=self.runtime_ref,
@@ -1855,7 +1855,7 @@ index 6ea2b9f..16df0bc 100644
 -                    decision=dict(contenders=list(self.contenders),reason=self.reason,position=self.position))
 +                    decision=dict(contenders=list(self.contenders),reason=self.reason,position=self.position),
 +                    **({"common_board":self.common_board} if self.common_board else {}))
- 
+
 -    def check(self,gate,*,invocation=None,envelope=None):
 +    def check(self,gate,*,invocation=None,envelope=None,manifest=None):
          owner=self.owner
@@ -1933,7 +1933,7 @@ index 6ea2b9f..16df0bc 100644
 +    loan=Loan(owner,park,tid,uuid4(),t.ref,w.ref,rt.ref,tuple(r.thread for r in ready),decision["reason"],decision["position"],common)
      park.used=True
      return loan
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
 index 5e831ac..96c5331 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
@@ -1951,8 +1951,8 @@ index 5e831ac..96c5331 100644
          if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
 @@ -392,6 +396,13 @@ class ScopedNativeEntryDeclined(Rejected):
          self.fence = fence
- 
- 
+
+
 +class ScopedProjectionDeclined(Rejected):
 +    """Only emitted at a trusted projection admission check."""
 +    def __init__(self, fence):
@@ -1966,7 +1966,7 @@ index 5e831ac..96c5331 100644
 @@ -451,6 +462,12 @@ class Controls:
      def check(self, role, fence=None):
          require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
- 
+
 +    def check_projection(self):
 +        status=self.status("monolith")
 +        if status=="role_stopped" and self.scoped_stopped("monolith"):
@@ -1986,7 +1986,7 @@ index 7fcad97..2a83006 100644
          require(self.image_recall or self.image_cognition,"image_recall_control")
 -        require(not self.common_projection or self.image_cognition and self.broadcast and not self.image_recall,"common_projection_scope")
 +        require(not self.common_projection or self.image_cognition and self.broadcast and (not self.image_recall or self.shared_mind),"common_projection_scope")
- 
+
      def window(self,target=meter.TARGET):
          require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
@@ -2008,7 +2008,7 @@ index cf3ae6d..c6396c5 100644
 @@ -534,15 +535,16 @@ class Workspace:
                       -c["changed"],c["id"]))
          return bonus
- 
+
 -    def refresh(self, raw=None):
 +    def refresh(self, raw=None, *, reader=None):
          """One serialized ranking pass. No subscription waits for any other one."""
@@ -2078,13 +2078,13 @@ index cf3ae6d..c6396c5 100644
 -                               cap=cap, budget=capacity, charged=charge_total),event=event)
 +                               cap=cap, budget=capacity, charged=charge_total,
 +                               **({"recall_window":recall_window} if recall_window else {})),event=event)
- 
+
      def _events(self, consumer):
          old = self.j.get("cursor",consumer)
 @@ -767,8 +783,8 @@ class Workspace:
                      times.append(x["due"])
          return times
- 
+
 -    async def update(self, raw=None):
 -        ref = await asyncio.to_thread(self.refresh, raw)
 +    async def update(self, raw=None, *, reader=None):
