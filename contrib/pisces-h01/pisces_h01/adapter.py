@@ -3,15 +3,19 @@ from __future__ import annotations
 
 import hashlib
 import os
-from pathlib import Path
 import stat
 import subprocess
+import time
+from pathlib import Path
 
 from .codec import Fault, Rejected, canonical, native_time, parse, require, uid
 
 REPO = Path(__file__).resolve().parents[3]
 TRAJ = REPO / "bin/traj"
 LINE_MAX = 16 * 1024 * 1024
+# Native traj serializes writers, but a reader can see a line between
+# write(2) calls. Retry only an incomplete read, never a publication.
+TAIL_DELAYS = (0.01, 0.02, 0.04, 0.08, 0.16)
 
 
 def _traj(directory, root, *args, data=b"", binary=TRAJ):
@@ -20,7 +24,7 @@ def _traj(directory, root, *args, data=b"", binary=TRAJ):
            "TRAJ_DIR": str(directory), "TRAJ_ID": uid(root)}
     try:
         p = subprocess.run([binary, *args], input=data, capture_output=True, env=env,
-                           cwd=directory, timeout=10)
+                           cwd=directory, timeout=10, check=False)
         if p.returncode:
             raise Fault("traj_failed")
         return p.stdout.decode().strip()
@@ -54,6 +58,17 @@ def line(file):
     data = file.readline(LINE_MAX + 1)
     if not data:
         return None
+    if len(data) <= LINE_MAX and not data.endswith(b"\n"):
+        parts = [data]
+        left = LINE_MAX + 1 - len(data)
+        for delay in TAIL_DELAYS:
+            time.sleep(delay)
+            chunk = file.readline(left)
+            parts.append(chunk)
+            left -= len(chunk)
+            if not left or chunk.endswith(b"\n"):
+                break
+        data = b"".join(parts)
     if len(data) > LINE_MAX or not data.endswith(b"\n"):
         raise Fault("partial_or_oversized_log")
     try:
@@ -84,6 +99,20 @@ def find_log(directory, root):
     return path, first[0]
 
 
+def check_tail(file):
+    """Read a single byte at a measured boundary, not the growing suffix."""
+    fd = file.fileno()
+    for delay in (0, *TAIL_DELAYS):
+        if delay:
+            time.sleep(delay)
+        end = os.fstat(fd).st_size
+        if not end:
+            raise Fault("empty_log")
+        if os.pread(fd, 1, end - 1) == b"\n" and os.fstat(fd).st_size == end:
+            return
+    raise Fault("partial_log")
+
+
 class Adapter:
     def __init__(self, control):
         self.control = control
@@ -98,11 +127,7 @@ class Adapter:
         if self.path.resolve(strict=True) != self.path:
             raise Fault("trajectory_symlink")
         with plain_file(self.path) as f:
-            if not f.seek(0, os.SEEK_END):
-                raise Fault("empty_log")
-            f.seek(-1, os.SEEK_END)
-            if f.read() != b"\n":
-                raise Fault("partial_log")
+            check_tail(f)
         result = _traj(self.control.trajectories, self.control.root, "append",
                        str(self.path.relative_to(self.control.trajectories)),
                        data=canonical(row).encode())
