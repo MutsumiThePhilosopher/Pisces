@@ -1,4 +1,4 @@
-"""A clean, same-owner handoff can remove only the mandatory round gap."""
+"""Same-owner round cadence, including one verified interrupted handoff."""
 
 import os
 from dataclasses import replace
@@ -8,6 +8,7 @@ from pisces_h01.codec import hashed, require
 from pisces_h01.continuity.policy import OWL, TERRA_HOLD, UNLIMITED
 
 from . import period_resume as resume
+from . import period_tail as tail
 
 SCHEMA = "pisces.paired.until/17"
 ALLOW = "same-budget-after-drain-zero-round-rest"
@@ -21,7 +22,11 @@ inbox_start = resume.inbox_start
 def explicit(obj):
     return (
         obj.get("schema") == SCHEMA
-        and obj.get("allow") == ALLOW
+        and (
+            obj.get("allow") == ALLOW
+            or obj.get("allow") == tail.ALLOW
+            and obj.get("generation") == tail.GENERATION
+        )
         and type(obj.get("generation")) is int
         and obj["generation"] > resume.GENERATION
         and obj.get("initiatives") == UNLIMITED
@@ -42,8 +47,13 @@ def inherited(obj, parent, started):
 
     return (
         window(obj, started)
-        and resume.explicit(parent)
-        and hashed(parent) == PARENT
+        and (
+            explicit(parent)
+            and parent["allow"] == ALLOW
+            and hashed(parent) == tail.PARENT
+            if obj["allow"] == tail.ALLOW
+            else resume.explicit(parent) and hashed(parent) == PARENT
+        )
         and obj["predecessor_span"] == parent["id"] != obj["id"]
         and parent["generation"] < obj["generation"]
         and obj.get("owl") == parent.get("owl") == OWL

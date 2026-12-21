@@ -249,7 +249,8 @@ def boundary(base,grant,total,parent):
 
 def continuation(obj,end):
     if obj["schema"]==cadence.SCHEMA:
-        return end=="drain" and cadence.explicit(obj)
+        required=period_late.PHASE if obj.get("allow")==cadence.tail.ALLOW else "drain"
+        return end==required and cadence.explicit(obj)
     if obj["schema"]==resume.SCHEMA:
         return end==resume.PHASE and resume.explicit(obj)
     if obj["schema"]==sharing.SCHEMA:
@@ -292,7 +293,8 @@ def bind(obj,report,template,book,now,target,pair):
         require(continuation(obj,book.end) and prior.managed_image and prior.paired_dm,
                 "initiative_handoff")
     if policy is cadence:
-        require(prior.rest_ms==300000 and prior.initiative_limit==UNLIMITED
+        gap=0 if obj.get("allow")==cadence.tail.ALLOW else 300000
+        require(prior.rest_ms==gap and prior.initiative_limit==UNLIMITED
                 and book.isolated_tokens>=span.TERRA_HOLD
                 and carry.get("isolated_tokens")==book.isolated_tokens,"round_cadence")
     until=integer(obj["until"],now+span.MINIMUM,policy.UNTIL if policy else issued+span.MAXIMUM)
@@ -343,8 +345,9 @@ def bind(obj,report,template,book,now,target,pair):
             and obj["wide"] is report["wide_archive"] is True
             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
-            and (prior.rest_ms==300000 or prior.rest_ms==0 and policy is resume
-                 and (cadence.explicit(terms) or resume.explicit(terms)))
+            and (prior.rest_ms==300000 or prior.rest_ms==0 and
+                 (policy is resume and (cadence.explicit(terms) or resume.explicit(terms))
+                  or policy is cadence and obj["allow"]==cadence.tail.ALLOW and cadence.explicit(terms)))
             and not prior.web_reads and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048

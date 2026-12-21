@@ -37,7 +37,7 @@ def outer(base,guard,path,info):
     files=sorted(path.glob("reservation-*"))
     mixed=g.policy_version==MIXED
     count=len(list(path.glob("receipt-*")))
-    interrupted=late.candidate(path,g,count)
+    interrupted=late.candidate(path,g,count,info)
     limited=bool(mixed and info.get("carry",{}).get("manual") is True
                  and g.flash_paid_micro is None and 0<count==len(files))
     auxiliary=bool(mixed and not interrupted and info.get("carry",{}).get("monetary") is True
@@ -105,7 +105,9 @@ def outer(base,guard,path,info):
                     "past_send_uncertain")
             confirmed[ident]=[uid(post["request"]),uid(post["out"]),post["version"]]
         require(len(mail)==2*len(confirmed),"mail_unsettled")
+    from . import period_tail
     return dict(grant=asdict(g),generation=info["previous"]+1,root=info["root"],
+                recap_tail=bool(interrupted and period_tail.selected(info)),
                 prefix=info["prefix"],tickets=tickets,unused=unused,interrupted_feedback=interrupted,
                 limit=tickets[-1][0] if limited else None,confirmed=confirmed,auxiliary=auxiliary)
 
