@@ -22,6 +22,7 @@ from pisces_h01.continuity.policy import UNLIMITED,selected,window as token_wind
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
 from . import period_refresh as refresh
+from . import period_resume as resume
 
 SCHEMA="pisces.paired.until/1"
 WINDOW_SCHEMA="pisces.paired.until/7"
@@ -53,9 +54,17 @@ class Meter:
     rounds: int=0
     flash_calls: int=0
 
-    def add(self,entries,groups,rounds,local,*,unlimited=False):
+    def add(self,entries,groups,rounds,local,*,unlimited=False,isolated=None):
         tokens,cash,ds,sent,empty=0,0,0,0,integer(local,0,2)
         for x in entries:
+            if isolated is not None and x["id"]==isolated:
+                require(not x["resolved"] and not x["withdrawn"] and x["provider"]=="codex"
+                        and x["sample"]["state"]=="unknown" and x["sample"]["in_tok"] is None
+                        and x["sample"]["out_tok"] is None,"hold_usage")
+                tokens+=TERRA_HOLD
+                sent+=1
+                isolated=None
+                continue
             require(x["resolved"],"unknown_usage")
             if x["withdrawn"]:
                 empty+=1
@@ -70,6 +79,7 @@ class Meter:
                 require(x["provider"]=="deepseek","unknown_route")
                 cash+=integer(x["charge"],0,x["held"])
                 ds+=1
+        require(isolated is None,"hold_missing")
         return Meter(self.terra+tokens,self.flash+cash,self.groups+integer(groups,0,sent if unlimited else 3),
                      self.submitted+sent,self.unsubmitted+empty,self.rounds+integer(rounds,0,36),
                      self.flash_calls+ds)
@@ -107,6 +117,7 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
         g=Grant.load(info["authority"])
         stamp=owner.read(path/"sealed")
         mail_fault=frame["mail"]["fault"]
+        isolated=None
         if not stamp["ok"] and mail_fault:
             require(window and not clock_checked,"closed_history")
             terms,proof=period_window.inspect(path,info,frame,stamp)
@@ -114,12 +125,16 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             clock_checked=True
         elif not stamp["ok"] and stamp["reason"]==period_late.PHASE:
             require(window and period_late.verify(path,info,frame,stamp),"feedback_history")
-        elif not stamp["ok"] and g.managed_image and stamp["reason"]=="segment_failed":
+        elif not stamp["ok"] and g.managed_image and stamp["reason"] in ("segment_failed",resume.PHASE):
             require(window and (period_crossed.linked(path,info,frame,stamp,child) if child else
                     period_terminal.verify(path,info,frame,stamp,report["terminal_review"])
                     if report.get("terminal_review") else
                     period_crossed.verify(path,info,frame,stamp,report.get("crossed_review"))),
                     "crossing_history")
+            if stamp["reason"]==resume.PHASE:
+                require(stamp["pending"]==resume.PENDING and len(frame["report"]["pending"])==1,
+                        "hold_pending")
+                isolated=uid(frame["report"]["pending"][0])
         elif not stamp["ok"] and os.path.lexists(path/"drain"):
             require(window and not queue_checked and
                     (period_queue.linked(path,info,frame,stamp,child) if child else
@@ -139,15 +154,15 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
                 info["original_guard"]==hashed(guard)==report["guard_digest"] and
                 stamp["digest"]==frame["digest"]==tail and stamp["stopped"]
                 and stamp["replay_matches"] and not stamp["automatic_resume"]
-                and not any(stamp["pending"].values()) and
+                and (isolated or not any(stamp["pending"].values())) and
                 not frame["mail"]["unknown"] and (not mail_fault or not stamp["ok"]) and
-                not frame["report"]["pending"],"closed_history")
+                (isolated or not frame["report"]["pending"]),"closed_history")
         if template is None:
             require(stamp["compatibility"]["prefix"]==report["prefix"],"history_prefix")
             template=(g,info)
         rows=list(period_status.usage_rows(path,g))
         for row in rows:
-            if not row["withdrawn"]:
+            if not row["withdrawn"] and row["id"]!=isolated:
                 r=owner.read(path/("receipt-%03d"%row["ordinal"]))
                 require((r.get("retries")==0 or row["provider"]=="deepseek"
                          and r["calls"]==1 and r["retries"] is None) and
@@ -159,7 +174,7 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
         if g.initiative_limit==UNLIMITED:
             require(groups <= {r["id"] for r in rows if not r["withdrawn"]},"initiative_receipts")
         balance=balance.add(rows,len(groups),frame["summary"]["started"],local,
-                            unlimited=g.initiative_limit==UNLIMITED)
+                            unlimited=g.initiative_limit==UNLIMITED,isolated=isolated)
         carry=info.get("carry",{})
         if carry.get("block")==1 and "span" in carry:
             # The paid exercises precede this first block. Later blocks must
@@ -414,6 +429,7 @@ class Span:
                 o,report,template,book,self.start,period_observer.audience(),period_epoch.pairing(guard["instance"]))
             self.prior,info=template
             self.origin=self.inbox_start
+            self.isolated=book.isolated_tokens+(TERRA_HOLD if resume.explicit(o) else 0)
             prior_spent=book.spent(o) if o["schema"]==refresh.SCHEMA else self.balance
             self.opening=period_epoch.before(book.total,prior_spent)
         elif o["schema"]==period_window.SCHEMA:
@@ -466,6 +482,14 @@ class Span:
             info,frame=owner.receipts(path)
             return period_late.verify(path,info,frame,stamp)
         if proof:
+            if terminal and terminal.get("schema")==resume.PROOF:
+                return bool(self.funded and self.index==0 and resume.eligible(report,self.obj)
+                    and terminal==report.get("terminal_review") and not self.crossing
+                    and self.stamp==hashed(self.obj) and self.obj["previous"]==self.prior.id==terminal["grant"]
+                    and report["generation"]==stamp["generation"] and terminal["state"]==stamp["digest"]
+                    and stamp["ok"] is False and stamp["reason"]==resume.PHASE and stamp["stopped"]
+                    and stamp["replay_matches"] and not stamp["automatic_resume"]
+                    and stamp["pending"]==resume.PENDING)
             allowed=(period_terminal.matches(self.obj,terminal) and terminal==report.get("terminal_review")
                      and not report.get("crossed_review") if terminal else
                      self.obj["allow"]==period_crossed.ALLOW and proof==report.get("crossed_review"))
@@ -509,7 +533,8 @@ class Span:
         require(p.real and p.info["profile"]==period_grant.LIVE and p.base==self.folder.parent
                 and self.prior.id==report["last_grant"] and p.seq==report["generation"] and
                 p.seq==o["generation"]+self.index and audience()==o["target"]
-                and report["ready"] and report["remaining_snapshots"] and o["guard"]==hashed(p.info)
+                and (report["ready"] or self.index==0 and resume.eligible(report,o))
+                and report["remaining_snapshots"] and o["guard"]==hashed(p.info)
                 and ("wide" not in o or report["wide_archive"] is o["wide"])
                 and (not os.path.lexists(limits.PATH) or
                      p.controls.shared_max_output>=o["max_output"] and p.controls.shared_timeout>=300),
@@ -523,7 +548,7 @@ class Span:
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
-                     terra_target_tokens=terra_target(o),unlimited=period_epoch.sharing.explicit(o))
+                     terra_target_tokens=terra_target(o),unlimited=period_epoch.unbounded_sharing(o))
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -534,6 +559,12 @@ class Span:
         policy=period_epoch.clock_policy(o)
         if policy:
             p.carry["inbox_start"]=policy.inbox_start(self.start,p.started)
+        if not self.index and policy is resume:
+            require(self.funded and resume.eligible(report,o) and self.terminal==report["terminal_review"],
+                    "hold_authority")
+            report["isolate"]=o["reviewed"]
+        if getattr(self,"isolated",0):
+            p.carry["isolated_tokens"]=integer(self.isolated,TERRA_HOLD,g.terra_spent)
         if not self.index and policy is period_terminal.revision:
             require(self.terminal and self.terminal["epoch"]==report["epoch"] and self.funded
                     and g.managed_image and period_terminal.matches(o,self.terminal),"revision_owner")

@@ -12,6 +12,29 @@ USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached", "cache_wri
 TERMINALS = ("completed", "cancelled", "failed", "rejected", "unknown")
 
 
+def lost_terra(r):
+    """A lost compat process proves neither remote termination nor a zero charge."""
+    return bool(r and r.get("provider") == "codex" and r.get("state") == "unknown"
+                and r.get("reason") == "compat_lost" and r.get("remote_end") is False
+                and r.get("harness_end") is False and r.get("result_hash") == hashed([None, ()])
+                and all(k in r and r[k] is None for k in
+                        ("calls", "usage", "retries", "activity_hash", "first_ms", "protocol")))
+
+
+def quarantined(u):
+    """Only the journal owner can write this disposition. It is never a wire receipt."""
+    if u.get("state") != "quarantined":
+        return False
+    from .policy import TERRA_HOLD
+    r = u.get("receipt")
+    q = u.get("quarantine")
+    return bool(u.get("accounting") == "unknown" and lost_terra(r) and type(q) is dict
+                and q.get("schema") == "pisces.terra-hold/1" and q.get("hold") == TERRA_HOLD
+                and q.get("receipt") == hashed(r) and u.get("role") == "monolith"
+                and all(u.get(k) == q.get(k) == r.get(k) for k in ("grant", "epoch", "request"))
+                and all(u.get(k) == r.get(k) for k in ("provider", "generation", "model")))
+
+
 class GenerationDrain(Rejected):
     """Trusted pre-writer rejection, never a provider error-text classification."""
 
@@ -185,7 +208,8 @@ class Ledger:
         return self.grant.calls-len(self.current())
 
     def pending(self):
-        return {k: r for k, r in self.j.items("unit").items() if r.data["state"] in PENDING}
+        return {k: r for k, r in self.j.items("unit").items() if r.data["state"] in PENDING
+                or r.data["state"] == "quarantined" and not quarantined(r.data)}
 
     def report(self):
         rows = self.current()

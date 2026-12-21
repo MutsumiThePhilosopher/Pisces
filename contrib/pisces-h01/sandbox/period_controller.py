@@ -88,8 +88,8 @@ def audit(home, mode, info):
                      for v in view.items("unit").values() if v.data["grant"]==view.grant])
     if personal:
         from .period_review import incident
-        from . import period_queue,period_crossed,period_terminal
-        terminal=period_terminal.finding(view,result)
+        from . import period_queue,period_crossed,period_terminal,period_resume
+        terminal=period_terminal.finding(view,result) or period_resume.finding(view,result)
         if terminal:
             result["terminal_review"]=terminal
         crossing=period_crossed.finding(view,result)
@@ -148,9 +148,11 @@ async def run(home, file, channels):
         v=replay(c)
         require(c.root==admission["root"] and cv.anchor(c)==admission["prefix"] and
                 v.checksum()==admission["continuity_digest"] and v.epoch==admission["epoch"]
-                and not any(cv.unsettled(v).values()) and not v.get("grant",grant.id),
+                and not v.get("grant",grant.id),
                 "not_quiescent")
         cv.check_guard(c,guard,v)
+        from . import period_resume
+        isolated=period_resume.stage(v,admission,grant)
         with Native(home,resume=True,personal=personal) as n:
             require(n.root==c.root and n.id==c.identity,"identity")
             n.managed_slots=managed_slots.Controller(home,channels)
@@ -167,6 +169,7 @@ async def run(home, file, channels):
                 journal=Journal(c)
                 with journal.owner(guard["instance"],grant.id,domain=grant.purpose,
                                    policy={"fingerprint":grant.fingerprint}):
+                    period_resume.record(journal,isolated)
                     async with Gateway(journal,control,providers,
                                        mirror=backend.reserve,workspace=True) as g:
                         backend.gate=g

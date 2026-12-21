@@ -509,7 +509,8 @@ def funded_boundary(folder,auth,info,g,older,seal):
     new=obj["schema"]==epoch.NEW
     funding=obj["funding"]
     reviewed=not new and "reviewed" in obj
-    crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
+    crossing=(reviewed and first and not seal["ok"] and
+              seal["reason"]==(epoch.resume.PHASE if obj["schema"]==epoch.resume.SCHEMA else "segment_failed"))
     renewed=obj["schema"]==refresh.SCHEMA
     policy=epoch.clock_policy(obj)
     timed=bool(policy)
@@ -598,7 +599,9 @@ def prior_periods(current):
                     (period_window.linked if frame["mail"]["fault"] else
                     period_crossed.linked if prior.managed_image else linked)(prev,older,frame,seal,info)) and
                 seal["replay_matches"] and seal["stopped"] and
-                not any(seal["pending"].values()) and not frame["mail"]["unknown"] and
+                (not any(seal["pending"].values()) or not seal["ok"] and prior.managed_image
+                 and seal["reason"]==period_epoch.resume.PHASE and seal["pending"]==period_epoch.resume.PENDING)
+                and not frame["mail"]["unknown"] and
                 older["start"]<=info["start"]<info["end"],"predecessor")
         if "span" in carry:
             folder=path.parent/("span-"+uid(carry["span"]))

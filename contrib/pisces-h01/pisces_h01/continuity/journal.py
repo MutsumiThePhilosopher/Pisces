@@ -41,7 +41,7 @@ FAMILIES = {
     "inbox": "ingested projected revised covered gap consumed",
     "workspace": "proposed selected broadcast consumed",
     "focus": "acquired yielded arbitration",
-    "compute": "requested reserved started progress steer cancel terminal unknown reconciled refused",
+    "compute": "requested reserved started progress steer cancel terminal unknown reconciled refused quarantined",
     "input": "presented used missed",
     "session": "opened synced checkpointed invalidated retired lost",
     "migration": "prepared committed aborted degraded",

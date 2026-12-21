@@ -142,7 +142,7 @@ def unit_info(view,u):
         epoch=integer(u["epoch"],1),sequence=integer(u["seq"]),generation=integer(u["generation"],1),
         segment=uid(u["segment"]),protocol_segment=nullable(p.get("segment")) if u["provider"]=="deepseek" else None,
         state=known(u["state"],("completed","reserved","running","cancelled","cancelling","rejected",
-                                "failed","unknown","refused")),
+                                "failed","unknown","refused","quarantined")),
         effort=one(u["effort"],("high","max")),receive=integer(u["receive"],1),
         reserved=integer(u["reserved_at"]),presented=nullable(u.get("presented")),
         cancelled=nullable(u.get("cancel_at")),end=nullable(u.get("ended_at")),

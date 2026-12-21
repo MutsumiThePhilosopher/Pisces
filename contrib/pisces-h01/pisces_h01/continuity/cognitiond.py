@@ -15,6 +15,7 @@ from ..codec import Fault, Rejected, hashed, key, require
 from ..runtime import session
 from ..store import value
 from .journal import change, replay
+from .ledger import quarantined
 from .scheduler import Arbiter, Ready, Scheduling
 from .policy import MIXED
 from .sessions import session_key
@@ -30,8 +31,13 @@ def needs_reconciliation(j):
     with j._mutex:
         for (kind, _), row in j.records.items():
             data = row.data
-            if kind == "unit" and data["accounting"] not in ("known", "withdrawn", "not_submitted"):
-                return True
+            if kind == "unit":
+                if data["state"] == "quarantined":
+                    if not quarantined(data):
+                        return True
+                    continue
+                if data["accounting"] not in ("known", "withdrawn", "not_submitted"):
+                    return True
             if kind == "action" and (data.get("partial") or data.get("pending") or
                                      data["state"] in ("running", "dispatching", "cancelling")):
                 return True

@@ -19,12 +19,13 @@ from . import period_timeout as timeout
 from . import period_delivery as delivery
 from . import period_revision as revision
 from . import period_sharing as sharing
+from . import period_resume as resume
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA,resume.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
@@ -37,8 +38,12 @@ def clock_policy(obj):
     return sharing if obj["schema"]==sharing.SCHEMA else period_terminal.finite(obj)
 
 
+def unbounded_sharing(obj):
+    return sharing.explicit(obj) or resume.explicit(obj)
+
+
 def metered(obj,balance):
-    expected=balance.terms(unlimited=sharing.explicit(obj))
+    expected=balance.terms(unlimited=unbounded_sharing(obj))
     return all(type(obj[k]) is type(v) and obj[k]==v for k,v in expected.items())
 
 
@@ -172,6 +177,7 @@ class Book:
     inbox: int | None
     review: dict
     window: dict
+    isolated_tokens: int = 0
 
     def spent(self,terms):
         grant=uid(terms["funding"]["anchor"])
@@ -217,7 +223,8 @@ def reconcile(base,guard,report,now):
         require(metered(terms,delta),"epoch_meter")
         parent,end=terms,reason
     proof=boundary(base,report["last_grant"],total,parent)
-    return Book(parent,end,total,points,proof,inbox,review,legacy["window"]),template
+    isolated=sum(span.TERRA_HOLD for terms,_,_ in chain if resume.explicit(terms))
+    return Book(parent,end,total,points,proof,inbox,review,legacy["window"],isolated),template
 
 
 def boundary(base,grant,total,parent):
@@ -229,6 +236,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if obj["schema"]==resume.SCHEMA:
+        return end==resume.PHASE and resume.explicit(obj)
     if obj["schema"]==sharing.SCHEMA:
         return end=="drain" and sharing.explicit(obj)
     if period_terminal.finite(obj):
@@ -273,7 +282,8 @@ def bind(obj,report,template,book,now,target,pair):
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
     terminal=report.get("terminal_review")
-    if book.end=="segment_failed":
+    if book.end in ("segment_failed",resume.PHASE):
+        require((book.end==resume.PHASE)==(policy is resume),"hold_reason")
         proof=terminal or report.get("crossed_review")
         require(proof and (period_terminal.matches(obj,terminal) and not report.get("crossed_review")
                 if terminal else obj["schema"]==CONTINUE and obj["allow"]==period_crossed.ALLOW)
@@ -308,7 +318,8 @@ def bind(obj,report,template,book,now,target,pair):
             and carry["authority"]==hashed(terms) and carry["until"]==terms["until"]
             and obj["previous"]==prior.id==report["last_grant"]
             and obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
-            and integer(obj["generation"],1)==report["generation"] and report["ready"]
+            and integer(obj["generation"],1)==report["generation"]
+            and (resume.eligible(report,obj) if policy is resume else report["ready"])
             and report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
             and not report.get("queue_review") and not report.get("fault_review")
             and obj["wide"] is report["wide_archive"] is True

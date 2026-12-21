@@ -740,10 +740,12 @@ function ownerNumbers(s,stat){
     if(terra.monolith_receive)row("budget","Terra 自主单次接收上限",fmt(terra.monolith_receive)+" token");
     if(Number.isSafeInteger(terra.total_tokens)){
       row("budget","Terra 累计输入与输出",fmt(terra.total_tokens)+" token");
+      if(terra.isolated_tokens)row("budget","Terra 用量未知，永久预留",fmt(terra.isolated_tokens)+" token");
       if(terra.pending_tokens)row("budget","Terra 在途预留",fmt(terra.pending_tokens)+" token");
       row("budget","Terra 总上限",fmt(terra.token_limit)+" token");
-      const bar=node("progress");bar.max=terra.token_limit;bar.value=terra.total_tokens;
-      bar.setAttribute("aria-label","Terra 已计量用量");$("budget").append(bar);
+      const bar=node("progress");bar.max=terra.token_limit;
+      bar.value=terra.total_tokens+(terra.pending_tokens||0)+(terra.isolated_tokens||0);
+      bar.setAttribute("aria-label","Terra 已计量用量与预留");$("budget").append(bar);
     }
     row("budget",s.block?"DeepSeek 本段调用":"DeepSeek 调用",ds.only_amount?ds.calls+" 次 · 无独立次数限制":ds.calls+" / "+ds.limit+" 次");
     if(ds.monolith_receive)row("budget","DeepSeek 单次接收上限",fmt(ds.monolith_receive)+" token");

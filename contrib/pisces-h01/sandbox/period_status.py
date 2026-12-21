@@ -352,6 +352,18 @@ def messages(path,g,pulse,*,presentations=None):
     return m,per
 
 
+def terra_budget(prior,isolated,measured,held):
+    """A forfeited reservation reduces room but is never reported as measured usage."""
+    from pisces_h01.continuity.policy import TERRA_HOLD,TERRA_TOTAL
+    integer(isolated,0,prior)
+    require(isolated%TERRA_HOLD==0,"hold_amount")
+    data=dict(prior_tokens=prior-isolated,total_tokens=prior-isolated+measured,
+              pending_tokens=held,token_limit=TERRA_TOTAL)
+    if isolated:
+        data["isolated_tokens"]=isolated
+    return data
+
+
 def snapshot(base,current_period,*,display=False):
     from .managed_period import read
     path,info,g=current_period
@@ -426,7 +438,7 @@ def snapshot(base,current_period,*,display=False):
                          committed_micro=g.flash_paid_micro+sum(x["charge"] if x["charge"] is not None
                               else x["held"] for x in entries if x["provider"]=="deepseek"))
         if g.terra_spent is not None:
-            from pisces_h01.continuity.policy import TERRA_TOTAL,TERRA_HOLD
+            from pisces_h01.continuity.policy import TERRA_HOLD
             measured=held=0
             for x in entries:
                 if x["provider"]!="codex" or x["withdrawn"]:
@@ -436,8 +448,8 @@ def snapshot(base,current_period,*,display=False):
                     held+=TERRA_HOLD
                 else:
                     measured+=row["in_tok"]+row["out_tok"]
-            flags["providers"]["codex"].update(prior_tokens=g.terra_spent,
-                 total_tokens=g.terra_spent+measured,pending_tokens=held,token_limit=TERRA_TOTAL)
+            flags["providers"]["codex"].update(terra_budget(g.terra_spent,
+                 info.get("carry",{}).get("isolated_tokens",0),measured,held))
         if "carry" in info:
             carry=info["carry"]
             if g.terra_spent is not None:

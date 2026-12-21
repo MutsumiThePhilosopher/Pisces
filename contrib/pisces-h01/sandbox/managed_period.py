@@ -167,12 +167,15 @@ class Window:
         self.p=self.grant=None
 
     def configure(self,p):
+        from . import period_resume,period_span
         require(p.real is (self.authority is not None) and
                 p.info["profile"]==(period_grant.LIVE if p.real else native_model.SIMULATED) and
                 (not p.real or self.paired and self.compat and period_service.parent(p.base,p.info)) and
                 os.path.lexists(p.control)==self.paired and self.admission["generation"]==p.seq and
                 p.seq<archive_policy.limit(p.base,p.info)
-                and self.admission["ready"] and self.admission["personal"]==self.paired
+                and (self.admission["ready"] or p.real and type(self.span) is period_span.Span
+                     and period_resume.eligible(self.admission,self.span.obj))
+                and self.admission["personal"]==self.paired
                 and (not self.paired or self.compat) and self.p is None,"ineligible_transition")
         archive_policy.room(p.base,wide=archive_policy.image(p.base,p.info))
         if self.paired:

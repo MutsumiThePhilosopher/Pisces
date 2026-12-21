@@ -14,6 +14,7 @@ from pisces_h01.continuity.journal import digest
 from pisces_h01.continuity.policy import Grant, MIXED
 from . import period_delivery as delivery
 from . import period_revision as revision
+from . import period_resume as resume
 from . import period_timeout as timeout
 
 PROOF = "pisces.closed-text/1"
@@ -107,6 +108,8 @@ def finding(view, report):
 def verify(path, info, frame, seal, proof):
     from . import managed_period as owner, period_epoch as epoch, period_service, period_status
     require(type(proof) is dict, "terminal_review_required")
+    if proof.get("schema") == resume.PROOF:
+        return resume.verify(path, info, frame, seal, proof)
     revised = proof.get("schema") == revision.PROOF
     fields(proof, KEYS + (("incoming", "ticket") if revised else ()))
     digest(proof["evidence"])
@@ -209,7 +212,8 @@ def linked(path, info, frame, seal, child, auth):
 
 
 def finite(obj):
-    return {timeout.SCHEMA: timeout, delivery.SCHEMA: delivery, revision.SCHEMA: revision}.get(obj["schema"])
+    return {timeout.SCHEMA: timeout, delivery.SCHEMA: delivery, revision.SCHEMA: revision,
+            resume.SCHEMA: resume}.get(obj["schema"])
 
 
 def allowed(obj):
@@ -221,4 +225,6 @@ def allowed(obj):
 
 def matches(obj, proof):
     policy = finite(obj)
+    if policy is resume:
+        return resume.explicit(obj) and type(proof) is dict and proof.get("schema") == resume.PROOF
     return (allowed(obj) and type(proof) is dict and proof.get("schema") == (policy.PROOF if policy else PROOF))

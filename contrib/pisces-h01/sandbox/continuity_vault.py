@@ -13,6 +13,7 @@ from pisces_h01 import ALGORITHM, budget
 from pisces_h01.adapter import Adapter, plain_file
 from pisces_h01.codec import fields, hashed, name, require
 from pisces_h01.continuity.journal import change, integer, replay
+from pisces_h01.continuity.ledger import quarantined
 from pisces_h01.runtime import replay as h01_replay
 from .archive_policy import EXTENDED
 
@@ -25,9 +26,11 @@ TERMINAL = {"unit": {"completed", "rejected", "cancelled", "failed", "refused"},
 
 def unsettled(view):
     pending = {kind: [k for k, v in view.items(kind).items() if v.data["state"] not in states]
-               for kind, states in TERMINAL.items()}
-    pending["unmetered"] = [k for k, v in view.items("unit").items()
-                            if v.data.get("accounting") in ("unknown", "partial", "reserved")]
+               for kind, states in TERMINAL.items() if kind != "unit"}
+    units = {k: v.data for k, v in view.items("unit").items() if not quarantined(v.data)}
+    pending["unit"] = [k for k, u in units.items() if u["state"] not in TERMINAL["unit"]]
+    pending["unmetered"] = [k for k, u in units.items()
+                            if u.get("accounting") in ("unknown", "partial", "reserved")]
     pending["migration"] = [k for k, v in view.items("migration").items()
                             if v.data["state"] == "prepared"]
     return pending
