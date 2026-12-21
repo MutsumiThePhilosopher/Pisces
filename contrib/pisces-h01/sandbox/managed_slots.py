@@ -21,7 +21,7 @@ import tempfile
 import time
 
 from pisces_h01.codec import public_data, require, uid
-from pisces_h01.continuity.actions import Result, collect
+from pisces_h01.continuity.actions import Result, collect, confirm_timeout
 from pisces_h01.channel import receive_async
 from pisces_h01.continuity.stage import FOLDERS
 from . import execute, sealed, slots
@@ -224,25 +224,38 @@ class Controller:
                 b.close()
                 send.close()
             tasks=[asyncio.create_task(readpipe(v,job.output_limit)) for v in (out,err)]
-            async def receive():
+            async def namespace():
                 require(await loop.sock_recv(peer,64)==slots.READY,"worker_ready")
-                raw=await receive_async(loop,result,slots.PACKET.size+job.final_limit)
-                require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+job.final_limit,"worker_reply")
-                # Do not validate/publish until the PID namespace, including descendants, exited.
+                # Only the outer supervisor confirms that every descendant exited.
                 require(await loop.sock_recv(peer,64)==EXIT,"worker_exit")
                 self.completed.add(stage.root)
+            async def receive():
+                raw=await receive_async(loop,result,slots.PACKET.size+job.final_limit)
+                require(slots.PACKET.size<=len(raw)<=slots.PACKET.size+job.final_limit,"worker_reply")
                 return raw
             try:
                 await job.audit(started=job.j.clock())
-                tasks.extend([asyncio.create_task(receive()),asyncio.create_task(job.serve(a))])
+                reply=asyncio.create_task(receive())
+                tasks.extend([asyncio.create_task(namespace()),asyncio.create_task(job.serve(a)),reply])
                 while any(not t.done() for t in tasks):
                     require(not job.cancelled and not job.g.controls.status("monolith"),"job_cancelled")
-                    require(job.g.controls.monotonic()<job.deadline,"tool_timeout")
+                    if job.g.controls.monotonic()>=job.deadline:
+                        # Closing the result link requests termination. Keep the
+                        # independent EXIT channel and both drains alive for proof.
+                        if reply.done():
+                            reply.result()
+                        else:
+                            reply.cancel()
+                            await asyncio.gather(reply,return_exceptions=True)
+                        result.close()
+                        await confirm_timeout(tasks[:-1])
                     await asyncio.wait([t for t in tasks if not t.done()],timeout=.04)
                     for t in tasks:
                         if t.done() and t.exception():
                             raise t.exception()
-                (text,size),(stderr,esize),raw,_=await asyncio.gather(*tasks)
+                (text,size),(stderr,esize),_,_,raw=await asyncio.gather(*tasks)
+                if job.g.controls.monotonic()>=job.deadline:
+                    await confirm_timeout(tasks)
                 job.sizes=dict(stdout=size,stderr=esize,truncated=max(size,esize)>job.output_limit)
             finally:
                 result.close()

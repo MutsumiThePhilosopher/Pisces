@@ -18,7 +18,8 @@ from pisces_h01.codec import fields,parse,require,uid
 from pisces_h01.continuity.policy import MIXED
 from pisces_h01.continuity.providers import secure_http as wire
 from pisces_h01.continuity.providers.deep_history import inspect
-from pisces_h01.continuity.providers.deepseek import DeepSeek,HTTPResult,SKIPPED,verified_results
+from pisces_h01.continuity.providers.deepseek import (DeepSeek,HTTPResult,SKIPPED,SKIPPED_TIMEOUT,
+                                                      verified_results)
 from pisces_h01.continuity.providers.tariff import companion
 from .native import BASE
 
@@ -70,7 +71,7 @@ class Link:
         self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
                              epoch=e["epoch"],session=sid,rows=rows,refusals=refusals)
         self.meta[sid]["waiting"]=0
-        if skipped or not self.checkpoint(sid):
+        if rows[-1]["content"]==SKIPPED or not self.checkpoint(sid):
             del self.meta[sid]
 
     async def withdraw(self,packet):
@@ -104,7 +105,7 @@ def feedback(authority,row):
         n=authority.ordinals[request]
         actions=[]
         for name,msg in zip(names,row["rows"],strict=True):
-            if msg["content"]==SKIPPED:
+            if msg["content"] in (SKIPPED,SKIPPED_TIMEOUT):
                 continue
             data=parse(msg["content"],limit)
             rc=data.get("rc")

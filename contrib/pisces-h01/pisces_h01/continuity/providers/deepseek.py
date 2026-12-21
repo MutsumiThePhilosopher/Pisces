@@ -376,16 +376,20 @@ def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
     require(e["provider"]=="deepseek" and e["state"]=="completed"
             and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
             and gate.sessions.current(e),"feedback_authority")
-    from ..actions import verified_denial
+    from ..actions import verified_denial, verified_timeout
     rows=[]
+    timed_out=False
     for key,raw in proofs:
+        require(not timed_out,"unverified_tool_end")
         action=gate.j.get("action",key,required=True)
         v=action.data
+        timed_out=verified_timeout(v,raw)
         ordinary=(v["state"] in ("finished","failed") and not v.get("pending")
                   and v.get("result")==hashed(raw))
         require(v["id"]==key and v.get("call") and v["role"]==e["role"]=="monolith"
                 and v["request"]==request and v["grant"]==e["grant"] and v["thread"]==e["thread"]
-                and v["epoch"]==e["epoch"] and (ordinary or verified_denial(v,raw)),
+                and v["epoch"]==e["epoch"] and
+                (ordinary or verified_denial(v,raw) or timed_out),
                 "unverified_tool")
         profile.allows(set(domains)|set(action.domains),e["role"])
         payload=canonical(raw)
@@ -394,13 +398,16 @@ def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
                               prefix=payload.encode()[:4096].decode("utf-8","ignore")))
         rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
     if skipped:
-        # A terminal worker owns only the executed prefix. Resolve outstanding
-        # call IDs explicitly, never as successes, before retiring the buffer.
-        require(rows and len(rows)+len(skipped)<=4 and v["state"]=="finished"
-                and v["capability"]=="staged_local" and v["rc"]==raw["rc"]==0
-                and type(raw.get("final")) is str and ordinary,"unverified_tool_end")
-        rows.extend(dict(role="tool",tool_call_id=i,content=SKIPPED) for i in skipped)
+        # Resolve outstanding call IDs explicitly. A final retires the buffer.
+        # A timeout stays visible to the next authorized turn of this session.
+        require(rows and len(rows)+len(skipped)<=4 and (timed_out or
+                (v["state"]=="finished" and v["capability"]=="staged_local"
+                 and v["rc"]==raw["rc"]==0 and type(raw.get("final")) is str and ordinary)),
+                "unverified_tool_end")
+        suffix=SKIPPED_TIMEOUT if timed_out else SKIPPED
+        rows.extend(dict(role="tool",tool_call_id=i,content=suffix) for i in skipped)
     return rows
 
 
 SKIPPED=canonical(dict(executed=False,reason="prior_final"))
+SKIPPED_TIMEOUT=canonical(dict(executed=False,reason="prior_tool_timeout"))

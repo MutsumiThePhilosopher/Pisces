@@ -76,6 +76,54 @@ def verified_denial(action,raw):
                 raw==stage_denial(reason))
 
 
+class ClosedTimeout(Rejected):
+    """The supervisor exceeded the deadline and confirmed worker teardown."""
+
+
+TIMEOUT_BINDING=("id","request","call","code","run","thread","grant","epoch","lease",
+                 "revision","fence","started","ended")
+
+
+async def confirm_timeout(tasks):
+    # Cleanup has its own short bound. Never grant more work time. A detached
+    # writer, failed pipe, unfinished append or missing namespace exit is fatal.
+    _,pending=await asyncio.wait(tasks,timeout=2)
+    require(not pending and all(not t.cancelled() and t.exception() is None
+                                for t in tasks),"unconfirmed_worker")
+    raise ClosedTimeout("tool_timeout")
+
+
+def timeout_result():
+    # Supervisor status only. No worker exit code or partial output is inferred.
+    return Result(124,stderr="tool_timeout: the sandbox worker was stopped. "
+                  "No changes were committed. Output was discarded. No automatic retry.").raw()
+
+
+def timeout_proof(action,raw):
+    return dict(schema="pisces.tool-timeout/1",hash=hashed(raw),
+                binding=hashed([[action[k] for k in TIMEOUT_BINDING],raw]))
+
+
+def timeout_eligible(a):
+    return (a.get("state")=="cancelled" and a.get("reason")=="tool_timeout"
+            and a.get("role")=="monolith" and a.get("capability")=="staged_local"
+            and a.get("reconciliation")=="effect_receipts_no_retry"
+            and all(k in a for k in TIMEOUT_BINDING)
+            and type(a.get("attempts")) is int and a["attempts"]==1
+            and isinstance(a["call"],str) and bool(a["call"])
+            and a["id"]==key("proposal",a["request"],a["call"])
+            and type(a.get("started")) is int and type(a.get("ended")) is int
+            and 0<a["started"]<=a["ended"] and a.get("rc",False) is None
+            and a.get("result",False) is None and a.get("pending",False) is None
+            and a.get("effects")==[] and a.get("refusals")==[]
+            and not any(a.get(k) for k in ("partial","published","denial")))
+
+
+def verified_timeout(action,raw):
+    return bool(action.get("timeout") and timeout_eligible(action) and raw==timeout_result()
+                and action["timeout"]==timeout_proof(action,raw))
+
+
 def limited(raw, size):
     return raw[:size].decode("utf-8", "ignore")
 
@@ -437,12 +485,16 @@ class Job:
                         if self.g.controls.status("monolith") or self.cancelled:
                             raise Rejected("job_cancelled")
                         if self.g.controls.monotonic() >= self.deadline:
-                            raise Rejected("tool_timeout")
+                            await terminate(proc)
+                            await confirm_timeout(tasks)
                         await asyncio.wait([t for t in tasks if not t.done()], timeout=.05)
                         for t in tasks:
                             if t.done() and t.exception():
                                 raise t.exception()
                     (out, size), (err, esize), rc, _ = await asyncio.gather(*tasks)
+                    # All streams can close during the last polling interval.
+                    if self.g.controls.monotonic()>=self.deadline:
+                        await confirm_timeout(tasks)
                     self.sizes = dict(stdout=size, stderr=esize, truncated=max(size,esize)>self.output_limit)
                 finally:
                     await terminate(proc)
@@ -486,6 +538,7 @@ class Job:
 
     async def execute(self, script,code):
         state, reason, report = "failed", None, None
+        closed_timeout=False
         try:
             self.check()
             with tempfile.TemporaryDirectory(dir=self.b.n.home/"tmp",prefix="job-") as location, ExitStack() as done:
@@ -527,6 +580,9 @@ class Job:
                     state = "finished"
                 else:
                     reason = "command_error"
+        except ClosedTimeout as exc:
+            # Reaching this handler also requires successful disposal of the stage.
+            state,reason,closed_timeout="cancelled",str(exc),True
         except (Rejected, Fault) as exc:
             state, reason = "cancelled", str(exc)
         except (asyncio.CancelledError, Exception) as exc:
@@ -534,7 +590,7 @@ class Job:
             if isinstance(exc, asyncio.CancelledError):
                 raise
         finally:
-            if self.pending:
+            if self.pending or reason=="unconfirmed_worker":
                 state = "unknown"
             proof={}
             if (state=="finished" and self.g.grant.paired_dm and not self.product
@@ -553,9 +609,19 @@ class Job:
             if (self.denial and state=="cancelled" and reason in STAGE_REFUSALS and
                     not self.effects and not self.pending and report and report.rc==0):
                 proof["denial"]=denial_proof(self.id,self.feedback,self.denial)
-            receipt = await self.audit(state, ended=self.j.clock(), reason=reason, sizes=self.sizes,
-                                       rc=report.rc if report else None, result=self.feedback,
-                                       refusals=self.refusals,**proof)
+            outcome=dict(ended=self.j.clock(),reason=reason,sizes=self.sizes,
+                         rc=report.rc if report else None,result=self.feedback,refusals=self.refusals)
+            if (closed_timeout and not self.cancelled and not self.g.draining and not self.product
+                    and self.u["provider"]=="deepseek" and self.u["mode"]=="tools"
+                    and self.g.valid(self.u)):
+                action=dict(self.j.get("action",self.id,required=True).data,state=state,
+                            effects=self.effects,pending=self.pending,**outcome)
+                if timeout_eligible(action):
+                    proof["timeout"]=timeout_proof(action,timeout_result())
+            receipt = await self.audit(state,**outcome,**proof)
+        if "timeout" in proof:
+            self.b.check(self.u)
+            return timeout_result()
         if "denial" in proof:
             self.check()
             return self.denial
