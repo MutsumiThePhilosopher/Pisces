@@ -1,0 +1,526 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/review/LOCAL_ONLY_RETIREMENT.md b/contrib/pisces-h01/experiments/h03_attention/review/LOCAL_ONLY_RETIREMENT.md
+new file mode 100644
+index 0000000..9ed7d16
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/review/LOCAL_ONLY_RETIREMENT.md
+@@ -0,0 +1,181 @@
++# Local booked permit with no mirror invocation: review-only close contract
++
++Exact source base: `6022d2e1a26c886c936fcb4174528672f59798f1`.
++Status: current failure reproduced; pure candidate contract tested; **no
++production runtime implementation**. No provider, namespace bypass, real
++identity, automatic recovery or refund.
++
++## What is actually broken
++
++There are three independent durable books, not two:
++
++1. Signed continuity Journal: `gateway.py:_dispatch` calls
++   `Ledger.reserve` and commits `compute.reserved` before mirror invocation.
++   This counts against the local grant.
++2. Native SQLite mirror: `Host.before` validates origin/claim, then
++   `budget.reserve_packet` commits native reservation+mirror under a SQLite
++   write transaction. It may then await outer reserve.
++3. Outer owner: `Authority.reserve` validates independently, records a
++   reservation and increments external counters/holds, only then sends ACK.
++   A missing ACK proves none of the above absent.
++
++`Gateway._dispatch` checks draining after the first commit and before
++invoking mirror. Its generic exception path currently emits
++`rejected/before_dispatch` with no usage and uncertain accounting even when
++there has positively been no invocation. The same local receipt shape can
++describe an entirely different boundary: native and outer reserved, outer ACK
++lost. That ambiguity is legitimate and must retain its hold.
++
++`test_local_retirement_gap.py` reproduces both with real signed Journal,
++actual native SQLite provisioning/Host.before, actual socket
++Remote.reserve/Authority.reserve/Authority.serve and fake provider.
++* Case A: signed drain after local durable reserve, before mirror invocation.
++  Local booked=1, native booked=0, outer admitted=0, provider calls=0.
++  Signed replay matches. Current local accounting=unknown. The native count
++  != local unit count check at `period_controller.py:236` fails. If it were
++  skipped, actual Authority.serve receives the local one-hash CLOSED frame
++  and refuses `outer_reconcile`.
++* Case B: actual Host.before creates native mirror 1; actual outer reserve
++  persists reservation 1; matching ACK intentionally withheld. Local receipt
++  still `before_dispatch/unknown`, no mirror field, no presentation. Outer
++  active is the exact request, with no matching terminal. Native=1, outer=1,
++  provider calls=0. Both absence-of-ACK and absence-of-presentation are
++  demonstrably insufficient to classify local-only retirement.
++
++The current behavior is fail-closed, not an unjustified refusal of an
++unambiguous external receipt. Changing only one equality or the receipt
++reason would create a false checkpoint/continuation proof.
++
++## Smallest viable schema, without another scheduler state
++
++Keep all booked local permits consumed. Keep the original ordered outer
++receipt proof list exact. Introduce ONE typed, signed terminal annotation
++for only positively known no mirror invocation on the ordinary signed-drain
++boundary. No new mutable state machine, no new execution permission and no
++manufactured native or outer reservation.
++
++The local terminal writer may produce candidate `local_retired_before_mirror`
++only directly in the pre-invocation code branch, never from generic error
++classification, exceptions after invocation, timeout, missing ACK, process
++death, no presented row, absent receipt, provider/adapter text, or prior
++incomplete replay. Require:
++* The exact reserved unit is still current and not presented/cancelled.
++* The same grant/epoch/root/policy, role/provider/model, generation, fence,
++  request and payload binding are unchanged.
++* The signed `runtime.drain` event is present and ordered after the exact
++  `compute.reserved` event and before this terminal. Note that current drain
++  sets an in-memory flag before emitting the journal event asynchronously;
++  the flag alone cannot attest a signed drain. If the record isn't yet
++  available or signature/order is ambiguous, leave current unknown path.
++* Ordinary drain, no force/expiry/revocation/ownership loss. No mirror call
++  has been entered, no native claim or provider task created. The local
++  owner itself attests these facts at the exact code boundary. It cannot
++  substitute an inferred count later.
++* The immutable terminal includes distinct typed schema
++  `pisces.local-retired/1`, exact binding, reserved_ref and drain_ref,
++  zero mirror_invocations/provider_tasks, local ordinal, receipt hash.
++  Reuse existing `accounting=not_submitted` concept only with this exact
++  annotation, don't relabel historical before_dispatch unknowns. A new
++  broad legacy `not_submitted` classification is not warranted.
++  No monetary release is issued independently: the external hold never
++  existed *if* the outer authority separately validates.
++
++The candidate local terminal is local truth, not external settlement.
++Graceful closure still must get matching independent outer confirmation.
++If the post-terminal close ACK is lost or archive validation unsuccessful,
++continue conservative no-seal/no-resume behavior; do not automatically
++recover or issue a new permit from the local annotation.
++
++Immutable close frame partition: existing `proof` remains exact **outer
++admitted prefix**. Separate `local_retired_proof` is precisely one trailing
++signed local receipt hash (or empty for the unchanged old record).
++Explicit `local_booked`, `native_booked`, `outer_admitted` and independent
++local remaining count. Require
++```
++local_booked == native_booked + len(local_retired_proof)
++native_booked == outer_admitted == len(proof)
++remaining == original_local_grant_limit - local_booked
++len(local_retired_proof) <= 1
++```
++Never reclaim the trailing booked permit. Prefix order and every matched
++request/ordinal/packet/receipt binding remain unchanged. The separate
++suffix is permitted only in ordinary draining/quiescent close, with no
++active/operation, previously settled prefix, absent exact request in the
++native mirror DB and outer independent seen/reservation set. The outer
++authority compares its actual durable reservation and terminal files and
++its actual counters, not fields copied from the local close frame.
++The independently trusted replay reader later verifies the local terminal
++marker, real event references, signed event order, owner epoch, exact
++receipt hash and no actions/mail attached to the tail. This is a required
++proof-source step, not covered by the pure validator below.
++
++## Exact change surface for eventual implementation
++
++A versioned extension to closed frame, with the default legacy path unchanged,
++not a change to general schedule state or provider permit.
++
++- Gateway: narrow typed annotation directly pre-mirror. Ledger's signed
++  terminal transition validates reserved row and exact drain/reservation
++  references; no generic exception interpretation. Reuse existing local
++  booked count. Ledger.report must handle only new positively attested
++  local-only marker, not broadly treat historical/missing-meter evidence
++  as known zero. Native DB must show unchanged admitted prefix.
++- period_controller: verify local replay, pause native budget, query ordered
++  native SQLite mirrors, derive native count and explicit local suffix.
++  Build this immutable partition in CLOSED only after all normal checks;
++  do not alter proof order or erase historical units.
++- Authority.serve: exact original proof==totals checks unchanged for admitted
++  prefix. For new schema require actual quiescent/draining facts, exact absent
++  tail ID and no independent reserve record. Independently validate
++  count/hash/identity; no new reserve or withdraw op. A local claim about
++  unknown outer state cannot bind the outer owner.
++- managed_period.Window.run, receipts, commit: distinguish local booked vs
++  outer admitted counts, leave original receipt-file count and proof
++  validation exact for admitted prefix, verify signed local suffix in actual
++  checkpoint replay before seal; no new recovery by merely checking metadata.
++  Existing recovery-only `refused_local` is separately scoped and cannot
++  be mistaken for this schema.
++- Archive/continuation consumers discovered by AST/search:
++  `compat_history.py:91` (provider totals), `period_pair.py:282` (prior
++  meter/handoff & successor held budget), `period_terminal.py:113`
++  (terminal count), `period_span.py:143,190` (closed/pending),
++  `period_review.py:77-82` (last external proof), both
++  `managed_period.py:309,412,475,487,494,500` and existing
++  recovery-only paths in period_recovery/period_late. All must either
++  understand the versioned separate counts and preserve deducted local
++  slot, or explicitly reject the new lineage pending support. No silent
++  default reinterpreting existing used fields. A continuation/terminal
++  feature that requires a real last external terminal must still apply
++  to the external prefix only.
++
++The full trusted archive/continuation boundary cannot be executed on the
++current host: exact legacy sealed bootstrap already fails before reaching
++this code, and direct bwrap preflight fails NETLINK_ROUTE EPERM. No runtime
++activation is proposed. The safely testable smallest follow-up today is
++this explicit separate-count contract.
++
++## Review validator and tests
++
++`review/local_retirement_partition.py` is a pure, intentionally unlinked
++review contract. Inputs must already have authenticated provenance:
++ordered replayed local rows + exact typed signed marker and checked event
++anchors; ordered native mirror rows; independently verified ordered external
++reservations/receipts and seen set. The function does not establish these
++authorizations; never use it alone to justify a refund or archive.
++
++`test_local_retirement_partition_contract.py` verifies empty/nonempty prefix,
++legacy exact prefix, 23 adversarial mutations (missing marker, unknown
++prefix, non-draining/non-quiescent outer, seen tail, native reservation,
++attempted mirror or provider task, wrong grant binding/reference/fence/epoch/
++generation/hash/ordinal/type, altered prefix, presented or mirrored tail,
++extra local tail, exhausted grant), and legacy before_dispatch with an
++invented matching marker still rejected. The live source characterization
++tests separately exercise actual current boundary paths. Neither test suite
++asserts that a complete new signed close protocol exists.
++
++Static analysis: Serena and ast-grep executables not found on this selected
++host (PATH and /usr/local,/opt,/workspace inspection). No installation or
++new permissions requested. Python AST and exact source search inspected
++`Gateway._dispatch` (14 awaits), `Host.before` (3 awaits), SQLite
++`reserve_packet`, both socket reserve paths, remote/outer withdrawal,
++`Authority.serve` (11 awaits), and managed receipt/commit readers.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/review/local_retirement_partition.py b/contrib/pisces-h01/experiments/h03_attention/review/local_retirement_partition.py
+new file mode 100644
+index 0000000..f38b643
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/review/local_retirement_partition.py
+@@ -0,0 +1,83 @@
++"""Executable review contract ONLY; not linked by any runtime.
++
++Inputs must come from independently authenticated journal replay, native
++SQLite, and outer owner records. This pure check does not authenticate them.
++The caller must never synthesize signed proof or infer it from missing ACK.
++"""
++from pisces_h01.codec import hashed, require
++
++BIND=("request","grant","epoch","generation","fence","payload_hash",
++      "identity","provider","model","role","policy")
++RECEIPT_BIND=("request","grant","epoch","generation","provider","model")
++
++
++def same_receipt_unit(receipt,unit):
++    return hashed([receipt[k] for k in RECEIPT_BIND])==hashed([unit[k] for k in RECEIPT_BIND])
++
++
++def validate(grant, epoch, ceiling, local, native, outer, seen, *,
++             outer_draining, outer_quiescent, marker=None):
++    """One admitted prefix, at most one positively proven local-only tail.
++
++    local: ordered replayed unit records and exact terminal receipt objects.
++    native: ordered durable native mirror records.
++    outer: ordered durable outer reservation and terminal proof records.
++    marker: exact signed terminal facts verified against local journal replay;
++    absence is not a proof. Outer states are independently owner-derived.
++    """
++    require(type(ceiling) is int and ceiling>0 and
++            len(native)==len(outer)<=len(local)<=ceiling,
++            "retirement_counts")
++    count=len(outer)
++    ids=[u["request"] for u in local]
++    require(len(set(ids))==len(ids) and all(u["grant"]==grant and
++            type(u["epoch"]) is int and u["epoch"]==epoch for u in local),
++            "retirement_local_binding")
++    require(set(seen)==set(ids[:count]),"retirement_outer_seen")
++    prefix=[]
++    for i,(unit,native_row,outer_row) in enumerate(
++            zip(local[:count],native,outer,strict=True),1):
++        receipt=unit["receipt"]
++        # Each original record retains its existing independently checked
++        # per-request binding; compare exact typed canonical values here.
++        required=dict(request=unit["request"],ordinal=i,
++                      payload_hash=unit["payload_hash"])
++        for record in (native_row,outer_row):
++            require(hashed({k:record[k] for k in required})==hashed(required),
++                    "retirement_prefix")
++        require(outer_row["receipt_hash"]==hashed(receipt) and
++                same_receipt_unit(receipt,unit),
++                "retirement_receipt")
++        prefix.append(hashed(receipt))
++    suffix=[]
++    if len(local)!=count:
++        require(len(local)==count+1 and type(marker) is dict and
++                outer_draining is True and outer_quiescent is True and
++                all(u["accounting"] in ("known","withdrawn") for u in local[:count]),
++                "retirement_boundary")
++        tail=local[-1]
++        receipt=tail["receipt"]
++        exact={k:tail[k] for k in BIND}
++        expected=dict(schema="pisces.local-retired/1",binding=exact,
++                      stage="before_mirror_invocation",reason="signed_drain",
++                      mirror_invocations=0,provider_tasks=0,
++                      ordinal=len(local),reserved_ref=tail["reserved_ref"],
++                      drain_ref=tail["drain_ref"],receipt_hash=hashed(receipt))
++        require(hashed(marker)==hashed(expected),"retirement_marker")
++        require(tail["request"] not in seen and tail.get("presented") is None and
++                tail.get("mirror") is None and tail.get("wire_hash") is None and
++                tail.get("cancel_at") is None and tail["state"]=="rejected" and
++                tail["accounting"]=="not_submitted" and
++                receipt["state"]=="rejected" and
++                receipt["reason"]=="local_retired_before_mirror" and
++                receipt["usage"] is None and receipt["activity_hash"] is None and
++                type(receipt["calls"]) is int and receipt["calls"]==0 and
++                receipt["remote_end"] is True and receipt["harness_end"] is True and
++                same_receipt_unit(receipt,tail),
++                "retirement_terminal")
++        suffix=[hashed(receipt)]
++    else:
++        require(marker is None,"retirement_unexpected_marker")
++    return dict(external_proof=prefix,local_retired_proof=suffix,
++                local_booked=len(local),native_booked=len(native),outer_admitted=count,
++                remaining=ceiling-len(local))
+diff --git a/contrib/pisces-h01/tests/test_local_retirement_gap.py b/contrib/pisces-h01/tests/test_local_retirement_gap.py
+new file mode 100644
+index 0000000..deec469
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_local_retirement_gap.py
+@@ -0,0 +1,133 @@
++"""Current pre-mirror retirement gap across actual local/native/outer books."""
++import asyncio
++import socket
++import threading
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01 import budget
++from pisces_h01.codec import Rejected,hashed
++from pisces_h01.continuity.cognitiond import needs_reconciliation
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.native import Host
++from sandbox import managed_period as managed
++from sandbox.period_channel import Authority,Port,Remote
++
++
++class RetirementGap(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            path=self.home/("v2-"+g.grant.id)
++            path.mkdir(mode=0o700)
++            a,b=await asyncio.gather(*(Port.connect(s) for s in socket.socketpair()))
++            remote=Remote(a,p.profile)
++            remote.gate=g
++            remote.listener=asyncio.create_task(remote.listen())
++            g.providers["codex"]=remote
++            owner=SimpleNamespace(active=True,real=False,path=path,control=path,
++                requests=g.grant.calls,used=0,left=lambda:60,cause=lambda:"",
++                info=dict(instance=j.instance),record=lambda k,v:managed.save(path,k,v))
++            async def close_fake():
++                pass
++            p.close=close_fake
++            outer=Authority(owner,b,g.grant,p,dict(epoch=j.epoch-1,root=j.control.root))
++            # Real Authority reserve and independent persisted record. Only
++            # ACK delivery is withheld for the second, ambiguous scenario.
++            send=outer.port.send
++            ack=asyncio.Event()
++            async def held_ack(op,**row):
++                if op=="reserved":
++                    ack.set()
++                    if mode=="missing_ack":
++                        return
++                await send(op,**row)
++            budget.provision(self.control.directory,g.controls)
++            serving=asyncio.create_task(outer.serve())
++            host=Host.__new__(Host)
++            host.g,host.c,host.outer=g,self.control,remote.reserve
++            host.launches={}
++            invoked=[]
++            async def mirror(packet):
++                invoked.append(packet.envelope["request"])
++                host.launches[packet.envelope["segment"]]=SimpleNamespace(
++                    role="monolith",thread=t,reply=None)
++                return await Host.before(host,packet)
++            g.mirror=mirror
++            committed=asyncio.Event()
++            proceed=threading.Event()
++            loop=asyncio.get_running_loop()
++            original=g.ledger.reserve
++            def held_reserve(*args,**kwargs):
++                row=original(*args,**kwargs)
++                loop.call_soon_threadsafe(committed.set)
++                if not proceed.wait(5):
++                    raise RuntimeError("barrier_timeout")
++                return row
++            try:
++                with patch.object(g.ledger,"reserve",held_reserve),patch.object(outer.port,"send",held_ack):
++                    query=g.enqueue(invoke(t))
++                    await asyncio.wait_for(committed.wait(),5)
++                    if mode=="no_invocation":
++                        await g.drain()
++                        proceed.set()
++                    else:
++                        proceed.set()
++                        await asyncio.wait_for(ack.wait(),5)
++                        self.assertEqual(owner.used,1)
++                        self.assertEqual(budget.snapshot(self.control.directory)["calls_used"],1)
++                        # Simulate loss of the matching outer ACK, not an
++                        # absence of outer reservation. End controller receive
++                        # using its real binding check rather than a fake receipt.
++                        await b.send("control",reason="drain")
++                        await asyncio.wait_for(g.drain_requested.wait(),5)
++                        remote.wait.put_nowait(dict(op="lost"))
++                    result=await asyncio.wait_for(query,5)
++                unit=j.get("unit",result.id).data
++                self.assertEqual(unit["accounting"],"unknown")
++                self.assertEqual(result.receipt.reason,"before_dispatch")
++                self.assertIsNone(result.receipt.calls)
++                self.assertFalse(p.calls or unit.get("presented"))
++                self.assertTrue(needs_reconciliation(j))
++                self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++                if mode=="no_invocation":
++                    self.assertEqual(invoked,[])
++                    self.assertEqual(owner.used,0)
++                    self.assertEqual(len(list(path.glob("reservation-*"))),0)
++                    budget.pause(self.control.directory)
++                    self.assertEqual(budget.snapshot(self.control.directory)["calls_used"],0)
++                    units=list(g.ledger.current().values())
++                    self.assertEqual(len(units),1)
++                    # Exact first close invariant in actual period_controller:
++                    # local journal replay succeeds, native count != local units.
++                    self.assertNotEqual(budget.snapshot(self.control.directory)["calls_used"],len(units))
++                    # Even if somebody skipped that comparison, actual outer
++                    # serve rejects the local proof because it has no reservation.
++                    await a.send("closed",grant=g.grant.id,epoch=j.epoch,
++                                 proof=[hashed(unit["receipt"])])
++                    with self.assertRaisesRegex(Rejected,"outer_reconcile"):
++                        await serving
++                else:
++                    self.assertEqual(invoked,[result.id])
++                    self.assertEqual(owner.used,1)
++                    self.assertEqual(len(list(path.glob("reservation-*"))),1)
++                    self.assertEqual(outer.active.e["request"],result.id)
++                    self.assertEqual(len(outer.totals),0)
++                    self.assertFalse(unit.get("mirror") or unit.get("presented"))
++                    # Identical local receipt shape, radically different
++                    # authoritative outer/native facts: timeout/ACK absence
++                    # can never justify a local-only retirement.
++            finally:
++                proceed.set()
++                serving.cancel()
++                await asyncio.gather(serving,return_exceptions=True)
++                await remote.close()
++                await asyncio.gather(a.close(),b.close())
++        self.drive(run,calls=3)
++
++    def test_actual_drain_before_mirror_local_one_native_outer_zero(self):
++        self.exercise("no_invocation")
++
++    def test_actual_lost_outer_ack_same_local_shape_but_native_outer_one(self):
++        self.exercise("missing_ack")
+diff --git a/contrib/pisces-h01/tests/test_local_retirement_partition_contract.py b/contrib/pisces-h01/tests/test_local_retirement_partition_contract.py
+new file mode 100644
+index 0000000..96b0e6a
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_local_retirement_partition_contract.py
+@@ -0,0 +1,105 @@
++"""Pure candidate contract tests; no runtime integrates this review artifact."""
++import importlib.util
++from unittest import TestCase
++from native import BASE
++from pisces_h01.codec import Rejected,hashed
++
++file=BASE/"experiments/h03_attention/review/local_retirement_partition.py"
++spec=importlib.util.spec_from_file_location("retirement_contract",file)
++contract=importlib.util.module_from_spec(spec)
++spec.loader.exec_module(contract)
++
++
++def unit(request,retired=False):
++    binding=dict(request=request,grant="grant",epoch=3,generation=2,
++                 fence=[1,1],payload_hash=hashed(request),identity="root",
++                 provider="codex",model="synthetic",role="monolith",policy="policy")
++    receipt=dict(**{k:binding[k] for k in contract.RECEIPT_BIND},
++                 state="rejected" if retired else "completed",
++                 reason="local_retired_before_mirror" if retired else None,
++                 calls=0 if retired else 1,usage=None if retired else dict(in_tok=1,out_tok=1),
++                 activity_hash=None if retired else hashed("activity"),remote_end=True,harness_end=True)
++    return dict(binding,receipt=receipt,state=receipt["state"],
++                accounting="not_submitted" if retired else "known",
++                presented=None if retired else 123,reserved_ref="reserve",drain_ref="drain")
++
++
++def marker(tail,ordinal):
++    return dict(schema="pisces.local-retired/1",
++                binding={k:tail[k] for k in contract.BIND},
++                stage="before_mirror_invocation",reason="signed_drain",
++                mirror_invocations=0,provider_tasks=0,ordinal=ordinal,
++                reserved_ref=tail["reserved_ref"],drain_ref=tail["drain_ref"],
++                receipt_hash=hashed(tail["receipt"]))
++
++
++class Partition(TestCase):
++    def args(self,prefix=True):
++        tail=unit("tail",True)
++        prior=unit("prior")
++        mirror=dict(request=prior["request"],ordinal=1,payload_hash=prior["payload_hash"])
++        return dict(grant="grant",epoch=3,ceiling=3,local=[prior,tail] if prefix else [tail],
++                    native=[mirror] if prefix else [],
++                    outer=[dict(mirror,receipt_hash=hashed(prior["receipt"]))] if prefix else [],
++                    seen={"prior"} if prefix else set(),outer_draining=True,outer_quiescent=True,
++                    marker=marker(tail,2 if prefix else 1))
++
++    def test_positive_partitions_preserve_full_booked_ceiling(self):
++        for prefix in (False,True):
++            got=contract.validate(**self.args(prefix))
++            self.assertEqual(got["local_booked"],1+int(prefix))
++            self.assertEqual(got["outer_admitted"],int(prefix))
++            self.assertEqual(got["remaining"],2-int(prefix))
++            self.assertEqual(len(got["local_retired_proof"]),1)
++
++    def test_legacy_no_tail_keeps_exact_count_and_receipt_order(self):
++        args=self.args()
++        args["local"].pop()
++        args["marker"]=None
++        args["outer_draining"]=False
++        got=contract.validate(**args)
++        self.assertEqual(got["external_proof"],[hashed(args["local"][0]["receipt"])])
++        self.assertEqual(got["local_retired_proof"],[])
++
++    def test_adversarial_partitions_refused(self):
++        def altered(fn):
++            args=self.args()
++            fn(args)
++            return args
++        attacks=[
++            ("no_marker",lambda a:a.update(marker=None)),
++            ("not_drained",lambda a:a.update(outer_draining=False)),
++            ("not_quiescent",lambda a:a.update(outer_quiescent=False)),
++            ("outer_seen",lambda a:a["seen"].add("tail")),
++            ("native_reserved",lambda a:a["native"].append(dict(request="tail"))),
++            ("marker_forged_stage",lambda a:a["marker"].update(stage="missing_ack")),
++            ("attempted_mirror",lambda a:a["marker"].update(mirror_invocations=1)),
++            ("provider_task",lambda a:a["marker"].update(provider_tasks=1)),
++            ("wrong_epoch",lambda a:a["marker"]["binding"].update(epoch=4)),
++            ("wrong_generation",lambda a:a["marker"]["binding"].update(generation=3)),
++            ("wrong_origin",lambda a:a["marker"]["binding"].update(identity="elsewhere")),
++            ("wrong_drain_ref",lambda a:a["marker"].update(drain_ref="different")),
++            ("unsettled_prefix",lambda a:a["local"][0].update(accounting="unknown")),
++            ("wrong_fence",lambda a:a["marker"]["binding"].update(fence=[1,2])),
++            ("wrong_packet",lambda a:a["marker"]["binding"].update(payload_hash="different")),
++            ("counterfeit_bool",lambda a:a["marker"].update(mirror_invocations=False)),
++            ("wrong_ordinal",lambda a:a["marker"].update(ordinal=1)),
++            ("bad_prefix",lambda a:a["outer"][0].update(receipt_hash="different")),
++            ("wrong_native_hash",lambda a:a["native"][0].update(payload_hash="different")),
++            ("known_mirror",lambda a:a["local"][-1].update(mirror={"ordinal":2})),
++            ("presented",lambda a:a["local"][-1].update(presented=100)),
++            ("extra_tail",lambda a:a["local"].append(unit("other",True))),
++            ("exhausted",lambda a:a.update(ceiling=1)),
++        ]
++        for label,attack in attacks:
++            with self.subTest(label=label),self.assertRaises(Rejected):
++                contract.validate(**altered(attack))
++
++    def test_identical_old_before_dispatch_unknown_receipt_never_qualifies(self):
++        args=self.args()
++        tail=args["local"][-1]
++        tail["accounting"]="unknown"
++        tail["receipt"].update(reason="before_dispatch",calls=None)
++        args["marker"]=marker(tail,2)
++        with self.assertRaisesRegex(Rejected,"retirement_terminal"):
++            contract.validate(**args)
