@@ -439,7 +439,19 @@ class Cognition:
                                         "local_command_failed" if local_failure else "repeated_material",
                                         refs=[service_ref.ref])
             except Rejected as exc:
-                if not local_failure or str(exc) not in ("stale_revision","migration_frozen"):
+                # Dormancy is only a local proposal. A concurrent signed
+                # revision or prepared transfer may supersede it, whether
+                # caused by repetition or an effect-free command failure.
+                # Require the authoritative evidence; exception text alone
+                # cannot grant permission to continue.
+                with j._mutex:
+                    current=j.get("thread",tid,required=True)
+                    migration=j.get("migration",tid)
+                    superseded=(str(exc)=="stale_revision" and
+                                (current.version!=t.version or current.data["state"]=="archived")
+                                or str(exc)=="migration_frozen" and migration and
+                                migration.data["state"]=="prepared")
+                if not superseded:
                     raise
         if self.g.peer_relay:
             await asyncio.to_thread(self.g.peer_relay.settle,tid,service_ref.ref)

@@ -105,6 +105,119 @@ class Period(AsyncCase):
                 self.assertEqual(j.get("queue",extra.data["id"]).data["repeat"],2)
         self.drive(test,respond=mock,rounds=3,**params)
 
+    def test_repeated_material_dormancy_loses_to_signed_revision(self):
+        self.exercise_dormancy_conflict("signed_revision")
+
+    def test_repeated_material_dormancy_does_not_ignore_unproved_rejection(self):
+        self.exercise_dormancy_conflict("unproved_rejection")
+
+    def test_repeated_material_dormancy_loses_to_prepared_migration(self):
+        self.exercise_dormancy_conflict("prepared_migration")
+
+    def test_repeated_material_dormancy_rejects_unproved_migration(self):
+        self.exercise_dormancy_conflict("unproved_migration")
+
+    def test_repeated_material_supersession_cannot_override_revocation(self):
+        self.exercise_dormancy_conflict("revocation")
+
+    def test_repeated_material_supersession_cannot_override_budget(self):
+        self.exercise_dormancy_conflict("budget")
+
+    def exercise_dormancy_conflict(self, cause):
+        # A local scheduler-race fixture. The signed Journal and Gateway
+        # remain real; the native process is replaced by an effect-free,
+        # explicitly settled slice. Only the budget control consumes one
+        # simulated provider permit; no external provider is called.
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from pisces_h01.continuity.journal import change, uuid4
+        from pisces_h01.continuity.native import Slice
+        from pisces_h01.continuity.migration import Transfer
+        from continuity_fixture import Provider, invoke
+        from deep_fixture import profile
+        params = self.calendar()
+        params["duration"] = 1_500_000
+        if cause == "prepared_migration":
+            params["extra"] = (Provider(profile()),)
+        if cause == "budget":
+            params["calls"] = 1
+
+        async def test(j, t, g, p):
+            seen, races = [], []
+            transition = Threads.transition
+
+            async def step(tid):
+                seen.append(tid)
+                if cause == "budget" and len(seen) == 3:
+                    # Real ledger settlement against an offline adapter.
+                    outcome = await g.submit(invoke(tid))
+                    self.assertTrue(outcome.usable)
+                sid = uuid4()
+                j.emit("focus.acquired", [change("service", sid, None,
+                       dict(owner=j.epoch, state="active", segment=sid,
+                            thread=tid, role="monolith", at=j.clock()))])
+                old = j.get("service", sid)
+                j.emit("focus.yielded", [change("service", sid, old,
+                       dict(old.data, state="closed", run=None, code=0,
+                            units=[], jobs=[], errors=[], reason="local_final"))],
+                       [old.ref])
+                return Slice(sid, "monolith", tid, None, 0, [], [], [], "local_final")
+
+            def revised(threads, tid, revision, status, reason, **kwargs):
+                if reason == "repeated_material" and not races:
+                    if cause in ("unproved_rejection", "unproved_migration"):
+                        races.append((tid, None))
+                        raise Rejected("stale_revision" if cause == "unproved_rejection" else "migration_frozen")
+                    if cause == "prepared_migration":
+                        request = invoke(tid)
+                        g.sessions.bind(request)
+                        Transfer(g).prepare(tid, "deepseek", request.native["system"])
+                    else:
+                        threads.revise(tid, revision, {"goal": "Newly revised legitimate work"})
+                    races.append((tid, threads.open("Independent new work", tid="00000000-0000-4000-8000-000000000001")))
+                    if cause == "revocation":
+                        g.controls.stop("force")
+                return transition(threads, tid, revision, status, reason, **kwargs)
+
+            async def wait(seconds):
+                self.clock.advance(max(1, round(seconds * 1000)))
+                await asyncio.sleep(0)
+
+            h = SimpleNamespace(g=g, authorize=None, watcher=True, closed=False,
+                                launches={}, wake=asyncio.Event(), step=step,
+                                broker=SimpleNamespace(running={}))
+            with patch.object(Threads, "transition", revised):
+                result = await Cognition(h, wait=wait).run()
+            self.assertEqual(len(races), 1, (result, seen))
+            focus, other = races[0]
+            if cause in ("unproved_rejection", "unproved_migration"):
+                self.assertEqual((result["phase"], result["started"], result["ended"]),
+                                 ("controller_error", 3, 3), result)
+                self.assertEqual(result["failures"], ["stale_revision" if cause == "unproved_rejection" else "migration_frozen"])
+                self.assertFalse(g.ledger.pending() or p.calls)
+                self.assertEqual(j.checksum(), replay(self.control).checksum())
+                return
+            if cause in ("revocation", "budget"):
+                self.assertEqual((result["phase"], result["started"], result["ended"]),
+                                 ("force" if cause == "revocation" else "budget", 3, 3), result)
+                self.assertEqual(len(p.calls), int(cause == "budget"))
+                self.assertFalse(g.ledger.pending())
+                self.assertEqual(j.checksum(), replay(self.control).checksum())
+                return
+            self.assertEqual((result["phase"], result["started"], result["ended"]),
+                             ("rounds", 4, 4), result)
+            self.assertEqual(seen[-1], other)
+            self.assertEqual(j.get("thread", focus).data["state"], "runnable")
+            if cause == "prepared_migration":
+                self.assertEqual(j.get("migration", focus).data["state"], "prepared")
+                self.assertFalse(params["extra"][0].calls)
+            else:
+                self.assertEqual(j.get("thread", focus).data["goal"], "Newly revised legitimate work")
+            self.assertFalse(g.ledger.pending() or p.calls)
+            self.assertEqual(j.checksum(), replay(self.control).checksum())
+
+        self.drive(test, rounds=4, **params)
+
     def test_M07_C13_drain_lets_inflight_finish_then_denies_followup(self):
         async def test(j,t,g,p):
             release=asyncio.Event()
