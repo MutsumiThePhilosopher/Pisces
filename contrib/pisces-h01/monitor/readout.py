@@ -531,7 +531,10 @@ def funded_boundary(folder,auth,info,g,older,seal):
                 "terminal_parent")
         expected=policy.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
     sharing=policy in (epoch.sharing,epoch.cadence)
-    if policy is epoch.cadence:
+    if epoch.resume.public_hold(obj):
+        require("terminal" in auth and crossing == first, "recap_hold")
+        expected=epoch.resume.RECAP
+    if policy is epoch.cadence or epoch.resume.public_hold(obj):
         require(g.rest_ms==0,"round_cadence")
         epoch.cadence.match(obj,g)
     if sharing:

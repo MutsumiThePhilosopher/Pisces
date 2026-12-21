@@ -44,3 +44,22 @@ The operator pulse includes aggregate successful dispatches carrying the
 web guide, public worker calls and accepted responses, the maximum number
 of workspace nominees, selected revisits and verified reading comparisons.
 These counts do not prove comprehension. They grant no control authority.
+
+## An unconfirmed opening recap
+
+A private public-reader block that stops on its sole request can be
+reviewed when that request was a Terra recap with an acknowledged start,
+no first output, no usage, no remote terminal and an idle timeout.
+The journal, provider receipt, operator mirror and delivery records must
+agree. A reply, part, action, open service, second request or different
+terminal type prevents this disposition. General preflight stays closed.
+A separately presented continuation must bind the review digest, the
+existing read permission, funding, pair, archive and absolute deadline.
+
+The successor retains the original unknown receipt and adds one full Terra
+reservation to isolated funds. It checks the native input digest before
+submitting a recap. An exact match to the isolated recap returns locally
+without a provider submission, replacement summary, synthetic usage or
+delivery. Existing summaries remain readable. A new prompt still uses the
+usual admission and accounting checks. The isolated hold does not establish
+whether the remote request finished.

@@ -552,7 +552,7 @@ class Span:
         g=period_epoch.cadence.authorize(o,g)
         if g.web_reads:
             from . import web_gate
-            require(self.funded and o["allow"]==period_epoch.cadence.READ
+            require(self.funded and period_epoch.cadence.public(o)
                     and web_gate.grant(p.base,p.info)==web_gate.web.MAX_READS, "public_slot")
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,

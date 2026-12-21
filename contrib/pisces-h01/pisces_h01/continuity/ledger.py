@@ -21,6 +21,44 @@ def lost_terra(r):
                         ("calls", "usage", "retries", "activity_hash", "first_ms", "protocol")))
 
 
+def recap_timeout(r):
+    """Only an acknowledged, output-free Terra recap can use the idle hold."""
+    if not isinstance(r, dict):
+        return False
+    proto = r.get("protocol")
+    return bool(
+        r.get("provider") == "codex" and r.get("state") == "unknown"
+        and r.get("reason") == "idle_timeout" and r.get("remote_end") is False
+        and r.get("harness_end") is True and r.get("effort_basis") == "request_ack"
+        and r.get("effort") == "high" and type(r.get("retries")) is int and not r["retries"]
+        and all(k in r and r[k] is None for k in ("calls", "first_ms", "usage"))
+        and r.get("result_hash") == hashed([None, ()])
+        and isinstance(r.get("activity_hash"), str) and len(r["activity_hash"]) == 64
+        and type(proto) is dict
+        and set(proto) == {"capacity", "effort_field", "input_kind", "usage_basis", "wire_bytes"}
+        and proto["effort_field"] == "turn/start.effort" and proto["usage_basis"] == "ephemeral"
+        and proto["input_kind"] == "cold" and type(proto["wire_bytes"]) is int and proto["wire_bytes"] > 0
+        and type(proto["capacity"]) is dict
+    )
+
+
+def recap_input(u):
+    """Use the existing digest of the native prompt, without keeping another copy."""
+    parts = u.get("manifest", {}).get("included", ())
+    hashes = [p.get("hash") for p in parts if p.get("kind") == "native"]
+    if len(hashes) == 1 and isinstance(hashes[0], str) and len(hashes[0]) == 64:
+        return hashes[0]
+    return None
+
+
+def idle_recap(u):
+    r = u.get("receipt")
+    return bool(u.get("role") == "recap" and recap_timeout(r) and recap_input(u)
+                and u.get("inactivity_ms") == 63000 and u.get("receive") == 2048
+                and u.get("effort") == "high" and u.get("retry_of") is None
+                and u["manifest"].get("capacity") == r["protocol"]["capacity"])
+
+
 def quarantined(u):
     """Only the journal owner can write this disposition. It is never a wire receipt."""
     if u.get("state") != "quarantined":
@@ -28,9 +66,11 @@ def quarantined(u):
     from .policy import TERRA_HOLD
     r = u.get("receipt")
     q = u.get("quarantine")
-    return bool(u.get("accounting") == "unknown" and lost_terra(r) and type(q) is dict
+    return bool(u.get("accounting") == "unknown" and type(q) is dict
                 and q.get("schema") == "pisces.terra-hold/1" and q.get("hold") == TERRA_HOLD
-                and q.get("receipt") == hashed(r) and u.get("role") == "monolith"
+                and q.get("receipt") == hashed(r)
+                and (lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
+                     or idle_recap(u) and q.get("recap") is True and q.get("sent") == 0)
                 and all(u.get(k) == q.get(k) == r.get(k) for k in ("grant", "epoch", "request"))
                 and all(u.get(k) == r.get(k) for k in ("provider", "generation", "model")))
 

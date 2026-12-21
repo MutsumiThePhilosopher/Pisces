@@ -75,9 +75,14 @@ def inherited(obj, parent, started):
     )
 
 
+def public(terms):
+    return (explicit(terms) and terms["allow"] == READ) or resume.public_hold(terms)
+
+
 def authorize(terms, grant):
     """Run after epoch binding. An installed operator floor always wins."""
-    reading = explicit(terms) and terms["allow"] == READ
+    reading = public(terms)
+    require(not resume.public_hold(terms) or type(grant) is PublicGrant, "public_handoff")
     require(type(grant) is not PublicGrant or reading, "public_handoff")
     if not explicit(terms) and grant.rest_ms:
         return grant
@@ -101,6 +106,6 @@ def authorize(terms, grant):
 
 def match(terms, grant):
     """The same authority must bind every block, including historical blocks."""
-    enabled = explicit(terms) and terms["allow"] == READ
+    enabled = public(terms)
     require((type(grant) is PublicGrant) == enabled and
             grant.web_reads == (UNLIMITED if enabled else 0), "public_handoff")

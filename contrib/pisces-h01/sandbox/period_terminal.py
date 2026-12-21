@@ -226,5 +226,5 @@ def allowed(obj):
 def matches(obj, proof):
     policy = finite(obj)
     if policy is resume:
-        return resume.explicit(obj) and type(proof) is dict and proof.get("schema") == resume.PROOF
+        return resume.matches(obj, proof)
     return (allowed(obj) and type(proof) is dict and proof.get("schema") == (policy.PROOF if policy else PROOF))

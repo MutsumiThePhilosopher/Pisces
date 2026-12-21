@@ -77,6 +77,10 @@ def native_exchange(args):
                       prompt=dict(system=system_text(args,maximum=meter.FIELD), messages=parse(raw, MAX),
                                   max_output=integer(int(args[3]), 1, 2**20)))
     result = request("model", invocation)
+    if result.get("boundary") == "unconfirmed_recap":
+        require(result == dict(role="recap", boundary="unconfirmed_recap")
+                and invocation["role"] == "recap", "invalid_boundary")
+        return  # No output, provider request, placeholder summary or usage entry.
     if result.get("boundary")=="drain_before_admission":
         require(result==dict(role="monolith",boundary="drain_before_admission")
                 and invocation["role"]=="monolith" and os.getenv("LLM_USAGE_FILE"),

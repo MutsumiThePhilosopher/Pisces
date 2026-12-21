@@ -9,13 +9,14 @@ import os
 from pisces_h01.codec import hashed, require, uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import change, digest, integer
-from pisces_h01.continuity.ledger import lost_terra, quarantined
-from pisces_h01.continuity.policy import MIXED, OWL, TERRA_HOLD, UNLIMITED, Grant
+from pisces_h01.continuity.ledger import idle_recap, lost_terra, quarantined, recap_timeout
+from pisces_h01.continuity.policy import MIXED, OWL, TERRA_HOLD, UNLIMITED, Grant, PublicGrant
 
 from . import period_sharing as sharing
 
 SCHEMA = "pisces.paired.until/16"
 ALLOW = "same-budget-after-isolated-terra-loss"
+RECAP = "same-budget-public-after-unconfirmed-recap"
 PROOF = "pisces.terra-hold/1"
 PHASE = "reconciliation_required"
 GENERATION = 68
@@ -34,7 +35,8 @@ PENDING = {"unit": 1, "unmetered": 1, "action": 0, "migration": 0, "part": 0, "r
 def explicit(obj):
     return (
         obj.get("schema") == SCHEMA
-        and obj.get("allow") == ALLOW
+        and (obj.get("allow") == ALLOW or obj.get("allow") == RECAP
+             and obj.get("reading") is not None and obj.get("owl") == OWL)
         and type(obj.get("generation")) is int
         and obj["generation"] >= GENERATION
         and obj.get("initiatives") == UNLIMITED
@@ -48,11 +50,25 @@ def window(obj, started):
     return explicit(obj) and type(started) is int and EARLIEST <= started < obj["until"] == UNTIL
 
 
+def public_hold(obj):
+    return explicit(obj) and obj["allow"] == RECAP
+
+
+def matches(obj, proof):
+    return (explicit(obj) and type(proof) is dict and proof.get("schema") == PROOF
+            and (proof.get("recap") is True if public_hold(obj) else "recap" not in proof))
+
+
 def inherited(obj, parent, started):
     from .period_epoch import FIXED
     from . import period_cadence as cadence
 
     initial = obj["generation"] == GENERATION
+    if public_hold(obj):
+        # The only submission in that block was the lost auxiliary request.
+        if not (cadence.explicit(parent) and parent["allow"] == cadence.READ
+                and obj["generation"] > GENERATION and parent["until"] == UNTIL):
+            return False
     return (
         window(obj, started)
         and (sharing.explicit(parent) and hashed(parent) == PARENT if initial else
@@ -76,8 +92,8 @@ def parent_matches(generation, state, grant, authority, receipt):
     )
 
 
-def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent):
-    return {
+def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent, *, recap=False):
+    proof = {
         "schema": PROOF,
         "grant": uid(grant),
         "epoch": integer(epoch, 1),
@@ -88,6 +104,10 @@ def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent)
         "sent": integer(sent),
         "evidence": hashed([generation, state, grant, epoch, request, receipt, digest(confirmed), sent]),
     }
+    if recap:
+        require(not sent and confirmed == hashed({}) and generation > GENERATION, "recap_evidence")
+        proof["recap"] = True
+    return proof
 
 
 def finding(view, report):
@@ -107,12 +127,17 @@ def finding(view, report):
         return None
     u = units[-1]
     r, req = u["receipt"], u["request"]
+    recap = idle_recap(u)
+    if recap and (len(units) != 1 or report["generation"] <= GENERATION
+                  or any(x.data.get("grant") == view.grant
+                         for kind in ("action", "reply", "part")
+                         for x in view.items(kind).values())):
+        return None
     if not (
-        lost_terra(r)
+        (recap or lost_terra(r) and u["role"] == "monolith")
         and pending["unit"] == pending["unmetered"] == [req]
         and u["epoch"] == view.epoch == report["epoch"]
         and u["state"] == u["accounting"] == "unknown"
-        and u["role"] == "monolith"
         and u["provider"] == "codex"
         and u.get("wire_hash")
         and u.get("presented")
@@ -151,6 +176,7 @@ def finding(view, report):
         hashed(r),
         hashed(posts),
         len(posts),
+        recap=recap,
     )
 
 
@@ -158,9 +184,7 @@ def eligible(report, obj):
     """Do not change the global preflight result or unlock any other kind of launch."""
     p = report.get("terminal_review")
     return (
-        explicit(obj)
-        and type(p) is dict
-        and p.get("schema") == PROOF
+        matches(obj, p)
         and report["ready"] is False
         and report["pending"] == PENDING
         and report.get("pending_periods") == 0
@@ -253,12 +277,25 @@ def verify(path, info, frame, seal, proof):
         ),
         "hold_closed",
     )
+    recap = proof.get("recap") is True
+    if recap:
+        require(
+            type(g) is PublicGrant and g.rest_ms == 0 and g.web_reads == UNLIMITED
+            and cadence.explicit(parent) and parent["allow"] == cadence.READ
+            and carry.get("reading") == parent.get("reading") and parent.get("reading")
+            and n == 1 and s["started"] == 1 and not attempts and not m["sent"]
+            and not s.get("web") and ticket["role"] == "recap"
+            and ticket["effort"] == "high" and ticket["receive"] == 2048
+            and ticket["inactivity_ms"] == 63000 and ticket["policy"] == g.fingerprint
+            and recap_timeout(rec),
+            "hold_recap",
+        )
+    else:
+        require(lost_terra(rec) and ticket["role"] == "monolith"
+                and ticket["inactivity_ms"] == 300000, "hold_binding")
     require(
-        lost_terra(rec)
-        and frame["proof"][-1] == hashed(rec)
+        frame["proof"][-1] == hashed(rec)
         and ticket["request"] == rows[-1]["id"] == rec["request"]
-        and ticket["role"] == "monolith"
-        and ticket["inactivity_ms"] == 300000
         and not rows[-1]["resolved"]
         and all(x["resolved"] for x in rows[:-1])
         and proof
@@ -271,6 +308,7 @@ def verify(path, info, frame, seal, proof):
             hashed(rec),
             frame["confirmed_hash"],
             m["sent"],
+            recap=recap,
         ),
         "hold_binding",
     )
@@ -311,6 +349,8 @@ def stage(view, report, grant):
         and grant.policy_version == MIXED
         and grant.initiative_limit == UNLIMITED
         and grant.terra_spent >= TERRA_HOLD
+        and (type(grant) is PublicGrant) == (p.get("recap") is True)
+        and (not p.get("recap") or grant.terra_spent >= 2 * TERRA_HOLD)
         and grant.id != view.grant
         and report.get("isolate") == hashed(p)
         and p == finding(view, current),

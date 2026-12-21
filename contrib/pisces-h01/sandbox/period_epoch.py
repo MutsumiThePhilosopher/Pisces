@@ -101,7 +101,7 @@ def closed(base,report,now):
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
     policy=clock_policy(obj)
-    if policy is cadence:
+    if policy is cadence or resume.public_hold(obj):
         require(bound.rest_ms==0 and bound.initiative_limit==UNLIMITED,"round_cadence")
         cadence.match(obj,bound)
     if policy:
@@ -290,6 +290,12 @@ def bind(obj,report,template,book,now,target,pair):
     funding=fields(obj["funding"],FUNDS)
     issued=integer(funding["issued"],1,now)
     policy=clock_policy(obj)
+    if resume.public_hold(obj):
+        cadence.match(terms,prior)
+        require(prior.managed_image and prior.rest_ms == 0 and prior.web_reads == UNLIMITED
+                and prior.initiative_limit == UNLIMITED
+                and carry.get("isolated_tokens") == book.isolated_tokens >= span.TERRA_HOLD,
+                "public_handoff")
     if policy in (sharing,cadence):
         require(continuation(obj,book.end) and prior.managed_image and prior.paired_dm,
                 "initiative_handoff")
@@ -350,7 +356,7 @@ def bind(obj,report,template,book,now,target,pair):
                  (policy is resume and (cadence.explicit(terms) or resume.explicit(terms))
                   or policy is cadence and obj["allow"] in (cadence.tail.ALLOW,cadence.READ)
                   and cadence.explicit(terms)))
-            and not prior.web_reads and prior.max_outstanding==1
+            and bool(prior.web_reads)==resume.public_hold(obj) and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]

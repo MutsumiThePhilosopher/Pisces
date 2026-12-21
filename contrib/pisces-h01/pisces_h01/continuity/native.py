@@ -354,6 +354,17 @@ class Launch:
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),
                                    self.g.grant.receive if role=="monolith" else self.g.grant.ordinary_receive)
+        if role == "recap":
+            # A rollup that never supplied a terminal receipt must not be
+            # submitted again by the next ordinary wake. The native recap
+            # builder can still render its existing sealed summaries.
+            from ..codec import hashed
+            from .ledger import quarantined, recap_input
+            fingerprint = hashed(prompt)
+            if any(row.data.get("role") == "recap" and quarantined(row.data)
+                   and recap_input(row.data) == fingerprint
+                   for row in self.j.items("unit").values()):
+                return dict(role="recap", boundary="unconfirmed_recap")
         material=steps=excluded=()
         if self.g.grant.native_history and self.reply and role in ("responder","notes"):
             from .scope import dialogue
