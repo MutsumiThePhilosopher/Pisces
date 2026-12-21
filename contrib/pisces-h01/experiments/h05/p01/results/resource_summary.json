@@ -1,0 +1,35 @@
+{
+  "supervised_CPU_seconds": 9438.050196000004,
+  "core_hours": 2.621680610000001,
+  "finished_leases": 103,
+  "active_leases": 0,
+  "nonzero_exit": [
+    {
+      "name": "confirm_g35_all_frozen",
+      "reason": "exit",
+      "exit_code": 1
+    },
+    {
+      "name": "g35_shallow_boundary_v2",
+      "reason": "exit",
+      "exit_code": 1
+    },
+    {
+      "name": "d01_repair_six_independent",
+      "reason": "exit",
+      "exit_code": 1
+    }
+  ],
+  "peak_simultaneous_sampled_RSS_bytes": 1467867136,
+  "max_individual_sampled_RSS_bytes": 1163431936,
+  "research_storage_bytes_excluding_original_immutable_inputs": 3254915447,
+  "training_ended_utc": "2026-12-21T07:25:48.120665+00:00",
+  "sampling_scope": "budget-supervised train/eval; excludes unsupervised short code review/packing overhead; RSS sampled, not exact max; all CPU",
+  "limits": {
+    "CPU_seconds": 14400,
+    "parallel": 2,
+    "rss_bytes": 6000000000,
+    "disk_bytes": 4000000000,
+    "deadline_utc": "2026-12-21T07:51:00Z"
+  }
+}

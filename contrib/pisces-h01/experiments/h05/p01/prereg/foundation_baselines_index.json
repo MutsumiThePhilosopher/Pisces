@@ -1,0 +1,8 @@
+{
+  "scope": "P0.1 completed fixed foundation runs; only independent locked evaluator can declare confirm; static/stateless development only",
+  "registries": {
+    "prereg/torch_B5_freeze.json": "4140de7828e93e34283c64805b90322e0f507c54db91b33a02ecbb3feef5c4e2",
+    "prereg/foundation_equal_state_freeze.json": "8b21a7d9464838d6ec50b5c79e671e1512933b8f81b39f5b2630ba50d0aadb43",
+    "prereg/foundation_static_stateless_freeze.json": "b19acae818307e4ad342fdd7332d01ef724175f364548e9cc2e3fd7768ded63f"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "cmm": {
+    "commit": "2bdb6a4d9720aa5014cdb13fc9edcea701952fc7",
+    "cell_files_sha256": {
+      "fsrnn.py": "1d133a88e6dab792b34af0bedd19b8f501f15d62877d6c9253cd9f5fac4365f5",
+      "dnc.py": "894a1733f88b911dd66d0ff794775fe93ebe93b6d8c78fb4bb6dd44e755bee12",
+      "utils.py": "233b50d15d0a22750c4ba7e496753fcaed52d8dbd9973a2963fe72be211505d1",
+      "ctm.py": "ee67b2f53586d1a52657bb5297182168e4a5541fb97a1c3868f2722aebc7c0ec",
+      "lstm_cmm.py": "c9fcd3320dff97d8ebdae7ee3ae9c0ced9a295fcb683ac397169077bb12a668c",
+      "lstm.py": "ad684c30c996abe33379e73a4381a94b8349bbe85b1716f2c2032b6b7dc3d839",
+      "rnn.py": "2adb77beb662f435e293bf10b65348dd8e15463745e73d24451642abf57f8763",
+      "gated_delta_net.py": "e71ef078b85dcaa165dda1f231159fbc4485d6dd286d59d6597c2a81b1ddb749",
+      "ctm_transformer.py": "42aef4d571cfeecb38ac8eaa4929178ce9975d418600e4315b97683cf0aad494",
+      "lsam.py": "6cb796412e3f961302c35e158b146445e4b168a8cf5be94f7c9f3b3d263e0c6a",
+      "rmc.py": "6a712c779968b10671b732d4e1038a6e8f65378f05ad776382414c261d56fbc9",
+      "cmm.py": "fc92b4a6cdb829195d7d161bb5f3f52127ab4056e8566d858c5a1766b0ca5eda",
+      "base.py": "79183069a8183a0ac6c001b249c7569fc741d48c1ec57ba597f4f7d22d5fc699",
+      "nam_tm.py": "afb089b98659503b6ffac7193b4bbca97eb9442d07b52a6b5d50585da8ddf62e",
+      "__init__.py": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "provenance": "P0 fixed artifact confirm/cmm_full_101.json"
+  },
+  "plastic": {
+    "commit": "bbd20a0cefab40398e27b8118ecd2ed92d5729c0",
+    "cell_files_sha256": {
+      "ctm.py": "7388b5c2f45ca1ef290ed1b5f830924e5421d484dee699dd21fbb688aae4e39b",
+      "lstm.py": "1836218979d2c095b37ad6c7586d6e883a1757c2c07e37ad0d6682f40368dffd",
+      "rnn.py": "7d8e7a46db1b8e4548dc3efda5a89d4d345451233054c80e0a2ef78faadb8618",
+      "gated_delta_net.py": "7a194e53c9cfae177af20b059001f4e3706e82b0c6eed17ee190fd54d42e4981",
+      "stpn.py": "5be8f5f2a18253f93544448c4852866254b0949aafda8728f6bfd6d399fb7ad4",
+      "fw.py": "a69cdf3e17e7cdfaf4a38a5b3d722d5d8b16ab0b4e1ac4731962325311e03ccc",
+      "base.py": "a1fb3493d7da6fc5fce757f54999af777f29a6f852a3928a4edfea606d763644",
+      "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "provenance": "P0 fixed artifact confirm/plastic_full_101.json"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "status": "PASS",
+  "scope": "one predeclared conditional representative D01 paired boundary; not full gate or proof of dynamics generalization",
+  "readouts": 4,
+  "correct": 2,
+  "rejected_worlds": 0,
+  "state_sha256": "dca72133c826c96e12f89e704cd8c14efe0ca2cc8547426421d6c1de17f06d86",
+  "control_sha256": "8ac9b5e1c7850dcaacea7de40d7633b5fae12a0538773a76c6c84e60891c7312",
+  "state_bytes": 1024,
+  "active_declared_upper_max": 2708,
+  "peak_child_rss_kib": 223924,
+  "cpu_seconds_total": 8.542236,
+  "wall_seconds": 8.65929668300032,
+  "plan_sha256": "a6af34ac66ad0383d439e47145de8a848ae3c929216a27600d8b9bfd789a21d9",
+  "rows_sha256": "2dd63bf34724a6a3efd80354d5d65fb323d9f53c02dc8fd4c156a1fac1e60862",
+  "outcomes": {
+    "state-changed_acted": {
+      "prediction": 2,
+      "gold": 0,
+      "correct": false,
+      "obsolete_old_answer": true
+    },
+    "state-untouched": {
+      "prediction": 0,
+      "gold": 0,
+      "correct": true,
+      "obsolete_old_answer": false
+    },
+    "x_control-changed_acted": {
+      "prediction": 1,
+      "gold": 0,
+      "correct": false,
+      "obsolete_old_answer": false
+    },
+    "x_control-untouched": {
+      "prediction": 0,
+      "gold": 0,
+      "correct": true,
+      "obsolete_old_answer": false
+    }
+  }
+}

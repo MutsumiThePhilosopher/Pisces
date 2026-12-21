@@ -1,0 +1,56 @@
+{
+  "model_kind": "base",
+  "query_K": 0,
+  "candidates": [
+    {
+      "seed": 11,
+      "path": "results/foundation/frozen-1KiB-vectors-partial/gru256-11-268cfdbda7e2.npz",
+      "sha256": "268cfdbda7e2f365f6570636d11b15e20cbc91f47ac18664b13c9f4bd9799931",
+      "train_manifest_sha256": "b96c17e618d43d9f91199671d9aefe48f2b566ad2a5484071eda434b806e087b",
+      "train_progress_sha256": "9c3176583554a6408b050484165be21c627f63d4e9e4e4faae707f9262627d9e",
+      "train_exit_sha256": "428c899aa7377384f05bd2a6b4f68db174409c02ee770af7eee20150e6333449",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    },
+    {
+      "seed": 23,
+      "path": "results/foundation/frozen-1KiB-vectors-partial/gru256-23-2834912a48af.npz",
+      "sha256": "2834912a48af2b5b6bcdecd1e1b4b379af311dc238912c5d7e73bbd1ebc95cc5",
+      "train_manifest_sha256": "1cd23691c8532f2540fc97c19d5e8336b5bbb83f7286072ce9a2c1d208209137",
+      "train_progress_sha256": "dac4d7aaa5c9e2f5e922bbe13b34e4721f4484bcd2e943ee14f8eec959322c6c",
+      "train_exit_sha256": "048f4475df2eed5b4494d1dbfce1e081dc97be2bfde8f09ad5dd4e48cc96e74e",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    }
+  ],
+  "inputs": {
+    "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+    "train/foundation.py": "378bb8a69076a9ef38eb77ce18ea9c26a0b6b0bddaadd8bdca54c57886791386",
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "train_spec": {
+    "group": "gru256",
+    "state_bytes": 1024,
+    "updates": 2000,
+    "batch": 32,
+    "queries_after_history": 8,
+    "mix": "interference",
+    "fixed128": false,
+    "planned_seeds": [
+      11,
+      23,
+      47
+    ],
+    "seeds": [
+      11,
+      23
+    ],
+    "missing_seed47": "time cutoff; both omitted",
+    "lr": 0.004,
+    "torch": "2.9.1+cpu",
+    "scope": "synthetic train/dev only"
+  }
+}

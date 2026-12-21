@@ -1,0 +1,7 @@
+inputs/
+results/
+__pycache__/
+*.py[cod]
+*.log
+closed/diagnostic/
+.closed-temp/

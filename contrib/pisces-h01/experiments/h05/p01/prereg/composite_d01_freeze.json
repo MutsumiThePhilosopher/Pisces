@@ -1,0 +1,454 @@
+{
+  "stage": "composite role/context 4k independent D01 and mixed retention confirmation",
+  "protocol_sha256": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf",
+  "state_bytes": 1024,
+  "query_k": 0,
+  "query_elapsed": 0,
+  "variants": {
+    "state": {
+      "kind": "deliberation_context",
+      "family": "role_context_state",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/context-composite-role-state-4k-s11/weights.npz",
+          "sha256": "2b869ff5a77218e8c507faabdaf99210a8698333ad6aedea2d55ba2e263c8cab",
+          "manifest_sha256": "06f95a35bd499e78b6ac6d51b16b1c26522d7f7298e610fbdab65621e9bd82a0",
+          "develop_sha256": "e9cb40306db180fdebc5e9f1f1afe96a8c1d46482cd00577332b175872e7fd8e",
+          "context_ablation_sha256": "cba8026d0a909ca031515571465c32c418fbbfb1b8307610b78268708d151dbf",
+          "retention_sha256": "ba4189f8a04e19a49db0e36d1252371d3b67753fe3d04a1a8d18e7f50af2077f",
+          "progress_sha256": "079aaee9984cba59a871d14ad175ce9bf691dec435a3a886f7d074799e97bdca",
+          "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+          "foundation_gate_sha256": "83336b52bd03e8dd68862f0d5a2ac3e021c1e763fe36086cd3329ebdc81f13ee",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "d1b9ffd6b58dcd9c1aea81a30351029fcaea40186e60c91da6da46c0e951d4e1",
+              "optimizer_sha256": "85102d1337ecd080d8c6600faac604a5dee60d38f6e99f67f6cc1bfce4c43289",
+              "D01_probe_sha256": "cabbcb75b32bc05b1b83d101ece54bb13b6cd147f7af2ce7808fdcab5a7c6859",
+              "mixed_probe_sha256": "534b53414ad830e57c9aa5c24d1484187e38877308a6873a40e0d15914e868c8"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "6287ea42029dde257b62912ae9f708b5f59540dfc6b5805dc9f0587497377197",
+              "optimizer_sha256": "74ebda8a4b4045e655f73ec9757a768b564f72bb1d61a2b771da6c2855cc2ef1",
+              "D01_probe_sha256": "3aad0c5380bbddd5e2a4171141c915314916bf1d7f5bac3592a994ccffd9763a",
+              "mixed_probe_sha256": "8b8454f1c979dec747d289d1ab7a6c41bee00d946318d17e96d3556c52300e05"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "e6577e85a58369a5dd81e4778856accef1478cd9aec452f2c3d3ba49400168da",
+              "optimizer_sha256": "e863c6cf30cb25a5fa67ca52abcc205fe828790db2d7c67ba6387d8178814d47",
+              "D01_probe_sha256": "22e74582922bc36cbd15c6dccc56b463366b2b21f77d9eb26666d4cf0fb475dc",
+              "mixed_probe_sha256": "8e9ba33ec4dcf68423d189a87b69a1f9a5b0f0de5294e9310d3ff63f7849fcf8"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "2b869ff5a77218e8c507faabdaf99210a8698333ad6aedea2d55ba2e263c8cab",
+              "optimizer_sha256": "0fbf6c15df99fb6e0d3d84ff1d6372daef1abe24540b50729a69558da694cccc",
+              "D01_probe_sha256": "7269e508b9c91d9dd6f77140ceae877bd1a529e68f5232713591b0c5546c3e4c",
+              "mixed_probe_sha256": "be2e35da44880cfd1c4899d6b45cad98b8db998fc50c4b3bd2532939289c6507"
+            }
+          ]
+        },
+        {
+          "seed": 23,
+          "path": "results/context-composite-role-state-4k-s23/weights.npz",
+          "sha256": "3acdf749cee67b29c2ec19201114d75094b051d478ff51916a44acc00580fab1",
+          "manifest_sha256": "67c58adc5e0e341507e51a1b44b508dd63c159402df3186f6d36c0a79740d07a",
+          "develop_sha256": "a06f07b30c09755d1f58ef550913963cc4a6e0ef7c9ae8e09179045fde336737",
+          "context_ablation_sha256": "ab24823d1df12d3528894022e47f61bd3ceb66e498c2d14a9e2999b7463a15f1",
+          "retention_sha256": "4eee2302c87f2d42896d2e6ca94138f6d9eeca58a167fdd2c866a741c8ee557f",
+          "progress_sha256": "a4f316c23c0242daa6438e871b1e074a72465a80f9941448ecd249b815a0fc8c",
+          "foundation_sha256": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+          "foundation_gate_sha256": "7452e57f8788c3a62ff1724ef44882e6ec920bcfdda3b1544e92479c992767b4",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "99aa9e093b30a63ad12de63535f5ff7e26d88f367490b55beef2caaf585ef5f1",
+              "optimizer_sha256": "2d70cea11e23875c86b443bb86321f9997802a26edfc635ec87f07d9a4589d2a",
+              "D01_probe_sha256": "ea897b46ba0635fea905c880c182fefc07b6e819679b1669bbe917136af78e92",
+              "mixed_probe_sha256": "b871397b7f3172bbf64aabd6047e1f3a8350b7bf3f4c0e85ec1199fd6ffcdbc7"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "a809037d6dd6d93fcddce390a3686876db93f6a674c311cc20202a8650cb665e",
+              "optimizer_sha256": "0c13cd738b1d77c223c226c09ff3f4182e4fce9ff48c75271e1f9267c77a31be",
+              "D01_probe_sha256": "937ed707478694296bdd6409121ad7e6865278eec7ed8cb5f60dfeb9d7195d61",
+              "mixed_probe_sha256": "6b066e869e6c5657076152786cddb70294f1624fe0e3b868ca9c6a3ec74533c9"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "c96a9560a81cd6d9b83f764e5b509393d984ff69d84d8cfa9bf68912410ba3c8",
+              "optimizer_sha256": "840e13410bd97ed77674f7e684fd8b7b33c7dca446c2e42d4d8d8e705ef467a4",
+              "D01_probe_sha256": "421426f73335cb5374ddfe73837ae1a8240163b681bdd614f8fc406dec6c31e9",
+              "mixed_probe_sha256": "f52b87e9c916bb7f2ac2bef219ef6c38d6b38954c158cdf4dfd4835fe2b75579"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "3acdf749cee67b29c2ec19201114d75094b051d478ff51916a44acc00580fab1",
+              "optimizer_sha256": "d126c8e9f933e750d045de7fdc10f5e21d128191c97afe697f7f043947c53fe0",
+              "D01_probe_sha256": "a48b90bb5f179c73864e888b518c4c17be90f1d15359249241b1e8e5ab6d00ea",
+              "mixed_probe_sha256": "0dbe159e90dd828876ab6f5cc9468a5bef9160dc9babd71f7bbe74cf0f9ad814"
+            }
+          ]
+        },
+        {
+          "seed": 47,
+          "path": "results/context-composite-role-state-4k-s47/weights.npz",
+          "sha256": "0d58093e6d02e77aa27aa89f6c5f90b998151a66e84d8b1ae433606e0a1a783e",
+          "manifest_sha256": "f14870c055357859d5aa410862e16213c5afcde215381d4f6e6a4a111995cb62",
+          "develop_sha256": "d94056e3f2d7e3801c1d62a82d4885bb5c490f295664e048fd3e01b796e50c99",
+          "context_ablation_sha256": "2a04d16b5ceea283ef6465305f68845e69a968535de17198b7070316761b6cbd",
+          "retention_sha256": "98a65c74b5a307391b2a8105f74f3f6277790788d2e8b58ee116764d08e5bd54",
+          "progress_sha256": "073f4a9f1a77141a2bce4e6da257f0fca83ef872c38d158891630453c04c4c35",
+          "foundation_sha256": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec",
+          "foundation_gate_sha256": "12a87f9f947b3302ef82253ebb17d08548b92103647c9bdea4f3dc7e8f85dcc6",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "3e331da43efbcedc3aa577e8b28fadb16a909aa3048e5d10ce23bac912a5b7d7",
+              "optimizer_sha256": "94d419a07e25d381938b0c504fea4833bedd009272e4410fb3e730d03460ce9f",
+              "D01_probe_sha256": "e6d759b7431967e20c2eab7eedfabfbd28d4e4c5228e822062a3b38aca329978",
+              "mixed_probe_sha256": "0263f8d64346cd6fb7ae5d48fb1677a23a44b9cd7a5518d54af7d40998ea05ae"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "6d56332e5e0d844a96adc5fed5e386a588d9ff5557129bb0f65d38e335699142",
+              "optimizer_sha256": "ebc4e6f209c29e1680480bd6f6b470e7a4fd2ee54f1d43e40e4e075a598657a9",
+              "D01_probe_sha256": "fe7579445bdf2353ecf2c9b3a59018847f50ca090decea25d54488fc7f38e02e",
+              "mixed_probe_sha256": "5d9690a2467c4381d26c6cf1b3a97711daed2f1124d425613110f5db76423428"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "d7d1b4c8d8229f4adffc6d9a80441369a99f87a2c15c3ab2028c5bbab5ca44bd",
+              "optimizer_sha256": "1d838b6678279fce066747a7fcbd06120e53b6c0a9aa95b879eac2b24ba6cfc9",
+              "D01_probe_sha256": "ced37795f98e30df186d7563ad10d90fe6e16cf471b614ef9fe35ae1f41bd8fc",
+              "mixed_probe_sha256": "61f099d1bf5ba8804da833130ab2ab042cbba023deeaf2bb75587533282885e4"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "0d58093e6d02e77aa27aa89f6c5f90b998151a66e84d8b1ae433606e0a1a783e",
+              "optimizer_sha256": "6a00ee83786b9756213522fc01f6df7a7b85d48a38b1f4583ef03c69f4d95b30",
+              "D01_probe_sha256": "d44acb4d0cac3d5cd148b6043e36c9008faa6eb4249ff3483f902e476c61355a",
+              "mixed_probe_sha256": "04a433cbf7097476b0f28bd39656284d718aef10cd439fe3fd31d5c371c8cae8"
+            }
+          ]
+        }
+      ]
+    },
+    "x_control": {
+      "kind": "deliberation_context",
+      "family": "role_context_x_control",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/context-composite-role-x_control-4k-s11/weights.npz",
+          "sha256": "9b77ba37de9968d5d94ae45ec3fa38ac93a83a088569225c8f5129631a5f9d3f",
+          "manifest_sha256": "e022a32c3bfeb91a3fa73bd1cead48d3853c3d73f24657a08e7e5179fa7763b2",
+          "develop_sha256": "34c0b9e97de7432ff21d791261e1ae787b53a7a57c020617c28b0d029b28550e",
+          "context_ablation_sha256": "d5b47f0333fd14980e9d1e364a1db8104acf3561fdb92244069896ad925c8c5b",
+          "retention_sha256": "17e7f4736fab9a1e3703939bf5e6b8b40f4dd9903419b9471255ca387fcb15d8",
+          "progress_sha256": "54b39689c18b9acb9eb7da41f69a562b1bde437495b7d8953d187221a719288a",
+          "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+          "foundation_gate_sha256": "83336b52bd03e8dd68862f0d5a2ac3e021c1e763fe36086cd3329ebdc81f13ee",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "bcb6b0283be2a4151a81614bd21b5964484dd7999585fe617c7b256e7c5e2306",
+              "optimizer_sha256": "52a115ab32063573ae1bd4698c3bca48df6439b92bfa7fd010c3ec4388a5e185",
+              "D01_probe_sha256": "7e56e4a3d5afcb20952dde3cd1a671c6ea431bf82d4c40087cc36bc45e647981",
+              "mixed_probe_sha256": "adbdd6d7a505da9fd5e6ca51761b1be9abf49ca3bd8fba216057af72a5d4968b"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "3dc7985f6b74016e5dc918f3bd0173a3d086616e69d2067ac45aafdde37c62c1",
+              "optimizer_sha256": "4f56bf2ebbf93e93ebfbb58ebdc79749906c8c41fcd0ae1a4ae2c09b9a550dc7",
+              "D01_probe_sha256": "228d14ad33732a6119de6be26ef5870903dac72d1b9372f23153656e0017aef8",
+              "mixed_probe_sha256": "71eb826b7f82ff6901757a92fe04969b94e663157234bf1e889677600d89e9ab"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "c907c317000532e0c5e68091c6121c9201fee1e2ea8ddf12eb9b89b76a459345",
+              "optimizer_sha256": "a548aaddaebbcef8f159566774c518da05f1b9c2b97bd4929c30d807a17db352",
+              "D01_probe_sha256": "7b083dde8a9fe0a96cd37435998b4e97c99687d29c46f9aad93c64eb5c2aec26",
+              "mixed_probe_sha256": "48fa114e334523a0ce2b5e540d23fecee99aadd3d477ee0a3e2938f2cf467836"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "9b77ba37de9968d5d94ae45ec3fa38ac93a83a088569225c8f5129631a5f9d3f",
+              "optimizer_sha256": "de40c0a56ddeae9161a048173f255ee8e0c2fd61e9cba8efc5c2680dc7ca7696",
+              "D01_probe_sha256": "e2adac277f7148f6bf6929530721798d176b1c04114c55fb97277cbb1961830b",
+              "mixed_probe_sha256": "867a566d22653bd79692c9f03601fbe5f85d507b99f95347070ae6f2a2442888"
+            }
+          ]
+        },
+        {
+          "seed": 23,
+          "path": "results/context-composite-role-x_control-4k-s23/weights.npz",
+          "sha256": "0b540b4d9bbd6441caf3423934cd8d20841ca226e318ccdf6188ecc57f394988",
+          "manifest_sha256": "7d4d5c1e68bbdf88b7f80e68cfd09048a329aea28c86ec4c35f22d51e8ea9de9",
+          "develop_sha256": "71849e7125812d3d2659c9412d4d2199c1c817e27939bbf4e9e6b66d825d7826",
+          "context_ablation_sha256": "924eb092935b8baee85eca33423dd31e269b7c8b9b18dcbe197c2f1f49237c1c",
+          "retention_sha256": "f8c82a32d90f390f70ffe1f09a1565d53b8307df514a070a2882b692900cc1f1",
+          "progress_sha256": "5ffb49b3c11122cd1bc7dcbd4c81e9f5f71200fd1a0bfb408ad462983d80e3d2",
+          "foundation_sha256": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+          "foundation_gate_sha256": "7452e57f8788c3a62ff1724ef44882e6ec920bcfdda3b1544e92479c992767b4",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "48bab32a29a0af92fb071e14cd18347d53928d547c5a296981f08c248f99c9dc",
+              "optimizer_sha256": "9ab35d70510762e1bd33bb2f3af5f347ac1498c27b74572d9399a5f824c5617f",
+              "D01_probe_sha256": "d7d0930637d7b2e9d8694c11de12ec44f5ae952a338c7ea91da4b0dac2928fc5",
+              "mixed_probe_sha256": "21584dc3cbffdf34038abb9792dec30337d515518ab72811c89c16b8c5bee2e6"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "0df8bf420bc401ee118621e0d02118f27bc2a475549568eeaba2af217935ccb9",
+              "optimizer_sha256": "4d1adb4417ce316b07774f9605bfb0fa8785bfe0d8e9cb06303f18038c83aa52",
+              "D01_probe_sha256": "2a6dd7ba7c2e84ca93861c0ae9554cab9d3031e1102d2be81e42d16e7138bd66",
+              "mixed_probe_sha256": "ae1a079233461230affdc2b4c49edf03d760aa6b06c3a08ce258941899c4aa93"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "023a249ff0cac8289b3d8f8d0e31fa3d101895ab2342f223033aaba33323f5db",
+              "optimizer_sha256": "494f8c2cdf75957e0d1135b8f232bc2f4a259f9b0a20a090d968af07da76c784",
+              "D01_probe_sha256": "8434d6b6371ae13dde0983fa0bfa0a9e30bb7446e28b118f18a8a6bc4ac9c9f2",
+              "mixed_probe_sha256": "b843805a46cadd445fb55a57b3581bfb4de1c3247439f897cae0464b0ad4eb72"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "0b540b4d9bbd6441caf3423934cd8d20841ca226e318ccdf6188ecc57f394988",
+              "optimizer_sha256": "cfc687ce3111a91f3cb1bc42b3999140c523e250f10bbe7bc916ab407cf40daa",
+              "D01_probe_sha256": "497b8b3c210a0e6c25148975c29b4b7ed714a6ec8d8be260e6a00c254641f19e",
+              "mixed_probe_sha256": "61ce6e58f8ed6c9e1f43539bbc1ae51b70091708ef9a5d8b5f1d71715f4233c4"
+            }
+          ]
+        },
+        {
+          "seed": 47,
+          "path": "results/context-composite-role-x_control-4k-s47/weights.npz",
+          "sha256": "f57d65a111862763c66a7679b848f7951f917f48a878bd2096556bf2e531ab09",
+          "manifest_sha256": "58b3040c7931578720a6691823e192014271a3b0b7d82f1d36ef1b205a497fc9",
+          "develop_sha256": "d252e21da61701ca8c23abe3cbea0e93e5584192ecbd54c2a5f9d9792f7b2ca9",
+          "context_ablation_sha256": "51494ca5b5be5055f767dd2799839c13c8d9d1a9b273ea8b76538bce9a7909b0",
+          "retention_sha256": "152bde6bd9df10f8b6ec7d770ccf97013161a96270b1c9ac88b80d0074cd5802",
+          "progress_sha256": "38d9f90f7c2fe5be4e51a29705e0ecac3d00d469ddf45be2096eb278eee0a048",
+          "foundation_sha256": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec",
+          "foundation_gate_sha256": "12a87f9f947b3302ef82253ebb17d08548b92103647c9bdea4f3dc7e8f85dcc6",
+          "source_sha256": {
+            "deliberation/run_context_composite.py": "9c3b32e50f349d0328b2c83101e6f3763e9f393dde138bf308fa5ff3050c0aa1",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+            "prereg/context_role_composite_development.md": "149b6a41c007f548bf0e758d22df53215213d535dbc845923d0376a4e463e2bf"
+          },
+          "train_steps": 4000,
+          "data_digest": "fa251299e961bbf001a7f4745c0e1d231dfab32860484d2e5ae10da118e7ea35",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 7328,
+            "F02": 15008,
+            "F03": 7328,
+            "F04": 15008,
+            "F05": 44928,
+            "D01": 30720,
+            "F07": 7680
+          },
+          "milestones": [
+            {
+              "step": 1000,
+              "weights_sha256": "5d4c2f5e6c9d27c9267eb698815cb3f1822072a70e4c3748d574ebf8a220e039",
+              "optimizer_sha256": "bb4b7176b4459a4597ae70bc8d49fc375904f51cb27b145eceed3518c5daa9f9",
+              "D01_probe_sha256": "a2c5fb2b6d818484370e522cb6a13a4d80e3ee5c2c0413e27e6e2e34991abda1",
+              "mixed_probe_sha256": "fff5ce00a9ac3c17b9063bf35d13fdcb01c19ea8f41707f1d07473545470154e"
+            },
+            {
+              "step": 2000,
+              "weights_sha256": "e684fdd8ca4ed99f154b40a9e7e9fdd109d840a01b8de4cda77de09d59370d1e",
+              "optimizer_sha256": "5a968ecc78dedfaff25be81cf35278a245a8ae19fb6ab4566f1b41c920499532",
+              "D01_probe_sha256": "1550cfabc48ee0956608abf19396b14c83667ad7ccba02ce886f722ab70daba1",
+              "mixed_probe_sha256": "4d2acb7338d24f47b7d18608d38c1fa0e428370ad1d43a63fa9f496ec8fe0648"
+            },
+            {
+              "step": 3000,
+              "weights_sha256": "1c5e9f9638c4c14de880e1ad525f49bd0eb06487694d5b1138e2a862ef19557c",
+              "optimizer_sha256": "85dc5840a509885b7997cf1666a5bb870a89fc036c1232dc274577351bb5bfd2",
+              "D01_probe_sha256": "3d14a61c1a9de36761b66c868da0e281970e4ab8315ee3f8618775ff5ab3ab50",
+              "mixed_probe_sha256": "a040b94618495975eaeb509aae9ce3832d61136585112dd244c55fb2c9dbf0f9"
+            },
+            {
+              "step": 4000,
+              "weights_sha256": "f57d65a111862763c66a7679b848f7951f917f48a878bd2096556bf2e531ab09",
+              "optimizer_sha256": "f1dd78caef3c873831841f5c3c9ec33f98b89ffd836d43618b46181f6fdc3de1",
+              "D01_probe_sha256": "1afc4e25ff5718e501e2ef194132840548f145bc954d100fb502dce6d260fd24",
+              "mixed_probe_sha256": "55d9873cbd33cdb4fa40da434b90c5b307c8e440e191eb417f3ec3f560241b05"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "blind_seed_commitment": "3bdc7523cfc761c29ff2185a1602aedfa05cdb0cf60ef353359bc666776a748f"
+}

@@ -1,0 +1,732 @@
+{
+  "candidate_hashes": {
+    "11": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+    "23": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+    "47": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec"
+  },
+  "seed_commitment": "d598a144653ddb46cc7ccc84e0e16127e386bde3895ce3522b05a2eb0c07beff",
+  "conditions": {
+    "F01_clean": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.20703125,
+        0.23828125,
+        0.259765625
+      ],
+      "freeze_after1_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 1.0,
+      "worlds": 512
+    },
+    "F01_gap4": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.26953125,
+        0.23046875,
+        0.255859375
+      ],
+      "freeze_after1_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.275390625,
+      "worlds": 512
+    },
+    "F01_gap8": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.265625,
+        0.201171875,
+        0.2421875
+      ],
+      "freeze_after1_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.287109375,
+      "worlds": 512
+    },
+    "F02_2": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_other_accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2685546875,
+        0.2412109375,
+        0.2158203125
+      ],
+      "freeze_after1_per_seed": [
+        0.630859375,
+        0.603515625,
+        0.626953125
+      ],
+      "swap_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B1_last_accuracy": 0.6279296875,
+      "worlds": 512
+    },
+    "F02_4": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_other_accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.26416015625,
+        0.234375,
+        0.2490234375
+      ],
+      "freeze_after1_per_seed": [
+        0.455078125,
+        0.42626953125,
+        0.439453125
+      ],
+      "swap_per_seed": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "B1_last_accuracy": 0.455078125,
+      "worlds": 512
+    },
+    "F03": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_pair_both_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "target_other_accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "unknown_accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "zero_per_seed": [
+        0.234375,
+        0.2177734375,
+        0.23193359375
+      ],
+      "freeze_after1_per_seed": [
+        0.2998046875,
+        0.2880859375,
+        0.3115234375
+      ],
+      "swap_per_seed": [
+        0.04833984375,
+        0.04833984375,
+        0.04833984375
+      ],
+      "B1_last_accuracy": 0.4169921875,
+      "worlds": 512
+    },
+    "F04_0": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2529296875,
+        0.22509765625,
+        0.236328125
+      ],
+      "freeze_after1_per_seed": [
+        0.3125,
+        0.2900390625,
+        0.3134765625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.431640625,
+      "worlds": 512
+    },
+    "F04_4": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2529296875,
+        0.22509765625,
+        0.236328125
+      ],
+      "freeze_after1_per_seed": [
+        0.3125,
+        0.2900390625,
+        0.3134765625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.27197265625,
+      "worlds": 512
+    },
+    "F04_8": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2529296875,
+        0.22509765625,
+        0.236328125
+      ],
+      "freeze_after1_per_seed": [
+        0.3125,
+        0.2900390625,
+        0.3134765625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.23681640625,
+      "worlds": 512
+    },
+    "F04_16": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2529296875,
+        0.22509765625,
+        0.236328125
+      ],
+      "freeze_after1_per_seed": [
+        0.3125,
+        0.2900390625,
+        0.3134765625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.248046875,
+      "worlds": 512
+    },
+    "F04_32": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.2529296875,
+        0.22509765625,
+        0.236328125
+      ],
+      "freeze_after1_per_seed": [
+        0.3125,
+        0.2900390625,
+        0.3134765625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.244140625,
+      "worlds": 512
+    },
+    "F02_8OOD": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.25732421875,
+        0.2275390625,
+        0.24267578125
+      ],
+      "freeze_after1_per_seed": [
+        0.35302734375,
+        0.323974609375,
+        0.337890625
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.340087890625,
+      "worlds": 512
+    },
+    "F04_lengthOOD": {
+      "accuracy_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "mean": 1.0,
+      "world_paired_mean_ci": [
+        1.0,
+        1.0
+      ],
+      "nonlast_per_seed": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_pair_both_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "target_other_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "unknown_accuracy_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "zero_per_seed": [
+        0.248046875,
+        0.2451171875,
+        0.20849609375
+      ],
+      "freeze_after1_per_seed": [
+        0.3076171875,
+        0.29931640625,
+        0.3046875
+      ],
+      "swap_per_seed": [
+        null,
+        null,
+        null
+      ],
+      "B1_last_accuracy": 0.2470703125,
+      "worlds": 512
+    }
+  },
+  "G1": {
+    "result": "PASS",
+    "failing_conservative_seed_strata": [],
+    "note": "Per-seed minima, stricter than mean-only; pair global rotation and isolated target both shown."
+  },
+  "G2": {
+    "result": "PASS",
+    "delta32_vs0_per_seed": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "mean_delta": 0.0,
+    "paired_world_ci": [
+      0.0,
+      0.0
+    ],
+    "controlled_extension_8entities_mean": 1.0,
+    "controlled_extension_note": "Conservative evaluator-only utility criterion 8entity accuracy \u226585%; if interpreted beyond spec, report separate result and avoid automatic full gate claim."
+  }
+}

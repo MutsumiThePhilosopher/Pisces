@@ -1,0 +1,129 @@
+{
+  "scope": "equal 256 B persistent state, not equal params/MAC/latency; fixed training config; no confirm used",
+  "groups": {
+    "matrix8": {
+      "registry": "prereg/torch_matrix8_freeze.json",
+      "sha256": "16a0665c6ad208265db223028b1a6aa3ad6de46f48ee77eb08b765cef3b56047",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/foundation/frozen-equal-state/matrix8-11-16a8aeb7bcf4.npz",
+          "sha256": "16a8aeb7bcf4a1d791d5fb7ee25d5af0bef5f1041ad6640e622a8d1d396d5b17",
+          "train_manifest_sha256": "cd29cc96750d68acf8dcea389b856dc033d1ac22cf1941d956150e5b6947bb93",
+          "train_progress_sha256": "f3e4c52cfe8d47350b481f3d48c1f947b2e5243a75aa67a859a9473fdaa0030a",
+          "train_exit_sha256": "803c6cdd51c915fecdbc4f932de707199ad6ff5eccf5030a0b3c5c65debae8e5",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 23,
+          "path": "results/foundation/frozen-equal-state/matrix8-23-25416ec337c2.npz",
+          "sha256": "25416ec337c265bc56a2322ff8671a9ef27289542768cc57a7654a99f9684011",
+          "train_manifest_sha256": "19632a0c0783780cb8aa42eb190abaab702a0a25bc1fd0cf9a881c01b5839275",
+          "train_progress_sha256": "c0b532913ad725c487910390989d5e9597b515451cd14f16a0c7c645bbb468f9",
+          "train_exit_sha256": "bbb52f00871161025a25f63d72376faa32f31398ff14e18d69975e4ec2080d0e",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 47,
+          "path": "results/foundation/frozen-equal-state/matrix8-47-c23ad5aebe86.npz",
+          "sha256": "c23ad5aebe8613a5d50d46a3390145d8e3de8253e918e0d1d87027a399a9b0c1",
+          "train_manifest_sha256": "fee5ed5a17ee5f63c3fd696aefe1b22fb8eeb299522842539c40d2a448730a33",
+          "train_progress_sha256": "7a6a54dd72cbec0d0a50be8f7473192efcf548e2495fd52360d76882c37dd0b3",
+          "train_exit_sha256": "32831e0f99b87923c780a43f6cc12229ee49ea574418338df50108bc916e53d5",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        }
+      ]
+    },
+    "gru64": {
+      "registry": "prereg/torch_gru64_freeze.json",
+      "sha256": "6c57c28fd46fd520307f48c274d0c174df8bc84c3b4781a9d99aa51ae24e6ec6",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/foundation/frozen-equal-state/gru64-11-2f4c41a6d2c4.npz",
+          "sha256": "2f4c41a6d2c4251599a8d2bbda38018c48515ecdcf875794a420fb188c2802b9",
+          "train_manifest_sha256": "d1c32ca733c18f2282ef34f745167dc840bb35423affc54adcb65d937df91fc9",
+          "train_progress_sha256": "b6dba098c46af8da66f81e10b26a8aa70ab0163a1b57e5c1429d26e8963eaae8",
+          "train_exit_sha256": "01e5ea98955c9a70b4717c86dc54426aa47a6cec487370d0b7e405d11750d2bb",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 23,
+          "path": "results/foundation/frozen-equal-state/gru64-23-a86af5fa8936.npz",
+          "sha256": "a86af5fa8936331dd6325f3f9cf9dae54a059c70c0926b034da15bfc4a6c5808",
+          "train_manifest_sha256": "710088dd1ff0a15fc7d746b8ba36a3ecfbc6f0f5c5983a13ab684657603dd3bd",
+          "train_progress_sha256": "883cb7f0219429dd90d1f4c3ce246ffa1b23ab4bfa2f6f1f270d1e06a91c6767",
+          "train_exit_sha256": "1dc088d7c830077fb2a273d7be06033f620447aa019cad2723e41e2d38c6cec6",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 47,
+          "path": "results/foundation/frozen-equal-state/gru64-47-dc2ef0b2b856.npz",
+          "sha256": "dc2ef0b2b856aeb0383c4b2524bd7d289ef3fbb0f28a1cd3ccff75352bcaa710",
+          "train_manifest_sha256": "1dd70eff092f57e7513c5c6789f0a6b70eacdcebc0b370d5370350e67add341b",
+          "train_progress_sha256": "7308b2a6dd3396485a5f9d29b9b37cd81e4125e1f4aee15688f107bf20e126cb",
+          "train_exit_sha256": "f36cf03c22e3fd2bc781353b033c5c7f1529289c750d7e10ccf74ad8cb6bd82e",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        }
+      ]
+    },
+    "lstm32": {
+      "registry": "prereg/torch_lstm32_freeze.json",
+      "sha256": "ee35f56c6d61591ccb8b80fcb1dd1afc13b70a3a7c584ff2dd47123021da9520",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/foundation/frozen-equal-state/lstm32-11-69081296d0e1.npz",
+          "sha256": "69081296d0e101cba79e436a4a22d20f740990c4afded1208ec9a0d3c8d10950",
+          "train_manifest_sha256": "884217e4496266d57bfcb3339989d3c8c899e9554eddef3d3565287223bc0893",
+          "train_progress_sha256": "ffcc2c74236b0f163801f11ca1f418b70291f7703f670461944a7edafbd5f9b2",
+          "train_exit_sha256": "2a4463ea2fc83ae3d697b7e0322f09e7e38eedead4cbe2e8008e413cdbc3a310",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 23,
+          "path": "results/foundation/frozen-equal-state/lstm32-23-5cacfa9602ee.npz",
+          "sha256": "5cacfa9602ee29827ea138a569aa544c0ddb6e571de28448df99a4791d7cca0c",
+          "train_manifest_sha256": "1793a7585644d5ce0b66f3471d55e3829f9ceb69b13d80aa8676f63388eee809",
+          "train_progress_sha256": "a31dc4d702749c4bbee1b73ab81e64d502138daa4d0e4ef0c97f7e7e0e2fada5",
+          "train_exit_sha256": "49f7c881f75409738e603a72db1f673913fba80fb9516844184fd6b1b11623a5",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 47,
+          "path": "results/foundation/frozen-equal-state/lstm32-47-d927813d5057.npz",
+          "sha256": "d927813d50570225839f0eabb37cd1c1d39c6594c205abed473f6197d087fba8",
+          "train_manifest_sha256": "8b8f5642aa0afcdb8fc01c3585f02bb2fe2d04f1394728d564d64be460622771",
+          "train_progress_sha256": "14302eeec9330bee16a23166872f7516b40f64c76fb831455080c5316e981612",
+          "train_exit_sha256": "9abe042364ef1bf7c51e002db31514b0b46a9b85e913e7116da7dadb7bc1c70f",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        }
+      ]
+    }
+  },
+  "inputs": {
+    "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+    "train/foundation.py": "378bb8a69076a9ef38eb77ce18ea9c26a0b6b0bddaadd8bdca54c57886791386",
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "query_K": 0
+}

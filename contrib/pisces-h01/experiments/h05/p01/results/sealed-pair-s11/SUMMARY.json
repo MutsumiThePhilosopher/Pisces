@@ -1,0 +1,75 @@
+{
+  "status": "PASS",
+  "namespace": "confirm",
+  "seed_commitment": "67edcb147defe51173fb41bbfe4f33116ebe3e1ce1b4203d394228e9b6c44e95",
+  "model_sha256": "8d85ff859f772b7b55186f0c902754118342fa2146edb9753ef155f05bf105fe",
+  "scope": "paired F02 same exact question; tiny boundary supplement only",
+  "checks": {
+    "both_sealed_before_world": true,
+    "both_encoded_before_question": true,
+    "both_restored_before_question": true,
+    "same_current_question_hash": "5532ff84fe898254ca44b34267d52c91ddcffe5f79c5196e40870b7685005bf4",
+    "state_hashes_match": true,
+    "both_persistent_unchanged": true,
+    "last_write_modulo_target_changed": true,
+    "both_no_unexpected_sealed_reads": true,
+    "both_no_unexpected_network_attempt": true
+  },
+  "logits": [
+    [
+      -1.638725757598877,
+      0.21032389998435974,
+      -1.6288366317749023,
+      8.99026107788086,
+      -2.98531436920166,
+      -1.9643359184265137,
+      -2.1933724880218506,
+      -2.2519776821136475,
+      -3.05966854095459
+    ],
+    [
+      8.618668556213379,
+      -2.020747423171997,
+      0.21493856608867645,
+      -2.0921473503112793,
+      -2.7813026905059814,
+      -2.349562406539917,
+      -2.456578493118286,
+      -2.074674606323242,
+      -5.182049751281738
+    ]
+  ],
+  "predictions": [
+    3,
+    0
+  ],
+  "gold": [
+    3,
+    0
+  ],
+  "both_correct": true,
+  "changed_class": true,
+  "changed_logits": true,
+  "state_bytes": [
+    1024,
+    1024
+  ],
+  "max_active_bytes": [
+    2436,
+    2436
+  ],
+  "question_created_start_wall_ns": 1797832899263974154,
+  "question_created_end_wall_ns": 1797832899264088356,
+  "world_seed_sha256": "7d288598831e185fadbe8264767c6741d8af3f248d37ee370f048aaad2bf76d8",
+  "query_seed_sha256": "8e69c94e4e2028506c06e5ed25b62056e9901400f62601e57009b79b1355ca30",
+  "source_hashes": {
+    "verify_matrix_parity.py": "040c73d30d7e7139be84ab8889f0af16d58f486fc4dcda1b5b1c31a490649e8c",
+    "run_pair.py": "93c29c1787594db07b8d94d66a89611f281e4d3ef18e8d4ff1cadb9707bdaf3c",
+    "matrix_adapter.py": "c58c5840e3b2b70c0910a486e974e15fae7a1efb076b538ff0acdb7af441ac9c",
+    "run_closed.py": "265ad422ee7cfb326219dd4e1c1d78b49275e30aa3aa869349d4e4049a716a58",
+    "worker.py": "9b0323331bdd7dd86b10c28afc535e4c93447a4156be5ed2fae896abb5f193a8",
+    "harness.py": "b1414564ccda2aff9e99bcb4152bbc6ce9bf8b719d2a7d49a3e933dc844debf2",
+    "seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "stage": "D01 state-conditioned-write repair frozen after in-family development, before independent confirmation",
+  "protocol_sha256": "16aa588fe79307770cda14e959972952195c1ffd9c5fc30a2a5f0ecd38d48e8d",
+  "state_bytes": 1024,
+  "query_k": 0,
+  "query_elapsed": 0,
+  "variants": {
+    "state": {
+      "kind": "deliberation_context",
+      "family": "context_state",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/context-d01-original-state-2k-s11/weights.npz",
+          "sha256": "750cbc7a2f6beaa657df8b7b958d733f768a20c2fe0c1265c6ee4f9aeea7f852",
+          "raw_manifest_sha256": "fad8e7cbac3c9a21b03eb715cf0c590e12444ef72b8b6ef84e25f9fd230ac9c6",
+          "normalized_manifest_sha256": "e6f8f16d67f90d0a16b127681ac70110339e2743f5a3b70ef93f9e477b4c8b90",
+          "raw_develop_sha256": "8e7e3e2937d03a00c33eba0865dd90785642253ab4718c199a89de7ef7c6fdce",
+          "normalized_develop_sha256": "3c0a46a8976db89fa4c6538c988befb95428fdb26f8364b7fe0794a4332352b9",
+          "raw_context_ablation_sha256": "a304fa66ee6932f75ccec0ee2bae80c1823e288d20545ef49586519c35d04fe6",
+          "normalization_audit_sha256": "700c46d177d3d75f30e4f2ad5f305f5b135fe397e14e2ad67a97b36a6ab30b5c",
+          "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+          "foundation_gate_sha256": "83336b52bd03e8dd68862f0d5a2ac3e021c1e763fe36086cd3329ebdc81f13ee",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        },
+        {
+          "seed": 23,
+          "path": "results/context-d01-original-state-2k-s23/weights.npz",
+          "sha256": "64a85912c4e5c3fdee0cd1bf43c0ae5ee2f7d5ce7686b4612a05408c50933e88",
+          "raw_manifest_sha256": "4c8ccf783b9af4ada34c0ac7bd35ca2c1e6ab12e45c16f6b78f02ce16ec076ba",
+          "normalized_manifest_sha256": "f9b1c8fd122acb979b0572b6fb2e416715c20c8065c6a35efe59ed70fc00ad3a",
+          "raw_develop_sha256": "b7a6aa4992ff25978a8e6da48bf64525b978b9a1289e9a42ec803eb5ee9c08b9",
+          "normalized_develop_sha256": "77e7bca389fe6a456edfef703dfa0b69b24d0d462c89b0cca6e912f8c5816d7e",
+          "raw_context_ablation_sha256": "16ede3f5038bac0d07d77526af962c5e1d5006100ed90842a022130869ebe66e",
+          "normalization_audit_sha256": "e2e2084f6e8fc50d0bbec02fec3b2dea7d130965fb7641b38cd010b075b2057f",
+          "foundation_sha256": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+          "foundation_gate_sha256": "7452e57f8788c3a62ff1724ef44882e6ec920bcfdda3b1544e92479c992767b4",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        },
+        {
+          "seed": 47,
+          "path": "results/context-d01-original-state-2k-s47/weights.npz",
+          "sha256": "dca72133c826c96e12f89e704cd8c14efe0ca2cc8547426421d6c1de17f06d86",
+          "raw_manifest_sha256": "2bd5f9f3bf37880d8c8260ee80bb6151dc91751fa0ee106812354e494b0af103",
+          "normalized_manifest_sha256": "a420bf15c3f6099e42c6431725b757c9c229597d830e7e1e90e7802354b21702",
+          "raw_develop_sha256": "58bfe7323413c78a87e1eab480e1270bf315fe352a69c20735502e625df1d469",
+          "normalized_develop_sha256": "d3b8401c5480c57d81ba9936d753608d731b23c62a2b134eb4dc1b59875bccae",
+          "raw_context_ablation_sha256": "a270305142056600cd7b553a09aac509ea421005b3281f3dd2e793ed98e91fec",
+          "normalization_audit_sha256": "82478e63a1bb56ceb1702fbfcfd25aceaf426c4e9487dbf5a6e59c75019429e0",
+          "foundation_sha256": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec",
+          "foundation_gate_sha256": "12a87f9f947b3302ef82253ebb17d08548b92103647c9bdea4f3dc7e8f85dcc6",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "state"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        }
+      ]
+    },
+    "x_control": {
+      "kind": "deliberation_context",
+      "family": "context_x_control",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/context-d01-original-x_control-2k-s11/weights.npz",
+          "sha256": "56bc053196d13d2ceb23eb86810953271ff5df490bd054e6c899662d2f0035f9",
+          "raw_manifest_sha256": "97e642f6eb9a519f0e78a77b484ca1e911999c5bcc5ce00745aa5ed3a9e81e5f",
+          "normalized_manifest_sha256": "f5d509fbf363a574533f09a371df9e108b2b97f47dc7f2388eb3ee4f37e0680f",
+          "raw_develop_sha256": "a3ac6042d2475b0e1023f4fef7cb91b6db09d5fffa82bbf52d55bf6a5a6c0761",
+          "normalized_develop_sha256": "dfd99c234f432044728cd4b2fcd55e201859a2d2576608c5e56de47f1e7ea695",
+          "raw_context_ablation_sha256": "e7d092f5f7f9602e167f2fedbf50cf39881ae88523c4df359561a8f8a5131bba",
+          "normalization_audit_sha256": "36e29ed26c0552bf4b80fef2d2e41e948c876af357dac9ca91d7b54a9f4bbe69",
+          "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+          "foundation_gate_sha256": "83336b52bd03e8dd68862f0d5a2ac3e021c1e763fe36086cd3329ebdc81f13ee",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        },
+        {
+          "seed": 23,
+          "path": "results/context-d01-original-x_control-2k-s23/weights.npz",
+          "sha256": "bd54e58c6c3a9460a4554a3af3d37fadc5468e814711aa998e3ba02efa9bdd04",
+          "raw_manifest_sha256": "bbda398ec9807e824eb5f3188bcc8f219151cbcec166da585ac05f6137e123b7",
+          "normalized_manifest_sha256": "6d6f7fa2dbcd92248afc79e918c92963f5c72445d90a6212a370dc429675ce6d",
+          "raw_develop_sha256": "bb980f9df7dd483df17534bc9101c45cc2e180c182def5272fb73d746f0d8991",
+          "normalized_develop_sha256": "3d16983037eeffa2a8b4058dcabea7c7c4959143376a79262283a9f2a4b8ed7a",
+          "raw_context_ablation_sha256": "8ccac2265e59c2ea719446d72e5eca773d74d3c5c21edd71f6ce8335bb09bc1d",
+          "normalization_audit_sha256": "bb28f4100b7df294ff8c157c733000aabd34c02bf9123b7ca0069a1cab67e9bc",
+          "foundation_sha256": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+          "foundation_gate_sha256": "7452e57f8788c3a62ff1724ef44882e6ec920bcfdda3b1544e92479c992767b4",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        },
+        {
+          "seed": 47,
+          "path": "results/context-d01-original-x_control-2k-s47/weights.npz",
+          "sha256": "8ac9b5e1c7850dcaacea7de40d7633b5fae12a0538773a76c6c84e60891c7312",
+          "raw_manifest_sha256": "08579d0b86e37e79b649d2b86536a9e988b060641c6a47fd3143ee70698fa1e9",
+          "normalized_manifest_sha256": "0a6cb5837a1779eec9d33a3b963efb9e96ca2fd3595ea17acd50f0b5acff2515",
+          "raw_develop_sha256": "52271195e6b0892c8e83f9c511b4c80460b7073ad857b375d790ccc2c02f3599",
+          "normalized_develop_sha256": "7edb4c42d3ccb99a8278ec59e19eb56938ae5f7438bd8c6a232338f63394c02f",
+          "raw_context_ablation_sha256": "1ffdf67fbca75aaa6368dda98ebe0b3a4d6f0febec88a20ffae5592a4de109d0",
+          "normalization_audit_sha256": "d4b7d045a66f3c8b23bb349c0692b4e3359c3837642205ee24651b6958e3afba",
+          "foundation_sha256": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec",
+          "foundation_gate_sha256": "12a87f9f947b3302ef82253ebb17d08548b92103647c9bdea4f3dc7e8f85dcc6",
+          "source_sha256": {
+            "deliberation/run_context_write.py": "824ac1b8ca2f6a6247db5149a65c787762dcf98a388d3b6c60356e0ffb4a24d7",
+            "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+            "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+            "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+            "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+            "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+            "models/context_write_matrix.py": "16536083cbe5ff9dc10bc8de896eec7c0ab2a60ba517a73ff3b8eee1d6065597",
+            "models/deliberation_context.py": "503eb24a6eec95c98f751f53ea4b66483fe71ac6ebb85487a82cbd0e6bbaaba4",
+            "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+          },
+          "train_steps": 2000,
+          "data_digest": "89317772435cd708806994999439a1cfe5c2a3cc44c2caf5aebd103719c2be72",
+          "resources": {
+            "extra_value_candidate_linear_macs": 10048,
+            "extra_dense_value_candidate_read_macs": 768,
+            "context_parameters": 10160,
+            "extra_persistent_bytes": 0,
+            "context_mode": "x_control"
+          },
+          "world_draws_per_family": {
+            "F01": 6400,
+            "D01": 25600,
+            "F02": 6400,
+            "F03": 6400,
+            "F04": 6400,
+            "F05": 6400,
+            "F07": 6400
+          }
+        }
+      ]
+    }
+  },
+  "blind_seed_commitment": "9e98c21a4d04d706b520152963b33b0ccff12d54511dcb9e1fb217385a280c58"
+}

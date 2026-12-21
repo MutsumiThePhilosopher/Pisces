@@ -1,0 +1,56 @@
+{
+  "model_kind": "base",
+  "query_K": 0,
+  "candidates": [
+    {
+      "seed": 11,
+      "path": "results/foundation/frozen-1KiB-vectors-partial/lstm128-11-a0677641539d.npz",
+      "sha256": "a0677641539d986bd6d4c3a00f08f5e43fa1a5c10ac6cbfaf3084b70db36f3f3",
+      "train_manifest_sha256": "22455190501f469c9872965c41eb793cc0639c5f57e72529aad4e41bf7c0359d",
+      "train_progress_sha256": "f2d67deceb29cf72e67a1ebe3c65460a9a884d6c4612c16049d9da50ac1dd5fa",
+      "train_exit_sha256": "876640f94ba618ee099523f2bb15d2444a69bdf992bbefc79a560615b5317cfd",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    },
+    {
+      "seed": 23,
+      "path": "results/foundation/frozen-1KiB-vectors-partial/lstm128-23-48b6059a6c11.npz",
+      "sha256": "48b6059a6c112df6cbabde84aee355189553f40310c8cacce3e8f4e1c4c6ed1c",
+      "train_manifest_sha256": "4ab00e64456ab0e44e97a312fd32601a076f28dee3d3e84413cf1046a04dcd58",
+      "train_progress_sha256": "2307ccf8814de2e44bb40fffe018dbceae6421d1d0e32ef01ddf9714e33eb514",
+      "train_exit_sha256": "278002951068d225ef835639ba5d33c2444adbf8b563568f1b42bb1cf5205063",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    }
+  ],
+  "inputs": {
+    "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+    "train/foundation.py": "378bb8a69076a9ef38eb77ce18ea9c26a0b6b0bddaadd8bdca54c57886791386",
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "train_spec": {
+    "group": "lstm128",
+    "state_bytes": 1024,
+    "updates": 2000,
+    "batch": 32,
+    "queries_after_history": 8,
+    "mix": "interference",
+    "fixed128": false,
+    "planned_seeds": [
+      11,
+      23,
+      47
+    ],
+    "seeds": [
+      11,
+      23
+    ],
+    "missing_seed47": "time cutoff; both omitted",
+    "lr": 0.004,
+    "torch": "2.9.1+cpu",
+    "scope": "synthetic train/dev only"
+  }
+}

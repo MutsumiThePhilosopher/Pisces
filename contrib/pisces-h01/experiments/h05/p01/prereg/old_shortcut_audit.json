@@ -1,0 +1,13 @@
+{
+  "scope": "P0 historical test only, evaluator B1, no train or new P0.1 G0 confirmation",
+  "correct": 313,
+  "n": 512,
+  "accuracy": 0.611328125,
+  "last_object_query": 244,
+  "rebuilt_sha256": "955500298972e39c569314c593bcb2c30cfaede6f7315fb0cf10e9e55b1ff8c0",
+  "reference_sha256": "955500298972e39c569314c593bcb2c30cfaede6f7315fb0cf10e9e55b1ff8c0",
+  "hash_equal": true,
+  "gold_same": true,
+  "numpy_version": "2.3.5",
+  "theoretical_accuracy": 0.625
+}

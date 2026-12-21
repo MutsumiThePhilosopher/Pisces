@@ -1,0 +1,112 @@
+{
+  "stage": "G35 first 1KiB cohort shallow candidate frozen before confirm",
+  "family": "shallow",
+  "kind": "deliberation",
+  "k": 0,
+  "query_elapsed": 0,
+  "capacity_bytes": 1024,
+  "foundation_freeze_sha256": "4140de7828e93e34283c64805b90322e0f507c54db91b33a02ecbb3feef5c4e2",
+  "protocol_sha256": "cb6bdd340cf18876973d8666c3a4c91d8492575630b0041d029a3976ceafecc2",
+  "candidates": [
+    {
+      "seed": 11,
+      "path": "results/deliberation-shallow-2k-s11/weights.npz",
+      "sha256": "4dcc2bd75b0879bf5aa7b15627270fa01dc819823843f0958a7f48e8e97af648",
+      "manifest_sha256": "7660e770c55f6b96a09dd37cba163229ac85a73e52c5337cb2a8f37fe2d5148e",
+      "develop_sha256": "c60eb25d8f1727af3915640c08c8bb4cbd9d20f2a6d1f90ac8f83097494f8521",
+      "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+      "gate_evidence_sha256": "83336b52bd03e8dd68862f0d5a2ac3e021c1e763fe36086cd3329ebdc81f13ee",
+      "source_sha256": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+      },
+      "train_steps": 2000,
+      "world_draws_per_config": {
+        "F01:1:0": 6880,
+        "F02:2:0": 6880,
+        "F02:4:0": 6848,
+        "F03:4:0": 6848,
+        "F04:4:0": 6848,
+        "F04:4:32": 6848,
+        "F05:4:0": 6848,
+        "F06:4:0": 3200,
+        "D01:4:0": 3200,
+        "D02:4:0": 3200,
+        "D03:4:0": 3200,
+        "F07:4:0": 3200
+      },
+      "train_wall_s": 60.627266917999805,
+      "train_cpu_s": 60.504451505999995
+    },
+    {
+      "seed": 23,
+      "path": "results/deliberation-shallow-2k-s23/weights.npz",
+      "sha256": "acc4e8043895c0345da0b9cc49a8379d670a99d7d2d8356f46cd5b5b8332c11b",
+      "manifest_sha256": "0bac24651fccddaa25e34fa42f1075e5b62a834994de73d096f51e31758273d2",
+      "develop_sha256": "a1519cbf2c6093f6c76ff6ca74ddbb2436fa446c15f3df9a97f6482c6aa1fe84",
+      "foundation_sha256": "51ce2dc85be7c38709b9ea3bc8eb38599837eeaabcb8c7008fefe5f3262ffbb7",
+      "gate_evidence_sha256": "7452e57f8788c3a62ff1724ef44882e6ec920bcfdda3b1544e92479c992767b4",
+      "source_sha256": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+      },
+      "train_steps": 2000,
+      "world_draws_per_config": {
+        "F01:1:0": 6880,
+        "F02:2:0": 6880,
+        "F02:4:0": 6848,
+        "F03:4:0": 6848,
+        "F04:4:0": 6848,
+        "F04:4:32": 6848,
+        "F05:4:0": 6848,
+        "F06:4:0": 3200,
+        "D01:4:0": 3200,
+        "D02:4:0": 3200,
+        "D03:4:0": 3200,
+        "F07:4:0": 3200
+      },
+      "train_wall_s": 58.38055251299966,
+      "train_cpu_s": 58.279232682
+    },
+    {
+      "seed": 47,
+      "path": "results/deliberation-shallow-2k-s47/weights.npz",
+      "sha256": "a7cd592be4fb67aa8b6f74f9095e557ff4f34380abaca6ebcf958b651406eeb9",
+      "manifest_sha256": "417b1a08d51b8978f6e90b143046370628845126bf1de573463564c5e0f1a905",
+      "develop_sha256": "c0b1cce0c70331200a9e1113cf1acb3ccff334b3ffb54d483a644ca75433253b",
+      "foundation_sha256": "d4e7d3f81ecfc2f0358aeef28b610b021bb5af48fdd6978a75475cef3a48afec",
+      "gate_evidence_sha256": "12a87f9f947b3302ef82253ebb17d08548b92103647c9bdea4f3dc7e8f85dcc6",
+      "source_sha256": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed"
+      },
+      "train_steps": 2000,
+      "world_draws_per_config": {
+        "F01:1:0": 6880,
+        "F02:2:0": 6880,
+        "F02:4:0": 6848,
+        "F03:4:0": 6848,
+        "F04:4:0": 6848,
+        "F04:4:32": 6848,
+        "F05:4:0": 6848,
+        "F06:4:0": 3200,
+        "D01:4:0": 3200,
+        "D02:4:0": 3200,
+        "D03:4:0": 3200,
+        "F07:4:0": 3200
+      },
+      "train_wall_s": 58.449698304999856,
+      "train_cpu_s": 58.297177167
+    }
+  ],
+  "comparison": "fixed K0 vs K8 plus independently trained shallow K0 & equal-depth FF8; F05_COMB anti-onehop and D03_COMB main, D02_RULE secondary"
+}

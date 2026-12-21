@@ -1,0 +1,86 @@
+{
+  "scope": "NumPy development sample, not independent confirmation",
+  "sample_worlds_each_family": 128,
+  "train_query_operations": {
+    "VALUE": 2560,
+    "FOLLOW": 768,
+    "PREDICT": 1280,
+    "RULE": 512
+  },
+  "train_hops": {
+    "1": 384,
+    "2": 128,
+    "3": 256
+  },
+  "train_action_tokens": {
+    "1": 697,
+    "2": 727,
+    "3": 697,
+    "0": 695
+  },
+  "train_adjacent_pairs": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      3
+    ],
+    [
+      1,
+      0
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      1
+    ],
+    [
+      2,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      3,
+      0
+    ],
+    [
+      3,
+      2
+    ],
+    [
+      3,
+      3
+    ]
+  ],
+  "dev_query_counts": {
+    "F05_COMB::n": 512,
+    "F05_COMB::distinguishing": 43,
+    "F05_DEPTH::n": 512,
+    "D02_RULE::n": 512,
+    "D03_COMB::n": 512,
+    "TRANSFER::n": 512,
+    "TRANSFER::distinguishing": 44
+  },
+  "source_sha256": {
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "errors": [],
+  "status": "PASS"
+}

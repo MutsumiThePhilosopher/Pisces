@@ -1,0 +1,405 @@
+{
+  "scope": "in-family 2x2 development, not confirmatory",
+  "runs": {
+    "original-value_control": {
+      "weight_sha256": "4fb03b360a9068009552f4e3225ac92d12015cc2b8edd499be2a4150dbb45744",
+      "source": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+        "models/deliberation_role.py": "5ba526f57b25197a262cf1b7e13e9fd1280aa7e21fd23e053d53daff9399d9e4",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+        "deliberation/run_edge_aux.py": "f61e7449844c27d7f3fa4cbf1d187fd79e41cb47fcf1d89dade1bac638f822f0"
+      },
+      "cpu_s": 95.520229717,
+      "peak_rss_kib": 345288,
+      "aux_label": "value_control",
+      "aux_accuracy": 0.4921875,
+      "aux_n": 128,
+      "resource": {
+        "parameters_total": 58931,
+        "parameters_foundation": 7639,
+        "parameters_query": 34491,
+        "parameters_idle": 16801,
+        "initialized_with_foundation_direct_head": true,
+        "state_bytes_per_episode": 1024
+      },
+      "F05": {
+        "K0": 0.41015625,
+        "K1": 0.4296875,
+        "K4": 0.44140625,
+        "K8": 0.453125
+      },
+      "D01": {
+        "K0": 0.49609375,
+        "K8": 0.48046875
+      },
+      "D03": {
+        "K0": 0.171875,
+        "K8": 0.25390625
+      },
+      "base_f02": 1.0,
+      "base_f04_32": 1.0,
+      "attr_link_key_cos": 0.8175022596135698,
+      "distinct_relation_key_cos": 0.9958020681982108,
+      "true_path_read_counts": {
+        "F05_k0": {
+          "n": 128,
+          "correct": 57,
+          "path_n": 128,
+          "nearest_on_true_path": 0
+        },
+        "F05_k4": {
+          "n": 128,
+          "correct": 64,
+          "path_n": 128,
+          "nearest_on_true_path": 9
+        },
+        "F05_k8": {
+          "n": 128,
+          "correct": 65,
+          "path_n": 128,
+          "nearest_on_true_path": 7
+        }
+      },
+      "retention": {
+        "value_after_links": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 0.97265625,
+          "paired_after_minus_before": {
+            "mean": -0.02734375,
+            "bootstrap95": [
+              -0.046875,
+              -0.0078125
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 0.97265625
+        },
+        "value_after_rules": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 1.0,
+          "paired_after_minus_before": {
+            "mean": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 1.0
+        },
+        "rules_after_transitions": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 1.0,
+          "paired_after_minus_before": {
+            "mean": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 1.0
+        }
+      }
+    },
+    "original-identity": {
+      "weight_sha256": "95891383a69f17fa1ba6129946dc0b52768922eec8b0f8d1a0f9fff8c602fa30",
+      "source": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+        "models/deliberation_role.py": "5ba526f57b25197a262cf1b7e13e9fd1280aa7e21fd23e053d53daff9399d9e4",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+        "deliberation/run_edge_aux.py": "f61e7449844c27d7f3fa4cbf1d187fd79e41cb47fcf1d89dade1bac638f822f0"
+      },
+      "cpu_s": 83.153761847,
+      "peak_rss_kib": 344976,
+      "aux_label": "identity",
+      "aux_accuracy": 0.1328125,
+      "aux_n": 128,
+      "resource": {
+        "parameters_total": 58931,
+        "parameters_foundation": 7639,
+        "parameters_query": 34491,
+        "parameters_idle": 16801,
+        "initialized_with_foundation_direct_head": true,
+        "state_bytes_per_episode": 1024
+      },
+      "F05": {
+        "K0": 0.3203125,
+        "K1": 0.36328125,
+        "K4": 0.40625,
+        "K8": 0.4453125
+      },
+      "D01": {
+        "K0": 0.51171875,
+        "K8": 0.4765625
+      },
+      "D03": {
+        "K0": 0.19921875,
+        "K8": 0.2578125
+      },
+      "base_f02": 1.0,
+      "base_f04_32": 1.0,
+      "attr_link_key_cos": 0.9121348469929208,
+      "distinct_relation_key_cos": 0.996836893740588,
+      "true_path_read_counts": {
+        "F05_k0": {
+          "n": 128,
+          "correct": 55,
+          "path_n": 128,
+          "nearest_on_true_path": 0
+        },
+        "F05_k4": {
+          "n": 128,
+          "correct": 59,
+          "path_n": 128,
+          "nearest_on_true_path": 0
+        },
+        "F05_k8": {
+          "n": 128,
+          "correct": 60,
+          "path_n": 128,
+          "nearest_on_true_path": 0
+        }
+      },
+      "retention": {
+        "value_after_links": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 0.9140625,
+          "paired_after_minus_before": {
+            "mean": -0.0859375,
+            "bootstrap95": [
+              -0.12109375,
+              -0.0546875
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 0.9140625
+        },
+        "value_after_rules": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 0.99609375,
+          "paired_after_minus_before": {
+            "mean": -0.00390625,
+            "bootstrap95": [
+              -0.01171875,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 0.99609375
+        },
+        "rules_after_transitions": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 1.0,
+          "paired_after_minus_before": {
+            "mean": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 1.0
+        }
+      }
+    },
+    "role-value_control": {
+      "weight_sha256": "e1297c754be8930626567e925188a72ac33bbed4644b7e7fbf2045efe43ca42a",
+      "source": {
+        "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116",
+        "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+        "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+        "models/deliberation.py": "eedcfa9121ac151993368cc046a228bf0aea4dd5df3ad7f47163b08c63cd5cb2",
+        "models/role_matrix.py": "333f19c21626e8d362e904b5dce448d6909e532bd32e2f352a599cec5185d2c1",
+        "models/deliberation_role.py": "5ba526f57b25197a262cf1b7e13e9fd1280aa7e21fd23e053d53daff9399d9e4",
+        "deliberation/run.py": "06f3807b8dcb84b9e994a2ecaa41e2c7538bf7c959b979535cc2c329b74ceeed",
+        "deliberation/run_edge_aux.py": "f61e7449844c27d7f3fa4cbf1d187fd79e41cb47fcf1d89dade1bac638f822f0"
+      },
+      "cpu_s": 100.928952478,
+      "peak_rss_kib": 357168,
+      "aux_label": "value_control",
+      "aux_accuracy": 0.6015625,
+      "aux_n": 128,
+      "resource": {
+        "parameters_total": 60435,
+        "parameters_foundation": 9143,
+        "parameters_query": 34491,
+        "parameters_idle": 16801,
+        "initialized_with_foundation_direct_head": true,
+        "state_bytes_per_episode": 1024
+      },
+      "F05": {
+        "K0": 0.53515625,
+        "K1": 0.515625,
+        "K4": 0.51953125,
+        "K8": 0.51171875
+      },
+      "D01": {
+        "K0": 0.46875,
+        "K8": 0.46875
+      },
+      "D03": {
+        "K0": 0.23828125,
+        "K8": 0.2890625
+      },
+      "base_f02": 1.0,
+      "base_f04_32": 1.0,
+      "attr_link_key_cos": 0.6401376190625522,
+      "distinct_relation_key_cos": 0.9779746412946387,
+      "true_path_read_counts": {
+        "F05_k0": {
+          "n": 128,
+          "correct": 76,
+          "path_n": 128,
+          "nearest_on_true_path": 37
+        },
+        "F05_k4": {
+          "n": 128,
+          "correct": 74,
+          "path_n": 128,
+          "nearest_on_true_path": 12
+        },
+        "F05_k8": {
+          "n": 128,
+          "correct": 76,
+          "path_n": 128,
+          "nearest_on_true_path": 11
+        }
+      },
+      "retention": {
+        "value_after_links": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 0.99609375,
+          "paired_after_minus_before": {
+            "mean": -0.00390625,
+            "bootstrap95": [
+              -0.01171875,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 0.99609375
+        },
+        "value_after_rules": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 1.0,
+          "paired_after_minus_before": {
+            "mean": 0.0,
+            "bootstrap95": [
+              0.0,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 1.0
+        },
+        "rules_after_transitions": {
+          "worlds": 64,
+          "before_accuracy": 1.0,
+          "after_accuracy": 0.99609375,
+          "paired_after_minus_before": {
+            "mean": -0.00390625,
+            "bootstrap95": [
+              -0.01171875,
+              0.0
+            ],
+            "n_worlds": 64,
+            "bootstrap_replicates": 1000
+          },
+          "both_correct": 0.99609375
+        }
+      }
+    }
+  },
+  "paired_F05": {
+    "original-value_control K8-K0": {
+      "mean": 0.04296875,
+      "seed_means": [
+        0.04296875
+      ],
+      "seed_and_world_bootstrap95": [
+        0.015625,
+        0.07421875
+      ],
+      "independent_training_seeds": 1,
+      "worlds_shared_between_seeds": 64,
+      "resamples": 2000
+    },
+    "original-identity K8-K0": {
+      "mean": 0.125,
+      "seed_means": [
+        0.125
+      ],
+      "seed_and_world_bootstrap95": [
+        0.08193359375,
+        0.171875
+      ],
+      "independent_training_seeds": 1,
+      "worlds_shared_between_seeds": 64,
+      "resamples": 2000
+    },
+    "role-value_control K8-K0": {
+      "mean": -0.0234375,
+      "seed_means": [
+        -0.0234375
+      ],
+      "seed_and_world_bootstrap95": [
+        -0.05859375,
+        0.01171875
+      ],
+      "independent_training_seeds": 1,
+      "worlds_shared_between_seeds": 64,
+      "resamples": 2000
+    },
+    "original-identity minus original-value_control": {
+      "mean": -0.0078125,
+      "seed_means": [
+        -0.0078125
+      ],
+      "seed_and_world_bootstrap95": [
+        -0.02734375,
+        0.01171875
+      ],
+      "independent_training_seeds": 1,
+      "worlds_shared_between_seeds": 64,
+      "resamples": 2000
+    },
+    "role-value_control minus original-value_control": {
+      "mean": 0.05859375,
+      "seed_means": [
+        0.05859375
+      ],
+      "seed_and_world_bootstrap95": [
+        0.00390625,
+        0.109375
+      ],
+      "independent_training_seeds": 1,
+      "worlds_shared_between_seeds": 64,
+      "resamples": 2000
+    }
+  }
+}

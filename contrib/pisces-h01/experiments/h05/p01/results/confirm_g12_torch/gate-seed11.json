@@ -1,0 +1,9 @@
+{
+  "G1": "PASS",
+  "G2": "PASS",
+  "foundation_sha256": "988352be97cc9d0515a840a5ccc56970225d8bd1a3bf3f0b6d223cd903d5b2a6",
+  "aggregate_gate_sha256": "015641ee39c9871b3090e1de7ca732ae84dd21321a74e278eeb75efa002d4147",
+  "candidate_freeze_sha256": "4140de7828e93e34283c64805b90322e0f507c54db91b33a02ecbb3feef5c4e2",
+  "raw_sha256": "fd888d90d07ac12289c9423fbe5971842299668317267188f07ae5d0c1cfe4c4",
+  "scope": "strictly synthetic G1/G2; G8 separate"
+}

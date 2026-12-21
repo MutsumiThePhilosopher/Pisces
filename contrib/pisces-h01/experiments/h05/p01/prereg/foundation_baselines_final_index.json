@@ -1,0 +1,7 @@
+{
+  "scope": "all fixed foundation artifact indices, includes 3seed main controls and separate 2seed matched-capacity exploratory group",
+  "registries": {
+    "prereg/foundation_baselines_index.json": "4da333dc1c6f8dae9198d3c516a2287c474ddd3971f390f619f2962a29f6b5ba",
+    "prereg/foundation_1KiB_vector_partial_freeze.json": "79ba8907d4ef3ae43aeeba3aee6aa927a1d832887ec6c1d40a089b46bd088240"
+  }
+}

@@ -1,0 +1,377 @@
+{
+  "p0": {
+    "last_value_hits": 313,
+    "last_object_count": 244,
+    "n": 512,
+    "sha256": "955500298972e39c569314c593bcb2c30cfaede6f7315fb0cf10e9e55b1ff8c0",
+    "exact": true
+  },
+  "p01": {
+    "total_visible_oracle_queries": 16384,
+    "op_counts_dev": {
+      "SET": 10142,
+      "OBSERVATION": 2214,
+      "DISTRACTOR": 2188,
+      "GAP": 2179,
+      "REVISE": 768,
+      "MISSING": 26,
+      "LINK": 8009,
+      "UNLINK": 519,
+      "RULE_OBS": 4224,
+      "TRANSITION": 3584
+    },
+    "qop_counts_dev": {
+      "VALUE": 6144,
+      "FOLLOW": 4608,
+      "PREDICT": 4608,
+      "RULE": 1024
+    },
+    "train_operations": [
+      "DISTRACTOR",
+      "GAP",
+      "LINK",
+      "MISSING",
+      "OBSERVATION",
+      "REVISE",
+      "RULE_OBS",
+      "SET",
+      "TRANSITION",
+      "UNLINK"
+    ],
+    "train_queries": [
+      "FOLLOW",
+      "PREDICT",
+      "RULE",
+      "VALUE"
+    ],
+    "train_hops": [
+      1,
+      2,
+      3
+    ],
+    "collision_count": 0,
+    "tested_families": {
+      "F01": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 528,
+        "nonlast_n": 0,
+        "nonlast_last_hits": 0,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          224,
+          216,
+          248,
+          336,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "F02": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 368,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 214,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          254,
+          262,
+          242,
+          266,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "F03": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 324,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 212,
+        "distinct": 0,
+        "unknown": 52,
+        "label_hist": [
+          238,
+          274,
+          230,
+          230,
+          0,
+          0,
+          0,
+          0,
+          52
+        ]
+      },
+      "F04": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 314,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 184,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          248,
+          294,
+          244,
+          238,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "F05": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 315,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 251,
+        "distinct": 477,
+        "unknown": 53,
+        "label_hist": [
+          252,
+          259,
+          213,
+          247,
+          0,
+          0,
+          0,
+          0,
+          53
+        ]
+      },
+      "F06": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 251,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 178,
+        "distinct": 201,
+        "unknown": 24,
+        "label_hist": [
+          251,
+          243,
+          254,
+          252,
+          0,
+          0,
+          0,
+          0,
+          24
+        ]
+      },
+      "F07": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 254,
+        "nonlast_n": 0,
+        "nonlast_last_hits": 0,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          240,
+          252,
+          264,
+          268,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "D01": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 280,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 208,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          254,
+          234,
+          242,
+          294,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "D02": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 226,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 174,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          236,
+          286,
+          264,
+          238,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "D03": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 237,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 173,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          280,
+          252,
+          246,
+          246,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "F05_COMB": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 337,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 235,
+        "distinct": 104,
+        "unknown": 30,
+        "label_hist": [
+          230,
+          259,
+          255,
+          250,
+          0,
+          0,
+          0,
+          0,
+          30
+        ]
+      },
+      "F05_DEPTH": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 310,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 228,
+        "distinct": 540,
+        "unknown": 104,
+        "label_hist": [
+          232,
+          240,
+          211,
+          237,
+          0,
+          0,
+          0,
+          0,
+          104
+        ]
+      },
+      "F04_LENGTH": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 206,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 152,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          248,
+          294,
+          244,
+          238,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "D02_RULE": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 270,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 208,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          268,
+          256,
+          246,
+          254,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "D03_COMB": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 269,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 197,
+        "distinct": 0,
+        "unknown": 0,
+        "label_hist": [
+          246,
+          262,
+          294,
+          222,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "TRANSFER": {
+        "n": 1024,
+        "oracle_hits": 1024,
+        "last_hits": 269,
+        "nonlast_n": 768,
+        "nonlast_last_hits": 208,
+        "distinct": 98,
+        "unknown": 35,
+        "label_hist": [
+          229,
+          266,
+          238,
+          256,
+          0,
+          0,
+          0,
+          0,
+          35
+        ]
+      }
+    }
+  },
+  "wall_seconds": 23.00080622900009
+}

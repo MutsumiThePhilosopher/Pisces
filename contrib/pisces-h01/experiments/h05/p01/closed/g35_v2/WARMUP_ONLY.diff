@@ -1,0 +1,34 @@
+--- v1-worker.py
++++ v2-worker.py
+@@ -65,7 +65,7 @@
+     max_bytes=boot["max_state_bytes"]
+     if type(max_bytes) is not int or not 1<=max_bytes<=4*1024*1024:
+         raise ValueError("invalid state budget")
+-    if boot["contract"]!="h05-p01-deliberation.g35.v1":raise ValueError("unsupported experiment contract")
++    if boot["contract"]!="h05-p01-deliberation.g35.v2":raise ValueError("unsupported experiment contract")
+     if not 1<=boot["query_width"]<=65536 or not 2<=boot["classes"]<=65536 or any(type(boot[k]) is not int or not 0<=boot[k]<=64 for k in ("query_ticks","idle_ticks")):
+         raise ValueError("invalid experiment configuration")
+     if not 0<=boot["idle_elapsed"]<=64 or not 0<=boot["query_elapsed"]<=64: raise ValueError("invalid elapsed time")
+@@ -131,9 +131,9 @@
+     with torch.no_grad() if torch is not None else contextlib.nullcontext():
+         dummy=core.initialize(seed=0)
+         # No history or real query in bootstrap. Exercise only numeric dummy paths.
+-        dummy=core.advance(dummy,1,1)
++        dummy=core.advance(dummy,1,1) if boot["idle_ticks"] else dummy
+         qdummy=begin(dummy,np.zeros(boot["query_width"],dtype=np.float32))
+-        qdummy=core.think(qdummy,1)
++        qdummy=core.think(qdummy,1 if boot["query_ticks"] else 0)
+         _=core.readout(qdummy)
+     del dummy, qdummy, _
+     phase="sealing"
+--- v1-harness.py
++++ v2-harness.py
+@@ -25,7 +25,7 @@
+     spec.loader.exec_module(mod)
+     return mod
+ 
+-CONTRACT="h05-p01-deliberation.g35.v1"
++CONTRACT="h05-p01-deliberation.g35.v2"
+ 
+ def begin_query(core,state,q,elapsed=0):
+     if "elapsed_active_time" in inspect.signature(core.begin_query).parameters:return core.begin_query(state,q,elapsed_active_time=elapsed)

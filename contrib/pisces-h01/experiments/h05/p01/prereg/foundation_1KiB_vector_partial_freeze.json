@@ -1,0 +1,80 @@
+{
+  "scope": "PARTIAL capacity-matched control: 1024B persistent bytes, 2 full symmetric training seeds; no confirmation access",
+  "planned_seeds": [
+    11,
+    23,
+    47
+  ],
+  "completed_seeds": [
+    11,
+    23
+  ],
+  "not_run": {
+    "seed47_both": "Strict 15:25 local training cutoff; observed earlier pair >=138 seconds, remaining <90 seconds, stopped on resource/time only before starting either seed47."
+  },
+  "groups": {
+    "gru256": {
+      "registry": "prereg/torch_gru256_partial_freeze.json",
+      "sha256": "480a63caac717c9dbc0e1c28ca28cda0ed121d247f78d852cbae4e826131e328",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/foundation/frozen-1KiB-vectors-partial/gru256-11-268cfdbda7e2.npz",
+          "sha256": "268cfdbda7e2f365f6570636d11b15e20cbc91f47ac18664b13c9f4bd9799931",
+          "train_manifest_sha256": "b96c17e618d43d9f91199671d9aefe48f2b566ad2a5484071eda434b806e087b",
+          "train_progress_sha256": "9c3176583554a6408b050484165be21c627f63d4e9e4e4faae707f9262627d9e",
+          "train_exit_sha256": "428c899aa7377384f05bd2a6b4f68db174409c02ee770af7eee20150e6333449",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 23,
+          "path": "results/foundation/frozen-1KiB-vectors-partial/gru256-23-2834912a48af.npz",
+          "sha256": "2834912a48af2b5b6bcdecd1e1b4b379af311dc238912c5d7e73bbd1ebc95cc5",
+          "train_manifest_sha256": "1cd23691c8532f2540fc97c19d5e8336b5bbb83f7286072ce9a2c1d208209137",
+          "train_progress_sha256": "dac4d7aaa5c9e2f5e922bbe13b34e4721f4484bcd2e943ee14f8eec959322c6c",
+          "train_exit_sha256": "048f4475df2eed5b4494d1dbfce1e081dc97be2bfde8f09ad5dd4e48cc96e74e",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        }
+      ]
+    },
+    "lstm128": {
+      "registry": "prereg/torch_lstm128_partial_freeze.json",
+      "sha256": "d5deba4e0229a3fb28dbc525ef8851004c84c7cc232d5156b21830731910e153",
+      "candidates": [
+        {
+          "seed": 11,
+          "path": "results/foundation/frozen-1KiB-vectors-partial/lstm128-11-a0677641539d.npz",
+          "sha256": "a0677641539d986bd6d4c3a00f08f5e43fa1a5c10ac6cbfaf3084b70db36f3f3",
+          "train_manifest_sha256": "22455190501f469c9872965c41eb793cc0639c5f57e72529aad4e41bf7c0359d",
+          "train_progress_sha256": "f2d67deceb29cf72e67a1ebe3c65460a9a884d6c4612c16049d9da50ac1dd5fa",
+          "train_exit_sha256": "876640f94ba618ee099523f2bb15d2444a69bdf992bbefc79a560615b5317cfd",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        },
+        {
+          "seed": 23,
+          "path": "results/foundation/frozen-1KiB-vectors-partial/lstm128-23-48b6059a6c11.npz",
+          "sha256": "48b6059a6c112df6cbabde84aee355189553f40310c8cacce3e8f4e1c4c6ed1c",
+          "train_manifest_sha256": "4ab00e64456ab0e44e97a312fd32601a076f28dee3d3e84413cf1046a04dcd58",
+          "train_progress_sha256": "2307ccf8814de2e44bb40fffe018dbceae6421d1d0e32ef01ddf9714e33eb514",
+          "train_exit_sha256": "278002951068d225ef835639ba5d33c2444adbf8b563568f1b42bb1cf5205063",
+          "steps": 2000,
+          "worlds": 64000,
+          "q_per_world": 8
+        }
+      ]
+    }
+  },
+  "inputs": {
+    "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+    "train/foundation.py": "378bb8a69076a9ef38eb77ce18ea9c26a0b6b0bddaadd8bdca54c57886791386",
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "query_K": 0
+}

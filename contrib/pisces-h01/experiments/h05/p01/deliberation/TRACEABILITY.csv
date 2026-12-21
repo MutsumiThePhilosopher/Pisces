@@ -1,0 +1,21 @@
+gate,status,evidence,limitation
+G0-data-split,PASS,data_contract_audit.json; NumPy sampled train/dev 128 worlds per family,not full independent G0 or sealed boundary; evaluator owns official gate
+G1/G2-foundation-dependency,PASS,"results/confirm_g12_torch; exact prereg/torch_B5_freeze.json weights, 3 seeds, 13×512 independent worlds/conditions 100%",foundation only; advanced retention independent confirmation pending
+G3,PARTIAL,3×2k trained recurrent and FF/shallow; actual held-in relation/dynamic readouts; prereg/g35_* freeze manifests,advanced G35 independent evaluation pending; training dynamic tasks near chance
+G4,PARTIAL,actual K0/4/8 train and K0/1/2/4/8/16 eval; 3×2k same data recurrent/shallow/FF; F05 in-family 46.48 vs 44.79/45.57%; actual readout and state interventions,no meaningful useful latent-thinking gate demonstrated; independent confirm pending
+G5,PARTIAL,actual separately trained no-query idle updates; fixed elapsed/tick and frozen/clock controls raw; 3×2k seeds finished,no robust task benefit or production H02 interface; confirmation pending
+N01,PARTIAL,public numeric structured codec,no natural-language semantic evidence
+N02,PARTIAL,exact independent foundation same-question different history and swaps; query local and persistent state ablations actual raw,advanced independent confirm pending
+N03,PARTIAL,"actual unrolled K, losses/gradient, paired learned memory state and output changes; weak relative to equal compute control",PS06 useful complex-task benefit unproven
+N04,PARTIAL,no-query advance trained independently with elapsed/tick controls; CPU runtime isolated,no reliable G5 or H02 real-world utility
+N07,PARTIAL,all four query operations trained; frozen held-out composition test defined; first cohort raw dev evidence,new family transfer and advanced strict gate remain unproven
+N08,PARTIAL,"real D01/D02/D03 readout scored, NLL/Brier raw; D01 touched entities and changed labels near chance",prediction and calibrated uncertainty capability not established
+N09,NOT_RUN,numeric-only safe model load/restore; sealed worker API linked,OS isolation evidence belongs independent harness
+N10/N11/N12/N13,NOT_RUN,no production integration or external model,P0.1 scope
+CTM-upstream-extension,NOT_RUN,P0 archive recovered; additional huggingface_hub dependency blocked by scope reviewer,no dependency workaround or extra upstream training
+mixed record retention diagnostic,FAIL,retention_untrained_composition.json: same-q attribute before/after links 100→28.125%,"unconfirmed Torch step500 foundation, expected untrained relation problem; advanced correction not yet evaluated"
+query code sealed smoke,PARTIAL,"separate harness report deliberation-random-sealed, three numerical/worker reproductions","random model, only 1/3 correct; no trained-candidate N09 acceptance"
+role-edge correction,FAIL,four pre-reg2k seed11 variants completed; role_dev_summary.json; role_hop_diagnostic.json; aux zero/swap,"partial static retention/readout gain, direct identity below25% and K8 worse vs K0; not qualified for G35 repair confirm"
+state-conditioned write correction,PARTIAL,"6×2k exact fixed seeds, mean actual changed75.06 vs18.07%, intact33.59pp degradation on zero extra read; base100%; context_multiseed_summary, raw weights/logs","independent G1/G2 retention PASS; independent strict D01 gate FAIL, no PASS authorization; seed47 dev66.02%; mixed unchanged VALUE-after-LINK55–58%; formal D02/D03 blocked, new role+context separate development"
+role+context composite,PASS,"6×4k fixed seed11/23/47; composite_multiseed_summary.json; actual changed99.746 vs21.374, mixed99.87, zero-read loss50.78pp; all model+optimizer milestones",independent exactly fixed 3seed G1/G2/D01/MIXED PASS; scope structured observed-transition/mixed memory foundation only; no future prediction or G3/G4 repair claim
+resource-limited D02/D03 query feasibility,FAIL,fixed600×3 actual matched seed47 arms completed; D02 recurrentK8 28.52 vs ownK0 30.08 / FF27.73; D03 23.83 vs FF27.73; exact artifacts and paired CIs,one-seed resource-limited in-family negative; preserves observed D01; full2k×3 formal repair and heldout G3/G4 NOT_RUN

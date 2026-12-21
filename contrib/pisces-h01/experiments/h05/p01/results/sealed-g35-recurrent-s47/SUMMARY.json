@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "scope": "sealed representative paired boundary, not G3/G4/G5 confirmation sample-size gate; native preseal PARTIAL",
+  "cases": 4,
+  "case_boundary_pass": 4,
+  "readouts": 9,
+  "arm_accuracies": {
+    "K0": {
+      "correct": 3,
+      "scored": 4
+    },
+    "K8": {
+      "correct": 2,
+      "scored": 4
+    },
+    "K8_repeat": {
+      "correct": 1,
+      "scored": 1
+    }
+  },
+  "repeat_cases": 1,
+  "repeat_passes": 1,
+  "cpu_seconds_total": 15.367303,
+  "wall_seconds": 15.631267599000239,
+  "parent_peak_rss_kib": 229388,
+  "peak_child_rss_kib": 229388,
+  "declared_active_upper_max": 2708,
+  "max_persistent_bytes": 1024,
+  "median_worker_model_compute_ms": 2.12418,
+  "plan_sha256": "19d52f9ed8eebc9b01cbbb2137567641f777380160750c332c4b384d103d4249",
+  "rows_sha256": "82efab1c1056992259439f6a425186db0aae20263b4ab4751e4457829f79d606"
+}

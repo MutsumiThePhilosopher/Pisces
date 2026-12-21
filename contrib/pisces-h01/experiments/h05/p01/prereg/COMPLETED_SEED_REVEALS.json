@@ -1,0 +1,55 @@
+{
+  "scope": "Public reproducibility for completed frozen synthetic cohorts only; do not train on revealed holdouts.",
+  "stages": [
+    {
+      "stage": "G12 NumPy",
+      "commitment_file": "blind_seed.sha256",
+      "seed_decimal": "9606926573577685335",
+      "commitment": "67edcb147defe51173fb41bbfe4f33116ebe3e1ce1b4203d394228e9b6c44e95"
+    },
+    {
+      "stage": "G12 Torch including 256B/static/stateless",
+      "commitment_file": "blind_seed_g12_torch.sha256",
+      "seed_decimal": "4427321087231327341",
+      "commitment": "d598a144653ddb46cc7ccc84e0e16127e386bde3895ce3522b05a2eb0c07beff"
+    },
+    {
+      "stage": "G35 initial",
+      "commitment_file": "blind_seed_g35.sha256",
+      "seed_decimal": "13329710597628153090",
+      "commitment": "755e631baaf06a41db689c91d122520d49458b67ce89cc5a86a937e4265c457e"
+    },
+    {
+      "stage": "G67 initial",
+      "commitment_file": "blind_seed_g67.sha256",
+      "seed_decimal": "13992969077222317595",
+      "commitment": "4d6a3fbe9d2499005cf40a6d6d0a5ba2bd4d471fc2c0e70f879f3d37084eee7a"
+    },
+    {
+      "stage": "D01 original repair",
+      "commitment_file": "blind_seed_d01_repair.sha256",
+      "seed_decimal": "11992234174117047841",
+      "commitment": "9e98c21a4d04d706b520152963b33b0ccff12d54511dcb9e1fb217385a280c58"
+    },
+    {
+      "stage": "G7 custom context repair",
+      "commitment_file": "blind_seed_custom_g7_repair.sha256",
+      "seed_decimal": "10598959579969863480",
+      "commitment": "8cb8ba21f7b4cf6e5aaa1a026b7070fd7cc9e2ae9364ce6b5ce3cddb1ffba4e3"
+    },
+    {
+      "stage": "Composite role/context D01 mixed",
+      "commitment_file": "blind_seed_composite_d01.sha256",
+      "seed_decimal": "14061469618815754178",
+      "commitment": "3bdc7523cfc761c29ff2185a1602aedfa05cdb0cf60ef353359bc666776a748f"
+    }
+  ],
+  "unopened_commitments": [
+    {
+      "stage": "Future full repaired G35 (formal)",
+      "status": "NOT_RUN",
+      "commitment_file": "blind_seed_g35_repair.sha256",
+      "commitment": "c5d896f737b0c1ba000cddd604a2769b12a63ebd2c4348ed206a4190a295e9ea"
+    }
+  ]
+}

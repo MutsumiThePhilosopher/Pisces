@@ -1,0 +1,110 @@
+{
+  "scope": "independent sealed custom G7 representatives, no statistical gate or unseen affine inference claim",
+  "status": "PASS",
+  "audit": [
+    {
+      "training_seed": 617,
+      "checks": {
+        "summary_digests": true,
+        "source_hashes": true,
+        "model_hash": true,
+        "confirm": true,
+        "all_cases": true,
+        "raw_model_hash": true,
+        "exact_native_logits": true,
+        "boundary": true
+      },
+      "status": "PASS",
+      "summary": {
+        "status": "PASS",
+        "scope": "representative sealed custom G7 only; independent full G7 batch separate, original CMM/Plastic CTM NOT_RUN",
+        "readouts": 5,
+        "correct": 3,
+        "model_sha256": "2de1f9f8292d736137f830163f41dcf2993ce1b1485ddbfe81529610d9d1ca74",
+        "rows_sha256": "1be7c385b8cd14a6d7636dcd7bc21ff03318470334bd5c96f70cad12ff24d1d8",
+        "plan_sha256": "c6293b29cbfc12a1787142c5e82addeb04c74088216b3d825ac8183c43c8def9",
+        "cpu_seconds": 12.123043,
+        "wall_seconds": 12.34997801100053
+      }
+    },
+    {
+      "training_seed": 641,
+      "checks": {
+        "summary_digests": true,
+        "source_hashes": true,
+        "model_hash": true,
+        "confirm": true,
+        "all_cases": true,
+        "raw_model_hash": true,
+        "exact_native_logits": true,
+        "boundary": true
+      },
+      "status": "PASS",
+      "summary": {
+        "status": "PASS",
+        "scope": "representative sealed custom G7 only; independent full G7 batch separate, original CMM/Plastic CTM NOT_RUN",
+        "readouts": 5,
+        "correct": 3,
+        "model_sha256": "5c843964e321fa5e21b5d7b25b55594eac1e6bb9f0444a92875c2b40b785cfa6",
+        "rows_sha256": "3dadf550d7eedc8d323b223949c54fa5f525fba23bb780281c917dbe3a5828c1",
+        "plan_sha256": "f33bc9aa74affa650b77cf3c840b3c7b718ac8743f3802a175413c5eb0ce462c",
+        "cpu_seconds": 10.589385000000002,
+        "wall_seconds": 10.769083472999228
+      }
+    },
+    {
+      "training_seed": 689,
+      "checks": {
+        "summary_digests": true,
+        "source_hashes": true,
+        "model_hash": true,
+        "confirm": true,
+        "all_cases": true,
+        "raw_model_hash": true,
+        "exact_native_logits": true,
+        "boundary": true
+      },
+      "status": "PASS",
+      "summary": {
+        "status": "PASS",
+        "scope": "representative sealed custom G7 only; independent full G7 batch separate, original CMM/Plastic CTM NOT_RUN",
+        "readouts": 5,
+        "correct": 3,
+        "model_sha256": "809cb5d8d972290d9a1d1d47573a00da5345f769c7a014d4a71ff7041677a648",
+        "rows_sha256": "b4e2eacc1e2b9700a3ff6554723775637c36e03289e266eedd0c1cdc08b2259b",
+        "plan_sha256": "bd4195c3d9c64cc8c5c994dc4b19668ccc1aae6d426e832759441991620dd7c7",
+        "cpu_seconds": 11.003683,
+        "wall_seconds": 11.185079384000346
+      }
+    }
+  ],
+  "readouts": 15,
+  "correct": 9,
+  "strata": {
+    "association/old": {
+      "correct": 3,
+      "n": 3
+    },
+    "association/new_seen": {
+      "correct": 3,
+      "n": 3
+    },
+    "affine/old": {
+      "correct": 0,
+      "n": 3
+    },
+    "affine/new_seen": {
+      "correct": 3,
+      "n": 3
+    },
+    "affine/new_unseen": {
+      "correct": 0,
+      "n": 3
+    }
+  },
+  "persistent_bytes": 1024,
+  "retained_active_upper_bytes": 2468,
+  "peak_worker_rss_kib": 224608,
+  "trusted_bootstrap_native_read_coverage": "PARTIAL",
+  "official_CMM_Plastic_CTM": "NOT_RUN"
+}

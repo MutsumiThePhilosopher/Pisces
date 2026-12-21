@@ -1,0 +1,46 @@
+{
+  "p01_direct_base_spec": "3757b43f4dc3c4eea0002fd7405b8069b7d7f1e4",
+  "remote_head_status": "coordinator reported read-only exact branch match before execution; not independently fetched by this reviewer due no network",
+  "p0_h03_reference_sha": "a1561f2649b6d1c9b2f446622ceeacb0b87bfc51",
+  "p0_h03_reference_tree": "237b3605ddd03f566f32a6a42a810e26586bf150",
+  "p0_delivery_manifest_sha256": "abb20904b2765841a70758dad5f659345500202b6c8071198f0996a26426570a",
+  "p0_recovered_files_verified": 386,
+  "input_spec_sha256": {
+    "Pisces_H02_内感知_内生动机与持续内部动力学_技术规范_v1.0(1).md": "3542c34d53cfb57758b97210e764ca7fe77e8d25727653edaf72c6e585bfce65",
+    "Pisces_H05-P0.1_Learning_Foundation_实验规范_v1.0(1).md": "1578e9b6225330e1574b7d681e614b4c5b23b3e6697f9d5aee53b85cd0c7828d",
+    "Pisces_H05_Neural_Continuity_技术规范_v1.0(1).md": "608d8070aabfa26c8abd31b335fd6fedf868d4d81cbd1dfc1dae186a5de4228d",
+    "Pisces_需求规格说明书_v0.1.md": "5aef396e4b5a9940d5a17f9205b2f2f2c3d2a2b88e6310d3494106b60d874507",
+    "Pisces_需求规格说明书_v0.2.md": "59641a38e70f7f650b68e11d97480e497c4c77423350f5f920e48c8d6c9dbb95",
+    "h03-spec/Pisces_H03-alpha.1_共享认知视图_开发说明.md": "96774cca9f4446e9581947791ef009b1edf93f820ac5f6ced2a286daad356e34",
+    "h03-spec/Pisces_H03-alpha.2_统一认知与表达_开发说明.md": "699e58bf9ed0616a9db44ad5fa4266eccaf57ef5b73b02710d2ce7abd8b52eaa",
+    "h03-spec/Pisces_H03-alpha.3_全局工作空间与注意力_开发说明.md": "a9bbd47fdf2f097e563cb37e0ec94bbfcb6842cd27b5089207d185f18a21b64a",
+    "h03-spec/Pisces_H03-alpha.4_多时钟持续认知与抢占_开发说明.md": "216402bb56dc44aa4a212b0191a82817d77b28c7265d8f016d608f10ebec084e",
+    "h03-spec/Pisces_H03-beta_记忆默认模式与异构计算_开发说明.md": "74e5be3f936d757e7ba672fee556ea5cd9d1576332e5d59f8079a73285a13923",
+    "h03-spec/Pisces_H03-v1.0_长期运行与综合验收_发布说明.md": "ead8100210326bcf4f84b531934e40cfeefa3105ca3c6eb9fca33f0f879dcac3",
+    "h03-spec/README.md": "ca81c517392268733d7fa9123072247ccc59cb021f34d1eefbc03ef5a10a721e"
+  },
+  "archive_spec_h03_zip_sha256_previously_verified": "834e6a720f03672aa452135ded4d79fed3f14a918ada8db7f82a16aa7c2c1fd0",
+  "frozen_p0_key_files": {
+    "baselines/core.py": "34428f7b97a4ae17920fd3be57f9750c2c3cc17a8d84bffcd6d89e675a5e702f",
+    "baselines/data.py": "856c0edf2fdf88d7c7d594f2cd200dcc90f9d5e528a771cb89a662f9ce388fda",
+    "baselines/diagnose.py": "0ae72f4810bbca2a86f1918371b4317e2c94874dacbdcb07e63090b54bcacfa7",
+    "baselines/run.py": "59fcddc9910fde5fda899b2e8b70f89c8942aace6915a0aac323d888d57703ed",
+    "baselines/schema.py": "eb549cd4b75f720a8632a6f7f146303ebd34ac3e4b101c43af008e2f60ad3ac5",
+    "harness/SUMMARY.json": "8514ab518b7820475191f6d8b7a8e1a7553367d68d839f2ad903bbef6f9405f2",
+    "review/INDEPENDENT_REVIEW.md": "49d7c924490671b050414614495b92e2123712f1bd25104adb86dfd21ce45eb2",
+    "spec/recommendation.md": "02ba7ad0ac0a5b524ff37934e3014d79ee5bf173e1f008b53b9be3e29e2cbd28",
+    "spec/requirements.md": "5da12cf9c5f3e8d309c4e6fef8c3d5fc6d9c99c4e877b06b178e59568a5834cc",
+    "spec/traceability.csv": "6298fcfb5924d83dc10053fed1dd54f97306f4593f9dba416eefc4f0b8e44e80",
+    "upstream_memory/probe_cells.py": "e873c6f44fd566cf61bbc55d5c485d6e70cd93059ea9f3014b5f0b8a86fe1818"
+  },
+  "approval": "2026-12-21 13:51 Beijing CPU-only 2h/4core-hours approved (coordinator relay); memory6GB/disk4GB aggregated; no network/GPU/API or production",
+  "upstream_pins": {
+    "ctm": "4a6c9c3a7fb5dc4bca6381cc7883a3b9252c6466",
+    "cmm": "2bdb6a4d9720aa5014cdb13fc9edcea701952fc7",
+    "plastic": "bbd20a0cefab40398e27b8118ecd2ed92d5729c0"
+  },
+  "P01_confirmation_status": "independent seed commitment available; actual seed withheld until model/config/K freeze; no confirmation outcome observed",
+  "confirmation_public_commitment_sha256": "67edcb147defe51173fb41bbfe4f33116ebe3e1ce1b4203d394228e9b6c44e95",
+  "blind_protocol_sha256": "30dc53d51ef2937408e0dcdb8920afb77dcde7f899d3301d6ae7998ad077e0a4",
+  "data_code_hash_list_sha256": "db49a0272e303b53bf8e8c3a67d3cba29929b2ebce61844dbc3af285fc465943"
+}

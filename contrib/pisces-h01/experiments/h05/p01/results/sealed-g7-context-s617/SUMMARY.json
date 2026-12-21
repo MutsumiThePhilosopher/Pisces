@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "scope": "representative sealed custom G7 only; independent full G7 batch separate, original CMM/Plastic CTM NOT_RUN",
+  "readouts": 5,
+  "correct": 3,
+  "model_sha256": "2de1f9f8292d736137f830163f41dcf2993ce1b1485ddbfe81529610d9d1ca74",
+  "rows_sha256": "1be7c385b8cd14a6d7636dcd7bc21ff03318470334bd5c96f70cad12ff24d1d8",
+  "plan_sha256": "c6293b29cbfc12a1787142c5e82addeb04c74088216b3d825ac8183c43c8def9",
+  "cpu_seconds": 12.123043,
+  "wall_seconds": 12.34997801100053
+}

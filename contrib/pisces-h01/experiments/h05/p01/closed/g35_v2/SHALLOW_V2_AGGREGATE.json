@@ -1,0 +1,133 @@
+{
+  "scope": "sealed representative exact candidate checks; G3/4/5 capability gate requires independent main evaluation",
+  "number_of_model_runs": 1,
+  "boundary_pass_runs": 1,
+  "readouts": 5,
+  "cpu_seconds_total": 14.075899,
+  "sum_wall_seconds": 14.267723801000102,
+  "models": [
+    {
+      "directory": "../../results/sealed-g35-shallow-v2-s11",
+      "namespace": "confirm",
+      "mode": "shallow",
+      "model_sha256": "4dcc2bd75b0879bf5aa7b15627270fa01dc819823843f0958a7f48e8e97af648",
+      "checks": {
+        "summary_hashes": true,
+        "source_hashes_match": true,
+        "cases_match_fixed_plan": true,
+        "confirm_commitment_matches": true,
+        "model_sha_locked": true,
+        "case_rows_all_verified": true
+      },
+      "boundary_status": "PASS",
+      "case_results": [
+        {
+          "family": "F05_COMB",
+          "checks": {
+            "arms": true,
+            "row_status": true,
+            "common": true,
+            "arm_results": true,
+            "each_arm_checks": true,
+            "raw_K0": true,
+            "raw_K0_repeat": true
+          },
+          "boundary_pass": true,
+          "query_arms": {
+            "K0": {
+              "correct": true,
+              "predicted": 3,
+              "query_changed_ticks": 0,
+              "idle_changed_state": false
+            },
+            "K0_repeat": {
+              "correct": true,
+              "predicted": 3,
+              "query_changed_ticks": 0,
+              "idle_changed_state": false
+            }
+          }
+        },
+        {
+          "family": "D03_COMB",
+          "checks": {
+            "arms": true,
+            "row_status": true,
+            "common": true,
+            "arm_results": true,
+            "each_arm_checks": true,
+            "raw_K0": true
+          },
+          "boundary_pass": true,
+          "query_arms": {
+            "K0": {
+              "correct": false,
+              "predicted": 3,
+              "query_changed_ticks": 0,
+              "idle_changed_state": false
+            }
+          }
+        },
+        {
+          "family": "TRANSFER",
+          "checks": {
+            "arms": true,
+            "row_status": true,
+            "common": true,
+            "arm_results": true,
+            "each_arm_checks": true,
+            "raw_K0": true
+          },
+          "boundary_pass": true,
+          "query_arms": {
+            "K0": {
+              "correct": false,
+              "predicted": 3,
+              "query_changed_ticks": 0,
+              "idle_changed_state": false
+            }
+          }
+        },
+        {
+          "family": "F02",
+          "checks": {
+            "arms": true,
+            "row_status": true,
+            "common": true,
+            "arm_results": true,
+            "each_arm_checks": true,
+            "raw_K0": true
+          },
+          "boundary_pass": true,
+          "query_arms": {
+            "K0": {
+              "correct": true,
+              "predicted": 2,
+              "query_changed_ticks": 0,
+              "idle_changed_state": false
+            }
+          }
+        }
+      ],
+      "arm_totals": {
+        "K0": {
+          "correct": 2,
+          "scored": 4
+        },
+        "K0_repeat": {
+          "correct": 1,
+          "scored": 1
+        }
+      },
+      "actual_readouts": 5,
+      "cpu_seconds": 14.075899,
+      "wall_seconds": 14.267723801000102,
+      "max_worker_peak_rss_kib": 227864,
+      "conservative_worker_peak_sum_kib": 446856,
+      "max_declared_retained_bytes": 2708,
+      "max_persistent_state_bytes": 1024,
+      "median_worker_model_compute_ms": 1.059426,
+      "summary_sha256": "acc612879cb7ac07ef95bf5314e01cea9145e78136966c61d9fe16b5f7959065"
+    }
+  ]
+}

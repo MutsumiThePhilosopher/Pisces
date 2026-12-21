@@ -1,0 +1,61 @@
+{
+  "base_commit": "3757b43f4dc3c4eea0002fd7405b8069b7d7f1e4",
+  "source_commit": "2c0463e0f3b3db8d80d39042dcb15f13513f0f23",
+  "scope": "authorized public subset of completed synthetic CPU research",
+  "modified_for_publication": [
+    {
+      "path": "README.md",
+      "original_sha256": "bf1aad5b7cf9fcc7789b0cb53fbe249558d17cda0fb312320eade94c5229642f",
+      "reason": "update README to distinguish authorized public subset from private full archive"
+    },
+    {
+      "path": "ops/budget.py",
+      "original_sha256": "d70d34b0c715ad0e1f485c781e59ac08c0b4fabe0a77f66b198a921e70e6ebb3",
+      "reason": "remove private host directory; retain historical default deadline with explicit local reproduction override"
+    },
+    {
+      "path": "prereg/COMPLETED_SEED_REVEALS.json",
+      "original_sha256": "ac063c5fce29e4f8d4361ea86a3edebf123bb82eea2635f311e93c54f0e758f8",
+      "reason": "completed synthetic seed evidence authorized for publication; scope annotation only"
+    }
+  ],
+  "compressed_exact_summaries": [
+    {
+      "path": "deliberation/development_idle_partial.json.gz",
+      "uncompressed_path": "deliberation/development_idle_partial.json",
+      "uncompressed_sha256": "e7ce5f640829f8edf53177db9d6837bf05f3d6dab5088b3105d20394375f1cd8"
+    },
+    {
+      "path": "deliberation/development_idle_summary.json.gz",
+      "uncompressed_path": "deliberation/development_idle_summary.json",
+      "uncompressed_sha256": "83de0fb33be87749958e03692b8076d1bbd185a4d22d4526258c410d8439c903"
+    },
+    {
+      "path": "deliberation/development_summary.json.gz",
+      "uncompressed_path": "deliberation/development_summary.json",
+      "uncompressed_sha256": "6cc89944c44b668978d6a87086de3206ea1537b4f30a02b24dbfde7a28e64e03"
+    },
+    {
+      "path": "deliberation/record_alignment_baseline_s11.json.gz",
+      "uncompressed_path": "deliberation/record_alignment_baseline_s11.json",
+      "uncompressed_sha256": "35a34c4188032e501955e7f72d6489d11734f0cdcb2b29eab6f0933a13e04b55"
+    },
+    {
+      "path": "deliberation/retention_untrained_composition.json.gz",
+      "uncompressed_path": "deliberation/retention_untrained_composition.json",
+      "uncompressed_sha256": "3142066d21d9a76bfbc180daeb03887c08ab8d7c79f2406e45544dc002334d0f"
+    },
+    {
+      "path": "results/confirm_g35/G35_SUMMARY.json.gz",
+      "uncompressed_path": "results/confirm_g35/G35_SUMMARY.json",
+      "uncompressed_sha256": "d6042c7c08e5f5f1e7f417ffd1ceb2328a99e55e69b41340ad81abdc86e65c76"
+    }
+  ],
+  "omitted_categories": [
+    "raw outcomes and frozen weights stored separately",
+    "diagnostic traces, local Git bundle, private transfer receipts and package helpers",
+    "original private inputs",
+    "bulk logs"
+  ],
+  "original_full_manifest_sha256": "d1ec423fa6c08e9abca716f15665445b07e9566e92f6cc48b0bb8d71a1a17724"
+}

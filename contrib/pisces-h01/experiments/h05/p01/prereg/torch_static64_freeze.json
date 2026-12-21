@@ -1,0 +1,62 @@
+{
+  "model_kind": "base",
+  "query_K": 0,
+  "candidates": [
+    {
+      "seed": 11,
+      "path": "results/foundation/frozen-static-stateless/static64-11-0b2028c3079f.npz",
+      "sha256": "0b2028c3079f65d26af7ee8b13732c39b73a1b3d7fae018eaf4b348b9e4e9dfc",
+      "train_manifest_sha256": "e3ce068ffca6018113b220a8e1292aecef8efc2f1343b356295e3f875df720ec",
+      "train_progress_sha256": "d958c7135e72f0b065da2474bed44bdf2b037284a3a769a2d0b08c976c817c7a",
+      "train_exit_sha256": "fdd5445d1ce0596332c37cd8489c211eab9172baac08aac3c9b381dad59e119b",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    },
+    {
+      "seed": 23,
+      "path": "results/foundation/frozen-static-stateless/static64-23-c64f7d3830c5.npz",
+      "sha256": "c64f7d3830c5e1f47647f664ff4fb2f7e8b17eab881b1f5833eb4af810959369",
+      "train_manifest_sha256": "4dfbefc88b99ab017758417c148a5cd79a85136d0f7c0957cd12a09c54f3ea7a",
+      "train_progress_sha256": "e04d86067f1e281d9d25765c96d85434ee28b0dece43aa70706d91caf4904662",
+      "train_exit_sha256": "b276bba77af1416dbc2a58e1c78d4647436bb1451cf8c10575fddb339fa7f077",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    },
+    {
+      "seed": 47,
+      "path": "results/foundation/frozen-static-stateless/static64-47-7b828d8ba463.npz",
+      "sha256": "7b828d8ba46302acbdfb0c0d13efb1837368dbf6affb867bc1086bfb7a8b3eeb",
+      "train_manifest_sha256": "53570eb7c479a83251facb409ecdaa83484fdddf927730d293eb7f8ad55189ff",
+      "train_progress_sha256": "07fa2cb087edd47252368ef299ee2621f743ee128b535616d0a57b8dfc253e54",
+      "train_exit_sha256": "8aad0f299f8ebb12ba1fcbf31bba7d69ef95148adaff84f6040788110e24f033",
+      "steps": 2000,
+      "worlds": 64000,
+      "q_per_world": 8
+    }
+  ],
+  "inputs": {
+    "models/core.py": "1f2def0e9341ff338cd6e0f543b01fdcba157a49139403184eeb7eca7a298605",
+    "train/foundation.py": "378bb8a69076a9ef38eb77ce18ea9c26a0b6b0bddaadd8bdca54c57886791386",
+    "p01_schema.py": "99e779013a83e705df2cf823b3d54601e2a69c99bd24aef2dc8280892a16d669",
+    "p01_data.py": "740ea2183de496fe2ecf08ea63072508c9b7bf9abcb1ad7933d67cb0697ab116"
+  },
+  "train_spec": {
+    "group": "static64",
+    "state_bytes": 260,
+    "updates": 2000,
+    "batch": 32,
+    "queries_after_history": 8,
+    "mix": "interference",
+    "fixed128": false,
+    "seeds": [
+      11,
+      23,
+      47
+    ],
+    "lr": 0.004,
+    "torch": "2.9.1+cpu",
+    "scope": "synthetic train/dev only"
+  }
+}
