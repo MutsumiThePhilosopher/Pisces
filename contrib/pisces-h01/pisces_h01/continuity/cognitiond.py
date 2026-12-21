@@ -26,6 +26,21 @@ def correspondence(j):
     return key("operator.private",j.control.root,j.instance)
 
 
+def needs_reconciliation(j):
+    """Between launches, only unsettled authority can turn a local error into a stop."""
+    with j._mutex:
+        for (kind, _), row in j.records.items():
+            data = row.data
+            if kind == "unit" and data["accounting"] not in ("known", "withdrawn", "not_submitted"):
+                return True
+            if kind == "action" and (data.get("partial") or data.get("pending") or
+                                     data["state"] in ("running", "dispatching", "cancelling")):
+                return True
+            if kind in ("unit", "action", "reply", "part") and data["state"] == "unknown":
+                return True
+    return False
+
+
 def ordinary(j, now):
     """Ignore the dedicated conversation thread, open effects and frozen transfers."""
     direct = correspondence(j)
@@ -87,6 +102,46 @@ def maintenance(j, cfg, controls):
         deadline=value(r.db,"SELECT min(p.deadline) FROM predictions p JOIN decisions d "
                        "ON d.prediction=p.id WHERE d.status='pending' AND p.deadline>?",(r.now(),))
         return dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+
+
+def _settled_local_command_failure(gate, stretch, service, units):
+    """Only this proven effect-free failure may release the slice and continue."""
+    j, seal = gate.j, service.data
+    if (stretch.finish!="failed" or stretch.role!="monolith" or not stretch.run
+            or gate.controls.status("monolith") or gate.ledger.pending()
+            or seal["state"]!="closed" or seal["owner"]!=j.epoch or seal["reason"]!="failed"
+            or seal["segment"]!=stretch.id or seal["thread"]!=stretch.thread
+            or seal["role"]!=stretch.role or seal["run"]!=stretch.run
+            or seal["errors"] or stretch.errors or seal["units"]!=stretch.units or seal["jobs"]!=stretch.jobs
+            or type(seal.get("code")) is not int or not 0 < seal["code"] < 124
+            or not units or not stretch.jobs):
+        return False
+    admissible=set()
+    for unit in units:
+        receipt=unit.get("receipt") or {}
+        if (unit["role"]!="monolith" or unit["thread"]!=stretch.thread
+                or unit["epoch"]!=j.epoch or unit["grant"]!=j.grant
+                or unit["segment"]!=stretch.id or unit["state"]!="completed"
+                or unit["accounting"]!="known" or unit.get("presented") is None
+                or receipt.get("harness_end") is not True or receipt.get("remote_end") is not True
+                or unit["manifest"].get("first_reply") or unit["manifest"].get("side_draft")
+                or unit["manifest"].get("read_test")):
+            return False
+        admissible.add(unit["request"])
+    for job in stretch.jobs:
+        row=j.get("action",job)
+        if not row:
+            return False
+        d=row.data
+        if (d["request"] not in admissible or d["thread"]!=stretch.thread
+                or d["role"]!="monolith" or d["run"]!=stretch.run
+                or d["epoch"]!=j.epoch or d["grant"]!=j.grant
+                or d["state"]!="failed" or d["reason"]!="command_error"
+                or type(d.get("rc")) is not int or not 0 < d["rc"] < 124
+                or d.get("attempts")!=1 or d.get("started") is None
+                or not d.get("result") or d.get("pending") or d.get("partial") or d["effects"]):
+            return False
+    return True
 
 
 class Cognition:
@@ -357,14 +412,18 @@ class Cognition:
         repeat=(digest==prior and digest==previous.get("material") and
                 not has_input and stretch.finish=="local_final")
         streak=previous.get("repeat",0)+1 if repeat else 0
-        dormant=streak>=self.cfg.repeat_limit and t.data["state"]=="runnable"
-        if dormant:
+        service_ref=j.get("service",stretch.id,required=True)
+        local_failure=_settled_local_command_failure(self.g,stretch,service_ref,rows)
+        dormant=t.data["state"]=="runnable" and (
+            streak>=self.cfg.repeat_limit or local_failure and digest==prior
+            and not t.data["waiting"] and not list(self.g.inbox.relevant(tid)))
+        finish="local_command_failed" if local_failure else stretch.finish
+        if dormant or local_failure or stretch.errors or stretch.code:
             self.arbiter.yield_focus(tid)
         state=dict(at=j.clock(),through=stretch.id,material=digest,repeat=streak,
-                   changed=digest!=prior,attempted=len(rows),finish=stretch.finish,
+                   changed=digest!=prior,attempted=len(rows),finish=finish,
                    provider_ms=service, rest_until=j.clock()+self.grant.rest_ms)
         runtime=j.get("runtime",self.grant.id,required=True)
-        service_ref=j.get("service",stretch.id,required=True)
         await asyncio.to_thread(j.emit,"runtime.clock",[
             change("queue",tid,prior_run,state),
             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
@@ -373,34 +432,34 @@ class Cognition:
             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
                    semantic_change="unassessed",workset_changed=state["changed"]))
         if dormant:
-            await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
-                                    "repeated_material",refs=[service_ref.ref])
+            try:
+                await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
+                                        "local_command_failed" if local_failure else "repeated_material",
+                                        refs=[service_ref.ref])
+            except Rejected as exc:
+                if not local_failure or str(exc) not in ("stale_revision","migration_frozen"):
+                    raise
         if self.g.peer_relay:
             await asyncio.to_thread(self.g.peer_relay.settle,tid,service_ref.ref)
         if self.g.image_cognition:
             await asyncio.to_thread(self.g.image_cognition.settle_idle,tid,service_ref.ref,
                                     interrupted=stretch.finish in ("yield","drain","stale"),
                                     modified=state["changed"],completed=stretch.finish=="local_final")
-        if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
-                                  "proposal_rejected","stale","output_limit"):
-            self.failures.append(stretch.finish)
-            self.done=self.controls.status() or "segment_failed"
-        if any(u["state"]=="unknown" for u in rows):
-            self.done="reconciliation_required"
+        # The immutable service and queue retain the exact outcome. Neither
+        # an exit code nor a diagnostic string is a period control message.
         self.current=None
         if self.displayed:
             await self.displayed(stretch,self.ended)
 
     def stop_reason(self):
-        if self.done:
-            return self.done
-        if self.controls.status():
-            return self.controls.status()
+        control = self.controls.status()
+        if control or self.done:
+            return control or self.done
         if self.g.draining:
             return "drain"
         if self.foreground or self.h.launches or self.g.active or self.g.admitting:
             return None
-        if self.g.ledger.pending():
+        if needs_reconciliation(self.j):
             return "reconciliation_required"
         if not self.g.ledger.remaining():
             return "budget"
