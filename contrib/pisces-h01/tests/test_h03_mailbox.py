@@ -24,7 +24,9 @@ class Dual(AsyncCase):
     count=base.Direct.count
 
     def exercise(self, arm):
-        flash=arm=="flash"
+        flash=arm in ("flash","late_flash","later_flash")
+        late=arm in ("late_terra","late_flash","later_terra","later_flash")
+        before_expiry=2 if arm.startswith("later_") else 1
         lost=arm=="lost"
         async def run(j,t,g,terra):
             if flash:
@@ -45,6 +47,8 @@ class Dual(AsyncCase):
             backend=SimpleNamespace(io=SimpleNamespace(send=send),gate=g,closed=False)
             client=backend.mail=period_mail.Client(backend)
             parts=("I checked the east inlet.","The west side is unverified.")
+            if before_expiry==2:
+                parts+=("The tide is changing.",)
             code=literal("reply","NO_REPLY" if arm=="decline" else "\n[[next]]\n".join(parts))
             roles=[]
             packets=[]
@@ -99,9 +103,16 @@ class Dual(AsyncCase):
                 with self.assertRaises(Rejected):
                     outer.claim(outer.latest,uuid4())
                 real_submit=slack_gate.Exchange.submit
+                submitted=[]
                 def simulate(ex,packet):
                     result=real_submit(ex,packet)
+                    submitted.append(packet["body"])
                     self.time+=4
+                    if late and len(submitted)==before_expiry:
+                        # An admitted post finishes after the worker timer. A later
+                        # part must not borrow the first part's admission.
+                        clock=g.controls.monotonic
+                        g.controls.monotonic=lambda:clock()+g.grant.tool_seconds+4
                     if lost:
                         raise OSError("synthetic receipt loss")
                     return result
@@ -130,9 +141,26 @@ class Dual(AsyncCase):
                 self.assertEqual(outer.claimed,row["unit"])
                 with self.assertRaises(Rejected):
                     outer.claim(outer.latest,row["unit"])
-                self.assertEqual(self.count(),1 if lost else 2)
+                self.assertEqual(self.count(),before_expiry if late else 1 if lost else 2)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-                if lost:
+                if late:
+                    self.assertEqual(len(outer.confirmed),before_expiry)
+                    self.assertEqual(submitted,list(parts[:before_expiry]))
+                    self.assertEqual([v["index"] for k,v in records if k.startswith("mail-attempt-")],
+                                     list(range(1,before_expiry+1)))
+                    self.assertEqual(len(j.items("part")),before_expiry-1)
+                    self.assertFalse(outer.unknown or dm.outbound.blocked)
+                    self.assertNotIn("tool_expired",result.errors)
+                    sent=j.get("action",result.jobs[0]).data
+                    self.assertEqual((sent["state"],sent["rc"],sent["pending"]),("finished",0,None))
+                    receipt,=sent["effects"]
+                    self.assertEqual(receipt["operation"],"slack")
+                    self.assertEqual(receipt["receipt"],hashed({"purpose":"reply",
+                        "parts":["simulated"]*before_expiry+["withheld"],"reason":"tool_expired",
+                        "requested":len(parts),"simulation":True}))
+                    self.assertEqual(len(self.native.rows("reply_claim")),1)
+                    self.assertFalse(g.ledger.pending())
+                elif lost:
                     self.assertTrue(dm.outbound.blocked)
                     self.assertTrue(outer.unknown)
                 else:
@@ -142,7 +170,7 @@ class Dual(AsyncCase):
                     stream=read(j,g.grant,replace(invoke(t),segment=packets[0].envelope["segment"]))
                     self.assertEqual([x["text"] for x in stream[0][0]["parts"]],list(parts))
                 await outer.close()
-        self.drive(run,calls=12,paired_dm=True,reply_parts=2,policy_version=MIXED,
+        self.drive(run,calls=12,paired_dm=True,reply_parts=before_expiry+1,policy_version=MIXED,
             scheduling=Scheduling(shared_mind=True,unified_agency=True,image_cognition=True),
             extra=(Provider(companion(11 if flash else 6,"synthetic")),),
             options=dict(workspace=True),duration=240000)
@@ -153,6 +181,10 @@ class Dual(AsyncCase):
     def test_terra(self): self.exercise("terra")
     def test_decline(self): self.exercise("decline")
     def test_flash(self): self.exercise("flash")
+    def test_late_terra_receipt_does_not_start_second_part(self): self.exercise("late_terra")
+    def test_late_flash_receipt_does_not_start_second_part(self): self.exercise("late_flash")
+    def test_late_terra_second_receipt_does_not_start_third_part(self): self.exercise("later_terra")
+    def test_late_flash_second_receipt_does_not_start_third_part(self): self.exercise("later_flash")
     def test_stop_before_lease(self): self.exercise("stop")
     def test_unknown(self):
         # The simulated loss must reach the real Slack bridge exactly once.

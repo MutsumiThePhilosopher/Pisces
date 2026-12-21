@@ -471,6 +471,7 @@ class Reply:
         self.allow_notes = False
         self.compose = self.delivery = None
         self.parts, self.work = (), None
+        self.tool_guard = None
 
     def authorize_catchup(self,trigger):
         from ..codec import native_time
@@ -499,6 +500,8 @@ class Reply:
         return ("DEFER: "+self.work+"\n" if self.work else "")+self.parts[0]
 
     def check(self, role="responder"):
+        if self.tool_guard is not None:
+            self.tool_guard()
         self.d.allowed()
         if self.g.cfg.unified_agency:
             self.g.controls.check("monolith")
@@ -533,6 +536,7 @@ class Reply:
 
     async def first(self, unit, parts, guard):
         """Only a sealed Monolith action may acquire a first-post lease here."""
+        self.tool_guard = guard
         guard()
         self.check("monolith")
         require(self.g.cfg.unified_agency and unit["role"]=="monolith" and
@@ -555,7 +559,7 @@ class Reply:
             self.check("monolith")
             await asyncio.to_thread(self.n.call,"chat","reply","--reply-to",self.incoming,
                                     self.ticket["address"],data=parts[0])
-            await self.complete()
+            return await self.complete()
         finally:
             if self.lease:
                 await self.close(None,1)
@@ -674,7 +678,14 @@ class Reply:
         if action:
             await self.d.outbound.open(self,action,self.parts[0])
         elif len(self.parts)>1:
-            result=await self.d.outbound.group(self.envelope,"reply",self.parts[1:],self.data["version"])
+            # The first reply lease is closed. Each new part still needs
+            # the original job's live execution budget.
+            result=await self.d.outbound.group(self.envelope,"reply",self.parts[1:],self.data["version"],
+                                               guard=self.tool_guard)
+            if self.tool_guard and result.get("reason")=="tool_expired":
+                require(result["parts"][-1:] == ["withheld"] and
+                        all(s in ACK for s in result["parts"][:-1]),"partial_reply")
+                return result
             require(len(result["parts"])==len(self.parts)-1 and
                     all(s in ACK for s in result["parts"]),"partial_reply")
         return {}

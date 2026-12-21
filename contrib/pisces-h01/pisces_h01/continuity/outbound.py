@@ -84,11 +84,17 @@ class Outbound:
         from .direct import Reply
         async with self.d.acting:
             job=Reply(self.d,self.proposed_reply(u,version))
-            await job.first(u,parts,guard)
+            outcome=await job.first(u,parts,guard)
             state=self.j.get("reply",job.id).data["state"]
             tail=sorted((p.data["index"],p.data["state"]) for p in self.j.items("part").values()
                         if p.data["request"]==u["request"] and p.data["purpose"]=="reply")
-            return dict(purpose="reply",parts=[state]+[s for _,s in tail],simulation=not self.d.real)
+            delivered=[state]+[s for _,s in tail]
+            if outcome and outcome.get("reason")=="tool_expired":
+                require(state in ACK and len(delivered)<len(parts)
+                        and tail==list(enumerate(outcome["parts"][:-1],2)),"partial_reply")
+                return dict(purpose="reply",parts=delivered+["withheld"],simulation=not self.d.real,
+                            requested=len(parts),reason="tool_expired")
+            return dict(purpose="reply",parts=delivered,simulation=not self.d.real)
 
     def product(self, u, op, text):
         version = u["manifest"].get("communication",{}).get("version")
@@ -225,8 +231,11 @@ class Outbound:
                     refs=[ref]
                     if state not in ACK:
                         break
-            except (Rejected,Fault):
+            except (Rejected,Fault) as exc:
                 statuses.append("withheld")
+                if op=="reply" and guard and isinstance(exc,Rejected) and str(exc)=="tool_expired":
+                    return dict(purpose=op,parts=statuses,requested=len(parts),reason="tool_expired",
+                                confirmed=sum(s=="sent" for s in statuses),simulation=not self.d.real)
         return dict(purpose=op,parts=statuses,requested=len(parts),
                     confirmed=sum(s=="sent" for s in statuses),simulation=not self.d.real)
 
