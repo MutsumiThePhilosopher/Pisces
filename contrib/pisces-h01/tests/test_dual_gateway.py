@@ -433,8 +433,14 @@ class SingleSlot(AsyncCase):
             self.assertEqual(g2, g.grant)
             with self.assertRaises(Rejected):
                 replace(g.grant, max_outstanding=2)
+            # Zero is an explicit synthetic or authorized paired cadence.
+            self.assertEqual(g.grant.purpose, "synthetic")
+            self.assertEqual(replace(g.grant, rest_ms=0).rest_ms, 0)
+            for delay in (-1, 1, 299999):
+                with self.subTest(delay=delay), self.assertRaises(Rejected):
+                    replace(g.grant, rest_ms=delay)
             with self.assertRaises(Rejected):
-                replace(g.grant, rest_ms=0)
+                replace(g.grant, purpose="private", rest_ms=0)
             nested = Threads(j).open("Another interest")
             first = await g.submit(invoke(tid))
             self.assertTrue(first.usable)

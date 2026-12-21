@@ -21,16 +21,23 @@ def lost_terra(r):
                         ("calls", "usage", "retries", "activity_hash", "first_ms", "protocol")))
 
 
-def recap_timeout(r):
-    """Only an acknowledged, output-free Terra recap can use the idle hold."""
+# One sealed retry notification. These digests identify existing evidence,
+# never an error string or a class of otherwise retryable requests.
+RETRY_RECEIPT = "85f7ee6b68627bc9feb9486a46c1b3bff9843845048556ccf3edfa1fecf4be1c"
+RETRY_PROOF = "77eabb0b3a49b6588985a3c342c961e6ebf208124426af83f86364fb6793976a"
+RECAP_UNTIL_MS = 1797897600000
+
+
+def _empty_recap(r, reason, notices):
+    """Check an acknowledged, output-free cold Terra submission."""
     if not isinstance(r, dict):
         return False
     proto = r.get("protocol")
     return bool(
         r.get("provider") == "codex" and r.get("state") == "unknown"
-        and r.get("reason") == "idle_timeout" and r.get("remote_end") is False
+        and r.get("reason") == reason and r.get("remote_end") is False
         and r.get("harness_end") is True and r.get("effort_basis") == "request_ack"
-        and r.get("effort") == "high" and type(r.get("retries")) is int and not r["retries"]
+        and r.get("effort") == "high" and type(r.get("retries")) is int and r["retries"] == notices
         and all(k in r and r[k] is None for k in ("calls", "first_ms", "usage"))
         and r.get("result_hash") == hashed([None, ()])
         and isinstance(r.get("activity_hash"), str) and len(r["activity_hash"]) == 64
@@ -42,6 +49,15 @@ def recap_timeout(r):
     )
 
 
+def recap_timeout(r):
+    return _empty_recap(r, "idle_timeout", 0)
+
+
+def retry_notice(r):
+    return (_empty_recap(r, "provider_internal_retry", 1) and hashed(r) == RETRY_RECEIPT
+            and r["protocol"]["capacity"].get("effective_tokens") == 400000)
+
+
 def recap_input(u):
     """Use the existing digest of the native prompt, without keeping another copy."""
     parts = u.get("manifest", {}).get("included", ())
@@ -51,12 +67,20 @@ def recap_input(u):
     return None
 
 
-def idle_recap(u):
+def _recap(u, check):
     r = u.get("receipt")
-    return bool(u.get("role") == "recap" and recap_timeout(r) and recap_input(u)
+    return bool(u.get("role") == "recap" and check(r) and recap_input(u)
                 and u.get("inactivity_ms") == 63000 and u.get("receive") == 2048
                 and u.get("effort") == "high" and u.get("retry_of") is None
                 and u["manifest"].get("capacity") == r["protocol"]["capacity"])
+
+
+def idle_recap(u):
+    return _recap(u, recap_timeout)
+
+
+def interrupted_recap(u):
+    return _recap(u, retry_notice) and u.get("cancel_at") is None
 
 
 def quarantined(u):
@@ -70,7 +94,8 @@ def quarantined(u):
                 and q.get("schema") == "pisces.terra-hold/1" and q.get("hold") == TERRA_HOLD
                 and q.get("receipt") == hashed(r)
                 and (lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
-                     or idle_recap(u) and q.get("recap") is True and q.get("sent") == 0)
+                     or (idle_recap(u) or interrupted_recap(u) and hashed(q) == RETRY_PROOF)
+                     and q.get("recap") is True and q.get("sent") == 0)
                 and all(u.get(k) == q.get(k) == r.get(k) for k in ("grant", "epoch", "request"))
                 and all(u.get(k) == r.get(k) for k in ("provider", "generation", "model")))
 

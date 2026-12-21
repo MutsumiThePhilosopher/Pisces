@@ -359,11 +359,15 @@ class Launch:
             # submitted again by the next ordinary wake. The native recap
             # builder can still render its existing sealed summaries.
             from ..codec import hashed
-            from .ledger import quarantined, recap_input
+            from .ledger import RECAP_UNTIL_MS, interrupted_recap, quarantined, recap_input
             fingerprint = hashed(prompt)
-            if any(row.data.get("role") == "recap" and quarantined(row.data)
-                   and recap_input(row.data) == fingerprint
-                   for row in self.j.items("unit").values()):
+            holds = [row.data for row in self.j.items("unit").values()
+                     if row.data.get("role") == "recap" and quarantined(row.data)]
+            # Two consecutive failed optional rollups on this paired window.
+            # Keep the existing summaries and leave all foreground roles alone.
+            paused = (self.g.grant.paired_dm and self.g.grant.until_ms <= RECAP_UNTIL_MS
+                      and len(holds) >= 2 and any(interrupted_recap(u) for u in holds))
+            if paused or any(recap_input(u) == fingerprint for u in holds):
                 return dict(role="recap", boundary="unconfirmed_recap")
         material=steps=excluded=()
         if self.g.grant.native_history and self.reply and role in ("responder","notes"):

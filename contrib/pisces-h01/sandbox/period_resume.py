@@ -9,8 +9,23 @@ import os
 from pisces_h01.codec import hashed, require, uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import change, digest, integer
-from pisces_h01.continuity.ledger import idle_recap, lost_terra, quarantined, recap_timeout
-from pisces_h01.continuity.policy import MIXED, OWL, TERRA_HOLD, UNLIMITED, Grant, PublicGrant
+from pisces_h01.continuity.ledger import (
+    RETRY_PROOF,
+    idle_recap,
+    interrupted_recap,
+    lost_terra,
+    quarantined,
+    recap_timeout,
+    retry_notice,
+)
+from pisces_h01.continuity.policy import (
+    MIXED,
+    OWL,
+    TERRA_HOLD,
+    UNLIMITED,
+    Grant,
+    PublicGrant,
+)
 
 from . import period_sharing as sharing
 
@@ -25,6 +40,10 @@ ANCHOR = "2b8fcda79ce5c74677d2eaa3b4dd62addbb2c91b6c9972d179a38001205da66b"
 OUTER = "bb9902d800176a0fd0fcd67fcd80fc773b84938d6e1dec124bfc23431d787ac2"
 FIRST_TICKET = "9231f6f252af5d73f9714acd256809bdf69c36f12b17ae1cf1ab540e0353e698"
 FIRST_MAIL = "4b80f2fa2d62d67398760a510fda01aac250fffa071992366772c3619c70976c"
+RETRY_GENERATION = 73
+RETRY_PARENT = "cd0fc6ec281428069b68ec6202ea74cc0354ebaf301eed98bc4379d5e3d11497"
+RETRY_ANCHOR = "5f8d6e92df58fb8c10ef4b260b5411533ed289a64a6c7e21675a12e8072a6e27"
+RETRY_OUTER = "05539d9774e2ca7a6cc0ec0c5b11a8ed15187f3360d01e277be473135085d6a9"
 EARLIEST = 1797839691
 UNTIL = sharing.UNTIL
 INBOX = sharing.INBOX
@@ -59,16 +78,23 @@ def matches(obj, proof):
             and (proof.get("recap") is True if public_hold(obj) else "recap" not in proof))
 
 
+def reviewed_retry(obj, parent):
+    return (public_hold(obj) and public_hold(parent)
+            and obj["generation"] == RETRY_GENERATION
+            and obj["reviewed"] == RETRY_PROOF
+            and hashed(parent) == RETRY_PARENT)
+
+
 def inherited(obj, parent, started):
-    from .period_epoch import FIXED
     from . import period_cadence as cadence
+    from .period_epoch import FIXED
 
     initial = obj["generation"] == GENERATION
-    if public_hold(obj):
-        # The only submission in that block was the lost auxiliary request.
-        if not (cadence.explicit(parent) and parent["allow"] == cadence.READ
-                and obj["generation"] > GENERATION and parent["until"] == UNTIL):
-            return False
+    # The first idle-timeout disposition was a sole auxiliary request.
+    initial_recap = (cadence.explicit(parent) and parent["allow"] == cadence.READ
+                     and obj["generation"] > GENERATION and parent["until"] == UNTIL)
+    if public_hold(obj) and not (initial_recap or reviewed_retry(obj, parent)):
+        return False
     return (
         window(obj, started)
         and (sharing.explicit(parent) and hashed(parent) == PARENT if initial else
@@ -110,6 +136,33 @@ def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent,
     return proof
 
 
+def retry_history(view, units, report):
+    """Only the pinned block with five completed actions and one withdrawal."""
+    if (report["generation"] != RETRY_GENERATION or len(units) != 7
+            or not interrupted_recap(units[-1]) or view.epoch != 31):
+        return False
+    good, withdrawn = units[:5], units[5]
+    ids = {u["request"] for u in good}
+    actions = [x.data for x in view.items("action").values() if x.data.get("grant") == view.grant]
+    return (
+        len(ids) == 5 and len(actions) == 5
+        and all(u["role"] == "monolith" and u["provider"] == "deepseek" for u in units[:6])
+        and all(u["state"] == "completed" and u["accounting"] == "known"
+                and u["receipt"].get("calls") == 1 for u in good)
+        and withdrawn["state"] == "rejected" and withdrawn["accounting"] == "withdrawn"
+        and withdrawn.get("presented") is None
+        and withdrawn["receipt"].get("reason") == "changed_before_send"
+        and withdrawn["receipt"].get("calls") == 0
+        and all(a["state"] == "finished" and a.get("result") is not None
+                and a.get("request") in ids and a.get("role") == "monolith"
+                and not a.get("pending") and not a.get("partial") for a in actions)
+        and not any(x.data.get("grant") == view.grant
+                    for kind in ("reply", "part") for x in view.items(kind).values())
+        and hashed([RETRY_GENERATION, report["continuity_digest"], view.grant,
+                    view.epoch, hashed(units[-1]["receipt"])]) == RETRY_ANCHOR
+    )
+
+
 def finding(view, report):
     """Read-only verification on the isolated copy. A count alone never identifies the unit."""
     from .continuity_vault import unsettled
@@ -127,8 +180,9 @@ def finding(view, report):
         return None
     u = units[-1]
     r, req = u["receipt"], u["request"]
-    recap = idle_recap(u)
-    if recap and (len(units) != 1 or report["generation"] <= GENERATION
+    retry = retry_history(view, units, report)
+    recap = idle_recap(u) or retry
+    if recap and not retry and (len(units) != 1 or report["generation"] <= GENERATION
                   or any(x.data.get("grant") == view.grant
                          for kind in ("action", "reply", "part")
                          for x in view.items(kind).values())):
@@ -141,9 +195,9 @@ def finding(view, report):
         and u["provider"] == "codex"
         and u.get("wire_hash")
         and u.get("presented")
-        and u.get("cancel_at")
         and u.get("ended_at")
-        and u["reserved_at"] <= u["presented"] <= u["cancel_at"] <= u["ended_at"]
+        and u["reserved_at"] <= u["presented"] <= u["ended_at"]
+        and (retry or u.get("cancel_at") and u["presented"] <= u["cancel_at"] <= u["ended_at"])
         and all(r[k] == u[k] for k in ("grant", "epoch", "request", "generation", "model", "provider"))
         and not any(
             x.data.get("request") == req or x.data.get("pending") or x.data.get("partial")
@@ -167,7 +221,7 @@ def finding(view, report):
         report["generation"], report["continuity_digest"], view.grant, PARENT, hashed(r)
     ):
         return None
-    return evidence(
+    result = evidence(
         report["generation"],
         report["continuity_digest"],
         view.grant,
@@ -178,6 +232,7 @@ def finding(view, report):
         len(posts),
         recap=recap,
     )
+    return result if not retry or hashed(result) == RETRY_PROOF else None
 
 
 def eligible(report, obj):
@@ -201,8 +256,8 @@ def eligible(report, obj):
 
 def verify(path, info, frame, seal, proof):
     """Independently bind the sealed mirror and all delivery acknowledgements."""
-    from . import period_cadence as cadence
     from . import managed_period as owner
+    from . import period_cadence as cadence
     from . import period_service, period_status
 
     carry = info["carry"]
@@ -279,15 +334,26 @@ def verify(path, info, frame, seal, proof):
     )
     recap = proof.get("recap") is True
     if recap:
+        if retry_notice(rec):
+            require(
+                gen == RETRY_GENERATION and hashed(parent) == RETRY_PARENT
+                and public_hold(parent) and hashed(proof) == RETRY_PROOF
+                and hashed([info, frame, seal, auth, end]) == RETRY_OUTER
+                and s["started"] == 2 and n == 7 and seal["epoch"] == 31
+                and all(not x["withdrawn"] for x in rows[:5]) and rows[5]["withdrawn"]
+                and carry["isolated_tokens"] == 2 * TERRA_HOLD,
+                "hold_retry",
+            )
+        else:
+            require(cadence.explicit(parent) and parent["allow"] == cadence.READ
+                    and n == 1 and s["started"] == 1 and recap_timeout(rec), "hold_recap")
         require(
             type(g) is PublicGrant and g.rest_ms == 0 and g.web_reads == UNLIMITED
-            and cadence.explicit(parent) and parent["allow"] == cadence.READ
             and carry.get("reading") == parent.get("reading") and parent.get("reading")
-            and n == 1 and s["started"] == 1 and not attempts and not m["sent"]
+            and not attempts and not m["sent"]
             and not s.get("web") and ticket["role"] == "recap"
             and ticket["effort"] == "high" and ticket["receive"] == 2048
-            and ticket["inactivity_ms"] == 63000 and ticket["policy"] == g.fingerprint
-            and recap_timeout(rec),
+            and ticket["inactivity_ms"] == 63000 and ticket["policy"] == g.fingerprint,
             "hold_recap",
         )
     else:
@@ -351,6 +417,7 @@ def stage(view, report, grant):
         and grant.terra_spent >= TERRA_HOLD
         and (type(grant) is PublicGrant) == (p.get("recap") is True)
         and (not p.get("recap") or grant.terra_spent >= 2 * TERRA_HOLD)
+        and (hashed(p) != RETRY_PROOF or grant.terra_spent >= 3 * TERRA_HOLD)
         and grant.id != view.grant
         and report.get("isolate") == hashed(p)
         and p == finding(view, current),

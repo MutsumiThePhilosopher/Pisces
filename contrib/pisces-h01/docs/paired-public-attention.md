@@ -63,3 +63,22 @@ without a provider submission, replacement summary, synthetic usage or
 delivery. Existing summaries remain readable. A new prompt still uses the
 usual admission and accounting checks. The isolated hold does not establish
 whether the remote request finished.
+
+## Optional recaps in the rest of this paired window
+
+The next block reached a different recap after five metered DeepSeek
+requests, five finished actions and one withdrawal before submission.
+Terra acknowledged the recap and signalled one internal retry. The adapter
+closed with no output, usage or remote terminal. The recovery path matches
+the exact receipt, parent, review, operator mirror and replay state for
+block 73. It also checks all five results, the unused permit and the absence
+of mail and pending effects. A similar error in a different block cannot
+use this approval. One full Terra reservation remains charged to the
+existing ceiling. The remote usage remains unknown.
+
+After both holds are recorded, further optional rollup calls return locally
+for the rest of the paired window ending 2026-12-22 00:00 UTC. They produce
+no new summaries. Existing rollups and raw records stay readable. The
+foreground model, reply and note paths retain their original permissions,
+receipts, timing checks and accounting. An exact duplicate of either lost
+input remains ineligible for submission after the window.
