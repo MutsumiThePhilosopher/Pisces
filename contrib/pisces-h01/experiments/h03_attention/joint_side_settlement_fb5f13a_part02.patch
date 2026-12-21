@@ -1,0 +1,486 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+new file mode 100644
+index 0000000..d967f07
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+@@ -0,0 +1,110 @@
++"""Synthetic-only manual side semantic probe; no scheduler or tool entry."""
++from __future__ import annotations
++
++import asyncio
++from dataclasses import dataclass
++
++from ..codec import key, parse, require
++from .journal import change
++
++
++class ReadLoanCutWire:
++    """In-memory test wire. Every possible send ends in this local object."""
++
++    external = False
++
++    def __init__(self, journal, ordinary, side):
++        self.journal, self.ordinary, self.side = journal, list(ordinary), side
++        self.before = asyncio.Event()
++        self.advance = asyncio.Event()
++        self.released = asyncio.Event()
++        self.ack = asyncio.Event()
++        self.presented = asyncio.Event()
++        self.finish = asyncio.Event()
++        self.side_requests = []
++
++    async def exchange(self, request, body, profile, options, fence, sent, feed):
++        from .providers.deepseek import HTTPResult
++
++        loan = self.journal.get("unit", request, required=True).data.get("read_loan")
++        if not loan:
++            fence()
++            await sent()
++            feed(self.ordinary.pop(0))
++            return HTTPResult(200)
++        self.before.set()
++        await self.advance.wait()
++        require(not self.side_requests and options["enabled"] is False
++                and "tools" not in parse(body),"read_loan_wire_scope")
++        fence()
++        self.side_requests.append(request)
++        self.released.set()
++        await self.ack.wait()
++        await sent()
++        self.presented.set()
++        await self.finish.wait()
++        if self.side is None:
++            raise OSError("synthetic lost terminal")
++        feed(self.side)
++        return HTTPResult(200)
++
++    async def close(self):
++        pass
++
++
++@dataclass(frozen=True)
++class LocalReadLoan:
++    owner: object
++    parent: object
++    marker: object
++    ident: str
++
++    def check(self, gate, e, *, booked):
++        from .cognitiond import Cognition
++        from .native import Host, Launch, ReadPark
++        from .providers.deepseek import DeepSeek
++
++        owner, parent, marker = self.owner, self.parent, self.marker
++        j = gate.j
++        h = owner.h
++        backend = gate.providers.get("deepseek")
++        require(type(owner) is Cognition and type(h) is Host and type(parent) is Launch
++                and type(marker) is ReadPark and owner.g is h.g is gate and parent.host is h
++                and type(backend) is DeepSeek and type(backend.service) is ReadLoanCutWire
++                and backend.service.journal is j and gate.grant.primary == "deepseek"
++                and gate.grant.purpose == j._domain == "synthetic"
++                and not (gate.grant.paired_dm or gate.grant.auxiliary or gate.grant.web_reads
++                         or gate.grant.followups or gate.grant.initiative_limit)
++                and gate.cfg.observe_read_park and not gate.image_cognition
++                and gate.compute_rates is None and h.outer is None and gate._local_image_transport()
++                and getattr(h.authorize, "__self__", None) is owner
++                and getattr(h.authorize, "__func__", None) is Cognition.authorize,
++                "read_loan_scope")
++        with j._mutex:
++            row = j.get("runtime", self.ident, required=True)
++            d = row.data
++            event = j.events[row.ref]
++            require(d["schema"] == "pisces.read-loan/1" and d["id"] == self.ident
++                    and self.ident == key("read-loan",j.grant,j.epoch,parent.segment)
++                    and (event["grant"],event["epoch"]) == (j.grant,j.epoch)
++                    and (d["grant"],d["epoch"],tuple(d["fence"])) == (j.grant,j.epoch,marker.fence)
++                    and d["thread"] == e["thread"] and d["segment"] == e["segment"]
++                    and e["role"] == "monolith"
++                    and (d["parent_thread"],d["parent_run"],d["parent_action_ref"],
++                         d["parent_unit_ref"],d["parent_action"],d["parent_unit"])
++                    == (parent.thread,marker.run,marker.action_ref,marker.unit_ref,marker.action,marker.unit)
++                    and (d["state"] == "reserved" if booked else
++                         d["state"] == "admitted" and d["request"] == e["request"]),
++                    "read_loan_binding")
++            t = j.get("thread", d["thread"], required=True)
++            require(t.ref == d["thread_ref"] and t.data["state"] == "runnable"
++                    and not t.data["waiting"] and not j.get("migration", d["thread"])
++                    and owner.foreground and not owner.foreground.done()
++                    and owner.current and owner.current[0] == parent.thread
++                    and parent.park_live(marker), "read_loan_stale")
++            return row
++
++    def admission(self, gate, envelope):
++        row = self.check(gate, envelope, booked=True)
++        return change("runtime", self.ident, row,
++                      {**row.data, "state": "admitted", "request": envelope["request"]}), row.ref
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+index 0433c6c..31a6d44 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+@@ -145,16 +145,21 @@ class NativeProducers:
+         out=[]
+         if cur and cur["text"].strip():
+             if self.archive:
++                nominated=set()
+                 for hit in self.archive.shared_notes(self.scope,cur["text"][:512]):
+                     ref=hit["seed"]["ref"]
+                     tid=j.detail(ref)["facts"]["thread"]
+                     row=j.get("workset",tid)
+                     kind=hit["seed"]["kind"]
++                    if ref in nominated:
++                        continue
+                     if self.eligible(row) and image_recall_current(j,ref,tid,self.scope):
+                         if kind=="impression" and current_impression(j,row,self.scope):
+                             out.append((key("native-impression",tid),ref,row.version,tid,cue[1]))
++                            nominated.add(ref)
+                         elif kind=="workset" and not row.data["material"].get("continuations"):
+                             out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
++                            nominated.add(ref)
+             else:
+                 records=(dict(ref=r.ref,kind="workset",text=self.note(r),status="active",
+                               when=j.events[r.ref]["ingested"]) for _,r in scoped)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/threads.py b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+index 99b1d2e..3a0fc96 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/threads.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+@@ -36,7 +36,7 @@ def impression(value):
+     return value
+ 
+ 
+-def impression_revision(j, value, previous, authorized):
++def impression_revision(j, value, previous, authorized, *, compacted=None):
+     # Raw IDs from a model do not establish that the source was presented.
+     old_support=set(previous["supports"]) if previous else set()
+     old_challenge=set(previous["challenges"]) if previous else set()
+@@ -55,8 +55,17 @@ def impression_revision(j, value, previous, authorized):
+     if previous is None:
+         require(value["assessment"]=="tentative","impression_initial")
+     else:
++        dropped=old_challenge-challenge
+         require(value["cue"]==previous["cue"] and old_support<=support and
+-                old_challenge<=challenge,"impression_lineage")
++                dropped==set(compacted or {}),"impression_lineage")
++        for prior, replacement in (compacted or {}).items():
++            replaced=j.events[prior]
++            successor=j.events[replacement]
++            tid=j.detail(prior)["facts"]["thread"]
++            head=j.get("workset",tid,required=True)
++            require(replacement in new and replacement in challenge
++                    and head.ref==replacement and successor["seq"]>replaced["seq"],
++                    "impression_compaction_lineage")
+         altered=value["statement"]!=previous["statement"]
+         require((altered and value["assessment"]=="revised")
+                 or (not altered and value["assessment"]!="revised")
+@@ -229,12 +238,12 @@ class Threads:
+         return tid
+ 
+     def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None,
+-               handoff=False, impression_refs=()):
++               handoff=False, impression_refs=(), _compacted=None):
+         """A partial material update; retain earlier versions and distinguish inference from result."""
+         with self.j._mutex:
+-            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs)
++            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs, _compacted)
+ 
+-    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs):
++    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs, _compacted):
+         p = validate_delta(delta)
+         t, w = self.get(tid)
+         if t.version != integer(expected, 1):
+@@ -274,11 +283,14 @@ class Threads:
+             source = "previous_final"
+         elif "note" in p:
+             source = "kept"
++        if _compacted:
++            require(self.j._domain=="synthetic" and unit and receipts and "impression" in p
++                    and set(_compacted.values())<=shown_by_image,"impression_compaction_scope")
+         new_impression_refs=()
+         if "impression" in p:
+             new_impression_refs=sorted(impression_revision(self.j,p["impression"],
+                                        w.data["material"].get("impression"),
+-                                       set(impression_refs)|shown_by_image))
++                                       set(impression_refs)|shown_by_image,compacted=_compacted))
+         workspace_citations = sorted(shown_by_image.intersection(new_impression_refs))
+         if workspace_citations:
+             require(bool(receipts), "image_impression_receipt")
+diff --git a/contrib/pisces-h01/tests/test_common_consolidation_gap.py b/contrib/pisces-h01/tests/test_common_consolidation_gap.py
+index 7813be2..3f5f38e 100644
+--- a/contrib/pisces-h01/tests/test_common_consolidation_gap.py
++++ b/contrib/pisces-h01/tests/test_common_consolidation_gap.py
+@@ -2,6 +2,7 @@
+ 
+ import asyncio
+ import json
++from dataclasses import replace
+ 
+ from continuity_fixture import AsyncCase, Provider, invoke, message
+ 
+@@ -53,7 +54,38 @@ class CommonConsolidationGap(AsyncCase):
+                 },
+                 impression_refs=(old, stable),
+             )
+-            current = ts.revise(day_one, 1, {"note": "Fenwick aquifer Monday closed"})
++            history = []
++            for version in range(1, 17):
++                historical = ts.revise(
++                    day_one, version, {"note": f"Fenwick aquifer Monday state{version}"}
++                )
++                history.append(historical)
++                claim = ts.get(mind)[1].data["material"]["impression"]
++                prior = ts.revise(
++                    mind,
++                    version + 1,
++                    {
++                        "impression": {
++                            **claim,
++                            "assessment": "contested",
++                            "challenges": [*history],
++                        }
++                    },
++                    impression_refs=(historical,),
++                )
++            previous = ts.get(mind)[1].data["material"]["impression"]
++            with self.assertRaisesRegex(Rejected, "impression_lineage"):
++                ts.revise(
++                    mind,
++                    ts.get(mind)[0].version,
++                    {
++                        "impression": {
++                            **previous,
++                            "challenges": list(previous["challenges"][1:]),
++                        }
++                    },
++                )
++            current = ts.revise(day_one, 17, {"note": "Fenwick aquifer Monday closed"})
+             hidden = ts.open(
+                 "Restricted",
+                 domains=("private",),
+@@ -129,7 +161,20 @@ class CommonConsolidationGap(AsyncCase):
+             )
+             self.assertIn(receipt, recovered.data["receipts"])
+ 
+-            return day_one, final
++            self.assertEqual(
++                recovered.data["material"]["impression"]["challenges"], [current]
++            )
++            before = j.detail(recovered.ref)["facts"]["previous"]
++            self.assertEqual(before, prior)
++            self.assertEqual(
++                len(
++                    j.detail(prior)["changes"][1]["data"]["material"]["impression"][
++                        "challenges"
++                    ]
++                ),
++                16,
++            )
++            return day_one, mind, final, stable
+ 
+         async def owners():
+             options = {
+@@ -143,7 +188,7 @@ class CommonConsolidationGap(AsyncCase):
+             async with self.env(
+                 **options, extra=(Provider(companion(6, "synthetic")),)
+             ) as group:
+-                day_one, final = await run(*group)
++                day_one, mind, final, stable = await run(*group)
+             # Fresh journal, gateway, producer board and provider. Only disk state survives.
+             cold = Journal(self.control)
+             async with self.env(
+@@ -153,7 +198,10 @@ class CommonConsolidationGap(AsyncCase):
+                     provider.profile, hashed("cold common cue")
+                 )
+                 await gate.inbox.receive(
+-                    message(tid, 2, "Fenwick aquifer Monday closed Tuesday open")
++                    replace(
++                        message(tid, 2, "Fenwick aquifer Monday closed Tuesday open"),
++                        threads=(tid, mind),
++                    )
+                 )
+                 initial = await gate.submit(
+                     invoke(tid, body="Reconsider current schedule")
+@@ -178,11 +226,44 @@ class CommonConsolidationGap(AsyncCase):
+                 self.assertNotIn(
+                     final, image_impression_sources(j, j.get("unit", initial.id).data)
+                 )
+-                Threads(j).revise(
+-                    day_one, 2, {"note": "Fenwick aquifer Monday suspended"}
++                newest = Threads(j).revise(
++                    day_one, 18, {"note": "Fenwick aquifer Monday suspended"}
+                 )
+-                later = await gate.submit(invoke(tid))
++                later = await gate.submit(invoke(mind))
+                 self.assertTrue(later.usable, later.receipt.reason)
+                 self.assertNotIn(final, str(calls[-1]["image_workspace"]))
++                unit = j.get("unit", later.id)
++                self.assertEqual(
++                    image_impression_sources(j, unit.data), {newest, stable}
++                )
++                second_receipt = await Broker(gate, local).record(
++                    uuid4(),
++                    "finished",
++                    refs=(unit.ref,),
++                    request=later.id,
++                    thread=mind,
++                    rc=0,
++                    pending=None,
++                    reason="fixture_only",
++                )
++                latest = consolidate(
++                    gate,
++                    later.id,
++                    final,
++                    second_receipt,
++                    lambda readings: "; ".join(
++                        sorted(" ".join(row.text.split()[-2:]) for row in readings)
++                    ),
++                )
++                recovered = Threads(replay(self.control)).get(mind)[1]
++                self.assertEqual(recovered.ref, latest)
++                self.assertEqual(
++                    recovered.data["material"]["impression"]["challenges"], [newest]
++                )
++                self.assertEqual(
++                    recovered.data["material"]["impression"]["statement"],
++                    "Monday suspended; Tuesday open",
++                )
++                self.assertEqual(j.detail(latest)["facts"]["previous"], final)
+ 
+         asyncio.run(asyncio.wait_for(owners(), timeout=90))
+diff --git a/contrib/pisces-h01/tests/test_common_typed_fair_scope.py b/contrib/pisces-h01/tests/test_common_typed_fair_scope.py
+new file mode 100644
+index 0000000..30d4c0e
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_typed_fair_scope.py
+@@ -0,0 +1,131 @@
++"""Co-enabled actual native fairness, bounded archive and typed inquiry scope."""
++import json
++from dataclasses import replace
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.policy import MIXED
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads, current_impression
++from sandbox.native import Native
++from test_common_inquiry_producer import prepare
++from test_native_sources import companion
++
++
++class CommonTypedFairScope(AsyncCase):
++    def test_same_signed_workset_may_rank_as_note_and_claim_but_gets_one_vote(self):
++        runtime=Native(self.home/"typed-common",personal=True)
++        self.addCleanup(runtime.stop)
++        self.control=Control.create(self.home/"typed-control",runtime.id,runtime.root,
++                                    {"h01_enabled":True})
++        seen=[]
++        async def model(packet,_activity,wire):
++            seen.append((packet,json.loads(wire["messages"][-1]["content"].split("\n",1)[1])))
++            return "Acknowledged."
++
++        async def run(j,tid,gate,provider):
++            ts=Threads(j)
++            indie=ts.open("Secondary view of same observation")
++            hidden=ts.open("Cue-incompatible consumer")
++            supporting=prepare(ts,tid)
++            thesis=ts.open("Signed mixed record")
++            desired="Fenwick sluice closed"
++            claim=dict(cue=desired,statement="Started as an interpretation.",
++                       assessment="tentative",supports=[supporting],challenges=[])
++            typed=ts.revise(thesis,1,{"impression":claim,"note":desired+" per field log."},
++                            impression_refs=[supporting])
++            self.assertEqual(current_impression(j,ts.get(thesis)[1],{"synthetic"}),claim)
++            secret=ts.get(ts.open("Restricted annex",delta={"note":"PRIVATE_MARKER"},
++                                   domains=("private",)))[1].ref
++            loop=gate.image_cognition
++            loop.inquiry_trial=loop.feedback_trial=True
++            broker=loop.use_bounded_archive(provider.profile,hashed("exact typed archive"))
++            self.assertEqual(loop.idle(),tid)
++            crowd=[replace(message(tid,i,f"Instrument update {i}."),threads=(tid,indie))
++                   for i in range(1,8)]
++            for item in crowd:
++                await gate.inbox.receive(item)
++            observation=replace(message(tid,8,desired),threads=(tid,indie))
++            await gate.inbox.receive(observation)
++            ranked=broker.shared_notes({"synthetic"},desired)
++            facets={(h["seed"]["ref"],h["seed"]["kind"]) for h in ranked}
++            self.assertTrue({(typed,"workset"),(typed,"impression")}<=facets,facets)
++            producer=gate.native_producers
++
++            def verify(packet,frame,*,expect_claim=None,expect_inquiry=True):
++                manifest,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                matching=[c for c in frame["image_workspace"] if typed in c["refs"]]
++                self.assertEqual(len(matching),1)
++                c=matching[0]
++                self.assertEqual(c["refs"],[typed])
++                has_claim="impression" in c["body"]["value"]
++                if expect_claim is not None:
++                    self.assertEqual(has_claim,expect_claim)
++                self.assertEqual(typed in manifest.get("recall_claims",{}),has_claim)
++                self.assertEqual(typed in manifest.get("recalls",{}),not has_claim)
++                self.assertEqual("background_plan" in packet.manifest,expect_inquiry)
++                self.assertNotIn(secret,manifest["refs"])
++                self.assertNotIn("PRIVATE_MARKER",str(frame))
++                return c
++
++            async def withdraw_before_receipt(packet,activity):
++                wire=activity.sending()
++                frame=json.loads(wire["messages"][-1]["content"].split("\n",1)[1])
++                verify(packet,frame,expect_claim=True)
++                evidence=j.detail(supporting)["facts"]["thread"]
++                ts.revise(evidence,ts.get(evidence)[0].version,{"note":"Corrected scope."},refs=[secret])
++                self.assertIn("private",ts.get(evidence)[1].domains)
++                self.assertIsNone(current_impression(j,ts.get(thesis)[1],{"synthetic"}))
++                with self.assertRaisesRegex(Rejected,"stale_common_election"):
++                    await activity.present(packet.envelope["payload_hash"])
++                return bound_receipt(packet,"rejected",reason="changed_before_send",
++                                     calls=0,activity=None,usage=None)
++
++            # Both the typed material and planned inquiry compete for eight
++            # native slots. The raw note is not a second fairness vote.
++            owed=[]
++            for i in range(3):
++                offered=await gate.submit(invoke(tid,preferred_backend="codex"))
++                self.assertTrue(offered.usable)
++                head=j.get("cursor",producer.id)
++                candidates=[s for s in head.data["fair_pool"].values() if
++                            s["coordinate"][1]==typed or s["channel"]=="inquiry"]
++                self.assertEqual(len(candidates),2)
++                self.assertEqual({s["channel"] for s in candidates},{"recall","inquiry"})
++                debt=j.get("cursor",producer.fair_id)
++                self.assertEqual({debt.data["debt"][producer.age_id(c)] for c in candidates},{i+1})
++                owed=[producer.age_id(c) for c in candidates]
++            cursor=j.get("cursor",producer.fair_id).ref
++            original=provider.run
++            errors=[]
++            async def guarded(*args):
++                try:
++                    return await withdraw_before_receipt(*args)
++                except Exception as exc:
++                    errors.append(exc)
++                    raise
++            provider.run=guarded
++            stale=await gate.submit(invoke(tid,preferred_backend="codex"))
++            if errors:
++                raise errors[0]
++            self.assertFalse(stale.usable)
++            self.assertIsNone(j.get("unit",stale.id).data.get("presented"))
++            self.assertEqual(j.get("cursor",producer.fair_id).ref,cursor)
++            provider.run=original
++            for item in crowd[:2]:
++                await gate.inbox.receive(replace(item,revision=2,phase="deleted",content="retired"))
++            corrected=await gate.submit(invoke(indie,preferred_backend="codex"))
++            self.assertTrue(corrected.usable)
++            verify(*seen[-1],expect_claim=False,expect_inquiry=False)
++            debt=j.get("cursor",producer.fair_id).data["debt"]
++            self.assertFalse(set(owed)&debt.keys())
++            outsider=await gate.submit(invoke(hidden,preferred_backend="codex"))
++            self.assertTrue(outsider.usable)
++            self.assertNotIn(typed,str(seen[-1][1].get("image_workspace",[])))
++        self.drive(run,respond=model,calls=8,paired_dm=True,policy_version=MIXED,
++                   scheduling=Scheduling(image_cognition=True),
++                   options=dict(workspace=True,synthetic_common_election=True,
++                                synthetic_candidate_fairness=True),
++                   extra=(Provider(companion(8,"synthetic")),))

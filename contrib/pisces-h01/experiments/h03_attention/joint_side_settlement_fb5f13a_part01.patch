@@ -1,0 +1,745 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_inquiry_rejection_settlement.py b/contrib/pisces-h01/experiments/h03_attention/test_inquiry_rejection_settlement.py
+new file mode 100644
+index 0000000..263a4fd
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_inquiry_rejection_settlement.py
+@@ -0,0 +1,92 @@
++"""A genuine zero-presentation Gateway outcome cannot falsely settle an inquiry."""
++import asyncio
++
++from test_common_inquiry_producer import prepare
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke
++from pisces_h01.codec import Rejected, key
++from pisces_h01.continuity.journal import Journal, change, replay
++from pisces_h01.continuity.ledger import bound_receipt
++
++
++class InquiryRejectionSettlement(AsyncCase):
++    def exercise(self, *, revise=False, restart=False):
++        options = {"workspace": True, "synthetic_common_election": True}
++        schedule = Scheduling(image_cognition=True)
++
++        async def runtime():
++            async with self.env(scheduling=schedule, options=options) as (j, tid, gate, provider):
++                threads = Threads(j)
++                support = prepare(threads, tid)
++                loop = gate.image_cognition
++                loop.inquiry_trial = True
++                self.assertEqual(loop.idle(), tid)
++                activation, marker, _ = loop._idle_state()
++
++                async def decline(packet, activity):
++                    self.assertIn("native_inquiry", str(activity.sending()))
++                    if revise:
++                        source = j.detail(support)["facts"]["thread"]
++                        t, _ = threads.get(source)
++                        threads.revise(source, t.version, {"note": "Past reading retracted."})
++                        with self.assertRaisesRegex(Rejected, "stale_common_election"):
++                            await activity.present(packet.envelope["payload_hash"])
++                    return bound_receipt(packet, "rejected", reason="changed_before_send",
++                                         calls=0, activity=None, usage=None)
++
++                provider.run = decline
++                outcome = await gate.submit(invoke(tid))
++                unit = j.get("unit", outcome.id, required=True).data
++                self.assertFalse(outcome.usable)
++                self.assertEqual(unit["state"], "rejected")
++                self.assertEqual(unit["receipt"]["calls"], 0)
++                self.assertNotIn("presented", unit)
++                self.assertEqual(unit["manifest"]["background_plan"]["ref"], activation.ref)
++                if not restart:
++                    # This closes only the synthetic owner service. The rejected
++                    # unit itself is an actual Gateway/Ledger signed record.
++                    sid = unit["segment"]
++                    close = j.emit("focus.yielded", [change("service", sid, None,
++                                   dict(owner=j.epoch, state="closed", segment=sid,
++                                        thread=tid, role="monolith", units=[outcome.id],
++                                        jobs=[], reason="proposal_rejected"))], [activation.ref])
++                    loop.settle_idle(tid, close, interrupted=False, modified=False, completed=False)
++                    saved, state, motive = loop._idle_state()
++                    self.assertIsNone(state["active"])
++                    self.assertEqual(motive.history, ())
++                    self.assertEqual(threads.get(tid)[0].data["state"], "dormant")
++                    self.assertEqual(threads.get(tid)[0].data["reason"],
++                                     "background_withdrawn" if revise else "background_interrupted")
++                    self.assertEqual([d.inquiry_id for d in motive.deferred],
++                                     [] if revise else [marker["inquiry"]])
++                    loop.settle_idle(tid, close, interrupted=False, modified=False, completed=False)
++                    self.assertEqual(loop._idle_state()[0].ref, saved.ref)
++                    replayed = replay(self.control).get("cursor", key("image-dmn", j.control.root))
++                    self.assertEqual(replayed.data, saved.data)
++                return tid
++
++        async def scenario():
++            tid = await runtime()
++            if restart:
++                async with self.env(journal=Journal(self.control), scheduling=schedule,
++                                    options=options) as (j, _, gate, provider):
++                    loop = gate.image_cognition
++                    loop.inquiry_trial = True
++                    self.assertEqual(loop.recover_idle(), "discarded")
++                    self.assertIsNone(loop.recover_idle())
++                    _, state, motive = loop._idle_state()
++                    self.assertIsNone(state["active"])
++                    self.assertEqual(motive.history, ())
++                    self.assertEqual(motive.deferred, ())
++                    self.assertEqual(Threads(j).get(tid)[0].data["state"], "dormant")
++                    self.assertEqual(provider.calls, [])
++                    self.assertFalse(gate.ledger.pending())
++        asyncio.run(asyncio.wait_for(scenario(), timeout=60))
++
++    def test_rejected_but_fresh_inquiry_defers_without_attempt(self):
++        self.exercise()
++
++    def test_retracted_inquiry_withdraws_without_attempt(self):
++        self.exercise(revise=True)
++
++    def test_rejected_activation_abandoned_across_epoch_has_no_attempt(self):
++        self.exercise(revise=True, restart=True)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py
+new file mode 100644
+index 0000000..2187e9c
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py
+@@ -0,0 +1,138 @@
++"""Manual one-shot side probe over the actual synthetic DeepSeek and Gateway."""
++import asyncio
++import time
++from dataclasses import replace
++from threading import Event
++from unittest.mock import patch
++
++from deep_fixture import call, chat, profile
++from read_loan_records import reserve
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, replay
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deep_history import Transcript
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.read_loan_guard import LocalReadLoan, ReadLoanCutWire
++from pisces_h01.continuity.sessions import session_key
++
++
++class ReadLoanCut(AsyncCase):
++    def exercise(self, arm):
++        async def run(j, tid, gate, provider):
++            entered = asyncio.Event()
++            release = Event()
++            loop = asyncio.get_running_loop()
++            wire = ReadLoanCutWire(j, [chat(tools=[call("memory_read", "index")]),
++                                       chat(finish="length")],
++                                   None if arm == "after_present" else chat("Local side result."))
++            gate.providers["deepseek"] = DeepSeek(provider.profile, wire)
++            real_read = tools.read
++
++            def held(*args):
++                loop.call_soon_threadsafe(entered.set)
++                if not release.wait(15):
++                    raise TimeoutError("fixture did not release the worker")
++                return real_read(*args)
++
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                side = None
++                with patch.object(tools, "read", side_effect=held):
++                    await owner.opportunity()
++                    try:
++                        await asyncio.wait_for(entered.wait(), 10)
++                        parent, = host.launches.values()
++                        marker = parent.read_park
++                        borrower = Threads(j).open("Independent side candidate")
++                        ident = reserve(owner, parent, marker, borrower)
++                        booking = j.get("runtime", ident, required=True)
++                        loan = LocalReadLoan(owner, parent, marker, ident)
++                        inv = replace(invoke(borrower), segment=booking.data["segment"])
++                        binding = gate.sessions.bind(inv)
++                        normal = j.get("session", session_key(borrower, "monolith"))
++                        adapter = gate.providers["deepseek"]
++                        warm = Transcript("ordinary warm payload", time.monotonic()+90, True,
++                                          ("synthetic",), 42)
++                        awaiting = ("ordinary", 42, "opaque", ())
++                        adapter.transcripts[binding["id"]] = warm
++                        adapter.awaiting[binding["id"]] = awaiting
++                        side = asyncio.create_task(gate.submit_read_loan(inv, loan))
++                        await asyncio.wait_for(wire.before.wait(), 10)
++                        admitted = j.get("runtime", ident, required=True)
++                        self.assertEqual(admitted.data["state"], "admitted")
++                        request = admitted.data["request"]
++                        row = j.get("unit", request, required=True)
++                        self.assertEqual(row.ref, admitted.ref)
++                        self.assertEqual(row.data["read_loan"], ident)
++                        self.assertEqual(row.data["state"], "reserved")
++                        self.assertEqual(owner.started, 1)
++                        self.assertEqual(len(host.launches), 1)
++                        if arm != "before":
++                            wire.advance.set()
++                            await asyncio.wait_for(wire.released.wait(), 8)
++                            self.assertEqual(wire.side_requests, [request])
++                            self.assertIsNone(j.get("unit", request).data.get("presented"))
++                            if arm == "after_present":
++                                wire.ack.set()
++                                await asyncio.wait_for(wire.presented.wait(), 8)
++                        release.set()
++                        await until(lambda: not parent.park_live(marker), 8)
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        outcome = await asyncio.wait_for(side, 10)
++                        self.assertFalse(outcome.usable)
++                        recorded = j.get("unit", request, required=True).data
++                        self.assertEqual(recorded["permit"], row.data["permit"])
++                        self.assertFalse(gate.valid(recorded))
++                        self.assertIs(adapter.transcripts[binding["id"]], warm)
++                        self.assertEqual(adapter.awaiting[binding["id"]], awaiting)
++                        self.assertEqual(j.get("session", session_key(borrower, "monolith")), normal)
++                        with self.assertRaisesRegex(Rejected, "read_loan_effect"):
++                            await host.broker.propose(request, marker.run, "true")
++                        if arm == "after_write":
++                            self.assertTrue(gate.valid(recorded, effect=False))
++                        self.assertFalse(any(a.data["thread"] == borrower for a in j.items("action").values()))
++                        if arm == "before":
++                            self.assertEqual(wire.side_requests, [])
++                            self.assertIsNone(recorded.get("presented"))
++                            self.assertEqual(recorded["state"], "rejected")
++                            self.assertNotEqual(recorded["accounting"], "withdrawn")
++                        else:
++                            self.assertEqual(wire.side_requests, [request])
++                            self.assertIsNotNone(recorded.get("presented"))
++                            self.assertEqual(recorded["state"],
++                                             "unknown" if arm == "after_present" else "completed")
++                        if arm == "after_present":
++                            self.assertIn(request, gate.ledger.pending())
++                        with self.assertRaisesRegex(Rejected, "read_loan_binding"):
++                            await gate.submit_read_loan(inv, loan)
++                        self.assertEqual(replay(self.control).checksum(), j.checksum())
++                    finally:
++                        release.set()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        if side and not side.done():
++                            side.cancel()
++                            await asyncio.gather(side, return_exceptions=True)
++                        if owner.foreground:
++                            await asyncio.wait_for(owner.foreground, 15)
++                            await owner.finish()
++
++        self.drive(run, profile=profile(), options={"workspace": True},
++                   scheduling=Scheduling(exploration=False, observe_read_park=True), rounds=2)
++
++    def test_lost_park_before_egress(self):
++        self.exercise("before")
++
++    def test_lost_park_after_write_before_ack_keeps_presentation(self):
++        self.exercise("after_write")
++
++    def test_lost_terminal_after_ack_remains_unknown(self):
++        self.exercise("after_present")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/actions.py b/contrib/pisces-h01/pisces_h01/continuity/actions.py
+index 22122c0..9b50b21 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/actions.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/actions.py
+@@ -195,6 +195,7 @@ class Broker:
+         """Invoked from shellm *after* extraction. Only a hash crosses the audit boundary."""
+         unit = self.j.get("unit", uid(unit_id), required=True)
+         u = unit.data
++        require(not u.get("read_loan"), "read_loan_effect")
+         await asyncio.to_thread(current_run, self.c, run)
+         code = public_data(prose(code, meter.OUTPUT_FRAME if self.g.grant.native_history else 65536))
+         ident = key("proposal", unit_id, call_id or "block")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+index 546ee65..9a7b309 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+@@ -112,12 +112,32 @@ def consolidate(gate, request, expected, receipt, review):
+             type(statement) is str and statement != claim["statement"],
+             "beta_no_revision",
+         )
+-        corrected = tuple(s.ref for s in sources if s.corrects)
++        # Keep the current counterevidence per corrected source history.
++        # The previous workset and its signed revision chain retain all earlier
++        # challenges. Unresolved or independent counterevidence is not compacted.
++        previous_challenges = set(claim["challenges"])
++        previous_citations = previous_challenges | set(claim["supports"])
++        corrected = tuple(
++            s.ref for s in sources if s.corrects and s.ref not in previous_citations
++        )
++        compacted = {
++            old: s.ref
++            for s in sources
++            for old in s.corrects
++            if old in previous_challenges and s.ref not in previous_citations
++        }
+         after = {
+             **claim,
+             "statement": statement,
+             "assessment": "revised",
+-            "challenges": list(dict.fromkeys([*claim["challenges"], *corrected])),
++            "challenges": list(
++                dict.fromkeys(
++                    [
++                        *(ref for ref in claim["challenges"] if ref not in compacted),
++                        *corrected,
++                    ]
++                )
++            ),
+         }
+         require(not impression_stale(j, after), "beta_review_incomplete")
+         return Threads(j).revise(
+@@ -128,4 +148,5 @@ def consolidate(gate, request, expected, receipt, review):
+             receipts=(receipt,),
+             versions=unit["readset"],
+             impression_refs=corrected,
++            _compacted=compacted,
+         )
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index e3f4abc..2d58d46 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -382,9 +382,11 @@ class CognitiveLoop:
+                             possible=True
+             if possible or self.g.ledger.pending():
+                 return "unreconciled"
+-            allowed=self.g.grant.backends[self.g.grant.primary].domains
+-            fresh=self.fresh_refs(active["refs"],allowed)
++            allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
+             inquiry_id=old.get("inquiry")
++            if inquiry_id:
++                allowed.intersection_update(row.domains)
++            fresh=self.fresh_refs(active["refs"],allowed)
+             if inquiry_id:
+                 inquiry=self._inquiry(tid,w,set(allowed))
+                 fresh=fresh and bool(inquiry and inquiry[0].id==inquiry_id)
+@@ -395,8 +397,11 @@ class CognitiveLoop:
+             defer=tuple(d for d in state.deferred if d.thread!=tid)
+             state=motivation.MotivationState(state.history,defer)
+             proposal=motivation.Proposal(**dict(active,refs=tuple(active["refs"])))
+-            new=motivation.settle(state,proposal,j.clock()//1000,
+-                                  "interrupted" if resume else "unchanged")
++            # An abandoned plan is not a verified inquiry attempt. Recovery
++            # can defer a grounded unspent plan, but never rate a discarded
++            # inquiry or replay an ambiguous compute/effect.
++            new=state if inquiry_id and not resume else motivation.settle(
++                state,proposal,j.clock()//1000,"interrupted" if resume else "unchanged")
+             if resume and inquiry_id:
+                 new=self._bind_inquiry(new,tid,inquiry_id)
+             label="recovered" if resume else "discarded"
+@@ -573,9 +578,10 @@ class CognitiveLoop:
+                     activation.get("grant")!=j.grant or j.events[service]["seq"]<=activation["through"]):
+                 return
+             proposal=motivation.Proposal(**dict(v,refs=tuple(v["refs"])))
+-        allowed=self.g.grant.backends[self.g.grant.primary].domains
++        allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
+         inquiry_id=old.get("inquiry")
+         if inquiry_id:
++            allowed.intersection_update(row.domains)
+             # A same-thread foreground stretch may finish without the inquiry
+             # ever making it into a provider request. Such a loss is deferral,
+             # not a semantic attempt and not a feedback event.
+@@ -583,25 +589,29 @@ class CognitiveLoop:
+             for unit_id in signed.data.get("units",()):
+                 unit=j.get("unit",unit_id)
+                 plan=unit.data["manifest"].get("background_plan") if unit else None
+-                if (unit and unit.data["presented"] and unit.data["state"]=="completed"
++                if (unit and unit.data["state"]=="completed" and unit.data.get("presented") is not None
+                         and unit.data["thread"]==thread and unit.data["role"]=="monolith"
+                         and unit.data["segment"]==signed.data["segment"]
+                         and unit.data["epoch"]==j.epoch and unit.data["grant"]==j.grant
++                        and set(row.domains)<=set(unit.data["manifest"]["domains"])
+                         and plan and plan["ref"]==row.ref and tuple(plan["sources"])==proposal.refs):
+                     shown=True
+                     break
+             interrupted=interrupted or not shown
+         work=j.get("workset",thread)
+         match=self._inquiry(thread,work,set(allowed)) if interrupted and inquiry_id and work else None
++        withdrawn=False
+         if interrupted and (not self.fresh_refs(proposal.refs,allowed) or
+                             v and not self.fresh_activation(old.get("activation",{})) or
+                             inquiry_id and not (match and match[0].id==inquiry_id)):
++            withdrawn=bool(inquiry_id)
+             interrupted=False
+             state=motivation.MotivationState(state.history,tuple(d for d in state.deferred if d.thread!=thread))
+-        # A changed workset is not evidence that its content improved.
+-        label=("interrupted" if interrupted else
++        # A retracted proposal never became a completed inquiry. Keep the
++        # withdrawal distinct from a valid, materially unchanged attempt.
++        label=("withdrawn" if withdrawn else "interrupted" if interrupted else
+                "resumed" if proposal.kind=="resume" and completed else "unchanged")
+-        new=motivation.settle(state,proposal,j.clock()//1000,label)
++        new=state if withdrawn else motivation.settle(state,proposal,j.clock()//1000,label)
+         if interrupted and old.get("inquiry"):
+             new=self._bind_inquiry(new,thread,old["inquiry"])
+         saved=dict(history=[asdict(x) for x in new.history[-32:]],
+@@ -610,9 +620,10 @@ class CognitiveLoop:
+         t=j.get("thread",thread,required=True)
+         pending=any(a.data["thread"]==thread and a.data["state"] not in
+                     ("finished","rejected","cancelled","failed") for a in j.items("action").values())
+-        if (interrupted and not pending and t.data["state"]=="runnable" and not t.data["waiting"]
+-                and not list(self.g.inbox.relevant(thread))):
+-            Threads(j).transition(thread,t.version,"dormant","background_interrupted",
++        if ((interrupted or withdrawn and t.ref==row.ref) and not pending and
++                t.data["state"]=="runnable" and not t.data["waiting"] and
++                not list(self.g.inbox.relevant(thread))):
++            Threads(j).transition(thread,t.version,"dormant","background_"+label,
+                                   refs=refs,image_cursor=(row,saved))
+             return
+         j.emit("workspace.consumed",[change("cursor",key("image-dmn",j.control.root),row,saved)],refs,
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index 145194e..cfa68fb 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -8,14 +8,14 @@ from __future__ import annotations
+ import asyncio
+ from dataclasses import dataclass, replace
+ 
+-from ..codec import Fault, Rejected, one, require
++from ..codec import Fault, Rejected, hashed, one, require
+ from ..codex_rpc import native_reply
+ from .context import Compiler, Invocation
+ from .inbox import Dependencies, Inbox
+ from .journal import digest, integer, uuid4
+ from .ledger import Ledger, Receipt, bound_receipt, unknown
+ from .scheduler import Arbiter, Ready
+-from .sessions import Sessions
++from .sessions import Sessions, session_key
+ 
+ 
+ def check_native(rec,e):
+@@ -37,6 +37,7 @@ class Pending:
+     future: asyncio.Future
+     queued: int
+     compute_demand: object = None
++    read_loan: object = None
+ 
+ 
+ @dataclass(frozen=True)
+@@ -50,9 +51,10 @@ class Outcome:
+ 
+ class Activity:
+     """Scoped notifications. No text from a stream is executable."""
+-    def __init__(self, gate, packet, candidates, ticket=None):
++    def __init__(self, gate, packet, candidates, ticket=None, *, read_loan=None, future=None):
+         self.gate, self.packet, self.candidates, self.ticket = gate, packet, candidates, ticket
+         self.e = packet.envelope
++        self.read_loan, self.future = read_loan, future
+         self.profile = gate.grant.backends[self.e["provider"]]
+         self.backend = gate.providers[self.e["provider"]]
+         self.start = self.stamp = gate.controls.monotonic()
+@@ -70,7 +72,14 @@ class Activity:
+         self.gate.controls.check(self.e["role"], self.e["fence"])
+         require(not self.stopped and not self.terminal and self.gate.active is self
+                 and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+-        return self.packet.validate(self.profile)
++        native = self.packet.validate(self.profile)
++        self.check_side_egress()
++        return native
++
++    def check_side_egress(self):
++        if self.read_loan is not None and not self.presented:
++            require(not self.future.cancelled(), "read_loan_stale")
++            self.read_loan.check(self.gate, self.e, booked=False)
+ 
+     async def present(self, wire_hash):
+         require(not self.presented and self.gate.active is self and not self.terminal, "late_input")
+@@ -251,6 +260,8 @@ class Gateway:
+             return False
+         if unit.data["manifest"].get("read_test") and not (testing and allow_pending):
+             return False
++        if effect and unit.data.get("read_loan") and not allow_pending:
++            return False
+         if not allow_pending and unit.data["state"] != "completed":
+             return False
+         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
+@@ -292,12 +303,19 @@ class Gateway:
+                     return False
+         return not effect or self.inbox.deps.valid(e["readset"])
+ 
+-    def enqueue(self, invocation, *, compute_demand=None):
++    def enqueue(self, invocation, *, compute_demand=None, read_loan=None):
+         if self.draining and type(invocation) is Invocation:
+             self.controls.check(invocation.role)
+             raise Rejected("drain_before_admission")
+         require(type(invocation) is Invocation and self.runner and not self.runner.done()
+                 and not self.closing and not self.draining, "closed")
++        if read_loan is not None:
++            from .read_loan_guard import LocalReadLoan
++            require(type(read_loan) is LocalReadLoan and compute_demand is None
++                    and not (invocation.retry_of or invocation.invalid_proposal
++                             or invocation.prior_jobs or invocation.dialogue_trigger
++                             or invocation.preferred_backend), "read_loan_scope")
++            read_loan.check(self, vars(invocation), booked=True)
+         if compute_demand is not None:
+             from .resource_compute import Demand
+             require(self.compute_rates is not None and type(compute_demand) is Demand,
+@@ -307,13 +325,18 @@ class Gateway:
+         require(len(self.queue) < self.cfg.queue, "queue_full")
+         require(self.ledger.remaining() > 0, "budget_exhausted")
+         future = asyncio.get_running_loop().create_future()
+-        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock(), compute_demand))
++        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock(), compute_demand, read_loan))
+         self.wake.set()
+         return future
+ 
+     async def submit(self, invocation):
+         return await self.enqueue(invocation)
+ 
++    async def submit_read_loan(self, invocation, loan):
++        """Explicit test-only side probe, never called by the native scheduler."""
++        require(loan is not None, "read_loan_scope")
++        return await self.enqueue(invocation, read_loan=loan)
++
+     async def submit_compute(self, invocation, demand):
+         require(demand is not None, "pilot_demand")
+         return await self.enqueue(invocation, compute_demand=demand)
+@@ -390,6 +413,10 @@ class Gateway:
+ 
+     async def _dispatch(self, item, plan):
+         j, inv = self.j, item.invocation
++        loan = item.read_loan
++        if loan is not None:
++            require(not item.future.cancelled(), "read_loan_stale")
++            loan.check(self, vars(inv), booked=True)
+         if self.image_cognition:
+             if self.grant.managed_image:
+                 require(self._paired_image_transport() and inv.preferred_backend is None,
+@@ -420,7 +447,23 @@ class Gateway:
+             preferred=choose_owner_backend(self,inv)
+             if preferred is not None:
+                 inv=replace(inv,preferred_backend=preferred)
+-        binding = await asyncio.to_thread(self.sessions.bind, inv)
++        def bind():
++            with j._mutex:
++                if loan is not None:
++                    loan.check(self, vars(inv), booked=True)
++                    existing = j.get("session",session_key(inv.thread,inv.role))
++                    if existing:
++                        data=existing.data
++                        require(data["provider"]=="deepseek" and data["epoch"]==j.epoch
++                                and data["policy"]==self.sessions.policy("deepseek",inv)
++                                and data["config_hash"]==hashed(vars(self.grant.backends["deepseek"])),
++                                "read_loan_session_scope")
++                return self.sessions.bind(inv)
++
++        if loan is None:
++            binding = await asyncio.to_thread(self.sessions.bind, inv)
++        else:
++            binding = await asyncio.to_thread(bind)
+         if "replaces" in binding:
+             service=self.providers[binding["provider"]]
+             if hasattr(service,"replace_scope"):
+@@ -461,11 +504,23 @@ class Gateway:
+         prior = self.arbiter.snapshot()
+         snapshot = self.arbiter.commit(plan)
+         try:
+-            await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot)
++            if loan is None:
++                await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot)
++            else:
++                require(e["provider"]=="deepseek" and not item.future.cancelled(), "read_loan_scope")
++                # Keep the journal writer joined even if its caller is cancelled.
++                writer=asyncio.create_task(asyncio.to_thread(self.ledger.reserve_read_loan,
++                    p,dict(plan,queued=item.queued),snapshot,loan,self))
++                try:
++                    await asyncio.shield(writer)
++                except asyncio.CancelledError:
++                    await writer
++                    raise
+         except BaseException:
+-            self.arbiter = Arbiter(self.cfg, prior)
++            stored=j.get("focus",self.grant.id) if loan is not None and j.get("unit",e["request"]) else None
++            self.arbiter = Arbiter(self.cfg, stored.data if stored else prior)
+             raise
+-        active = self.active = Activity(self, p, candidates)
++        active = self.active = Activity(self, p, candidates, read_loan=loan, future=item.future)
+         task = None
+         rec = None
+         try:
+@@ -507,11 +562,11 @@ class Gateway:
+         self.arbiter.settle(inv.thread, elapsed)
+         async with self.mutations:
+             row = await asyncio.to_thread(self.ledger.settle, rec, elapsed, self.arbiter.snapshot())
+-        usable = self.valid(e) and not active.stopped
++        usable = loan is None and self.valid(e) and not active.stopped
+         if active.steered:
+             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
+                                     tuple(active.steered), usable and self.valid(e))
+-        if row.data["state"] == "completed":
++        if loan is None and row.data["state"] == "completed":
+             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
+             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
+         outcome = Outcome(item.id,row.data["state"],rec,usable and self.valid(e),active.interruption)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 84140d0..82465e6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -197,6 +197,14 @@ class Ledger:
+                     remaining=self.remaining(), pending=list(self.pending()), providers=providers)
+ 
+     def reserve(self, packet, arbitration, scheduler_state):
++        return self._reserve(packet, arbitration, scheduler_state, None)
++
++    def reserve_read_loan(self, packet, arbitration, scheduler_state, loan, gate):
++        with self.j._mutex:
++            claim = loan.admission(gate, packet.envelope)
++            return self._reserve(packet, arbitration, scheduler_state, claim)
++
++    def _reserve(self, packet, arbitration, scheduler_state, claim):
+         e, m, g = packet.envelope, packet.manifest, self.grant
+         self.controls.check(e["role"], e["fence"])
+         require(g.id == e["grant"] == self.j.grant and self.j.epoch == e["epoch"]
+@@ -232,7 +240,12 @@ class Ledger:
+                   change("focus", g.id, phase, scheduler_state),
+                   change("grant", g.id, prev, dict(fingerprint=g.fingerprint,
+                          used=g.calls-self.remaining()+1, epoch=e["epoch"]))]
+-        return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
++        refs=[t.ref,*m["refs"]]
++        if claim:
++            update.append(claim[0])
++            refs.append(claim[1])
++            entry["read_loan"]=claim[0]["id"]
++        return self.j.emit("compute.reserved", update, list(dict.fromkeys(refs)),
+                            dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+ 
+     def start(self, packet, candidates, inbox, wire_hash, *, ticket=None, common_fair=None):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
+index 0fa5eb6..ffabd98 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -229,7 +229,12 @@ class Host:
+     async def before(self, p):
+         self.g.controls.check(p.envelope["role"], p.envelope["fence"])
+         binding = self.launches.get(p.envelope["segment"])
+-        if p.manifest.get("read_test"):
++        active = self.g.active
++        loan = active.read_loan if active and active.packet is p else None
++        if loan is not None:
++            require(not binding and self.outer is None, "read_loan_origin")
++            active.check_side_egress()
++        elif p.manifest.get("read_test"):
+             require(not binding and self.g.sessions.staged(p.envelope) and
+                     all(s.thread!=p.envelope["thread"] for s in self.launches.values()),
+                     "unsafe_read_test")
+@@ -239,6 +244,8 @@ class Host:
+         if binding and binding.reply:
+             await binding.reply.claim(p)
+         ticket = await asyncio.to_thread(budget.reserve_packet, self.c.directory, self.g.controls,p)
++        if loan is not None:
++            active.check_side_egress()
+         if self.outer:
+             ticket["outer"] = await self.outer(p)
+         return ticket
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py b/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
+index d1b6df1..ecbc412 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
+@@ -83,11 +83,11 @@ class DeepSeek:
+                           enabled,tuple(packet.manifest["domains"]),self.sequence,
+                           age_limit=now+limit if limit else None)
+ 
+-    def select(self,packet,native,*,gate=None,witness=None):
++    def select(self,packet,native,*,gate=None,witness=None,side_read=False):
+         e=packet.envelope
+         sid=e["session"]
+-        enabled=self.profile.mode=="tools" and e["role"]=="monolith"
+-        old=self.transcripts.get(sid)
++        enabled=not side_read and self.profile.mode=="tools" and e["role"]=="monolith"
++        old=None if side_read else self.transcripts.get(sid)
+         reason=None
+         if old:
+             if old.withdrawal_version!=packet.manifest.get("withdrawal_version",0):
+@@ -109,7 +109,8 @@ class DeepSeek:
+             old=None
+         # A new request for this session supersedes any abandoned call
+         # group (e.g. a stale cancelled proposal with no provider reply).
+-        self.awaiting.pop(sid,None)
++        if not side_read:
++            self.awaiting.pop(sid,None)
+         segment=old or self.new(packet,enabled)
+         messages,checks=segment.delta(packet,native)
+         def encode():
+@@ -140,7 +141,7 @@ class DeepSeek:
+         if size:
+             d["estimated_input_tokens"]=size["input_tokens"]
+         d["capacity"]=size
+-        retired=self.retired.get(sid)
++        retired=None if side_read else self.retired.get(sid)
+         if retired:
+             reason=retired["reason"]
+         return segment,messages,checks,body,reason,d
+@@ -149,6 +150,7 @@ class DeepSeek:
+         e=packet.envelope
+         ident,sid=e["request"],e["session"]
+         segment=None
++        side_read=getattr(activity,"read_loan",None) is not None
+         submitted=terminal=committed=False
+         first=None
+         result=dict(activity=None,usage=None,effective=None,effort_basis="unknown")
+@@ -168,7 +170,8 @@ class DeepSeek:
+             if activity.gate.grant.managed_image:
+                 witness=await activity.check_sources(self.transcripts.get(sid))
+             segment,messages,checks,body,reason,measurement=self.select(
+-                packet,native,gate=activity.gate,witness=witness)
++                packet,native,gate=activity.gate,witness=witness,
++                side_read=side_read)
+             if witness:
+                 activity.source_segment=segment
+             audit=summary(messages)
+@@ -184,8 +187,8 @@ class DeepSeek:
+             if size:
+                 from ..capacity import counter
+                 count=counter("deepseek")
+-                prior=self.retired.get(sid)
+-                previous=self.transcripts.get(sid)
++                prior=None if side_read else self.retired.get(sid)
++                previous=None if side_read else self.transcripts.get(sid)
+                 if previous is not None and previous is not segment:
+                     prior=self.retirement(previous,reason)
+                 prefix=dict(previous=prior,reused_messages=len(segment.messages),
+@@ -213,6 +216,8 @@ class DeepSeek:
+                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
+                              and messages[:-1]==segment.messages))
+                         and inspect(body,self.profile,**options)==wire,"egress_changed")
++                if getattr(activity,"read_loan",None) is not None:
++                    activity.check_side_egress()
+             async def sent():
+                 nonlocal submitted
+                 require(not submitted,"repeat_submission")
+@@ -260,13 +265,13 @@ class DeepSeek:
+                 response=native_reply(dict(response=msg["content"]),e["receive"],
+                             shared=e["role"]=="monolith",measured=decoder.usage["out_tok"])
+             require(not self.revoked,"revoked")
+-            if self.profile.buffer_seconds and time.monotonic()>=segment.expiry:
++            if not side_read and self.profile.buffer_seconds and time.monotonic()>=segment.expiry:
+                 # The already submitted response is complete and metered.
+                 # Expiry discards the protocol cache, not the actual receipt.
+                 self.drop(sid,reason="expired")
+                 if self.profile.target and sid not in self.retired:
+                     self.retired[sid]=self.retirement(segment,"expired")
+-            elif self.profile.buffer_seconds:
++            elif not side_read and self.profile.buffer_seconds:
+                 segment.commit(packet,messages,checks,msg)
+                 segment.last_tokens=decoder.usage["in_tok"]
+                 segment.cached=decoder.usage.get("cached")
+@@ -291,7 +296,7 @@ class DeepSeek:
+                 if self.profile.target:
+                     result["protocol"].update(sent_meta,response_wire_bytes=decoder.n)
+                 if not terminal:
+-                    if self.profile.target:
++                    if self.profile.target and not side_read:
+                         # The server might have accepted this request. Forget
+                         # volatile context now. Ledger reconciliation, never a
+                         # retry, is required before another permit can issue.
+@@ -305,7 +310,7 @@ class DeepSeek:
+                 # A partial response is never appended. Unknown requests still block admission.
+                 if self.transcripts.get(sid) is not segment:
+                     segment.clear()
+-                if self.revoked:
++                if self.revoked and not side_read:
+                     self.drop(sid)
+ 
+     def feedback(self,gate,request,proofs,*,skipped=()):
