@@ -812,7 +812,7 @@ def call_log(current,active):
 
 def call_view(view,current):
     """Follow only sealed, consecutive predecessors of this exact finite window."""
-    from sandbox import managed_period as owner,period_status
+    from sandbox import managed_period as owner,period_timeout
     path,info,g=current
     view["history"]=[]
     try:
@@ -848,12 +848,15 @@ def call_view(view,current):
             # prior_periods accepted this failed predecessor only after checking
             # the explicit handoff and the exact sealed terminal receipt.
             if (items and frame.get("summary",{}).get("phase")=="segment_failed"
-                    and owner.read(prev/"sealed")["ok"] is False):
+                    and (seal:=owner.read(prev/"sealed"))["ok"] is False):
                 if prior.managed_image and len(items)>=2 and items[-1]["role"]=="notes" and (
                         items[-1]["state"]=="not_submitted" and items[-2]["provider"]=="deepseek"):
                     items[-2]["incident"]="superseded_tool"
                 elif items[-1]["provider"]=="deepseek" and items[-1]["state"]=="completed":
-                    items[-1]["incident"]="protected_refusal"
+                    timed=(prior.managed_image and period_timeout.parent_matches(
+                        seal["generation"],frame["digest"],frame["grant"],
+                        old["carry"]["authority"],frame["proof"][-1]))
+                    items[-1]["incident"]="staged_timeout" if timed else "protected_refusal"
             access=bool(access and old.get("carry",{}).get("target")==target
                         and not (prev/"owner-revoked").exists())
             if not access:

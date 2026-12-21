@@ -382,6 +382,32 @@ class Handoff(unittest.TestCase):
         with self.assertRaises(Rejected):
             c.bind()
 
+    def test_dashboard_does_not_label_a_timeout_as_a_protected_file(self):
+        c = self.c
+        g, info = c.template
+        path = self.root / "history"
+        path.mkdir(mode=0o700)
+        owner.save(path, "sealed", {"ok": False, "generation": timeout.GENERATION})
+        frame = {
+            "summary": {"phase": "segment_failed"},
+            "grant": g.id,
+            "digest": self.proof["state"],
+            "proof": [self.proof["receipt"]],
+        }
+        prior = ((path, dict(info, start=c.book.inbox), g), frame)
+        current = (self.root / "current", {}, g)
+        for expected in ("staged_timeout", "protected_refusal"):
+            view = {"active": True, "reserved": 0, "rows": []}
+            calls = [{"role": "monolith", "provider": "deepseek", "state": "completed"}]
+            with (
+                patch.object(readout, "prior_periods", return_value=[prior]),
+                patch.object(readout, "call_log", side_effect=[[], calls]),
+            ):
+                readout.call_view(view, current)
+            self.assertNotIn("call_incomplete", view)
+            self.assertEqual(view["history"][0]["calls"][0]["incident"], expected)
+            frame["proof"] = [hashed("different")]
+
     def test_only_the_first_block_may_cross_this_failed_parent(self):
         c = self.c
         digest, _, _ = c.bind()
