@@ -113,7 +113,11 @@ class Relay:
                 return
             state="settled" if live(j,old) else "stale"
             row=j.get("thread",target,required=True)
-            if row.ref==old.ref and row.data["state"]=="runnable":
+            frozen=j.get("migration",target)
+            # The read has settled, but a prepared transfer owns the exact
+            # thread revision. Consume only this offer, preserving that anchor.
+            if (row.ref==old.ref and row.data["state"]=="runnable" and
+                    not (frozen and frozen.data["state"]=="prepared")):
                 self._transition(row,target,"dormant","peer_relay_"+state,old,
                                  dict(old.data,state=state),[old.ref,service])
             else:

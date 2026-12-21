@@ -143,6 +143,14 @@ class RelaySchedule(AsyncCase):
             await cog.opportunity()
             self.assertEqual(cog.current[0],target)
             await cog.foreground
+            frozen_thread = None
+            if scenario == "prepared-after":
+                # The peer read ended, and a genuine transfer is now prepared
+                # before the local receipt settlement attempts dormancy.
+                from pisces_h01.continuity.migration import Transfer
+                frozen_thread = threads.get(target)[0]
+                request = invoke(target)
+                Transfer(g).prepare(target, "deepseek", request.native["system"])
             await cog.finish()
             self.assertEqual(len(p.calls),1)
             self.assertEqual(len(outcomes),1)
@@ -155,9 +163,15 @@ class RelaySchedule(AsyncCase):
             self.assertEqual(seen[0]["refs"],[handoff])
             self.assertEqual(seen[0]["body"]["statement"],claim["statement"])
             self.assertEqual(packet.manifest["peer_relay"],handoff)
-            self.assertEqual(outcomes[0].usable,scenario=="normal")
-            self.assertEqual(ticket(j,target).data["state"],"settled" if scenario=="normal" else "stale")
-            self.assertEqual(threads.get(target)[0].data["state"],"dormant")
+            self.assertEqual(outcomes[0].usable,scenario in ("normal", "prepared-after"))
+            self.assertEqual(ticket(j,target).data["state"],"settled" if scenario in ("normal", "prepared-after") else "stale")
+            if frozen_thread is not None:
+                self.assertEqual(threads.get(target)[0], frozen_thread)
+                self.assertEqual(j.get("migration",target).data["state"],"prepared")
+                self.assertEqual(j.detail(ticket(j,target).ref)["facts"]["kind"],"peer_relay_settlement")
+                self.assertEqual(ticket(j,target).data["source"],handoff)
+            else:
+                self.assertEqual(threads.get(target)[0].data["state"],"dormant")
             self.assertEqual(replay(self.control).checksum(),j.checksum())
             self.assertIsNone(g.peer_relay.advance())
             self.assertFalse(j.items("reply"))
@@ -192,3 +206,6 @@ class RelaySchedule(AsyncCase):
 
     def test_source_correction_after_first_read_prevents_second_stale_delivery(self):
         self.exercise("fanout-corrected")
+
+    def test_prepared_migration_after_peer_read_settles_access_without_thread_write(self):
+        self.exercise("prepared-after")
