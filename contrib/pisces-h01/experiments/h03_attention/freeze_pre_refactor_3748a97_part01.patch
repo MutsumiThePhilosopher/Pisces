@@ -1,0 +1,801 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_read_loan_handoff.py b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_handoff.py
+new file mode 100644
+index 0000000..0d3fefc
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_handoff.py
+@@ -0,0 +1,155 @@
++"""Ordinary native B receives a sealed pending draft at most once."""
++import asyncio
++import time
++from threading import Event
++from unittest.mock import patch
++
++from deep_fixture import call, chat, profile
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, message, replay
++
++from pisces_h01.codec import canonical, key, millis
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.read_loan_guard import ReadLoanCutWire
++
++
++class ReadLoanHandoff(AsyncCase):
++    def exercise(self, arm):
++        offset = 0
++
++        async def run(j, tid, gate, provider):
++            nonlocal offset
++            entered = asyncio.Event()
++            release = Event()
++            loop = asyncio.get_running_loop()
++            text = "Consider amber draft sentinel."
++            reviewed="Compare the calibration against an independent sample."
++            ordinary_result=chat(canonical({"continuation":reviewed})) if arm=="current" else chat(finish="length")
++            wire = ReadLoanCutWire(j,[chat(tools=[call("memory_read","index")]),
++                                      chat(finish="length"),ordinary_result,chat(finish="length")],
++                                   chat(canonical({"continuation":text})),required=b"original amber")
++            gate.providers["deepseek"] = DeepSeek(provider.profile, wire)
++            sent_frames={}
++            staged_frames={}
++            original_exchange = wire.exchange
++
++            async def capture(request, body, *args):
++                has_draft=text.encode() in body
++                staged_frames[request]=has_draft
++                if arm=="egress" and has_draft:
++                    current=j.get("unit",request,required=True)
++                    await gate.inbox.receive(message(current.data["thread"],1,"revised while staged",
++                                                     phase="edited",revision=2,affects=()))
++                outcome=await original_exchange(request,body,*args)
++                sent_frames[request]=has_draft
++                return outcome
++
++            read = tools.read
++
++            def held(*args):
++                loop.call_soon_threadsafe(entered.set)
++                if not release.wait(20):
++                    raise TimeoutError("failed to release test native reader")
++                return read(*args)
++
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host,native_read_loan=True)
++                with (patch.object(wire,"exchange",side_effect=capture),
++                      patch.object(tools,"read",side_effect=held)):
++                    period=asyncio.create_task(owner.run())
++                    try:
++                        await asyncio.wait_for(entered.wait(),10)
++                        borrower=Threads(j).open("Amber review")
++                        observation=await gate.inbox.receive(message(borrower,1,"original amber"))
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        host.wake.set()
++                        await until(lambda: owner.side_loan is not None,10)
++                        draft_key=key("read-loan-result",owner.side_loan.ident)
++                        await until(lambda: j.get("runtime",owner.side_loan.ident).data.get("native_status")
++                                    =="side_observed",15)
++                        draft=j.get("cursor",draft_key,required=True)
++                        self.assertEqual(draft.data["state"],"pending_unverified")
++                        # A's completion must not receive B's pending local draft.
++                        release.set()
++                        await until(lambda: owner.ended==2 and owner.current is None,15)
++                        a=Threads(j).get(tid)[0]
++                        Threads(j).transition(tid,a.version,"dormant","give ordinary B its turn")
++                        if arm=="edited":
++                            # Same segment; no dependency key or workset revision is bumped.
++                            before=Threads(j).get(borrower)
++                            replacement=await gate.inbox.receive(message(
++                                borrower,1,"revised amber",phase="edited",revision=2,affects=()))
++                            self.assertNotEqual(replacement,observation)
++                            self.assertEqual(Threads(j).get(borrower),before)
++                            self.assertTrue(gate.inbox.deps.valid(draft.data["readset"]))
++                        offset += (gate.grant.rest_ms + (gate.cfg.fresh_ms if arm=="expired" else 0))/1000+1
++                        host.wake.set()
++                        await until(lambda: owner.ended==3 and owner.current is None,20)
++                        ranked=[r for r in j.items("unit").values()
++                                if r.data["thread"]==borrower and not r.data.get("read_loan")]
++                        first,=ranked
++                        outcome=j.get("cursor",draft_key,required=True)
++                        if arm=="current":
++                            self.assertTrue(sent_frames[first.data["request"]])
++                            self.assertEqual(outcome.data["state"],"presented_unverified")
++                            self.assertEqual(outcome.data["presented_in"],first.data["request"])
++                            self.assertFalse(gate.valid(first.data))
++                            shown_ref=outcome.ref
++                            self.assertEqual(j.events[shown_ref]["kind"],"input.presented")
++                            self.assertEqual(j.detail(shown_ref)["facts"]["request"],first.data["request"])
++                            self.assertIn("side_draft",first.data["manifest"])
++                            work=Threads(j).get(borrower)[1]
++                            self.assertEqual(work.data["material"]["continuations"],[reviewed])
++                            self.assertIn(first.ref,j.events[work.ref]["refs"])
++                            self.assertIn(outcome.ref,j.events[work.ref]["refs"])
++                            self.assertEqual(j.get("queue",borrower).data["finish"],"draft_reviewed")
++                            self.assertIsNone(j.get("cursor","shown."+borrower))
++                        else:
++                            self.assertFalse(sent_frames.get(first.data["request"],False))
++                            if arm=="egress":
++                                self.assertTrue(staged_frames[first.data["request"]])
++                                self.assertIn("side_draft",first.data["manifest"])
++                                self.assertIsNone(first.data.get("presented"))
++                            else:
++                                self.assertNotIn("side_draft",first.data["manifest"])
++                            self.assertEqual(outcome,draft)
++                        offset += gate.grant.rest_ms/1000+1
++                        host.wake.set()
++                        report=await asyncio.wait_for(asyncio.shield(period),20)
++                        self.assertEqual((report["phase"],report["started"],report["ended"]),("rounds",4,4))
++                        self.assertEqual(sum(sent_frames.values()),int(arm=="current"))
++                        self.assertEqual(j.get("cursor",draft_key),outcome)
++                        self.assertEqual(replay(self.control).checksum(),j.checksum())
++                    finally:
++                        release.set()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        if not period.done():
++                            await gate.drain()
++                            host.wake.set()
++                            await asyncio.wait_for(period,10)
++
++        self.drive(run,profile=profile(),scheduling=Scheduling(exploration=False,observe_read_park=True),
++                   options={"workspace":True},duration=1_500_000,rounds=4,
++                   clock={"monotonic":lambda:time.monotonic()+offset},
++                   journal=Journal(self.control,clock=lambda:millis()+int(offset*1000)))
++
++    def test_ordinary_b_receives_exactly_once_and_a_never_receives(self):
++        self.exercise("current")
++
++    def test_edit_without_dependency_effect_still_prevents_delivery(self):
++        self.exercise("edited")
++
++    def test_expired_draft_stays_pending_but_is_not_presented(self):
++        self.exercise("expired")
++
++
++    def test_source_revision_after_reservation_stops_final_egress(self):
++        self.exercise("egress")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_side_draft_budget.py b/contrib/pisces-h01/experiments/h03_attention/test_side_draft_budget.py
+new file mode 100644
+index 0000000..3cd0083
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_side_draft_budget.py
+@@ -0,0 +1,187 @@
++"""Ordinary borrower delivery is a new native round and a real permit."""
++
++import asyncio
++import time
++from threading import Event
++from unittest.mock import patch
++
++from deep_fixture import call, chat, profile
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, replay
++
++from pisces_h01.codec import canonical, key, millis
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.read_loan_guard import ReadLoanCutWire
++
++
++class BorrowerDraftBudget(AsyncCase):
++    def exercise(self, arm):
++        rounds = 2 if arm == "last_round" else 3
++        calls = 3 if arm == "last_permit" else 4
++        offset = 0
++
++        async def run(j, tid, gate, provider):
++            nonlocal offset
++            entered = asyncio.Event()
++            release = Event()
++            event_loop = asyncio.get_running_loop()
++            draft = "Retain exact amber continuation from the side result."
++            wire = ReadLoanCutWire(
++                j,
++                [
++                    chat(tools=[call("memory_read", "index")]),
++                    chat(finish="length"),
++                    chat(finish="length"),
++                ],
++                chat(canonical({"continuation": draft})),
++            )
++            original_exchange = wire.exchange
++            ordinary = []
++
++            async def watch_wire(request, body, backend, options, fence, sent, feed):
++                unit = j.get("unit", request, required=True).data
++                if not unit.get("read_loan"):
++                    ordinary.append((request, unit["thread"], body))
++                    if arm == "unknown" and len(ordinary) == 2:
++                        fence()
++                        await sent()
++                        raise OSError("fixture missing ordinary terminal proof")
++                return await original_exchange(
++                    request, body, backend, options, fence, sent, feed
++                )
++
++            wire.exchange = watch_wire
++            gate.providers["deepseek"] = DeepSeek(provider.profile, wire)
++            original_read = tools.read
++
++            def held(*args):
++                event_loop.call_soon_threadsafe(entered.set)
++                if not release.wait(20):
++                    raise TimeoutError("fixture did not release parked read")
++                return original_read(*args)
++
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host, native_read_loan=True)
++                host.authorize = owner.authorize
++                with patch.object(tools, "read", side_effect=held):
++                    await owner.opportunity()
++                    try:
++                        await asyncio.wait_for(entered.wait(), 10)
++                        borrower = Threads(j).open("Independent borrower")
++                        await owner.opportunity()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        side = await asyncio.wait_for(owner.side_task, 12)
++                        self.assertEqual(side.finish, "side_observed")
++                        await owner.finish_side()
++                        rid = key("read-loan-result", owner.side_loan.ident)
++                        staged = j.get("cursor", rid, required=True)
++                        self.assertEqual(staged.data["state"], "pending_unverified")
++                        self.assertEqual(staged.data["continuation"], draft)
++                        self.assertEqual(owner.started, 2)
++                        self.assertEqual(gate.ledger.remaining(), calls - 2)
++                        self.assertEqual([x[1] for x in ordinary], [tid])
++                        await owner.opportunity()
++                        self.assertEqual(owner.started, 2)
++                        self.assertEqual(gate.ledger.remaining(), calls - 2)
++                        self.assertEqual(
++                            j.get("cursor", rid, required=True).ref, staged.ref
++                        )
++                        release.set()
++                        await asyncio.wait_for(owner.foreground, 15)
++                        await owner.finish()
++                        self.assertEqual([x[1] for x in ordinary], [tid, tid])
++                        self.assertEqual(gate.ledger.remaining(), calls - 3)
++                        self.assertNotIn(draft.encode(), ordinary[-1][2])
++                        self.assertEqual(
++                            j.get("cursor", rid, required=True).ref, staged.ref
++                        )
++
++                        if arm != "unknown":
++                            t, _ = Threads(j).get(tid)
++                            Threads(j).transition(
++                                tid, t.version, "dormant", "Fixture focus complete."
++                            )
++                        offset += 305
++                        await owner.opportunity()
++                        if arm == "normal":
++                            self.assertEqual(owner.started, 3)
++                            await asyncio.wait_for(owner.foreground, 15)
++                            await owner.finish()
++                            self.assertEqual(
++                                [x[1] for x in ordinary], [tid, tid, borrower]
++                            )
++                            self.assertIn(draft.encode(), ordinary[-1][2])
++                            past = j.get("unit", ordinary[-1][0], required=True).data
++                            self.assertIsNotNone(past.get("presented"))
++                            self.assertIsNone(past.get("read_loan"))
++                            self.assertEqual(gate.ledger.remaining(), 0)
++                            self.assertEqual(len(j.items("unit")), 4)
++                            delivered = j.get("cursor", rid, required=True)
++                            self.assertEqual(
++                                delivered.data["state"], "presented_unverified"
++                            )
++                            self.assertEqual(
++                                delivered.data["presented_in"], ordinary[-1][0]
++                            )
++                            self.assertEqual(
++                                j.events[delivered.ref]["kind"], "input.presented"
++                            )
++                        else:
++                            self.assertEqual(owner.started, 2)
++                            self.assertIsNone(owner.foreground)
++                            self.assertEqual([x[1] for x in ordinary], [tid, tid])
++                            self.assertEqual(
++                                j.get("cursor", rid, required=True).ref, staged.ref
++                            )
++                            self.assertEqual(gate.ledger.remaining(), calls - 3)
++                            self.assertEqual(len(j.items("unit")), 3)
++                            if arm == "unknown":
++                                self.assertEqual(
++                                    set(gate.ledger.pending()), {ordinary[-1][0]}
++                                )
++                                self.assertEqual(
++                                    owner.stop_reason(), "reconciliation_required"
++                                )
++                        self.assertEqual(replay(self.control).checksum(), j.checksum())
++                    finally:
++                        release.set()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        await until(lambda: not host.launches, 10)
++
++        def mono():
++            return time.monotonic() + offset
++
++        def wall():
++            return millis() + int(offset * 1000)
++
++        self.drive(
++            run,
++            calls=calls,
++            rounds=rounds,
++            duration=900000,
++            profile=profile(calls=calls),
++            clock={"monotonic": mono, "now": wall},
++            journal=Journal(self.control, clock=wall, monotonic=mono),
++            scheduling=Scheduling(exploration=False, observe_read_park=True),
++            options={"workspace": True},
++        )
++
++    def test_draft_delivered_only_by_paid_ordinary_b_after_rest(self):
++        self.exercise("normal")
++
++    def test_draft_cannot_start_after_last_owner_round(self):
++        self.exercise("last_round")
++
++    def test_draft_cannot_start_after_last_provider_permit(self):
++        self.exercise("last_permit")
++
++    def test_draft_cannot_start_with_unsettled_ordinary_before_b(self):
++        self.exercise("unknown")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_typed_episode_inquiry.py b/contrib/pisces-h01/experiments/h03_attention/test_typed_episode_inquiry.py
+new file mode 100644
+index 0000000..96fbbf3
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_typed_episode_inquiry.py
+@@ -0,0 +1,121 @@
++"""A synthetic observer's nonnumeric state can drive a sourced idle topic."""
++import asyncio
++import secrets
++from dataclasses import replace
++
++from pisces_h01.codec import key
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.continuity.native import Host
++from test_episode_pair_lifetime import OPTIONS, SCHEDULE, acquire, rest, sample
++from test_native_sources import AsyncCase, Threads
++
++
++def enable(gate):
++    loop = gate.image_cognition
++    loop.inquiry_trial = loop.episode_inquiry_trial = True
++    return loop
++
++
++class TypedEpisodeInquiry(AsyncCase):
++    def test_changed_record_from_a_previous_owner_nominates_its_changed_coordinate(self):
++        first_label, later_label, coordinate = ("opaque-"+secrets.token_hex(4) for _ in range(3))
++
++        async def scenario():
++            async with self.env(scheduling=SCHEDULE, options=OPTIONS) as (j, past, gate, _):
++                older = sample(past, 1, {coordinate: first_label, "stable": True})
++                past_id, past_receipt = await acquire(self, j, gate, past, older)
++                old_ref = j.get("inbox", past_id, required=True).ref
++                Threads(j).transition(past, 1, "archived", "authenticated historical state")
++                initial_epoch = j.epoch
++
++            async with self.env(journal=Journal(self.control), scheduling=SCHEDULE, options=OPTIONS,
++                                rounds=1) as (j, tid, gate, adapter):
++                self.assertGreater(j.epoch, initial_epoch)
++                loop = enable(gate)
++                current = sample(tid, 2, {"stable": True, coordinate: later_label}, after=older)
++                current_id, current_receipt = await acquire(self, j, gate, tid, current)
++                current_ref = j.get("inbox", current_id, required=True).ref
++                threads = Threads(j)
++                _, w = threads.get(tid)
++                self.assertNotIn("impression", w.data["material"])
++                self.assertIsNone(j.get("cursor", key("image-dmn", j.control.root)))
++                self.assertIsNone(loop._inquiry(tid, w, {"private"}))
++                before = len(adapter.calls)
++                async with Host(gate, self.native) as host:
++                    owner = Cognition(host)
++                    host.authorize = owner.authorize
++                    await gate.inbox.project(owner.route)
++                    self.assertFalse(list(gate.inbox.relevant(tid)))
++                    rest(threads, tid)
++                    self.assertEqual(owner.candidates()[1], 0)
++                    await owner.opportunity()
++                    stretch = await asyncio.wait_for(owner.foreground, 15)
++                    await owner.finish()
++                    self.assertEqual(stretch.thread, tid)
++                self.assertEqual(len(adapter.calls), before + 1)
++                packet, wire = adapter.calls[-1]
++                self.assertEqual(packet.manifest["shown"], [])
++                self.assertEqual(packet.manifest["background_plan"]["sources"],
++                                 [w.ref, old_ref, past_receipt, current_ref, current_receipt])
++                self.assertIn("native_inquiry", str(wire))
++                self.assertIn("consider_observed_state_change", str(wire))
++                self.assertIn("changed_fields", str(wire))
++                _, candidate = loop._inquiry(tid, w, {"synthetic"})
++                self.assertEqual(candidate["earlier"]["input"], past_id)
++                self.assertEqual(candidate["earlier"]["receipt"], past_receipt)
++                self.assertEqual(candidate["later"]["input"], current_id)
++                self.assertEqual(candidate["later"]["receipt"], current_receipt)
++                self.assertEqual(candidate["changed_fields"], [coordinate])
++                self.assertEqual(candidate["earlier"]["value"], {coordinate: first_label})
++                self.assertEqual(candidate["later"]["value"], {coordinate: later_label})
++                self.assertEqual(candidate["causal_explanation"], "unknown")
++
++        asyncio.run(asyncio.wait_for(scenario(), timeout=60))
++
++    def test_type_drift_does_not_revive_nonadjacent_boolean_state(self):
++        async def scenario(j, tid, gate, adapter):
++            threads = Threads(j)
++            history = threads.open()
++            first = sample(history, 1, False)
++            await acquire(self, j, gate, history, first)
++            kind_drift = sample(history, 2, 1, after=first)
++            incompatible, _ = await acquire(self, j, gate, history, kind_drift)
++            current = sample(tid, 3, True, after=kind_drift)
++            await acquire(self, j, gate, tid, current)
++            rest(threads, tid)
++            loop = enable(gate)
++            _, w = threads.get(tid)
++            before = len(adapter.calls)
++            self.assertIsNone(loop._inquiry(tid, w, {"synthetic"}))
++            self.assertIsNone(loop.idle())
++            self.assertEqual(len(adapter.calls), before)
++
++            correction = replace(kind_drift, revision=2, phase="edited",
++                                 content=sample(history, 2, False).content)
++            corrected_id, receipt = await acquire(self, j, gate, history, correction)
++            _, observed = loop._inquiry(tid, w, {"synthetic"})
++            self.assertEqual(observed["reading_type"], "boolean")
++            self.assertIs(observed["earlier"]["value"], False)
++            self.assertIs(observed["later"]["value"], True)
++            self.assertEqual(observed["earlier"]["input"], corrected_id)
++            self.assertEqual(observed["earlier"]["receipt"], receipt)
++            self.assertNotEqual(observed["earlier"]["input"], incompatible)
++
++        self.drive(scenario, scheduling=SCHEDULE, options=OPTIONS)
++
++    def test_prose_does_not_become_an_observer_schema(self):
++        async def scenario(j, tid, gate, adapter):
++            threads = Threads(j)
++            earlier = threads.open()
++            old = sample(earlier, 1, "opaque-zero")
++            await acquire(self, j, gate, earlier, old)
++            untyped = sample(earlier, 2, "Investigate the previous note.", after=old)
++            await acquire(self, j, gate, earlier, untyped)
++            await acquire(self, j, gate, tid, sample(tid, 3, "opaque-one", after=untyped))
++            rest(threads, tid)
++            loop = enable(gate)
++            self.assertIsNone(loop.idle())
++            self.assertEqual(len(adapter.calls), 3)
++
++        self.drive(scenario, scheduling=SCHEDULE, options=OPTIONS)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py
+index b9a685e..75752b6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py
+@@ -1,14 +1,46 @@
+-"""Synthetic-only idle questions from acquired numeric observations."""
++"""Synthetic-only idle questions from acquired typed observations."""
+ from heapq import nlargest
+ from math import isfinite
+
+-from ..codec import Rejected, key, parse
++from ..codec import Rejected, key, name, parse
+ from .cognition_motivation import Wander
+ from .scope import RETRACTIONS
+
+ LIMIT = 256
+
+
++def _value_kind(value):
++    if type(value) is bool:
++        return "boolean"
++    if type(value) in (int, float) and abs(value) <= 10**12 and isfinite(value):
++        return "number"
++    if type(value) is str:
++        # Opaque observer labels, not arbitrary explanatory strings or a
++        # human-authored list of keywords that signifies a new topic.
++        name(value, 48)
++        return "symbol"
++    return None
++
++
++def _typed(raw):
++    try:
++        value = parse(raw, 1024)
++        if type(value) is not dict or set(value) != {"reading"}:
++            return None
++        reading = value["reading"]
++        kind = _value_kind(reading)
++        if kind:
++            return reading, (kind, ())
++        if type(reading) is not dict or not 1 <= len(reading) <= 6:
++            return None
++        fields = tuple((name(field, 32), _value_kind(reading[field])) for field in sorted(reading))
++        if not all(kind for _, kind in fields):
++            return None
++        return reading, ("record", fields)
++    except Rejected:
++        return None
++
++
+ def _origin(j, row, allowed):
+     """Use the exact revision chain, even if first receipt aged out."""
+     o = row.data["observation"]
+@@ -50,15 +82,10 @@ def acquired(j, allowed):
+             head = j.get("stream", stream)
+             if not head or not set(head.domains) <= allowed:
+                 continue
+-            try:
+-                value = parse(o["content"], 128)
+-            except Rejected:
+-                continue
+-            if type(value) is not dict or set(value) != {"reading"}:
+-                continue
+-            reading = value["reading"]
+-            if type(reading) not in (int, float) or not (abs(reading) <= 10**12 and isfinite(reading)):
+-                continue
++            # Retain the opaque position, never its untyped text. Otherwise
++            # an unsupported newer sensor format would silently disappear
++            # and the selector could jump to an older typed snapshot.
++            reading, contract = _typed(o["content"]) or (None, None)
+             reader = unit.data["thread"]
+             if reader not in o["threads"]:
+                 continue
+@@ -74,7 +101,8 @@ def acquired(j, allowed):
+             ordinal, sample_at = origin
+             episodes[strand] = dict(input=ident, ref=row.ref, receipt=unit.ref, live=live,
+                 ordinal=ordinal, at=sample_at, thread=reader,
+-                stream=stream, source=o["source"], channel=resource, value=reading)
++                stream=stream, source=o["source"], channel=resource, value=reading,
++                contract=contract)
+     return tuple(sorted(episodes.values(), key=lambda item: (-item["ordinal"], not item["live"], item["input"], item["thread"])))
+
+
+@@ -141,16 +169,27 @@ def question(loop, tid, workset, allowed, *, episodes=None):
+                 and r["channel"] == new["channel"]), None)
+     # Wait for a revoked nearest sample to be re-acquired. Do not jump over
+     # it in search of an older, more provocative comparison.
+-    if not old or not old["live"] or old["at"] >= new["at"] or old["value"] == new["value"]:
++    if (not old or not old["live"] or old["at"] >= new["at"] or new["contract"] is None
++            or old["contract"] != new["contract"] or old["value"] == new["value"]):
+         return None
+     refs = tuple(dict.fromkeys((workset.ref, old["ref"], old["receipt"],
+                                new["ref"], new["receipt"])))
+     pair = key("image-episode-pair", loop.j.control.root, old["input"], new["input"])
+     ident = key("image-episode-inquiry", tid, workset.ref, old["input"], new["input"])
+
++    kind, fields = new["contract"]
++    changed = [field for field, _ in fields if old["value"][field] != new["value"][field]]
++
+     def reading(item):
+-        return {k: item[k] for k in ("input", "ref", "receipt", "at", "value")}
++        rendered = {k: item[k] for k in ("input", "ref", "receipt", "at", "value")}
++        if fields:
++            rendered["value"] = {field: item["value"][field] for field in changed}
++        return rendered
+
+-    return Wander(ident, loop.j._domain, tid, 1, refs), dict(
+-        cue=new["channel"], source=new["source"], earlier=reading(old), later=reading(new),
+-        episode_pair=pair, purpose="consider_measurement_change", causal_explanation="unknown")
++    content = dict(cue=new["channel"], source=new["source"], earlier=reading(old), later=reading(new),
++        episode_pair=pair, reading_type=kind, purpose=("consider_measurement_change" if kind == "number"
++                                                      else "consider_observed_state_change"),
++        causal_explanation="unknown")
++    if fields:
++        content["changed_fields"] = changed
++    return Wander(ident, loop.j._domain, tid, 1, refs), content
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index f09feb4..11dcae3 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -503,7 +503,7 @@ class Cognition:
+                                     interrupted=stretch.finish in ("yield","drain","stale"),
+                                     modified=state["changed"],completed=stretch.finish=="local_final")
+         if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
+-                                  "proposal_rejected","stale","output_limit"):
++                                  "proposal_rejected","stale","output_limit","draft_presented","draft_reviewed","draft_discarded"):
+             self.failures.append(stretch.finish)
+             self.done=self.done or self.controls.status() or "segment_failed"
+         if any(u["state"]=="unknown" for u in rows):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index e49b6c0..05ad5d0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -70,6 +70,26 @@ class Invocation:
+             uid(value)
+
+
++def validate_common_cards(manifest, frame, role):
++    """Tie signed common selection identities to the actual packed frame, in order."""
++    parts = [p for p in manifest["included"] if p["kind"] == "image_workspace"]
++    packed = frame.get("image_workspace", [])
++    has_bundle = any(
++        c["kind"] == "native_recall" and "bundle" in c["body"]["value"] for c in packed
++    )
++    declared = [p for p in parts if "common_cards" in p]
++    if not declared and not has_bundle:
++        return
++    require(role == "monolith" and len(parts) == len(declared) == 1
++            and isinstance(packed, list) and packed, "common_wire_binding")
++    part = declared[0]
++    ids = [card["id"] for card in packed]
++    refs = {ref for card in packed for ref in card["refs"]}
++    require(ids == part["common_cards"] and len(set(ids)) == len(ids)
++            and hashed(packed) == part["hash"] and refs < set(part["refs"])
++            and len(set(part["refs"]) - refs) == 1, "common_wire_binding")
++
++
+ @dataclass(frozen=True)
+ class Packet:
+     envelope: dict
+@@ -100,14 +120,31 @@ class Packet:
+         for item in m["included"]:
+             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
+         result = parse(self.raw, backend.wire_bytes)
+-        if "shared_workspace_proofs" in m:
+-            from .cognitive_view import validate_workspace_proofs
+-            from .providers.increment import read
++        shared = "shared_workspace_proofs" in m
++        from .providers.increment import HEADER, read
++        messages = result.get("messages")
++        last = messages[-1] if isinstance(messages, list) and messages else {}
++        text = last.get("content", "") if isinstance(last, dict) else ""
++        image = (any(p["kind"] == "image_workspace" for p in m["included"])
++                 or isinstance(text, str) and text.startswith(HEADER)
++                 and '"image_workspace":' in text)
++        if shared or image:
+             try:
+-                require(e["role"]=="monolith", "shared_workspace_proof")
+-                validate_workspace_proofs(m, read(result["messages"][-1]))
++                frame = read(last)
+             except (KeyError, TypeError, ValueError, AttributeError, IndexError):
+-                raise Rejected("shared_workspace_proof") from None
++                raise Rejected("shared_workspace_proof" if shared else "common_wire_binding") from None
++            if shared:
++                from .cognitive_view import validate_workspace_proofs
++                try:
++                    require(e["role"]=="monolith", "shared_workspace_proof")
++                    validate_workspace_proofs(m, frame)
++                except (KeyError, TypeError, ValueError, AttributeError, IndexError):
++                    raise Rejected("shared_workspace_proof") from None
++            if image:
++                try:
++                    validate_common_cards(m, frame, e["role"])
++                except (KeyError, TypeError, ValueError, AttributeError, IndexError):
++                    raise Rejected("common_wire_binding") from None
+         require(fields(result, ("system", "messages", "max_output"))["max_output"] == e["receive"],
+                 "bound_output")
+         if backend.target:
+@@ -137,7 +174,7 @@ class Compiler:
+         self.workspace, self.horizon = workspace, horizon
+         self.pair_digest = None
+
+-    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None):
++    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None, side_draft=None):
+         j, g = self.j, self.control.grant
+         require(g.id == j.grant and binding["thread"] == inv.thread, "grant_scope")
+         self.control.check(inv.role)
+@@ -530,6 +567,20 @@ class Compiler:
+                              and content["data"].get("matcher")=="event/v1"))
+                 included.append(dict(kind="broadcast", id=ident, refs=[r.ref], hash=hashed(item),
+                                      domains=list(r.domains),**({"historical":True} if historical else {})))
++        side_proof = None
++        if side_draft and primary and not probe:
++            data["side_draft"]=side_draft["value"]
++            if fits():
++                r=j.get("cursor",side_draft["id"],required=True)
++                require(r.ref==side_draft["ref"],"side_draft_stale")
++                b.allows(r.domains,inv.role)
++                labels.update(r.domains)
++                refs.add(r.ref)
++                included.append(dict(kind="side_draft",refs=[r.ref],domains=list(r.domains),
++                                     hash=hashed(side_draft["value"])))
++                side_proof={k:side_draft[k] for k in ("id","ref")}
++            else:
++                data.pop("side_draft")
+         raw = serialize()
+         readset = self.inbox.deps.snapshot(keys)
+         direct = hashlib.sha256(raw).hexdigest()
+@@ -538,6 +589,8 @@ class Compiler:
+                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
+                         system_hash=hashed(system), work_revision=w.version,
+                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
++        if side_proof:
++            manifest["side_draft"]=side_proof
+         if shared_workspace_proofs:
+             manifest["shared_workspace_proofs"] = shared_workspace_proofs
+         if "image_workspace" in data:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py b/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
+index 4defb78..db2da91 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
+@@ -125,7 +125,7 @@ def service(view,u):
+     return dict(state=known(x["state"],("active","closed")),role=one(x["role"],ROLES),
+         code=code if type(code) is int and -255<=code<=255 else None,
+         terminal=known(x.get("reason"),(None,"local_final","stale","budget","drain","yield",
+-           "time_margin","side_observed","side_discarded","proposal_rejected","output_limit","failed","revoked","cancelled","unknown",
++           "time_margin","side_observed","side_discarded","draft_presented","draft_reviewed","draft_discarded","proposal_rejected","output_limit","failed","revoked","cancelled","unknown",
+            "rejected")),units=len(x.get("units",[])),jobs=len(x.get("jobs",[])),
+         errors=counter(x.get("errors",[]),REFUSALS))
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index dce0560..a1088d7 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -80,6 +80,10 @@ class Activity:
+         if self.read_loan is not None and not self.presented:
+             require(not self.future.cancelled(), "read_loan_stale")
+             self.read_loan.check(self.gate, self.e, booked=False)
++        draft=self.packet.manifest.get("side_draft")
++        if draft and not self.presented:
++            from .read_loan_handoff import check_egress
++            check_egress(self.gate,self.e,draft)
+
+     async def present(self, wire_hash):
+         require(not self.presented and self.gate.active is self and not self.terminal, "late_input")
+@@ -260,7 +264,7 @@ class Gateway:
+             return False
+         if unit.data["manifest"].get("read_test") and not (testing and allow_pending):
+             return False
+-        if effect and unit.data.get("read_loan") and not allow_pending:
++        if effect and (unit.data.get("read_loan") or unit.data["manifest"].get("side_draft")) and not allow_pending:
+             return False
+         if not allow_pending and unit.data["state"] != "completed":
+             return False
+@@ -487,6 +491,9 @@ class Gateway:
+             profile=self.grant.backends[binding["provider"]]
+             render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
+                                                           self.compiler.workspace)
++        if loan is None:
++            from .read_loan_handoff import select
++            render["side_draft"]=select(self,inv)
+         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)
+         if offer:
+             require(p.manifest.get("peer_relay")==offer.data["source"],"peer_relay_not_presented")
+@@ -562,11 +569,11 @@ class Gateway:
+         self.arbiter.settle(inv.thread, elapsed)
+         async with self.mutations:
+             row = await asyncio.to_thread(self.ledger.settle, rec, elapsed, self.arbiter.snapshot())
+-        usable = loan is None and self.valid(e) and not active.stopped
++        usable = loan is None and not p.manifest.get("side_draft") and self.valid(e) and not active.stopped
+         if active.steered:
+             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
+                                     tuple(active.steered), usable and self.valid(e))
+-        if loan is None and row.data["state"] == "completed":
++        if loan is None and not p.manifest.get("side_draft") and row.data["state"] == "completed":
+             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
+             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
+         outcome = Outcome(item.id,row.data["state"],rec,usable and self.valid(e),active.interruption)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 773f06b..9b1dfef 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -258,13 +258,16 @@ class Ledger:
+         state = "running" if before.data["state"] == "reserved" else "cancelling"
+         x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
+         changes = [change("unit", e["request"], before, x)]
+-        if not before.data.get("read_loan"):
++        if not before.data.get("read_loan") and not m.get("side_draft"):
+             if candidates:
+                 changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
+             from .workspace import presentations
+             changes.extend(presentations(self.j, e, m))
+             from . import feedback
+             changes.extend(feedback.presentations(self.j,e,m))
++        if m.get("side_draft"):
++            from .read_loan_handoff import presentation
++            changes.append(presentation(self.j,e,m["side_draft"]))
+         if common_fair is not None:
+             require(not before.data.get("read_loan"),"read_loan_fair_credit")
+             changes.append(common_fair)

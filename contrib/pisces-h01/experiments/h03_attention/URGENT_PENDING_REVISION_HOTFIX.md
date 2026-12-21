@@ -1,0 +1,9 @@
+# Urgent live-stop issue: pending_revision (2026-12-21)
+
+Minimal native runtime fix for the reported paired-input stop, not the full H03 refactor. Exact independently tested public base: codex/h03-alpha.2 a1561f2649b6d1c9b2f446622ceeacb0b87bfc51, tree 237b3605ddd03f566f32a6a42a810e26586bf150. Apply only alpha2_a1561f2_pending_revision_hotfix.patch to that source (or inspect the same native call on the actual installed runtime). SHA256 37d3d59d3eb12131ddf0394ff65b83567ff39ff33877b04a42c286ac06500361.
+
+The runtime change is four lines in Launch.call: exact Rejected(pending_revision) from the ordinary native monolith becomes a stale slice, re-raised through the existing native error boundary. No new provider request, receipt, claim or output is fabricated; the owner already accepts stale as a slice disposition. No retry of a stale request. The next coherent signed private frontier may be scheduled through normal authority and ledger.
+
+Actual paired native test: real local synthetic inbox holds CONVERSATION revision during second private poll. Original red in 7.42 seconds (failed rather than stale, zero permit/provider/job); patched green in 10.92 seconds; known sole subsequent provider packet contains exact latest ticket, original stale request spends no permit and no Slack claim. No model service or real Slack traffic used.
+
+Running production code may differ from public a1561f2; check its actual native Launch.call and tests. It is safe to review this isolated four-line hotfix independently of cumulative H03 review parts. Separate local-command hotfix in this same directory is unrelated, optional after its own tests. Installation/restart/answering retained real messages are owned by the running environment's task and require its current authorization. This patch does not resume or issue a reply.

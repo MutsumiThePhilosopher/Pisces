@@ -1,0 +1,181 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index f793fb4..6bb9ff7 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -89,6 +89,46 @@ def maintenance(j, cfg, controls):
+         return dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+
+
++def _settled_local_command_failure(gate, stretch, service, units):
++    """Only this proven effect-free failure may release the slice and continue."""
++    j, seal = gate.j, service.data
++    if (stretch.finish!="failed" or stretch.role!="monolith" or not stretch.run
++            or gate.controls.status("monolith") or gate.ledger.pending()
++            or seal["state"]!="closed" or seal["owner"]!=j.epoch or seal["reason"]!="failed"
++            or seal["segment"]!=stretch.id or seal["thread"]!=stretch.thread
++            or seal["role"]!=stretch.role or seal["run"]!=stretch.run
++            or seal["errors"] or stretch.errors or seal["units"]!=stretch.units or seal["jobs"]!=stretch.jobs
++            or type(seal.get("code")) is not int or not 0 < seal["code"] < 124
++            or not units or not stretch.jobs):
++        return False
++    admissible=set()
++    for unit in units:
++        receipt=unit.get("receipt") or {}
++        if (unit["role"]!="monolith" or unit["thread"]!=stretch.thread
++                or unit["epoch"]!=j.epoch or unit["grant"]!=j.grant
++                or unit["segment"]!=stretch.id or unit["state"]!="completed"
++                or unit["accounting"]!="known" or unit.get("presented") is None
++                or receipt.get("harness_end") is not True or receipt.get("remote_end") is not True
++                or unit["manifest"].get("first_reply") or unit["manifest"].get("side_draft")
++                or unit["manifest"].get("read_test")):
++            return False
++        admissible.add(unit["request"])
++    for job in stretch.jobs:
++        row=j.get("action",job)
++        if not row:
++            return False
++        d=row.data
++        if (d["request"] not in admissible or d["thread"]!=stretch.thread
++                or d["role"]!="monolith" or d["run"]!=stretch.run
++                or d["epoch"]!=j.epoch or d["grant"]!=j.grant
++                or d["state"]!="failed" or d["reason"]!="command_error"
++                or type(d.get("rc")) is not int or not 0 < d["rc"] < 124
++                or d.get("attempts")!=1 or d.get("started") is None
++                or not d.get("result") or d.get("pending") or d["effects"]):
++            return False
++    return True
++
++
+ class Cognition:
+     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
+     def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
+@@ -357,14 +397,18 @@ class Cognition:
+         repeat=(digest==prior and digest==previous.get("material") and
+                 not has_input and stretch.finish=="local_final")
+         streak=previous.get("repeat",0)+1 if repeat else 0
+-        dormant=streak>=self.cfg.repeat_limit and t.data["state"]=="runnable"
+-        if dormant:
++        service_ref=j.get("service",stretch.id,required=True)
++        local_failure=_settled_local_command_failure(self.g,stretch,service_ref,rows)
++        dormant=t.data["state"]=="runnable" and (
++            streak>=self.cfg.repeat_limit or local_failure and digest==prior
++            and not t.data["waiting"] and not list(self.g.inbox.relevant(tid)))
++        finish="local_command_failed" if local_failure else stretch.finish
++        if dormant or local_failure:
+             self.arbiter.yield_focus(tid)
+         state=dict(at=j.clock(),through=stretch.id,material=digest,repeat=streak,
+-                   changed=digest!=prior,attempted=len(rows),finish=stretch.finish,
++                   changed=digest!=prior,attempted=len(rows),finish=finish,
+                    provider_ms=service, rest_until=j.clock()+self.grant.rest_ms)
+         runtime=j.get("runtime",self.grant.id,required=True)
+-        service_ref=j.get("service",stretch.id,required=True)
+         await asyncio.to_thread(j.emit,"runtime.clock",[
+             change("queue",tid,prior_run,state),
+             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
+@@ -373,15 +417,22 @@ class Cognition:
+             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
+                    semantic_change="unassessed",workset_changed=state["changed"]))
+         if dormant:
+-            await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
+-                                    "repeated_material",refs=[service_ref.ref])
++            try:
++                await asyncio.to_thread(Threads(j).transition,tid,t.version,"dormant",
++                                        "local_command_failed" if local_failure else "repeated_material",
++                                        refs=[service_ref.ref])
++            except Rejected as exc:
++                if not local_failure or str(exc) not in ("stale_revision","migration_frozen"):
++                    raise
+         if self.g.peer_relay:
+             await asyncio.to_thread(self.g.peer_relay.settle,tid,service_ref.ref)
+         if self.g.image_cognition:
+             await asyncio.to_thread(self.g.image_cognition.settle_idle,tid,service_ref.ref,
+                                     interrupted=stretch.finish in ("yield","drain","stale"),
+                                     modified=state["changed"],completed=stretch.finish=="local_final")
+-        if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
++        if local_failure:
++            self.failures.append(finish)
++        elif stretch.finish not in ("local_final","budget","drain","yield","time_margin",
+                                   "proposal_rejected","stale","output_limit"):
+             self.failures.append(stretch.finish)
+             self.done=self.controls.status() or "segment_failed"
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_native_recoverable_slice.py b/contrib/pisces-h01/experiments/h03_attention/test_native_recoverable_slice.py
+new file mode 100644
+index 0000000..d8872ca
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_native_recoverable_slice.py
+@@ -0,0 +1,75 @@
++"""Only a signed effect-free native command failure releases a failed slice."""
++import asyncio
++import time
++from unittest.mock import patch
++
++from deep_fixture import HTTP, call, chat, profile
++from pisces_h01.continuity.actions import Job, Result
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from test_managed_native import bash
++from test_native_sources import AsyncCase, Scheduling, Threads
++
++
++class NativeRecoverableSlice(AsyncCase):
++    def test_known_local_command_failure_releases_only_its_slice(self):
++        offset = 0
++
++        async def scenario(j, tid, gate, adapter):
++            nonlocal offset
++            threads = Threads(j)
++            other = threads.open("Another independently runnable thread.")
++            failed = None
++            owner = None
++
++            async def model(_calls):
++                nonlocal failed
++                if failed is None:
++                    failed = owner.current[0]
++                if owner.current[0] == failed:
++                    return chat(bash("exit 7"))
++                return chat(tools=[call("sandbox_job", "FINAL=''")])
++
++            async def no_effect_worker(job, _stage, _output, code):
++                # Replace only the child boundary; nested namespaces are not
++                # available in this synthetic executor. The native audit,
++                # action, relay, provider, owner and scheduler stay in path.
++                await job.audit("dispatching", attempts=1)
++                await job.audit(started=j.clock())
++                if "exit 7" in code:
++                    return Result(7, stderr="Fixture local failure.")
++                self.assertIn("FINAL=''", code)
++                return Result(0, final="")
++
++            wire = HTTP(model)
++            gate.providers["deepseek"] = DeepSeek(adapter.profile, wire)
++            with patch.object(Job, "launch", no_effect_worker):
++                async with Host(gate, self.native) as host:
++                    owner = Cognition(host)
++                    host.authorize = owner.authorize
++                    await owner.opportunity()
++                    first = await asyncio.wait_for(owner.foreground, 15)
++                    self.assertEqual(first.finish, "failed")
++                    self.assertEqual(first.thread, failed)
++                    self.assertTrue(first.jobs)
++                    self.assertFalse(gate.ledger.pending())
++                    await owner.finish()
++                    self.assertIsNone(owner.stop_reason())
++                    self.assertEqual(j.get("queue", failed).data["finish"], "local_command_failed")
++                    self.assertEqual(threads.get(failed)[0].data["state"], "dormant")
++                    survivor = other if failed == tid else tid
++                    self.assertEqual(threads.get(survivor)[0].data["state"], "runnable")
++                    offset += gate.grant.rest_ms / 1000 + 1
++                    await owner.opportunity()
++                    second = await asyncio.wait_for(owner.foreground, 15)
++                    await owner.finish()
++                    self.assertEqual(second.thread, survivor)
++                    self.assertEqual(second.finish, "local_final")
++                    self.assertEqual((owner.started, owner.ended), (2, 2))
++                    self.assertIsNone(gate.controls.reason)
++                    self.assertEqual(owner.stop_reason(), "rounds")
++
++        self.drive(scenario, profile=profile(buffer_seconds=900), options={"workspace": True},
++                   scheduling=Scheduling(), rounds=2, duration=900_000,
++                   clock={"monotonic": lambda: time.monotonic() + offset})

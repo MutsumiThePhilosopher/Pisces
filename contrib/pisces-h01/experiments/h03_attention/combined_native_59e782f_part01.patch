@@ -1,0 +1,754 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md b/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md
+new file mode 100644
+index 0000000..09d2968
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/BETA_FORMAL.md
+@@ -0,0 +1,7 @@
++# Beta.1 native candidate (review only)
++
++Base: 59e782f5fc6759d1b3fd913a6de1b5e16cb93b75. No default configuration change. Opt in on a paired synthetic Gateway by calling the local image loop's use_bounded_archive with an exact offline profile, digest-bound history binding, and optional local encoder. No deployment or automatic crawl. It scans at most 24 pages / 144 rows, picks latest authorized workset revisions and sends only ordinary workspace evidence cards to the existing compiler. No encoder input includes stale revisions or an unauthorized note. This is bounded recent-to-old traversal with measured exhaustion, not an indefinitely complete index. A route other than the bound profile uses stock retrieval. This opt-in lane covers source workset notes; structured impression associations remain a production integration gate. It leaves wire, prefix code, persistence format, and provider configuration unchanged; it makes no measured prefix-cache claim.
++
++Native cognition_consolidation.consolidate is separately, explicitly invoked. It requires a local synthetic provider, completed current signed unit, same-unit successful terminal/reconciled action receipt, and fresh current supporting versions actually presented to the reviewer. Review runs outside the lock, followed by revalidation and one guarded Threads revision. The example replays the signed journal; one dependent impression changes, an independent impression survives. No scheduler or model is added.
++
++The paraphrase test uses deterministic fixture vectors. The consolidation text is selected by a deterministic reviewer. Its action receipt is deliberately a signed Broker fixture, not an executed action; shell sandbox preflight on the worker does not allow the network namespace. The tests assess wiring and lineage, not semantic quality, throughput or deployed behavior.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py b/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py
+new file mode 100644
+index 0000000..0161401
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/beta_consolidation.py
+@@ -0,0 +1,26 @@
++"""Offline Beta.1 selective consolidation over signed H03 worksets."""
++
++
++def archive_claims(j, grant, backend, binding, cue):
++    from pisces_h01.codec import require
++    from pisces_h01.continuity.recall import experiences
++    from pisces_h01.continuity.threads import image_recall_current, impression_stale
++
++    require(j._domain == "synthetic", "beta_synthetic_only")
++    cursor = {"query": cue}
++    claims = []
++    for _ in range(4):
++        rows, refs = experiences(j, grant, backend, binding, cursor)
++        for row in rows["revisions"]:
++            claim = row["material"].get("impression")
++            if claim is not None and row["step"] in refs:
++                current = image_recall_current(
++                    j, row["step"], row["thread"], backend.domains
++                )
++                claims.append(
++                    (row["step"], current and not impression_stale(j, claim), claim)
++                )
++        cursor = rows.get("next")
++        if not cursor:
++            break
++    return claims
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py b/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py
+new file mode 100644
+index 0000000..d9c3538
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_beta_consolidation.py
+@@ -0,0 +1,191 @@
++import json
++
++from beta_consolidation import archive_claims
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++from pisces_h01.continuity.cognition_consolidation import consolidate
++
++
++class BetaConsolidation(AsyncCase):
++    def test_selective_reconsolidation_through_native_receipts(self):
++        from pisces_h01.codec import Rejected, hashed
++        from pisces_h01.config import Control
++        from pisces_h01.continuity.actions import Broker
++        from pisces_h01.continuity.journal import replay, uuid4
++        from sandbox.native import Native
++
++        archive = Native(self.home / "beta-archive", personal=True)
++        self.addCleanup(archive.stop)
++        self.control = Control.create(
++            self.home / "beta-control", archive.id, archive.root, {"h01_enabled": True}
++        )
++        peer = Provider(companion(8, "synthetic"))
++
++        async def run(j, _, gate, provider):
++            threads = Threads(j)
++            first = threads.open(
++                "First observation", delta={"note": "harbor timetable Monday open"}
++            )
++            other = threads.open(
++                "Separate observation", delta={"note": "harbor timetable Tuesday open"}
++            )
++            zebra = threads.open(
++                "Zebra research", delta={"note": "Zebra population unchanged"}
++            )
++            old = threads.get(first)[1].ref
++            stable = threads.get(other)[1].ref
++            independent = threads.get(zebra)[1].ref
++
++            def seed(thread, cue, statement, sources):
++                return threads.revise(
++                    thread,
++                    1,
++                    {
++                        "impression": {
++                            "cue": cue,
++                            "statement": statement,
++                            "assessment": "tentative",
++                            "supports": list(sources),
++                            "challenges": [],
++                        }
++                    },
++                    impression_refs=sources,
++                )
++
++            independent_thread = threads.open("Zebra estimate")
++            independent_revision = seed(
++                independent_thread, "Zebra", "Population is unchanged.", (independent,)
++            )
++            mind = threads.open(
++                "harbor timetable", delta={"goal": "Reconcile harbor timetable"}
++            )
++            prior = seed(
++                mind, "harbor timetable", "Monday open; Tuesday open", (old, stable)
++            )
++            initial = threads.get(mind)[1].data["material"]["impression"]
++            latest = threads.revise(
++                first, 1, {"note": "harbor timetable Monday closed"}
++            )
++            bind = hashed("synthetic archive")
++            self.assertIn(
++                (prior, False, initial),
++                archive_claims(
++                    j, gate.grant, provider.profile, bind, "harbor timetable"
++                ),
++            )
++            result = await gate.submit(
++                invoke(
++                    mind,
++                    body="Reconcile the current record.",
++                    preferred_backend="codex",
++                )
++            )
++            self.assertTrue(result.usable, result.receipt.reason)
++
++            with self.assertRaisesRegex(Rejected, "beta_action_receipt"):
++                consolidate(
++                    gate, result.id, prior, uuid4(), lambda _: initial["statement"]
++                )
++            broker = Broker(gate, archive)
++            unit = j.get("unit", result.id, required=True)
++            # Explicit signed test fixture only. The offline host cannot
++            # exercise the successful sandbox path in this acceptance test.
++            receipt = await broker.record(
++                uuid4(),
++                "finished",
++                refs=(unit.ref,),
++                request=result.id,
++                thread=mind,
++                rc=0,
++                pending=None,
++                reason="synthetic_test_receipt_no_sandbox",
++            )
++            with self.assertRaisesRegex(Rejected, "beta_no_revision"):
++                consolidate(
++                    gate, result.id, prior, receipt, lambda _: initial["statement"]
++                )
++            self.assertEqual(threads.get(mind)[1].ref, prior)
++            reviewed = []
++
++            def review(readings):
++                reviewed.extend(readings)
++                return "; ".join(
++                    sorted(" ".join(r.text.split()[-2:]) for r in readings)
++                )
++
++            current = consolidate(gate, result.id, prior, receipt, review)
++            expected = {
++                **initial,
++                "statement": "Monday closed; Tuesday open",
++                "assessment": "revised",
++                "challenges": [latest],
++            }
++            self.assertEqual(
++                {(x.ref, x.version) for x in reviewed}, {(latest, 2), (stable, 1)}
++            )
++            self.assertEqual(
++                [x.corrects for x in reviewed if x.ref == latest], [(old,)]
++            )
++            self.assertEqual(
++                threads.get(independent_thread)[1].ref, independent_revision
++            )
++            self.assertEqual(threads.get(other)[1].ref, stable)
++            recovered = Threads(replay(self.control)).get(mind)[1]
++            self.assertEqual(recovered.ref, current)
++            self.assertIn(receipt, recovered.data["receipts"])
++            self.assertEqual(recovered.data["material"]["impression"], expected)
++            self.assertEqual(
++                archive_claims(
++                    j, gate.grant, provider.profile, bind, "harbor timetable"
++                ),
++                [(current, True, expected), (prior, False, initial)],
++            )
++
++            fresh = threads.open("harbor timetable")
++            follow = await gate.submit(
++                invoke(
++                    fresh,
++                    body="What is the current position?",
++                    preferred_backend="codex",
++                )
++            )
++            self.assertTrue(follow.usable, follow.receipt.reason)
++            packet, _ = provider.calls[-1]
++            frame = json.loads(
++                packet.validate(provider.profile)["messages"][-1]["content"].split(
++                    "\n", 1
++                )[1]
++            )
++            recalled = [
++                x["body"]["seed"]
++                for x in frame["image_workspace"]
++                if x["kind"] == "recall"
++            ]
++            self.assertTrue(
++                any(
++                    x["ref"] == current and expected["statement"] in x["excerpt"]
++                    for x in recalled
++                )
++            )
++            self.assertNotIn(prior, json.dumps(recalled))
++            self.assertNotIn(initial["statement"], json.dumps(recalled))
++            self.assertTrue(j.get("unit", follow.id, required=True).data["presented"])
++            self.assertEqual((len(provider.calls), len(peer.calls)), (2, 0))
++
++        self.drive(
++            run,
++            paired_dm=True,
++            policy_version=MIXED,
++            calls=8,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True},
++            extra=(peer,),
++        )
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py b/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py
+new file mode 100644
+index 0000000..d040f6d
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_beta_formal_archive.py
+@@ -0,0 +1,121 @@
++"""Native image-request integration, with independent deterministic fixture vectors."""
++
++import json
++
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++
++class BetaArchiveRanking(AsyncCase):
++    def test_bounded_paged_paraphrase_reaches_native_packet_with_current_scope(self):
++        from pisces_h01.codec import hashed
++        from pisces_h01.config import Control
++        from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++        from sandbox.native import Native
++
++        archive = Native(self.home / "beta-archive", personal=True)
++        self.addCleanup(archive.stop)
++        self.control = Control.create(
++            self.home / "beta-control", archive.id, archive.root, {"h01_enabled": True}
++        )
++
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            earlier = threads.open("Chart", delta={"note": "Ferry berth is closed."})
++            old = threads.get(earlier)[1].ref
++            for i in range(MAX_RECORDS):
++                threads.open(
++                    f"Recent task {i}", delta={"note": f"Recorded cloud pattern {i}."}
++                )
++            threads.open(
++                "Restricted",
++                delta={"note": "Ferry berth secret east diversion."},
++                domains=("private",),
++            )
++
++            seen = []
++
++            def fixture_encoder(texts):
++                seen.extend(texts)
++                return [
++                    (1, 0) if "港口停用了吗" in x or "ferry berth" in x else (0, 1)
++                    for x in texts
++                ]
++
++            async def evidence():
++                # A fresh native frame uses the task's actual workset goal,
++                # not an injected anchor from the historic file.
++                question = threads.open("港口停用了吗")
++                outcome = await gate.submit(invoke(question, preferred_backend="codex"))
++                self.assertTrue(outcome.usable, outcome.receipt.reason)
++                packet, _ = provider.calls[-1]
++                frame = json.loads(
++                    packet.validate(provider.profile)["messages"][-1]["content"].split(
++                        "\n", 1
++                    )[1]
++                )
++                evidence = [
++                    x["body"]["seed"]
++                    for x in frame["image_workspace"]
++                    if x["kind"] == "recall"
++                ]
++                self.assertTrue(
++                    j.get("unit", outcome.id, required=True).data["presented"]
++                )
++                manifest = [
++                    m
++                    for m in packet.manifest["included"]
++                    if m["kind"] == "image_workspace"
++                ]
++                self.assertTrue(
++                    {x["ref"] for x in evidence} <= set(manifest[0]["refs"])
++                )
++                return evidence
++
++            # Even a functioning encoder can't rescue the stock newest-only candidate set.
++            gate.image_cognition.memory_encoder = fixture_encoder
++            self.assertEqual(await evidence(), [])
++            self.assertFalse(any("ferry berth" in x for x in seen))
++            bind = hashed("bounded synthetic archive")
++            no_encoder = gate.image_cognition.use_bounded_archive(
++                provider.profile, bind
++            )
++            self.assertEqual(await evidence(), [])
++            self.assertGreater(no_encoder.last["eligible_records"], MAX_RECORDS)
++
++            ranker = gate.image_cognition.use_bounded_archive(
++                provider.profile, bind, encoder=fixture_encoder
++            )
++            (seed,) = await evidence()
++            self.assertEqual(
++                (seed["ref"], seed["kind"], seed["excerpt"]),
++                (old, "workset", "Ferry berth is closed."),
++            )
++            self.assertEqual(ranker.last["evidence"], ((old, 1),))
++            self.assertGreater(ranker.last["pages"], 1)
++            new = threads.revise(earlier, 1, {"note": "Ferry berth reopened."})
++            seen.clear()
++            (seed,) = await evidence()
++            self.assertEqual(
++                (seed["ref"], seed["excerpt"]), (new, "Ferry berth reopened.")
++            )
++            self.assertEqual(ranker.last["evidence"], ((new, 2),))
++            self.assertFalse(any("closed" in x or "secret" in x for x in seen))
++            self.assertEqual(len(provider.calls), 4)
++
++        self.drive(
++            run,
++            calls=6,
++            paired_dm=True,
++            policy_version=MIXED,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True},
++            extra=(Provider(companion(6, "synthetic")),),
++        )
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py b/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py
+new file mode 100644
+index 0000000..c71c6e3
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_formal_dedup_candidate.py
+@@ -0,0 +1,160 @@
++"""Measure shared/image duplicate native presentation, no live route."""
++import json
++from contextlib import nullcontext
++from copy import deepcopy
++from dataclasses import replace
++from unittest.mock import patch
++
++import test_managed_direct as direct_fixture
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.policy import Backend, Grant
++from pisces_h01.continuity.providers.increment import state_apply, state_delta, write
++from pisces_h01.continuity.workspace import optional
++
++from native_sources import observed, snapshot
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++)
++
++
++class FormalDualRender(AsyncCase):
++    setUp = direct_fixture.Direct.setUp
++    post = direct_fixture.Direct.post
++
++    def test_same_native_card_is_present_in_both_layers(self):
++        self.exercise("baseline")
++
++    def test_exact_alias_preserves_shared_provenance_and_workset(self):
++        self.exercise("alias")
++
++    def test_stale_alias_rejected_after_board_revision(self):
++        self.exercise("stale")
++
++    def test_without_image_presentation_keeps_shared_wire_body(self):
++        self.exercise("fallback")
++
++    def test_flash_carrier_matches_same_proof_contract(self):
++        self.exercise("flash")
++
++    def test_flag_off_preserves_old_grant_fingerprint_and_wire(self):
++        b = Backend("codex", "gpt-offline-terra", "codex_ephemeral", 12, ("synthetic",))
++        cfg = Scheduling(shared_mind=True, unified_agency=True, image_cognition=True)
++        g = Grant("11111111-1111-4111-8111-111111111111", 1796600200000, 120000, 12,
++                  "codex", (b,), mode="active", paired_dm=True, scheduling=cfg)
++        self.assertEqual(g.fingerprint, "9010cba604b86454725d027d04afd32332e09082234555b532d616a7c2045240")
++        self.assertNotIn("shared_workspace_dedup", g.wire()["scheduling"])
++        self.assertEqual(Grant.load(json.loads(json.dumps(g.wire()))).fingerprint, g.fingerprint)
++        enabled = replace(g, scheduling=replace(cfg, shared_workspace_dedup=True))
++        self.assertNotEqual(enabled.fingerprint, g.fingerprint)
++        self.assertTrue(enabled.wire()["scheduling"]["shared_workspace_dedup"])
++        self.assertEqual(Grant.load(json.loads(json.dumps(enabled.wire()))).fingerprint, enabled.fingerprint)
++        with self.assertRaisesRegex(Rejected, "shared_workspace_dedup_scope"):
++            Scheduling(shared_workspace_dedup=True)
++
++    def exercise(self, arm):
++        flash = Provider(companion(6, "synthetic"))
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            threads.revise(tid, 1, {"note": "Retain this stable comparison."})
++            _, work = threads.get(tid)
++            async with Host(gate, self.native) as host:
++                paired = Paired(host, self.store, self.start, route=lambda _: ((tid,), ()))
++                ticket = self.post("What did the gauge show?")
++                self.assertEqual(await paired.poll(), ticket)
++            reply = j.get("reply", ticket, required=True).data
++            self.assertEqual(reply["author"], tid)
++            source, = snapshot(j, (reply["source"],)).values()
++            card = optional("coverage_gap", {"reading": "native reading"},
++                            [work.ref], j.clock(), .9)
++            board = gate.compiler.workspace
++            collected = ([card], "normal", 4, 10000, [], 0)
++
++            async def replace_board(packet, activity, wire):
++                with patch.object(board, "_collect", return_value=([], "normal", 4, 10000, [], 0)):
++                    board.refresh()
++                return "a complete result"
++
++            if arm == "stale":
++                provider.respond = replace_board
++            if arm == "flash":
++                provider = flash
++            frame = gate.image_cognition.frame
++            image_capacity = (patch.object(gate.image_cognition, "frame", side_effect=lambda inv, profile:
++                                            frame(inv, profile, slots=0))
++                              if arm == "fallback" else nullcontext())
++            with patch.object(board, "_collect", return_value=collected), image_capacity:
++                out = await gate.submit(invoke(tid, preferred_backend="deepseek" if arm=="flash" else "codex"))
++            self.assertEqual(out.usable, arm != "stale", out.receipt.reason)
++            self.assertIsNotNone(observed(j, out.id, (source,)))
++            packet, wire = provider.calls[-1]
++            self.assertEqual(packet.manifest["first_reply"]["ticket"], ticket)
++            payload = json.loads(wire["messages"][-1]["content"].split("\n", 1)[1])
++            if arm == "fallback":
++                self.assertNotIn("image_workspace", payload)
++                shared, = [row for row in packet.manifest["included"]
++                           if row["kind"] == "shared_workspace"]
++                self.assertNotIn("shared_workspace_proofs", packet.manifest)
++                self.assertEqual(payload["shared_workspace"][0]["data"], card["_data"])
++                self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++                return
++            image, = [row for row in packet.manifest["included"]
++                      if row["kind"] == "image_workspace"]
++            shared_rows = [row for row in packet.manifest["included"] if row["kind"] == "shared_workspace"]
++            if arm == "baseline":
++                shared, = shared_rows
++            else:
++                self.assertEqual(shared_rows, [])
++                shared, = packet.manifest["shared_workspace_proofs"]
++            native, = image["native_cards"]
++            self.assertEqual(native["id"], card["id"])
++            self.assertEqual((shared["view"]["card"], shared["view"]["card_ref"]),
++                             (native["id"], native["ref"]))
++            self.assertTrue({source.input_ref, work.ref, native["ref"]} <= set(shared["refs"]))
++            image_item, = [row for row in payload["image_workspace"]
++                           if row["refs"] == [native["ref"]]]
++            self.assertEqual(image_item["body"], dict(card["_data"], source_refs=[work.ref]))
++            if arm == "baseline":
++                shared_item, = payload["shared_workspace"]
++                self.assertEqual((shared_item["id"], shared_item["ref"]),
++                                 (native["id"], native["ref"]))
++                self.assertEqual(shared_item["data"], card["_data"])
++                self.assertNotIn("shared_workspace_proofs", packet.manifest)
++                # Exercise actual warm-prefix delta codec when the next view
++                # omits the repeated table; it must not silently inherit it.
++                next_payload = {k: v for k, v in payload.items() if k != "shared_workspace"}
++                restored = state_apply(payload, write(state_delta(payload, next_payload)))
++                self.assertEqual(restored, next_payload)
++            else:
++                self.assertNotIn("shared_workspace", payload)
++                self.assertEqual(shared["carrier"], native)
++                cold = j.get("unit", out.id, required=True).data
++                self.assertEqual(cold["manifest"]["shared_workspace_proofs"], [shared])
++                for field, value in (("carrier", None), ("view", {}), ("refs", [{}])):
++                    bad = deepcopy(packet.manifest)
++                    bad["shared_workspace_proofs"][0][field] = value
++                    forged = replace(packet, manifest=bad, envelope=dict(packet.envelope, manifest_hash=hashed(bad)))
++                    with self.assertRaisesRegex(Rejected, "^shared_workspace_proof$"):
++                        forged.validate(provider.profile)
++                bad = deepcopy(packet.manifest)
++                bad["shared_workspace_proofs"][0]["carrier"]["hash"] = "0"*64
++                forged = replace(packet, manifest=bad, envelope=dict(packet.envelope, manifest_hash=hashed(bad)))
++                with self.assertRaisesRegex(Rejected, "^shared_workspace_proof$"):
++                    forged.validate(provider.profile)
++            self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++            self.assertEqual(payload["shared_working_memory"][0]["material"]["note"],
++                             "Retain this stable comparison.")
++            self.assertFalse(j.items("action") or self.native.rows("reply_claim"))
++            self.assertFalse(any(method == "chat.postMessage" for method, _ in self.web.calls))
++
++        self.drive(run, calls=12, paired_dm=True, duration=240000, options={"workspace": True},
++                   policy_version=MIXED, extra=(flash,),
++                   scheduling=Scheduling(shared_mind=True, unified_agency=True,
++                                         image_cognition=True, shared_workspace_dedup=arm!="baseline"))
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_candidate.py b/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_candidate.py
+new file mode 100644
+index 0000000..176d410
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_candidate.py
+@@ -0,0 +1,213 @@
++"""Beta.2: Native owner selects a structured question from conflicting sourced history."""
++import asyncio
++import unittest
++
++import test_managed_direct
++from deep_fixture import HTTP, chat, profile
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, message
++
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class IdleInquiryCandidate(AsyncCase):
++    setUp = test_managed_direct.Direct.setUp
++
++    def exercise(self, *, revise_source=False, enable=True, challenge=True):
++        async def run(j, tid, gate, acquisition_adapter):
++            threads = Threads(j)
++            source = threads.open()
++            token = test_managed_direct.nonce(10)
++            sample = "Observation reading " + token
++            acquired = await gate.inbox.receive(message(source, 1, sample, affects=("sample",)))
++            observation = j.get("inbox", acquired, required=True)
++            result = await gate.submit(invoke(source, depends=("sample",)))
++            self.assertTrue(result.usable)
++            acquisition = j.get("unit", result.id, required=True)
++            self.assertIn(acquired, acquisition.data["manifest"]["shown"])
++            self.assertIn(sample, str(acquisition_adapter.calls[-1][1]))
++
++            # Fixture projects an actual presented observation into a signed
++            # local workset. No assertion that the model authored this note.
++            threads.revise(source, 1, {"note": sample}, refs=[observation.ref, acquisition.ref])
++            source_ref = threads.get(source)[1].ref
++            threads.revise(tid, 1, {
++                "continuations": ["Check what follows from " + token],
++                "impression": {"cue": token, "statement": "Revisit the acquired sample.",
++                               "assessment": "tentative", "supports": [source_ref], "challenges": []},
++            }, impression_refs=[source_ref])
++            rival_ref = None
++            if challenge:
++                rival = threads.open()
++                threads.revise(rival, 1, {"note": "Independent contradictory reading " + token})
++                rival_thread, rival_work = threads.get(rival)
++                rival_ref = rival_work.ref
++                claim = dict(threads.get(tid)[1].data["material"]["impression"],
++                             challenges=[rival_ref], assessment="contested")
++                threads.revise(tid, 2, {"impression": claim}, impression_refs=[source_ref, rival_ref])
++                threads.transition(rival, rival_thread.version, "archived", "retain competing reading")
++            original = threads.get(tid)[1]
++            threads.transition(tid, 3 if challenge else 2, "dormant", "no unfinished external request")
++            if revise_source:
++                # The subject/workset remains identical; only the cited sample
++                # now points to obsolete evidence. Use the signed source path.
++                threads.revise(source, 2, {"note": "Calibration invalidated " + token})
++            source_thread, _ = threads.get(source)
++            threads.transition(source, source_thread.version, "archived", "retain historical evidence")
++            count = gate.ledger.remaining()
++            entered, release = asyncio.Event(), asyncio.Event()
++
++            async def answer(_calls):
++                entered.set()
++                await asyncio.wait_for(release.wait(), 15)
++                return chat("A pre-interruption interpretation.")
++
++            http = HTTP(answer)
++            gate.image_cognition.inquiry_trial = enable
++            gate.providers["deepseek"] = DeepSeek(acquisition_adapter.profile, http)
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host, direct=Paired(host, self.store, self.start))
++                host.authorize = owner.authorize
++                self.assertEqual(await gate.inbox.project(owner.route), 1)
++                self.assertFalse(list(gate.inbox.relevant(tid)))
++                self.assertFalse(owner.dm.ready())
++                self.assertEqual(threads.get(tid)[1], original)
++                await owner.opportunity()
++                try:
++                    if revise_source:
++                        self.assertIsNone(owner.foreground)
++                        self.assertEqual(gate.ledger.remaining(), count)
++                        self.assertEqual(http.calls, [])
++                        self.assertFalse(entered.is_set())
++                        self.assertEqual(threads.get(tid)[0].data["state"], "dormant")
++                        return
++                    await asyncio.wait_for(entered.wait(), 15)
++                    _, marker, _ = gate.image_cognition._idle_state()
++                    self.assertEqual(owner.current[0], tid)
++                    self.assertEqual(marker["active"]["kind"], "wander")
++                    expected = {original.ref, source_ref}
++                    if challenge:
++                        expected.add(rival_ref)
++                    self.assertEqual(set(marker["active"]["refs"]), expected)
++                    self.assertEqual(bool(marker["inquiry"]), enable and challenge)
++                    wire = str(http.calls[-1])
++                    self.assertEqual("resolve_evidence_disagreement" in wire, enable and challenge)
++                    if enable and challenge:
++                        self.assertIn(token, wire)
++                        self.assertIn(rival_ref, wire)
++                        self.assertIn("Independent contradictory reading", wire)
++                    self.assertEqual(marker["activation"]["workset"], original.ref)
++                    new = await gate.inbox.receive(message(
++                        tid, 2, "A new independent measurement arrived.", affects=("sample",)))
++                    await gate.inbox.project(owner.route)
++                    self.assertTrue(gate.active.stopped)
++                    self.assertNotIn(new, gate.active.packet.manifest["shown"])
++                    self.assertTrue(gate.ledger.pending())
++                finally:
++                    release.set()
++                outcome = await asyncio.wait_for(owner.foreground, 15)
++                self.assertEqual((outcome.thread, outcome.finish), (tid, "yield"))
++                await owner.finish()
++                self.assertEqual(len(http.calls), 1)
++                self.assertEqual(threads.get(tid)[1], original)
++                self.assertFalse(j.items("action"))
++                self.assertFalse(gate.ledger.pending())
++
++        cfg = Scheduling(image_cognition=True, shared_mind=True, unified_agency=True)
++        self.drive(run, profile=profile(), scheduling=cfg,
++                   options={"workspace": True}, paired_dm=True)
++
++    def test_competing_history_forms_inquiry(self):
++        self.exercise()
++
++    def test_with_inquiry_candidate_removed(self):
++        self.exercise(enable=False)
++
++    def test_history_without_disagreement_keeps_ordinary_revisit(self):
++        self.exercise(challenge=False)
++
++    def test_source_revision_suppresses_inquiry(self):
++        self.exercise(revise_source=True)
++
++
++    def test_native_prediction_error_requires_shared_provenance(self):
++        from pisces_h01.codec import canonical
++        from pisces_h01.runtime import session
++        from test_prediction import file, forecast, result
++
++        async def scenario():
++            async with self.env(scheduling=Scheduling(image_cognition=True),
++                                options={"workspace": True}) as (j, tid, gate, provider):
++                (self.native.work / "h01").mkdir(exist_ok=True)
++                name = "observation-" + test_managed_direct.nonce(10)
++                data = self.native.work / "h01" / name
++                data.write_text(canonical({"reading": "first"}))
++                with session(self.control) as r:
++                    predict = forecast(r, file(name, "field", field="reading", equals="first"),
++                                       .99, horizon=60000)
++                    data.write_text(canonical({"reading": "second"}))
++                    observed = r.probe(name, "reading")
++                    self.assertEqual(result(r, predict)["status"], "contradicted")
++                await gate.compiler.workspace.update()
++                await gate.compiler.workspace.drain()
++                threads = Threads(j)
++                past = threads.open(delta={"note": "Previously recorded reading."}, refs=[observed])
++                support = threads.get(past)[1].ref
++                claim = {"cue": name, "statement": "The reading remained stable.",
++                         "assessment": "tentative", "supports": [support], "challenges": []}
++                threads.revise(tid, 1, {"impression": claim}, impression_refs=[support])
++                gate.image_cognition.inquiry_trial = True
++                allowed = set(gate.grant.backends[gate.grant.primary].domains)
++                unrelated = threads.get(tid)[1]
++                self.assertIsNone(gate.image_cognition._inquiry(tid, unrelated, allowed))
++                threads.revise(tid, 2, {"note": "Signed reading source"}, refs=[observed])
++                related = threads.get(tid)[1]
++                selection = gate.image_cognition._inquiry(tid, related, allowed)
++                self.assertIsNotNone(selection)
++                _, payload = selection
++                self.assertIn(observed, payload["prediction_error"]["source_refs"])
++                self.assertEqual(payload["prediction_error"]["status"], "contradicted")
++                self.assertEqual(provider.calls, [])
++
++        asyncio.run(asyncio.wait_for(scenario(), timeout=30))
++
++    def test_unspent_inquiry_survives_restart_with_same_identity(self):
++        from pisces_h01.continuity.journal import Journal
++        async def scenario():
++            options = {"workspace": True}
++            schedule = Scheduling(image_cognition=True)
++            async with self.env(scheduling=schedule, options=options) as (j, tid, gate, provider):
++                gate.image_cognition.inquiry_trial = True
++                threads = Threads(j)
++                supporting = threads.get(threads.open(delta={"note": "Early reading."}))[1].ref
++                opposing = threads.get(threads.open(delta={"note": "Later conflicting reading."}))[1].ref
++                claim = {"cue": "readings", "statement": "The early reading held.",
++                         "assessment": "tentative", "supports": [supporting], "challenges": []}
++                threads.revise(tid, 1, {"impression": claim}, impression_refs=[supporting])
++                claim.update(assessment="contested", challenges=[opposing])
++                threads.revise(tid, 2, {"impression": claim}, impression_refs=[opposing])
++                threads.transition(tid, 3, "dormant", "saved for inspection")
++                self.assertEqual(gate.image_cognition.idle(), tid)
++                _, marker, _ = gate.image_cognition._idle_state()
++                selected = marker["inquiry"]
++                self.assertTrue(selected)
++                self.assertEqual(provider.calls, [])
++
++            async with self.env(journal=Journal(self.control), scheduling=schedule,
++                                options=options) as (j, _, gate, provider):
++                gate.image_cognition.inquiry_trial = True
++                self.assertEqual(gate.image_cognition.recover_idle(), "recovered")
++                _, _, state = gate.image_cognition._idle_state()
++                self.assertEqual(state.deferred[0].inquiry_id, selected)
++                self.assertEqual(gate.image_cognition.idle(), tid)
++                _, marker, _ = gate.image_cognition._idle_state()
++                self.assertEqual(marker["active"]["kind"], "resume")
++                self.assertEqual(marker["inquiry"], selected)
++                self.assertEqual(provider.calls, [])
++        asyncio.run(asyncio.wait_for(scenario(), timeout=30))
++
++
++if __name__ == "__main__":
++    unittest.main()

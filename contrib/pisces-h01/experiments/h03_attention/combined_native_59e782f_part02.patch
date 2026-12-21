@@ -1,0 +1,743 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+new file mode 100644
+index 0000000..fe51d78
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+@@ -0,0 +1,126 @@
++"""Recover a signed rest boundary and unfinished work in a separate owner process."""
++import asyncio
++import multiprocessing as mp
++import os
++import time
++import traceback
++from unittest.mock import patch
++
++from deep_fixture import HTTP, call, chat, profile
++from test_native_sources import AsyncCase, Scheduling, Threads, message
++
++from pisces_h01 import budget
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class ProcessRestRecovery(AsyncCase):
++    def test_fresh_owner_respects_rest_and_never_replays_consumed_read(self):
++        options = {"workspace": True}
++        cfg = Scheduling(exploration=False)
++        settings = {"profile": profile(), "scheduling": cfg, "options": options}
++        op = call("memory_read", "index")
++        parent_pid = os.getpid()
++        prior = {}
++
++        async def first(j, tid, gate, provider):
++            threads = Threads(j)
++            threads.revise(tid, 1, {"continuations": ["Continue after the next fresh measurement."]})
++            unrelated = threads.open()
++            threads.transition(unrelated, 1, "archived", "not runnable")
++            http = HTTP([chat(tools=[op]), chat(finish="length")])
++            gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                await owner.opportunity()
++                first_slice = await asyncio.wait_for(owner.foreground, 15)
++                await owner.finish()
++                self.assertEqual(first_slice.finish, "output_limit")
++                action, = j.items("action").values()
++                self.assertEqual(action.data["state"], "finished")
++                self.assertEqual(action.data["call"], op["id"])
++                t, w = threads.get(tid)
++                threads.transition(tid, t.version, "dormant", "wait for fresh measurement")
++                prior.update(epoch=j.epoch, grant=j.grant, work=w, tid=tid, action=action,
++                             unrelated=unrelated, focus=j.get("focus", "period").data,
++                             rest=j.get("queue", tid).data["rest_until"])
++
++        self.drive(first, **settings)
++        # Native Host requires a fresh per-grant mirror. Preserve the closed
++        # fixture's paused mirror untouched rather than reusing its allowance.
++        self.assertTrue(budget.snapshot(self.control.directory)["paused"])
++        old_mirror = self.control.directory / budget.FILENAME
++        old_mirror.rename(old_mirror.with_suffix(".old-grant.sqlite"))
++
++        async def second():
++            self.assertNotEqual(os.getpid(), parent_pid)
++            offset = 0
++            clock = {"monotonic": lambda: time.monotonic() + offset}
++            async with self.env(journal=Journal(self.control), duration=720_000,
++                                clock=clock, **settings) as (j, spare, gate, provider):
++                self.assertNotEqual(j.grant, prior["grant"])
++                self.assertGreater(j.epoch, prior["epoch"])
++                threads = Threads(j)
++                threads.transition(spare, 1, "archived", "fixture bootstrap only")
++                http = HTTP([chat(finish="length")])
++                gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++                async with Host(gate, self.native) as host:
++                    owner = Cognition(host, recover_rest=True)
++                    host.authorize = owner.authorize
++                    self.assertEqual(owner.arbiter.snapshot(), prior["focus"])
++                    self.assertGreater(owner.status()["rest_ms"], 0)
++                    self.assertAlmostEqual(owner.status()["rest_ms"],
++                                           prior["rest"] - j.clock(), delta=50)
++                    await gate.inbox.receive(message(prior["unrelated"], 1, "Separate signal."))
++                    self.assertEqual(await gate.inbox.project(owner.route), 1)
++                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "dormant")
++                    await owner.opportunity()
++                    self.assertIsNone(owner.foreground)
++                    related = await gate.inbox.receive(message(prior["tid"], 2, "Fresh measurement."))
++                    self.assertEqual(await gate.inbox.project(owner.route), 1)
++                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "runnable")
++                    await owner.opportunity()
++                    self.assertIsNone(owner.foreground)
++                    self.assertFalse(http.calls)
++                    offset += owner.status()["rest_ms"] / 1000 + 1
++                    with patch.object(tools, "read", wraps=tools.read) as read:
++                        await owner.opportunity()
++                        resumed = await asyncio.wait_for(owner.foreground, 15)
++                        await owner.finish()
++                        self.assertEqual(resumed.thread, prior["tid"])
++                        self.assertEqual(read.call_count, 0)
++                    self.assertEqual(threads.get(prior["tid"])[1], prior["work"])
++                    self.assertEqual(tuple(j.items("action").values()), (prior["action"],))
++                    unit = j.get("unit", resumed.units[0], required=True).data
++                    self.assertIn(related, unit["manifest"]["shown"])
++                    self.assertEqual(len(http.calls), 1)
++                    self.assertFalse(gate.ledger.pending())
++
++        def child(conn):
++            try:
++                asyncio.run(second())
++                conn.send(None)
++            except Exception:  # noqa: BLE001 - relay child test failures to parent
++                conn.send(traceback.format_exc())
++            finally:
++                conn.close()
++
++        ctx = mp.get_context("fork")
++        reader, writer = ctx.Pipe(duplex=False)
++        worker = ctx.Process(target=child, args=(writer,))
++        worker.start()
++        writer.close()
++        try:
++            self.assertTrue(reader.poll(55), "restarted owner timed out")
++            self.assertIsNone(reader.recv())
++        finally:
++            reader.close()
++            worker.join(5)
++            if worker.is_alive():
++                worker.terminate()
++                worker.join(5)
++        self.assertEqual(worker.exitcode, 0)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py b/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py
+new file mode 100644
+index 0000000..01fef82
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py
+@@ -0,0 +1,105 @@
++"""Native owner continues local intake under a synthetic quiet-listen grant."""
++import asyncio
++import time
++
++from deep_fixture import HTTP, chat, profile
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, message
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class QuietListener(AsyncCase):
++    def exercise(self, arm):
++        offset = 0
++
++        async def run(j, tid, gate, provider):
++            nonlocal offset
++            threads = Threads(j)
++            threads.transition(tid, 1, "dormant", "wait for a relevant observation")
++            other = threads.open("Different instrument")
++            threads.transition(other, 1, "archived", "not a runnable thread")
++            http = HTTP([chat(finish="length")])
++            gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++            waiting = asyncio.Event()
++
++            async def notify(state):
++                if state["phase"] == "waiting":
++                    waiting.set()
++
++            async with Host(gate, self.native) as host:
++                if arm == "external":
++                    gate.providers["deepseek"].external = True
++                    with self.assertRaisesRegex(Rejected, "quiet_listen_scope"):
++                        Cognition(host, listen_when_quiet=True)
++                    gate.providers["deepseek"].external = False
++                    self.assertFalse(http.calls)
++                    return
++                owner = Cognition(host, notify=notify, listen_when_quiet=arm != "default")
++                service = asyncio.create_task(owner.run())
++                try:
++                    if arm == "default":
++                        self.assertEqual((await asyncio.wait_for(service, 8))["phase"], "quiet")
++                        self.assertFalse(http.calls)
++                        return
++                    await asyncio.wait_for(waiting.wait(), 8)
++                    self.assertFalse(http.calls)
++                    self.assertFalse(service.done())
++
++                    if arm == "drain":
++                        await gate.drain()
++                        host.wake.set()
++                        self.assertEqual((await asyncio.wait_for(service, 8))["phase"], "drain")
++                        self.assertFalse(http.calls)
++                        return
++                    if arm == "deadline":
++                        offset += gate.grant.duration_ms / 1000 + 1
++                        host.wake.set()
++                        self.assertIn((await asyncio.wait_for(service, 8))["phase"],
++                                      ("expired", "time_margin"))
++                        self.assertFalse(http.calls)
++                        return
++
++                    unrelated = await gate.inbox.receive(message(other, 1, "Ambient update."))
++                    mark = j.get("inbox", unrelated, required=True).data["ordinal"]
++                    await until(lambda: j.get("cursor", "routing") is not None and
++                                j.get("cursor", "routing").data["through"] >= mark, 8)
++                    self.assertEqual(threads.get(tid)[0].data["state"], "dormant")
++                    self.assertFalse(http.calls)
++                    self.assertFalse(service.done())
++                    relevant = await gate.inbox.receive(message(tid, 2, "The expected signal."))
++                    state = await asyncio.wait_for(service, 20)
++                    self.assertEqual((state["phase"], state["started"], state["ended"]), ("rounds", 1, 1))
++                    unit, = j.items("unit").values()
++                    self.assertEqual((unit.data["thread"], unit.data["role"]), (tid, "monolith"))
++                    self.assertIn(relevant, unit.data["manifest"]["shown"])
++                    self.assertNotIn(unrelated, unit.data["manifest"]["shown"])
++                    self.assertEqual(len(http.calls), 1)
++                    self.assertFalse(gate.ledger.pending())
++                    self.assertFalse(j.items("action"))
++                finally:
++                    if not service.done():
++                        await gate.drain()
++                        host.wake.set()
++                        await asyncio.wait_for(service, 10)
++
++        self.drive(run, profile=profile(), scheduling=Scheduling(exploration=False),
++                   options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset})
++
++    def test_default_still_exits_quietly(self):
++        self.exercise("default")
++
++    def test_opt_in_projects_input_and_only_related_work_consumes_permit(self):
++        self.exercise("related")
++
++    def test_opt_in_does_not_extend_deadline(self):
++        self.exercise("deadline")
++
++    def test_opt_in_respects_operator_drain(self):
++        self.exercise("drain")
++
++    def test_opt_in_rejects_external_provider(self):
++        self.exercise("external")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_native.py b/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_native.py
+new file mode 100644
+index 0000000..566f9e0
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_native.py
+@@ -0,0 +1,147 @@
++from dataclasses import replace
++
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++    message,
++)
++
++from pisces_h01 import meter
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.cognition_compute import ComputeNeed
++from pisces_h01.continuity.policy import Backend, window
++from pisces_h01.continuity.resource_compute import Demand, Rate, route
++
++
++class EvidenceRouting(AsyncCase):
++    def test_opt_in_is_default_off(self):
++        async def run(j, tid, gate, provider):
++            with self.assertRaisesRegex(Rejected, "pilot_scope"):
++                await gate.submit_compute(invoke(tid), Demand(600, 100, 1_000))
++            self.assertFalse(provider.calls)
++
++        self.drive(run)
++
++    def test_native_actual_presentation_under_matched_per_lane_quota(self):
++        terra = replace(
++            window(
++                Backend(
++                    "codex",
++                    "gpt-offline-terra",
++                    "codex_ephemeral",
++                    6,
++                    ("synthetic",),
++                    max_output=8000,
++                ),
++                meter.TARGETS[0],
++            ),
++            verified_window_tokens=100000,
++        )
++        flash = companion(6, "synthetic", target=meter.TARGETS[0])
++        peer = Provider(flash)
++        peer.cap = {"tool_calls": "probed"}
++        rates = {
++            "codex": Rate(hashed(vars(terra)), "test", 100_000, 10_000, 20_000),
++            "deepseek": Rate(hashed(vars(flash)), "test", 12_000, 1_000, 2_000),
++        }
++
++        async def run(j, tid, gate, primary):
++            first = invoke(tid, body="Identical workload text.")
++            high = invoke(
++                Threads(j).open("More reserve"), body="Identical workload text."
++            )
++            low, large = Demand(600, 100, 1000), Demand(600, 13000, 1000)
++            baseline = await gate.submit(
++                replace(first, native=dict(first.native, max_output=600))
++            )
++            self.assertEqual(baseline.receipt.provider, "codex")
++            budget = gate.ledger.remaining()
++            self.assertEqual(budget, 5)
++            # The same wording and same ledger now choose by capacity, not quota.
++            a = route(gate, high, low, rates)
++            b = route(gate, high, large, rates)
++            self.assertEqual(a.invocation.preferred_backend, "deepseek")
++            self.assertEqual(b.invocation.preferred_backend, "codex")
++            self.assertEqual(gate.ledger.remaining(), budget)
++            with self.assertRaisesRegex(Rejected, "pilot_no_evidenced_lane"):
++                route(gate, high, large, {"deepseek": rates["deepseek"]})
++            with self.assertRaisesRegex(Rejected, "pilot_no_evidenced_lane"):
++                route(gate, high, replace(low, max_microcredits=0), rates)
++            typed = replace(large, need=ComputeNeed(required=("typed_tools",)))
++            with self.assertRaisesRegex(Rejected, "pilot_no_evidenced_lane"):
++                route(gate, high, typed, rates)
++
++            cost_tid = Threads(j).open("Full packet costs more than preview")
++            cost_inv = invoke(cost_tid, body="Identical workload text.")
++            preview = route(gate, cost_inv, replace(low, packet_headroom=0), rates)
++            limited = route(
++                gate,
++                cost_inv,
++                replace(low, packet_headroom=0, max_microcredits=preview.estimate),
++                rates,
++            )
++            with self.assertRaisesRegex(Rejected, "pilot_packet_cost"):
++                await gate.submit_compute(cost_inv, limited.demand)
++            self.assertEqual(gate.ledger.remaining(), budget)
++            self.assertEqual(len(peer.calls), 0)
++
++            dep = "test.evidence"
++            proof = await gate.inbox.receive(
++                message(high.thread, 1, "Proof", affects=(dep,))
++            )
++            proof_ref = j.get("inbox", proof, required=True).ref
++            old_version = gate.inbox.deps.version(dep)
++            evidence = replace(
++                low,
++                need=ComputeNeed(evidence=(proof_ref,), versions=((dep, old_version),)),
++            )
++            await gate.inbox.receive(
++                message(high.thread, 2, "Correction", affects=(dep,))
++            )
++            with self.assertRaisesRegex(Rejected, "compute_evidence_stale"):
++                await gate.submit_compute(replace(high, depends=(dep,)), evidence)
++            self.assertEqual(len(peer.calls), 0)
++            with self.assertRaisesRegex(Rejected, "compute_evidence_missing"):
++                await gate.submit_compute(
++                    high, replace(low, need=ComputeNeed(evidence=("not-presented",)))
++                )
++            self.assertEqual(len(peer.calls), 0)
++
++            result = await gate.submit_compute(high, low)
++            self.assertTrue(result.usable, result.receipt.reason)
++            self.assertTrue(j.get("unit", result.id, required=True).data["presented"])
++            self.assertEqual(result.receipt.provider, "deepseek")
++            self.assertEqual(len(primary.calls), 1)
++            self.assertEqual(len(peer.calls), 1)
++            self.assertEqual(gate.ledger.remaining(), budget - 1)
++            self.assertEqual(
++                peer.calls[-1][0].manifest["capacity"]["reserved_output_tokens"], 600
++            )
++            self.assertFalse(gate.ledger.pending())
++            with self.assertRaisesRegex(Rejected, "pilot_no_evidenced_lane"):
++                route(gate, high, large, rates)
++            with self.assertRaisesRegex(Rejected, "compute_route_owner"):
++                await gate.submit_compute(
++                    replace(high, preferred_backend="codex"), large
++                )
++            with self.assertRaisesRegex(Rejected, "pilot_no_evidenced_lane"):
++                await gate.submit_compute(high, large)
++
++        self.drive(
++            run,
++            paired_dm=True,
++            policy_version=MIXED,
++            receive=8000,
++            calls=6,
++            profile=terra,
++            scheduling=Scheduling(
++                image_cognition=True, context_bytes=meter.INPUT_FRAME
++            ),
++            options={"workspace": True, "compute_rates": rates},
++            extra=(peer,),
++        )
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+new file mode 100644
+index 0000000..e82cb88
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -0,0 +1,204 @@
++"""Explicitly opt-in offline archive candidate sourcing for the native image lane."""
++
++import json
++from collections.abc import Callable
++from dataclasses import dataclass, field
++from itertools import islice
++from types import SimpleNamespace
++
++
++@dataclass
++class ArchiveFragments:
++    step: str | None = None
++    record_hash: str | None = None
++    offset: int = 0
++    parts: list[str] = field(default_factory=list)
++
++    def append(self, page, refs):
++        from ..codec import hashed
++
++        ref = page["record_step"]
++        if refs != [ref] or not page["fragment"]:
++            raise ValueError("fragment source mismatch")
++        if self.step is None:
++            self.step, self.record_hash = ref, page["record_hash"]
++        if (
++            self.step != ref
++            or self.record_hash != page["record_hash"]
++            or self.offset != page["offset"]
++        ):
++            raise ValueError("fragment discontinuity")
++        if self.offset + len(page["fragment"]) > 262144:
++            raise ValueError("archive fragment cap")
++        self.parts.append(page["fragment"])
++        self.offset += len(page["fragment"])
++        cursor = page.get("next", {})
++        if cursor.get("offset") is not None:
++            if (
++                cursor["offset"] != self.offset
++                or cursor.get("record_hash") != self.record_hash
++            ):
++                raise ValueError("fragment cursor mismatch")
++            return None
++        row = json.loads("".join(self.parts))
++        if row.get("step") != ref or hashed(row) != self.record_hash:
++            raise ValueError("fragment payload mismatch")
++        self.step, self.record_hash, self.offset = None, None, 0
++        self.parts.clear()
++        return row
++
++
++class BoundedArchive:
++    """Use the signed archive and native ranker without editing native state or prompts."""
++
++    def __init__(
++        self,
++        gate,
++        backend,
++        binding,
++        *,
++        encoder: Callable | None = None,
++        pages=24,
++        page_rows=6,
++        page_bytes=8192,
++    ):
++        self.j = gate.j
++        self.grant = gate.grant
++        if self.j._domain != "synthetic" or not self.grant.paired_dm:
++            raise ValueError("only signed synthetic paired grants")
++        if self.grant.backends.get(backend.provider) != backend or getattr(
++            gate.providers.get(backend.provider), "external", True
++        ):
++            raise ValueError("experimental backend must be the bound offline provider")
++        if not (
++            type(pages) is int
++            and 1 <= pages <= 24
++            and type(page_rows) is int
++            and 1 <= page_rows <= (48 if self.grant.native_history else 6)
++            and pages * page_rows <= 144
++            and type(page_bytes) is int
++            and 1024 <= page_bytes <= 65536
++        ):
++            raise ValueError("experimental archive limits")
++        if encoder is not None and not callable(encoder):
++            raise ValueError("archive encoder must be callable")
++        self.profile = backend
++        self.domains = frozenset(backend.domains)
++        self.pages, self.page_rows, self.page_bytes = pages, page_rows, page_bytes
++        self.binding = binding
++        self.encoder = encoder
++        self.last = None
++
++    def __call__(self, authorized, query):
++        from . import cognition_memory
++        from .recall import experiences
++        from .threads import image_recall_current
++
++        domains = self.domains.intersection(authorized)
++        cursor = {"limit": self.page_rows, "page_bytes": self.page_bytes}
++        records = {}
++        buffer = ArchiveFragments()
++
++        def current(ref, kind):
++            record = records.get(ref)
++            if kind != "workset" or not record:
++                return False
++            thread = record["thread"]
++            with self.j._mutex:
++                if not image_recall_current(self.j, ref, thread, domains):
++                    return False
++                return (
++                    self.j.get("workset", thread, required=True).version
++                    == record["version"]
++                )
++
++        for count in range(1, self.pages + 1):
++            page, refs = experiences(
++                self.j,
++                self.grant,
++                SimpleNamespace(domains=domains),
++                self.binding,
++                cursor,
++                _raw_scan_budget=96,
++            )
++            rows = page["revisions"]
++            if "fragment" in page:
++                complete = buffer.append(page, refs)
++                if complete is not None:
++                    rows = [*rows, complete]
++            elif buffer.step is not None:
++                raise ValueError("missing archive fragment")
++            for row in rows:
++                ref, thread = row["step"], row["thread"]
++                if (
++                    ref not in refs
++                    or self.j.get("followup", thread)
++                    or not image_recall_current(self.j, ref, thread, domains)
++                ):
++                    continue
++                note = next(
++                    (
++                        row["material"][f]
++                        for f in ("note", "page", "draft", "position")
++                        if isinstance(row["material"].get(f), str)
++                        and row["material"][f].strip()
++                    ),
++                    None,
++                )
++                if note is not None:
++                    records[ref] = {
++                        "ref": ref,
++                        "kind": "workset",
++                        "thread": thread,
++                        "version": row["version"],
++                        "text": note,
++                        "when": row["when"],
++                    }
++            cursor = page.get("next")
++            if cursor is None:
++                break
++
++        now = self.j.clock()
++
++        def rank(rows):
++            return cognition_memory.propose(
++                rows,
++                query,
++                authorize=current,
++                encoder=self.encoder,
++                now=now,
++                limit=3,
++                hops=2,
++            )
++
++        size = cognition_memory.MAX_RECORDS
++        stream = iter(records.values())
++        first = list(islice(stream, size))
++        tail = list(stream)
++        if not tail:
++            hits = rank(first)
++        else:
++            # Keep the three winners of each shard, then compare their native
++            # scores in one identical ranker call. This preserves global top-3
++            # for independent embeddings with fixed query/time and stable ties.
++            # Only workset notes enter this experiment: outgoing graph edges
++            # would need a separate cross-shard edge pool.
++            finalists = [records[hit["seed"]["ref"]] for hit in rank(first)]
++            for start in range(0, len(tail), size):
++                finalists.extend(
++                    records[hit["seed"]["ref"]]
++                    for hit in rank(tail[start : start + size])
++                )
++            hits = rank(finalists)
++        self.last = {
++            "pages": count,
++            "exhausted": cursor is None,
++            "partial_records": int(buffer.step is not None),
++            "eligible_records": len(records),
++            "rank_input": "signed_authorized_current_workset",
++            "encoder": "injected" if self.encoder else "disabled",
++            "evidence": tuple(
++                (h["seed"]["ref"], records[h["seed"]["ref"]]["version"]) for h in hits
++            ),
++        }
++        return hits
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+new file mode 100644
+index 0000000..546ee65
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_consolidation.py
+@@ -0,0 +1,131 @@
++"""Offline Beta.1 selective consolidation over signed H03 worksets."""
++
++from dataclasses import dataclass
++
++MATERIAL = ("note", "page", "draft", "position")
++
++
++@dataclass(frozen=True)
++class Reading:
++    ref: str
++    version: int
++    text: str
++    corrects: tuple
++
++
++def source_text(material):
++    return next((material[k] for k in MATERIAL if material.get(k)), None)
++
++
++def collect(gate, request, expected, receipt):
++    from ..codec import require
++    from .threads import (
++        Threads,
++        image_impression_sources,
++        impression_stale,
++    )
++
++    j = gate.j
++    require(j._domain == gate.grant.purpose == "synthetic", "beta_synthetic_only")
++    unit = j.get("unit", request, required=True).data
++    require(
++        unit["state"] == "completed"
++        and unit["grant"] == j.grant
++        and unit["epoch"] == j.epoch
++        and gate.inbox.deps.valid(unit["readset"]),
++        "beta_stale_unit",
++    )
++    require(gate.providers[unit["provider"]].external is False, "beta_synthetic_only")
++    ev = j.events.get(receipt)
++    require(
++        ev and ev["kind"] in ("action.terminal", "action.reconciled"),
++        "beta_action_receipt",
++    )
++    body = j.detail(receipt)
++    act = next(
++        (
++            c["data"]
++            for c in body["changes"]
++            if c["collection"] == "action" and c["id"] == body["facts"].get("action")
++        ),
++        {},
++    )
++    require(
++        act.get("request") == request
++        and act.get("thread") == unit["thread"]
++        and act.get("state") == "finished"
++        and act.get("rc") == 0
++        and not act.get("pending"),
++        "beta_action_receipt",
++    )
++    t, w = Threads(j).get(unit["thread"])
++    claim = w.data["material"].get("impression")
++    require(
++        w.ref == expected
++        and t.version == unit["revision"]
++        and claim
++        and impression_stale(j, claim),
++        "beta_stale_claim_required",
++    )
++    shown = image_impression_sources(j, unit)
++    readings = {}
++    for ref in (*claim["supports"], *claim["challenges"]):
++        detail = j.detail(ref)
++        tid = detail["facts"]["thread"]
++        head = j.get("workset", tid, required=True)
++        require(head.ref in shown and tid != t.data["id"], "beta_support_not_presented")
++        prior = next(
++            c["data"]["material"]
++            for c in detail["changes"]
++            if c["collection"] == "workset" and c["id"] == tid
++        )
++        current = source_text(head.data["material"])
++        require(current, "beta_support_missing")
++        row = readings.setdefault(head.ref, [head.version, current, []])
++        if current != source_text(prior):
++            row[2].append(ref)
++    sources = tuple(
++        Reading(ref, version, text, tuple(old))
++        for ref, (version, text, old) in sorted(readings.items())
++    )
++    require(
++        len(sources) >= 2 and any(s.corrects for s in sources),
++        "beta_no_cross_history_change",
++    )
++    return unit, claim, sources
++
++
++def consolidate(gate, request, expected, receipt, review):
++    """Apply a reviewed statement only to the original signed workset."""
++    from ..codec import canonical, require
++    from .threads import Threads, impression_stale
++
++    j = gate.j
++    with j._mutex:
++        _, claim, sources = collect(gate, request, expected, receipt)
++        before = canonical(claim)
++    statement = review(sources)
++    with j._mutex:
++        unit, claim, checked = collect(gate, request, expected, receipt)
++        require(sources == checked and before == canonical(claim), "beta_review_stale")
++        require(
++            type(statement) is str and statement != claim["statement"],
++            "beta_no_revision",
++        )
++        corrected = tuple(s.ref for s in sources if s.corrects)
++        after = {
++            **claim,
++            "statement": statement,
++            "assessment": "revised",
++            "challenges": list(dict.fromkeys([*claim["challenges"], *corrected])),
++        }
++        require(not impression_stale(j, after), "beta_review_incomplete")
++        return Threads(j).revise(
++            unit["thread"],
++            unit["revision"],
++            {"impression": after},
++            unit=request,
++            receipts=(receipt,),
++            versions=unit["readset"],
++            impression_refs=corrected,
++        )

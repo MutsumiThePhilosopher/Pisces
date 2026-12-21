@@ -1,0 +1,661 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_common_inquiry_producer.py b/contrib/pisces-h01/experiments/h03_attention/test_common_inquiry_producer.py
+new file mode 100644
+index 0000000..be9848c
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_common_inquiry_producer.py
+@@ -0,0 +1,132 @@
++"""Signed common-board competition, background plan wiring and loss retention."""
++from dataclasses import replace
++
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, message
++
++from pisces_h01.codec import Rejected, key
++from pisces_h01.continuity import cognition_feedback as feedback
++from pisces_h01.continuity.journal import change
++from pisces_h01.continuity.ledger import bound_receipt
++
++
++def prepare(threads, tid):
++    support = threads.get(threads.open(delta={"note": "Independent first reading."}))[1].ref
++    challenge = threads.get(threads.open(delta={"note": "Independent contrary reading."}))[1].ref
++    claim = {"cue": "readings", "statement": "The readings agree.",
++             "assessment": "tentative", "supports": [support], "challenges": []}
++    threads.revise(tid, 1, {"impression": claim}, impression_refs=[support])
++    claim.update(assessment="contested", challenges=[challenge])
++    threads.revise(tid, 2, {"impression": claim}, impression_refs=[challenge])
++    threads.transition(tid, 3, "dormant", "quiet opportunity")
++    return support
++
++
++class CommonInquiryProducer(AsyncCase):
++    def run_trial(self, *, loss=False, revoke=False):
++        async def scenario(j, tid, gate, provider):
++            threads = Threads(j)
++            support = prepare(threads, tid)
++            loop = gate.image_cognition
++            loop.inquiry_trial = loop.feedback_trial = True
++            self.assertEqual(loop.idle(), tid)
++            active, marker, _ = loop._idle_state()
++            external = [message(tid, n, f"New external measurement {n}.")
++                        for n in range(8 if loss else 1)]
++            for event in external:
++                await gate.inbox.receive(event)
++            if revoke:
++                source = j.detail(support)["facts"]["thread"]
++                thread, _ = threads.get(source)
++                threads.revise(source, thread.version, {"note": "Prior reading invalidated."})
++            outcome = await gate.submit(invoke(tid))
++            self.assertTrue(outcome.usable, outcome)
++            packet, wire = provider.calls[-1]
++            producer = gate.native_producers
++            head = j.get("cursor", producer.id, required=True)
++            candidate = key("native-inquiry", tid)
++            winner = not loss and not revoke
++            self.assertEqual(candidate in head.data["sources"], winner)
++            self.assertIn("native_observation", str(wire))
++            self.assertEqual("native_inquiry" in str(wire), winner)
++            self.assertEqual("resolve_evidence_disagreement" in str(wire), winner)
++            plan = packet.manifest.get("background_plan")
++            if winner:
++                self.assertEqual(plan, dict(ref=active.ref, sources=marker["active"]["refs"]))
++                self.assertTrue(producer.live(packet.envelope, packet.manifest))
++            else:
++                self.assertIsNone(plan)
++                with self.assertRaisesRegex(Rejected, "inquiry_feedback_no_compute"):
++                    feedback.accept(loop, outcome.id, key("unbound forecast"))
++            if loss:
++                ids = [u["id"] for u in head.data["decision"]["selected"]]
++                self.assertEqual(len(ids), 8)
++                self.assertEqual(producer.rebuilds["inquiry"], 1)
++                # Use actual presented Gateway unit; represent the host's
++                # service-close boundary as a trusted signed fixture.
++                sid = key("service", outcome.id)
++                service = j.emit("focus.yielded", [change("service", sid, None,
++                                 dict(owner=j.epoch, state="closed", segment=sid,
++                                      thread=tid, role="monolith", units=[outcome.id],
++                                      jobs=[], reason="local_final"))], [active.ref])
++                loop.settle_idle(tid, service, interrupted=False, modified=False, completed=True)
++                _, current, state = loop._idle_state()
++                self.assertIsNone(current["active"])
++                self.assertEqual(state.history, ())
++                self.assertEqual([d.inquiry_id for d in state.deferred], [marker["inquiry"]])
++
++                for e in external:
++                    await gate.inbox.receive(replace(e, revision=2, phase="deleted", content="withdrawn"))
++                thread, _ = threads.get(tid)
++                if thread.data["state"] != "dormant":
++                    threads.transition(tid, thread.version, "dormant", "restored opportunity")
++                self.assertEqual(loop.idle(), tid)
++                resumed, after, _ = loop._idle_state()
++                self.assertEqual(after["active"]["kind"], "resume")
++                self.assertEqual(after["inquiry"], marker["inquiry"])
++                recovery = await gate.submit(invoke(tid))
++                self.assertTrue(recovery.usable, recovery)
++                self.assertEqual(provider.calls[-1][0].manifest["background_plan"]["ref"], resumed.ref)
++                self.assertIn("native_inquiry", str(provider.calls[-1][1]))
++
++        self.drive(scenario, scheduling=Scheduling(image_cognition=True),
++                   options={"workspace": True, "synthetic_common_election": True})
++
++    def test_inquiry_and_external_observation_share_one_election(self):
++        self.run_trial()
++
++    def test_election_loss_has_no_legacy_leak_or_credit_and_preserves_plan(self):
++        self.run_trial(loss=True)
++
++    def test_revision_before_dispatch_withdraws_inquiry_from_common_board(self):
++        self.run_trial(revoke=True)
++
++
++    def test_replacement_after_render_prevents_presentation(self):
++        async def scenario(j, tid, gate, provider):
++            threads = Threads(j)
++            original = prepare(threads, tid)
++            gate.image_cognition.inquiry_trial = True
++            gate.image_cognition.feedback_trial = True
++            self.assertEqual(gate.image_cognition.idle(), tid)
++
++            async def run(packet, activity):
++                raw = activity.sending()
++                self.assertIn("native_inquiry", str(raw))
++                source = j.detail(original)["facts"]["thread"]
++                thread, _ = threads.get(source)
++                threads.revise(source, thread.version, {"note": "Signed input revised after render."})
++                with self.assertRaisesRegex(Rejected, "stale_common_election"):
++                    await activity.present(packet.envelope["payload_hash"])
++                return bound_receipt(packet, "rejected", reason="changed_before_send",
++                                     calls=0, activity=None, usage=None)
++
++            provider.run = run
++            outcome = await gate.submit(invoke(tid))
++            self.assertFalse(outcome.usable)
++            unit = j.get("unit", outcome.id, required=True).data
++            self.assertEqual(unit["accounting"], "withdrawn")
++            self.assertIsNone(unit.get("presented"))
++            self.assertEqual(unit["receipt"]["calls"], 0)
++
++        self.drive(scenario, scheduling=Scheduling(image_cognition=True),
++                   options={"workspace": True, "synthetic_common_election": True})
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_feedback.py b/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_feedback.py
+new file mode 100644
+index 0000000..97de196
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_idle_inquiry_feedback.py
+@@ -0,0 +1,116 @@
++"""Native forecast adjudication drives an opt-in inquiry preference, not a model self-score."""
++import asyncio
++from itertools import count
++
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke
++from test_prediction import file, forecast, result
++
++from pisces_h01.codec import Rejected, canonical, millis
++from pisces_h01.continuity import cognition_feedback as feedback
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.runtime import session
++
++
++class InquiryFeedback(AsyncCase):
++    def exercise(self, *, verify=True, record=True, revoke=None):
++        tick = count(millis(), 3)
++
++        def now():
++            return next(tick)
++
++        def setup(threads, target, evidence=()):
++            s = threads.get(threads.open(delta={"note": "Initial observed phase."}))[1].ref
++            o = threads.get(threads.open(delta={"note": "Different observed phase."}))[1].ref
++            claim = {"cue": "two phases", "statement": "The two readings have a common cause.",
++                     "assessment": "tentative", "supports": [s], "challenges": []}
++            threads.revise(target, 1, {"impression": claim}, refs=evidence, impression_refs=[s])
++            claim.update(assessment="contested", challenges=[o])
++            threads.revise(target, 2, {"impression": claim}, impression_refs=[o])
++            threads.transition(target, 3, "dormant", "saved")
++            return s
++
++        async def experiment(j, tid, gate):
++            loop = gate.image_cognition
++            loop.inquiry_trial = loop.feedback_trial = True
++            threads = Threads(j)
++            workspace = self.native.work / "h01"
++            workspace.mkdir(exist_ok=True)
++            path = workspace / "native-inquiry"
++            path.write_text(canonical({"reading": "proposed"}))
++            with session(self.control, now=now) as r:
++                pred = forecast(r, file(path.name, "field", field="reading", equals="proposed"),
++                                .99, horizon=60000)
++
++            original_support = setup(threads, tid, [pred])
++            self.assertEqual(loop.idle(), tid)
++            outcome = await gate.submit(invoke(tid))
++            self.assertTrue(outcome.usable, outcome)
++            request = outcome.id
++            unit = j.get("unit", request, required=True)
++            self.assertTrue(unit.data["manifest"]["background_plan"])
++            if record:
++                with self.assertRaises(Rejected):
++                    feedback.accept(loop, request, pred)
++            path.write_text(canonical({"reading": "proposed" if verify else "opposite"}))
++            with session(self.control, now=now) as r:
++                obs = r.probe(path.name, "reading")
++                observed = result(r, pred)
++            expected = "verified" if verify else "contradicted"
++            self.assertEqual(observed["status"], expected)
++            thread, _ = threads.get(tid)
++            threads.revise(tid, thread.version, {"note": "Independent observation attached."},
++                           refs=[obs, observed["id"]])
++            if record:
++                credit = feedback.accept(loop, request, pred)
++                self.assertEqual(j.detail(credit)["facts"]["source"], "independent_prediction")
++                with self.assertRaisesRegex(Rejected, "inquiry_feedback_duplicate"):
++                    feedback.accept(loop, request, pred)
++            thread, _ = threads.get(tid)
++            threads.transition(tid, thread.version, "dormant", "return to choice set")
++            return original_support
++
++        async def scenario():
++            cfg = dict(scheduling=Scheduling(image_cognition=True),
++                       options={"workspace": True, "synthetic_common_election": True}, clock={"now": now})
++            async with self.env(journal=Journal(self.control, clock=now), **cfg) as (j, tid, gate, provider):
++                original_support = await experiment(j, tid, gate)
++            async with self.env(journal=Journal(self.control, clock=now), **cfg) as (j, _, gate, provider):
++                loop = gate.image_cognition
++                loop.inquiry_trial = loop.feedback_trial = True
++                self.assertEqual(loop.recover_idle(), "discarded")
++                threads = Threads(j)
++                allowed = {"synthetic"}
++                expected_utility = (1 / 3 if verify else -1 / 3) if record else 0
++                self.assertEqual(feedback.utilities(loop, {tid}, allowed).get(tid, 0),
++                                 expected_utility)
++                self.assertEqual(feedback.utilities(loop, {tid}, {"other"}), {})
++                if revoke:
++                    src = tid if revoke == "successor" else j.detail(original_support)["facts"]["thread"]
++                    thread, _ = threads.get(src)
++                    threads.revise(src, thread.version, {"note": "Original source withdrawn."})
++                    self.assertEqual(feedback.utilities(loop, {tid}, allowed), {})
++                rival = threads.open()
++                setup(threads, rival)
++                if not record or revoke == "successor":
++                    choices = [loop._inquiry(t, threads.get(t)[1], allowed)[0]
++                               for t in (tid, rival)]
++                    self.assertEqual(loop.idle(), min(choices, key=lambda x: x.id).thread)
++                else:
++                    self.assertEqual(loop.idle(), tid if verify and not revoke else rival)
++
++        asyncio.run(asyncio.wait_for(scenario(), timeout=40))
++
++    def test_observed_support_changes_choice(self):
++        self.exercise()
++
++    def test_swapped_typed_outcome_changes_choice(self):
++        self.exercise(verify=False)
++
++    def test_withheld_feedback_leaves_history_tiebreak(self):
++        self.exercise(record=False)
++
++    def test_revising_credited_source_withdraws_choice_credit(self):
++        self.exercise(revoke="original")
++
++    def test_revising_outcome_source_returns_to_neutral_tiebreak(self):
++        self.exercise(revoke="successor")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py b/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
+new file mode 100644
+index 0000000..f1d2056
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
+@@ -0,0 +1,109 @@
++"""Measure owner admission while its first real native typed read is parked."""
++import asyncio
++from threading import Event
++from unittest.mock import patch
++
++import test_managed_direct as direct_fixture
++from deep_fixture import HTTP, call, chat, profile
++from test_native_sources import AsyncCase, Scheduling, Threads, replay
++
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class NativeReadPark(AsyncCase):
++    setUp = direct_fixture.Direct.setUp
++
++    def exercise_marker(self, enabled):
++        async def run(j, tid, gate, original):
++            read = tools.read
++            issued = asyncio.Event()
++            release = Event()
++            loop = asyncio.get_running_loop()
++            probe = call("memory_read", "index", tag="parked_local_read")
++            wire = HTTP([chat(tools=[probe]), chat(finish="length")])
++            gate.providers["deepseek"] = DeepSeek(original.profile, wire)
++
++            def held_read(*args, **kwargs):
++                loop.call_soon_threadsafe(issued.set)
++                if not release.wait(15):
++                    raise AssertionError("held read was not released")
++                return read(*args, **kwargs)
++
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host, direct=Paired(host, self.store, self.start))
++                host.authorize = owner.authorize
++                self.assertEqual("observe_read_park" in gate.grant.wire()["scheduling"], enabled)
++                self.assertEqual("observe_read_park" in owner.arbiter.snapshot()["policy"], enabled)
++                marker = None
++                terminal_seen = []
++                original_record = host.broker.record
++
++                async def audit_terminal(ident, state, **kwargs):
++                    if state == "finished":
++                        live_launch, = host.launches.values()
++                        self.assertIsNone(live_launch.read_park)
++                        self.assertFalse(live_launch.park_live(marker))
++                        terminal_seen.append(ident)
++                    return await original_record(ident, state, **kwargs)
++
++                with (patch.object(tools, "read", side_effect=held_read) as reader,
++                      patch.object(host.broker, "record", side_effect=audit_terminal)):
++                    await owner.opportunity()
++                    first = owner.foreground
++                    self.assertIsNotNone(first)
++                    try:
++                        await asyncio.wait_for(issued.wait(), 10)
++                        other = Threads(j).open("Independent second subject")
++                        ready, _ = owner.candidates()
++                        self.assertIn(other, [r.thread for r in ready])
++                        self.assertFalse(first.done() or gate.active or gate.admitting
++                                         or gate.queue or gate.ledger.pending() or host.broker.running)
++                        active, = j.items("action").values()
++                        self.assertEqual((active.data["thread"], active.data["state"],
++                                          active.data["capability"], active.data["attempts"]),
++                                         (tid, "running", "memory_read", 1))
++                        launch, = host.launches.values()
++                        marker = launch.read_park
++                        self.assertEqual(launch.park_live(marker), enabled)
++                        if enabled:
++                            self.assertIsNotNone(marker)
++                            self.assertEqual(marker.action_ref, active.ref)
++                            source = j.get("unit", active.data["request"], required=True)
++                            self.assertEqual(marker.unit_ref, source.ref)
++                            self.assertFalse(release.is_set())
++                        else:
++                            self.assertIsNone(marker)
++                        self.assertIsNone(gate.providers["deepseek"].active)
++                        await owner.opportunity()
++                        self.assertIs(owner.foreground, first)
++                        self.assertEqual((owner.started, len(wire.calls)), (1, 1))
++                        self.assertNotIn(other, owner.allowed)
++                    finally:
++                        release.set()
++                    stretch = await asyncio.wait_for(first, 20)
++                    await owner.finish()
++                    self.assertEqual((stretch.thread, stretch.finish), (tid, "output_limit"))
++                    self.assertEqual((reader.call_count, len(wire.calls), owner.ended), (1, 2, 1))
++                    closed, = j.items("action").values()
++                    self.assertEqual((closed.data["state"], closed.data["effects"],
++                                      closed.data["attempts"]), ("finished", [], 1))
++                    self.assertFalse(gate.ledger.pending() or owner.allowed)
++                    self.assertEqual(len(terminal_seen), 1)
++                    self.assertIsNone(launch.read_park)
++                    self.assertFalse(launch.park_live(marker))
++                    self.assertEqual(replay(self.control).checksum(), j.checksum())
++        self.drive(run, profile=profile(buffer_seconds=900),
++                   scheduling=Scheduling(shared_mind=True, unified_agency=True, exploration=False,
++                                         observe_read_park=enabled),
++                   options={"workspace": True}, duration=720000, rounds=2, paired_dm=True)
++
++
++    def test_serial_owner_declines_ready_work_while_provider_slot_is_empty(self):
++        self.exercise_marker(False)
++
++    def test_marker_tracks_actual_read_until_before_terminal(self):
++        self.exercise_marker(True)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+index fe51d78..15f3e26 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_process_rest_recovery.py
+@@ -7,6 +7,7 @@ import traceback
+ from unittest.mock import patch
+
+ from deep_fixture import HTTP, call, chat, profile
++from test_managed_native import until
+ from test_native_sources import AsyncCase, Scheduling, Threads, message
+
+ from pisces_h01 import budget
+@@ -69,33 +70,51 @@ class ProcessRestRecovery(AsyncCase):
+                 http = HTTP([chat(finish="length")])
+                 gate.providers["deepseek"] = DeepSeek(provider.profile, http)
+                 async with Host(gate, self.native) as host:
+-                    owner = Cognition(host, recover_rest=True)
+-                    host.authorize = owner.authorize
++                    self.assertEqual(Cognition(host).status()["rest_ms"], 0)
++                    owner = Cognition(host, recover_rest=True, listen_when_quiet=True)
+                     self.assertEqual(owner.arbiter.snapshot(), prior["focus"])
+                     self.assertGreater(owner.status()["rest_ms"], 0)
+                     self.assertAlmostEqual(owner.status()["rest_ms"],
+-                                           prior["rest"] - j.clock(), delta=50)
+-                    await gate.inbox.receive(message(prior["unrelated"], 1, "Separate signal."))
+-                    self.assertEqual(await gate.inbox.project(owner.route), 1)
+-                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "dormant")
+-                    await owner.opportunity()
+-                    self.assertIsNone(owner.foreground)
+-                    related = await gate.inbox.receive(message(prior["tid"], 2, "Fresh measurement."))
+-                    self.assertEqual(await gate.inbox.project(owner.route), 1)
+-                    self.assertEqual(threads.get(prior["tid"])[0].data["state"], "runnable")
+-                    await owner.opportunity()
+-                    self.assertIsNone(owner.foreground)
+-                    self.assertFalse(http.calls)
+-                    offset += owner.status()["rest_ms"] / 1000 + 1
++                                           prior["rest"] - j.clock(), delta=60)
++
++                    async def projected(ident):
++                        mark = j.get("inbox", ident, required=True).data["ordinal"]
++                        await until(lambda: j.get("cursor", "routing") is not None and
++                                    j.get("cursor", "routing").data["through"] >= mark, 8)
++
+                     with patch.object(tools, "read", wraps=tools.read) as read:
+-                        await owner.opportunity()
+-                        resumed = await asyncio.wait_for(owner.foreground, 15)
+-                        await owner.finish()
+-                        self.assertEqual(resumed.thread, prior["tid"])
+-                        self.assertEqual(read.call_count, 0)
++                        running = asyncio.create_task(owner.run())
++                        try:
++                            unrelated = await gate.inbox.receive(message(
++                                prior["unrelated"], 1, "Separate signal."))
++                            await projected(unrelated)
++                            self.assertEqual(threads.get(prior["tid"])[0].data["state"], "dormant")
++                            self.assertIsNone(owner.foreground)
++                            self.assertFalse(running.done())
++                            related = await gate.inbox.receive(message(
++                                prior["tid"], 2, "Fresh measurement."))
++                            await projected(related)
++                            self.assertEqual(threads.get(prior["tid"])[0].data["state"], "runnable")
++                            self.assertIsNone(owner.foreground)
++                            self.assertFalse(http.calls)
++                            self.assertEqual(owner.status()["phase"], "rest")
++                            offset += owner.status()["rest_ms"] / 1000 + 1
++                            host.wake.set()
++                            report = await asyncio.wait_for(asyncio.shield(running), 20)
++                            self.assertEqual((report["phase"], report["started"], report["ended"]),
++                                             ("rounds", 1, 1))
++                            self.assertEqual(read.call_count, 0)
++                        finally:
++                            if not running.done():
++                                await gate.drain()
++                                host.wake.set()
++                                await asyncio.wait_for(running, 8)
+                     self.assertEqual(threads.get(prior["tid"])[1], prior["work"])
+                     self.assertEqual(tuple(j.items("action").values()), (prior["action"],))
+-                    unit = j.get("unit", resumed.units[0], required=True).data
++                    unit, = (row.data for row in j.items("unit").values()
++                             if row.data["grant"] == j.grant)
++                    self.assertEqual((unit["thread"], unit["role"]), (prior["tid"], "monolith"))
++                    self.assertNotIn(unrelated, unit["manifest"]["shown"])
+                     self.assertIn(related, unit["manifest"]["shown"])
+                     self.assertEqual(len(http.calls), 1)
+                     self.assertFalse(gate.ledger.pending())
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_resource_common_integration.py b/contrib/pisces-h01/experiments/h03_attention/test_resource_common_integration.py
+new file mode 100644
+index 0000000..dd5815a
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_resource_common_integration.py
+@@ -0,0 +1,195 @@
++"""Synthetic co-enablement control: the same packet retains both native fences."""
++
++import json
++from dataclasses import replace
++
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    companion,
++    invoke,
++    message,
++)
++
++from pisces_h01 import meter
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.cognition_compute import ComputeNeed
++from pisces_h01.continuity.journal import replay, uuid4
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.policy import Backend, window
++from pisces_h01.continuity.resource_compute import Demand, Rate
++from pisces_h01.continuity.sessions import session_key
++
++FINAL = "```bash\nFINAL='Observed local fixture.'\n```"
++
++
++class ResourceCommonIntegration(AsyncCase):
++    def test_owner_and_budget_preserve_common_source_fences(self):
++        target = meter.TARGETS[0]
++        terra = window(
++            Backend(
++                "codex",
++                "gpt-offline-terra",
++                "codex_ephemeral",
++                5,
++                ("synthetic",),
++                max_output=8000,
++            ),
++            target,
++        )
++        flash = companion(5, "synthetic", target=target)
++        peer = Provider(flash)
++        rates = {
++            "codex": Rate(hashed(vars(terra)), "test", 100_000, 10_000, 20_000),
++            "deepseek": Rate(hashed(vars(flash)), "test", 20_000, 1_000, 2_000),
++        }
++
++        async def run(j, tid, gate, primary):
++            before = message(tid, 1, "Calibration reading one")
++            corrected = replace(
++                before, revision=2, phase="edited", content="Calibration reading two"
++            )
++            latest = replace(
++                before, revision=3, phase="edited", content="Calibration reading three"
++            )
++            await gate.inbox.receive(before)
++            order = []
++            failures = []
++            ids = []
++            bindings = set()
++
++            async def used(phase, packet, activity):
++                try:
++                    wire = activity.sending()
++                    frame = json.loads(
++                        wire["messages"][-1]["content"].split("\n", 1)[1]
++                    )
++                    self.assertIn(
++                        "native_observation",
++                        {v["kind"] for v in frame["image_workspace"]},
++                    )
++                    self.assertTrue(
++                        gate.native_producers.live(packet.envelope, packet.manifest)
++                    )
++                    self.assertEqual(packet.envelope["provider"], "deepseek")
++                    self.assertEqual(packet.envelope["receive"], 600)
++                    self.assertEqual(
++                        packet.manifest["capacity"]["reserved_output_tokens"], 600
++                    )
++                    order.append(phase)
++                    ids.append(packet.envelope["request"])
++                    bindings.add(
++                        (packet.envelope["session"], packet.envelope["generation"])
++                    )
++                    self.assertEqual(
++                        packet.envelope["payload_hash"], packet.manifest["hash"]
++                    )
++                    self.assertLessEqual(
++                        packet.manifest["capacity"]["safe_total_tokens"],
++                        rates["deepseek"].window_tokens,
++                    )
++                    if phase == "before_presentation":
++                        await gate.inbox.receive(corrected)
++                        self.assertFalse(
++                            gate.native_producers.live(packet.envelope, packet.manifest)
++                        )
++                        with self.assertRaisesRegex(Rejected, "stale_before_dispatch"):
++                            activity.sending()
++                        with self.assertRaisesRegex(Rejected, "stale_common_election"):
++                            await activity.present(packet.envelope["payload_hash"])
++                        return bound_receipt(
++                            packet,
++                            "rejected",
++                            reason="changed_before_send",
++                            calls=0,
++                            activity=None,
++                            usage=None,
++                        )
++                    await activity.present(packet.envelope["payload_hash"])
++                    if phase == "after_presentation":
++                        await gate.inbox.receive(latest)
++                    return bound_receipt(
++                        packet,
++                        "completed",
++                        effective=packet.envelope["effort"],
++                        activity=uuid4(),
++                        response=FINAL,
++                        usage={"in_tok": 20, "out_tok": 10},
++                    )
++                except Exception as exc:
++                    failures.append(exc)
++                    raise
++
++            # Required evidence is from the signed common observation, not client text.
++            for stage in ("before_presentation", "after_presentation", "fresh_control"):
++                peer.run = lambda packet, act, stage=stage: used(stage, packet, act)
++                start = gate.ledger.remaining()
++                requests = [
++                    r
++                    for r in j.items("inbox").values()
++                    if r.data["observation"]["segment"] == before.segment
++                ]
++                newest = max(requests, key=lambda r: r.data["observation"]["revision"])
++                result = await gate.submit_compute(
++                    invoke(tid, body="Same reasoning request for each arm."),
++                    Demand(600, 1000, 1000, ComputeNeed(evidence=(newest.ref,))),
++                )
++                if failures:
++                    raise failures[0]
++                unit = j.get("unit", result.id, required=True).data
++                self.assertEqual(
++                    result.usable, stage == "fresh_control", result.receipt.reason
++                )
++                if stage == "before_presentation":
++                    self.assertIsNone(unit.get("presented"))
++                    self.assertEqual(unit["accounting"], "withdrawn")
++                    self.assertEqual(unit["receipt"]["calls"], 0)
++                    self.assertEqual(unit["amount"], 0)
++                    self.assertEqual(gate.ledger.remaining(), start - 1)
++                else:
++                    self.assertIsNotNone(unit.get("presented"))
++                    self.assertEqual(gate.ledger.remaining(), start - 1)
++            self.assertEqual(
++                order, ["before_presentation", "after_presentation", "fresh_control"]
++            )
++            signed = replay(self.control)
++            self.assertEqual(signed.checksum(), j.checksum())
++            presentations = [
++                signed.detail(ref)["facts"]["request"]
++                for ref in signed.order
++                if signed.events[ref]["kind"] == "input.presented"
++            ]
++            self.assertEqual(presentations, ids[1:])
++            self.assertEqual(
++                signed.get("session", session_key(tid, "monolith"), required=True).data[
++                    "provider"
++                ],
++                "deepseek",
++            )
++            self.assertEqual(len(bindings), 1)
++            with self.assertRaisesRegex(Rejected, "compute_route_owner"):
++                await gate.submit_compute(
++                    invoke(tid, preferred_backend="codex"), Demand(600, 1000, 1000)
++                )
++            self.assertFalse(primary.calls)
++            self.assertFalse(gate.ledger.pending())
++
++        self.drive(
++            run,
++            paired_dm=True,
++            policy_version=MIXED,
++            receive=8000,
++            calls=5,
++            profile=terra,
++            scheduling=Scheduling(
++                image_cognition=True, context_bytes=meter.INPUT_FRAME
++            ),
++            options={
++                "workspace": True,
++                "synthetic_common_election": True,
++                "compute_rates": rates,
++            },
++            extra=(peer,),
++        )
