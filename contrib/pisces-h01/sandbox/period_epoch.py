@@ -18,17 +18,28 @@ from . import period_refresh as refresh
 from . import period_timeout as timeout
 from . import period_delivery as delivery
 from . import period_revision as revision
+from . import period_sharing as sharing
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
 FIXED=("guard","export","material","target","max_output","flash_output","wide","terra_limit","peak_micro_cny")
 FUNDS=("anchor","id","issued","receipt")
+
+
+def clock_policy(obj):
+    """Only a reviewed operator scope can retain its existing long window."""
+    return sharing if obj["schema"]==sharing.SCHEMA else period_terminal.finite(obj)
+
+
+def metered(obj,balance):
+    expected=balance.terms(unlimited=sharing.explicit(obj))
+    return all(type(obj[k]) is type(v) and obj[k]==v for k,v in expected.items())
 
 
 def same_scope(obj,parent):
@@ -81,7 +92,7 @@ def closed(base,report,now):
             and bound.managed_image==("owl" in obj),"epoch_window")
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
-    policy=period_terminal.finite(obj)
+    policy=clock_policy(obj)
     if policy:
         require(carry["inbox_start"]==policy.inbox_start(record["started"],info["start"]),"timeout_mail")
     summary=frame["summary"]
@@ -189,7 +200,7 @@ def reconcile(base,guard,report,now):
             inbox=carry["inbox_start"]
         else:
             started=None
-            policy=period_terminal.finite(terms)
+            policy=clock_policy(terms)
             if terms["schema"]==refresh.SCHEMA or policy:
                 started=owner.read(private(base/("span-"+uid(terms["id"])),True)/"authority")["started"]
             if terms["schema"]==refresh.SCHEMA:
@@ -203,7 +214,7 @@ def reconcile(base,guard,report,now):
         require(carry["origin"]==inbox,"epoch_origin")
         delta=before(points[terms["funding"]["anchor"]],points[terms["previous"]])
         delta=refresh.charged(delta,terms)
-        require(all(terms[k]==v for k,v in delta.terms().items()),"epoch_meter")
+        require(metered(terms,delta),"epoch_meter")
         parent,end=terms,reason
     proof=boundary(base,report["last_grant"],total,parent)
     return Book(parent,end,total,points,proof,inbox,review,legacy["window"]),template
@@ -218,6 +229,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if obj["schema"]==sharing.SCHEMA:
+        return end=="drain" and sharing.explicit(obj)
     if period_terminal.finite(obj):
         return end=="segment_failed" and period_terminal.allowed(obj)
     if obj["schema"]==refresh.SCHEMA:
@@ -235,7 +248,7 @@ def continuation(obj,end):
 
 
 def valid_clock(obj,started):
-    policy=period_terminal.finite(obj)
+    policy=clock_policy(obj)
     if policy:
         return policy.window(obj,started)
     return 0<obj["until"]-started<=span.MAXIMUM
@@ -251,7 +264,10 @@ def bind(obj,report,template,book,now,target,pair):
     carry=info["carry"]
     funding=fields(obj["funding"],FUNDS)
     issued=integer(funding["issued"],1,now)
-    policy=period_terminal.finite(obj)
+    policy=clock_policy(obj)
+    if policy is sharing:
+        require(continuation(obj,book.end) and prior.managed_image and prior.paired_dm,
+                "initiative_handoff")
     until=integer(obj["until"],now+span.MINIMUM,policy.UNTIL if policy else issued+span.MAXIMUM)
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
@@ -308,7 +324,7 @@ def bind(obj,report,template,book,now,target,pair):
             and carry["material"]==terms["material"] and obj["material"] in (period_pair.DISPLAY,period_pair.ORIGINAL)
             and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
             and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(obj["flash_output"],target=requested)
-            and all(integer(obj[k])==v for k,v in balance.terms().items()),"funding_scope")
+            and metered(obj,balance),"funding_scope")
     return hashed(obj),balance,inbox
 
 

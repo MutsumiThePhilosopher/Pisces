@@ -34,9 +34,9 @@ def charged(meter,obj):
 
 def inherited(obj,parent,started):
     """One handoff after the existing 50k approval, before its original deadline."""
-    from . import period_epoch as epoch,period_span as span,period_terminal
+    from . import period_epoch as epoch,period_span as span
     fee(obj)
-    policy=period_terminal.finite(obj)
+    policy=epoch.clock_policy(obj)
     if policy:
         return policy.inherited(obj,parent,started)
     if obj["schema"]!=SCHEMA:

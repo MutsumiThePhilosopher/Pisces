@@ -511,7 +511,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
     renewed=obj["schema"]==refresh.SCHEMA
-    policy=period_terminal.finite(obj)
+    policy=epoch.clock_policy(obj)
     timed=bool(policy)
     require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
     late=not new and (obj["allow"]==period_late.FOLLOW or renewed)
@@ -526,8 +526,13 @@ def funded_boundary(folder,auth,info,g,older,seal):
                 obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.matches(obj,auth["terminal"]),
                 "terminal_parent")
         expected=policy.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
+    sharing=policy is epoch.sharing
+    if sharing:
+        require(not reviewed and "terminal" not in auth and "crossing" not in auth,
+                "initiative_parent")
+        expected=policy.ALLOW
     if timed:
-        require("terminal" in auth and policy.window(obj,auth["started"])
+        require((sharing or "terminal" in auth) and policy.window(obj,auth["started"])
                 and funding["issued"]<=carry["origin"]<=auth["started"]
                 and carry["inbox_start"]==policy.inbox_start(auth["started"],info["start"]),
                 "timeout_boundary")

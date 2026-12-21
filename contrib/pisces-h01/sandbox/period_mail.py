@@ -272,7 +272,7 @@ class Mailbox:
                             e["readset"].get(CONVERSATION)==version,"unbound_followup")
                     group=key("followup",e["thread"])
                 else:
-                    require(self.g.initiative_limit,"no_initiative")
+                    require(self.g.permits_initiative(0),"no_initiative")
                     group=key("outbound",self.g.id,req,op)
                 parts=proposal_parts(e,rec,op,self.g.reply_parts)
                 work=False
@@ -323,7 +323,8 @@ class Mailbox:
                     "followup_spent")
             self.following.add(group)
         else:
-            require(op=="share" and len(self.initiatives)<self.g.initiative_limit,"initiative_spent")
+            require(op=="share" and group not in self.initiatives
+                    and self.g.permits_initiative(len(self.initiatives)),"initiative_spent")
             self.initiatives.add(group)
         ex=slack.Exchange(self.store,self.instance,lambda:self.current(version),real=self.real)
         ticket=ex.extra(ident,self.writer,initiative=i==1 and op=="share")

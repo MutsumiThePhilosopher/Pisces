@@ -35,7 +35,7 @@ def offer(g, j, inv, remaining, version, *, tools=False):
                 return None
             op = "answer"
             text = "Follow-up for the question and initial reply in focus. "
-        elif initiative_used(j)<g.initiative_limit:
+        elif g.permits_initiative(initiative_used(j)):
             op = "share"
             from sandbox.slack_gate import REPEAT
             text = "Initiative subject to a "+str(REPEAT)+" second interval between groups. "

@@ -59,7 +59,7 @@ class Outbound:
                     self.j.get("reply",row["reply"],required=True).data["state"] in ACK and
                     u["readset"].get(CONVERSATION)==version,"no_handoff")
         else:
-            require(op=="share" and u["role"]=="monolith" and self.g.grant.initiative_limit
+            require(op=="share" and u["role"]=="monolith" and self.g.grant.permits_initiative(0)
                     and self.d.polls and not self.d.ready() and not self.d.acting.locked()
                     and not self.working and not self.ready() and
                     not self.j.get("followup",u["thread"]), "initiative_suspended")
@@ -181,7 +181,7 @@ class Outbound:
                 check()
                 require(not self.j.get("part",key("slack.part",group,start)),"group_spent")
                 if op=="share":
-                    require(initiative_used(self.j)<self.g.grant.initiative_limit,"initiative_spent")
+                    require(self.g.grant.permits_initiative(initiative_used(self.j)),"initiative_spent")
                 if op=="answer":
                     refs.append(self.j.get("followup",u["thread"]).ref)
                 await asyncio.to_thread(protect,self.c,parts,conversation=op in ("reply","answer"))
