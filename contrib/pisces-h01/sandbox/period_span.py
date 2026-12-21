@@ -549,6 +549,7 @@ class Span:
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
                      terra_target_tokens=terra_target(o),unlimited=period_epoch.unbounded_sharing(o))
+        g=period_epoch.cadence.authorize(o,g)
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -626,7 +627,7 @@ def run(slot,base,guard,report,raw,check):
              report,compat=True,paired=True,authority=raw,dual=True,span=s))
         g=p.continuity.grant
         if check:
-            return dict(period_pair.describe(g),span_until=s.obj["until"],span_start=s.start,
+            return dict(period_pair.describe(g),span_until=s.obj["until"],span_start=s.start,rest_ms=g.rest_ms,
                         terra_spent=s.balance.terra,terra_limit=TERRA_TOTAL,terra_hold=TERRA_HOLD,
                         previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)
         if not s.index:

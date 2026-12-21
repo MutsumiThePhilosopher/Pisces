@@ -191,6 +191,11 @@ class Window:
                 from .period_span import Span
                 require(type(self.span) is Span and self.dual,"span_binding")
                 self.grant=self.span.authorize(p,self.admission)
+                if self.grant.rest_ms==0:
+                    # The initial wait at each accounting boundary must use
+                    # the same signed setting as subsequent foreground rounds.
+                    from .compat_history import last_seal
+                    self.admission["after"]=last_seal(p.base)
             self.path(self.grant.id)
         else:
             self.simulation()

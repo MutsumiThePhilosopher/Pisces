@@ -12,7 +12,7 @@ import os
 from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
-from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
+from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS,UNLIMITED
 from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal,period_late
 from . import period_refresh as refresh
 from . import period_timeout as timeout
@@ -20,12 +20,13 @@ from . import period_delivery as delivery
 from . import period_revision as revision
 from . import period_sharing as sharing
 from . import period_resume as resume
+from . import period_cadence as cadence
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA,resume.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA,resume.SCHEMA,cadence.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
@@ -35,11 +36,13 @@ FUNDS=("anchor","id","issued","receipt")
 
 def clock_policy(obj):
     """Only a reviewed operator scope can retain its existing long window."""
+    if obj["schema"]==cadence.SCHEMA:
+        return cadence
     return sharing if obj["schema"]==sharing.SCHEMA else period_terminal.finite(obj)
 
 
 def unbounded_sharing(obj):
-    return sharing.explicit(obj) or resume.explicit(obj)
+    return sharing.explicit(obj) or resume.explicit(obj) or cadence.explicit(obj)
 
 
 def metered(obj,balance):
@@ -98,6 +101,8 @@ def closed(base,report,now):
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
     policy=clock_policy(obj)
+    if policy is cadence:
+        require(bound.rest_ms==0 and bound.initiative_limit==UNLIMITED,"round_cadence")
     if policy:
         require(carry["inbox_start"]==policy.inbox_start(record["started"],info["start"]),"timeout_mail")
     summary=frame["summary"]
@@ -243,6 +248,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if obj["schema"]==cadence.SCHEMA:
+        return end=="drain" and cadence.explicit(obj)
     if obj["schema"]==resume.SCHEMA:
         return end==resume.PHASE and resume.explicit(obj)
     if obj["schema"]==sharing.SCHEMA:
@@ -281,9 +288,13 @@ def bind(obj,report,template,book,now,target,pair):
     funding=fields(obj["funding"],FUNDS)
     issued=integer(funding["issued"],1,now)
     policy=clock_policy(obj)
-    if policy is sharing:
+    if policy in (sharing,cadence):
         require(continuation(obj,book.end) and prior.managed_image and prior.paired_dm,
                 "initiative_handoff")
+    if policy is cadence:
+        require(prior.rest_ms==300000 and prior.initiative_limit==UNLIMITED
+                and book.isolated_tokens>=span.TERRA_HOLD
+                and carry.get("isolated_tokens")==book.isolated_tokens,"round_cadence")
     until=integer(obj["until"],now+span.MINIMUM,policy.UNTIL if policy else issued+span.MAXIMUM)
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
@@ -332,7 +343,9 @@ def bind(obj,report,template,book,now,target,pair):
             and obj["wide"] is report["wide_archive"] is True
             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
-            and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
+            and (prior.rest_ms==300000 or prior.rest_ms==0 and policy is resume
+                 and (cadence.explicit(terms) or resume.explicit(terms)))
+            and not prior.web_reads and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]

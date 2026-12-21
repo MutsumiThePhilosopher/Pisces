@@ -405,7 +405,8 @@ class Cognition:
             change("queue",tid,prior_run,state),
             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
             change("runtime",self.grant.id,runtime,dict(runtime.data,ended=self.ended,
-                   state="released",phase="rest",rest_until=state["rest_until"]))],
+                   state="released",phase="rest" if self.grant.rest_ms else "waiting",
+                   rest_until=state["rest_until"]))],
             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
                    semantic_change="unassessed",workset_changed=state["changed"]))
         if dormant:

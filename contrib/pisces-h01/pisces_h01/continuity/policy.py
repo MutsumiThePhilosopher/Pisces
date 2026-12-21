@@ -213,7 +213,10 @@ class Grant:
         one(self.mode, MODE)
         name(self.policy_version)
         one(self.purpose, ("synthetic", "private"))
-        integer(self.rest_ms, 300_000, 10800000)
+        # Old and omitted values retain their original meaning. Zero is a
+        # distinct signed setting, never a way to request an arbitrary gap.
+        integer(self.rest_ms, 0, 10800000)
+        require(self.rest_ms == 0 or self.rest_ms >= 300_000, "range")
         integer(self.receive, 1, PAIRED_OUTPUT)
         integer(self.ordinary_receive, 1, 2048)
         integer(self.inactivity_ms, 1, 300000)
@@ -234,6 +237,8 @@ class Grant:
         integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+        require(self.rest_ms or self.purpose=="synthetic" or
+                self.managed_image and self.initiative_limit==UNLIMITED,"round_cadence")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:

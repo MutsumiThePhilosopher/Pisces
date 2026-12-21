@@ -527,7 +527,9 @@ def funded_boundary(folder,auth,info,g,older,seal):
                 obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.matches(obj,auth["terminal"]),
                 "terminal_parent")
         expected=policy.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
-    sharing=policy is epoch.sharing
+    sharing=policy in (epoch.sharing,epoch.cadence)
+    if policy is epoch.cadence:
+        require(g.rest_ms==0,"round_cadence")
     if sharing:
         require(not reviewed and "terminal" not in auth and "crossing" not in auth,
                 "initiative_parent")

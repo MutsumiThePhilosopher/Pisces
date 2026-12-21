@@ -50,11 +50,13 @@ def window(obj, started):
 
 def inherited(obj, parent, started):
     from .period_epoch import FIXED
+    from . import period_cadence as cadence
 
     initial = obj["generation"] == GENERATION
     return (
         window(obj, started)
-        and (sharing.explicit(parent) and hashed(parent) == PARENT if initial else explicit(parent))
+        and (sharing.explicit(parent) and hashed(parent) == PARENT if initial else
+             explicit(parent) or cadence.explicit(parent))
         and obj["predecessor_span"] == parent["id"] != obj["id"]
         and parent["generation"] < obj["generation"]
         and obj.get("owl") == parent.get("owl") == OWL
@@ -175,6 +177,7 @@ def eligible(report, obj):
 
 def verify(path, info, frame, seal, proof):
     """Independently bind the sealed mirror and all delivery acknowledgements."""
+    from . import period_cadence as cadence
     from . import managed_period as owner
     from . import period_service, period_status
 
@@ -205,7 +208,8 @@ def verify(path, info, frame, seal, proof):
         and auth["stamp"] == carry["authority"] == hashed(parent)
         and parent["id"] == carry["span"]
         and parent["until"] == end["until"] == carry["until"] == UNTIL
-        and (sharing.explicit(parent) if gen == GENERATION else explicit(parent))
+        and (sharing.explicit(parent) if gen == GENERATION else
+             explicit(parent) or (cadence.explicit(parent) and g.rest_ms == 0))
         and parent_matches(gen, seal["digest"], g.id, auth["stamp"], hashed(rec))
         and g.id == s["grant"] == frame["grant"]
         and g.managed_image
