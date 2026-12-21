@@ -94,7 +94,7 @@ def session_info(view,ident):
 
 # Diagnostic strings come only from this catalog. Unknown errors and arbitrary
 # model, tool, transport and filesystem details never enter the report.
-REFUSALS=("action_stale","stale_at_proposal","unstarted_recovered","unconfirmed_worker","tool_expired",
+REFUSALS=("pending_revision","action_stale","stale_at_proposal","unstarted_recovered","unconfirmed_worker","tool_expired",
           "job_interrupted","command_error","outside_stage","permission","resource_changed",
           "workspace_changed","readset_changed","effect_denied","tool_timeout","tool_budget_boundary",
           "tool_continuation_withheld","tool_binding","stale_tool","unknown_tool","feedback_authority",

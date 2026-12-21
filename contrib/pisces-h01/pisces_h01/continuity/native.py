@@ -16,11 +16,12 @@ import signal
 import tempfile
 
 from sandbox import profile
-from .. import attention, budget, limits
+from .. import attention, budget
 from ..codec import Rejected, canonical, fields, one, parse, public_data, require, uid
 from ..runtime import session
 from .actions import Broker
 from .context import Invocation
+from .inbox import PendingRevision
 from .journal import change, integer, uuid4
 from .threads import Threads
 from .transport import RELAY_FD, Relay
@@ -375,6 +376,10 @@ class Launch:
             if str(exc)=="time_margin":
                 self.finish="time_margin"
             elif str(exc)=="peer_relay_stale":
+                self.finish="stale"
+            elif isinstance(exc, PendingRevision) and self.role==role=="monolith" and not self.authorized:
+                # Context capture failed before reservation. End only this
+                # slice; the next normal wake must use the revised input.
                 self.finish="stale"
             elif str(exc)=="peer_relay_not_presented":
                 self.finish="yield"

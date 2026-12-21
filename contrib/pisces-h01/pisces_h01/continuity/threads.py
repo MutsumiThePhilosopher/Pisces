@@ -7,7 +7,17 @@ from ..codec import (Rejected, array, canonical, fields, hashed, name, one,
 from ..codec import key
 from .journal import change, integer, safe, uuid4
 
-STATES = ("runnable", "waiting", "dormant", "archived")
+STATES = ("runnable", "dormant", "archived")
+# Only these journal events can change lifecycle. Job, transfer, clock and
+# permission blockers are derived from their own records. Old waits can exit.
+THREAD_EDGES = {
+    (None, "runnable"): ("thread.created",),
+    ("runnable", "dormant"): ("thread.dormant", "workset.committed"),
+    ("dormant", "runnable"): ("thread.resumed", "workspace.consumed"),
+    ("runnable", "archived"): ("thread.archived",),
+    ("dormant", "archived"): ("thread.archived",),
+    ("waiting", "runnable"): ("thread.resumed",),
+}
 LISTS = ("open", "arguments", "exceptions", "questions", "hypotheses", "discarded",
          "attempts", "predictions", "counterfactuals", "links", "continuations")
 SCALARS = ("page", "note", "draft", "position")
@@ -22,6 +32,26 @@ def prose(s, size=2048):
     require(type(s) is str and len(s.encode()) <= size and s.strip() and
             all(ch.isprintable() or ch in "\n\t" for ch in s), "prose")
     return public_data(s)
+
+
+def check_thread_write(journal, kind, tid, old, data):
+    """Validate new writes under the journal lock. Replay keeps historical semantics."""
+    source = old.data["state"] if old else None
+    target = one(data.get("state"), STATES)
+    require(data.get("id") == tid and data.get("schema") == THREAD and
+            integer(data.get("revision"), 1) == (old.version + 1 if old else 1)
+            and data.get("waiting") == [], "thread_version")
+    if source == target:
+        require(source != "archived" and kind in ("thread.linked", "workset.committed"),
+                "thread_transition")
+        return
+    require(kind in THREAD_EDGES.get((source, target), ()), "thread_transition")
+    if old:
+        prose(data.get("reason"), 512)
+        for job in old.data["waiting"]:
+            action = journal.get("action", job, required=True).data
+            require(action["thread"] == tid and action["state"] in ("finished", "cancelled", "failed")
+                    and not action.get("pending") and not action.get("partial"), "waiting_receipt")
 
 
 def impression(value):
@@ -183,7 +213,7 @@ class Threads:
         require(t.data["schema"] == THREAD and t.data["id"] == tid and
                 t.version == t.data["revision"] and t.data["workset"] == w.ref,
                 "thread_version")
-        one(t.data["state"], STATES)
+        one(t.data["state"], (*STATES, "waiting"))
         validate_work(w.data)
         return t, w
 
@@ -317,20 +347,11 @@ class Threads:
                    image_cursor=None, peer_access=None):
         t, _ = self.get(tid)
         one(status, STATES)
-        require(t.version == revision and t.data["state"] != "archived", "stale_revision")
-        jobs = unique_ids(list(jobs), 16)
-        require(bool(jobs) == (status == "waiting"), "waiting_conditions")
-        for job in jobs:
-            a = self.j.get("action", job, required=True)
-            require(a.data["thread"] == tid and a.data["state"] in
-                    ("accepted", "dispatching", "running", "cancel_requested"), "job_owner")
-        if t.data["waiting"] and status != "waiting":
-            for job in t.data["waiting"]:
-                a = self.j.get("action", job, required=True)
-                require(a.data["state"] in ("finished", "cancelled", "failed"), "waiting_receipt")
+        require(t.version == integer(revision, 1) and t.data["state"] != "archived", "stale_revision")
+        require(not jobs, "waiting_conditions")
         if eligible is not None:
             timestamp(eligible)
-        data = dict(t.data, state=status, waiting=jobs, reason=prose(reason, 512),
+        data = dict(t.data, state=status, waiting=[], reason=prose(reason, 512),
                     revision=t.version+1, eligible_at=eligible)
         updates=[change("thread",tid,t,data)]
         if image_cursor is not None:
@@ -346,7 +367,7 @@ class Threads:
     def link(self, tid, revision, related, *, refs=()):
         t, _ = self.get(tid)
         other, _ = self.get(related)
-        require(tid != related and t.version == revision and t.data["state"] != "archived",
+        require(tid != related and t.version == integer(revision, 1) and t.data["state"] != "archived",
                 "thread_link")
         links = list(dict.fromkeys([*t.data["related"], related]))
         require(len(links) <= 32, "link_limit")

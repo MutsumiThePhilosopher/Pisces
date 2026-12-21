@@ -351,6 +351,11 @@ class Journal(View):
                      occurred=now if occurred is None else occurred, ingested=now,
                      fingerprint=fingerprint(kind, refs, labels, payload), attachment=hashed(payload))
             self.check(public_data(b), payload, r.store, self.cursor+1)
+            for entry in payload["changes"]:
+                if entry["collection"] == "thread":
+                    from .threads import check_thread_write
+                    tid = entry["id"]
+                    check_thread_write(self, kind, tid, self.get("thread", tid), entry["data"])
             attachment(self.control, b["attachment"], data)
             self.fault("before_append")
             r._publish(dict(type=KIND, source=SOURCE, step_id=identifier, body=b,

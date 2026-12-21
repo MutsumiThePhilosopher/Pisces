@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import asdict, dataclass
 
-from ..codec import array, canonical, key, name, one, require, unique_ids
+from ..codec import Rejected, array, canonical, key, name, one, require, unique_ids
 from . import DOMAINS
 from .journal import change, integer, safe
 from .threads import prose
@@ -50,6 +50,10 @@ class Observation:
         return key("segment", self.source, self.segment)
 
 
+class PendingRevision(Rejected):
+    """The compiler cannot take a consistent snapshot before admission."""
+
+
 class Dependencies:
     """Use durable version clocks plus a pending-write fence before any I/O."""
     def __init__(self, journal):
@@ -72,7 +76,8 @@ class Dependencies:
         return x.version if x else 0
 
     def snapshot(self, keys):
-        require(not self.pending.keys() & set(keys), "pending_revision")
+        if self.pending.keys() & set(keys):
+            raise PendingRevision("pending_revision")
         return {k: self.version(k) for k in sorted(set(keys))}
 
     def valid(self, versions):
