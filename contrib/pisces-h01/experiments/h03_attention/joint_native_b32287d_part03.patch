@@ -1,0 +1,606 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+index 9e5c955..649feaf 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+@@ -34,6 +34,7 @@ class Scheduling:
+     image_recall: bool = True
+     shared_mind: bool = False
+     unified_agency: bool = False
++    observe_read_park: bool = False
+     shared_workspace_dedup: bool = False
+ 
+     def __post_init__(self):
+@@ -52,7 +53,7 @@ class Scheduling:
+         integer(self.fresh_ms, 1, 3_600_000)
+         integer(self.projection_ms, 250, 60_000)
+         integer(self.repeat_limit, 2, 10)
+-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "shared_workspace_dedup"):
++        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "shared_workspace_dedup", "observe_read_park"):
+             flag(getattr(self, attr))
+         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
+         require(not self.shared_workspace_dedup or self.shared_mind and self.unified_agency and self.image_cognition,
+@@ -156,6 +157,9 @@ class Arbiter:
+             self.consecutive = 0
+ 
+     def snapshot(self):
++        policy=asdict(self.cfg)
++        if not self.cfg.observe_read_park:
++            policy.pop("observe_read_park")
+         return dict(gap=dict(self.gap), admitted=list(self.active), cost=dict(self.cost), last=self.last,
+                     consecutive=self.consecutive, burst=self.burst, count=self.count,
+-                    policy=asdict(self.cfg))
++                    policy=policy)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+index a2d4376..1dc4185 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+@@ -1,7 +1,7 @@
+ """Synthetic native Inbox, Threads and Workspace publishers."""
+ from heapq import nlargest
+ 
+-from pisces_h01.codec import key, Rejected
++from pisces_h01.codec import hashed, key, Rejected
+ from . import cognition_memory as memory
+ from pisces_h01.continuity.journal import change, safe
+ from pisces_h01.continuity.scope import RETRACTIONS
+@@ -12,8 +12,8 @@ from .synthetic_select import fingerprint, project
+ 
+ SCHEMA="pisces.experimental.native_producer_election/3"
+ CHANNELS={"observation":"perception","continuation":"continuation","world":"perception",
+-          "body":"perception","recall":"recall"}
+-PRIORITY={"observation":.82,"continuation":.73,"world":.78,"body":.35,"recall":.68}
++          "body":"perception","recall":"recall","inquiry":"reflection"}
++PRIORITY={"observation":.82,"continuation":.73,"world":.78,"body":.35,"recall":.68,"inquiry":.75}
+ WORLD={"belief","forecast","contradiction","prediction_error","prediction_confirmation","coverage_gap"}
+ LIMIT=8
+ 
+@@ -33,6 +33,18 @@ class NativeProducers:
+         self.channels={}
+         self.recall_basis=None
+         self.recall_coords=()
++        self.archive=None
++
++    def use_archive(self,broker):
++        if (not self.gate.cfg.image_recall or broker.j is not self.j
++                or broker.grant is not self.gate.grant
++                or broker.domains!=frozenset(self.scope) or broker.encoder is not None):
++            raise ValueError("incompatible common archive broker")
++        with self.j._mutex:
++            if self.archive is not None:
++                raise ValueError("common archive already registered")
++            self.archive=broker
++            self.recall_basis=None
+ 
+     def eligible(self,row):
+         return bool(row and set(row.domains)==set(self.scope))
+@@ -54,6 +66,10 @@ class NativeProducers:
+                     out.append((key("native-continuation",tid),row.ref,row.version,tid,None))
+         elif kind=="recall":
+             return self.recall_coordinates()
++        elif kind=="inquiry":
++            candidate=self.inquiry()
++            if candidate:
++                out.append(candidate[0])
+         else:
+             board=j.get("cursor","board")
+             workspace=self.gate.compiler.workspace
+@@ -66,6 +82,32 @@ class NativeProducers:
+             return out[:LIMIT]
+         return sorted(out,key=lambda x:(j.events[x[1]]["seq"],x[0]),reverse=True)[:LIMIT]
+ 
++    def inquiry(self):
++        """Reconstruct a registered plan from authoritative coordinates only."""
++        loop=self.gate.image_cognition
++        if not loop or not loop.inquiry_trial:
++            return None
++        row,marker,_=loop._idle_state()
++        plan=marker.get("active") or {}
++        activation=marker.get("activation",{})
++        if (not self.eligible(row) or not marker.get("inquiry")
++                or activation.get("epoch")!=self.j.epoch or activation.get("grant")!=self.j.grant
++                or not loop.fresh_activation(activation)):
++            return None
++        tid=plan["thread"]
++        thread=self.j.get("thread",tid)
++        work=self.j.get("workset",tid)
++        if (not self.eligible(thread) or not self.eligible(work)
++                or thread.data["state"]!="runnable" or thread.data["waiting"]
++                or self.j.get("migration",tid) or work.ref!=activation.get("workset")
++                or not loop.fresh_refs(plan["refs"],self.scope)):
++            return None
++        current=loop._inquiry(tid,work,set(self.scope))
++        if not current or current[0].id!=marker["inquiry"] or current[0].refs!=tuple(plan["refs"]):
++            return None
++        coord=(key("native-inquiry",tid),row.ref,row.version,tid,work.ref)
++        return coord,dict(inquiry=current[1],sources=list(current[0].refs))
++
+     def recall_cue(self):
+         # One cue for the scope, independent of which provider asks for the frame.
+         return next(iter(self.coordinates("observation")),None)
+@@ -83,26 +125,37 @@ class NativeProducers:
+         cue=self.recall_cue()
+         if cue is None:
+             return ()
+-        scoped=nlargest(96,((tid,r) for tid,r in j.items("workset").items()
++        scoped=nlargest(144 if self.archive else 96,((tid,r) for tid,r in j.items("workset").items()
+                             if self.eligible(r) and not j.get("followup",tid)
+                             and self.note(r) and not r.data["material"].get("continuations")),
+                            key=lambda item:j.events[item[1].ref]["seq"])
+         candidates={r.ref:(tid,r) for tid,r in scoped}
+-        basis=(cue,tuple(candidates))
+-        if self.recall_basis==basis:
++        basis=(cue,tuple(candidates),self.archive is not None)
++        if self.recall_basis==basis and all(
++             self.current("recall",coordinate) is not None for coordinate in self.recall_coords
++        ):
+             return self.recall_coords
+         cur=self.current("observation",cue)
+         out=[]
+         if cur and cur["text"].strip():
+-            records=(dict(ref=r.ref,kind="workset",text=self.note(r),status="active",
+-                          when=j.events[r.ref]["ingested"]) for _,r in scoped)
+-            hits=memory.propose(records,cur["text"][:512],now=j.clock(),limit=3,
+-                  authorize=lambda ref,kind: kind=="workset" and ref in candidates
+-                     and image_recall_current(j,ref,candidates[ref][0],self.scope))
+-            for hit in hits:
+-                ref=hit["seed"]["ref"]
+-                tid,row=candidates[ref]
+-                out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
++            if self.archive:
++                for hit in self.archive.shared_notes(self.scope,cur["text"][:512]):
++                    ref=hit["seed"]["ref"]
++                    tid=j.detail(ref)["facts"]["thread"]
++                    row=j.get("workset",tid)
++                    if (self.eligible(row) and image_recall_current(j,ref,tid,self.scope)
++                            and not row.data["material"].get("continuations")):
++                        out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
++            else:
++                records=(dict(ref=r.ref,kind="workset",text=self.note(r),status="active",
++                              when=j.events[r.ref]["ingested"]) for _,r in scoped)
++                hits=memory.propose(records,cur["text"][:512],now=j.clock(),limit=3,
++                      authorize=lambda ref,kind: kind=="workset" and ref in candidates
++                         and image_recall_current(j,ref,candidates[ref][0],self.scope))
++                for hit in hits:
++                    ref=hit["seed"]["ref"]
++                    tid,row=candidates[ref]
++                    out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
+         self.recall_basis,self.recall_coords=basis,tuple(dict.fromkeys(out))
+         return self.recall_coords
+ 
+@@ -123,6 +176,11 @@ class NativeProducers:
+             return dict(text=value["content"],phase=value["phase"],revision=version,effects=value["effects"])
+         if role!="monolith":
+             return None
++        if kind=="inquiry":
++            candidate=self.inquiry()
++            if candidate and thread in (None,native) and tuple(coordinate)==candidate[0]:
++                return candidate[1]
++            return None
+         if kind=="continuation":
+             if (root!=key("native-continuation",native) or thread not in (None,native)
+                     or j.get("followup",native)
+@@ -152,7 +210,8 @@ class NativeProducers:
+                     and row.version==version and workspace.alive(row,native)):
+                 item=row.data["content"]
+                 if item["kind"] in (WORLD if kind=="world" else {"soma"}):
+-                    return dict(kind=item["kind"],projection=item["data"],dependencies=row.data["dependencies"])
++                    return dict(kind=item["kind"],projection=item["data"],source_refs=item["refs"],
++                                dependencies=row.data["dependencies"])
+         return None
+ 
+     def tick(self):
+@@ -263,7 +322,8 @@ class NativeProducers:
+             eligible={r:current for r,s in m["sources"].items()
+                       if (current:=self.current(s["channel"],s["coordinate"],thread=inv.thread,role=inv.role)) is not None}
+             selected=project(m["decision"],scope,{r:m["sources"][r]["coordinate"][2] for r in eligible})
+-            cards,refs,recall_sources=[],set(),{}
++            cards,refs,recall_sources,native_cards=[],set(),{},[]
++            background=None
+             deps={RETRACTIONS:gate.inbox.deps.version(RETRACTIONS)}
+             for unit in selected:
+                 root,version=unit["roots"][0]
+@@ -273,9 +333,13 @@ class NativeProducers:
+                 refs.add(ref)
+                 if src["channel"]=="recall":
+                     recall_sources[ref]=src["coordinate"][3]
++                if src["channel"]=="inquiry":
++                    background=dict(ref=ref,sources=live["sources"])
+                 deps.update(live.get("dependencies",{}))
+                 deps.update((name,gate.inbox.deps.version(name)) for name in live.get("effects",()))
++                body=dict(value=live,source_version=version,generation=m["generation"],digest=m["digest"])
+                 cards.append(dict(id=unit["id"],kind="native_"+src["channel"],scope=unit["scope"],
+-                             refs=[ref],body=dict(value=live,source_version=version,
+-                             generation=m["generation"],digest=m["digest"])))
+-            return dict(cards=cards,refs=sorted(refs),event=head.ref,dependencies=deps,native_cards=[],recalls={},recall_sources=recall_sources)
++                                  refs=[ref],body=body))
++                if src["channel"] in ("world","body"):
++                    native_cards.append(dict(id=src["coordinate"][3],ref=ref,hash=hashed(body)))
++            return dict(cards=cards,refs=sorted(refs),event=head.ref,dependencies=deps,native_cards=native_cards,recalls={},recall_sources=recall_sources,background=background)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
+index 6b07c72..01a581e 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
+@@ -34,7 +34,7 @@ class Selection:
+ class Nominations:
+     """Producers submit changes independently; a reader never calls a producer."""
+     def __init__(self, producers):
+-        valid={"perception","recall","continuation"}
++        valid={"perception","recall","continuation","reflection"}
+         if not producers or any(lane not in valid for lane in producers.values()):
+             raise ValueError("invalid producer registration")
+         self._lanes=dict(producers)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/tools.py b/contrib/pisces-h01/pisces_h01/continuity/tools.py
+index 2102173..4d9dc17 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/tools.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/tools.py
+@@ -5,6 +5,7 @@ import asyncio
+ import re
+ import tempfile
+ from dataclasses import replace
++from functools import partial
+ 
+ from .. import belief, meter
+ from ..codec import Rejected, canonical, hashed, key, one, public_data, require
+@@ -96,7 +97,7 @@ def read(c,kind,value,profile=None):
+     return Result(0,stdout=answer).raw()
+ 
+ 
+-async def execute(launch,unit,item):
++async def execute(launch,unit,item,*,parkable=False):
+     b=launch.host.broker
+     kind=one(item["name"],TOOLS)
+     value=item["value"]
+@@ -111,7 +112,11 @@ async def execute(launch,unit,item):
+         try:
+             b.check(unit)
+             await b.record(ident,"running",capability=kind,attempts=1,started=b.j.clock())
+-            receipt=await asyncio.to_thread(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
++            reader=partial(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
++            if parkable and kind=="memory_read" and launch.g.cfg.observe_read_park:
++                receipt=await launch.observe_memory_read(unit,ident,reader)
++            else:
++                receipt=await asyncio.to_thread(reader)
+             b.check(unit)
+         except Rejected as exc:
+             reason="action_stale" if str(exc)=="action_stale" else "read_denied"
+@@ -184,7 +189,9 @@ async def native_tools(launch, outcome, invocation):
+                 stale=True
+                 break
+             try:
+-                ident,receipt=await execute(launch,unit,item)
++                single=(g.cfg.observe_read_park and len(batch)==1
++                        and unit["receipt"]["result_hash"]==hashed([outcome.receipt.response,batch]))
++                ident,receipt=await execute(launch,unit,item,parkable=single)
+             except Rejected as exc:
+                 if (str(exc) not in ("stale_at_proposal","action_stale") or
+                         not stale_action(launch,unit,item)):
+diff --git a/contrib/pisces-h01/tests/test_common_fragment_cue.py b/contrib/pisces-h01/tests/test_common_fragment_cue.py
+new file mode 100644
+index 0000000..95b4ffd
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_fragment_cue.py
+@@ -0,0 +1,94 @@
++"""Private pages and fragment recovery through one signed common election."""
++
++import json
++from dataclasses import replace
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from pisces_h01.codec import hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.cognition_archive import BoundedArchive
++from pisces_h01.continuity.policy import MIXED, Scheduling
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.threads import Threads
++from sandbox.native import Native
++
++
++class CommonFragmentCue(AsyncCase):
++    def test_fragment_cursor_and_signed_edit_preserve_scope(self):
++        runtime = Native(self.home / "fragment", personal=True)
++        self.addCleanup(runtime.stop)
++        self.control = Control.create(
++            self.home / "fragment-control",
++            runtime.id,
++            runtime.root,
++            {"h01_enabled": True},
++        )
++        calls = []
++
++        async def model(packet, _, wire):
++            calls.append(
++                (packet, json.loads(wire["messages"][-1]["content"].split("\n", 1)[1]))
++            )
++            return "Acknowledged."
++
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            source = threads.open(
++                "Temperature log",
++                delta={"note": "Fenwick aquifer confirmed west. " + "海" * 500},
++            )
++            old = threads.get(source)[1].ref
++            private = threads.open(
++                "Hidden",
++                delta={"note": "Fenwick aquifer private marker."},
++                domains=("private",),
++            )
++            private_ref = threads.get(private)[1].ref
++            cue = message(tid, 1, "Fenwick aquifer")
++            await gate.inbox.receive(cue)
++            binding = hashed("synthetic archive fixture")
++            partial = BoundedArchive(
++                gate, provider.profile, binding, pages=1, page_rows=1, page_bytes=1024
++            )
++            self.assertEqual(partial.shared_notes(("synthetic",), cue.content), [])
++            self.assertFalse(partial.last["exhausted"])
++            broker = BoundedArchive(
++                gate, provider.profile, binding, pages=24, page_rows=1, page_bytes=1024
++            )
++            gate.native_producers.use_archive(broker)
++            first = await gate.submit(invoke(tid))
++            self.assertTrue(first.usable, first.receipt.reason)
++            packet, wire = calls[-1]
++            self.assertTrue(j.get("unit", first.id).data["presented"])
++            cards = {c["kind"]: c for c in wire["image_workspace"]}
++            self.assertEqual(cards["native_recall"]["refs"], [old])
++            self.assertIn("native_observation", cards)
++            self.assertNotIn(private_ref, str(packet.manifest))
++            self.assertNotIn("private marker", str(wire))
++            self.assertGreater(broker.last["pages"], 1)
++            self.assertEqual(broker.last["partial_records"], 0)
++            self.assertTrue(
++                gate.native_producers.live(packet.envelope, packet.manifest)
++            )
++
++            await gate.inbox.receive(
++                replace(cue, revision=2, phase="edited", content="Unrelated adjustment")
++            )
++            self.assertFalse(
++                gate.native_producers.live(packet.envelope, packet.manifest)
++            )
++            second = await gate.submit(invoke(tid))
++            self.assertTrue(second.usable, second.receipt.reason)
++            self.assertNotIn("native_recall", str(calls[-1][1]))
++            self.assertNotIn(private_ref, str(calls[-1][0].manifest))
++
++        self.drive(
++            run,
++            respond=model,
++            calls=6,
++            paired_dm=True,
++            policy_version=MIXED,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True, "synthetic_common_election": True},
++            extra=(Provider(companion(6, "synthetic")),),
++        )
+diff --git a/contrib/pisces-h01/tests/test_synthetic_common_archive.py b/contrib/pisces-h01/tests/test_synthetic_common_archive.py
+new file mode 100644
+index 0000000..db6e51f
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_synthetic_common_archive.py
+@@ -0,0 +1,87 @@
++"""Signed archive and native Workspace source composition on synthetic Gateway."""
++from dataclasses import replace
++import json
++
++from test_native_sources import MIXED, AsyncCase, Provider, Scheduling, Threads, companion, invoke, message
++from pisces_h01.codec import hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++from pisces_h01.continuity.cognitive_view import workspace_carrier
++from sandbox.native import Native
++from test_world import atom, define
++
++
++class CombinedArchive(AsyncCase):
++    def test_beyond_native_window_broker_reuses_election_without_private_or_local_cue_leak(self):
++        runtime=Native(self.home/"shared-archive",personal=True)
++        self.addCleanup(runtime.stop)
++        self.control=Control.create(self.home/"shared-archive-control",runtime.id,runtime.root,
++                                    {"h01_enabled":True})
++        seen=[]
++        async def model(packet,_activity,wire):
++            seen.append((packet,json.loads(wire["messages"][-1]["content"].split("\n",1)[1])))
++            return "Acknowledged."
++
++        async def run(j,tid,gate,p):
++            t=Threads(j)
++            other=t.open("Other subject focus")
++            blind=t.open("Same domain, outside the cue")
++            archive=t.open("Archived manual",delta={"note":"Aquifer fenwick latch armed west."})
++            old_ref=t.get(archive)[1].ref
++            for i in range(MAX_RECORDS):
++                t.open(f"Noise {i}",delta={"note":f"Weather patterns {i}."})
++            t.open("Private historical note",delta={"note":"Aquifer fenwick latch armed east."},
++                   domains=("private",))
++            with self.open() as w:
++                define(w,"temperature")
++                w.report(atom("temperature","Gauge steady"),j.control.root,"native-gauge","independent",
++                         source_class="document_claim")
++            cue=replace(message(tid,1,"Aquifer fenwick latch"),threads=(tid,other))
++            await gate.inbox.receive(cue)
++            def cards(i):
++                return {c["kind"]:c for c in seen[i][1].get("image_workspace",())}
++            first=await gate.submit(invoke(tid,preferred_backend="codex"))
++            self.assertTrue(first.usable)
++            self.assertNotIn("native_recall",cards(0))
++            binding=hashed("scoped shared archive")
++            with self.assertRaisesRegex(ValueError,"incompatible common archive"):
++                gate.image_cognition.use_bounded_archive(p.profile,binding,encoder=lambda _: ())
++            broker=gate.image_cognition.use_bounded_archive(p.profile,binding)
++            for thread in (tid,other,blind):
++                outcome=await gate.submit(invoke(thread,preferred_backend="codex"))
++                self.assertTrue(outcome.usable,outcome.receipt.reason)
++            self.assertEqual(cards(1)["native_recall"],cards(2)["native_recall"])
++            self.assertEqual(cards(1)["native_recall"]["refs"],[old_ref])
++            self.assertNotIn("native_recall",cards(3))
++            self.assertNotIn("armed east",str(seen))
++            self.assertGreater(broker.last["pages"],1)
++            self.assertEqual(broker.last["encoder"],"disabled")
++            old=seen[1][0]
++            native=next(x for x in old.manifest["included"] if x["kind"]=="image_workspace")
++            self.assertTrue(any(card["hash"]==hashed(cards(1)["native_world"]["body"])
++                and card["ref"] in cards(1)["native_world"]["refs"] for card in native["native_cards"]))
++            provider_history=gate.native_producers
++            self.assertTrue(provider_history.live(old.envelope,old.manifest))
++            updated=t.revise(archive,1,{"note":"Aquifer fenwick latch armed north."})
++            self.assertFalse(provider_history.live(old.envelope,old.manifest))
++            self.assertTrue((await gate.submit(invoke(other,preferred_backend="codex"))).usable)
++            self.assertEqual(cards(4)["native_recall"]["refs"],[updated])
++            self.assertNotIn("armed west",str(cards(4)["native_recall"]))
++        self.drive(run,respond=model,calls=7,paired_dm=True,policy_version=MIXED,
++                   scheduling=Scheduling(image_cognition=True),
++                   options={"workspace":True,"synthetic_common_election":True},
++                   extra=(Provider(companion(7,"synthetic")),))
++
++    def test_nested_workspace_dedup_needs_exact_signed_id_hash_and_full_reference_chain(self):
++        value={"id":"one","ref":"workspace","kind":"forecast","data":{"wind":"west"}}
++        row={"value":value,"binding":{"card":"one","card_ref":"workspace","work_ref":"work"},
++             "refs":["workspace","work","other"]}
++        body={"value":{"kind":"forecast","projection":{"wind":"west"},"source_refs":["work","other"]},
++              "source_version":1,"generation":1,"digest":"decision"}
++        image=[{"kind":"native_world","refs":["workspace"],"body":body}]
++        native={"id":"one","ref":"workspace","hash":hashed(body)}
++        frame={"native_cards":[native]}
++        self.assertEqual(workspace_carrier(image,frame,row),native)
++        self.assertIsNone(workspace_carrier(image,frame,dict(row,refs=["workspace","work"])))
++        self.assertIsNone(workspace_carrier(image,frame,dict(row,value=dict(value,data={"wind":"north"}))))
++        self.assertIsNone(workspace_carrier(image,{"native_cards":[dict(native,hash="wrong")]},row))
+diff --git a/contrib/pisces-h01/tests/test_synthetic_common_triple.py b/contrib/pisces-h01/tests/test_synthetic_common_triple.py
+new file mode 100644
+index 0000000..e49f132
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_synthetic_common_triple.py
+@@ -0,0 +1,131 @@
++"""One actual Gateway admission/Compiler/wire with shared archive and native alias."""
++import json
++from unittest.mock import patch
++
++import test_managed_direct as direct_fixture
++from native_sources import observed, snapshot
++from pisces_h01 import soma
++from pisces_h01.runtime import session
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deep_history import world_bindings
++from pisces_h01.continuity.workspace import optional
++from test_native_sources import MIXED, AsyncCase, Provider, Scheduling, Threads, companion, invoke
++
++
++class TripleNative(AsyncCase):
++    setUp = direct_fixture.Direct.setUp
++    post = direct_fixture.Direct.post
++
++    def test_dedup_and_archive_share_native_presentation_and_revoke_stale_world(self):
++        self.scenario(dedup=True, stale=True)
++
++    def test_all_options_receive_a_single_world_body_and_old_archive_in_native_receipt(self):
++        self.scenario(dedup=True, stale=False)
++
++    def test_dedup_off_keeps_legacy_shared_wire_body_with_common_archive(self):
++        self.scenario(dedup=False, stale=False)
++
++    def scenario(self, *, dedup, stale):
++        async def run(j, tid, gate, provider):
++            ts=Threads(j)
++            ts.revise(tid,1,{"note":"Stable unrelated working note."})
++            _,work=ts.get(tid)
++            past=ts.open("Old reading",delta={"note":"Fenwick aquifer latch remains west."})
++            old_note=ts.get(past)[1].ref
++            for i in range(96):
++                ts.open(f"Other record {i}",delta={"note":f"Unrelated seasonal pattern {i}."})
++            ts.open("Secret note",delta={"note":"Fenwick aquifer latch remains east."},domains=("private",))
++            with session(self.control,now=j.clock) as r:
++                soma.sample(r)
++            async with Host(gate,self.native) as host:
++                peer=Paired(host,self.store,self.start,route=lambda _:((tid,),()))
++                ticket=self.post("Fenwick aquifer latch")
++                self.assertEqual(await peer.poll(),ticket)
++            reply=j.get("reply",ticket,required=True).data
++            source,=snapshot(j,(reply["source"],)).values()
++            gate.image_cognition.use_bounded_archive(provider.profile,hashed("identity scoped archive"))
++            board=gate.compiler.workspace
++            collect=board._collect
++            # Native workspace has no paired subject provenance for a legacy
++            # prediction automatically. This single fixture candidate anchors a
++            # world alert to signed subject work. Native board, adapter and
++            # compiler still own selection/transport; soma is real native input.
++            world=optional("coverage_gap",{"marker":"once-only-world-marker"},[work.ref],j.clock(),.99)
++            available=True
++            def meter(raw,now):
++                items,pressure,cap,size,revisions,cooldown=collect(raw,now)
++                return ([*items,world] if available else items,pressure,cap,size,revisions,cooldown)
++            seen=[]
++            failures=[]
++            original_adapter=provider.run
++            def check(packet,wire,want_world):
++                data=json.loads(wire["messages"][-1]["content"].split("\n",1)[1])
++                image,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                recall,=[x for x in data["image_workspace"] if x["kind"]=="native_recall"]
++                self.assertEqual(recall["refs"],[old_note])
++                self.assertIn("remains west",str(recall))
++                self.assertNotIn("remains east",str(data))
++                self.assertEqual(sum(c["kind"]=="native_body" for c in data["image_workspace"]),1)
++                copies=json.dumps(data).count("once-only-world-marker")
++                if not want_world:
++                    self.assertEqual(copies,0)
++                    self.assertNotIn("shared_workspace_proofs",packet.manifest)
++                    return
++                current,=[x for x in data["image_workspace"] if x["kind"]=="native_world"]
++                native,=[x for x in image["native_cards"] if x["id"]==world["id"]]
++                self.assertEqual(native["hash"],hashed(current["body"]))
++                self.assertEqual(world_bindings(packet.manifest)[native["id"]],native["ref"])
++                if dedup:
++                    self.assertEqual(copies,1)
++                    proof,=packet.manifest["shared_workspace_proofs"]
++                    self.assertEqual(proof["carrier"],native)
++                    self.assertTrue({source.input_ref,work.ref,native["ref"]}<=set(proof["refs"]))
++                    self.assertNotIn("shared_workspace",data)
++                else:
++                    self.assertEqual(copies,2)
++                    self.assertNotIn("shared_workspace_proofs",packet.manifest)
++            async def intercept(packet,activity):
++                nonlocal available
++                try:
++                    wire=activity.sending()
++                    check(packet,wire,True)
++                    seen.append(packet)
++                    if stale:
++                        available=False
++                        await board.update()
++                        await board.drain()
++                        with self.assertRaisesRegex(Rejected,"stale_common_election"):
++                            await activity.present(packet.envelope["payload_hash"])
++                        return bound_receipt(packet,"rejected",reason="changed_before_send",calls=0,
++                                             activity=None,usage=None)
++                    return await original_adapter(packet,activity)
++                except Exception as exc:
++                    failures.append(exc)
++                    raise
++
++            with patch.object(board,"_collect",side_effect=meter):
++                provider.run=intercept
++                first=await gate.submit(invoke(tid,preferred_backend="codex"))
++                if failures:
++                    raise failures[0]
++                self.assertEqual(len(seen),1)
++                self.assertEqual(first.usable,not stale)
++                if stale:
++                    self.assertIsNone(j.get("unit",first.id,required=True).data.get("presented"))
++                    provider.run=original_adapter
++                    following=await gate.submit(invoke(tid,preferred_backend="codex"))
++                    self.assertTrue(following.usable)
++                    packet,wire=provider.calls[-1]
++                    check(packet,wire,False)
++                    self.assertIsNotNone(observed(j,following.id,(source,)))
++                else:
++                    self.assertIsNotNone(observed(j,first.id,(source,)))
++            self.assertFalse(j.items("action") or self.native.rows("reply_claim"))
++        self.drive(run,calls=12,paired_dm=True,duration=240000,policy_version=MIXED,
++                   options={"workspace":True,"synthetic_common_election":True},
++                   extra=(Provider(companion(6,"synthetic")),),
++                   scheduling=Scheduling(shared_mind=True,unified_agency=True,
++                                         image_cognition=True,shared_workspace_dedup=dedup))
