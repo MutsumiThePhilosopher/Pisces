@@ -501,7 +501,7 @@ HISTORY = 4
 def funded_boundary(folder,auth,info,g,older,seal):
     """A new budget starts a fresh view. Only a continuation inherits earlier calls."""
     from sandbox import managed_period as owner,period_epoch as epoch,period_span as span,period_crossed,period_late
-    from sandbox import period_refresh as refresh,period_timeout as timeout
+    from sandbox import period_refresh as refresh,period_terminal
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
@@ -511,7 +511,8 @@ def funded_boundary(folder,auth,info,g,older,seal):
     reviewed=not new and "reviewed" in obj
     crossing=reviewed and first and seal["reason"]=="segment_failed" and not seal["ok"]
     renewed=obj["schema"]==refresh.SCHEMA
-    timed=obj["schema"]==timeout.SCHEMA
+    policy=period_terminal.finite(obj)
+    timed=bool(policy)
     require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
     late=not new and (obj["allow"]==period_late.FOLLOW or renewed)
     if late:
@@ -521,15 +522,14 @@ def funded_boundary(folder,auth,info,g,older,seal):
     expected=(epoch.ALLOW if new else refresh.ALLOW if renewed else period_late.FOLLOW if late else epoch.RAISE_OUTPUT if obj["schema"]==epoch.RESIZE
               else period_crossed.ALLOW if reviewed else epoch.FOLLOW)
     if "terminal" in auth:
-        from sandbox import period_terminal
         require(not new and reviewed and "crossing" not in auth and
                 obj.get("reviewed")==hashed(auth["terminal"]) and period_terminal.matches(obj,auth["terminal"]),
                 "terminal_parent")
-        expected=timeout.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
+        expected=policy.ALLOW if timed else period_terminal.RESIZE if obj["schema"]==epoch.RESIZE else period_terminal.ALLOW
     if timed:
-        require("terminal" in auth and timeout.window(obj,auth["started"])
+        require("terminal" in auth and policy.window(obj,auth["started"])
                 and funding["issued"]<=carry["origin"]<=auth["started"]
-                and carry["inbox_start"]==timeout.inbox_start(auth["started"],info["start"]),
+                and carry["inbox_start"]==policy.inbox_start(auth["started"],info["start"]),
                 "timeout_boundary")
     require((crossing or first and late or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)
@@ -812,7 +812,7 @@ def call_log(current,active):
 
 def call_view(view,current):
     """Follow only sealed, consecutive predecessors of this exact finite window."""
-    from sandbox import managed_period as owner,period_timeout
+    from sandbox import managed_period as owner,period_timeout,period_delivery
     path,info,g=current
     view["history"]=[]
     try:
@@ -856,7 +856,11 @@ def call_view(view,current):
                     timed=(prior.managed_image and period_timeout.parent_matches(
                         seal["generation"],frame["digest"],frame["grant"],
                         old["carry"]["authority"],frame["proof"][-1]))
-                    items[-1]["incident"]="staged_timeout" if timed else "protected_refusal"
+                    delivered=(prior.managed_image and period_delivery.parent_matches(
+                        seal["generation"],frame["digest"],frame["grant"],
+                        old["carry"]["authority"],frame["proof"][-1]))
+                    items[-1]["incident"]=("late_delivery" if delivered else
+                                           "staged_timeout" if timed else "protected_refusal")
             access=bool(access and old.get("carry",{}).get("target")==target
                         and not (prev/"owner-revoked").exists())
             if not access:

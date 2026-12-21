@@ -22,7 +22,6 @@ from pisces_h01.continuity.policy import selected,window as token_window
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
 from . import period_refresh as refresh
-from . import period_timeout as timeout
 
 SCHEMA="pisces.paired.until/1"
 WINDOW_SCHEMA="pisces.paired.until/7"
@@ -525,8 +524,9 @@ class Span:
                  prior_rounds=self.balance.rounds,prior_initiatives=self.balance.groups,
                  prior_flash=self.balance.flash_calls,prior_peak=self.balance.flash,terra_spent=self.balance.terra,
                  material=o["material"],target=o["target"])
-        if o["schema"]==timeout.SCHEMA:
-            p.carry["inbox_start"]=timeout.inbox_start(self.start,p.started)
+        policy=period_terminal.finite(o)
+        if policy:
+            p.carry["inbox_start"]=policy.inbox_start(self.start,p.started)
         if o["schema"]==refresh.SCHEMA:
             p.carry["study_debit"]=refresh.fee(o)
         if not self.index and self.crossing:

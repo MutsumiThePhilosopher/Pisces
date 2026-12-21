@@ -16,12 +16,13 @@ from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,M
 from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal,period_late
 from . import period_refresh as refresh
 from . import period_timeout as timeout
+from . import period_delivery as delivery
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
@@ -77,8 +78,9 @@ def closed(base,report,now):
             and bound.managed_image==("owl" in obj),"epoch_window")
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
-    if obj["schema"]==timeout.SCHEMA:
-        require(carry["inbox_start"]==timeout.inbox_start(record["started"],info["start"]),"timeout_mail")
+    policy=period_terminal.finite(obj)
+    if policy:
+        require(carry["inbox_start"]==policy.inbox_start(record["started"],info["start"]),"timeout_mail")
     summary=frame["summary"]
     reason=stamp["reason"]
     terminal=report.get("terminal_review")
@@ -183,7 +185,8 @@ def reconcile(base,guard,report,now):
             inbox=carry["inbox_start"]
         else:
             started=None
-            if terms["schema"] in (refresh.SCHEMA,timeout.SCHEMA):
+            policy=period_terminal.finite(terms)
+            if terms["schema"]==refresh.SCHEMA or policy:
                 started=owner.read(private(base/("span-"+uid(terms["id"])),True)/"authority")["started"]
             if terms["schema"]==refresh.SCHEMA:
                 old=before(total,points[terms["previous"]])
@@ -191,7 +194,7 @@ def reconcile(base,guard,report,now):
             require(continuation(terms,end) and parent["schema"] in SCHEMAS
                     and terms.get("owl")==parent.get("owl")
                     and refresh.inherited(terms,parent,started)
-                    and (started<=carry["inbox_start"]<terms["until"] if terms["schema"]==timeout.SCHEMA
+                    and ((getattr(policy,"INBOX",started)<=carry["inbox_start"]<terms["until"]) if policy
                          else carry["inbox_start"]==inbox),"epoch_continuation")
         require(carry["origin"]==inbox,"epoch_origin")
         delta=before(points[terms["funding"]["anchor"]],points[terms["previous"]])
@@ -211,7 +214,7 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
-    if obj["schema"]==timeout.SCHEMA:
+    if period_terminal.finite(obj):
         return end=="segment_failed" and period_terminal.allowed(obj)
     if obj["schema"]==refresh.SCHEMA:
         return (end==period_late.PHASE and obj["allow"]==refresh.ALLOW
@@ -228,8 +231,9 @@ def continuation(obj,end):
 
 
 def valid_clock(obj,started):
-    if obj["schema"]==timeout.SCHEMA:
-        return timeout.window(obj,started)
+    policy=period_terminal.finite(obj)
+    if policy:
+        return policy.window(obj,started)
     return 0<obj["until"]-started<=span.MAXIMUM
 
 
@@ -243,8 +247,8 @@ def bind(obj,report,template,book,now,target,pair):
     carry=info["carry"]
     funding=fields(obj["funding"],FUNDS)
     issued=integer(funding["issued"],1,now)
-    reviewed_timeout=obj["schema"]==timeout.SCHEMA
-    until=integer(obj["until"],now+span.MINIMUM,timeout.UNTIL if reviewed_timeout else issued+span.MAXIMUM)
+    policy=period_terminal.finite(obj)
+    until=integer(obj["until"],now+span.MINIMUM,policy.UNTIL if policy else issued+span.MAXIMUM)
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
@@ -256,8 +260,8 @@ def bind(obj,report,template,book,now,target,pair):
                 and obj.get("reviewed")==hashed(proof)
                 and proof["grant"]==prior.id and proof["state"]==report["continuity_digest"]
                 and proof["epoch"]==report["epoch"],"review_scope")
-        if reviewed_timeout:
-            require(timeout.parent_matches(obj["generation"],proof["state"],prior.id,hashed(terms),
+        if policy:
+            require(policy.parent_matches(obj["generation"],proof["state"],prior.id,hashed(terms),
                                            proof["receipt"]),"timeout_parent")
     else:
         require("reviewed" not in obj and not terminal and not report.get("crossed_review"),"unexpected_review")
@@ -268,7 +272,7 @@ def bind(obj,report,template,book,now,target,pair):
         balance=span.Meter()
         inbox=now
     else:
-        require(obj["schema"] in (CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA) and continuation(obj,book.end)
+        require(obj["schema"] in SCHEMAS and continuation(obj,book.end)
                 and terms["schema"] in SCHEMAS and obj.get("owl")==terms.get("owl") and
                 refresh.inherited(obj,terms,now)
                 and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")
