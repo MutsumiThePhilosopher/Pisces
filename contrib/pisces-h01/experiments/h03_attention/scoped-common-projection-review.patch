@@ -1,0 +1,730 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index 170e888..5d31460 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -16,12 +16,25 @@ class BackgroundNotSelected(Rejected):
+     """Current common board withheld an active local background request before reserve."""
+ 
+ 
++
++def policy_bound(grant,manifest):
++    """Wire markers must agree with the exact signed grant; never opt in from a packet."""
++    projected=grant.scheduling.common_projection
++    for part in manifest["included"]:
++        if "common_projection" in part:
++            require(projected and part["common_projection"] is True and "common_board" not in part,
++                    "common_projection_scope")
++        if projected:
++            require("common_board" not in part,"common_projection_scope")
++
+ def scope(g):
+-    return {g.j._domain}
++    return ({d for p in g.grant.profiles for d in p.domains} if g.cfg.common_projection
++            else {g.j._domain})
+ 
+ 
+ def in_scope(g, row):
+-    return bool(row and set(row.domains)==scope(g))
++    return bool(row and (set(row.domains)<=scope(g) if g.cfg.common_projection
++                         else set(row.domains)==scope(g)))
+ 
+ 
+ def saved_intention(t,w):
+@@ -249,32 +262,63 @@ def recall_bindings(j,hit):
+     return sources,claims
+ 
+ 
++def publication(board,ident,row):
++    """Verify a narrow immutable certificate against the single current local board."""
++    j,g=board.j,board.g
++    selected=j.get("cursor","board")
++    if not (row and selected and ident in selected.data["selected"]):
++        return None
++    ref=row.data.get("publication")
++    if not ref or selected.data.get("publications",{}).get(ident)!=ref or ref not in j.events:
++        return None
++    event=j.events[ref]
++    if event["kind"]!="workspace.proposed" or event["epoch"]!=j.epoch or event["grant"]!=j.grant:
++        return None
++    detail=j.detail(ref)
++    expected=dict(id=ident,content=row.data["content"],score=row.data["score"],until=row.data["until"])
++    if detail["changes"] or detail["facts"]!={"common_publication":expected}:
++        return None
++    from .journal import parents
++    roots=row.data["content"]["refs"]
++    if any(source not in j.events for source in roots):
++        return None
++    labels={j._domain}|{d for source in roots for d in j.events[source]["domains"]}
++    if parents(event,detail)!=list(dict.fromkeys(roots)) or set(event["domains"])!=labels:
++        return None
++    return ref,event["domains"]
++
++
+ def eligible(board, ident, row, thread, role, allowed):
+     if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
+         return False  # A proposal can compete before activation, not be presented as active.
+-    return bool(role=="monolith" and in_scope(board.g,row)
+-                and scope(board.g)<=set(allowed) and board.alive(row,ident)
+-                and source_current(board,row.data["content"],thread))
++    if not (role=="monolith" and in_scope(board.g,row) and board.alive(row,ident)
++            and source_current(board,row.data["content"],thread)):
++        return False
++    if board.g.cfg.common_projection:
++        proof=publication(board,ident,row)
++        return bool(proof and set(proof[1])<=set(allowed))
++    return scope(board.g)<=set(allowed)
+ 
+ 
+-def carrier(ident,row,thread):
++def carrier(ident,row,thread,proof=None):
+     item=row.data["content"]
+     kind=NATIVE.get(item["kind"],item["kind"])
+-    refs=[row.ref]
++    coordinate,labels=proof or (row.ref,row.domains)
++    refs=[coordinate]
+     if kind=="recall" and item["kind"]=="common_recall":
+         group=item["data"]
+         reader,=[x for x in group["readers"] if x["thread"]==thread]
+         hit=group["hit"]
+         evidence=sorted({x["ref"] for x in (hit["seed"],*hit["linked"])})
+-        refs=list(dict.fromkeys([row.ref,*evidence]))
++        refs=list(dict.fromkeys([coordinate,*evidence]))
+         # Other query owners and their local context are never serialized.
+         body=dict(hit,match=reader["match"],source_refs=evidence)
+     else:
+         body=dict(item["data"],source_refs=item["refs"])
+-    card=dict(id=key("image-common-card",ident,row.ref,hashed(body)),
+-              kind=kind,refs=refs,scope=list(row.domains),priority=row.data["score"],
++    card=dict(id=key("image-common-card",ident,coordinate,hashed(body)),
++              kind=kind,refs=refs,scope=list(labels),priority=row.data["score"],
+               question=None,body=body)
+-    return card,dict(id=ident,ref=row.ref,hash=hashed(body))
++    return card,dict(id=ident,ref=coordinate,hash=hashed(body))
+ 
+ 
+ def frame(board, inv, profile, slots, byte_cap):
+@@ -287,7 +331,8 @@ def frame(board, inv, profile, slots, byte_cap):
+         for ref in inv.sources:
+             if ref in j.events:
+                 allowed.update(j.events[ref]["domains"])
+-        require(allowed==scope(g) and allowed<=set(profile.domains) and inv.role=="monolith",
++        require((allowed<=scope(g) if g.cfg.common_projection else allowed==scope(g))
++                and allowed<=set(profile.domains) and inv.role=="monolith",
+                 "common_scope")
+         cards,origins,deps=[],[],{}
+         recalls,recall_sources,recall_claims={},{},{}
+@@ -296,7 +341,7 @@ def frame(board, inv, profile, slots, byte_cap):
+             row=j.get("workspace",ident)
+             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
+                 continue
+-            card,origin=carrier(ident,row,inv.thread)
++            card,origin=carrier(ident,row,inv.thread,publication(board,ident,row) if g.cfg.common_projection else None)
+             if len(cards)>=slots or charge([*cards,card])>byte_cap:
+                 # Local packing/filtering only. Never choose an unelected replacement.
+                 continue
+@@ -315,7 +360,8 @@ def frame(board, inv, profile, slots, byte_cap):
+                     if x["kind"]=="workset" and not x["truncated"]:
+                         recalls[x["ref"]]=sources[x["ref"]]
+         return dict(cards=cards,refs=sorted({x for c in cards for x in c["refs"]}),
+-                    dependencies=deps,event=selected.ref,common_board=selected.ref,
++                    dependencies=deps,event=selected.ref,
++                    **({"common_projection":True} if g.cfg.common_projection else {"common_board":selected.ref}),
+                     native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
+ 
+ 
+@@ -324,30 +370,48 @@ def live(board,e,part):
+     j,g=board.j,board.g
+     with j._mutex:
+         selected=j.get("cursor","board")
+-        if not (g.common_attention and selected and part["common_board"]==selected.ref
+-                and part["refs"][-1]==selected.ref and set(part["domains"])==scope(g)):
++        scoped=part.get("common_projection") is True
++        if not (g.common_attention and selected and scoped==g.cfg.common_projection):
+             return False
++        if not scoped and not (part["common_board"]==selected.ref and part["refs"][-1]==selected.ref
++                               and set(part["domains"])==scope(g)):
++            return False
++        allowed=set(part["domains"])
++        if scoped:
++            profile=g.grant.backends[e["provider"]]
++            t,w=j.get("thread",e["thread"]),j.get("workset",e["thread"])
++            unit=j.get("unit",e["request"])
++            if not t or not w or not unit:
++                return False
++            native=[x for x in unit.data["manifest"]["included"] if x["kind"]=="native"]
++            if len(native)!=1:
++                return False
++            authorized=set(t.domains+w.domains)|set(native[0]["domains"])
++            if not allowed<=authorized<=set(profile.domains):
++                return False
+         seen,expected=set(),set()
+         for proof in part["native_cards"]:
+             ident=proof["id"]
+             row=j.get("workspace",ident)
+             if (ident in seen or ident not in selected.data["selected"]
+                     or not eligible(board,ident,row,e["thread"],e["role"],part["domains"])
+-                    or carrier(ident,row,e["thread"])[1]!=proof):
++                    or carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[1]!=proof):
+                 return False
+             seen.add(ident)
+-            expected.update(carrier(ident,row,e["thread"])[0]["refs"])
+-        return bool(seen and set(part["refs"][:-1])==expected)
++            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[0]["refs"])
++        return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
+ 
+ 
+ def validate(part,data):
+     """The manifest proof identifies the exact actual serialized card bodies."""
+     cards=data.get("image_workspace")
+     origins=part["native_cards"]
++    scoped=part.get("common_projection") is True
+     require(type(cards) is list and bool(cards) and part["hash"]==hashed(cards)
+-            and len(cards)==len(origins) and part["refs"][-1]==part["common_board"]
++            and len(cards)==len(origins) and (scoped and "common_board" not in part or
++                                               not scoped and part["refs"][-1]==part["common_board"])
+             and len({x["id"] for x in origins})==len(origins)
+-            and set(part["refs"][:-1])=={ref for c in cards for ref in c["refs"]},"common_carrier")
++            and set(part["refs"] if scoped else part["refs"][:-1])=={ref for c in cards for ref in c["refs"]},"common_carrier")
+     for card,proof in zip(cards,origins,strict=True):
+         expected=[proof["ref"]]
+         if card["kind"]=="recall":
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index 24ce053..a53f7f2 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -101,7 +101,7 @@ class Packet:
+             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
+         result = parse(self.raw, backend.wire_bytes)
+         for part in m["included"]:
+-            if "common_board" in part:
++            if "common_board" in part or part.get("common_projection"):
+                 from .common_workspace import validate
+                 from .providers.increment import read
+                 try:
+@@ -461,19 +461,21 @@ class Compiler:
+                 data["image_recall_citations"]=dict(refs=sorted(recalls),
+                     format="The impression field of continuity keep takes full recall source refs.")
+             if fits():
+-                refs.update(image_frame["refs"]+[image_frame["event"]])
++                frame_refs=image_frame["refs"]+([] if image_frame.get("common_projection") else [image_frame["event"]])
++                refs.update(frame_refs)
+                 cards_domains=sorted({d for row in candidate for d in row["scope"]})
+                 b.allows(cards_domains,inv.role)
+                 labels.update(cards_domains)
+                 keys.update(image_frame["dependencies"])
+                 included.append(dict(kind="image_workspace",
+-                                    refs=image_frame["refs"]+[image_frame["event"]],
++                                    refs=frame_refs,
+                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
+                                     recall_sources=image_frame.get("recall_sources",recalls),
+                                     recall_claims=image_frame.get("recall_claims",{}),
+                                     fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
+                                     **({"common_board":image_frame["common_board"]}
+-                                       if "common_board" in image_frame else {})))
++                                       if "common_board" in image_frame else
++                                       {"common_projection":True} if image_frame.get("common_projection") else {})))
+             else:
+                 del data["image_workspace"]
+                 data.pop("image_recall_citations",None)
+@@ -510,7 +512,7 @@ class Compiler:
+             if not any(field in data for _,field in view_fields):
+                 del data["shared_mind_schema"]
+         if (self.workspace and self.cfg.broadcast and not probe
+-                and not (image_frame is not None and "common_board" in image_frame)):
++                and not (image_frame is not None and ("common_board" in image_frame or image_frame.get("common_projection")))):
+             from .cognition_loop import WORLD_KINDS
+             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):
+                 # Native world facts compete in the image board exactly once.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index e78b193..b484a1a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -117,13 +117,14 @@ class Gateway:
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
+-        require(type(common_attention) is bool,"common_scope")
++        require(type(common_attention) is bool and (not self.cfg.common_projection or common_attention),"common_scope")
+         if common_attention:
+             require(self.grant.purpose=="synthetic" and self.j._domain==self.grant.purpose
+                     and self.cfg.image_cognition and self.cfg.broadcast
+                     and not self.grant.paired_dm and not mirror and workspace is True
+                     and len(providers)==2 and all(p.external is False and
+-                        set(p.profile.domains)=={self.j._domain} for p in providers.values()),
++                        (self.j._domain in p.profile.domains if self.cfg.common_projection else
++                         set(p.profile.domains)=={self.j._domain}) for p in providers.values()),
+                     "common_scope")
+         self.common_attention=common_attention
+         self.image_cognition = self.peer_relay = None
+@@ -253,7 +254,7 @@ class Gateway:
+             for part in unit.data["manifest"]["included"]:
+                 if part["kind"]!="image_workspace":
+                     continue
+-                if "common_board" in part:
++                if "common_board" in part or part.get("common_projection"):
+                     from .common_workspace import live
+                     if not live(self.compiler.workspace,e,part):
+                         return False
+@@ -374,7 +375,8 @@ class Gateway:
+                 exchanges=fetched
+         render = dict(exchanges=exchanges)
+         if (self.image_cognition and not binding.get("read_test")
+-                and (not self.grant.managed_image or inv.role=="monolith")):
++                and (not self.grant.managed_image or inv.role=="monolith")
++                and (not self.cfg.common_projection or inv.role=="monolith")):
+             profile=self.grant.backends[binding["provider"]]
+             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
+         if self.cfg.shared_mind and (inv.role=="responder" or self.cfg.unified_agency and inv.role=="monolith") and not binding.get("read_test"):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 954e587..114ee37 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -231,6 +231,8 @@ class Ledger:
+                 and self.j.control.root == e["identity"] and e["policy"] == g.fingerprint,
+                 "wrong_grant")
+         b = g.backends[e["provider"]]
++        from .common_workspace import policy_bound
++        policy_bound(g,m)
+         packet.validate(b)
+         require(self.remaining() > 0 and not self.pending(), "permit_unavailable")
+         require(not self.j.get("unit", e["request"]), "duplicate_request")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index e380cf0..f700aad 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -236,6 +236,8 @@ class Grant:
+         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
+                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
++        require(not self.scheduling.common_projection or self.purpose=="synthetic" and not self.paired_dm
++                and all(set(p.domains)<=PUBLIC for p in self.profiles),"common_projection_scope")
+         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
+                 "provider_binding")
+         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
+@@ -341,6 +343,8 @@ class Grant:
+             fields["scheduling"].pop("unified_agency")
+         if not self.scheduling.shared_mind:
+             fields["scheduling"].pop("shared_mind")
++        if not self.scheduling.common_projection:
++            fields["scheduling"].pop("common_projection")
+         return hashed(fields)
+ 
+     def choices(self, backend, role):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+index 7ee8c44..7fcad97 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+@@ -34,6 +34,7 @@ class Scheduling:
+     image_recall: bool = True
+     shared_mind: bool = False
+     unified_agency: bool = False
++    common_projection: bool = False
+ 
+     def __post_init__(self):
+         integer(self.admitted, 1, 32)
+@@ -51,10 +52,11 @@ class Scheduling:
+         integer(self.fresh_ms, 1, 3_600_000)
+         integer(self.projection_ms, 250, 60_000)
+         integer(self.repeat_limit, 2, 10)
+-        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency"):
++        for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "common_projection"):
+             flag(getattr(self, attr))
+         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
+         require(self.image_recall or self.image_cognition,"image_recall_control")
++        require(not self.common_projection or self.image_cognition and self.broadcast and not self.image_recall,"common_projection_scope")
+ 
+     def window(self,target=meter.TARGET):
+         require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index 8888b9d..f2eaada 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -577,6 +577,8 @@ class Workspace:
+                 data.update(data=c["_data"])
+                 version = candidate_version(c)
+                 same = previous and previous.data["version"]==version
++                if same and self.cfg.common_projection and not previous.data.get("publication"):
++                    same=False
+                 if same and c["kind"]=="common_continuation" and previous.data["epoch"]!=j.epoch:
+                     # A current explicit unfinished intention must be eligible in the new owner epoch.
+                     same = False
+@@ -636,6 +638,13 @@ class Workspace:
+                             proposed.update(version=version,epoch=j.epoch,boot=j.boot,at=now,
+                                             expiry=expires,score=c["score"],next=now+cooldown,
+                                             dependencies=dependencies,scope="identity")
++                            if self.cfg.common_projection:
++                                # Immutable narrow certificate; no row changes. Only the
++                                # existing atomic board commit can authorize this coordinate.
++                                publication=j.emit("workspace.proposed",refs=refs_,facts=dict(
++                                    common_publication=dict(id=i,content=data,score=c["score"],until=until)))
++                                proposed["publication"]=publication
++                                refs.append(publication)
+                             updates.append(change("workspace",i,previous,proposed))
+                             snapshot.append(item)
+                             selected.append(i)
+@@ -650,10 +659,15 @@ class Workspace:
+             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,
+                          charged=charge_total, budget=capacity, pressure=pressure,
+                          pool=hashed([(c["id"],c["reason"],c["revision"]) for c in decision]))
++            if self.cfg.common_projection:
++                by_id={x["id"]:x["data"] for x in updates if x["collection"]=="workspace"}
++                state["publications"]={i:(by_id[i] if i in by_id else live[i].data)["publication"]
++                                       for i in selected}
+             if current and current.data==state:
+                 return current.ref
+             if not added and current and current.data["selected"]==selected and all(
+-                state[k]==current.data[k] for k in ("epoch","enabled","pressure","budget","cap")):
++                state[k]==current.data[k] for k in ("epoch","enabled","pressure","budget","cap")) and (
++                not self.cfg.common_projection or state["publications"]==current.data.get("publications")):
+                 # Do not turn a new score or another access into a new notification.
+                 return current.ref
+             updates.append(change("cursor","board",current,state))
+diff --git a/contrib/pisces-h01/sandbox/period_channel.py b/contrib/pisces-h01/sandbox/period_channel.py
+index db365f8..7bd08fa 100644
+--- a/contrib/pisces-h01/sandbox/period_channel.py
++++ b/contrib/pisces-h01/sandbox/period_channel.py
+@@ -314,6 +314,8 @@ class Authority:
+                 and self.p.active,"outer_budget")
+         e=row["envelope"]
+         p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
++        from pisces_h01.continuity.common_workspace import policy_bound
++        policy_bound(self.grant,p.manifest)
+         b=self.providers[one(e["provider"],self.providers)].profile
+         block=p.validate(b)
+         native_request(block,extended=self.grant.native_history)
+diff --git a/contrib/pisces-h01/tests/test_common_scope_boundary.py b/contrib/pisces-h01/tests/test_common_scope_boundary.py
+new file mode 100644
+index 0000000..efc1dcf
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_scope_boundary.py
+@@ -0,0 +1,320 @@
++"""Review-only characterization: a mixed-cohort signed board is not a per-card export proof."""
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,Provider,invoke
++from pisces_h01.codec import Rejected,canonical
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.workspace import optional
++from test_workspace import continuity
++
++
++class MixedScopeBoundary(AsyncCase):
++    def test_aggregate_event_taints_narrow_candidate_and_exposes_other_body(self):
++        async def run(j,a,g,p):
++            ts=Threads(j)
++            b=ts.open("Wider cohort",domains=("public",))
++            na,nb=ts.get(a)[1],ts.get(b)[1]
++            self.assertEqual(set(na.domains),{"synthetic"})
++            self.assertEqual(set(nb.domains),{"synthetic","public"})
++            ca=optional("coverage_gap",{"reading":"Narrow current measurement"},[na.ref],j.clock(),.9)
++            cb=optional("coverage_gap",{"reading":"Wider sentinel evidence"},[nb.ref],j.clock(),.8)
++            collect=([ca,cb],"normal",3,8000,[],0)
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",return_value=collect):
++                first=await g.submit(invoke(a,preferred_backend="codex"))
++                self.assertTrue(first.usable)
++                na_card=j.get("workspace",ca["id"])
++                nb_card=j.get("workspace",cb["id"])
++                selected=j.get("cursor","board")
++                self.assertEqual(na_card.ref,nb_card.ref)
++                self.assertEqual(na_card.ref,selected.ref)
++                self.assertEqual(set(na_card.domains),{"synthetic","public"})
++                self.assertIn("Wider sentinel evidence",canonical(j.detail(na_card.ref)))
++                self.assertTrue(set(j.events[na.ref]["domains"])<=set(p.profile.domains))
++                self.assertFalse(set(j.events[na_card.ref]["domains"])<=set(p.profile.domains))
++                self.assertFalse(list(board.visible(a,p.profile,current=True)))
++                self.assertFalse(continuity(p.calls[-1][1])["broadcast"])
++                self.assertNotIn("Wider sentinel evidence",canonical(p.calls[-1][1]))
++                # Root-only downgrade would permit the card while handing a
++                # potentially broader signed attachment coordinate to the consumer.
++                with self.assertRaisesRegex(Rejected,"export_denied"):
++                    p.profile.allows(j.events[na_card.ref]["domains"],"monolith")
++                broad=await g.submit(invoke(b,preferred_backend="deepseek"))
++                self.assertTrue(broad.usable)
++                wire=continuity(g.providers["deepseek"].calls[-1][1])
++                self.assertEqual({x["body"]["reading"] for x in wire["image_workspace"] if x["kind"]=="coverage_gap"},{"Narrow current measurement","Wider sentinel evidence"})
++                self.assertEqual(j.get("cursor","board").ref,selected.ref)
++                self.assertFalse(g.ledger.pending() or j.items("action"))
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)
++        self.drive(run,calls=8,receive=1024,extra=(Provider(flash),),scheduling=Scheduling(image_cognition=True,image_recall=False),options=dict(workspace=True))
++
++    def test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets(self):
++        """Actual rank and journal/wire; test-only split and pinned visibility, not a runtime option."""
++        from copy import deepcopy
++        from pisces_h01.codec import hashed
++        from pisces_h01.continuity.workspace import impressions,seen
++        async def run(j,a,g,p):
++            ts=Threads(j)
++            b=ts.open("Wider cohort",domains=("public",))
++            support=ts.open("Narrow source",delta={"note":"A measured tide."})
++            claim=ts.open("Narrow interpretation")
++            ref=ts.get(support)[1].ref
++            claim_body=dict(cue="tide",statement="Narrow current measurement",assessment="tentative",
++                            supports=[ref],challenges=[])
++            ts.revise(claim,1,{"impression":claim_body},impression_refs=[ref])
++            narrow,=list(impressions(j,live_sources=True))
++            narrow["score"]=.9
++            wide=optional("coverage_gap",{"reading":"Wider sentinel evidence"},[ts.get(b)[1].ref],j.clock(),.8)
++            board=g.compiler.workspace
++            collect=([narrow,wide],"normal",3,8000,[],0)
++            original=j.emit
++            visible=board.visible
++            stage=[]
++            def publish(kind,changes=(),refs=(),facts=None,**kwargs):
++                if kind not in ("workspace.broadcast","workspace.selected") or not any(
++                        c["collection"]=="cursor" and c["id"]=="board" for c in changes):
++                    return original(kind,changes,refs,facts,**kwargs)
++                # Actual Workspace.refresh made exactly one choice. Only the
++                # test fixture changes the publication shape, not its ranking.
++                changes=list(changes)
++                roots=[]
++                for c in list(changes):
++                    if c["collection"]!="workspace": continue
++                    data=c["data"]
++                    deps=[x for x in changes if x["collection"]=="dependency" and
++                          x["id"] in data["dependencies"]]
++                    pub=original("workspace.proposed",[*deps,c],data["content"]["refs"],
++                                 dict(scoped_fixture=True,id=c["id"]))
++                    roots.append(pub)
++                    stage.append(pub)
++                    changes.remove(c)
++                    for x in deps: changes.remove(x)
++                cursor=next(c for c in changes if c["collection"]=="cursor" and c["id"]=="board")
++                cursor["data"]=dict(cursor["data"],publication_refs={i:j.get("workspace",i).ref
++                                                                     for i in cursor["data"]["selected"]})
++                return original(kind,changes,[*refs,*roots],facts,**kwargs)
++            def pinned(tid,backend,**kw):
++                cursor=j.get("cursor","board")
++                pins=cursor.data["publication_refs"] if cursor else {}
++                for ident,row in visible(tid,backend,**kw):
++                    if pins.get(ident)==row.ref:
++                        yield ident,row
++            def exact(packet):
++                cursor=j.get("cursor","board")
++                profile=g.grant.backends[packet.envelope["provider"]]
++                for part in packet.manifest["included"]:
++                    if part["kind"]!="image_workspace": continue
++                    for proof in part["native_cards"]:
++                        ident,ref_=proof["id"],proof["ref"]
++                        row=j.get("workspace",ident)
++                        if (not row or ref_!=row.ref or cursor.data["publication_refs"].get(ident)!=ref_
++                                or not board.alive(row,ident) or not set(row.domains)<=set(profile.domains)
++                                or not set(row.domains)<=set(part["domains"])):
++                            return False
++                        item=row.data["content"]
++                        if proof["hash"]!=hashed(dict(item["data"],source_refs=item["refs"])):
++                            return False
++                return True
++            with patch.object(j,"emit",side_effect=publish),patch.object(board,"visible",side_effect=pinned),patch.object(board,"_collect",return_value=collect):
++                first=await g.submit(invoke(a,preferred_backend="codex"))
++                self.assertTrue(first.usable)
++                packet,wire=p.calls[-1]
++                cursor=j.get("cursor","board")
++                n=j.get("workspace",narrow["id"]); w=j.get("workspace",wide["id"])
++                self.assertEqual(cursor.data["publication_refs"],{narrow["id"]:n.ref,wide["id"]:w.ref})
++                self.assertEqual(len(stage),2)
++                self.assertNotEqual(n.ref,w.ref)
++                self.assertNotIn("Wider sentinel evidence",canonical(j.detail(n.ref)))
++                self.assertEqual(set(n.domains),{"synthetic"})
++                self.assertEqual(set(w.domains),{"synthetic","public"})
++                self.assertIn("Narrow current measurement",canonical(wire))
++                self.assertNotIn("Wider sentinel evidence",canonical(wire))
++                self.assertNotIn(cursor.ref,canonical(packet.manifest))
++                self.assertNotIn(w.ref,canonical(packet.manifest))
++                self.assertNotIn(wide["id"],canonical(packet.manifest))
++                self.assertTrue(exact(packet))
++                self.assertEqual(j.get("access",seen(a,narrow["id"])).data["ref"],n.ref)
++                self.assertIsNone(j.get("access",seen(a,wide["id"])))
++                broad=await g.submit(invoke(b,preferred_backend="deepseek"))
++                self.assertTrue(broad.usable)
++                bp,bw=g.providers["deepseek"].calls[-1]
++                self.assertEqual(j.get("cursor","board").ref,cursor.ref)
++                self.assertTrue(exact(bp))
++                self.assertIn("Narrow current measurement",canonical(bw))
++                self.assertIn("Wider sentinel evidence",canonical(bw))
++                self.assertEqual(j.get("access",seen(b,narrow["id"])).data["ref"],n.ref)
++                self.assertEqual(j.get("access",seen(b,wide["id"])).data["ref"],w.ref)
++                # Exact narrow proof rejects an altered wider identity.
++                from dataclasses import replace
++                bad=deepcopy(packet.manifest)
++                proof=next(x for x in bad["included"] if x["kind"]=="image_workspace")["native_cards"][0]
++                proof.update(id=wide["id"],ref=w.ref)
++                self.assertFalse(exact(replace(packet,manifest=bad)))
++                # Crash after a staged replacement but before board pin change:
++                # old selected ID cannot authorize this new signed row.
++                from pisces_h01.continuity.journal import change
++                changed=dict(n.data,content=dict(n.data["content"],data=dict(n.data["content"]["data"],statement="Uncommitted replacement")))
++                staged=original("workspace.proposed",[change("workspace",narrow["id"],n,changed)],
++                                n.data["content"]["refs"],dict(scoped_fixture=True))
++                self.assertNotEqual(staged,n.ref)
++                self.assertEqual(j.get("cursor","board").ref,cursor.ref)
++                self.assertFalse(any(i==narrow["id"] for i,_ in pinned(a,p.profile,current=True)))
++                self.assertFalse(exact(packet))
++                self.assertFalse(exact(bp))
++                # Existing legacy Gateway does not consume the fixture's new
++                # exact-pin verifier. Record this actual remaining blocker.
++                self.assertTrue(g.valid(packet.envelope))
++                self.assertTrue(g.valid(bp.envelope))
++                # Independent current-source revision invalidates even this
++                # staged old claim, and it cannot become accessible later.
++                ts.revise(claim,2,{"note":"Revised assessment context"})
++                self.assertFalse(board.alive(j.get("workspace",narrow["id"]),narrow["id"]))
++                self.assertFalse(g.valid(packet.envelope))
++                self.assertFalse(g.valid(bp.envelope))
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)
++        self.drive(run,calls=8,receive=1024,extra=(Provider(flash),),scheduling=Scheduling(image_cognition=True,image_recall=False),options=dict(workspace=True))
++
++    def test_signed_immutable_common_publications_actual_gateway(self):
++        from copy import deepcopy
++        from pisces_h01.continuity import common_workspace as common
++        from pisces_h01.continuity.workspace import impressions,seen
++        async def run(j,a,g,p):
++            ts=Threads(j)
++            b=ts.open("Wider cohort",domains=("public",))
++            src=ts.open("Gauge source",delta={"note":"A signed narrow reading."})
++            t=ts.open("Interpretation")
++            ref=ts.get(src)[1].ref
++            ts.revise(t,1,{"impression":dict(cue="gauge",statement="Narrow current measurement",
++                assessment="tentative",supports=[ref],challenges=[])},impression_refs=[ref])
++            ca,=list(impressions(j,live_sources=True)); ca["score"]=.9
++            cb=optional("coverage_gap",{"reading":"Wider sentinel evidence"},[ts.get(b)[1].ref],j.clock(),.8)
++            cap=3
++            def collect(*_): return [ca,cb],"normal",cap,8000,[],0
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",side_effect=collect):
++                out=await g.submit(invoke(a,preferred_backend="codex"))
++                self.assertTrue(out.usable)
++                pkt,wire=p.calls[-1]
++                cursor=j.get("cursor","board")
++                n=j.get("workspace",ca["id"]);w=j.get("workspace",cb["id"])
++                npub,nscope=common.publication(board,ca["id"],n)
++                wpub,wscope=common.publication(board,cb["id"],w)
++                self.assertEqual(set(nscope),{"synthetic"})
++                self.assertEqual(set(wscope),{"synthetic","public"})
++                self.assertEqual(n.ref,w.ref)
++                self.assertEqual(n.ref,cursor.ref)
++                self.assertFalse(j.detail(npub)["changes"])
++                self.assertFalse(j.detail(wpub)["changes"])
++                self.assertIn("Narrow current measurement",canonical(wire))
++                self.assertNotIn("Wider sentinel evidence",canonical(wire))
++                self.assertNotIn(cursor.ref,canonical(pkt.manifest))
++                self.assertNotIn(wpub,canonical(pkt.manifest))
++                self.assertNotIn(cb["id"],canonical(pkt.manifest))
++                part,=[x for x in pkt.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertTrue(part["common_projection"])
++                self.assertNotIn("common_board",part)
++                self.assertEqual(j.get("access",seen(a,ca["id"])).data["ref"],npub)
++                self.assertIsNone(j.get("access",seen(a,cb["id"])))
++                wide=await g.submit(invoke(b,preferred_backend="deepseek"))
++                self.assertTrue(wide.usable)
++                bp,bw=g.providers["deepseek"].calls[-1]
++                self.assertEqual(j.get("cursor","board").ref,cursor.ref)
++                self.assertIn("Narrow current measurement",canonical(bw))
++                self.assertIn("Wider sentinel evidence",canonical(bw))
++                self.assertEqual(j.get("access",seen(b,ca["id"])).data["ref"],npub)
++                self.assertEqual(j.get("access",seen(b,cb["id"])).data["ref"],wpub)
++                self.assertTrue(g.valid(pkt.envelope));self.assertTrue(g.valid(bp.envelope))
++                # Crash orphan: same exact signed body and scope, different ref;
++                # no row mutation and no pin, actual old proof still authorized.
++                orphan=j.emit("workspace.proposed",refs=n.data["content"]["refs"],facts=j.detail(npub)["facts"])
++                self.assertNotEqual(orphan,npub)
++                self.assertEqual(j.get("cursor","board").ref,cursor.ref)
++                self.assertEqual(j.get("workspace",ca["id"]).ref,n.ref)
++                self.assertTrue(g.valid(pkt.envelope));self.assertTrue(g.valid(bp.envelope))
++                bad=deepcopy(part);bad["native_cards"][0]["ref"]=orphan;bad["refs"]=[orphan]
++                self.assertFalse(common.live(board,pkt.envelope,bad))
++                forged=deepcopy(part);forged["native_cards"][0].update(id=cb["id"],ref=wpub)
++                self.assertFalse(common.live(board,pkt.envelope,forged))
++                # Change only committed board selection. Narrow pin stays; broad
++                # packet's displaced proof becomes stale immediately.
++                cap=1
++                await board.update()
++                self.assertNotEqual(j.get("cursor","board").ref,cursor.ref)
++                self.assertTrue(g.valid(pkt.envelope));self.assertFalse(g.valid(bp.envelope))
++                ts.revise(t,2,{"note":"Current source revised."})
++                self.assertFalse(g.valid(pkt.envelope))
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)
++        self.drive(run,calls=8,receive=1024,extra=(Provider(flash),),scheduling=Scheduling(image_cognition=True,image_recall=False,common_projection=True),options=dict(workspace=True,common_attention=True))
++
++    def test_committed_pin_loss_after_reserve_stops_before_adapter_release(self):
++        async def run(j,a,g,p):
++            ts=Threads(j);b=ts.open("Wider cohort",domains=("public",))
++            ca=optional("coverage_gap",{"reading":"Narrow reading"},[ts.get(a)[1].ref],j.clock(),.9)
++            cb=optional("coverage_gap",{"reading":"Wider reading"},[ts.get(b)[1].ref],j.clock(),.8)
++            board=g.compiler.workspace
++            cap=3
++            def collect(*_): return [ca,cb],"normal",cap,8000,[],0
++            original=g.ledger.reserve
++            def reserve(*args,**kw):
++                nonlocal cap
++                value=original(*args,**kw)
++                cap=1
++                board.refresh()
++                return value
++            left=g.ledger.remaining()
++            with patch.object(board,"_collect",side_effect=collect),patch.object(g.ledger,"reserve",side_effect=reserve):
++                out=await g.submit(invoke(b,preferred_backend="deepseek"))
++            self.assertEqual(out.state,"rejected")
++            self.assertFalse(out.usable)
++            self.assertFalse(p.calls or g.providers["deepseek"].calls)
++            self.assertFalse(j.get("unit",out.id).data.get("presented"))
++            self.assertEqual(g.ledger.remaining(),left-1)
++            self.assertFalse(j.items("action") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)
++        self.drive(run,calls=8,receive=1024,extra=(Provider(flash),),scheduling=Scheduling(image_cognition=True,image_recall=False,common_projection=True),options=dict(workspace=True,common_attention=True))
++
++    def test_signed_opt_in_and_role_only_stop_preserve_responder(self):
++        from dataclasses import asdict,replace
++        import json
++        from pisces_h01.continuity.policy import Grant
++        async def run(j,a,g,p):
++            signed=g.grant
++            old=replace(signed,scheduling=replace(signed.scheduling,common_projection=False))
++            legacy=asdict(old);legacy["scheduling"].pop("common_projection")
++            decoded=Grant.load(json.loads(canonical(legacy)))
++            self.assertEqual(decoded,old)
++            self.assertEqual(decoded.fingerprint,old.fingerprint)
++            self.assertNotEqual(old.fingerprint,signed.fingerprint)
++            from pisces_h01.continuity.common_workspace import policy_bound
++            marked={"included":[{"common_projection":True}]}
++            policy_bound(signed,marked)
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                policy_bound(old,marked)
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                policy_bound(signed,{"included":[{"common_board":"aggregate"}]})
++            self.assertEqual(Grant.load(json.loads(canonical(asdict(signed)))),signed)
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                replace(signed,paired_dm=True)
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                replace(signed,purpose="private")
++            await g.control("stop","monolith")
++            self.assertEqual(g.controls.status("monolith"),"role_stopped")
++            self.assertIsNone(g.controls.status("responder"))
++            result=await g.submit(invoke(a,"responder"))
++            self.assertTrue(result.usable)
++            packet,wire=p.calls[-1]
++            self.assertEqual(packet.envelope["role"],"responder")
++            self.assertFalse(any(x.get("common_projection") for x in packet.manifest["included"]))
++            self.assertNotIn("image_workspace",continuity(wire))
++            self.assertFalse(j.items("action") or g.ledger.pending())
++        flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)
++        self.drive(run,calls=8,receive=1024,extra=(Provider(flash),),scheduling=Scheduling(image_cognition=True,image_recall=False,common_projection=True),options=dict(workspace=True,common_attention=True))
+diff --git a/contrib/pisces-h01/tests/test_period_pair.py b/contrib/pisces-h01/tests/test_period_pair.py
+index 983eb26..d93a60b 100644
+--- a/contrib/pisces-h01/tests/test_period_pair.py
++++ b/contrib/pisces-h01/tests/test_period_pair.py
+@@ -225,4 +225,5 @@ class DualConsent(unittest.TestCase):
+         self.assertIs(original["scheduling"].pop("image_recall"),True)
+         self.assertIs(original["scheduling"].pop("shared_mind"),False)
+         self.assertIs(original["scheduling"].pop("unified_agency"),False)
++        self.assertIs(original["scheduling"].pop("common_projection"),False)
+         self.assertEqual(grant.fingerprint,hashed(original))
