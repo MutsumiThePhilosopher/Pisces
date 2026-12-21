@@ -1,0 +1,174 @@
+From c0b6ae5166a838399f472d0166544d751a3c5da8 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Mon, 21 Dec 2026 05:01:34 -0500
+Subject: [PATCH] Nominate explicit unfinished intent again after owner restart
+
+---
+ .../pisces_h01/continuity/common_workspace.py | 35 ++++++---
+ .../pisces_h01/continuity/workspace.py        |  3 +
+ .../pisces-h01/tests/test_common_intention.py | 71 +++++++++++++++++++
+ 3 files changed, 99 insertions(+), 10 deletions(-)
+ create mode 100644 contrib/pisces-h01/tests/test_common_intention.py
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index d75df74..f515af6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -20,14 +20,28 @@ def in_scope(g, row):
+     return bool(row and set(row.domains)==scope(g))
+ 
+ 
++def saved_intention(t,w):
++    """Only explicit unfinished material; a title or page alone is no intention."""
++    material=w.data["material"]
++    continuation=material.get("continuations",())
++    if not (continuation or t.data.get("next_action") or material.get("questions") or material.get("open")):
++        return None
++    value={k:t.data[k] for k in ("topic","goal","next_action") if t.data.get(k)}
++    value.update((k,material[k]) for k in ("questions","open","position") if material.get(k))
++    if continuation:
++        value["last"]=continuation[-1]
++    value.update(version=w.version,thread_revision=t.version)
++    return value
++
++
+ def nominations(board, now):
+     """Current sources only, no reader-specific replacement after selection."""
+     from .workspace import optional
+     j,g=board.j,board.g
+     out=[]
+-    def append(kind,source,target,value,score,expiry=None):
++    def append(kind,source,target,value,score,expiry=None,refs=None):
+         require(len(out)<POOL_LIMIT,"common_nomination_limit")
+-        candidate=optional(kind,value,[source.ref],j.events[source.ref]["ingested"],score)
++        candidate=optional(kind,value,refs or [source.ref],j.events[source.ref]["ingested"],score)
+         candidate.update(id=key("common-native",kind,target),target=target,expires_at=expiry)
+         out.append(candidate)
+     with j._mutex:
+@@ -46,12 +60,13 @@ def nominations(board, now):
+                    .95,expiry)
+         for tid,w in j.items("workset").items():
+             t=j.get("thread",tid)
+-            continuation=w.data["material"].get("continuations",())
+-            if (not continuation or not in_scope(g,w) or not in_scope(g,t)
+-                    or t.data["state"]=="archived" or j.get("followup",tid) or j.get("migration",tid)):
++            if (not in_scope(g,w) or not in_scope(g,t) or t.data["state"]=="archived"
++                    or j.get("followup",tid) or j.get("migration",tid)):
+                 continue
+-            append("common_continuation",w,tid,
+-                   dict(last=continuation[-1],version=w.version),.8)
++            intent=saved_intention(t,w)
++            if intent:
++                append("common_continuation",w,tid,intent,.8,
++                       refs=list(dict.fromkeys([w.ref,t.ref])))
+         if g.cfg.image_recall:
+             # Query generation is producer-local nomination, not a second
+             # attention election. Coalesce identical typed evidence for all
+@@ -123,10 +138,10 @@ def source_current(board, item, thread=None):
+         t,w=j.get("thread",target),j.get("workset",target)
+         if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]=="archived"
+                 or j.get("followup",target) or j.get("migration",target)
+-                or thread not in (None,target) or item["refs"]!=[w.ref]):
++                or thread not in (None,target) or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
+             return False
+-        cs=w.data["material"].get("continuations",())
+-        return bool(cs and item["data"]==dict(last=cs[-1],version=w.version))
++        intent=saved_intention(t,w)
++        return bool(intent and item["data"]==intent)
+     if kind=="common_recall":
+         from .threads import image_recall_live
+         group=item["data"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index 4e19c59..4bdd1f5 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -560,6 +560,9 @@ class Workspace:
+                 data.update(data=c["_data"])
+                 version = candidate_version(c)
+                 same = previous and previous.data["version"]==version
++                if same and c["kind"]=="common_continuation" and previous.data["epoch"]!=j.epoch:
++                    # A current explicit unfinished intention must be eligible in the new owner epoch.
++                    same = False
+                 reason = c["reason"]
+                 try:
+                     safe(data)
+diff --git a/contrib/pisces-h01/tests/test_common_intention.py b/contrib/pisces-h01/tests/test_common_intention.py
+new file mode 100644
+index 0000000..4629ea1
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_intention.py
+@@ -0,0 +1,71 @@
++"""Previously saved intent is a current-source nomination, never invented from title."""
++import asyncio
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke
++from pisces_h01.codec import canonical
++from pisces_h01.continuity.journal import Journal, replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_workspace import continuity
++
++
++def opts():
++    return dict(calls=10,receive=1024,
++                extra=(Provider(Backend("deepseek","deepseek-flash","text",4,("synthetic",),max_output=1024)),),
++                scheduling=Scheduling(image_cognition=True,image_recall=False),
++                options=dict(workspace=True,common_attention=True))
++
++
++class CommonIntention(AsyncCase):
++    def test_explicit_saved_scope_question_next_action_present_on_fresh_owner(self):
++        async def run():
++            first_opts=opts()
++            async with self.env(**first_opts) as (j,_,g,p):
++                ts=Threads(j)
++                t=ts.open("Cognition paper")
++                saved={"goal":"Compare competing mechanisms of attention",
++                       "next_action":"Find the evidence on the next page",
++                       "questions":["Did the study distinguish recall and attention?"],
++                       "position":"Section 3, page 18"}
++                # Explicit trusted source fixture. No inferred/model-authored intent.
++                ref=ts.revise(t,1,saved)
++                incidental=ts.open("Another document",delta={"position":"Page 8","note":"A description only"})
++                collected=([],"normal",8,8000,[],0)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    before=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(before.usable)
++                old_focus=continuity(p.calls[-1][1])["focus"]
++                self.assertEqual(old_focus["goal"],saved["goal"])
++                self.assertEqual(old_focus["workset"]["material"]["questions"],saved["questions"])
++                old_epoch=j.epoch
++            async with self.env(journal=Journal(self.control),**opts()) as (j,_,g,p):
++                self.assertGreater(j.epoch,old_epoch)
++                self.assertEqual(Threads(j).get(t)[1].ref,ref)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    outcome=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(outcome.usable)
++                packet,wire=p.calls[-1]
++                data=continuity(wire)
++                self.assertEqual(data["focus"]["goal"],saved["goal"])
++                self.assertEqual(data["focus"]["next_action"],saved["next_action"])
++                self.assertEqual(data["focus"]["workset"]["material"]["position"],saved["position"])
++                # Old common board only nominates an explicit continuations list,
++                # even though these actual fields are already retained in focus.
++                cards=[x for x in data.get("image_workspace",[]) if x["kind"]=="continuation"]
++                self.assertEqual(len(cards),1)
++                card,=cards
++                for name,value in saved.items():
++                    self.assertEqual(card["body"][name],value)
++                self.assertEqual(card["body"]["topic"],"Cognition paper")
++                self.assertFalse("Page 8" in canonical(data["image_workspace"]))
++                self.assertIn(ref,card["body"]["source_refs"])
++                board=j.get("cursor","board")
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["common_board"],board.ref)
++                self.assertEqual(len([x for x in j.detail(board.ref)["facts"]["ranked"]
++                                      if x["kind"]=="common_continuation" and x["source"]==ref]),1)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        asyncio.run(asyncio.wait_for(run(),90))
+-- 
+2.56.1
+
