@@ -9,7 +9,7 @@ from dataclasses import replace
 from .. import belief, meter
 from ..codec import Rejected, canonical, hashed, key, one, public_data, require
 from ..runtime import session
-from .actions import Result, tool_script
+from .actions import Result, tool_script, verified_denial, verified_timeout
 from .providers.deep_wire import TOOLS,correctable,selector
 from .policy import MIXED
 from .stage import content, stamp
@@ -195,7 +195,14 @@ async def native_tools(launch, outcome, invocation):
                 stale=True
                 break
             proofs.append((ident,receipt))
-            refs.append(j.get("action",ident,required=True).ref)
+            recorded=j.get("action",ident,required=True)
+            refs.append(recorded.ref)
+            if (recorded.data["state"] not in ("finished","failed") and
+                    not verified_denial(recorded.data,receipt)):
+                # Never execute a possibly dependent suffix before the model
+                # has seen the error. A worker's own exit 124 is not proof.
+                require(verified_timeout(recorded.data,receipt),"unverified_tool")
+                break
             if receipt["rc"]==0 and receipt.get("final") is not None:
                 require(item["name"]=="sandbox_job","tool_terminal_source")
                 final=receipt["final"]
