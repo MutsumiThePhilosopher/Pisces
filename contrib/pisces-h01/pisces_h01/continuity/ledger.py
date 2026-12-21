@@ -3,13 +3,39 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..codec import fields, hashed, name, one, require, uid
+from ..codec import Rejected, fields, hashed, name, one, require, uid
 from .journal import change, integer, uuid4
 from .threads import Threads
 
 PENDING = ("reserved", "running", "cancelling", "unknown")
 USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached", "cache_write")
 TERMINALS = ("completed", "cancelled", "failed", "rejected", "unknown")
+
+
+class GenerationDrain(Rejected):
+    """Trusted pre-writer rejection, never a provider error-text classification."""
+
+
+def generation_binding(activity):
+    e=activity.e
+    return (e["request"],e["grant"],e["epoch"],e["generation"],
+            tuple(e["fence"]),e["payload_hash"])
+
+
+def generation_drain_witness(activity):
+    return (activity.gate.active is activity and not activity.presented and
+            getattr(activity,"generation_drained",None)==generation_binding(activity))
+
+
+def generation_release(activity):
+    """Called only at a verified pre-generation writer fence, after normal authority checks."""
+    activity.gate.controls.check(activity.e["role"],activity.e["fence"])
+    require(activity.gate.active is activity and not activity.stopped,"stale_outgoing")
+    if activity.gate.draining and not activity.presented:
+        # Request-local evidence, not a second lifecycle state or a provider
+        # error string. In particular, the generation and fence cannot move.
+        activity.generation_drained=generation_binding(activity)
+        raise GenerationDrain("drain_before_generation")
 
 
 def usage(values):

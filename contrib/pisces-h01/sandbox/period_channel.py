@@ -16,7 +16,7 @@ from pisces_h01.codec import (Rejected, canonical, fields, hashed, millis, name,
                               require, uid)
 from pisces_h01.continuity.context import Packet, native_request
 from pisces_h01.continuity.journal import digest, integer
-from pisces_h01.continuity.ledger import Receipt,bound_receipt,metered_refusal
+from pisces_h01.continuity.ledger import Receipt,bound_receipt,generation_drain_witness,generation_release,metered_refusal
 from pisces_h01.continuity.policy import Controls,MIXED
 from pisces_h01.continuity.providers.deep_wire import correctable,metered_limit
 
@@ -124,6 +124,10 @@ class Remote:
     async def run(self, packet, activity):
         try:
             activity.sending()
+            if packet.envelope["provider"]=="deepseek":
+                # This submits to the outer authority, not the HTTP writer;
+                # the adapter must independently recheck its actual release.
+                generation_release(activity)
         except Rejected:
             return await self.withdraw(packet)
         request=packet.envelope["request"]
@@ -396,6 +400,15 @@ class Authority:
                     and not rec.activity and rec.remote_end and rec.harness_end,"withdrawal_denied")
             rec=bound_receipt(item.packet,"rejected",reason="changed_before_send",
                               activity=None,usage=None,calls=0)
+        if (item.e["provider"]=="deepseek" and rec.reason=="changed_before_send" and rec.calls==0):
+            # An already-submitted outer item needs this exact owner's
+            # trusted pre-writer witness (or the existing source witness).
+            # Never release a hold based only on matching receipt text.
+            require((item.source_withdrawal or generation_drain_witness(item))
+                    and rec.generation==item.e["generation"]
+                    and not item.presented and rec.state=="rejected" and not rec.usage
+                    and not rec.activity and rec.remote_end and rec.harness_end,
+                    "withdrawal_denied")
         rec=check_native(rec,item.e)
         proof=rec.wire()
         await asyncio.to_thread(self.p.record,f"receipt-{self.p.used:03}",proof)
