@@ -1,0 +1,299 @@
+From 5bddb8a2d55ac09a1f9c6ab35d2a03137889ff84 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 04:08:04 -0500
+Subject: [PATCH 1/2] Characterize real typed read and independent responder
+ while ordinary focus parked
+
+---
+ .../test_typed_read_park_gateway.py           | 143 ++++++++++++++++++
+ 1 file changed, 143 insertions(+)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+new file mode 100644
+index 0000000..fee8ea2
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+@@ -0,0 +1,143 @@
++"""Real typed read/Broker/Gateway with a trusted synthetic native launcher.
++No dispatcher, shell worker, real responder message, or external model.
++"""
++import asyncio
++from dataclasses import replace
++from threading import Event
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke
++from deep_fixture import HTTP, call, chat
++from pisces_h01.codec import Rejected, canonical
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import change, replay
++from pisces_h01.continuity.ledger import unknown
++from pisces_h01.continuity.native import Host, Launch, Slice
++from pisces_h01.continuity.policy import MIXED
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++
++
++class TypedReadParkGateway(AsyncCase):
++    def exercise(self,unconfirmed):
++        async def run(j,t,g,p):
++            h=Host(g,self.native)  # do not start native dispatcher/worker
++            dm=SimpleNamespace(host=h,thread=t,error=None,pending_dm=False,ready=lambda:[],
++                    acting=asyncio.Lock(),outbound=SimpleNamespace(ready=lambda:[],working=None))
++            owner=Cognition(h,direct=dm)
++            h.authorize=owner.authorize
++            observed, release=asyncio.Event(),Event()
++            loop=asyncio.get_running_loop()
++            actual_read=tools.read
++            note=h.c.identity/"memories"/"parked_note.md"
++            note.parent.mkdir(exist_ok=True)
++            note.write_text("unique local acquired reading")
++            probe=call("memory_read","parked_note",tag="parked_read")
++            wire=HTTP([chat(tools=[probe]),chat(finish="length")])
++            g.providers["deepseek"]=DeepSeek(g.grant.backends["deepseek"],wire)
++            if unconfirmed:
++                async def lost(pkt,*_):
++                    return unknown(pkt,"lost_stream")
++                p.respond=lost
++            def held_read(*args,**kw):
++                loop.call_soon_threadsafe(observed.set)
++                if not release.wait(12):
++                    raise AssertionError("read barrier timed out")
++                return actual_read(*args,**kw)
++
++            async def synthetic_native_step(tid):
++                # A signed run marker is an explicit fixture; all typed tool
++                # verification/read/feedback/journal and provider accounting are real.
++                launch=Launch(h,tid,"monolith",None,(),())
++                launch.run=h.n.append("shellm-run",source="monolith")
++                j.emit("focus.acquired",[change("service",launch.segment,None,
++                       dict(owner=j.epoch,state="active",segment=launch.segment,
++                            thread=tid,role="monolith",at=j.clock()))])
++                base=replace(invoke(tid),segment=launch.segment,sources=(launch.run,))
++                first=await g.submit(base)
++                self.assertTrue(first.usable,first.receipt.reason)
++                launch.units.append(first.id)
++                launch.latest["monolith"]=j.get("unit",first.id).data
++                feedback=await tools.native_tools(launch,first,base)
++                self.assertEqual(feedback["boundary"],"tool_observed")
++                follow=replace(base,sources=(launch.run,*launch.tool_refs),
++                               prior_jobs=tuple(launch.jobs))
++                if unconfirmed:
++                    with self.assertRaisesRegex(Rejected,"reconciliation_required"):
++                        await g.submit(follow)
++                    finish="yield"
++                else:
++                    final=await g.submit(follow)
++                    launch.units.append(final.id)
++                    self.assertEqual(launch.truncate(j.get("unit",final.id).data)["boundary"],"output_limit")
++                    finish=launch.finish
++                service=j.get("service",launch.segment)
++                j.emit("focus.yielded",[change("service",launch.segment,service,
++                       dict(service.data,state="closed",run=launch.run,code=0,units=launch.units,
++                            jobs=launch.jobs,errors=[],reason=finish))],[service.ref])
++                return Slice(launch.segment,"monolith",tid,launch.run,0,launch.units,[],launch.jobs,finish)
++
++            h.step=synthetic_native_step
++            with patch.object(tools,"read",side_effect=held_read) as reader:
++                await owner.opportunity()
++                first_task=owner.foreground
++                first_tid=owner.current[0]
++                self.assertNotEqual(first_tid,t)
++                try:
++                    await asyncio.wait_for(observed.wait(),8)
++                    old,=j.items("action").values()
++                    self.assertEqual((old.data["state"],old.data["capability"],old.data["attempts"]),
++                                     ("running","memory_read",1))
++                    self.assertFalse(g.active or g.admitting or g.queue or g.ledger.pending())
++                    self.assertFalse(first_task.done())
++                    second=Threads(j).open("Independent second cognition")
++                    self.assertIn(second,[r.thread for r in owner.candidates()[0]])
++                    await owner.opportunity()
++                    self.assertIs(owner.foreground,first_task)
++                    with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                        owner.authorize(second,"monolith")
++                    # Independent responder is permitted by this non-unified
++                    # grant, on its real lane; no real Slack or reply ticket.
++                    owner.authorize(t,"responder")
++                    answer=await g.submit(invoke(t,"responder"))
++                    self.assertEqual(answer.state,"unknown" if unconfirmed else "completed")
++                    self.assertEqual(answer.usable,not unconfirmed)
++                    self.assertFalse(first_task.done())
++                    self.assertEqual(j.get("action",old.data["id"]).ref,old.ref)
++                    self.assertEqual(len(wire.calls),1)
++                    self.assertEqual(len(p.calls),1)
++                    self.assertNotIn("unique local acquired reading",canonical(p.calls[0][1]))
++                finally:
++                    release.set()
++                stretch=await asyncio.wait_for(first_task,12)
++                await owner.finish()
++                self.assertEqual((stretch.thread,owner.started,owner.ended),(first_tid,1,1))
++                closed,=j.items("action").values()
++                self.assertEqual((closed.data["state"],closed.data["attempts"],closed.data["effects"]),
++                                 ("finished",1,[]))
++                self.assertEqual(reader.call_count,1)
++                outputs=h.n.rows("shell-output")
++                actual=[r for r in outputs if r.get("tool")=="memory_read"]
++                self.assertEqual(len(actual),1)
++                self.assertIn("unique local acquired reading",actual[0]["stdout"])
++                self.assertEqual(len(wire.calls),1 if unconfirmed else 2)
++                if not unconfirmed:
++                    self.assertIn("unique local acquired reading",canonical(wire.calls[1]))
++                self.assertEqual(bool(g.ledger.pending()),unconfirmed)
++                self.assertEqual(g.ledger.remaining(),8-(2 if unconfirmed else 3))
++                if unconfirmed:
++                    self.assertEqual(owner.stop_reason(),"reconciliation_required")
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,calls=8,rounds=3,paired_dm=True,policy_version=MIXED,
++                   extra=(Provider(companion(6,"synthetic")),),options=dict(workspace=True),
++                   scheduling=Scheduling(shared_mind=True,unified_agency=False),duration=120000)
++
++    def test_known_responder_receipt_progresses_during_park_and_a_resumes(self):
++        self.exercise(False)
++
++    def test_unknown_responder_receipt_blocks_a_next_compute_without_repeating_read(self):
++        self.exercise(True)
+-- 
+2.56.1
+
+
+From b60ac100ce91311569ff6778cfb82de03e76b757 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 04:09:49 -0500
+Subject: [PATCH 2/2] Prove sensory progression and stale read withholding;
+ specify typed park authority
+
+---
+ .../TYPED_READ_PARK_CURRENT_CONTRACT.md       | 24 ++++++++++++++
+ .../test_typed_read_park_gateway.py           | 33 +++++++++++++------
+ 2 files changed, 47 insertions(+), 10 deletions(-)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md b/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
+new file mode 100644
+index 0000000..2e7587a
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
+@@ -0,0 +1,24 @@
++# Alpha.4 typed-read park: current evidence and next minimal authority boundary
++
++Pinned current-source candidate 7b015eb2a0824efb564830559d046b4456737661 (consolidated scheduler, zero-default cadence, recall eligibility fix). Native preflight: network_namespace_unavailable, exit 1; native dispatcher/sandbox acceptance is **NOT_RUN**. Do not weaken host isolation. The old native diagnostic was migrated from the deleted in-memory allowed set to Cognition.authorize. The new trusted synthetic launcher constructs a real Host but does not start it: its signed run/service markers and invocation sequencing are fixtures; actual Broker.propose, action.running/terminal, tools.read, DeepSeek native tools verification/feedback, Gateway reservation/presentation/settlement, current source fences, and native log append run unchanged. All provider wires are local fixtures.
++
++Current fact: after A's actual typed memory read entered its worker, the provider was free, ledger had no pending accounting, and B was a ready ordinary thread. Cognition.opportunity still declined B because A remained foreground. This is the alpha.4 gap, even though the separate responder lane in a non-unified grant can progress with A parked. The independent responder test explicitly verifies its existing role/thread authority; it creates no actual paired message, delivery or second native host. It cannot substitute for unified-monolith B.
++
++Observed 3/3 final synthetic cases, 17.764s. During A's held physical read, actual Inbox projection receives a new signed sensor update; the independent authorized responder receives it in its real synthetic packet, without A's local read output. Known B terminal: A's one signed local read completes and next DeepSeek packet contains the read receipt. Unknown B: A local read still completes, but next A compute fails reconciliation_required, with B unknown accounting held and no new A provider call. Current-source A revision while held: exact action cancelled, no stale shell-output or replacement A provider call. Signed journal replay matches; no effects. This is a causal synthetic transport and typed-read test, not native dispatcher acceptance, general cognition, or a new scheduler.
++
++## Proposed minimal first boundary (not implemented here)
++
++1. **Retain A's original foreground and native segment.** Do not overwrite current, revoke its thread or transfer its action receipt. Separate provider-compute eligibility from native thread lifetime. One active provider remains the single Ledger ceiling.
++2. **A park witness is not just a running row.** Opt in only for a physically started, still-live single memory_read worker (not shell/sandbox_job, arbitrary tool, effects, multi-call batches, or world_query until separately verified). Match authoritative running action id/ref, request, thread, run, current owner/epoch/fence, exactly one attempt, no effects/pending/partial, settled presented A provider unit, current input/source dependency revisions, and the actual awaited worker's live marker. Clear the local marker on read completion/cancel/failure; journal alone cannot restore it. No owner restart may infer a worker still exists.
++3. **One bounded B side child tied to that witness.** Use the existing scheduler's candidate election, different eligible thread, its own exact signed authorization/segment, actual started/returned counts and normal budget/room checks. No general allowed set. A's authorization derives from original foreground; B's additional limited authorization derives from its exact signed child lease and one local task witness. Enforce the original Gateway's global permission, grant/role/dependency fences, ledger remaining and no unsettled provider units. Initially B is a narrowly authorized text-only cognition/read-out; no arbitrary Bash, tool side effects, publish or reply, no ordinary shown/attention credit until genuine presentation and intended consumption. This is narrower than full H03.
++4. **Revalidate before reservation and actual release.** A finishing before B egress invalidates the park witness, suppressing new release with exact pre-effect proof. Do not refund a reservation inferred from timeout; retain existing owner/outer accounting and positive witness contract. A finishing after B actual release must not retroactively revoke authenticated terminal settlement, nor emit a second B request. Unknown B remains held and blocks subsequent A provider requests. No speculative provider retry.
++5. **A local read may finish while B settles.** Verify exact A action/result/current source after read as currently; emit its one native shell-output only if valid. A's original continuation waits on the existing single provider admission path. Once B has known terminal, it can proceed exactly once; unknown B blocks it. Never re-execute A's read or fabricate a terminal. A revision during the read cancels that action result; stale data is not propagated to either thread.
++6. **Recovery/fairness.** Preserve original A workset and signed history. On crash or epoch change retire only proven unstarted child; unknown presented requests use reconciliation. Count B's actual service opportunity once; preserve independent responder arbitration and unchanged role/force/drain behavior. B output must be source-bound to its own thread and only be made usable in an ordinary authorized subsequent native boundary, not interpreted by an untrusted detached process. No claim of language-semantic benefit from a mock wire.
++
++Prior review-only prototype JOINT_AUTO_LINKED_REVIEW.md and preceding JOINT_NATIVE_SINK_REVIEW.md / JOINT_SIDE_SETTLEMENT_REVIEW.md contain extensive exploratory side-child machinery; it is not current source and is not a drop-in patch. It excluded common/image cognition and resource routing, and used previous foreground bookkeeping. Reuse only individual independently verified invariants, not the full patch pile.
++
++## Acceptance before any real integration
++
++A/B/A actual native launches with distinct segments, A physical read held, B selected naturally by same owner; verify actual B packet/readset, no duplicate local A receipt and no B effects, A resumes exactly once. Compare no side child with same budget/material. Include: read ends before B reservation; ends before actual transport release; B released then A ends before ACK; B unknown; source correction on either lane; signed global drain, scoped revoke, budget exhaustion; owner crash between marker, reservation and ACK; wrong thread/epoch/fence/receipt; duplicate B submission; repeated physical A hold and independent responder; joint common workspace/image/recall and provider route compatibility. Assert zero new provider release on pre-egress rejection and exact known/unknown accounting after release. Native tests require a host with the approved namespace preflight; current synthetic test covers only existing authority/provider/read causality and cannot validate OS-level launch or automatic B.
++
++No runtime modification proposed or enabled by this document. No provider call to a real service, external communication, deployment or spending.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+index fee8ea2..841a2cd 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+@@ -7,7 +7,7 @@ from threading import Event
+ from types import SimpleNamespace
+ from unittest.mock import patch
+ 
+-from continuity_fixture import AsyncCase, Provider, invoke
++from continuity_fixture import AsyncCase, Provider, invoke, message
+ from deep_fixture import HTTP, call, chat
+ from pisces_h01.codec import Rejected, canonical
+ from pisces_h01.continuity import tools
+@@ -23,7 +23,7 @@ from pisces_h01.continuity.threads import Threads
+ 
+ 
+ class TypedReadParkGateway(AsyncCase):
+-    def exercise(self,unconfirmed):
++    def exercise(self,unconfirmed,revise=False):
+         async def run(j,t,g,p):
+             h=Host(g,self.native)  # do not start native dispatcher/worker
+             dm=SimpleNamespace(host=h,thread=t,error=None,pending_dm=False,ready=lambda:[],
+@@ -63,10 +63,12 @@ class TypedReadParkGateway(AsyncCase):
+                 launch.units.append(first.id)
+                 launch.latest["monolith"]=j.get("unit",first.id).data
+                 feedback=await tools.native_tools(launch,first,base)
+-                self.assertEqual(feedback["boundary"],"tool_observed")
++                self.assertEqual(feedback["boundary"],"proposal_rejected" if revise else "tool_observed")
+                 follow=replace(base,sources=(launch.run,*launch.tool_refs),
+                                prior_jobs=tuple(launch.jobs))
+-                if unconfirmed:
++                if revise:
++                    finish=launch.finish
++                elif unconfirmed:
+                     with self.assertRaisesRegex(Rejected,"reconciliation_required"):
+                         await g.submit(follow)
+                     finish="yield"
+@@ -100,6 +102,9 @@ class TypedReadParkGateway(AsyncCase):
+                     self.assertIs(owner.foreground,first_task)
+                     with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
+                         owner.authorize(second,"monolith")
++                    incoming=await g.inbox.receive(message(t,1,"Independent sensor update during parked read"))
++                    self.assertEqual(await g.inbox.project(owner.route),1)
++                    self.assertIn(incoming,[key for key,_ in g.inbox.relevant(t)])
+                     # Independent responder is permitted by this non-unified
+                     # grant, on its real lane; no real Slack or reply ticket.
+                     owner.authorize(t,"responder")
+@@ -111,6 +116,10 @@ class TypedReadParkGateway(AsyncCase):
+                     self.assertEqual(len(wire.calls),1)
+                     self.assertEqual(len(p.calls),1)
+                     self.assertNotIn("unique local acquired reading",canonical(p.calls[0][1]))
++                    self.assertIn("Independent sensor update during parked read",canonical(p.calls[0][1]))
++                    if revise:
++                        Threads(j).revise(first_tid,Threads(j).get(first_tid)[0].version,
++                                          {"note":"Superseding A interpretation."})
+                 finally:
+                     release.set()
+                 stretch=await asyncio.wait_for(first_task,12)
+@@ -118,17 +127,18 @@ class TypedReadParkGateway(AsyncCase):
+                 self.assertEqual((stretch.thread,owner.started,owner.ended),(first_tid,1,1))
+                 closed,=j.items("action").values()
+                 self.assertEqual((closed.data["state"],closed.data["attempts"],closed.data["effects"]),
+-                                 ("finished",1,[]))
++                                 ("cancelled" if revise else "finished",1,[]))
+                 self.assertEqual(reader.call_count,1)
+                 outputs=h.n.rows("shell-output")
+                 actual=[r for r in outputs if r.get("tool")=="memory_read"]
+-                self.assertEqual(len(actual),1)
+-                self.assertIn("unique local acquired reading",actual[0]["stdout"])
+-                self.assertEqual(len(wire.calls),1 if unconfirmed else 2)
+-                if not unconfirmed:
++                self.assertEqual(len(actual),0 if revise else 1)
++                if not revise:
++                    self.assertIn("unique local acquired reading",actual[0]["stdout"])
++                self.assertEqual(len(wire.calls),1 if unconfirmed or revise else 2)
++                if not unconfirmed and not revise:
+                     self.assertIn("unique local acquired reading",canonical(wire.calls[1]))
+                 self.assertEqual(bool(g.ledger.pending()),unconfirmed)
+-                self.assertEqual(g.ledger.remaining(),8-(2 if unconfirmed else 3))
++                self.assertEqual(g.ledger.remaining(),8-(2 if unconfirmed or revise else 3))
+                 if unconfirmed:
+                     self.assertEqual(owner.stop_reason(),"reconciliation_required")
+                 self.assertEqual(replay(self.control).checksum(),j.checksum())
+@@ -141,3 +151,6 @@ class TypedReadParkGateway(AsyncCase):
+ 
+     def test_unknown_responder_receipt_blocks_a_next_compute_without_repeating_read(self):
+         self.exercise(True)
++
++    def test_a_revision_during_park_cancels_old_read_without_releasing_stale_output(self):
++        self.exercise(False,revise=True)
+-- 
+2.56.1
+
