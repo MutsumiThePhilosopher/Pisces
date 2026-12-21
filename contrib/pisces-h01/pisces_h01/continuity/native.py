@@ -111,9 +111,18 @@ class Slice:
 def terminal_refusal(u):
     from .ledger import metered_refusal
     receipt = u.get("receipt") or {}
+    if receipt.get("reason")=="idle_timeout":
+        # The two monotonic timestamps are rounded down to milliseconds.
+        elapsed,limit=u.get("elapsed_ms"),u.get("inactivity_ms")
+        if not (u.get("provider")=="codex" and u.get("mode")=="codex_ephemeral"
+                and receipt.get("provider")=="codex"
+                and type(elapsed) is int and type(limit) is int and 0<limit<=elapsed+1):
+            return False
+    elif u.get("cancel_at"):
+        return False
     return (u["role"] == "monolith" and u["state"] == "rejected"
             and u.get("accounting") == "known" and u.get("presented") is not None
-            and not u.get("cancel_at") and receipt.get("effort") == u["effort"]
+            and receipt.get("effort") == u["effort"]
             and metered_refusal(receipt, u["receive"])
             and (u.get("held") is None or u.get("amount") is not None
                  and 0 <= u["amount"] <= u["held"]))

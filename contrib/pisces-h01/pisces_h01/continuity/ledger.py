@@ -131,7 +131,8 @@ def metered_refusal(r, receive):
     reason = r.get("reason")
     if r.get("provider") == "codex":
         return (protocol.get("usage_basis") == "ephemeral" and r.get("calls") is None
-                and reason in ("one_output", "reply_rejected"))
+                and (reason in ("one_output", "reply_rejected")
+                     or reason=="idle_timeout" and protocol.get("tail")=="idle_completed"))
     return (r.get("provider") == "deepseek" and protocol.get("usage_basis") == "response"
             and r.get("calls") == 1 and "cached" in usage and "uncached" in usage
             and usage["cached"] + usage["uncached"] == usage["in_tok"]

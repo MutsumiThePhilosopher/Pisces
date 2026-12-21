@@ -289,6 +289,17 @@ class Client:
         self.thread = response["thread"]["id"]
         return model
 
+    def token_counts(self,data):
+        v = data["tokenUsage"]["total"]
+        seen=dict(in_tok=v["inputTokens"],out_tok=v["outputTokens"])
+        if v.get("reasoningOutputTokens") is not None:
+            seen["think_tok"]=v["reasoningOutputTokens"]
+        counts = usage(seen)
+        if self.managed and v.get("cachedInputTokens") is not None:
+            cached=number(v["cachedInputTokens"],0,counts["in_tok"],integer=True)
+            counts.update(cached=cached,uncached=counts["in_tok"]-cached)
+        return counts
+
     def run(self, block, *, maximum=None, shared=False):
         schema = TEXT_SCHEMA if maximum is not None else SCHEMA
         choose = self.call(4, "turn/start", threadId=self.thread, effort=self.effort, outputSchema=schema,
@@ -315,14 +326,7 @@ class Client:
                 if m == "item/completed" and obj["type"] == "agentMessage":
                     messages.append(obj["text"])
             if m == "thread/tokenUsage/updated" and data.get("turnId") == tid:
-                v = data["tokenUsage"]["total"]
-                seen=dict(in_tok=v["inputTokens"],out_tok=v["outputTokens"])
-                if v.get("reasoningOutputTokens") is not None:
-                    seen["think_tok"]=v["reasoningOutputTokens"]
-                counts = usage(seen)
-                if self.managed and v.get("cachedInputTokens") is not None:
-                    cached=number(v["cachedInputTokens"],0,counts["in_tok"],integer=True)
-                    counts.update(cached=cached,uncached=counts["in_tok"]-cached)
+                counts = self.token_counts(data)
                 self.measured = counts
             if self.progress is not None:
                 self.progress.note(m,data,self.thread,tid,counts.get("out_tok"))

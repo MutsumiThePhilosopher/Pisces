@@ -37,11 +37,35 @@ for line in sys.stdin:
         assert p["threadId"]=="synthetic" and p["outputSchema"]["required"]==["response"]
         (root/"turn.json").write_text(line)
         send(id=ident,result=dict(turn=dict(id="turn")))
-        common=dict(threadId="synthetic",turnId="turn")
-        send(method="thread/tokenUsage/updated",params=dict(**common,
-             tokenUsage=dict(total=answer["usage"])))
-        send(method="item/completed",params=dict(**common,item=dict(type="agentMessage",
-             text=json.dumps(dict(response=answer["response"]),ensure_ascii=False))))
-        send(method="turn/completed",params=dict(**common,turn=dict(id="turn",status="completed")))
+        if answer.get("on_interrupt"):
+            continue
+    elif m=="turn/interrupt":
+        scenario=answer["on_interrupt"]
+        assert p==dict(threadId="synthetic",turnId="turn")
+        with (root/"interrupt.json").open("x") as f:
+            f.write(line)
+        if scenario=="silent":
+            continue
+        send(id=ident,result={})
+        if scenario=="ack_only":
+            continue
     else:
         raise ValueError("unexpected method")
+    if m in ("turn/start","turn/interrupt"):
+        scenario=answer.get("on_interrupt")
+        common=dict(threadId="synthetic",turnId="turn")
+        if scenario!="unmetered":
+            origin=dict(common,turnId="foreign") if scenario=="wrong_meter" else common
+            send(method="thread/tokenUsage/updated",params=dict(**origin,
+                 tokenUsage=dict(total=answer["usage"])))
+            if scenario=="decreasing":
+                send(method="thread/tokenUsage/updated",params=dict(**common,
+                     tokenUsage=dict(total=dict(answer["usage"],outputTokens=1))))
+        send(method="item/completed",params=dict(**common,item=dict(type="agentMessage",
+             text=json.dumps(dict(response=answer["response"]),ensure_ascii=False))))
+        status="interrupted" if scenario=="interrupted" else "completed"
+        if scenario=="foreign":
+            common["threadId"]="different"
+        if scenario=="contradictory":
+            common["turnId"]="different"
+        send(method="turn/completed",params=dict(**common,turn=dict(id="turn",status=status)))
