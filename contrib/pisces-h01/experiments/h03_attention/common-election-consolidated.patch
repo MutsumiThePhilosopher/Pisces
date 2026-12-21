@@ -38,7 +38,7 @@ index eacf4a0..3cff3b3 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
 @@ -80,6 +80,9 @@ class CognitiveLoop:
                                pages=memory.MAX_PAGES)
- 
+
      def frame(self, inv, profile, *, slots=3, byte_cap=3200):
 +        if getattr(self.g,"common_attention",False):
 +            from .common_workspace import frame
@@ -49,7 +49,7 @@ index eacf4a0..3cff3b3 100644
 @@ -369,10 +372,9 @@ class CognitiveLoop:
                         refs,facts=dict(cognition_image=True,source="background",outcome=label))
              return label
- 
+
 -    def idle(self):
 -        """An idle opportunity can resume grounded local work, or do nothing."""
 +    def idle_candidate(self):
@@ -507,7 +507,7 @@ index fa740c1..e78b193 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
 @@ -113,10 +113,19 @@ class Activity:
- 
+
  class Gateway:
      def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
 -                 workspace=None, horizon=None):

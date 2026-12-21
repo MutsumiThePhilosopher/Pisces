@@ -16,8 +16,8 @@ index d75df74..f515af6 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 @@ -20,14 +20,28 @@ def in_scope(g, row):
      return bool(row and set(row.domains)==scope(g))
- 
- 
+
+
 +def saved_intention(t,w):
 +    """Only explicit unfinished material; a title or page alone is no intention."""
 +    material=w.data["material"]
@@ -169,6 +169,3 @@ index 0000000..4629ea1
 +                self.assertFalse(j.items("action") or g.ledger.pending())
 +                self.assertEqual(replay(self.control).checksum(),j.checksum())
 +        asyncio.run(asyncio.wait_for(run(),90))
--- 
-2.56.1
-

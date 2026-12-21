@@ -39,12 +39,12 @@ index 2d37d09..d75df74 100644
 @@ -8,7 +8,7 @@ from ..codec import hashed, key, require
  from .journal import safe
  from .cognition_attention import charge
- 
+
 -NATIVE={"common_observation":"observation","common_continuation":"continuation"}
 +NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall"}
  POOL_LIMIT=256
- 
- 
+
+
 @@ -52,6 +52,40 @@ def nominations(board, now):
                  continue
              append("common_continuation",w,tid,
@@ -84,8 +84,8 @@ index 2d37d09..d75df74 100644
 +                candidate.update(id=key("common-native","common_recall",target),target=target)
 +                out.append(candidate)
      return out
- 
- 
+
+
 @@ -93,21 +127,63 @@ def source_current(board, item, thread=None):
              return False
          cs=w.data["material"].get("continuations",())
@@ -111,8 +111,8 @@ index 2d37d09..d75df74 100644
 +        refs=set(sources)|{r for x in readers for r in (x["thread_ref"],x["work_ref"])}
 +        return set(item["refs"])==refs and image_recall_live(j,scope(g),sources,claims)
      return True
- 
- 
+
+
 +def recall_bindings(j,hit):
 +    sources,claims={},{}
 +    bridges={path["via_claim"] for path in hit.get("paths",()) if "via_claim" in path}
@@ -129,8 +129,8 @@ index 2d37d09..d75df74 100644
      return bool(role=="monolith" and in_scope(board.g,row)
                  and scope(board.g)<=set(allowed) and board.alive(row,ident)
                  and source_current(board,row.data["content"],thread))
- 
- 
+
+
 -def carrier(ident,row):
 +def carrier(ident,row,thread):
      item=row.data["content"]
@@ -152,7 +152,7 @@ index 2d37d09..d75df74 100644
 +              kind=kind,refs=refs,scope=list(row.domains),priority=row.data["score"],
                question=None,body=body)
      return card,dict(id=ident,ref=row.ref,hash=hashed(body))
- 
+
 @@ -125,20 +201,29 @@ def frame(board, inv, profile, slots, byte_cap):
          require(allowed==scope(g) and allowed<=set(profile.domains) and inv.role=="monolith",
                  "common_scope")
@@ -182,8 +182,8 @@ index 2d37d09..d75df74 100644
                      dependencies=deps,event=selected.ref,common_board=selected.ref,
 -                    native_cards=origins,recalls={},recall_sources={},recall_claims={})
 +                    native_cards=origins,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
- 
- 
+
+
  def live(board,e,part):
 @@ -149,16 +234,17 @@ def live(board,e,part):
          if not (g.common_attention and selected and part["common_board"]==selected.ref
@@ -203,8 +203,8 @@ index 2d37d09..d75df74 100644
 -        return bool(seen and set(part["refs"][:-1])=={c["ref"] for c in part["native_cards"]})
 +            expected.update(carrier(ident,row,e["thread"])[0]["refs"])
 +        return bool(seen and set(part["refs"][:-1])==expected)
- 
- 
+
+
  def validate(part,data):
 @@ -168,8 +254,11 @@ def validate(part,data):
      require(type(cards) is list and bool(cards) and part["hash"]==hashed(cards)
@@ -278,7 +278,7 @@ index 04c9112..45db8a4 100644
 @@ -153,7 +153,7 @@ class NativeCommonBoard(AsyncCase):
                     scheduling=Scheduling(image_cognition=True,image_recall=False),
                     options=dict(workspace=True,common_attention=True))
- 
+
 -    def test_common_mode_rejects_paired_or_recall_instead_of_bypassing_it(self):
 +    def test_common_mode_rejects_paired_instead_of_bypassing_it(self):
          flash=Backend("deepseek","deepseek-flash","text",3,("synthetic",),max_output=1024)
@@ -455,6 +455,3 @@ index 0000000..8cabaea
 +        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),
 +                   scheduling=Scheduling(image_cognition=True,image_recall=True),
 +                   options=dict(workspace=True,common_attention=True))
--- 
-2.56.1
-
