@@ -119,6 +119,245 @@ class SingleSlot(AsyncCase):
     def test_drain_inside_reservation_worker_prevents_compute_reservation(self):
         self.exercise_pre_reservation_drain("reserve_worker")
 
+    def test_drain_after_local_reservation_before_adapter_releases_only_proven_zero(self):
+        import threading
+        from unittest.mock import patch
+
+        async def exercise(j,tid,g,p):
+            loop=asyncio.get_running_loop()
+            committed=asyncio.Event()
+            resume=threading.Event()
+            original=g.ledger.reserve
+
+            def hold(*args,**kwargs):
+                result=original(*args,**kwargs)
+                loop.call_soon_threadsafe(committed.set)
+                if not resume.wait(5):
+                    raise RuntimeError("test barrier timed out")
+                return result
+
+            with patch.object(g.ledger,"reserve",hold):
+                query=g.enqueue(invoke(tid))
+                await asyncio.wait_for(committed.wait(),5)
+                reserved,=j.items("unit").values()
+                self.assertEqual(reserved.data["state"],"reserved")
+                self.assertFalse(g.active or p.calls)
+                try:
+                    await g.drain()
+                finally:
+                    resume.set()
+                result=await asyncio.wait_for(query,5)
+            self.assertEqual(len(p.calls),0,(
+                result.state,len(p.calls),
+                [j.events[k]["kind"] for k in j.order if j.events[k]["kind"] in
+                 ("compute.reserved","runtime.drain","input.presented")]))
+            self.assertEqual(result.id,reserved.data["request"])
+            self.assertEqual(result.state,"rejected")
+            self.assertFalse(result.usable)
+            self.assertEqual(result.receipt.reason,"changed_before_send")
+            self.assertEqual(result.receipt.calls,0)
+            current=j.get("unit",result.id).data
+            self.assertEqual(current["accounting"],"withdrawn")
+            self.assertFalse(current.get("presented"))
+            self.assertFalse(g.ledger.pending())
+            # The already booked local call slot is not refunded.
+            self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+
+        self.drive(exercise,calls=3)
+
+    def test_drain_after_local_reserve_before_mirror_never_creates_outer_reservation(self):
+        import threading
+        from unittest.mock import patch
+        from pisces_h01.continuity.cognitiond import needs_reconciliation
+
+        async def exercise(j,tid,g,p):
+            loop=asyncio.get_running_loop()
+            committed=asyncio.Event()
+            resume=threading.Event()
+            original=g.ledger.reserve
+            mirrored=[]
+
+            def hold(*args,**kwargs):
+                result=original(*args,**kwargs)
+                loop.call_soon_threadsafe(committed.set)
+                if not resume.wait(5):
+                    raise RuntimeError("test barrier timed out")
+                return result
+
+            async def mirror(packet):
+                mirrored.append(packet.envelope["request"])
+                return None
+
+            g.mirror=mirror
+            with patch.object(g.ledger,"reserve",hold):
+                query=g.enqueue(invoke(tid))
+                await asyncio.wait_for(committed.wait(),5)
+                reserved,=j.items("unit").values()
+                try:
+                    await g.drain()
+                finally:
+                    resume.set()
+                result=await asyncio.wait_for(query,5)
+            self.assertFalse(mirrored or p.calls or result.usable)
+            self.assertEqual(result.id,reserved.data["request"])
+            self.assertEqual(result.receipt.reason,"before_dispatch")
+            self.assertIsNone(result.receipt.calls)
+            unit=j.get("unit",result.id).data
+            self.assertFalse(unit.get("mirror") or unit.get("presented"))
+            # Local zero effect is observed, but the managed CLOSED frame
+            # binds every local unit to a native/outer budget receipt. Do not
+            # claim the missing independent accounting proof as withdrawn.
+            self.assertEqual(unit["accounting"],"unknown")
+            self.assertTrue(needs_reconciliation(j))
+            self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+
+        self.drive(exercise,calls=3)
+
+    def test_drain_during_uncertain_mirror_keeps_accounting_pending(self):
+        async def exercise(j,tid,g,p):
+            entered,resume=asyncio.Event(),asyncio.Event()
+
+            async def mirror(packet):
+                entered.set()
+                await asyncio.wait_for(resume.wait(),5)
+                # No verified outer reservation ticket was returned.
+                return None
+
+            g.mirror=mirror
+            query=g.enqueue(invoke(tid))
+            await asyncio.wait_for(entered.wait(),5)
+            reserved,=j.items("unit").values()
+            try:
+                await g.drain()
+            finally:
+                resume.set()
+            result=await asyncio.wait_for(query,5)
+            self.assertEqual(result.id,reserved.data["request"])
+            self.assertEqual(result.receipt.reason,"before_dispatch")
+            self.assertFalse(result.usable or p.calls)
+            self.assertIsNone(result.receipt.calls)
+            self.assertEqual(j.get("unit",result.id).data["accounting"],"unknown")
+            # Rejected before dispatch is a terminal local state; its
+            # unproved accounting still blocks the owner reconciliation.
+            from pisces_h01.continuity.cognitiond import needs_reconciliation
+            self.assertTrue(needs_reconciliation(j))
+            self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+
+        self.drive(exercise,calls=3)
+
+    def test_drain_after_mirror_ack_requires_real_outer_withdrawal_proof(self):
+        import socket
+        from types import SimpleNamespace
+        from pisces_h01.codec import hashed
+        from pisces_h01.continuity.policy import TERRA_HOLD
+        from sandbox.period_channel import Authority,Outgoing,Port,Remote
+
+        async def exercise(j,tid,g,p):
+            entered,resume=asyncio.Event(),asyncio.Event()
+            a,b=socket.socketpair()
+            inside,outside=await asyncio.gather(Port.connect(a),Port.connect(b))
+            remote=Remote(inside,p.profile)
+            remote.gate=g
+            remote.listener=asyncio.create_task(remote.listen())
+            g.providers["codex"]=remote
+            # Genuine fixed-socket protocol and Authority.withdraw. Only
+            # the prior reservation writer is simulated and bound to the
+            # exact same packet as the real local journal reservation.
+            outer=Authority.__new__(Authority)
+            records={}
+            outer.p=SimpleNamespace(used=1,record=lambda k,v:records.update({k:v}))
+            outer.port,outer.controls,outer.grant=outside,g.controls,g.grant
+            outer.providers={"codex":p}
+            outer.active=outer.operation=None
+            outer.totals=[]
+            outer.tokens=TERRA_HOLD
+            outer.draining=True
+
+            async def mirror(packet):
+                outer.active=Outgoing(outer,packet)
+                entered.set()
+                await asyncio.wait_for(resume.wait(),5)
+                return {"outer":{"ordinal":1,"request":packet.envelope["request"]}}
+
+            async def service():
+                frame=await asyncio.wait_for(outside.read(),5)
+                self.assertEqual(frame["op"],"withdraw")
+                await outer.withdraw(frame)
+
+            g.mirror=mirror
+            witness=asyncio.create_task(service())
+            query=g.enqueue(invoke(tid))
+            try:
+                await asyncio.wait_for(entered.wait(),5)
+                reserved,=j.items("unit").values()
+                try:
+                    await g.drain()
+                finally:
+                    resume.set()
+                result=await asyncio.wait_for(query,5)
+                await witness
+                self.assertEqual(result.id,reserved.data["request"])
+                self.assertEqual(result.receipt.calls,0)
+                self.assertEqual(result.receipt.reason,"changed_before_send")
+                self.assertFalse(result.usable or p.calls)
+                proof=records["receipt-001"]
+                self.assertEqual(hashed(proof),outer.totals[0])
+                self.assertEqual(proof,j.get("unit",result.id).data["receipt"])
+                self.assertEqual(j.get("unit",result.id).data["accounting"],"withdrawn")
+                self.assertEqual(outer.tokens,0)
+                self.assertFalse(outer.active or g.ledger.pending())
+                self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+                self.assertEqual(replay(self.control).checksum(),j.checksum())
+            finally:
+                if not witness.done():
+                    witness.cancel()
+                    await asyncio.gather(witness,return_exceptions=True)
+                await remote.close()
+                await inside.close()
+                await outside.close()
+
+        self.drive(exercise,calls=3)
+
+    def test_drain_after_wire_release_before_delayed_presentation_ack_keeps_receipt(self):
+        from unittest.mock import patch
+
+        async def exercise(j,tid,g,p):
+            released,ack=asyncio.Event(),asyncio.Event()
+
+            async def wire(packet,activity):
+                # Simulated wire write and delayed adapter acknowledgement:
+                # nothing in the hold interval implies no external call.
+                q=activity.sending()
+                p.calls.append((packet,q))
+                released.set()
+                await asyncio.wait_for(ack.wait(),5)
+                await activity.present(packet.envelope["payload_hash"])
+                return bound_receipt(packet,"completed",effective=packet.envelope["effort"],
+                        activity=uuid4(),response="One completed response",
+                        usage=dict(in_tok=121,out_tok=58,think_tok=16),calls=1)
+
+            with patch.object(p,"run",wire):
+                query=g.enqueue(invoke(tid))
+                await asyncio.wait_for(released.wait(),5)
+                self.assertFalse(g.active.presented)
+                try:
+                    await g.drain()
+                finally:
+                    ack.set()
+                result=await asyncio.wait_for(query,5)
+            self.assertTrue(result.usable)
+            self.assertEqual(result.receipt.calls,1)
+            self.assertEqual(len(p.calls),1)
+            self.assertEqual(j.get("unit",result.id).data["accounting"],"known")
+            self.assertFalse(g.ledger.pending() or p.interrupts)
+            self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+
+        self.drive(exercise,calls=3)
+
     def test_drain_preserves_presented_operation_and_refuses_queued_work(self):
         async def exercise(j, tid, g, p):
             other = Threads(j).open("Separate queued question")
