@@ -1,24 +1,60 @@
 diff --git a/contrib/pisces-h01/experiments/h03_attention/PARKED_READ_ORDINARY_DRAFT_REVIEW.md b/contrib/pisces-h01/experiments/h03_attention/PARKED_READ_ORDINARY_DRAFT_REVIEW.md
 new file mode 100644
-index 0000000..5bf3cda
---- /dev/null
-+++ b/contrib/pisces-h01/experiments/h03_attention/PARKED_READ_ORDINARY_DRAFT_REVIEW.md
-@@ -0,0 +1,15 @@
-+# H03-alpha.4 narrow parked-read ordinary draft (review only)
-+
-+Base local 32956f920e25ff767fe5f0f4b3527f5dd8b68c9c / tree b2f698895cf9ca816c3f5e676fb3190ff9a819d1. Stable files only; no application of unrelated common-workspace code. This is an isolated local synthetic proof, **not native OS A/B/A launch acceptance**, not production activation and not a new scheduler or provider.
-+
-+## Mechanism
-+- Default OFF: only explicit Cognition(host, parked_side=True) under synthetic, local non-external DeepSeek tools-mode gateway, no paired DM, no outer/mirror, no image/shared/mixed agency, auxiliary or web authority. No production grant/CLI/config changes. Native Host's established authorization remains untouched; an ordinary B native call is still rejected. Native namespace preflight was unavailable; never bypassed.
-+- Actual typed memory_read handler, after its authoritative action running record, registers one temporary opportunity. A physically running reader thread sets/clears an Event around the actual existing read. The existing Cognition owner may choose a fresh runnable ordinary B with no prior provider session from its existing candidates. Snapshot-based selection uses the same Arbiter algorithm and records contender/decision evidence without mutating or committing A's owner arbiter (decide mutates candidate weights; first red trial found KeyError if reused directly). The existing Gateway alone commits provider arbitration and monetary/permit accounting.
-+- B gets one independent ordinary monolith provider packet/receipt through existing gateway. It consumes regular signed reservation; B draft carries exact signed A action/service/runtime and B thread/workset sources. No tool schema; no correction retry; no external effects. Broker.propose rejects B before recording a proposal, Threads.revise(unit=B) rejects semantic promotion, and Gateway marks it unusable for effect authorization. Receipt content is inert audit evidence of the model's draft only, not a native final, workset claim, dialogue or mailbox acknowledgement. Ledger records actual provider presentation but suppresses ordinary Inbox/workspace/feedback credit. B ordinary authorizer remains denied.
-+- A retains the same signed runtime subject; parent action ref and physical lifetime, thread revision/readset, B ref, current controls and scope are revalidated before reservation (inside journal lock), compilation, dispatch and provider's trusted pre-writer fence. B no-egress withdrawal uses precise request-local typed witness bound to existing generation identity, synthetic adapter only, no submission/presentation; no generic stale/timeout refund. A's known receipt and typed local read continue independently; B unknown is held by original ledger and blocks A's next provider request. B actually presented counts an additional owner round; pre-egress rejected B does not invent a presented round. Previously reserved permit is never retroactively refunded. A's actual read and continuation are not repeated. 
-+- A read ending before B wire denies future release; one already released B wire followed by late ACK stays accountable even after park ends. No attempt to cancel a possibly released request by reusing a read-finished flag.
-+
-+## Validation scope
-+Real existing Gateway, native typed tool handler, Broker, journal, provider-neutral compiler, DeepSeek adapter/decoder and fixture HTTP wire. Synthetic fixture supplies native run/service marker only; no dispatcher process, shell execution, live provider, real external communication, tool authority for B, new daemon or parallel provider. Actual B ordinary context includes B's input delta and excludes still-unacquired A read content. No presentation credit while B inert. Standard native OS namespace/transport, native B prompt/continuation, private/managed-image/common-world B integration, native two-launch lifecycle, actual delayed/reconciled A/B crash boundaries, and arbitrary production B useful semantic progress remain **NOT_RUN**. Only one fresh B per physical read. Its independent signed receipt can be reviewed later; automatic integration of draft into ordinary cognition is not implemented.
-+
-+Tests are in test_async_parked_draft.py. Controls include known actual A→B→A, unknown B held, unsolicited provider tool rejected, A read returned/B revision/drain/force before wire, B wire released then late ACK after A physical return. Positive causal output of B is local synthetic, not evidence of real model intelligence. Previous default-off typed read/responder/revision tests from b60ac100 remain unchanged and are reused as separate controls. Preserve all red/green outputs and exact source/tree hashes. No push or deploy.
+index 0000000000000000000000000000000000000000..5bf3cda5f74a7bda9625a0f2553f8bb678777a53
+GIT binary patch
+literal 4697
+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
+D`5?10
+
+literal 0
+HcmV?d00001
+
 diff --git a/contrib/pisces-h01/experiments/h03_attention/test_async_parked_draft.py b/contrib/pisces-h01/experiments/h03_attention/test_async_parked_draft.py
 new file mode 100644
 index 0000000..5f5ccef
@@ -246,7 +282,7 @@ index 3cff3b3..1103f65 100644
 @@ -28,21 +28,29 @@ class CognitiveLoop:
          self.g, self.j = gate, gate.j
          self.memory_encoder = None
- 
+
 -    def _memory(self, authorized, query):
 +    def _memory(self, authorized, query, *, include_intentions=False):
          j = self.j
@@ -356,8 +392,8 @@ index d520b1f..b7ad38c 100644
 -                truncated=len(raw) > cap)
 +                truncated=len(raw) > cap,
 +                **({"thread_ref":record["thread_ref"]} if record["kind"]=="intention" else {}))
- 
- 
+
+
  def _embed(encoder, texts):
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
 index c70e9e6..89ec38d 100644
@@ -371,9 +407,9 @@ index c70e9e6..89ec38d 100644
 +from .policy import MIXED, ScopedNativeEntryDeclined
  from .sessions import session_key
  from .threads import Threads
- 
+
 @@ -146,7 +146,7 @@ def _settled_local_command_failure(gate, stretch, service, units):
- 
+
  class Cognition:
      """One lifetime per new operator grant. No implicit recovery of effects or payment."""
 -    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
@@ -391,7 +427,7 @@ index c70e9e6..89ec38d 100644
 +            from .parked_read import eligible
 +            require(eligible(self),"side_scope")
 +            host.parked_read_enabled=True
- 
+
      def authorize(self, thread, role):
          if self.previous:
 @@ -309,8 +315,7 @@ class Cognition:
@@ -407,7 +443,7 @@ index c70e9e6..89ec38d 100644
 @@ -321,9 +326,44 @@ class Cognition:
                        dict(runtime.data,state="released",phase=phase,
                             started=self.started,ended=self.ended,**updates))
- 
+
 +    async def side_opportunity(self):
 +        from .parked_read import select,invocation
 +        loan=select(self)
@@ -588,8 +624,8 @@ index 170e888..66f0aca 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 @@ -16,12 +16,25 @@ class BackgroundNotSelected(Rejected):
      """Current common board withheld an active local background request before reserve."""
- 
- 
+
+
 +
 +def policy_bound(grant,manifest):
 +    """Wire markers must agree with the exact signed grant; never opt in from a packet."""
@@ -605,19 +641,19 @@ index 170e888..66f0aca 100644
 -    return {g.j._domain}
 +    return ({d for p in g.grant.profiles for d in p.domains} if g.cfg.common_projection
 +            else {g.j._domain})
- 
- 
+
+
  def in_scope(g, row):
 -    return bool(row and set(row.domains)==scope(g))
 +    return bool(row and (set(row.domains)<=scope(g) if g.cfg.common_projection
 +                         else set(row.domains)==scope(g)))
- 
- 
+
+
  def saved_intention(t,w):
 @@ -39,6 +52,50 @@ def saved_intention(t,w):
      return value
- 
- 
+
+
 +def current_intention(j,t,w,allowed):
 +    """Only the exact current signed unfinished thread and material."""
 +    if (not t or not w or t.data["state"]=="archived"
@@ -662,7 +698,7 @@ index 170e888..66f0aca 100644
 +    return "",None
 +
 +
- 
+
  def reflection(board):
      """Existing grounded active non-probe proposal, not a second idle selector."""
 @@ -146,23 +203,24 @@ def nominations(board, now):
@@ -726,8 +762,8 @@ index 170e888..66f0aca 100644
 +        refs.update(x["query_source"]["ref"] for x in readers if "query_source" in x)
 +        return set(item["refs"])==refs and image_recall_live(j,scope(g),sources,claims,intentions)
      return True
- 
- 
+
+
 +def recall_refs(hit):
 +    return {ref for row in (hit["seed"],*hit["linked"])
 +            for ref in (row["ref"],*([row["thread_ref"]] if row["kind"]=="intention" else []))}
@@ -773,8 +809,8 @@ index 170e888..66f0aca 100644
 +    if parents(event,detail)!=list(dict.fromkeys(roots)) or set(event["domains"])!=labels:
 +        return None
 +    return ref,event["domains"]
- 
- 
+
+
  def eligible(board, ident, row, thread, role, allowed):
      if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
          return False  # A proposal can compete before activation, not be presented as active.
@@ -788,8 +824,8 @@ index 170e888..66f0aca 100644
 +        proof=publication(board,ident,row)
 +        return bool(proof and set(proof[1])<=set(allowed))
 +    return scope(board.g)<=set(allowed)
- 
- 
+
+
 -def carrier(ident,row,thread):
 +def carrier(ident,row,thread,proof=None):
      item=row.data["content"]
@@ -816,8 +852,8 @@ index 170e888..66f0aca 100644
                question=None,body=body)
 -    return card,dict(id=ident,ref=row.ref,hash=hashed(body))
 +    return card,dict(id=ident,ref=coordinate,hash=hashed(body))
- 
- 
+
+
  def frame(board, inv, profile, slots, byte_cap):
 @@ -287,16 +401,17 @@ def frame(board, inv, profile, slots, byte_cap):
          for ref in inv.sources:
@@ -858,8 +894,8 @@ index 170e888..66f0aca 100644
 +                    dependencies=deps,event=selected.ref,
 +                    **({"common_projection":True} if g.cfg.common_projection else {"common_board":selected.ref}),
 +                    native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims,recall_intentions=recall_intentions)
- 
- 
+
+
  def live(board,e,part):
 @@ -324,30 +441,48 @@ def live(board,e,part):
      j,g=board.j,board.g
@@ -900,8 +936,8 @@ index 170e888..66f0aca 100644
 -        return bool(seen and set(part["refs"][:-1])==expected)
 +            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[0]["refs"])
 +        return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
- 
- 
+
+
  def validate(part,data):
      """The manifest proof identifies the exact actual serialized card bodies."""
      cards=data.get("image_workspace")
@@ -933,7 +969,7 @@ index 24ce053..62c040f 100644
 @@ -146,7 +146,7 @@ class Compiler:
          self.workspace, self.horizon = workspace, horizon
          self.pair_digest = None
- 
+
 -    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None):
 +    def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None, side_draft=None):
          j, g = self.j, self.control.grant
@@ -1007,11 +1043,11 @@ index e78b193..6ad1b81 100644
      future: asyncio.Future
      queued: int
 +    read_loan: object = None
- 
- 
+
+
  @dataclass(frozen=True)
 @@ -49,8 +50,9 @@ class Outcome:
- 
+
  class Activity:
      """Scoped notifications. No text from a stream is executable."""
 -    def __init__(self, gate, packet, candidates, ticket=None):
@@ -1022,7 +1058,7 @@ index e78b193..6ad1b81 100644
          self.profile = gate.grant.backends[self.e["provider"]]
          self.backend = gate.providers[self.e["provider"]]
 @@ -66,9 +68,20 @@ class Activity:
- 
+
      def sending(self):
          """Last check immediately before the adapter dispatches the serialized request."""
 -        self.gate.controls.check(self.e["role"], self.e["fence"])
@@ -1043,7 +1079,7 @@ index e78b193..6ad1b81 100644
 +                raise ReadLoanRevoked(str(exc)) from exc
 +            raise
          return self.packet.validate(self.profile)
- 
+
      async def present(self, wire_hash):
 @@ -117,13 +130,15 @@ class Gateway:
          self.j, self.controls, self.grant = journal, controls, controls.grant
@@ -1088,7 +1124,7 @@ index e78b193..6ad1b81 100644
 +                        part.get("recall_intentions",{})):
                      return False
          return not effect or self.inbox.deps.valid(e["readset"])
- 
+
 -    def enqueue(self, invocation):
 +    def enqueue(self, invocation, *, read_loan=None):
          if self.draining and type(invocation) is Invocation:
@@ -1106,10 +1142,10 @@ index e78b193..6ad1b81 100644
 +        self.queue.append(Pending(uuid4(), invocation, future, self.j.clock(),read_loan))
          self.wake.set()
          return future
- 
+
      async def submit(self, invocation):
          return await self.enqueue(invocation)
- 
+
 +    async def submit_read_loan(self,invocation,loan):
 +        from .parked_read import Loan,ReadLoanAdmissionDeclined,PRE_ADMISSION_DECLINES,admitted_unit
 +        require(type(loan) is Loan and loan.owner.g is self and
@@ -1126,7 +1162,7 @@ index e78b193..6ad1b81 100644
          first = {}
          for x in self.queue[:]:
 @@ -335,6 +369,8 @@ class Gateway:
- 
+
      async def _dispatch(self, item, plan):
          j, inv = self.j, item.invocation
 +        loan=item.read_loan
@@ -1209,7 +1245,7 @@ index 954e587..36f4762 100644
 @@ -224,13 +224,15 @@ class Ledger:
          return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
                      remaining=self.remaining(), pending=list(self.pending()), providers=providers)
- 
+
 -    def reserve(self, packet, arbitration, scheduler_state):
 +    def reserve(self, packet, arbitration, scheduler_state, *, read_loan=None):
          e, m, g = packet.envelope, packet.manifest, self.grant
@@ -1231,7 +1267,7 @@ index 954e587..36f4762 100644
 +                read_loan.check(read_loan.owner.g,envelope=e)
              return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
                                 dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
- 
+
 @@ -280,14 +284,15 @@ class Ledger:
          state = "running" if before.data["state"] == "reserved" else "cancelling"
          x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
@@ -1252,7 +1288,7 @@ index 954e587..36f4762 100644
          return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
 -                           received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
 +                           received_by_adapter=now, inputs=[] if m.get("side_draft") else m["shown"], hash=wire_hash))
- 
+
      def cancel(self, request):
          row = self.j.get("unit", request, required=True)
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
@@ -1266,15 +1302,15 @@ index df4c245..f8d43ae 100644
 +from .policy import ScopedNativeEntryDeclined
  from .threads import Threads
  from .transport import RELAY_FD, Relay
- 
+
  HINT = "HEADLONG_H01_HINT_FD"
  ALIAS = "h01-managed"
  PRIMARY = ("monolith", "responder")
 +
 +
  CLASSES = {"monolith": ("monolith", "recap"), "responder": ("responder", "notes")}
- 
- 
+
+
 @@ -156,6 +159,8 @@ class Host:
          self.lifecycle = self.g.controls.lifecycle
          self.authorize = guard
@@ -1463,7 +1499,7 @@ index e380cf0..5e831ac 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
 @@ -8,7 +8,7 @@ from typing import Literal
- 
+
  from .. import meter
  from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
 -from ..codec import fields, flag, hashed, millis, name, one, require, uid
@@ -1487,12 +1523,12 @@ index e380cf0..5e831ac 100644
 +        if not self.scheduling.common_projection:
 +            fields["scheduling"].pop("common_projection")
          return hashed(fields)
- 
+
      def choices(self, backend, role):
 @@ -381,6 +385,13 @@ class Grant:
          return cls(**data)
- 
- 
+
+
 +class ScopedNativeEntryDeclined(Rejected):
 +    """Actual pre-launch native guard refused a signed scoped role."""
 +    def __init__(self, fence):
@@ -1506,14 +1542,14 @@ index e380cf0..5e831ac 100644
 @@ -433,6 +444,10 @@ class Controls:
          one(role, ROLES)
          return [self.epoch, self.scopes[role]]
- 
+
 +    def scoped_stopped(self, role, fence=None):
 +        return (role in self.disabled and (fence is None or self.fence(role)==fence)
 +                and self.status(role)=="role_stopped" and not self.status())
 +
      def check(self, role, fence=None):
          require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/providers/deep_history.py b/contrib/pisces-h01/pisces_h01/continuity/providers/deep_history.py
 index f326654..f5c9a79 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/providers/deep_history.py
@@ -1524,13 +1560,13 @@ index f326654..f5c9a79 100644
      recall_claims: dict=field(default_factory=dict,repr=False)
 +    recall_intentions: dict=field(default_factory=dict,repr=False)
      world_sources: dict=field(default_factory=dict,repr=False)
- 
+
      def recall_live(self,journal):
          from ..threads import image_recall_live
          return not self.recall_sources or (journal is not None and
 -            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims))
 +            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims,self.recall_intentions))
- 
+
      def delta(self,packet,native):
          e=packet.envelope
 @@ -214,6 +215,7 @@ class Transcript:
@@ -1540,7 +1576,7 @@ index f326654..f5c9a79 100644
 +                self.recall_intentions.update(part.get("recall_intentions",{}))
          self.world_sources.update(world_bindings(packet.manifest))
          self.previous,self.native_versions,_=checks
- 
+
 @@ -241,6 +243,7 @@ class Transcript:
          self.tool_versions.clear()
          self.recall_sources.clear()
@@ -1581,7 +1617,7 @@ index 7ee8c44..7fcad97 100644
      shared_mind: bool = False
      unified_agency: bool = False
 +    common_projection: bool = False
- 
+
      def __post_init__(self):
          integer(self.admitted, 1, 32)
 @@ -51,10 +52,11 @@ class Scheduling:
@@ -1594,7 +1630,7 @@ index 7ee8c44..7fcad97 100644
          require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
          require(self.image_recall or self.image_cognition,"image_recall_control")
 +        require(not self.common_projection or self.image_cognition and self.broadcast and not self.image_recall,"common_projection_scope")
- 
+
      def window(self,target=meter.TARGET):
          require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/threads.py b/contrib/pisces-h01/pisces_h01/continuity/threads.py
@@ -1603,8 +1639,8 @@ index 4af9b18..140905a 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/threads.py
 @@ -128,11 +128,19 @@ def image_recall_current(j, ref, tid, domains):
                  and not j.get("followup", tid))
- 
- 
+
+
 -def image_recall_live(j, domains, sources, claims):
 +def image_recall_live(j, domains, sources, claims, intentions=None):
      """Every shown excerpt and traversed claim still has the same provenance."""
@@ -1772,8 +1808,8 @@ index 3c744f1..e77cff7 100644
 -                claims=dict(segment.recall_claims),world=dict(segment.world_sources))
 +                claims=dict(segment.recall_claims),world=dict(segment.world_sources),
 +                **({"intentions":dict(segment.recall_intentions)} if getattr(segment,"recall_intentions",{}) else {}))
- 
- 
+
+
  def binding(e):
 @@ -39,10 +40,10 @@ def validate(activity,previous):
              return False,False,False
@@ -1786,8 +1822,8 @@ index 3c744f1..e77cff7 100644
 -        return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"]),
 +        return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],previous.get("intentions",{})),
                  world_live(gate,previous["world"]))
- 
- 
+
+
 diff --git a/contrib/pisces-h01/tests/test_common_intention_recall.py b/contrib/pisces-h01/tests/test_common_intention_recall.py
 new file mode 100644
 index 0000000..b03c906
@@ -2905,5 +2941,5 @@ index a2b77a9..6a27d4e 100644
 @@ -1,3 +1,3 @@
 -Native records: `traj tail --full-scan --filter type=thought,observation,action,final`, `traj show ID`, `traj append`. Saved memories: `mem list --short`, `mem show NAME`. H01 queries and proposals: `pisces-h01 help`. `continuity read` returns the current focus. `continuity keep` accepts JSON on stdin. `continuity help` describes the fields, revision checks and recording syntax.
 +Native records: `traj tail --full-scan --filter type=thought,observation,action,final`, `traj show ID`, `traj append`. Saved memories: `mem list --short`, `mem show NAME`. H01 queries and proposals: `pisces-h01 help`. `continuity read` returns the current focus. Use `continuity keep` if useful: JSON on stdin (`goal`, `next_action`, `questions`, `position`). `continuity help`.
- 
+
  {{goals}}

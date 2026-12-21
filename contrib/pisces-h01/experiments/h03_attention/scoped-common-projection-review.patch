@@ -4,8 +4,8 @@ index 170e888..5d31460 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 @@ -16,12 +16,25 @@ class BackgroundNotSelected(Rejected):
      """Current common board withheld an active local background request before reserve."""
- 
- 
+
+
 +
 +def policy_bound(grant,manifest):
 +    """Wire markers must agree with the exact signed grant; never opt in from a packet."""
@@ -21,19 +21,19 @@ index 170e888..5d31460 100644
 -    return {g.j._domain}
 +    return ({d for p in g.grant.profiles for d in p.domains} if g.cfg.common_projection
 +            else {g.j._domain})
- 
- 
+
+
  def in_scope(g, row):
 -    return bool(row and set(row.domains)==scope(g))
 +    return bool(row and (set(row.domains)<=scope(g) if g.cfg.common_projection
 +                         else set(row.domains)==scope(g)))
- 
- 
+
+
  def saved_intention(t,w):
 @@ -249,32 +262,63 @@ def recall_bindings(j,hit):
      return sources,claims
- 
- 
+
+
 +def publication(board,ident,row):
 +    """Verify a narrow immutable certificate against the single current local board."""
 +    j,g=board.j,board.g
@@ -73,8 +73,8 @@ index 170e888..5d31460 100644
 +        proof=publication(board,ident,row)
 +        return bool(proof and set(proof[1])<=set(allowed))
 +    return scope(board.g)<=set(allowed)
- 
- 
+
+
 -def carrier(ident,row,thread):
 +def carrier(ident,row,thread,proof=None):
      item=row.data["content"]
@@ -100,8 +100,8 @@ index 170e888..5d31460 100644
                question=None,body=body)
 -    return card,dict(id=ident,ref=row.ref,hash=hashed(body))
 +    return card,dict(id=ident,ref=coordinate,hash=hashed(body))
- 
- 
+
+
  def frame(board, inv, profile, slots, byte_cap):
 @@ -287,7 +331,8 @@ def frame(board, inv, profile, slots, byte_cap):
          for ref in inv.sources:
@@ -130,8 +130,8 @@ index 170e888..5d31460 100644
 +                    dependencies=deps,event=selected.ref,
 +                    **({"common_projection":True} if g.cfg.common_projection else {"common_board":selected.ref}),
                      native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
- 
- 
+
+
 @@ -324,30 +370,48 @@ def live(board,e,part):
      j,g=board.j,board.g
      with j._mutex:
@@ -171,8 +171,8 @@ index 170e888..5d31460 100644
 -        return bool(seen and set(part["refs"][:-1])==expected)
 +            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[0]["refs"])
 +        return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
- 
- 
+
+
  def validate(part,data):
      """The manifest proof identifies the exact actual serialized card bodies."""
      cards=data.get("image_workspace")
@@ -308,7 +308,7 @@ index e380cf0..f700aad 100644
 +        if not self.scheduling.common_projection:
 +            fields["scheduling"].pop("common_projection")
          return hashed(fields)
- 
+
      def choices(self, backend, role):
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
 index 7ee8c44..7fcad97 100644
@@ -319,7 +319,7 @@ index 7ee8c44..7fcad97 100644
      shared_mind: bool = False
      unified_agency: bool = False
 +    common_projection: bool = False
- 
+
      def __post_init__(self):
          integer(self.admitted, 1, 32)
 @@ -51,10 +52,11 @@ class Scheduling:
@@ -332,7 +332,7 @@ index 7ee8c44..7fcad97 100644
          require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
          require(self.image_recall or self.image_cognition,"image_recall_control")
 +        require(not self.common_projection or self.image_cognition and self.broadcast and not self.image_recall,"common_projection_scope")
- 
+
      def window(self,target=meter.TARGET):
          require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py

@@ -7,15 +7,15 @@
 +from .policy import ScopedNativeEntryDeclined
  from .threads import Threads
  from .transport import RELAY_FD, Relay
- 
+
  HINT = "HEADLONG_H01_HINT_FD"
  ALIAS = "h01-managed"
  PRIMARY = ("monolith", "responder")
 +
 +
  CLASSES = {"monolith": ("monolith", "recap"), "responder": ("responder", "notes")}
- 
- 
+
+
 @@ -264,7 +267,16 @@
          """Issue one local native stretch. Never directly process a model-provided role."""
          require(not reply or not self.g.cfg.unified_agency,"unified_author")
@@ -44,7 +44,7 @@
 +from .policy import MIXED, ScopedNativeEntryDeclined
  from .sessions import session_key
  from .threads import Threads
- 
+
 @@ -309,8 +309,7 @@
          status=self.controls.status("monolith")
          # An actual scoped revocation declines just this opportunity.
@@ -89,7 +89,7 @@
 --- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
 @@ -8,7 +8,7 @@
- 
+
  from .. import meter
  from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
 -from ..codec import fields, flag, hashed, millis, name, one, require, uid
@@ -99,8 +99,8 @@
  from .scheduler import Scheduling
 @@ -381,6 +381,13 @@
          return cls(**data)
- 
- 
+
+
 +class ScopedNativeEntryDeclined(Rejected):
 +    """Actual pre-launch native guard refused a signed scoped role."""
 +    def __init__(self, fence):
@@ -114,14 +114,14 @@
 @@ -433,6 +440,10 @@
          one(role, ROLES)
          return [self.epoch, self.scopes[role]]
- 
+
 +    def scoped_stopped(self, role, fence=None):
 +        return (role in self.disabled and (fence is None or self.fence(role)==fence)
 +                and self.status(role)=="role_stopped" and not self.status())
 +
      def check(self, role, fence=None):
          require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
- 
+
 --- /dev/null
 +++ b/contrib/pisces-h01/tests/test_independent_native_entry_scope.py
 @@ -0,0 +1,71 @@

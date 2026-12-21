@@ -31,3 +31,9 @@ Total 47 tests passed across these groups; no group failure or skip. Synthetic n
 The publisher independently applied this exact patch to the pinned common tree with an isolated Git index and obtained `886c8b481ae4c336ff0c9889f30dfb7593987d80`. Use this consolidated diff instead of separately applying the native-entry, stopped-egress, scoped, paired, intention and parked-read increments. The clean base must first be reconstructed via the prior integrated-functional and common-election-consolidated review patches; do not apply this to the public review branch's live source.
 
 Independent reviewer reproduced two remaining defects on this candidate: a deliberately failing optional local encoder (IndexError) stopped admission globally before any provider call or unit reservation, and common recall reader overflow stopped the controller before any launch or provider call. Both are unresolved in this pinned checkpoint. Separate fixes and paired/async cross-mode tests are in progress. This checkpoint is review-only, not an acceptance or installation recommendation.
+
+## Independent reproduction
+
+For `H03-common4939449-consolidated.patch`, the source at OWL commit `518504c` has SHA256 `a9ad55b83a2a6ae16907decd46f29626b0a7d02b94de3e29036f9c77cbd5ea00`. This copy uses blank context lines without a trailing space and has SHA256 `4da5e67bb647e32f2a09f61bdb63a40cd3f9a2912e2f7d3ab8d96f1555360018`. Git binary patch encoding preserves the original trailing space in PARKED_READ_ORDINARY_DRAFT_REVIEW.md. All Python, script and prompt changes remain plain text. Starting from Git tree `d7acff64221df68a3504907a9513c9696cde3eb5`, both forms yield exactly `886c8b481ae4c336ff0c9889f30dfb7593987d80`.
+
+The baseline is an isolated review tree. The two remaining failures described above preclude enabling this in a live session. Keep the candidate separate from the active service.
