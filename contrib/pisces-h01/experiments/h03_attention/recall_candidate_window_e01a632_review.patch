@@ -1,0 +1,187 @@
+From 7b015eb2a0824efb564830559d046b4456737661 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 03:58:27 -0500
+Subject: [PATCH] Filter non-candidate worksets before bounded native recall
+ selection
+
+---
+ .../h03_attention/test_native_read_park.py    |  8 ++-
+ .../h03_attention/test_recall_window.py       | 10 ++--
+ .../pisces_h01/continuity/cognition_loop.py   | 22 +++++---
+ .../tests/test_recall_candidate_window.py     | 53 +++++++++++++++++++
+ 4 files changed, 76 insertions(+), 17 deletions(-)
+ create mode 100644 contrib/pisces-h01/tests/test_recall_candidate_window.py
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py b/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
+index 9806d70..47668d3 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
+@@ -5,6 +5,7 @@ from unittest.mock import patch
+
+ import test_managed_direct as direct_fixture
+ from deep_fixture import HTTP, call, chat, profile
++from pisces_h01.codec import Rejected
+ from pisces_h01.continuity import tools
+ from pisces_h01.continuity.cognitiond import Cognition
+ from pisces_h01.continuity.direct import Paired
+@@ -54,7 +55,8 @@ class NativeReadPark(AsyncCase):
+                         await owner.opportunity()
+                         self.assertIs(owner.foreground, first)
+                         self.assertEqual((owner.started, len(wire.calls)), (1, 1))
+-                        self.assertNotIn(other, owner.allowed)
++                        with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                            owner.authorize(other,"monolith")
+                     finally:
+                         release.set()
+                     stretch = await asyncio.wait_for(first, 20)
+@@ -64,7 +66,9 @@ class NativeReadPark(AsyncCase):
+                     closed, = j.items("action").values()
+                     self.assertEqual((closed.data["state"], closed.data["effects"],
+                                       closed.data["attempts"]), ("finished", [], 1))
+-                    self.assertFalse(gate.ledger.pending() or owner.allowed)
++                    self.assertFalse(gate.ledger.pending())
++                    with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                        owner.authorize(tid,"monolith")
+                     self.assertEqual(replay(self.control).checksum(), j.checksum())
+         self.drive(run, profile=profile(buffer_seconds=900),
+                    scheduling=Scheduling(shared_mind=True, unified_agency=True, exploration=False),
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_recall_window.py b/contrib/pisces-h01/experiments/h03_attention/test_recall_window.py
+index c0ede91..5eb8b2d 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_recall_window.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_recall_window.py
+@@ -1,11 +1,9 @@
+-from unittest.mock import patch
+-
+ from recall_window import useful_worksets
+ from test_native_sources import AsyncCase, Threads
+
+
+ class RecallWindow(AsyncCase):
+-    def test_blank_worksets_displace_old_evidence_before_lexical_ranking(self):
++    def test_blank_worksets_no_longer_displace_old_evidence_before_lexical_ranking(self):
+         from pisces_h01.continuity import cognition_loop
+
+         async def run(j, tid, gate, _):
+@@ -15,13 +13,11 @@ class RecallWindow(AsyncCase):
+             for i in range(96):
+                 threads.open(f"Empty notebook {i}")
+             loop = cognition_loop.CognitiveLoop(gate)
+-            self.assertEqual(loop._memory({"synthetic"}, "cobalt inlet"), [])
+             shortlist = useful_worksets(j, {"synthetic"})
+             self.assertEqual([row.ref for row in shortlist], [old_ref])
+             self.assertEqual(useful_worksets(j, set()), [])
+-            # Swap the shortlist only; run the real encoder boundary and ranker.
+-            with patch.object(cognition_loop, "nlargest", return_value=shortlist):
+-                hits = loop._memory({"synthetic"}, "cobalt inlet")
++            # The real native path now applies eligibility before ranking.
++            hits = loop._memory({"synthetic"}, "cobalt inlet")
+             self.assertEqual([hit["seed"]["ref"] for hit in hits], [old_ref])
+             self.assertTrue(all(hit["match"] == ["exact"] for hit in hits))
+         self.drive(run)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 17e1554..0c9a58c 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -30,21 +30,28 @@ class CognitiveLoop:
+
+     def _memory(self, authorized, query):
+         j = self.j
+-        rows = nlargest(96,j.items("workset").values(),key=lambda w:j.events[w.ref]["seq"])
++        # The bounded ranker should spend its slots on eligible worksets,
++        # not blank notebooks, out-of-scope material, or paired followups.
++        # The snapshot already carries the trusted workset/thread IDs; no
++        # per-row historical attachment reads or encoder calls in this filter.
++        fields=("note","page","draft","position")
++        eligible=((tid,w) for tid,w in j.items("workset").items()
++                  if set(w.domains)<=authorized and not j.get("followup",tid)
++                  and (w.data["material"].get("impression")
++                       or any(w.data["material"].get(f) for f in fields)))
++        rows=nlargest(memory.MAX_RECORDS,eligible,key=lambda item:j.events[item[1].ref]["seq"])
+         candidates = []
+         domains = {}
+         versions = {}
+-        for w in rows:
+-            if not set(w.domains)<=authorized:
++        from .threads import image_recall_current
++        for thread,w in rows:
++            if not image_recall_current(j,w.ref,thread,authorized):
+                 continue
+             event = j.events[w.ref]
+-            thread = j.detail(w.ref)["facts"]["thread"]
+-            if j.get("followup",thread):
+-                continue
+             data = w.data["material"]
+             versions[w.ref]=thread
+             claim=data.get("impression")
+-            for field in ("note","page","draft","position"):
++            for field in fields:
+                 if field in data:
+                     candidates.append(dict(ref=w.ref, kind="workset", text=data[field],
+                                            when=event["ingested"], status="active",
+@@ -59,7 +66,6 @@ class CognitiveLoop:
+                                                                  else claim["assessment"]),
+                                        when=event["ingested"]))
+                 domains[(w.ref,"impression")] = set(w.domains)
+-        from .threads import image_recall_current
+         def current(ref,kind):
+             if ((ref,kind) not in domains or not domains[(ref,kind)]<=authorized
+                     or not image_recall_current(j,ref,versions[ref],authorized)):
+diff --git a/contrib/pisces-h01/tests/test_recall_candidate_window.py b/contrib/pisces-h01/tests/test_recall_candidate_window.py
+new file mode 100644
+index 0000000..65301a0
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_recall_candidate_window.py
+@@ -0,0 +1,53 @@
++"""Actual Gateway recall under recent non-candidate workset pressure."""
++from continuity_fixture import AsyncCase, invoke
++from pisces_h01.codec import canonical
++from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_workspace import continuity
++
++
++class RecallCandidateWindow(AsyncCase):
++    def test_recent_empty_and_unauthorized_rows_do_not_hide_old_current_source(self):
++        async def run(j,t,g,p):
++            threads=Threads(j)
++            source=threads.open("Older note",delta={"note":"cobalt inlet calibration west"})
++            old=threads.get(source)[1].ref
++            secret=threads.open("Restricted",delta={"note":"cobalt inlet private diversion"},
++                                domains=("private",))
++            denied=threads.get(secret)[1].ref
++            for i in range(MAX_RECORDS):
++                threads.open(f"Empty recent notebook {i}")
++            question=threads.open("cobalt inlet")
++            seen=[]
++            refs=[]
++            async def offline(pkt,activity,wire):
++                cards=[c for c in continuity(wire).get("image_workspace",[]) if c["kind"]=="recall"]
++                hits=[c["body"]["seed"] for c in cards]
++                seen.append(hits)
++                refs.append([x for row in pkt.manifest["included"] if row["kind"]=="image_workspace"
++                             for x in row["refs"]])
++                if len(seen)==1 and any(x["ref"]==old for x in hits):
++                    threads.revise(source,threads.get(source)[0].version,
++                                   {"note":"cobalt inlet calibration east"})
++                return canonical(hits)
++            p.respond=offline
++            first=await g.submit(invoke(question))
++            self.assertEqual([x["ref"] for x in seen[0]],[old])
++            self.assertIn("west",seen[0][0]["excerpt"])
++            self.assertIn(old,refs[0])
++            self.assertNotIn(denied,refs[0])
++            self.assertFalse(first.usable)
++            new=threads.get(source)[1].ref
++            second=await g.submit(invoke(question))
++            self.assertTrue(second.usable,second.receipt.reason)
++            self.assertEqual([x["ref"] for x in seen[1]],[new])
++            self.assertIn("east",seen[1][0]["excerpt"])
++            self.assertNotIn(old,refs[1])
++            self.assertNotIn(denied,refs[1])
++            self.assertFalse(g.ledger.pending() or j.items("action") or j.items("reply"))
++            self.assertEqual(len(p.calls),2)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,scheduling=Scheduling(image_cognition=True,broadcast=False),
++                   options=dict(workspace=True))
