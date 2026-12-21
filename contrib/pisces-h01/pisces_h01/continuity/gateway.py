@@ -381,24 +381,38 @@ class Gateway:
         rec = None
         try:
             if self.mirror:
+                # No new outer reservation after a local drain. Without an
+                # acknowledged outer ticket retain conservative accounting.
+                require(not self.draining,"drain_before_dispatch")
                 active.ticket = await self.mirror(p)
             try:
                 active.sending()
+                if self.draining:
+                    if self.mirror is not None:
+                        raise Rejected("drain_before_dispatch")
+                    # No mirror and no adapter task has ever existed. This
+                    # owner can positively attest zero egress, not refund
+                    # the already booked local permit.
+                    rec=bound_receipt(p,"rejected",reason="changed_before_send",
+                                      activity=None,usage=None,calls=0)
+                else:
+                    task = asyncio.create_task(active.backend.run(p, active))
             except Rejected:
                 if not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
                     raise
+                # A mirrored reservation requires the existing positive
+                # outer withdrawal proof. Never synthesize it locally.
                 task=asyncio.create_task(active.backend.withdraw(p))
-            else:
-                task = asyncio.create_task(active.backend.run(p, active))
-            rec = await active.wait(task)
-            if rec is None:
-                # Timeouts cannot be renewed by keep-alives. Revoke before signalling.
-                if not active.stopped:
-                    cause=self.controls.status(e["role"])
-                    await self._interrupt(active, cause or "inactivity")
-                grace = max(0, min(2, self.controls.left()/1000))
-                done, _ = await asyncio.wait([task], timeout=grace)
-                rec = task.result() if done and not task.cancelled() else unknown(p, "interrupt_unconfirmed")
+            if task is not None:
+                rec = await active.wait(task)
+                if rec is None:
+                    # Timeouts cannot be renewed by keep-alives. Revoke before signalling.
+                    if not active.stopped:
+                        cause=self.controls.status(e["role"])
+                        await self._interrupt(active, cause or "inactivity")
+                    grace = max(0, min(2, self.controls.left()/1000))
+                    done, _ = await asyncio.wait([task], timeout=grace)
+                    rec = task.result() if done and not task.cancelled() else unknown(p, "interrupt_unconfirmed")
             require(type(rec) is Receipt and rec.request == item.id, "wrong_activity")
             require(all(getattr(rec, k) == e[k] for k in
                         ("epoch", "provider", "model", "generation", "grant")), "receipt_binding")
