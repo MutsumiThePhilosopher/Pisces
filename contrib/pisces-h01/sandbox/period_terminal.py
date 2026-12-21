@@ -13,6 +13,7 @@ from pisces_h01.continuity.cognition_compute import known_unsent
 from pisces_h01.continuity.journal import digest
 from pisces_h01.continuity.policy import Grant, MIXED
 from . import period_delivery as delivery
+from . import period_revision as revision
 from . import period_timeout as timeout
 
 PROOF = "pisces.closed-text/1"
@@ -42,7 +43,8 @@ def finding(view, report):
     s = failed[0]
     deadline = s.get("code") == 1 and report.get("generation") == timeout.GENERATION
     posted = s.get("code") == 1 and report.get("generation") == delivery.GENERATION
-    if (s["role"] != "monolith" or not (deadline or posted or s.get("code") == 78 and not s["errors"]) or not s["units"]
+    revised = s.get("code") == 1 and report.get("generation") == revision.GENERATION
+    if (s["role"] != "monolith" or not (deadline or posted or revised or s.get("code") == 78 and not s["errors"]) or not s["units"]
             or any(x["state"] != "closed" or x["reason"] not in
                    ("failed","local_final","stale","yield","output_limit","proposal_rejected")
                    for x in services)):
@@ -63,6 +65,13 @@ def finding(view, report):
             and sorted(x["request"] for x in units) == sorted(k for x in services for k in x["units"])
             and sorted(x.get("id","") for x in acts) == sorted(k for x in services for k in x["jobs"])):
         return None
+    if revised:
+        jobs = owned("reply")
+        if owned("followup") or not revision.review(services, units, acts, owned("part"), jobs, report["proofs"]):
+            return None
+        return dict(schema=revision.PROOF, grant=uid(view.grant), state=digest(report["continuity_digest"]),
+                    epoch=view.epoch, request=uid(u["request"]), receipt=hashed(u["receipt"]),
+                    evidence=revision.EVIDENCE, sent=1, incoming=uid(jobs[0]["id"]), ticket=hashed(jobs[0]))
     if posted:
         if (len(services) != 1 or owned("reply") or owned("followup")
                 or not delivery.review(s, units, acts, replies)):
@@ -98,7 +107,8 @@ def finding(view, report):
 def verify(path, info, frame, seal, proof):
     from . import managed_period as owner, period_epoch as epoch, period_service, period_status
     require(type(proof) is dict, "terminal_review_required")
-    fields(proof, KEYS)
+    revised = proof.get("schema") == revision.PROOF
+    fields(proof, KEYS + (("incoming", "ticket") if revised else ()))
     digest(proof["evidence"])
     g = Grant.load(info["authority"])
     carry = info["carry"]
@@ -106,7 +116,7 @@ def verify(path, info, frame, seal, proof):
     auth = owner.read(folder/"authority")
     end = owner.read(folder/"closed")
     summary, m = frame["summary"], frame["mail"]
-    require(proof["schema"] in (PROOF,timeout.PROOF,delivery.PROOF) and uid(proof["grant"]) == g.id == frame["grant"] == summary["grant"]
+    require(proof["schema"] in (PROOF,timeout.PROOF,delivery.PROOF,revision.PROOF) and uid(proof["grant"]) == g.id == frame["grant"] == summary["grant"]
             and g.purpose == "private" and g.paired_dm and g.policy_version == MIXED and g.managed_image
             and proof["state"] == frame["digest"] == seal["digest"]
             and proof["epoch"] == frame["epoch"] == seal["epoch"] == summary["epoch"]
@@ -120,7 +130,8 @@ def verify(path, info, frame, seal, proof):
             and summary["phase"] == seal["reason"] == end["reason"] == "segment_failed"
             and summary["failures"] == seal["failures"] == ["failed"]
             and summary["started"] == summary["ended"] > 0 and not summary["role"]
-            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing"))
+            and summary["unanswered"] == int(revised)
+            and not any(summary[k] for k in ("mailbox","tools","queued","inflight","computing"))
             and m == seal["mail"] and not m["unknown"] and not m["fault"]
             and m["attempts"] == m["sent"] == proof["sent"] and end["blocks"] == carry["block"]
             and info["start"] <= end["ended"] < end["until"] == carry["until"]
@@ -133,7 +144,7 @@ def verify(path, info, frame, seal, proof):
             and rows[-1]["id"] == uid(proof["request"]), "terminal_count")
     mail,_ = period_status.messages(path,g,{})
     posted = proof["schema"] == delivery.PROOF
-    require(mail["delivered"] == (mail["share"] if posted else mail["reply"]) == proof["sent"] and not any(mail[k] for k in
+    require(mail["delivered"] == (mail["share"] if posted or revised else mail["reply"]) == proof["sent"] and not any(mail[k] for k in
             ("failed","unconfirmed","skipped","simulated")), "terminal_delivery")
     from pisces_h01.continuity.providers.deep_wire import metered_limit
     for i, row in enumerate(rows,1):
@@ -145,9 +156,12 @@ def verify(path, info, frame, seal, proof):
                 ((row["withdrawn"] and not r["usage"] and not r["activity_hash"] and r["calls"] == 0)
                  or not row["withdrawn"] and r["usage"] and r["retries"] == 0
                  and (r["state"] == "completed" or
-                      proof["schema"] == timeout.PROOF and i < len(rows) and row["sample"]["role"] == "monolith"
+                      proof["schema"] in (timeout.PROOF, revision.PROOF) and i < len(rows) and row["sample"]["role"] == "monolith"
                       and timeout.metered_empty(r,row["cap"]) and 0 <= row["charge"] <= row["held"] or
                       row["provider"] == "deepseek" and metered_limit(r,row["cap"]))), "terminal_meter")
+    if revised:
+        require(auth["terms"]["schema"] == delivery.SCHEMA and g.tool_seconds == 15, "revision_parent")
+        return revision.verify(path,info,frame,seal,proof,rows,mail)
     if posted:
         require(auth["terms"]["schema"] == timeout.SCHEMA and g.tool_seconds == 15, "delivery_parent")
         return delivery.verify(path,info,frame,seal,proof,rows,mail)
@@ -176,6 +190,7 @@ def linked(path, info, frame, seal, child, auth):
         inherited = (old["inbox_start"] == carry["inbox_start"] and
                      all(current[k] == parent[k] for k in ("funding","until","context","study","pair","owl")))
     require("crossing" not in auth and matches(current,proof) and inherited
+            and (policy is not revision or carry.get("unanswered") == proof["incoming"])
             and current["reviewed"] == hashed(proof) and current["id"] == carry["span"]
             and auth["stamp"] == carry["authority"] == hashed(current)
             and current["previous"] == carry["previous"] == frame["grant"] and carry["block"] == 1
@@ -194,14 +209,14 @@ def linked(path, info, frame, seal, child, auth):
 
 
 def finite(obj):
-    return {timeout.SCHEMA: timeout, delivery.SCHEMA: delivery}.get(obj["schema"])
+    return {timeout.SCHEMA: timeout, delivery.SCHEMA: delivery, revision.SCHEMA: revision}.get(obj["schema"])
 
 
 def allowed(obj):
     from . import period_epoch as epoch
     return ("reviewed" in obj and (obj["schema"], obj["allow"]) in
             ((epoch.CONTINUE, ALLOW),(epoch.RESIZE, RESIZE),(timeout.SCHEMA, timeout.ALLOW),
-             (delivery.SCHEMA, delivery.ALLOW)))
+             (delivery.SCHEMA, delivery.ALLOW), (revision.SCHEMA, revision.ALLOW)))
 
 
 def matches(obj, proof):

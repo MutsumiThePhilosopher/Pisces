@@ -527,6 +527,10 @@ class Span:
         policy=period_terminal.finite(o)
         if policy:
             p.carry["inbox_start"]=policy.inbox_start(self.start,p.started)
+        if not self.index and policy is period_terminal.revision:
+            require(self.terminal and self.terminal["epoch"]==report["epoch"] and self.funded
+                    and g.managed_image and period_terminal.matches(o,self.terminal),"revision_owner")
+            report["unanswered"]=p.carry["unanswered"]=uid(self.terminal["incoming"])
         if o["schema"]==refresh.SCHEMA:
             p.carry["study_debit"]=refresh.fee(o)
         if not self.index and self.crossing:

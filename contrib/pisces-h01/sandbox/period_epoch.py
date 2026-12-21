@@ -17,12 +17,13 @@ from . import managed_period as owner,period_pair,period_window,period_span as s
 from . import period_refresh as refresh
 from . import period_timeout as timeout
 from . import period_delivery as delivery
+from . import period_revision as revision
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
@@ -39,6 +40,8 @@ def same_scope(obj,parent):
         if (obj.get("owl")!=OWL or
                 obj["schema"]==CONTINUE and obj["reading"]!=parent.get("reading")):
             return False
+    if obj["schema"]==revision.SCHEMA:
+        return revision.same_scope(obj,parent)
     if obj["schema"]!=RESIZE:
         return all(obj[k]==parent[k] for k in FIXED)
     return (obj["allow"] in (RAISE_OUTPUT,period_terminal.RESIZE) and parent["schema"] in (NEW,CONTINUE)
@@ -106,7 +109,8 @@ def closed(base,report,now):
             and stamp["mail"]==frame["mail"] and (interrupted or not stamp.get("recovered") and "recovery" not in frame)
             and summary["grant"]==report["last_grant"] and summary["started"]==summary["ended"]
             and (reviewed or not summary["failures"])
-            and not any(summary[k] for k in ("unanswered","mailbox","tools","queued","inflight","computing"))
+            and summary["unanswered"]==int(bool(terminal and terminal["schema"]==revision.PROOF))
+            and not any(summary[k] for k in ("mailbox","tools","queued","inflight","computing"))
             and (interrupted or not os.path.lexists(path/"stage"))
             and not any(os.path.lexists(path/k) for k in ("owner-revoked","returned","halt"))
             and not os.path.lexists(folder/"halt"),"epoch_not_closed")
@@ -301,7 +305,7 @@ def bind(obj,report,template,book,now,target,pair):
             and prior.backends["deepseek"].max_output==terms["flash_output"]
             and obj["max_output"]==obj["flash_output"] and obj["max_output"] in FLASH_STREAMS
             and obj["export"]==carry["export"]==period_pair.EXPORT
-            and obj["material"]==carry["material"]==period_pair.DISPLAY
+            and carry["material"]==terms["material"] and obj["material"] in (period_pair.DISPLAY,period_pair.ORIGINAL)
             and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
             and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(obj["flash_output"],target=requested)
             and all(integer(obj[k])==v for k,v in balance.terms().items()),"funding_scope")

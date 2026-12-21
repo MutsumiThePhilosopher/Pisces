@@ -152,6 +152,7 @@ def continuation(prior,info,frame,rows,adoption,obj,start,controls,*,installed=T
 MONEY="pisces.paired.amount/1"
 CASH_AUTH="one-drained-remainder-under-original-peak-cny"
 DISPLAY="paired-device-filtered-deepseek-until-revocation"
+ORIGINAL="paired-device-verbatim-deepseek-until-revocation"
 PRICE_KEYS=tuple(k for k in KEYS if k!="flash_calls")+("paid_micro_cny","material","target","max_output")
 
 

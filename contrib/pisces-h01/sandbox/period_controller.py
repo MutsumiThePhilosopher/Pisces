@@ -198,8 +198,8 @@ async def run(home, file, channels):
                                 backend.mail=Client(backend)
                                 dm=Paired(h,None,frame["started"],link=backend.mail,real=real)
                                 dm.unanswered=admission.get("unanswered")
-                                if dm.unanswered and admission.get("crossed_review"):
-                                    check=admission["crossed_review"]
+                                check=admission.get("crossed_review") or admission.get("terminal_review")
+                                if dm.unanswered and check:
                                     require(real and grant.managed_image and check["grant"]==v.grant
                                             and check["epoch"]==v.epoch==journal.epoch-1
                                             and check["incoming"]==dm.unanswered

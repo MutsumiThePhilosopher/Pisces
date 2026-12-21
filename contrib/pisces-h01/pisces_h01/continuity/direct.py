@@ -256,7 +256,7 @@ class Paired:
                      [change("reply",ident,row,data)], [row.ref,*refs],dict(id=ident, state=state))
 
     async def reauthorize(self):
-        """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
+        """One verified, unsubmitted ticket. Never resume a draft or a delivery lease."""
         from .policy import MIXED
         if self.error or self.pending_dm:
             return
@@ -268,15 +268,24 @@ class Paired:
             # A failed service is not a retry permit. This signed replay
             # describes the *unclaimed* latest job, not the earlier paid reply.
             from sandbox.period_crossed import PROOF,missed
+            from sandbox import period_revision
             check,self.crossed=self.crossed,None
-            u=self.j.get("unit",uid(check["withdrawn"]),required=True)
-            from .cognition_compute import known_unsent
-            require(check["schema"]==PROOF and self.real and self.g.grant.managed_image
+            if check["schema"]==period_revision.PROOF:
+                u=self.j.get("unit",uid(check["request"]),required=True)
+                require(check["evidence"]==period_revision.EVIDENCE and period_revision.missed(x)
+                        and check["receipt"]==hashed(u.data["receipt"]) and u.data["role"]=="monolith"
+                        and u.data["accounting"]=="known" and u.data["state"]=="completed",
+                        "revision_reply")
+            else:
+                from .cognition_compute import known_unsent
+                require(check["schema"]==PROOF and missed(x),"crossed_ticket")
+                u=self.j.get("unit",uid(check["withdrawn"]),required=True)
+                require(u.data["role"]=="notes" and known_unsent(u.data),"crossed_notes")
+            require(self.real and self.g.grant.managed_image
                     and self.g.grant.policy_version==MIXED and check["incoming"]==ident==x["id"]
-                    and check["ticket"]==hashed(x) and missed(x) and x["thread"]==self.thread
+                    and check["ticket"]==hashed(x) and x["thread"]==self.thread
                     and x["epoch"]==u.data["epoch"]==check["epoch"]==self.j.epoch-1
-                    and x["grant"]==u.data["grant"]==check["grant"]!=self.j.grant
-                    and u.data["role"]=="notes" and known_unsent(u.data),"crossed_reply")
+                    and x["grant"]==u.data["grant"]==check["grant"]!=self.j.grant,"crossed_reply")
             if not 0<=self.j.clock()-x["received"]<10_800_000:
                 return
         else:

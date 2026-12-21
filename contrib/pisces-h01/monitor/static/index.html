@@ -55,7 +55,7 @@
           <div class="heading"><h3 id="vendorTitle"></h3><button id="vendorClose" type="button">收起</button></div>
           <div class="vendor-label"><strong>接口返回的推理文本</strong><span id="vendorState" class="pill good" role="status"></span></div>
           <div id="vendorBody" tabindex="0"></div>
-          <p class="muted">生成中的片段可能随后被修正。它们与正式笔记分开保存。</p>
+          <p class="muted">新授权下，配对设备原样显示 DeepSeek 返回的文本，可能包含敏感信息。生成中的片段可能随后修正，旧记录保留原有遮盖。</p>
           <button id="vendorFollow" type="button">跟随最新调用</button>
         </section>
         <section id="calls" class="card" aria-label="逐次调用" hidden></section>
@@ -92,7 +92,7 @@
         </section>
         <details class="panel help"><summary>这些记录来自哪里？</summary>
           <p>运行信号来自控制端的时间和调用预留。文字来自原生轨迹中明确留下的记录。持续调度模式在每段活动结束后显示经过筛选的节选，时段结束时才封存。旧版按轮封存后显示。</p>
-          <p>思考笔记是她主动记录的文字。推理 token 只显示计数。分页回显可能来自书架或笔记，网页回显须与读取回执吻合。回显不证明理解。长段落会截取，疑似凭据和私聊原始消息不展示。</p>
+          <p>思考笔记是她主动记录的文字。活动摘要显示推理 token 计数，配对设备可在单独的面板查看 DeepSeek 返回的推理文本。分页回显可能来自书架或笔记，网页回显须与读取回执吻合。摘要会截取长段落，隐藏疑似凭据和私聊原文。</p>
           <p>打开时约每 3 秒更新，在后台自动隐藏。运行中的单次调用可能超过 5 分钟，只有连续无进展才触发空闲超时。授权时段另有固定截止时间。</p>
           <p>轮中私信与自主轮共用额度。进入后续请求表示在送往模型的上下文中找到了这条消息，不能据此判断她是否读懂。关闭页面不影响运行，打开页面不会唤醒她。</p>
         </details>
