@@ -59,21 +59,41 @@ def stage_denial(reason):
         ". No file changes were committed. Worker output was withheld.").raw()
 
 
-def denial_proof(ident,worker,raw):
+def denial_proof(action,worker,raw):
+    ident = action["id"]
+    # A provider is allowed to name a tool call "block". Keep those receipts
+    # distinct from text blocks, preserving the original provider format.
+    if action["call"] is None:
+        return dict(schema="pisces.block_refusal/1", hash=hashed(raw),
+                    binding=hashed([ident, action["request"], None, worker, raw]))
     return dict(schema="pisces.stage_refusal/1",hash=hashed(raw),binding=hashed([ident,worker,raw]))
 
 
-def verified_denial(action,raw):
+def _bound_proposal(action):
+    # Broker.propose records an explicit null call for a fenced Bash block.
+    # A missing field or a tool receipt with its call removed is not a block.
+    call = action.get("call", False)
+    return (isinstance(action.get("request"), str)
+            and (call is None or isinstance(call, str) and bool(call))
+            and action.get("id") == key("proposal", action["request"], call or "block"))
+
+
+def _denial_matches(action,raw):
     proof=action.get("denial")
     reason=action.get("reason")
     return bool(proof and action["state"]=="cancelled" and action.get("rc")==0 and
-                action.get("attempts")==1 and action.get("call") and
+                type(action.get("attempts")) is int and action["attempts"]==1 and _bound_proposal(action) and
                 action.get("capability")=="staged_local" and action.get("started") and
                 action.get("pending") is None and action.get("effects")==[] and
                 not action.get("partial") and not action.get("published") and
                 action.get("result") and reason in STAGE_REFUSALS and
-                proof==denial_proof(action["id"],action["result"],raw) and
+                not action.get("timeout") and proof==denial_proof(action,action["result"],raw) and
                 raw==stage_denial(reason))
+
+
+def verified_denial(action,raw):
+    """Provider feedback always requires a real tool call."""
+    return bool(action.get("call") and _denial_matches(action,raw))
 
 
 class ClosedTimeout(Rejected):
@@ -110,8 +130,7 @@ def timeout_eligible(a):
             and a.get("reconciliation")=="effect_receipts_no_retry"
             and all(k in a for k in TIMEOUT_BINDING)
             and type(a.get("attempts")) is int and a["attempts"]==1
-            and isinstance(a["call"],str) and bool(a["call"])
-            and a["id"]==key("proposal",a["request"],a["call"])
+            and _bound_proposal(a)
             and type(a.get("started")) is int and type(a.get("ended")) is int
             and 0<a["started"]<=a["ended"] and a.get("rc",False) is None
             and a.get("result",False) is None and a.get("pending",False) is None
@@ -119,9 +138,13 @@ def timeout_eligible(a):
             and not any(a.get(k) for k in ("partial","published","denial")))
 
 
-def verified_timeout(action,raw):
+def _timeout_matches(action,raw):
     return bool(action.get("timeout") and timeout_eligible(action) and raw==timeout_result()
                 and action["timeout"]==timeout_proof(action,raw))
+
+
+def verified_timeout(action,raw):
+    return bool(action.get("call") and _timeout_matches(action,raw))
 
 
 def limited(raw, size):
@@ -294,12 +317,12 @@ class Job:
         self.b.check(self.u)
         row = self.j.get("action", self.id, required=True)
         a = row.data
-        require(row.ref == receipt and a["request"] == self.u["request"]
+        require(row.ref == receipt and a["id"] == self.id and a["request"] == self.u["request"]
                 and a["run"] == self.run and a["attempts"] == 1
                 and not a.get("pending") and not a.get("partial")
                 and (a["state"] in ("finished", "failed") and a["result"] == hashed(raw)
-                     and a["rc"] == raw["rc"] or verified_denial(a, raw)
-                     or verified_timeout(a, raw)), "unverified_tool")
+                     and a["rc"] == raw["rc"] or _denial_matches(a, raw)
+                     or _timeout_matches(a, raw)), "unverified_tool")
         return raw
 
     async def audit(self, state="running", **details):
@@ -622,15 +645,16 @@ class Job:
                     proof["explicit"]=dict(kind="final",text=report.final,more=False)
             if (self.denial and state=="cancelled" and reason in STAGE_REFUSALS and
                     not self.effects and not self.pending and report and report.rc==0):
-                proof["denial"]=denial_proof(self.id,self.feedback,self.denial)
+                proposal=self.j.get("action",self.id,required=True).data
+                proof["denial"]=denial_proof(proposal,self.feedback,self.denial)
             outcome=dict(ended=self.j.clock(),reason=reason,sizes=self.sizes,
                          rc=report.rc if report else None,result=self.feedback,refusals=self.refusals)
             if (closed_timeout and not self.cancelled and not self.g.draining and not self.product
-                    and self.u["provider"]=="deepseek" and self.u["mode"]=="tools"
                     and self.g.valid(self.u)):
                 action=dict(self.j.get("action",self.id,required=True).data,state=state,
                             effects=self.effects,pending=self.pending,**outcome)
-                if timeout_eligible(action):
+                if timeout_eligible(action) and (action["call"] is None or
+                        self.u["provider"]=="deepseek" and self.u["mode"]=="tools"):
                     proof["timeout"]=timeout_proof(action,timeout_result())
             receipt = await self.audit(state,**outcome,**proof)
         if "timeout" in proof:
