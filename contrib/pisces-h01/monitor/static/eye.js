@@ -770,6 +770,7 @@ function ownerNumbers(s,stat){
   $("dmstate").className="pill"+(s.eligible&&!m.unknown?" good":"");
   if(s.linked){
     row("dm","最近成功检查",clock(s.last_poll));
+    if(s.initiative_limit==="unlimited")row("dm","主动分享","总次数不限 · 每组间隔至少 5 分钟");
     row("dm","收到的消息和更正",fmt(m.received));
     row("dm","待处理",fmt(c.mailbox));
     if(c.unanswered)row("dm","时段结束前未能回复",fmt(c.unanswered));

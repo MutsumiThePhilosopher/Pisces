@@ -1,5 +1,5 @@
 """The paired dashboard shows one budget window across blocks and maintenance."""
-from dataclasses import asdict
+from dataclasses import asdict,replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -53,10 +53,27 @@ class FundedDisplay(unittest.TestCase):
         store.save(old,"drained",dict(grant=g.id,root=self.root,digest=digest,
                    proof=[],report=dict(used=0),mail=mail,confirmed_hash=hashed({})))
         store.save(old,"sealed",dict(generation=info["previous"]+1,root=self.root,digest=digest,
-                   replay_matches=True,stopped=True,ok=True,pending={},reason="drain"))
+                   replay_matches=True,stopped=True,ok=True,pending={},reason="drain" if block==1 else "rounds"))
         live=span.next_grant(g,spent,uuid4(),start,start+10800,self.case.c.c,live=False,
-                   target=524288,terra_target_tokens=400000,output=obj["flash_output"],owl=epoch.OWL)
+                   target=524288,terra_target_tokens=400000,output=obj["flash_output"],owl=epoch.OWL,
+                   unlimited=obj["initiatives"]==epoch.UNLIMITED)
         return self.save(live,obj,start,self.now,block,g.id,digest)
+
+    def test_signed_uncapped_view_survives_spending_and_rejects_changed_scope(self):
+        ident=uuid4()
+        terms=dict(self.obj,id=ident,initiatives=epoch.UNLIMITED,
+                   funding=dict(self.obj["funding"],id=ident))
+        grant=span.next_grant(self.old[2],span.Meter(),uuid4(),self.now,self.now+10800,
+                self.case.c.c,live=False,target=524288,terra_target_tokens=400000,
+                output=terms["flash_output"],owl=epoch.OWL,unlimited=True)
+        current=self.save(grant,terms,self.now,self.now,1,self.old[2].id,self.first[1]["previous_digest"])
+        self.assertEqual(list(readout.prior_periods(current)),[])
+        with self.assertRaisesRegex(Rejected,"initiative_authority"):
+            list(readout.prior_periods((*current[:2],replace(grant,initiative_limit=3))))
+        spent=span.Meter(groups=5,flash=4505,terra=300,submitted=5)
+        second=self.step(current,terms,self.now+10800,2,spent)
+        self.assertEqual(len(list(readout.prior_periods(second))),1)
+        self.assertEqual(second[2].flash_paid_micro,4505)
 
     def test_unified_seal_and_display_require_same_mode_as_signed_terms(self):
         ident=uuid4()

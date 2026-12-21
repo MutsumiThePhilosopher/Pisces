@@ -12,7 +12,7 @@ import os
 from pisces_h01.codec import fields,hashed,require,uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import integer,digest
-from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS
+from pisces_h01.continuity.policy import EXTENDED_MICRO,FLASH_LONG,TERRA_TOTAL,MIXED,OWL,PAIRED_OUTPUT,FLASH_STREAMS,UNLIMITED
 from . import managed_period as owner,period_pair,period_window,period_span as span,period_crossed,period_terminal,period_late
 
 UNIFIED="pisces.unified-agency/1"
@@ -30,6 +30,11 @@ FUNDS=("anchor","id","issued","receipt")
 
 def check_agency(terms,carry,grant):
     """The signed terms, carried authority and actual scheduler must agree."""
+    if grant.initiative_limit==UNLIMITED or terms.get("initiatives")==UNLIMITED:
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and grant.initiative_limit==terms.get("initiatives")==UNLIMITED,
+                "initiative_authority")
     if grant.scheduling.unified_agency:
         require(grant.managed_image and terms.get("schema") in SCHEMAS
                 and terms.get("owl")==carry.get("owl")==OWL
@@ -38,11 +43,21 @@ def check_agency(terms,carry,grant):
         require("agency" not in terms and "agency" not in carry,"agency_authority")
 
 
+def metered(obj,balance):
+    expected=balance.terms(unlimited=obj["initiatives"]==UNLIMITED)
+    return all(type(obj[k]) is type(v) and obj[k]==v for k,v in expected.items())
+
+
 def same_scope(obj,parent):
     """Only the explicit, one-way operator handoff may change both output caps."""
     if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
         return False
     if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
+        return False
+    unlimited=obj["initiatives"]==UNLIMITED
+    if unlimited and obj.get("owl")!=OWL:
+        return False
+    if obj["schema"]!=NEW and unlimited!=(parent["initiatives"]==UNLIMITED):
         return False
     if "reading" in obj:
         # The operator may attach an explicit set at authorization. Never
@@ -199,7 +214,7 @@ def reconcile(base,guard,report,now):
                     and carry["inbox_start"]==inbox,"epoch_continuation")
         require(carry["origin"]==inbox,"epoch_origin")
         delta=before(points[terms["funding"]["anchor"]],points[terms["previous"]])
-        require(all(terms[k]==v for k,v in delta.terms().items()),"epoch_meter")
+        require(metered(terms,delta),"epoch_meter")
         parent,end=terms,reason
     proof=boundary(base,report["last_grant"],total,parent)
     return Book(parent,end,total,points,proof,inbox,review,legacy["window"]),template
@@ -285,7 +300,7 @@ def bind(obj,report,template,book,now,target,pair):
             and obj["material"]==carry["material"]==period_pair.DISPLAY
             and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
             and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(obj["flash_output"],target=requested)
-            and all(integer(obj[k])==v for k,v in balance.terms().items()),"funding_scope")
+            and metered(obj,balance),"funding_scope")
     return hashed(obj),balance,inbox
 
 

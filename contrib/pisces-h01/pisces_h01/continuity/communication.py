@@ -48,7 +48,7 @@ def offer(g, j, inv, remaining, version, *, tools=False):
                 return None
             op = "answer"
             text = "Follow-up for the question and initial reply in focus. "
-        elif initiative_used(j)<g.initiative_limit:
+        elif g.permits_initiative(initiative_used(j)):
             if g.scheduling.unified_agency and any(
                     r.data["grant"]==j.grant and r.data["state"] in ("queued","composing","composed","delivering")
                     for r in j.items("reply").values()):

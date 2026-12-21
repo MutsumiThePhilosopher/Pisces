@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 import re
 import time
+from typing import Literal
 
 from .. import meter
 from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
@@ -20,6 +21,7 @@ OPTIONAL = ("resume", "steer", "interrupt", "terminal_cancel", "persistent", "to
 PUBLIC = frozenset(("public", "synthetic"))
 PAIRED = ("private","workspace","slack","public")
 MIXED = "paired.flash.1"
+UNLIMITED = "unlimited"
 OWL = "pisces.owl.monolith/1"
 FLASH_MAX = 50
 FLASH_OUTPUT = 4096
@@ -190,7 +192,7 @@ class Grant:
     reply_parts: int = 1
     coalesce_ms: int = 0
     followups: bool = False
-    initiative_limit: int = 0
+    initiative_limit: int | Literal["unlimited"] = 0
     steering: bool = False
     auxiliary: bool = False
     tool_seconds: int = 15
@@ -220,7 +222,8 @@ class Grant:
         flag(self.followups)
         integer(self.reply_parts, 1, 3)
         integer(self.coalesce_ms, 0, 5000)
-        integer(self.initiative_limit, 0, 6)
+        if self.initiative_limit != UNLIMITED:
+            integer(self.initiative_limit, 0, 6)
         require(self.paired_dm or not (self.followups or self.initiative_limit or self.reply_parts>1),
                 "unpaired")
         flag(self.steering)
@@ -258,12 +261,15 @@ class Grant:
         if self.flash_paid_micro is not None:
             require(self.policy_version==MIXED,"flash_authority")
             integer(self.flash_paid_micro,0,FLASH_MICRO if self.terra_spent is None else EXTENDED_MICRO)
+        if self.initiative_limit == UNLIMITED:
+            require(self.managed_image and self.mode=="active", "initiative_scope")
         if self.policy_version==MIXED:
             require(self.mode=="active" and self.primary=="codex" and self.paired_dm and
                     not self.steering and not self.auxiliary and not self.web_reads and
                     tuple(self.backends)==("codex","deepseek") and
                     self.profiles[0].mode=="codex_ephemeral" and
-                    self.profiles[0].limit==self.calls and self.initiative_limit<=3,
+                    self.profiles[0].limit==self.calls and
+                    (self.initiative_limit==UNLIMITED or self.initiative_limit<=3),
                     "mixed_scope")
             from .providers.tariff import companion
             priced=self.flash_paid_micro is not None
@@ -285,6 +291,11 @@ class Grant:
             one(e, ("high", "max"))
         for profile in self.profiles:
             require(profile.limit <= self.calls, "provider_limit")
+
+    def permits_initiative(self, used):
+        """Only an explicit paired grant may omit the cumulative group count."""
+        integer(used)
+        return self.initiative_limit == UNLIMITED or used < self.initiative_limit
 
     @property
     def managed_image(self):

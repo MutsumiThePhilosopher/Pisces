@@ -18,7 +18,7 @@ from pisces_h01.continuity.journal import integer
 from pisces_h01.continuity.policy import (Grant,MIXED,TERRA_TOTAL,TERRA_HOLD,EXTENDED_MICRO,
                                              FLASH_OUTPUT,FLASH_LONG,OWL)
 from pisces_h01.continuity.providers.tariff import companion
-from pisces_h01.continuity.policy import selected,window as token_window
+from pisces_h01.continuity.policy import UNLIMITED,selected,window as token_window
 from . import period_grant,period_pair,period_status,period_service,period_review,period_window,period_queue,period_crossed,period_terminal,period_late
 from .native import BASE
 
@@ -52,7 +52,7 @@ class Meter:
     rounds: int=0
     flash_calls: int=0
 
-    def add(self,entries,groups,rounds,local):
+    def add(self,entries,groups,rounds,local,*,unlimited=False):
         tokens,cash,ds,sent,empty=0,0,0,0,integer(local,0,2)
         for x in entries:
             require(x["resolved"],"unknown_usage")
@@ -69,7 +69,7 @@ class Meter:
                 require(x["provider"]=="deepseek","unknown_route")
                 cash+=integer(x["charge"],0,x["held"])
                 ds+=1
-        return Meter(self.terra+tokens,self.flash+cash,self.groups+integer(groups,0,3),
+        return Meter(self.terra+tokens,self.flash+cash,self.groups+integer(groups,0,sent if unlimited else 3),
                      self.submitted+sent,self.unsubmitted+empty,self.rounds+integer(rounds,0,36),
                      self.flash_calls+ds)
 
@@ -78,8 +78,9 @@ class Meter:
         return self.terra+TERRA_HOLD<=TERRA_TOTAL and (
             self.flash+flash.price(flash.max_input,flash.max_output)<=EXTENDED_MICRO)
 
-    def terms(self):
-        return dict(terra_spent=self.terra,paid_micro_cny=self.flash,initiatives=3-self.groups)
+    def terms(self,*,unlimited=False):
+        return dict(terra_spent=self.terra,paid_micro_cny=self.flash,
+                    initiatives=UNLIMITED if unlimited else 3-integer(self.groups,0,3))
 
 
 def account(base,guard,report,*,review=None,window=None,checkpoints=None):
@@ -154,7 +155,10 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
         groups={uid(x["request"]) for x in attempts if x["purpose"]=="share"}
         mark=frame.get("recovery",{})
         local=mark.get("local_slots",0)-int(bool(mark.get("outer")))
-        balance=balance.add(rows,len(groups),frame["summary"]["started"],local)
+        if g.initiative_limit==UNLIMITED:
+            require(groups <= {r["id"] for r in rows if not r["withdrawn"]},"initiative_receipts")
+        balance=balance.add(rows,len(groups),frame["summary"]["started"],local,
+                            unlimited=g.initiative_limit==UNLIMITED)
         generation-=1
         tail=info["previous_digest"]
         if "carry" not in info:
@@ -336,10 +340,12 @@ def verified_terra(profile,limit):
     return replace(profile,verified_window_tokens=limit)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,terra_verified=None,terra_target_tokens=None,agency=None):
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,
+               terra_verified=None,terra_target_tokens=None,agency=None,unlimited=False):
     if output is None:
         output=prior.backends["deepseek"].max_output
-    require(balance.room(output,target=target) and 0<=balance.groups<=3 and
+    require(type(unlimited) is bool and (not unlimited or owl==OWL)
+            and balance.room(output,target=target) and 0<=balance.groups and (unlimited or balance.groups<=3) and
             MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
             "insufficient_span")
     calls=controls.shared_requests
@@ -367,7 +373,8 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
                      unified_agency=agency==UNIFIED)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
-             profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,initiative_limit=3-balance.groups,
+             profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
+             initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
              flash_paid_micro=balance.flash,terra_spent=balance.terra)
 
 
@@ -505,7 +512,8 @@ class Span:
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
-                     terra_target_tokens=terra_target(o),agency=o.get("agency"))
+                     terra_target_tokens=terra_target(o),agency=o.get("agency"),
+                     unlimited=o["initiatives"]==UNLIMITED)
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,

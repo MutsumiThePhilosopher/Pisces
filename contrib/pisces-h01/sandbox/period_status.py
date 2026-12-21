@@ -391,6 +391,7 @@ def snapshot(base,current_period,*,display=False):
         start=integer(info["start"]),until=integer(info["end"]),phase=phase,status=status,
         stop=phase if not live else None,ended=int((path/"sealed").stat().st_mtime) if closed else None,
         before=integer(info["previous"]),archived=bool(closed),rounds=g.rounds,
+        initiative_limit=g.initiative_limit,
         completed=counts["ended"],requests=g.calls,reserved=len(entries),linked=g.paired_dm,
         eligible=bool(fresh and not stopping and not draining and not waiting and not m["fault"]),
         drain_requested=draining,stop_requested=stopping,computing=bool(current and pulse.get("computing")),

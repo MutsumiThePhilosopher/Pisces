@@ -540,7 +540,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
         if new:
             require(funding["id"]==obj["id"] and funding["anchor"]==obj["previous"]
                     and old["until"]<=funding["issued"] and carry["origin"]==auth["started"]
-                    and all(obj[k]==v for k,v in span.Meter().terms().items()),"epoch_boundary")
+                    and epoch.metered(obj,span.Meter()),"epoch_boundary")
             return True
         previous=folder.parent/("span-"+uid(old["span"]))
         require(not previous.is_symlink() and (late or (crossing if reviewed else seal["reason"]=="drain")),"epoch_parent")

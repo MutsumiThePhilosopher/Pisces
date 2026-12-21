@@ -22,7 +22,7 @@ from pisces_h01 import limits, native_model
 from pisces_h01.codec import canonical, hashed, millis, one, parse, require, uid
 from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
-from pisces_h01.continuity.policy import Backend, Grant, MIXED
+from pisces_h01.continuity.policy import Backend, Grant, MIXED, UNLIMITED
 from pisces_h01.continuity.providers.codex_session import Codex
 from . import (archive_policy, connected, managed_slots, night_review, period_grant,
                period_service, sealed, slack_pair, vault, web_gate)
@@ -394,7 +394,8 @@ def receipts(path):
     details=read(path/"grant")
     g=Grant.load(details["authority"])
     carry=details.get("carry",{})
-    if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry):
+    if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry
+                                 or g.initiative_limit==UNLIMITED):
         from .period_epoch import check_agency
         folder=private(path.parent/("span-"+uid(carry.get("span"))),True)
         record=read(folder/"authority")
