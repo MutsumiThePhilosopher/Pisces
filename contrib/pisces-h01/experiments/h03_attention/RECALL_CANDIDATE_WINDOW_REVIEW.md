@@ -9,3 +9,8 @@ Matched exact old base failed 18.190s: after 96 recent blank notebooks plus priv
 Additional 12/12 existing two-hop, stale leaf, hidden support, excerpt, ranking revocation, input/output and optional encoder tests passed 19.347s. Updated original shadow experiment now tests native route (no monkeypatch), 2/2 pass 14.350s. 15 distinct positive outcomes plus one matched expected red; aborted first green uncounted. The native typed-read park diagnostic fixture's removed allowed attribute is migrated to actual owner.authorize checks, but that separate long-tool experiment was not rerun here and no concurrency improvement is claimed.
 
 CPU/local mock-provider only. No real models, production, remote writes, or deployment.
+
+
+## Reproducing the review
+
+The copy of `recall_candidate_window_e01a632_review.patch` in this checkout omits the Git mail footer and normalizes empty context lines. Its SHA256 is `ed2b694a32a02350549066029a1a081220f159830138e50674141aa1130bc563`. The original at `1e46b01` has SHA256 `a31baa5f8ce5683145632778f35ce86ae6baf849fd106ffb02c1d40cee4a3dc9`. Both copies produce the same Git tree on the base above.

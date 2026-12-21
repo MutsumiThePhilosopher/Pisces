@@ -17,7 +17,7 @@ index 9806d70..47668d3 100644
 --- a/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
 +++ b/contrib/pisces-h01/experiments/h03_attention/test_native_read_park.py
 @@ -5,6 +5,7 @@ from unittest.mock import patch
- 
+
  import test_managed_direct as direct_fixture
  from deep_fixture import HTTP, call, chat, profile
 +from pisces_h01.codec import Rejected
@@ -54,13 +54,13 @@ index c0ede91..5eb8b2d 100644
 -
  from recall_window import useful_worksets
  from test_native_sources import AsyncCase, Threads
- 
- 
+
+
  class RecallWindow(AsyncCase):
 -    def test_blank_worksets_displace_old_evidence_before_lexical_ranking(self):
 +    def test_blank_worksets_no_longer_displace_old_evidence_before_lexical_ranking(self):
          from pisces_h01.continuity import cognition_loop
- 
+
          async def run(j, tid, gate, _):
 @@ -15,13 +13,11 @@ class RecallWindow(AsyncCase):
              for i in range(96):
@@ -83,7 +83,7 @@ index 17e1554..0c9a58c 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
 +++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
 @@ -30,21 +30,28 @@ class CognitiveLoop:
- 
+
      def _memory(self, authorized, query):
          j = self.j
 -        rows = nlargest(96,j.items("workset").values(),key=lambda w:j.events[w.ref]["seq"])
@@ -185,6 +185,3 @@ index 0000000..65301a0
 +            self.assertEqual(replay(self.control).checksum(),j.checksum())
 +        self.drive(run,scheduling=Scheduling(image_cognition=True,broadcast=False),
 +                   options=dict(workspace=True))
--- 
-2.56.1
-

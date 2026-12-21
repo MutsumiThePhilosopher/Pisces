@@ -158,9 +158,6 @@ index 0000000..fee8ea2
 +
 +    def test_unknown_responder_receipt_blocks_a_next_compute_without_repeating_read(self):
 +        self.exercise(True)
--- 
-2.56.1
-
 
 From b60ac100ce91311569ff6778cfb82de03e76b757 Mon Sep 17 00:00:00 2001
 From: Owl <owl@local.invalid>
@@ -211,15 +208,15 @@ index fee8ea2..841a2cd 100644
 @@ -7,7 +7,7 @@ from threading import Event
  from types import SimpleNamespace
  from unittest.mock import patch
- 
+
 -from continuity_fixture import AsyncCase, Provider, invoke
 +from continuity_fixture import AsyncCase, Provider, invoke, message
  from deep_fixture import HTTP, call, chat
  from pisces_h01.codec import Rejected, canonical
  from pisces_h01.continuity import tools
 @@ -23,7 +23,7 @@ from pisces_h01.continuity.threads import Threads
- 
- 
+
+
  class TypedReadParkGateway(AsyncCase):
 -    def exercise(self,unconfirmed):
 +    def exercise(self,unconfirmed,revise=False):
@@ -288,12 +285,9 @@ index fee8ea2..841a2cd 100644
                      self.assertEqual(owner.stop_reason(),"reconciliation_required")
                  self.assertEqual(replay(self.control).checksum(),j.checksum())
 @@ -141,3 +151,6 @@ class TypedReadParkGateway(AsyncCase):
- 
+
      def test_unknown_responder_receipt_blocks_a_next_compute_without_repeating_read(self):
          self.exercise(True)
 +
 +    def test_a_revision_during_park_cancels_old_read_without_releasing_stale_output(self):
 +        self.exercise(False,revise=True)
--- 
-2.56.1
-
