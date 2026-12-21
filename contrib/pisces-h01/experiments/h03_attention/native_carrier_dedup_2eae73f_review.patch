@@ -1,0 +1,376 @@
+From b4f5d1a3c42ec2602c24650c626d10c970ce914f Mon Sep 17 00:00:00 2001
+From: Owl <owl@local>
+Date: Mon, 21 Dec 2026 04:22:26 -0500
+Subject: [PATCH] Deduplicate exact shared native carrier with signed proof and
+ original gates
+
+---
+ .../h03_attention/CURRENT_CARRIER_DEDUP.md    |   7 +
+ .../test_current_native_carrier.py            | 181 ++++++++++++++++++
+ .../pisces_h01/continuity/cognitive_view.py   |  57 +++++-
+ .../pisces_h01/continuity/context.py          |  23 ++-
+ .../pisces_h01/continuity/gateway.py          |   3 +-
+ 5 files changed, 267 insertions(+), 4 deletions(-)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/CURRENT_CARRIER_DEDUP.md
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/test_current_native_carrier.py
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/CURRENT_CARRIER_DEDUP.md b/contrib/pisces-h01/experiments/h03_attention/CURRENT_CARRIER_DEDUP.md
+new file mode 100644
+index 0000000..e3b3016
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/CURRENT_CARRIER_DEDUP.md
+@@ -0,0 +1,7 @@
++# Exact shared/image native carrier deduplication (offline review)
++
++Pinned parent 2eae73f (bounded current recall). In the existing unified first reply path the exact same already-elected native card can be serialized again in shared_workspace. The correction only replaces that second body with a signed proof. It requires exact id, card ref, native hash, kind, identical payload excluding explicit source_refs, shared work root and source provenance. No fuzzy text/data comparisons. The proof reconstructs the former shared row hash from the actual serialized carrier and remains bound to the packet manifest and original refs/domains/readset. Packet.validate rejects altered proof/carrier/root/hash; Gateway.valid checks both ordinary shared parts and proof-only parts with original shared source-current rules. The still-present native card owns observation/consumption credit; proof-only rows do not represent additional model-visible evidence. Nonmatching or absent image cards still have ordinary shared bodies.
++
++Actual synthetic Paired.poll (fake local service, real signed native projection) and Gateway first reply, no Host dispatcher. Old code failed 1/1 (3.867s) as the duplicate appeared in the ordinary included list. Final matched 4/4 passed 15.503s. For each and the exact same inputs, compile with alias recognition disabled then enabled; baseline and candidate manifests have identical refs, domains, shown, readset, first_reply, candidate rows; image and shared_working_memory unchanged. Each proof is exact previous shared manifest row plus native carrier coordinate. Actual packed packet 5672 -> 5482 bytes (190 bytes, 3.35%). Model-side continuity JSON body saving 170 bytes. Local synthetic provider only receives the corrected real packet. Native access receipt once for known completed, none for stale withdrawn board; replay agrees. Same-label distinct sources remain distinct; if image slots=0 ordinary shared carrier remains. Four forged binding/hash cases reject; reversible warm-state delta cannot inherit removed old table. No shell, reply claim, external delivery, live provider, namespace bypass, or deployment.
++
++This is one exact duplicate carrier correction, not unified competition, native multi-process acceptance, or all H03. No scheduler state added and no grant signature fields changed. The current review branch does not authorize a production installation.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_current_native_carrier.py b/contrib/pisces-h01/experiments/h03_attention/test_current_native_carrier.py
+new file mode 100644
+index 0000000..195c926
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_current_native_carrier.py
+@@ -0,0 +1,181 @@
++"""Actual Gateway first reply with trusted synthetic pairing, no dispatcher."""
++import json
++from contextlib import nullcontext
++from copy import deepcopy
++from dataclasses import replace
++from unittest.mock import patch
++
++import test_managed_direct as direct_fixture
++from native_sources import observed, snapshot
++from pisces_h01.codec import Rejected, canonical, hashed
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.increment import state_apply, state_delta, write
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.workspace import optional
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke
++
++
++class CurrentNativeCarrier(AsyncCase):
++    setUp = direct_fixture.Direct.setUp
++    post = direct_fixture.Direct.post
++
++    def test_exact_alias_preserves_shared_provenance_and_workset(self):
++        self.exercise("alias")
++
++    def test_stale_alias_rejected_after_board_revision(self):
++        self.exercise("stale")
++
++    def test_without_image_presentation_keeps_shared_wire_body(self):
++        self.exercise("fallback")
++
++    def test_distinct_same_label_cards_preserve_both_sources(self):
++        self.exercise("distinct")
++
++    def exercise(self, arm):
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            threads.revise(tid, 1, {"note": "Retain this stable comparison."})
++            _, work = threads.get(tid)
++            other=threads.open("Second source",delta={"note":"An independent measurement."}) if arm=="distinct" else None
++            route=(tid,other) if other else (tid,)
++            host=Host(gate,self.native) # don't start native dispatcher
++            paired = Paired(host, self.store, self.start, route=lambda _: (route, ()))
++            ticket = self.post("What did the gauge show?")
++            self.assertEqual(await paired.poll(), ticket)
++            reply = j.get("reply", ticket, required=True).data
++            self.assertEqual(reply["author"], tid)
++            source, = snapshot(j, (reply["source"],)).values()
++            card = optional("coverage_gap", {"reading": "native reading"},
++                            [work.ref], j.clock(), .9)
++            board = gate.compiler.workspace
++            cards=[card]
++            if other:
++                second=optional("coverage_gap",{"reading":"native reading","qualifier":"second source"},
++                                [threads.get(other)[1].ref],j.clock(),.8)
++                cards.append(second)
++            collected = (cards, "normal", 4, 10000, [], 0)
++
++            async def replace_board(packet, activity, wire):
++                with patch.object(board, "_collect", return_value=([], "normal", 4, 10000, [], 0)):
++                    board.refresh()
++                return "a complete result"
++
++            if arm == "stale":
++                provider.respond = replace_board
++            frame = gate.image_cognition.frame
++            image_capacity = (patch.object(gate.image_cognition, "frame", side_effect=lambda inv, profile:
++                                            frame(inv, profile, slots=0))
++                              if arm == "fallback" else nullcontext())
++            from pisces_h01.continuity import cognitive_view
++            compile_packet=gate.compiler.compile
++            comparative=[]
++            def matched(*args,**kw):
++                with patch.object(cognitive_view,"workspace_carrier",return_value=None):
++                    baseline,baseline_rows=compile_packet(*args,**kw)
++                candidate,candidate_rows=compile_packet(*args,**kw)
++                comparative.append((baseline,baseline_rows,candidate,candidate_rows))
++                return candidate,candidate_rows
++            with patch.object(board, "_collect", return_value=collected), image_capacity, \
++                    patch.object(gate.compiler,"compile",side_effect=matched):
++                out = await gate.submit(invoke(tid))
++            self.assertEqual(out.usable, arm != "stale", out.receipt.reason)
++            self.assertIsNotNone(observed(j, out.id, (source,)))
++            packet, wire = provider.calls[-1]
++            self.assertEqual(packet.manifest["first_reply"]["ticket"], ticket)
++            payload = json.loads(wire["messages"][-1]["content"].split("\n", 1)[1])
++            baseline,old_rows,compiled,new_rows=comparative[-1]
++            self.assertIs(compiled,packet)
++            self.assertEqual(baseline.manifest["refs"],packet.manifest["refs"])
++            self.assertEqual(baseline.manifest["domains"],packet.manifest["domains"])
++            self.assertEqual(baseline.manifest["shown"],packet.manifest["shown"])
++            self.assertEqual(baseline.envelope["readset"],packet.envelope["readset"])
++            self.assertEqual(baseline.manifest["first_reply"],packet.manifest["first_reply"])
++            self.assertEqual(old_rows,new_rows)
++            old_data=json.loads(json.loads(baseline.raw)["messages"][-1]["content"].split("\n",1)[1])
++            self.assertEqual(old_data.get("shared_working_memory"),payload.get("shared_working_memory"))
++            self.assertEqual(old_data.get("image_workspace"),payload.get("image_workspace"))
++            for proof in packet.manifest.get("shared_workspace_proofs",()):
++                original,=[v for v in baseline.manifest["included"]
++                           if v["kind"]=="shared_workspace" and v["view"]==proof["view"]]
++                self.assertEqual(original,{k:v for k,v in proof.items() if k!="carrier"})
++            if arm=="alias":
++                self.assertGreater(len(baseline.raw),len(packet.raw))
++                print("matched compiled raw bytes",len(baseline.raw),"->",len(packet.raw))
++
++            if arm=="distinct":
++                displayed=[c["body"] for c in payload.get("image_workspace",())
++                           if c["kind"]=="coverage_gap"]+[c["data"] for c in payload.get("shared_workspace",())]
++                self.assertEqual(len(displayed),2)
++                self.assertEqual(sorted(c.get("qualifier","first") for c in displayed),
++                                 ["first","second source"])
++                proofs=packet.manifest.get("shared_workspace_proofs",())
++                all_views=[x["view"] for x in proofs]+[x["view"] for x in packet.manifest["included"]
++                                                       if x["kind"]=="shared_workspace"]
++                self.assertEqual({x["card"] for x in all_views},{card["id"],second["id"]})
++                self.assertEqual({x["work_ref"] for x in all_views},{work.ref,threads.get(other)[1].ref})
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++                return
++            if arm == "fallback":
++                self.assertNotIn("image_workspace", payload)
++                shared, = [row for row in packet.manifest["included"]
++                           if row["kind"] == "shared_workspace"]
++                self.assertNotIn("wire_alias", shared)
++                self.assertEqual(payload["shared_workspace"][0]["data"], card["_data"])
++                self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++                return
++            image, = [row for row in packet.manifest["included"]
++                      if row["kind"] == "image_workspace"]
++            self.assertFalse([row for row in packet.manifest["included"] if row["kind"]=="shared_workspace"])
++            shared, = packet.manifest["shared_workspace_proofs"]
++            native, = image["native_cards"]
++            self.assertEqual(native["id"], card["id"])
++            self.assertEqual((shared["view"]["card"], shared["view"]["card_ref"]),
++                             (native["id"], native["ref"]))
++            self.assertTrue({source.input_ref, work.ref, native["ref"]} <= set(shared["refs"]))
++            image_item, = [row for row in payload["image_workspace"]
++                           if row["refs"] == [native["ref"]]]
++            self.assertEqual(image_item["body"], dict(card["_data"], source_refs=[work.ref]))
++            self.assertNotIn("shared_workspace", payload)
++            self.assertEqual(shared["carrier"],native)
++            self.assertEqual(gate.j.get("unit",out.id).data["manifest"]["shared_workspace_proofs"],[shared])
++            self.assertEqual(gate.j.get("unit",out.id).data["readset"],packet.envelope["readset"])
++            if arm=="alias":
++                for attr,value in (("hash","0"*64),("carrier",dict(native,hash="0"*64)),
++                                   ("refs",[native["ref"]]),("view",dict(shared["view"],work_ref=native["ref"]))):
++                    forged=deepcopy(packet.manifest)
++                    forged["shared_workspace_proofs"][0][attr]=value
++                    invalid=replace(packet,manifest=forged,
++                                    envelope=dict(packet.envelope,manifest_hash=hashed(forged)))
++                    with self.assertRaises(Rejected):
++                        invalid.validate(provider.profile)
++                old_state=dict(payload,shared_workspace=[dict(id=native["id"],ref=native["ref"],
++                                     kind=card["kind"],data=card["_data"])])
++                self.assertEqual(state_apply(old_state,write(state_delta(old_state,payload))),payload)
++            self.assertTrue(set(shared["refs"])<=set(packet.manifest["refs"]))
++            old=dict(payload,shared_workspace=[dict(id=native["id"],ref=native["ref"],kind=card["kind"],data=card["_data"])])
++            self.assertGreater(len(canonical(old).encode())-len(canonical(payload).encode()),0)
++            reconstructed=json.loads(packet.raw)
++            reconstructed["messages"][-1]=write(old)
++            savings=len(canonical(reconstructed).encode())-len(packet.raw)
++            self.assertGreater(savings,0)
++            print("exact duplicate reinserted into same packet",len(packet.raw),"+",savings,"bytes")
++            from pisces_h01.continuity.workspace import seen
++            access=gate.j.get("access",seen(tid,native["id"]))
++            self.assertEqual(bool(access),arm!="stale")
++            if access:
++                self.assertEqual((access.data["ref"],access.data["request"]),(native["ref"],out.id))
++            updates=[change for event in j.order if j.events[event]["kind"]=="workspace.consumed"
++                     for change in j.detail(event)["changes"]
++                     if change["collection"]=="access" and change["id"]==seen(tid,native["id"])]
++            self.assertEqual(len(updates),int(arm!="stale"))
++            self.assertEqual(payload["shared_working_memory"][0]["work_ref"], work.ref)
++            self.assertEqual(payload["shared_working_memory"][0]["material"]["note"],
++                             "Retain this stable comparison.")
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertFalse(j.items("action") or self.native.rows("reply_claim"))
++            self.assertFalse(any(method == "chat.postMessage" for method, _ in self.web.calls))
++
++        self.drive(run, paired_dm=True, duration=240000, options={"workspace": True},
++                   scheduling=Scheduling(shared_mind=True, unified_agency=True,
++                                         image_cognition=True))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+index d67de35..a5a1d71 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+@@ -1,7 +1,7 @@
+ """Read-only, request-scoped view of explicitly shared work in one paired Pisces."""
+ from __future__ import annotations
+ 
+-from ..codec import key
++from ..codec import fields, hashed, key, require
+ from . import feedback
+ from .scope import retired_steps
+ from .threads import Threads, impression_stale
+@@ -175,6 +175,61 @@ def project(j, grant, inv, backend, board):
+         return items
+ 
+ 
++
++def workspace_carrier(image, frame, row):
++    """Alias only a proven identical card which actually fits the wire."""
++    value, proof = row["value"], row["binding"]
++    identity = (value["id"], value["ref"])
++    if identity!=(proof["card"],proof["card_ref"]) or "source_refs" in value["data"]:
++        return None
++    native=[x for x in frame["native_cards"] if (x["id"],x["ref"])==identity]
++    if len(native)!=1:
++        return None
++    native,=native
++    matches=[]
++    for item in image:
++        body=item["body"]
++        roots=body.get("source_refs")
++        if (item["kind"]==value["kind"] and item["refs"]==[value["ref"]]
++                and hashed(body)==native["hash"] and type(roots) is list
++                and proof["work_ref"] in roots and set(roots)<=set(row["refs"])
++                and {k:v for k,v in body.items() if k!="source_refs"}==value["data"]):
++            matches.append(item)
++    return native if len(matches)==1 else None
++
++
++def validate_workspace_proofs(manifest,data):
++    """Reconstruct proof-only shared cards from the exact serialized carrier."""
++    proofs=manifest["shared_workspace_proofs"]
++    image=[x for x in manifest["included"] if x["kind"]=="image_workspace"]
++    cards=data.get("image_workspace")
++    require(type(proofs) is list and proofs and len(image)==1 and type(cards) is list
++            and image[0]["hash"]==hashed(cards),"shared_workspace_proof")
++    used=set()
++    for part in proofs:
++        fields(part,("kind","refs","domains","view","carrier","hash"))
++        carrier=fields(part["carrier"],("id","ref","hash"))
++        p=part["view"]
++        ident,ref=carrier["id"],carrier["ref"]
++        identity=(ident,ref)
++        require(part["kind"]=="shared_workspace" and identity==(p["card"],p["card_ref"])
++                and identity not in used and carrier in image[0]["native_cards"]
++                and {ref,p["work_ref"],p["observation"],p["thread_ref"]}<=set(part["refs"])
++                and set(part["refs"])<=set(manifest["refs"])
++                and set(part["domains"])<=set(manifest["domains"])
++                and not any((c["id"],c["ref"])==identity for c in data.get("shared_workspace",())),
++                "shared_workspace_proof")
++        matches=[c for c in cards if c["refs"]==[ref] and hashed(c["body"])==carrier["hash"]]
++        require(len(matches)==1,"shared_workspace_proof")
++        card,=matches
++        roots=card["body"].get("source_refs")
++        value=dict(id=ident,ref=ref,kind=card["kind"],
++                   data={k:v for k,v in card["body"].items() if k!="source_refs"})
++        require(type(roots) is list and p["work_ref"] in roots and set(roots)<=set(part["refs"])
++                and hashed(value)==part["hash"],"shared_workspace_proof")
++        used.add(identity)
++
++
+ def live(j, e, part, board):
+     """Check exact material and registered provenance rather than caller-supplied text."""
+     if e["role"] not in ("responder","monolith"):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index 151ce7d..4d0a614 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ from dataclasses import dataclass
+ import hashlib
+ 
+-from ..codec import array, canonical, fields, hashed, name, one, parse, public_data, require, uid
++from ..codec import Rejected, array, canonical, fields, hashed, name, one, parse, public_data, require, uid
+ from ..codex_rpc import _body
+ from ..limits import SHARED_OUTPUT,PAIRED_OUTPUT
+ from .. import meter
+@@ -100,6 +100,14 @@ class Packet:
+         for item in m["included"]:
+             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
+         result = parse(self.raw, backend.wire_bytes)
++        if "shared_workspace_proofs" in m:
++            from .cognitive_view import validate_workspace_proofs
++            from .providers.increment import read
++            try:
++                require(e["role"]=="monolith","shared_workspace_proof")
++                validate_workspace_proofs(m,read(result["messages"][-1]))
++            except (KeyError,TypeError,ValueError,AttributeError,IndexError):
++                raise Rejected("shared_workspace_proof") from None
+         require(fields(result, ("system", "messages", "max_output"))["max_output"] == e["receive"],
+                 "bound_output")
+         if backend.target:
+@@ -146,6 +154,7 @@ class Compiler:
+             labels.add("private")
+         b.allows(labels, inv.role)
+         included, omitted, refs = [], [], set(inv.sources)
++        shared_workspace_proofs=[]
+         for sid in refs:
+             if sid in j.events:
+                 labels.update(j.events[sid]["domains"])
+@@ -459,13 +468,21 @@ class Compiler:
+                 data.pop("image_recall_citations",None)
+                 omitted.append(dict(kind="image_workspace",why="capacity"))
+         if shared_view and not probe and (inv.role=="responder" or first):
+-            from .cognitive_view import SCHEMA
++            from .cognitive_view import SCHEMA, workspace_carrier
+             view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
+                          ("workspace","shared_workspace"))
+             data["shared_mind_schema"]=SCHEMA
+             for kind,field in view_fields:
+                 for row in shared_view[kind]:
+                     b.allows(row["domains"],inv.role)
++                    if (field=="shared_workspace" and primary and "image_workspace" in data
++                            and (carrier:=workspace_carrier(data["image_workspace"],image_frame,row))):
++                        refs.update(row["refs"])
++                        labels.update(row["domains"])
++                        keys.update(row.get("dependencies",()))
++                        shared_workspace_proofs.append(dict(kind=field,refs=row["refs"],domains=row["domains"],
++                            hash=hashed(row["value"]),view=row["binding"],carrier=carrier))
++                        continue
+                     values=data.setdefault(field,[])
+                     values.append(row["value"])
+                     if not fits():
+@@ -518,6 +535,8 @@ class Compiler:
+                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
+                         system_hash=hashed(system), work_revision=w.version,
+                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
++        if shared_workspace_proofs:
++            manifest["shared_workspace_proofs"]=shared_workspace_proofs
+         if "image_workspace" in data:
+             if image_frame.get("peer_relay"):
+                 manifest["peer_relay"]=image_frame["peer_relay"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index ecfddcb..fa740c1 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -221,7 +221,8 @@ class Gateway:
+             return False
+         if effect and self.cfg.shared_mind:
+             from .cognitive_view import live as shared_live
+-            for part in unit.data["manifest"]["included"]:
++            manifest=unit.data["manifest"]
++            for part in (*manifest["included"],*manifest.get("shared_workspace_proofs",())):
+                 if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
+                         self.j,e,part,self.compiler.workspace):
+                     return False
+-- 
+2.56.1
+
