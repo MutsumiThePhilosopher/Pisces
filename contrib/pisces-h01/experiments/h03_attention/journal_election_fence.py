@@ -13,6 +13,7 @@ class NativeElectionFence:
     def __init__(self, election):
         self.election=election
         self.j=election.j
+        self.schema=getattr(election,"fence_schema",SCHEMA)
 
     def shown(self, manifest):
         """Only recognize election events written by this experiment."""
@@ -24,7 +25,7 @@ class NativeElectionFence:
             for ref in part["refs"]:
                 event=j.events.get(ref)
                 if (event and event["kind"]=="workspace.selected" and
-                    j.detail(ref)["facts"].get("experiment")==SCHEMA):
+                    j.detail(ref)["facts"].get("experiment")==self.schema):
                     parts.append((ref,part))
         return parts
 
@@ -37,12 +38,15 @@ class NativeElectionFence:
             return False
         event,part=matches[0]
         head=j.get("cursor",self.election.id)
-        if (not head or head.ref!=event or head.data["schema"]!=SCHEMA
+        if (not head or head.ref!=event or head.data["schema"]!=self.schema
                 or head.data["epoch"]!=envelope["epoch"] or head.data["epoch"]!=j.epoch
                 or head.data["grant"]!=envelope["grant"] or head.data["grant"]!=j.grant
                 or set(part["domains"])!=set(self.election.scope)):
             return False
         projected=set(part["refs"])-{event}
+        native=getattr(self.election,"projected_live",None)
+        if native is not None:
+            return native(head,projected,envelope)
         source={s["input_ref"]:s for s in head.data["sources"].values()}
         if not projected or not projected<=source.keys():
             return False
