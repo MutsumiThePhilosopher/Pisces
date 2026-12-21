@@ -1,0 +1,154 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_owner_derived_state.py b/contrib/pisces-h01/experiments/h03_attention/test_owner_derived_state.py
+new file mode 100644
+index 0000000..0dd6d8a
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_owner_derived_state.py
+@@ -0,0 +1,65 @@
++"""No duplicate mutable foreground eligibility or initial allocation cache."""
++from test_native_sources import AsyncCase, Threads
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import change, uuid4
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.owner_decision import authorize_transition
++
++
++class DerivedOwnerState(AsyncCase):
++    def test_ordinary_authority_tracks_only_existing_foreground(self):
++        async def run(j, tid, gate, _provider):
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                other = Threads(j).open("Other work")
++                Threads(j).transition(other, 1, "dormant", "hold other work")
++                self.assertNotIn("allowed", vars(owner))
++                with self.assertRaisesRegex(Rejected, "no_autonomous_lease"):
++                    owner.authorize(tid, "monolith")
++                await owner.opportunity()
++                self.assertEqual(owner.allowed, {tid})
++                owner.authorize(tid, "monolith")
++                with self.assertRaisesRegex(Rejected, "no_autonomous_lease"):
++                    owner.authorize(other, "monolith")
++                await owner.foreground
++                # Preserve the existing grant until the actual slice's finish.
++                owner.authorize(tid, "monolith")
++                await owner.finish()
++                self.assertFalse(owner.allowed)
++                with self.assertRaisesRegex(Rejected, "no_autonomous_lease"):
++                    owner.authorize(tid, "monolith")
++
++        self.drive(run, options={"workspace": True})
++
++    def test_initial_allocation_comes_from_committed_signed_row(self):
++        async def run(j, tid, gate, _provider):
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                self.assertNotIn("flash_exploration", vars(owner))
++                self.assertIsNone(owner.flash_exploration)
++                row = dict(schema="pisces.period/2", epoch=j.epoch,
++                           started=1, ended=0, subject=tid, at=j.clock(),
++                           state="admitted", lease=1, phase="native", segment=uuid4(),
++                           prior_ms=0, flash_exploration=tid)
++                authorize_transition(None, row, "launch")
++                j.emit("runtime.clock", [change("runtime", j.grant, None, row)])
++                self.assertEqual(owner.flash_exploration, tid)
++
++                prior = j.get("runtime", j.grant, required=True)
++                cancelled = dict(row, state="released", phase="closed_without_launch", started=0)
++                authorize_transition(prior.data, cancelled, "no_launch")
++                j.emit("runtime.clock", [change("runtime", j.grant, prior, cancelled)])
++                # A provisional first allocation is not a live provider-choice cache.
++                self.assertIsNone(owner.flash_exploration)
++
++                other = Threads(j).open("Later exploration")
++                previous = j.get("runtime", j.grant, required=True)
++                later = dict(row, subject=other, segment=uuid4(), flash_exploration=other)
++                authorize_transition(previous.data, later, "launch")
++                j.emit("runtime.clock", [change("runtime", j.grant, previous, later)])
++                self.assertEqual(owner.flash_exploration, other)
++
++        self.drive(run, options={"workspace": True})
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 1de2da0..dad129e 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -201,8 +201,6 @@ class Cognition:
+             self.next_open = self.until_rest
+         self.arbiter = Arbiter(self.cfg, previous)
+         self.failures = []
+-        self.allowed = set()
+-        self.flash_exploration=None
+         self.mail_version=None
+         self.previous = host.authorize
+         self.done = None
+@@ -214,6 +212,18 @@ class Cognition:
+         self.native_read_loan = native_read_loan
+         self.side_task, self.side_loan = None, None
+ 
++    @property
++    def allowed(self):
++        """The primary foreground lease is the only ordinary native owner."""
++        return frozenset((self.current[0],)) if self.foreground is not None and self.current else frozenset()
++
++    @property
++    def flash_exploration(self):
++        """Read the committed initial allocation, not a second mutable copy."""
++        prior=self.j.get("runtime",self.grant.id)
++        return (prior.data.get("flash_exploration") if prior and prior.data.get("epoch")==self.j.epoch
++                and prior.data.get("started",0)>0 else None)
++
+     def authorize(self, thread, role):
+         if self.previous:
+             self.previous(thread,role)
+@@ -562,7 +572,8 @@ class Cognition:
+         row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
+                    ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
+                    phase="native",segment=uuid4(),prior_ms=max(0,int((now-self.until_rest)*1000)))
+-        flash=tid if fresh and tid==offered else self.flash_exploration
++        flash=tid if fresh and tid==offered else (
++            previous.data.get("flash_exploration") if previous and previous.data.get("started",0)>0 else None)
+         if flash:
+             row["flash_exploration"]=flash
+         chosen=self.j.get("thread",tid,required=True)
+@@ -603,18 +614,15 @@ class Cognition:
+                 raise asyncio.CancelledError
+             return
+         self.arbiter.commit(decision)
+-        self.flash_exploration=flash
+         if assigned is not None:
+             self.mail_version=assigned
+         self.started = wake
+         self.current = (tid,measure(self.j,tid))
+-        self.allowed.add(tid)
+         self.foreground = asyncio.create_task(self.h.step(tid))
+         self.foreground.add_done_callback(lambda _:self.h.wake.set())
+ 
+     async def finish(self):
+         tid, prior = self.current
+-        self.allowed.discard(tid)
+         task, self.foreground = self.foreground,None
+         end = self.controls.monotonic()
+         self.until_rest = end+self.grant.rest_ms/1000
+@@ -817,7 +825,7 @@ class Cognition:
+         if self.dm:
+             await self.dm.release_pending()
+         self.h.authorize = self.previous
+-        self.allowed.clear()
++        self.foreground = None
+         await self.board.drain()
+         before=self.done
+         self.done = "force" if self.controls.reason=="force" else before or self.controls.status() or "interrupted"
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+index 64794dc..9acf929 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+@@ -192,7 +192,7 @@ def reserve(owner, parent, marker, borrower, *, automatic=False):
+                 or owner.started >= g.grant.rounds or not g.ledger.remaining()
+                 or not g.controls.room("monolith") or not owner.foreground
+                 or owner.foreground.done() or not owner.current or owner.current[0] != parent.thread
+-                or len(h.launches) != 1 or parent.host is not h or borrower in owner.allowed):
++                or len(h.launches) != 1 or parent.host is not h):
+             return None
+         ready, _ = owner.candidates()
+         if borrower == parent.thread or not any(item.thread == borrower for item in ready):
