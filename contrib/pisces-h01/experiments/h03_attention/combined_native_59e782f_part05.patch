@@ -1,0 +1,249 @@
+diff --git a/contrib/pisces-h01/tests/test_synthetic_common_memory.py b/contrib/pisces-h01/tests/test_synthetic_common_memory.py
+new file mode 100644
+index 0000000..f48f844
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_synthetic_common_memory.py
+@@ -0,0 +1,79 @@
++"""Same signed election for scope-visible native archive and body inputs."""
++from dataclasses import replace
++import json
++
++from continuity_fixture import AsyncCase, invoke, message
++from pisces_h01 import soma
++from pisces_h01.continuity.policy import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_world import atom, define
++
++
++class CommonMemory(AsyncCase):
++    def test_actual_signed_note_recall_and_body_cue_visibility_and_revision(self):
++        seen=[]
++        async def provider(packet,activity,wire):
++            seen.append((packet,json.loads(wire["messages"][-1]["content"].split("\n",1)[1])))
++            return "Understood."
++
++        async def run(j,tid,gate,p):
++            ts=Threads(j)
++            other=ts.open("Another visible focus")
++            blind=ts.open("Same domain, excluded by cue targeting")
++            old=ts.open("Archived inspection",delta={"note":"Aquifer fenwick latch armed west."})
++            old_ref=ts.get(old)[1].ref
++            ts.open("Private inspection",delta={"note":"Aquifer fenwick latch armed east."},
++                    domains=("private",))
++            cue=replace(message(tid,1,"Aquifer fenwick latch"),threads=(tid,other))
++            await gate.inbox.receive(cue)
++            with self.open() as r:
++                define(r,"temperature")
++                support=r.report(atom("temperature","Gauge steady"),self.root,"native-gauge",
++                                 "independent observer",source_class="document_claim")
++                soma.sample(r)
++            self.assertTrue((await gate.submit(invoke(tid))).usable)
++            self.assertTrue((await gate.submit(invoke(other))).usable)
++            self.assertTrue((await gate.submit(invoke(blind))).usable)
++            def cards(i):
++                return {c["kind"]:c for c in seen[i][1].get("image_workspace",())}
++            self.assertEqual(cards(0)["native_recall"],cards(1)["native_recall"])
++            self.assertEqual(cards(0)["native_recall"]["refs"],[old_ref])
++            self.assertIn("armed west",str(cards(0)["native_recall"]))
++            self.assertNotIn("armed east",str(seen[:3]))
++            self.assertNotIn("native_recall",cards(2))
++            self.assertEqual(cards(0)["native_body"]["body"]["value"]["kind"],"soma")
++            self.assertEqual(cards(0)["native_body"],cards(2)["native_body"])
++            adapter=gate.native_producers
++            packet=seen[0][0]
++            self.assertTrue(adapter.live(packet.envelope,packet.manifest))
++            ts.revise(old,1,{"note":"Aquifer fenwick latch armed north."})
++            self.assertFalse(adapter.live(packet.envelope,packet.manifest))
++            self.assertTrue((await gate.submit(invoke(tid))).usable)
++            self.assertIn("armed north",str(cards(3)["native_recall"]))
++            self.assertNotIn("armed west",str(cards(3)["native_recall"]))
++            last=seen[-1][0]
++            await gate.inbox.receive(replace(cue,revision=2,phase="edited",effects=(),
++                                              content="Independent marker blue."))
++            self.assertFalse(adapter.live(last.envelope,last.manifest))
++            # The native Workspace can publish multiple distinct rows in one
++            # event; a still-valid body row must not mask stale world evidence.
++            fresh=await gate.submit(invoke(tid))
++            self.assertTrue(fresh.usable)
++            both=cards(4)
++            self.assertEqual(both["native_world"]["refs"],both["native_body"]["refs"])
++            shared_ref=both["native_world"]["refs"][0]
++            native=[row for row in j.items("workspace").values() if row.ref==shared_ref]
++            keys={k for row in native for k in row.data["dependencies"] if k.startswith("revision.")}
++            self.assertTrue(keys)
++            packet=seen[-1][0]
++            self.assertTrue(adapter.live(packet.envelope,packet.manifest))
++            with self.open() as r:
++                r.contract([support],"Gauge disproven")
++            gate.compiler.workspace.recheck(keys)
++            self.assertFalse(adapter.live(packet.envelope,packet.manifest))
++            self.assertTrue(any(row.data["content"]["kind"]=="soma"
++                 and gate.compiler.workspace.alive(row,ident)
++                 for ident,row in j.items("workspace").items() if row.ref==shared_ref))
++        self.drive(run,respond=provider,calls=8,receive=1024,
++                   scheduling=Scheduling(image_cognition=True),
++                   options={"workspace":True,"synthetic_common_election":True})
+diff --git a/contrib/pisces-h01/tests/test_synthetic_common_runtime.py b/contrib/pisces-h01/tests/test_synthetic_common_runtime.py
+new file mode 100644
+index 0000000..04e84fe
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_synthetic_common_runtime.py
+@@ -0,0 +1,158 @@
++"""Native mutations across the synthetic wire, receipt and effect boundaries."""
++from dataclasses import replace
++import json
++
++from pisces_h01.continuity.synthetic_common import SCHEMA
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.journal import replay, uuid4
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.threads import Threads
++from continuity_fixture import AsyncCase, invoke, message
++from pisces_h01.continuity.policy import Scheduling
++from test_world import atom, define
++
++FINAL="```bash\nFINAL='Observed local fixture.'\n```"
++
++
++class RuntimeProducerFence(AsyncCase):
++    def run_race(self,source,stage):
++        seen=[]
++        async def model(packet,_activity,wire):
++            seen.append(json.loads(wire["messages"][-1]["content"].split("\n",1)[1]))
++            return FINAL
++
++        async def run(j,tid,gate,provider):
++            threads=Threads(j)
++            other=threads.open("Independent focus")
++            threads.open("Private focus",delta={"continuations":["Do not show."]},domains=("private",))
++            threads.revise(tid,1,{"continuations":["Compare pressure next."]})
++            original=replace(message(tid,1,"Gauge report one."),threads=(tid,other))
++            await gate.inbox.receive(original)
++            world=gate.compiler.workspace
++            prop=atom("reading","Gauge steady")
++            with self.open() as w:
++                define(w,"reading")
++                report=w.report(prop,self.root,"local-gauge","independent observer",
++                                source_class="document_claim")
++            await world.update()
++            await world.drain()
++            adapter=gate.native_producers
++            hit=[]
++            async def wrapped(packet,activity):
++                wire=activity.sending()
++                frame=json.loads(wire["messages"][-1]["content"].split("\n",1)[1])
++                self.assertEqual({c["kind"] for c in frame["image_workspace"]},
++                                 {"native_observation","native_continuation","native_world"})
++                self.assertTrue(adapter.live(packet.envelope,packet.manifest))
++                if stage=="after_present":
++                    await activity.present(packet.envelope["payload_hash"])
++                if source=="continuation":
++                    _,work=threads.get(tid)
++                    threads.revise(tid,work.version,{"continuations":["Pressure comparison done."]})
++                elif source=="observation":
++                    self.assertEqual(original.effects,())
++                    await gate.inbox.receive(replace(original,revision=2,phase="edited",
++                                                     content="Correct gauge report."))
++                elif source.startswith("world"):
++                    with self.open() as w:
++                        w.contract([report],"Erroneous gauge")
++                    if source=="world_dependency":
++                        presented=next(part for part in packet.manifest["included"]
++                                       if part["kind"]=="image_workspace")["refs"]
++                        keys={key for row in j.items("workspace").values() if row.ref in presented
++                              for key in row.data["dependencies"] if key.startswith("revision.")}
++                        self.assertTrue(keys)
++                        world.recheck(keys)
++                    else:
++                        await world.update()
++                        await world.drain()
++                    self.assertEqual(j.get("cursor",adapter.id).ref,decision)
++                elif source=="generation":
++                    threads.open("Independent work",delta={"continuations":["Another thought."]})
++                    updated=adapter.tick()
++                    self.assertNotEqual(decision,updated)
++                    self.assertEqual(j.detail(updated)["facts"]["dirty"],["continuation"])
++                self.assertFalse(adapter.live(packet.envelope,packet.manifest))
++                if stage=="send":
++                    with self.assertRaisesRegex(Rejected,"stale_before_dispatch"):
++                        activity.sending()
++                elif stage=="present":
++                    with self.assertRaisesRegex(Rejected,"stale_common_election"):
++                        await activity.present(packet.envelope["payload_hash"])
++                hit.append(source)
++                if stage=="after_present":
++                    return bound_receipt(packet,"completed",effective=packet.envelope["effort"],
++                        activity=uuid4(),response=FINAL,usage={"in_tok":20,"out_tok":10})
++                return bound_receipt(packet,"rejected",reason="changed_before_send",calls=0,
++                                      activity=None,usage=None)
++            # Keep provider assertions visible even when Gateway records a failure.
++            failures=[]
++            async def watched(*args):
++                try:
++                    return await wrapped(*args)
++                except Exception as exc:
++                    failures.append(exc)
++                    raise
++            self.assertIsNone(j.get("cursor",adapter.id))
++            control=await gate.submit(invoke(tid))
++            head=j.get("cursor",adapter.id,required=True)
++            self.assertEqual(j.detail(head.ref)["facts"]["experiment"],SCHEMA)
++            decision=head.ref
++            control_other=await gate.submit(invoke(other))
++            self.assertTrue(control.usable and control_other.usable)
++            self.assertEqual(j.get("cursor",adapter.id,required=True).ref,decision)
++            a,b=({c["kind"]:c for c in f["image_workspace"]} for f in seen)
++            self.assertEqual(set(a),{"native_observation","native_continuation","native_world"})
++            self.assertEqual(set(b),{"native_observation","native_world"})
++            for name in b:
++                self.assertEqual(a[name],b[name])
++            self.assertEqual([f["focus"]["thread"] for f in seen],[tid,other])
++            provider.run=watched
++            outcome=await gate.submit(invoke(tid))
++            if failures:
++                raise failures[0]
++            self.assertEqual(hit,[source])
++            self.assertFalse(outcome.usable)
++            signed=replay(self.control)
++            self.assertEqual(signed.checksum(),j.checksum())
++            prior=signed.get("unit",control.id,required=True).data
++            terminal=signed.get("unit",outcome.id,required=True).data
++            self.assertIsNotNone(prior["presented"])
++            self.assertEqual(terminal.get("presented") is not None,stage=="after_present")
++            self.assertFalse(j.items("action"))
++            self.assertFalse(j.items("reply"))
++        self.drive(run,respond=model,calls=8,receive=1024,
++                   scheduling=Scheduling(image_cognition=True),options={"workspace":True,"synthetic_common_election":True})
++
++    def test_workset_revision_refuses_second_send(self):
++        self.run_race("continuation","send")
++
++    def test_native_workspace_dependency_revision_refuses_receipt(self):
++        self.run_race("world_dependency","present")
++
++    def test_native_workspace_board_revision_refuses_receipt(self):
++        self.run_race("world_board","present")
++
++    def test_workset_revision_preserves_presentation_but_blocks_effect(self):
++        self.run_race("continuation","after_present")
++
++    def test_unlabeled_observation_fenced(self):
++        self.run_race("observation","present")
++
++    def test_old_generation_fenced_while_old_sources_remain_current(self):
++        self.run_race("generation","present")
++
++
++    def test_default_does_not_create_shared_experimental_cursor(self):
++        async def response(packet,_activity,wire):
++            frame=json.loads(wire["messages"][-1]["content"].split("\n",1)[1])
++            self.assertTrue(all(not row["kind"].startswith("native_") for row in frame["image_workspace"]))
++            return FINAL
++        async def run(j,tid,gate,provider):
++            self.assertIsNone(gate.native_producers)
++            await gate.inbox.receive(message(tid,1,"Ordinary source."))
++            self.assertTrue((await gate.submit(invoke(tid))).usable)
++            self.assertFalse(any(j.detail(ref)["facts"].get("experiment")==SCHEMA
++                    for ref in j.order if j.events[ref]["kind"]=="workspace.selected"))
++        self.drive(run,respond=response,calls=3,receive=1024,
++                   scheduling=Scheduling(image_cognition=True),options={"workspace":True})
