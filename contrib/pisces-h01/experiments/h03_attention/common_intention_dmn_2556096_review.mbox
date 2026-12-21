@@ -17,8 +17,8 @@ index d75df74..f515af6 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
 @@ -20,14 +20,28 @@ def in_scope(g, row):
      return bool(row and set(row.domains)==scope(g))
- 
- 
+
+
 +def saved_intention(t,w):
 +    """Only explicit unfinished material; a title or page alone is no intention."""
 +    material=w.data["material"]
@@ -170,9 +170,6 @@ index 0000000..4629ea1
 +                self.assertFalse(j.items("action") or g.ledger.pending())
 +                self.assertEqual(replay(self.control).checksum(),j.checksum())
 +        asyncio.run(asyncio.wait_for(run(),90))
--- 
-2.56.1
-
 
 From 827f69341cedb5b40cbdbead21697ebe19dcf578 Mon Sep 17 00:00:00 2001
 From: Codex <codex@openai.com>
@@ -193,12 +190,12 @@ index f515af6..2a1cd33 100644
 @@ -8,7 +8,7 @@ from ..codec import hashed, key, require
  from .journal import safe
  from .cognition_attention import charge
- 
+
 -NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall"}
 +NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect"}
  POOL_LIMIT=256
- 
- 
+
+
 @@ -24,7 +24,8 @@ def saved_intention(t,w):
      """Only explicit unfinished material; a title or page alone is no intention."""
      material=w.data["material"]
@@ -211,8 +208,8 @@ index f515af6..2a1cd33 100644
      value.update((k,material[k]) for k in ("questions","open","position") if material.get(k))
 @@ -34,6 +35,26 @@ def saved_intention(t,w):
      return value
- 
- 
+
+
 +
 +def reflection(board):
 +    """Existing grounded active non-probe proposal, not a second idle selector."""
@@ -281,8 +278,8 @@ index f515af6..2a1cd33 100644
                      dependencies=deps,event=selected.ref,common_board=selected.ref,
 -                    native_cards=origins,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
 +                    native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
- 
- 
+
+
  def live(board,e,part):
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
 index 4bdd1f5..9a092c5 100644
@@ -413,6 +410,3 @@ index 4629ea1..80d34f7 100644
 +            self.assertFalse(j.items("action") or g.ledger.pending())
 +            self.assertEqual(replay(self.control).checksum(),j.checksum())
 +        self.drive(run,**opts())
--- 
-2.56.1
-
