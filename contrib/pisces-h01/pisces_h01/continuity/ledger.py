@@ -148,8 +148,9 @@ def unknown(packet, reason, **kwargs):
 
 
 class Ledger:
-    def __init__(self, journal, controls):
+    def __init__(self, journal, controls, *, admit=None):
         self.j, self.controls, self.grant = journal, controls, controls.grant
+        self.admit = admit
 
     def current(self):
         return {k: r for k, r in self.j.items("unit").items() if r.data["grant"] == self.grant.id}
@@ -233,8 +234,15 @@ class Ledger:
                   change("focus", g.id, phase, scheduler_state),
                   change("grant", g.id, prev, dict(fingerprint=g.fingerprint,
                          used=g.calls-self.remaining()+1, epoch=e["epoch"]))]
-        return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
-                           dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+        # The event-loop admission check is speculative: drain can arrive
+        # while this worker computes the quote or waits for the journal lock.
+        # Recheck at the reservation's serialized journal commit boundary.
+        # A previously committed reservation is not retroactively refunded.
+        with self.j._mutex:
+            self.controls.check(e["role"],e["fence"])
+            require(self.admit is None or self.admit(),"drain_before_admission")
+            return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
+                               dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
 
     def start(self, packet, candidates, inbox, wire_hash, *, ticket=None):
         """Provider accepted bytes for delivery. This does not imply semantic use."""

@@ -130,7 +130,7 @@ class Gateway:
             if not self.grant.managed_image:
                 from .peer_relay import Relay
                 self.peer_relay = Relay(self)
-        self.ledger = Ledger(journal, controls)
+        self.ledger = Ledger(journal, controls, admit=lambda: not self.draining)
         self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
         if workspace is True:
@@ -366,6 +366,8 @@ class Gateway:
             admit(self,inv,p,ComputeNeed(evidence=tuple(frame.get("refs",())) if presented else (),
                        versions=tuple(frame.get("dependencies",{}).items()) if presented else ()))
         e = p.envelope
+        self.controls.check(inv.role,e["fence"])
+        require(not self.draining,"drain_before_admission")
         require(self.controls.room(inv.role),"time_margin")
         prior = self.arbiter.snapshot()
         snapshot = self.arbiter.commit(plan)

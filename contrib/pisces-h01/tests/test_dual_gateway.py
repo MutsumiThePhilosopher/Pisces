@@ -49,6 +49,108 @@ class SingleSlot(AsyncCase):
         release = None
         self.drive(exercise, respond=hold)
 
+    def exercise_pre_reservation_drain(self, stage):
+        """Drain at either async preparation or inside the reserve worker."""
+        import threading
+        from unittest.mock import patch
+
+        async def exercise(j, tid, g, p):
+            reached = asyncio.Event()
+            loop = asyncio.get_running_loop()
+            release = threading.Event()
+            resume = asyncio.Event()
+
+            if stage == "preparation":
+                board = g.compiler.workspace
+                original = board.update
+
+                async def hold():
+                    reached.set()
+                    await asyncio.wait_for(resume.wait(), 5)
+                    return await original()
+
+                patched = patch.object(board, "update", hold)
+            else:
+                original = g.ledger.report
+
+                def hold():
+                    # report() executes in Ledger.reserve's worker; after
+                    # quota validation starts, but before compute.reserved.
+                    loop.call_soon_threadsafe(reached.set)
+                    if not release.wait(5):
+                        raise RuntimeError("test barrier timed out")
+                    return original()
+
+                patched = patch.object(g.ledger, "report", hold)
+
+            with patched:
+                before = g.arbiter.snapshot()
+                query = g.enqueue(invoke(tid))
+                await asyncio.wait_for(reached.wait(), 5)
+                self.assertTrue(g.admitting)
+                self.assertFalse(g.queue or g.active or j.items("unit"))
+                try:
+                    await g.drain()
+                    self.assertTrue(g.draining)
+                    self.assertFalse(j.items("unit"))
+                finally:
+                    release.set()
+                    resume.set()
+                result, = await asyncio.gather(asyncio.wait_for(query,5),return_exceptions=True)
+                self.assertIsInstance(result,Rejected,
+                    (type(result).__name__,len(p.calls),len(j.items("unit")),
+                     [j.events[k]["kind"] for k in j.order if j.events[k]["kind"] in
+                       ("runtime.drain","compute.reserved","input.presented")]))
+                self.assertEqual(str(result),"drain_before_admission")
+                self.assertFalse(g.active or g.ledger.pending() or p.calls)
+                self.assertFalse(j.items("unit") or j.items("grant"))
+                self.assertEqual(g.ledger.remaining(), g.grant.calls)
+                self.assertEqual(g.arbiter.snapshot(), before)
+                self.assertFalse(g.controls.reason)
+                self.assertEqual(replay(self.control).checksum(), j.checksum())
+                with self.assertRaisesRegex(Rejected, "drain_before_admission"):
+                    g.enqueue(invoke(tid))
+
+        self.drive(exercise, options=dict(workspace=True))
+
+    def test_drain_during_preparation_prevents_compute_reservation(self):
+        self.exercise_pre_reservation_drain("preparation")
+
+    def test_drain_inside_reservation_worker_prevents_compute_reservation(self):
+        self.exercise_pre_reservation_drain("reserve_worker")
+
+    def test_drain_preserves_presented_operation_and_refuses_queued_work(self):
+        async def exercise(j, tid, g, p):
+            other = Threads(j).open("Separate queued question")
+            release = asyncio.Event()
+
+            async def answer(*args):
+                await asyncio.wait_for(release.wait(),5)
+                return "Terminal result of already presented work"
+
+            p.respond=answer
+            admitted = g.enqueue(invoke(tid))
+            await asyncio.wait_for(p.started.wait(),5)
+            queued = g.enqueue(invoke(other))
+            try:
+                self.assertTrue(g.active.presented)
+                await g.drain()
+            finally:
+                release.set()
+            first = await asyncio.wait_for(admitted,5)
+            self.assertTrue(first.usable)
+            self.assertEqual(first.state,"completed")
+            with self.assertRaisesRegex(Rejected,"drain_before_admission"):
+                await asyncio.wait_for(queued,5)
+            self.assertEqual(len(p.calls),1)
+            self.assertEqual(len(j.items("unit")),1)
+            self.assertEqual(g.ledger.remaining(),g.grant.calls-1)
+            self.assertFalse(g.ledger.pending() or p.interrupts)
+            self.assertFalse(g.controls.reason)
+            self.assertEqual(replay(self.control).checksum(),j.checksum())
+
+        self.drive(exercise, calls=3)
+
     def test_M04_C05_C06_C15_related_and_unrelated_inputs(self):
         gates = []
         async def hold(p, a, q):
