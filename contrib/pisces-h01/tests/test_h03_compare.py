@@ -86,11 +86,21 @@ class Matched(AsyncCase):
                     result=await execute(*args,**kwargs)
                     if not received:
                         received.append(self.post(question))
+                    return result
+                host.broker.execute=after_lookup
+                # Queue the same incoming post after the lookup. Return the
+                # tool result to the shell before running the independent
+                # reply; its latency must not consume the tool watchdog.
+                submit=g.submit
+                async def before_continuation(invocation):
+                    if invocation.role=="monolith" and len(focus)==1:
+                        self.assertEqual(len(received),1)
+                        self.assertIn(observation,canonical(invocation.native["messages"]))
                         await dm.poll()
                         if not unified:
                             await dm.respond()
-                    return result
-                host.broker.execute=after_lookup
+                    return await submit(invocation)
+                g.submit=before_continuation
                 stretch=await host.step(t)
                 if failures:
                     raise failures[0]
