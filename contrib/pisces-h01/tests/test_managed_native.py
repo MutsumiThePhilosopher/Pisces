@@ -6,6 +6,9 @@ import secrets
 from continuity_fixture import AsyncCase, message
 from pisces_h01 import budget
 from pisces_h01.codec import Rejected, canonical
+from pisces_h01.continuity.actions import (
+    _denial_matches, _timeout_matches, stage_denial, timeout_result, verified_denial, verified_timeout,
+)
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.threads import Threads
@@ -255,4 +258,30 @@ class EffectRecovery(AsyncCase):
                 self.assertFalse(host.broker.running)
                 self.assertIn("file_conflict",p.calls[1][0].raw.decode())
                 self.assertIn("tool_timeout",p.calls[2][0].raw.decode())
+                self.assertEqual(len(p.calls),3)
+                for index,action,raw,local,provider in (
+                    (1,a,stage_denial("file_conflict"),_denial_matches,verified_denial),
+                    (2,b,timeout_result(),_timeout_matches,verified_timeout),
+                ):
+                    with self.subTest(receipt=index):
+                        self.assertIsNone(action["call"])
+                        self.assertTrue(local(action,raw))
+                        self.assertFalse(provider(action,raw))
+                        wire=json.loads(p.calls[index][0].raw)
+                        text="\n".join(m["content"] for m in wire["messages"])
+                        self.assertIn(f"[exit]\n{raw['rc']}\n",text)
+                        self.assertIn(raw["stderr"],text)
+                        self.assertNotIn("unverified_tool",text)
+                        self.assertFalse(local(dict(action,call="unrelated"),raw))
+                        self.assertFalse(local(dict(action,call="block"),raw))
+                        self.assertFalse(provider(dict(action,call="block"),raw))
+                        self.assertFalse(local(dict(action,call=""),raw))
+                        self.assertFalse(local({k:v for k,v in action.items() if k!="call"},raw))
+                        self.assertFalse(local(dict(action,request=t),raw))
+                        self.assertFalse(local(dict(action,pending={"effect":1}),raw))
+                        self.assertFalse(local(dict(action,effects=[{"operation":"publish"}]),raw))
+                        self.assertFalse(local(dict(action,attempts=True),raw))
+                        self.assertFalse(local(action,dict(raw,stdout="staged")))
+                        self.assertFalse(local(action,dict(raw,final="withheld")))
+                self.assertEqual(replay(self.control).checksum(),j.checksum())
         self.drive(run,tool_seconds=3)

@@ -6,8 +6,8 @@ import secrets
 
 from continuity_fixture import AsyncCase
 from deep_fixture import HTTP,call,chat,profile
-from pisces_h01.codec import Rejected,canonical,hashed
-from pisces_h01.continuity.actions import verified_denial
+from pisces_h01.codec import Rejected,hashed
+from pisces_h01.continuity.actions import _denial_matches, verified_denial
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.providers.deepseek import DeepSeek,verified_results
@@ -21,7 +21,7 @@ class Denied(AsyncCase):
         private="stage-only-"+secrets.token_hex(6)
         # Both files exist only in the disposable staging tree.
         bad=call("sandbox_job","printf candidate > "+visible+"; printf local > "+hidden+
-                  "; printf %s '"+private+"'")
+                  "; printf %s '"+private+"'",tag="block")
         chosen=secrets.token_hex(7)
         first={}
         def serve(calls):
@@ -66,6 +66,9 @@ class Denied(AsyncCase):
                 self.assertNotEqual(denied["result"],hashed(first))
                 self.assertEqual(denied["denial"]["hash"],hashed(first))
                 self.assertTrue(verified_denial(denied,first))
+                self.assertEqual(denied["call"],"block")
+                self.assertFalse(_denial_matches(dict(denied,call=None),first))
+                self.assertFalse(verified_denial(dict(denied,call="other"),first))
                 for fields in (dict(id=corrected["id"]),dict(capability="memory_read"),
                                dict(call=None),dict(started=None),dict(state="unknown"),dict(rc=1),
                                dict(reason="job_interrupted"),dict(pending={"effect":1}),dict(attempts=2),
