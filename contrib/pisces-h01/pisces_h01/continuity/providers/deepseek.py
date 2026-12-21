@@ -9,7 +9,7 @@ from ...codec import Fault, Rejected, canonical, flag, hashed, require
 from ...codex_rpc import native_reply
 from ..journal import integer
 from ..policy import MIXED, FLASH_STREAMS, FLASH_OUTPUT, PAIRED_OUTPUT
-from ..ledger import bound_receipt, unknown
+from ..ledger import GenerationDrain, generation_drain_witness, generation_release, bound_receipt, unknown
 from ..capacity import flash_size
 from ..context_budget import ContextBudget
 from .deep_history import Transcript, inspect, scope, summary, payload, world_bindings, world_live
@@ -213,6 +213,9 @@ class DeepSeek:
                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
                              and messages[:-1]==segment.messages))
                         and inspect(body,self.profile,**options)==wire,"egress_changed")
+                # Both pipe writers execute this fence again immediately
+                # before the bound S release token; no ACK is awaited here.
+                generation_release(activity)
             async def sent():
                 nonlocal submitted
                 require(not submitted,"repeat_submission")
@@ -284,6 +287,13 @@ class DeepSeek:
                                      tuple(x["name"] for x in tools))
             return bound_receipt(packet,"completed",response=response,tools=tools,**result)
         except (Exception,asyncio.CancelledError) as error:
+            # A trusted typed rejection *at our pre-writer fence* plus our
+            # independent submitted flag is positive zero-generation proof.
+            # A similar string, transport loss or late ACK is not.
+            if (isinstance(error,GenerationDrain) and generation_drain_witness(activity)
+                    and not submitted):
+                return bound_receipt(packet,"rejected",reason="changed_before_send",
+                                     activity=None,usage=None,calls=0)
             reason=str(error) if isinstance(error,(Fault,Rejected)) else "transport"
             result.setdefault("protocol",decoder.diagnostic())
             if submitted:
