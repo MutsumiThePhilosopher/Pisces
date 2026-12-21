@@ -61,7 +61,7 @@ index 63befa4..83104e0 100644
 @@ -293,6 +293,18 @@ class Cognition:
          # stretch, permits continue to compete with other requests.
          return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
- 
+
 +    def _foreground_authorized(self):
 +        status=self.controls.status("monolith")
 +        # A scoped revocation is a declined foreground opportunity, not a

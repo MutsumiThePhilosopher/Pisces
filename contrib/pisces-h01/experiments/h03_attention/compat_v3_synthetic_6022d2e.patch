@@ -100,8 +100,8 @@ index 0712209..11ca26a 100644
 +++ b/contrib/pisces-h01/pisces_h01/continuity/providers/compat.py
 @@ -187,10 +187,34 @@ class Client(rpc.Client):
              return
- 
- 
+
+
 -def serve(data,cli,env,emit,*,live):
 +V3="pisces.compat/3.synthetic"
 +CONTROL_FRAME=4096
@@ -172,8 +172,8 @@ index 0712209..11ca26a 100644
 -                 turn=hashed(client.turn) if getattr(client,"turn",None) else None)
 +                 turn=hashed(client.turn) if getattr(client,"turn",None) else None,
 +                 **({"withheld":withheld} if v3 else {}))
- 
- 
+
+
  class Ephemeral:
      version="pisces.codex.compat/2.protocol4"
 -    def __init__(self, grant, probe, auth):
