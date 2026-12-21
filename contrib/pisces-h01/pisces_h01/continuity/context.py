@@ -222,6 +222,19 @@ class Compiler:
             data["orientation"].update(info["values"])
             if primary and self.j.control.identity.name=="pisces":
                 available=data["orientation"].get("available",{})
+                if self.workspace and self.workspace.g.reflections:
+                    run=j.get("runtime",g.id)
+                    previous=j.get("queue",inv.thread)
+                    origin=(run.data.get("opportunity","ordinary") if run
+                            and run.data["subject"]==inv.thread else "ordinary")
+                    data["orientation"]["attention"]=dict(
+                        opportunity=origin,
+                        previous_read_comparison=(previous.data.get("observation","unknown")
+                            if previous else "unknown"),
+                        meaning="Same reading material says nothing about the quality of your work. "
+                                "Waiting to contact someone need not stop independent work. "
+                                "You may pursue a concrete question or try a new source. "
+                                "A suggested comparison is a possibility, not a fact or obligation.")
                 available["private_files"]=("pisces-h01 shelf info | shelf read PAGE | shelf find WORD | "
                          "files list | files read NAME.md | files create NAME.md | files append NAME.md. "
                          "Prefix each with pisces-h01. Write via stdin. Treat contents as private data. "

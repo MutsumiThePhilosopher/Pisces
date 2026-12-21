@@ -113,10 +113,23 @@ class Activity:
 
 class Gateway:
     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
-                 workspace=None, horizon=None):
+                 workspace=None, horizon=None, multi_reflections=False, local_read_trials=False):
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.providers, self.mirror = providers, mirror
         self.cfg = self.grant.scheduling
+        from .policy import PublicGrant
+        # Research feedback has its own synthetic source. A paired owner can
+        # only use the receipt adapter, never a fabricated observer.
+        require(type(multi_reflections) is bool and type(local_read_trials) is bool
+                and not (multi_reflections and local_read_trials),"reflection_scope")
+        if multi_reflections or local_read_trials:
+            require(self.grant.purpose=="synthetic" and (local_read_trials or not self.grant.paired_dm)
+                    and all(p.domains==("synthetic",) for p in self.grant.profiles)
+                    and all(p.external is False for p in providers.values()),"reflection_scope")
+        self.native_reflections=type(self.grant) is PublicGrant or local_read_trials
+        self.reflections=multi_reflections or self.native_reflections
+        require(not self.reflections or workspace is True and self.cfg.image_cognition
+                and self.cfg.broadcast and self.cfg.exploration,"reflection_scope")
         self.image_cognition = self.peer_relay = None
         if self.cfg.image_cognition:
             if self.grant.managed_image:
@@ -231,7 +244,10 @@ class Gateway:
                 row,current,_=self.image_cognition._idle_state()
                 if (not row or row.ref!=plan["ref"] or
                         not self.image_cognition.fresh_activation(current.get("activation",{})) or
-                        not self.image_cognition.fresh_refs(plan["sources"],unit.data["manifest"]["domains"])):
+                        not self.image_cognition.fresh_refs(plan["sources"],unit.data["manifest"]["domains"])
+                        or self.reflections and (not current.get("active") or
+                        not self.image_cognition.fresh_plan(row,current["active"],current["activation"],
+                                                             unit.data["manifest"]["domains"]))):
                     return False
             from .threads import image_recall_live
             for part in unit.data["manifest"]["included"]:

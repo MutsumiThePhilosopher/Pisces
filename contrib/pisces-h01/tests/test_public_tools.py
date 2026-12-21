@@ -18,6 +18,7 @@ from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.providers.increment import write
 from pisces_h01.continuity.public import ReadLease
+from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.public_choices import GUIDE, guided, outbound
 from pisces_h01.runtime import replay as replay_h01
 from pisces_h01.runtime import session
@@ -105,6 +106,7 @@ class PublicTool(AsyncCase):
                 async def send(packet, active, q):
                     data = packet.raw.decode()
                     limits = info(q)["orientation"]["available"]
+                    self.assertIn("attention", info(q)["orientation"])
                     trace.append(limits["public_limit"])
                     self.assertEqual(guided(write(info(q))), len(trace) <= 4)
                     if len(trace) <= 4:
@@ -154,7 +156,13 @@ class PublicTool(AsyncCase):
                     ["h01.web.requested", "h01.web.received"] * 5,
                 )
 
-        self.drive(scenario, web_reads=4, paired_dm=True, options={"workspace": True})
+        self.drive(
+            scenario,
+            web_reads=4,
+            paired_dm=True,
+            scheduling=Scheduling(image_cognition=True),
+            options={"workspace": True, "local_read_trials": True},
+        )
         self.assertFalse(unsettled(replay(self.control))["action"])
         self.assertFalse(replay_h01(self.control)["faults"])
         self.assertEqual(len(calls), 5)

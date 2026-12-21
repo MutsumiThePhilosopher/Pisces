@@ -445,6 +445,8 @@ class Job:
                 self.pending = None
                 raise
             self.receipt(hashed(result))
+            if self.g.native_reflections and result["web"]["status"]=="ok":
+                self.effects[-1]["read"]=dict(ref=result["id"],value=hashed(result["web"]))
             from ..public_read import UNLIMITED
             left = 2-sum(e["operation"]=="web" for e in self.effects)
             result["block_remaining"] = (left if result["remaining"] == UNLIMITED

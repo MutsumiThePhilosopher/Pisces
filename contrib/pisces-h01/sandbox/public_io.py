@@ -47,7 +47,8 @@ def guard_local(req, control, journal):
                 require(count<=COUNT+2 and not stat.S_ISLNK(st.st_mode),"private_tree")
                 check(path.name)
                 if stat.S_ISDIR(st.st_mode):
-                    stack.extend(path.iterdir())
+                    stack.extend(child for child in path.iterdir()
+                                 if child!=control.identity/"memories"/".person-notes.lock")
                 else:
                     require(stat.S_ISREG(st.st_mode),"private_tree")
                     raw=content(path)

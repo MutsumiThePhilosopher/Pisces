@@ -31,6 +31,7 @@ class Wander:
     thread: str
     cost: float
     refs: tuple[str, ...]
+    reason: str = "revisit_linked_experiences"
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,8 @@ class History:
     attempts: int = 0
     useful: int = 0
     until: int = 0
+    feedback: tuple = ()  # bounded, owner-attested (before, after, outcome)
+    tried_pair: bool = False
 
 
 @dataclass(frozen=True)
@@ -130,21 +133,22 @@ def defer(state: MotivationState, continuation: Deferred) -> MotivationState:
     return replace(state, deferred=(*keep, continuation))
 
 
-def propose(resources: Resources, state: MotivationState,
+def nominate(resources: Resources, state: MotivationState,
             hypotheses: tuple[Hypothesis, ...] = (), probes: tuple[Probe, ...] = (),
-            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> Proposal:
-    """Choose a reversible proposal, or remain quiet. Reserved foreground budget wins."""
+            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> tuple[Proposal, ...]:
+    """Enumerate reversible eligible proposals without choosing a board winner."""
     def noop(reason):
-        return Proposal("noop", resources.scope, reason=reason)
+        return (Proposal("noop", resources.scope, reason=reason),)
     if resources.interrupted or not resources.idle:
         return noop("foreground_active")
     if (not all(isfinite(x) and x >= 0 for x in (resources.available, resources.reserved, min_gain))
             or resources.available <= resources.reserved):
         return noop("resource_reserved")
+    resumes = []
     for prior in state.deferred:
         if prior.thread and _eligible(resources, prior.scope, prior.cost, prior.refs):
-            return Proposal("resume", prior.scope, prior.thread, refs=prior.refs,
-                            cost=prior.cost, reason="resume_existing_thread")
+            resumes.append(Proposal("resume", prior.scope, prior.thread, refs=prior.refs,
+                            cost=prior.cost, reason="resume_existing_thread"))
     hyp_refs = _refs(*(h.refs for h in hypotheses))
     ranked = []
     for probe in probes:
@@ -160,8 +164,6 @@ def propose(resources: Resources, state: MotivationState,
             score = gain * reliability / (1 + probe.cost)
             ranked.append((score, Proposal("probe", probe.scope, probe.thread, probe.id, refs,
                                           gain, probe.cost, "distinguishes_rivals")))
-    if ranked:
-        return min(ranked, key=lambda pair: (-pair[0], pair[1].id, pair[1].thread))[1]
     # Only an existing, grounded thread may receive an idle revisit. Repeated
     # unproductive revisits are deprioritized, not converted into facts.
     eligible = []
@@ -173,10 +175,18 @@ def propose(resources: Resources, state: MotivationState,
                 and resources.now >= hist.until):
             eligible.append(((hist.attempts - hist.useful, hist.attempts, row.cost, row.id, row.thread),
                              Proposal("wander", row.scope, row.thread, row.id, refs,
-                                      cost=row.cost, reason="revisit_linked_experiences")))
-    if eligible:
-        return min(eligible, key=lambda pair: pair[0])[1]
-    return noop("no_grounded_eligible_candidate")
+                                      cost=row.cost, reason=row.reason)))
+    result=tuple(resumes)+tuple(p for _,p in sorted(ranked,key=lambda pair:
+        (-pair[0], pair[1].id, pair[1].thread)))+tuple(p for _,p in sorted(eligible,key=lambda pair:pair[0]))
+    return result or noop("no_grounded_eligible_candidate")
+
+
+def propose(resources: Resources, state: MotivationState,
+            hypotheses: tuple[Hypothesis, ...] = (), probes: tuple[Probe, ...] = (),
+            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> Proposal:
+    """Legacy single producer; preserve prior precedence."""
+    return nominate(resources,state,hypotheses,probes,wanders,min_gain=min_gain)[0]
+
 
 
 def settle(state: MotivationState, proposal: Proposal, now: int,
@@ -208,3 +218,33 @@ def settle(state: MotivationState, proposal: Proposal, now: int,
                       max(current.until, now + base_cooldown * multiplier))
     keep = (row for row in state.history if (row.scope, row.id) != (current.scope, current.id))
     return replace(state, history=(*keep, updated))
+
+
+def settle_verified(state,proposal,now,outcome,refs=(),*,completed=False):
+    """Unknown attempts do not teach a negative; short neutral anti-spin only."""
+    if outcome in ("interrupted","resumed") or proposal.kind in ("noop","resume"):
+        return settle(state,proposal,now,outcome if outcome!="unknown" else "unchanged")
+    current=_entry(state,proposal.scope,proposal.id)
+    feedback=tuple(tuple(x) for x in current.feedback)
+    known=outcome in ("useful","unchanged") and len(refs)==2
+    if known and any(x[1]==refs[1] for x in feedback):
+        return state
+    if known:
+        feedback=(*feedback,(*refs,outcome))[-8:]
+    updated=replace(current,attempts=current.attempts+int(known),
+                    useful=current.useful+int(known and outcome=="useful"),
+                    until=max(current.until,now+60),feedback=feedback,
+                    tried_pair=current.tried_pair or (completed and proposal.reason=="explore_grounded_relation"))
+    return replace(state,history=tuple(x for x in state.history if
+                   (x.scope,x.id)!=(current.scope,current.id))+(updated,))
+
+
+def interest(state,proposal,valid=lambda r:True):
+    """Only still-current verified evidence affects synthetic priority."""
+    current=_entry(state,proposal.scope,proposal.id)
+    saturation=0.
+    for a,b,outcome in current.feedback:
+        if not (valid(a) and valid(b)):
+            return .84
+        saturation=saturation*.5 if outcome=="useful" else saturation+.25*(1-saturation)
+    return .84*(1-.8*saturation)

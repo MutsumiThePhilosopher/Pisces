@@ -524,8 +524,13 @@ class Launch:
             row = dict(old.data if old else {}, owner=self.j.epoch, state=state,
                        segment=self.segment, thread=self.thread, role=self.role,
                        at=self.j.clock(), **updates)
+            refs=[old.ref] if old else list(self.sources)
+            if not old and self.g.native_reflections and self.role=="monolith":
+                activation,info,_=self.g.image_cognition._idle_state()
+                if activation and (info.get("active") or {}).get("thread")==self.thread:
+                    refs.append(activation.ref)
             return await asyncio.to_thread(self.j.emit, "focus."+("acquired" if not old else "yielded"),
-                [change("service",self.segment,old,row)], [old.ref] if old else self.sources,
+                [change("service",self.segment,old,row)], refs,
                 dict(thread=self.thread, role=self.role))
         await seal("active")
         relay = Relay(self.handle)

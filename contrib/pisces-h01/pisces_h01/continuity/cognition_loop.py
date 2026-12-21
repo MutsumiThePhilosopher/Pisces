@@ -177,7 +177,7 @@ class CognitiveLoop:
         activation=idle_info.get("activation",{})
         if (active and active["thread"]==inv.thread and inv.role=="monolith" and
                 activation.get("epoch")==j.epoch and activation.get("grant")==j.grant and
-                self.fresh_activation(activation) and self.fresh_refs(active["refs"],allowed)):
+                self.fresh_activation(activation) and self.fresh_plan(idle_row,active,activation,allowed)):
             description=dict(active)
             if active["kind"]=="probe":
                 deck=j.get("cursor",key("image-probe-deck",j.control.root))
@@ -279,6 +279,14 @@ class CognitiveLoop:
                   for d in value.get("deferred",[])))
         return row,value,state
 
+    def _history_rows(self,rows):
+        result=[asdict(x) for x in rows]
+        if not self.g.reflections:
+            for x in result:
+                x.pop("feedback",None)
+                x.pop("tried_pair",None)
+        return result
+
     def fresh_activation(self, marker):
         started=marker.get("at")
         now=self.j.clock()
@@ -291,6 +299,10 @@ class CognitiveLoop:
             event=j.events.get(ref)
             if not event or not set(event["domains"])<=set(allowed):
                 return False
+            if self.g.reflections and event["kind"]=="inbox.ingested":
+                from .grounded_motivation import observation
+                if not observation(j,ref,allowed):
+                    return False
             if event["kind"] in ("workset.committed","thread.created"):
                 tid=j.detail(ref)["facts"]["thread"]
                 row=j.get("workset",tid)
@@ -300,6 +312,20 @@ class CognitiveLoop:
                 if claim and impression_stale(j,claim):
                     return False
         return True
+
+    def fresh_plan(self,row,active,marker,allowed):
+        if (marker.get("recorded_intention") and self.g.controls.status("monolith") or
+                not self.fresh_refs(active["refs"],allowed)):
+            return False
+        from .grounded_intention import active_current
+        tid=active["thread"]
+        if self.g.reflections and active["reason"]=="explore_grounded_relation":
+            from .grounded_motivation import relation
+            t,w=self.j.get("thread",tid),self.j.get("workset",tid)
+            if not t or not w or relation(self.j,t,w,allowed)!=(active["id"],tuple(active["refs"])):
+                return False
+        return active_current(self.j,row,marker,active,self.j.get("thread",tid),
+                              self.j.get("workset",tid),allowed)
 
     def recover_idle(self):
         """Close an abandoned activation. Never replay an attempted compute/effect."""
@@ -329,7 +355,7 @@ class CognitiveLoop:
             if possible or self.g.ledger.pending():
                 return "unreconciled"
             allowed=self.g.grant.backends[self.g.grant.primary].domains
-            fresh=self.fresh_refs(active["refs"],allowed)
+            fresh=self.fresh_plan(row,active,marker,allowed)
             owns=t.ref==row.ref and t.data["state"]=="runnable" and not t.data["waiting"]
             resume=bool(prior is not None and not seen and owns and fresh and
                         self.fresh_activation(marker) and
@@ -337,10 +363,12 @@ class CognitiveLoop:
             defer=tuple(d for d in state.deferred if d.thread!=tid)
             state=motivation.MotivationState(state.history,defer)
             proposal=motivation.Proposal(**dict(active,refs=tuple(active["refs"])))
-            new=motivation.settle(state,proposal,j.clock()//1000,
-                                  "interrupted" if resume else "unchanged")
+            new=(motivation.settle_verified(state,proposal,j.clock()//1000,
+                                  "interrupted" if resume else "unknown") if self.g.reflections else
+                 motivation.settle(state,proposal,j.clock()//1000,
+                                  "interrupted" if resume else "unchanged"))
             label="recovered" if resume else "discarded"
-            saved=dict(history=[asdict(h) for h in new.history[-32:]],
+            saved=dict(history=self._history_rows(new.history[-32:]),
                        deferred=[asdict(h) for h in new.deferred[-16:]],active=None,
                        recovery=label)
             refs=[row.ref,*seen[-8:]]
@@ -352,31 +380,66 @@ class CognitiveLoop:
                        refs,facts=dict(cognition_image=True,source="background",outcome=label))
             return label
 
-    def idle(self):
-        """An idle opportunity can resume grounded local work, or do nothing."""
+    def idle_candidates(self):
+        """Read-only grounded producer proposal, before any runnable transition."""
         j=self.j
-        self.g.controls.check("monolith")
         if self.g.draining or self.g.active or self.g.ledger.pending():
-            return None
+            return ()
+        if self.g.reflections and (self.g.admitting or self.g.queue or
+                self.g.controls.status("monolith") or not self.g.controls.room("monolith")):
+            return ()
         current, old, state=self._idle_state()
         if old.get("active"):
-            return None  # An unresolved prior activity is not consent to repeat it.
+            return ()  # An unresolved prior activity is not consent to repeat it.
         allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
         wanders=[]
         viewers=set()
         selected, hypothesis, probes = {}, (), ()
+        from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
+        checked_intentions=0
+        if self.g.reflections:
+            from .sessions import session_key
+            providers=self.g.ledger.report()["providers"]
+            blocked={x.data["thread"] for x in j.items("action").values()
+                     if x.data["state"] not in ("finished","rejected","cancelled","failed")}
         for tid,t in sorted(j.items("thread").items()):
             w=j.get("workset",tid)
             if (not w or t.data["state"]!="dormant" or t.data["waiting"] or
                     j.get("followup",tid) or j.get("migration",tid) or
                     not set(w.domains+t.domains)<=allowed):
                 continue
+            if self.g.reflections:
+                pinned=j.get("session",session_key(tid,"monolith"))
+                if (tid in blocked or t.data.get("eligible_at") and j.clock()<t.data["eligible_at"]
+                        or pinned and providers.get(pinned.data["provider"],{}).get("left",0)<=0):
+                    continue
             im=w.data["material"].get("impression",{})
             refs=tuple(dict.fromkeys([w.ref,*im.get("supports",[]),*im.get("challenges",[])]))
-            if len(refs)<2 or not self.fresh_refs(refs,allowed):
+            if len(refs)>=2 and self.fresh_refs(refs,allowed):
+                wander=motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs)
+                if self.g.reflections:
+                    from .grounded_motivation import relation
+                    if pair:=relation(j,t,w,allowed):
+                        ident,roots=pair
+                        if any(h.scope==j._domain and h.id==ident and h.tried_pair for h in state.history):
+                            continue
+                        wander=motivation.Wander(ident,j._domain,tid,1,roots,
+                                                reason="explore_grounded_relation")
+                        refs=roots
+            elif (self.g.reflections and not self.g.controls.status("monolith")
+                    and self.g.controls.room("monolith") and not self.g.admitting and not self.g.queue):
+                if checked_intentions>=SCOPED_LIMIT or not intention_possible(j,current,state,t,w):
+                    continue
+                checked_intentions+=1
+                refs=intention_source(j,t,w,allowed)
+                if not refs or not self.fresh_refs(refs,allowed) or not intention_eligible(j,current,state,t,w,refs,allowed):
+                    continue
+                wander=motivation.Wander(key("image-idle-intention",tid),j._domain,tid,1,refs,
+                                         reason="revisit_recorded_continuation")
+            else:
                 continue
             viewers.update(refs)
-            wanders.append(motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs))
+            wanders.append(wander)
             selected[tid]=t
             if len(wanders)>=SCOPED_LIMIT:
                 break
@@ -392,16 +455,75 @@ class CognitiveLoop:
                              for x in deck.data["probes"] if x["thread"] in selected)
         state=motivation.MotivationState(state.history,tuple(d for d in state.deferred
                   if d.thread in selected and set(d.refs)<=viewers))
-        outcome=motivation.propose(motivation.Resources(j._domain,j.clock()//1000,
-                    self.g.ledger.remaining(),1,frozenset(viewers)),state,hypothesis,probes,tuple(wanders))
-        if outcome.kind=="noop":
+        resources=motivation.Resources(j._domain,j.clock()//1000,
+                    self.g.ledger.remaining(),1,frozenset(viewers))
+        if not self.g.reflections:
+            proposals=(motivation.propose(resources,state,hypothesis,probes,tuple(wanders)),)
+        else:
+            proposals=motivation.nominate(resources,state,hypothesis,probes,tuple(wanders))
+            from .reflection_board import valid_feedback
+            proposals=sorted(proposals,key=lambda p:(p.kind!="resume",
+                       -motivation.interest(state,p,valid=lambda r:valid_feedback(self.g,r,allowed)),p.thread,p.id))
+        result=[]
+        admitted=set()
+        for outcome in proposals:
+            if outcome.kind=="noop":
+                continue
+            if self.g.reflections and (outcome.kind not in ("wander","resume") or outcome.thread in admitted):
+                continue
+            admitted.add(outcome.thread)
+            result.append((current,state,selected[outcome.thread],outcome))
+            if len(result)>=4:
+                break
+        return tuple(result)
+
+    def idle_candidate(self):
+        candidates=self.idle_candidates()
+        return candidates[0] if candidates else None
+
+    def idle(self):
+        j=self.j
+        self.g.controls.check("monolith")
+        with j._mutex:
+            return self._activate_idle()
+
+    def _activate_idle(self):
+        j=self.j
+        candidates=self.idle_candidates()
+        if not candidates:
             return None
-        t=selected[outcome.thread]
-        saved=dict(history=[asdict(x) for x in state.history],deferred=[asdict(x) for x in state.deferred],
+        candidate=candidates[0]
+        if self.g.reflections:
+            from .reflection_board import selected_reflection
+            board=self.g.compiler.workspace
+            selected=j.get("cursor","board")
+            if not selected:
+                return None
+            order={ident:n for n,ident in enumerate(selected.data["selected"])}
+            eligible=[c for c in candidates if selected_reflection(board,c[-1])]
+            if not eligible:
+                return None
+            candidate=min(eligible,key=lambda c:order[key("common-native","common_reflection",c[-1].thread)])
+        current,state,t,outcome=candidate
+        saved=dict(history=self._history_rows(state.history),deferred=[asdict(x) for x in state.deferred],
                    active=asdict(outcome),activation=dict(epoch=j.epoch,grant=j.grant,
                             through=len(j.order)+1,at=j.clock(),workset=j.get("workset",outcome.thread,required=True).ref))
+        from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
+        w=j.get("workset",outcome.thread,required=True)
+        allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
+        proof=intention_source(j,t,w,allowed) if self.g.reflections and intention_possible(j,current,state,t,w) else None
+        if proof and tuple(outcome.refs)==proof and intention_eligible(j,current,state,t,w,proof,allowed):
+            saved["activation"]["recorded_intention"]=list(proof)
+        refs=list(outcome.refs)
+        if self.g.native_reflections:
+            from .native_reading import previous
+            before=previous(j,outcome.thread)
+            if (before and before.data.get("segment") and set(before.domains)<=allowed
+                    and before.data.get("thread")==outcome.thread):
+                saved["activation"]["before_service"]=before.data["segment"]
+                refs.append(before.ref)
         Threads(j).transition(outcome.thread,t.version,"runnable",outcome.reason,
-                              refs=outcome.refs,image_cursor=(current,saved))
+                              refs=refs,image_cursor=(current,saved))
         return outcome.thread
 
     def register_probes(self, hypotheses, probes):
@@ -421,7 +543,7 @@ class CognitiveLoop:
                     dict(hypotheses=hs,probes=ps,refs=refs))],refs,
                     facts=dict(cognition_image=True,source="operator",kind="hypotheses"))
 
-    def settle_idle(self, thread, service, *, interrupted, modified, completed):
+    def settle_idle(self, thread, service, *, interrupted, modified, completed, check_refs=()):
         j=self.j
         row,old,state=self._idle_state()
         signed=next((s for s in j.items("service").values() if s.ref==service),None)
@@ -443,16 +565,44 @@ class CognitiveLoop:
             proposal=motivation.Proposal(**dict(v,refs=tuple(v["refs"])))
         allowed=self.g.grant.backends[self.g.grant.primary].domains
         if interrupted and (not self.fresh_refs(proposal.refs,allowed) or
-                            v and not self.fresh_activation(old.get("activation",{}))):
+                            v and (not self.fresh_activation(old.get("activation",{})) or
+                                   not self.fresh_plan(row,v,old.get("activation",{}),allowed))):
             interrupted=False
             state=motivation.MotivationState(state.history,tuple(d for d in state.deferred if d.thread!=thread))
         # A changed workset is not evidence that its content improved.
         label=("interrupted" if interrupted else
                "resumed" if proposal.kind=="resume" and completed else "unchanged")
-        new=motivation.settle(state,proposal,j.clock()//1000,label)
-        saved=dict(history=[asdict(x) for x in new.history[-32:]],
+        feedback=()
+        if self.g.reflections:
+            from .grounded_motivation import covered_feedback
+            if label=="unchanged":
+                if self.g.native_reflections:
+                    from .native_reading import verified_pair
+                    label,feedback=verified_pair(self.g,row,v,old.get("activation",{}),signed,allowed) if v and completed else ("unknown",())
+                else:
+                    label,feedback=(covered_feedback(j,row,v,old.get("activation",{}),service,check_refs,allowed)
+                                    if v and completed else ("unknown",()))
+            new=motivation.settle_verified(state,proposal,j.clock()//1000,label,feedback,completed=completed)
+        else:
+            new=motivation.settle(state,proposal,j.clock()//1000,label)
+        if (v and proposal.kind=="resume" and completed and not interrupted and
+                old.get("activation",{}).get("recorded_intention")):
+            original=motivation.Proposal("wander",proposal.scope,thread,
+                        id=key("image-idle-intention",thread),refs=proposal.refs,cost=proposal.cost,
+                        reason="revisit_recorded_continuation")
+            new=(motivation.settle_verified(new,original,j.clock()//1000,"unknown")
+                 if self.g.reflections else motivation.settle(new,original,j.clock()//1000,"unchanged"))
+        if self.g.reflections and proposal.kind=="resume" and completed and not interrupted:
+            from .grounded_motivation import relation
+            t,w=j.get("thread",thread),j.get("workset",thread)
+            pair=relation(j,t,w,allowed) if t and w else None
+            if pair and pair[1]==proposal.refs:
+                original=motivation.Proposal("wander",proposal.scope,thread,pair[0],pair[1],
+                                             reason="explore_grounded_relation")
+                new=motivation.settle_verified(new,original,j.clock()//1000,"unknown",completed=True)
+        saved=dict(history=self._history_rows(new.history[-32:]),
                    deferred=[asdict(x) for x in new.deferred[-16:]],active=None)
-        refs=[service,*proposal.refs]
+        refs=[service,*proposal.refs,*feedback]
         t=j.get("thread",thread,required=True)
         pending=any(a.data["thread"]==thread and a.data["state"] not in
                     ("finished","rejected","cancelled","failed") for a in j.items("action").values())
@@ -463,7 +613,40 @@ class CognitiveLoop:
             return
         j.emit("workspace.consumed",[change("cursor",key("image-dmn",j.control.root),row,saved)],refs,
                  facts=dict(cognition_image=True,source="background",outcome=label,
-                            semantic_quality="unassessed",workset_changed=modified))
+                            semantic_quality="unassessed",workset_changed=modified,
+                            **({"feedback_kind":("verified_observation_change" if label=="useful" else
+                                  "verified_observation_equal" if feedback else label)}
+                               if self.g.reflections else {})))
+
+    def _retire_presented_continuation(self,e,part):
+        """Only the exact signed selected frame can retire its deferred proposal."""
+        j=self.j
+        frame=part["refs"][-1]
+        event=j.events.get(frame)
+        if not event or event["kind"]!="workspace.selected":
+            return None
+        fact=j.detail(frame)
+        if not fact["facts"].get("cognition_image") or fact["facts"]["thread"]!=e["thread"]:
+            return None
+        space=key("cognition-image",e["thread"],e["role"],",".join(event["domains"]))
+        for item in fact["changes"]:
+            if item["collection"]!="cursor" or item["id"]!=space:
+                continue
+            current=j.get("cursor",space)
+            if not current or current.ref!=frame or current.data!=item["data"]:
+                return None
+            state=current.data
+            if state["segment"]!=e["segment"] or state["role"]!=e["role"]:
+                return None
+            work=j.get("workset",e["thread"])
+            pending=state["deferred"]
+            remaining=[x for x in pending if not (
+                isinstance(x,dict) and x.get("kind")=="continuation" and
+                x.get("id") in state["selected"] and work and x.get("ref")==work.ref
+                and work.ref in part["refs"])]
+            if remaining!=pending:
+                return change("cursor",space,current,dict(state,deferred=remaining))
+        return None
 
     def receipt(self, packet, outcome):
         e,j=packet.envelope,self.j

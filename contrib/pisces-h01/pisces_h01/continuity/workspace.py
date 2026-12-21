@@ -24,6 +24,8 @@ INTEREST = frozenset(("belief","prediction_error","coverage_gap","episode","obse
 
 
 def candidate_version(c):
+    if c["kind"]=="common_reflection":
+        return hashed([c["kind"],c["target"],c["_data"],c["refs"]])
     return hashed([c["kind"],c["target"],c["_data"],
                    c["refs"][0] if c["kind"]!="soma" else None])
 
@@ -330,6 +332,7 @@ class Workspace:
         self.tasks = {}
         self.associations = {}
         self.wide=gate.grant.native_history
+        self.nominees=0
 
     def _charge(self,items):
         if not self.wide or not items:
@@ -374,6 +377,10 @@ class Workspace:
             return
         for ident in board.data["selected"]:
             row = self.j.get("workspace", ident, required=True)
+            if row.data["content"]["kind"] in ("common_reflection","common_observation"):
+                # Previews do not enter another subject's frame. The elected
+                # activation has its own verified path in CognitiveLoop.frame.
+                continue
             if not self.alive(row,ident) or not set(row.domains)<=set(backend.domains):
                 continue
             if role == "responder":
@@ -390,13 +397,20 @@ class Workspace:
                 yield ident, row
 
     def weight(self, tid):
+        weight=1
         prior = self.j.get("access","link."+tid)
         if self.cfg.broadcast and prior:
             ident = prior.data["id"]
             row = self.j.get("workspace",ident)
             if row and prior.data["ref"]==row.ref and self.alive(row,ident):
-                return 2
-        return 1
+                weight=2
+        if not self.g.reflections:
+            return weight
+        # A cold/evidence-free task stays neutral. An observed duplicate
+        # loses one level of service weight, never a turn owed by fairness.
+        prior=self.j.get("queue",tid)
+        duplicate=bool(prior and prior.data.get("observation")=="unchanged")
+        return weight if duplicate and not any(self.g.inbox.relevant(tid)) else 2*weight
 
     def _collect(self, raw, now):
         j, cfg = self.j, self.cfg
@@ -501,6 +515,11 @@ class Workspace:
             self.g.controls.check("monolith")
             j, now = self.j, self.j.clock()
             items,pressure,cap,capacity,revisions,cooldown = self._collect(raw,now)
+            if self.g.reflections and cap and pressure not in ("low","blocked"):
+                from .reflection_board import nominations
+                proposals=nominations(self,now)
+                self.nominees=max(self.nominees,sum(x["kind"]=="common_reflection" for x in proposals))
+                items.extend(proposals)
             for index in range(0,len(revisions),128):
                 updates = revisions[index:index+128]
                 j.emit("workspace.proposed", updates, facts=dict(changed=len(updates)))

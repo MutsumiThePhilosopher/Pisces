@@ -1,0 +1,46 @@
+# Paired public reading and OWL workspace
+
+The managed paired owner retains its two provider roles, original archive,
+inbox, stop controls, cumulative accounting, and delivery rules. A separately
+bound PublicGrant allows anonymous HTTPS on an opted-in slot. The regular
+controller and jobs have no network. Only the public reader has network
+access. It has no identity mount or credentials. A second, networkless
+process checks requests against the authorized collection. Process failures
+deny public reading. Screening reduces exposure but cannot recognize every
+private paraphrase, encoded identifier or short name.
+
+The monolith may use its own public search terms or open an eligible HTTPS
+URL without a prior search. Each Bash block permits two reads. There is no
+per-period read count ceiling. The ordinary stop, duration, call, and fee
+limits remain. New paired correspondence closes the read lease for this block.
+The grant and its parent, owner, catalog and public slot are verified on the
+operator side. A consumed request is never retried by the adapter.
+
+## Workspace
+
+The port uses OWL's fifth integrated tree 59e9ad35 and GWT tree 32469aee
+from dc34b3b and 6b10e36. The pure provenance and motivation modules are
+retained. A local adapter nominates up to four proposals on the existing
+workspace. Only a selected, still-current subject can activate. No private
+material is projected to another role. Missing evidence is unknown. A
+successful comparison of exactly the same reading targets may establish a
+change or equality of observed material. Neither result establishes intent
+or semantic quality. Public page results are compared by digest. Shelf page
+and passage identity follows the immutable draft. Registration numbers never
+establish change. An unauthenticated note or document cannot generate a
+reading receipt. Synthetic comparison observations are unavailable to the
+paired owner.
+
+An eligible background opportunity can compete after three ordinary turns,
+or two if a repeated read was verified. A waiting interaction or a due
+fairness turn takes precedence. If no grounded candidate is available,
+the paired owner may open a second unassigned focus once, without inventing
+a user task. The existing foreground scheduler controls all work. No timer,
+secondary writer, model quota, private web credential or extra tool channel
+is introduced. The shared synthetic election, combined responder and
+research-only observation sources are not activated on a private grant.
+
+The operator pulse includes aggregate successful dispatches carrying the
+web guide, public worker calls and accepted responses, the maximum number
+of workspace nominees, selected revisits and verified reading comparisons.
+These counts do not prove comprehension. They grant no control authority.

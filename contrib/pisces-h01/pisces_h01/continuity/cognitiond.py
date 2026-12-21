@@ -174,6 +174,7 @@ class Cognition:
         self.failures = []
         self.allowed = set()
         self.flash_exploration=None
+        self.last_exploration=self.revisits=self.comparisons=0
         self.previous = host.authorize
         self.done = None
         self.last_view = None
@@ -210,6 +211,8 @@ class Cognition:
         unheard=sum(r.data["grant"]==self.grant.id and r.data.get("reason")=="grant_ended_before_composition"
                     for r in self.j.items("reply").values()) if self.dm else 0
         return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
+                    **(dict(nominations=self.board.nominees,reflections=self.revisits,
+                            comparisons=self.comparisons) if self.g.reflections else {}),
                     controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
                     started=self.started, ended=self.ended, exploratory=self.opened,
                     role=active.e["role"] if active else None, mailbox=len(self.dm.ready()) if self.dm else 0,
@@ -294,6 +297,22 @@ class Cognition:
         # stretch, permits continue to compete with other requests.
         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
 
+    def room_for_background(self, tickets):
+        """Offer a board selection during backlog, preserving input and due turns."""
+        a=self.arbiter
+        if (not self.g.reflections or not self.cfg.exploration or not tickets or
+                self.started-self.last_exploration<2 or self.g.ledger.remaining()<=1 or
+                self.g.active or self.g.admitting or self.g.queue or a.burst>=self.cfg.urgent):
+            return False
+        if len(tickets)>=self.cfg.queue and all(t.thread in a.active for t in tickets):
+            return False
+        for ticket in tickets:
+            if (ticket.priority or a.gap.get(ticket.thread,0)>=self.cfg.ready_gap
+                    or any(self.g.inbox.relevant(ticket.thread))):
+                return False
+        last=self.j.get("queue",a.last) if a.last else None
+        return self.started-self.last_exploration>=3 or bool(last and last.data.get("observation")=="unchanged")
+
     async def opportunity(self):
         now = self.controls.monotonic()
         available = self.grant
@@ -315,11 +334,36 @@ class Cognition:
         tickets, total = self.candidates()
         fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
+        origin="ordinary"
+        if not fresh and self.room_for_background(tickets):
+            # The existing election owns the choice. An empty election can
+            # leave room for one more open question on the paired owner.
+            tid=await asyncio.to_thread(self.g.image_cognition.idle)
+            if tid:
+                origin="reflection"
+            elif (managed and self.opened<2 and now>=self.next_open
+                    and self.g.ledger.remaining()>1 and not self.g.draining
+                    and not self.g.image_cognition._idle_state()[1].get("active")
+                    and not (self.dm and (self.dm.pending_dm or self.dm.ready() or
+                             self.dm.outbound.ready() or self.dm.outbound.working or self.dm.acting.locked()))):
+                self.controls.check("monolith")
+                tid=await asyncio.to_thread(Threads(self.j).open)
+                self.opened+=1
+                origin="exploration"
+            if tid:
+                if len(tickets)>=self.cfg.queue:
+                    i=next((i for i in reversed(range(len(tickets)))
+                            if tickets[i].thread not in self.arbiter.active),len(tickets)-1)
+                    tickets.pop(i)
+                tickets.append(Ready(tid,priority=True))
+                total+=1
+                self.next_open=now+self.cfg.idle_ms/1000
         if not tickets and self.g.image_cognition and not (managed and fresh):
             if not self.cfg.exploration or now<self.next_open:
                 return
             tid=await asyncio.to_thread(self.g.image_cognition.idle)
             if tid:
+                origin="reflection"
                 self.next_open=now+self.cfg.idle_ms/1000
                 tickets, total=[Ready(tid)], 1
             elif not managed or self.g.image_cognition._idle_state()[1].get("active"):
@@ -333,6 +377,7 @@ class Cognition:
             # This is open, with no synthetic obligation or attributed memory.
             tid = await asyncio.to_thread(Threads(self.j).open)
             self.opened += 1
+            origin="exploration"
             self.next_open = now+self.cfg.idle_ms/1000
             if fresh:
                 # One new exploratory focus for an explicitly paired trial. Existing
@@ -341,6 +386,11 @@ class Cognition:
             tickets, total = [Ready(tid)], total+1
         decision = self.arbiter.decide(tickets)
         tid = decision["winner"]
+        if self.g.reflections and origin!="ordinary":
+            self.last_exploration=self.started+1
+            self.revisits+=int(origin=="reflection")
+            if decision["reason"]=="interaction":
+                decision["reason"]="workspace"
         self.controls.check("monolith")
         wake = self.started+1
         previous = self.j.get("runtime",self.grant.id)
@@ -349,6 +399,8 @@ class Cognition:
                    phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
         if self.flash_exploration:
             row["flash_exploration"]=self.flash_exploration
+        if self.g.reflections:
+            row["opportunity"]=origin
         await asyncio.to_thread(self.j.emit,"focus.arbitration",
               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
@@ -400,6 +452,16 @@ class Cognition:
         state=dict(at=j.clock(),through=stretch.id,material=digest,repeat=streak,
                    changed=digest!=prior,attempted=len(rows),finish=finish,
                    provider_ms=service, rest_until=j.clock()+self.grant.rest_ms)
+        if self.g.native_reflections:
+            from .native_reading import compare,previous as prior_service
+            allowed=self.grant.backends[self.grant.primary].domains
+            outcome,pair=compare(j,prior_service(j,tid),service_ref,allowed)
+            state["observation"]=outcome
+            if pair:
+                state["observed_services"]=list(pair)
+                self.comparisons+=1
+            if outcome=="unchanged" and not has_input:
+                self.arbiter.yield_focus(tid)
         runtime=j.get("runtime",self.grant.id,required=True)
         await asyncio.to_thread(j.emit,"runtime.clock",[
             change("queue",tid,prior_run,state),

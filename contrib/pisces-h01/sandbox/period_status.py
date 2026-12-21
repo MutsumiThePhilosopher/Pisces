@@ -91,6 +91,9 @@ class Pulse:
     def update(self,row):
         now=millis()
         self.state={k:integer(row[k]) for k in COUNTS}
+        for k in ("nominations","reflections","comparisons"):
+            if k in row:
+                self.state[k]=integer(row[k])
         self.state.update(phase=label(row["phase"],PHASES),role=label(row["role"],ROLES),
                           due=now+integer(row["rest_ms"]) if row["rest_ms"] else 0,
                           failures=len(row["failures"]),changed=now)
