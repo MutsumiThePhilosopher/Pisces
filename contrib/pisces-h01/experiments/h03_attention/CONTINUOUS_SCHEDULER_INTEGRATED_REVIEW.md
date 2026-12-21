@@ -3,3 +3,8 @@ Base true merge local 4f8c72cbad25537fae2bd9b9c359d595753bf8a1, tree 7ba4d7ae846
 The prior 2-commit refined and 3-commit cadence mboxes applied cleanly and yield exactly the same runtime/tests/docs as 7e8c3da, except eight separately published review artifacts.
 Both normalized upstream patches were applied in isolated indexes to original exact bases, reproducing old candidate trees 76441e45007b8ddcc0813529256b9b4ef75647a8 and ae447be95d4fee2db10752809df51f9a245cdb25.
 Five representative tests rerun on this exact merged candidate, 5/5 in 15.144s. Prior detailed outcomes remain valid as implementation/test blobs unchanged. Still review-only; no production, network provider call or deployment.
+
+
+## Reproducing the review
+
+The copy of `continuous_scheduler_2fcfd08_review.patch` in this checkout omits the Git mail footer and normalizes empty context lines. Its SHA256 is `6cc89b48d8610bbfebcc3405e5445df2c5441547cfcff60731af9b3d3ed4d6c4`. The original at `f7f8547` has SHA256 `f707681b55aa60c88df709aedab9a16c5405920bb5cd66662a7b7c7c427a0b46`. Both copies produce the same Git tree on the base above.

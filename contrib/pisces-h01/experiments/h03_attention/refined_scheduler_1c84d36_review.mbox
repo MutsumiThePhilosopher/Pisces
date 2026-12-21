@@ -142,7 +142,7 @@ index 63befa4..52cb92d 100644
 @@ -279,13 +279,16 @@ class Cognition:
          self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
          self.h.wake.set()
- 
+
 -    def candidates(self,preferred=None):
 -        ready = list(ordinary(self.j,self.j.clock()))
 +    def eligible_threads(self):
@@ -162,7 +162,7 @@ index 63befa4..52cb92d 100644
 @@ -293,19 +296,39 @@ class Cognition:
          # stretch, permits continue to compete with other requests.
          return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
- 
+
 +    def _outbound_busy(self):
 +        return self.dm.outbound.ready() or self.dm.outbound.working or self.dm.acting.locked()
 +
@@ -293,7 +293,7 @@ index 63befa4..52cb92d 100644
 +            if not self.cfg.exploration and not self.eligible_threads():
                  return "quiet"
          return None
- 
+
 @@ -547,7 +583,11 @@ class Cognition:
                      if not self.projection or self.projection.done():
                          self.projection=asyncio.create_task(self.project())
@@ -785,9 +785,6 @@ index 0000000..3483622
 +                await future
 +            self.assertFalse(p.calls)
 +        self.drive(run)
--- 
-2.56.1
-
 
 From 1584fb12d1db61e626880fe8357b41aeaa1b87e9 Mon Sep 17 00:00:00 2001
 From: Owl <owl@local.invalid>
@@ -823,7 +820,7 @@ index 52cb92d..0be2f03 100644
 +                    or self.dm and thread==self.dm.outbound.working
                      and self.grant.followups and role in ("monolith","recap"),
                      "no_autonomous_lease")
- 
+
 +    @property
 +    def flash_exploration(self):
 +        # Once actually launched, the original signed routing marker is the
@@ -871,7 +868,7 @@ index 52cb92d..0be2f03 100644
 -        self.allowed.add(tid)
          self.foreground = asyncio.create_task(self.h.step(tid))
          self.foreground.add_done_callback(lambda _:self.h.wake.set())
- 
+
      async def finish(self):
          tid, prior = self.current
 -        self.allowed.discard(tid)
@@ -1031,6 +1028,3 @@ index 0000000..d63b7f8
 +        self.drive(run,calls=8,paired_dm=True,policy_version=MIXED,
 +                   extra=(Provider(companion(6,"synthetic")),),
 +                   options=dict(workspace=True),rounds=2)
--- 
-2.56.1
-

@@ -36,18 +36,18 @@ index fea988c..fad29a1 100644
  | `shared_max_output`、`shared_timeout` | 默认 2048、63。可分别配置为 1–10000、1–300 | 只在已授权私有共享时段、系统指令摘要匹配时扩大。此次时段是 10000 和 300。计时从准备请求开始，按可验证的流式进展重置 |
 -| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、300。可收窄至 1 次、200 秒、1 轮和更长的休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
 +| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、0。可收窄至 1 次、200 秒、1 轮，或显式增加至少 300 秒的轮间休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
- 
+
  **接收上限的含义。** 适配器在提交前限制原生命令请求中的参数，同时在实际请求中说明剩余调用和接收上限。官方客户端的 `turn/start` 没有受支持的服务端硬输出或货币限额。回执中的输出用量含推理部分，超限则拒收整条，不能执行、退款或默认为零消耗。可见字符串另外受字符、字节、帧和上下文上限约束。详见 [native_reply](../pisces_h01/codex_rpc.py)、[模型边界](../pisces_h01/native_model.py) 和 [超限试验](../tests/test_controlled_stop.py)。10,000 的单位为每次共享自主请求的总输出 token，不是整轮限额，也不是要求写满的篇幅。
- 
+
 @@ -39,7 +39,7 @@
- 
+
  ```bash
  deploy/pisces-focus --controls
 -printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":300}' |
 +printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":0}' |
    deploy/pisces-focus --validate-controls
  ```
- 
+
 diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
 index 0be2f03..05c04b4 100644
 --- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
@@ -95,8 +95,8 @@ index 0af5aba..e380cf0 100644
 +        data=dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg))
 +        data.setdefault("rest_ms",300_000)
 +        return cls(**data)
- 
- 
+
+
  class Controls:
 diff --git a/contrib/pisces-h01/pisces_h01/library.py b/contrib/pisces-h01/pisces_h01/library.py
 index 7cfd7ee..40650f6 100644
@@ -110,16 +110,16 @@ index 7cfd7ee..40650f6 100644
 +    from .limits import round_rest
 +    round_rest(w["rest_seconds"])
      return w
- 
- 
+
+
 diff --git a/contrib/pisces-h01/pisces_h01/limits.py b/contrib/pisces-h01/pisces_h01/limits.py
 index 5f64835..2f0cbeb 100644
 --- a/contrib/pisces-h01/pisces_h01/limits.py
 +++ b/contrib/pisces-h01/pisces_h01/limits.py
 @@ -79,6 +79,13 @@ def adapter_seconds(seconds):
      return 105 if seconds <= WORKER_SECONDS else seconds + 80
- 
- 
+
+
 +def round_rest(value):
 +    """Zero is the normal event-driven cadence; retain explicit legacy intervals."""
 +    number(value,0,10800,integer=True)
@@ -136,7 +136,7 @@ index 5f64835..2f0cbeb 100644
      shared_rounds: int = 36
 -    rest_seconds: int = 300
 +    rest_seconds: int = 0
- 
+
      def __post_init__(self):
          for effort in (self.ordinary_effort, self.autonomous_effort):
 @@ -99,8 +106,9 @@ class Limits:
@@ -147,7 +147,7 @@ index 5f64835..2f0cbeb 100644
 +                              (self.shared_rounds, 1, 36)):
              number(value, lo, hi, integer=True)
 +        round_rest(self.rest_seconds)
- 
+
      def effort(self, reflective):
          require(type(reflective) is bool, "effort_mode")
 diff --git a/contrib/pisces-h01/sandbox/connected.py b/contrib/pisces-h01/sandbox/connected.py
@@ -169,7 +169,7 @@ index 042db73..15c3610 100644
 +++ b/contrib/pisces-h01/sandbox/focus.py
 @@ -14,7 +14,6 @@ from pisces_h01.config import private, write_private
  from . import interval, night_review, vault
- 
+
  SECONDS=3*3600
 -REST=300
  SUBMISSIONS=180
@@ -250,7 +250,7 @@ index d6f7417..2ae3e34 100644
 +             rest_ms=controls.rest_seconds*1000,
               initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
               flash_paid_micro=balance.flash,terra_spent=balance.terra)
- 
+
 diff --git a/contrib/pisces-h01/tests/test_cognitiond.py b/contrib/pisces-h01/tests/test_cognitiond.py
 index 4cf30fc..4aec799 100644
 --- a/contrib/pisces-h01/tests/test_cognitiond.py
@@ -262,14 +262,14 @@ index 4cf30fc..4aec799 100644
 -                    options=dict(workspace=True),duration=960000,
 +                    options=dict(workspace=True),duration=960000,rest_ms=300_000,
                      scheduling=Scheduling(projection_ms=60000))
- 
+
      def test_M01_M14_C13_same_thread_across_three_intervals(self):
 diff --git a/contrib/pisces-h01/tests/test_connected.py b/contrib/pisces-h01/tests/test_connected.py
 index 555ee49..efbda46 100644
 --- a/contrib/pisces-h01/tests/test_connected.py
 +++ b/contrib/pisces-h01/tests/test_connected.py
 @@ -7,7 +7,8 @@ import unittest
- 
+
  from native import BASE
  from sandbox import connected, focus, interval, night_review, slack_api, vault
 -from pisces_h01 import native_model
@@ -277,11 +277,11 @@ index 555ee49..efbda46 100644
 +from unittest.mock import patch
  from pisces_h01.codec import Rejected
  from test_slack_pair import BINDING, FakeWeb, synthetic
- 
+
 @@ -27,7 +28,8 @@ class Joined(unittest.TestCase):
          with self.assertRaises(Rejected):
              get(1764026001)
- 
+
 -    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self):
 +    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
 +    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self,_):
@@ -291,7 +291,7 @@ index 555ee49..efbda46 100644
 @@ -72,7 +74,8 @@ class Joined(unittest.TestCase):
                  with self.assertRaises((OSError,Rejected)):
                      focus.status(slot)
- 
+
 -    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self):
 +    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
 +    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self,_):
@@ -334,8 +334,8 @@ index 5bbf971..f6e5710 100644
  from pisces_h01.codec import Rejected
 -from pisces_h01 import native_model as model
 +from pisces_h01 import native_model as model, limits
- 
- 
+
+
  class Focus(unittest.TestCase):
 @@ -66,7 +66,8 @@ class Focus(unittest.TestCase):
              def emit(row):
@@ -368,7 +368,7 @@ index 62cbc1d..0fd9082 100644
 +        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),
                     clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                     scheduling=Scheduling(projection_ms=60000))
- 
+
 @@ -191,7 +191,7 @@ class Direct(AsyncCase):
                  self.assertEqual(len(j.items("action")),2)
                  self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
@@ -377,7 +377,7 @@ index 62cbc1d..0fd9082 100644
 +        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),receive=15000,
                     clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                     scheduling=Scheduling(projection_ms=60000))
- 
+
 diff --git a/contrib/pisces-h01/tests/test_period_grant.py b/contrib/pisces-h01/tests/test_period_grant.py
 index 0c1cd17..05c6559 100644
 --- a/contrib/pisces-h01/tests/test_period_grant.py
@@ -522,9 +522,6 @@ index 0000000..48f1102
 +        profile=Backend("codex","gpt-offline-terra","codex_ephemeral",9,("synthetic",),
 +                        minimum_interval_ms=2000,max_output=10000)
 +        self.drive(run,profile=profile,calls=9,**self.calendar())
--- 
-2.56.1
-
 
 From c52ae8608fc7b18877888b1adc3903cdf366e82b Mon Sep 17 00:00:00 2001
 From: Owl <owl@local.invalid>
@@ -542,7 +539,7 @@ index 48f1102..6d1936a 100644
 @@ -110,6 +110,27 @@ class Cadence(AsyncCase):
              self.assertEqual(replay(self.control).checksum(),j.checksum())
          self.drive(run,**self.calendar())
- 
+
 +    def test_continuous_two_thread_focus_lease_still_rotates(self):
 +        async def run(j,t,g,p):
 +            second=Threads(j).open("Another ready activity")
@@ -567,9 +564,6 @@ index 48f1102..6d1936a 100644
      def test_actual_provider_interval_is_not_removed(self):
          async def run(j,t,g,p):
              self.assertTrue((await g.submit(invoke(t))).usable)
--- 
-2.56.1
-
 
 From 7e8c3dabbf2ea113d13eaaa6852dc529eba091c4 Mon Sep 17 00:00:00 2001
 From: Owl <owl@local.invalid>
@@ -590,7 +584,7 @@ index d1554c9..cbd1298 100644
 --- a/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
 +++ b/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
 @@ -116,4 +116,4 @@ class BackgroundInterrupt(AsyncCase):
- 
+
          self.drive(run, profile=profile(buffer_seconds=900), scheduling=settings,
                     options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
 -                   duration=720_000, rounds=2, paired_dm=True)
@@ -600,7 +594,7 @@ index c9de900..e910c9b 100644
 --- a/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
 +++ b/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
 @@ -84,4 +84,4 @@ class PausedWake(AsyncCase):
- 
+
          self.drive(run, profile=profile(buffer_seconds=900), scheduling=cfg,
                     options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
 -                   duration=720_000, rounds=2, paired_dm=True)
@@ -616,14 +610,14 @@ index fec48a7..fa5e9dd 100644
 -        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,
 +        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,rest_ms=300_000,
                     scheduling=Scheduling(shared_mind=True,unified_agency=True))
- 
+
      def test_arrival_during_work_then_supersession(self):
 diff --git a/contrib/pisces-h01/tests/test_period_sources.py b/contrib/pisces-h01/tests/test_period_sources.py
 index 183d086..210e870 100644
 --- a/contrib/pisces-h01/tests/test_period_sources.py
 +++ b/contrib/pisces-h01/tests/test_period_sources.py
 @@ -9,6 +9,7 @@ from unittest.mock import patch
- 
+
  from native import BASE
  from pisces_h01.codec import Rejected,hashed
 +from pisces_h01 import limits
@@ -653,6 +647,3 @@ index b9a0742..5e8f3da 100644
                         journal=Journal(self.control,clock=self.clock,monotonic=mono))
          self.drive(run,profile=profile,extra=(Provider(flash),),calls=8,receive=1024,rounds=3,
                     scheduling=Scheduling(image_cognition=True,exploration=False,broadcast=False),
--- 
-2.56.1
-

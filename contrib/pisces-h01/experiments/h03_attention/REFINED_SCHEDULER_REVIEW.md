@@ -27,4 +27,9 @@ state-count reduction atop earlier correctness fixes, not a claim that
 all scheduler branches are simpler. Fixed rest policy remains unchanged
 in this candidate, to be investigated separately. No actual model calls.
 Full native/managed archive validation remains open. Mbox SHA256:
-0632ab4ba99838f09ee2bfa9a0480be18dedc844712d95a5cbe557f927d38a7d.
+0ad6bbdfc77cf680e2cd0a1fb266110a33ca86bc2c376497975bbb5ea012170d.
+
+
+## Reproducing the review
+
+The copy of `refined_scheduler_1c84d36_review.mbox` in this checkout omits the Git mail footer and normalizes empty context lines. Its SHA256 is `0ad6bbdfc77cf680e2cd0a1fb266110a33ca86bc2c376497975bbb5ea012170d`. The original at `f7f8547` has SHA256 `0632ab4ba99838f09ee2bfa9a0480be18dedc844712d95a5cbe557f927d38a7d`. Both copies produce the same Git tree on the base above.
