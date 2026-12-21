@@ -1,0 +1,873 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 6b42175..d7f539d 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -317,6 +317,14 @@ class CognitiveLoop:
+                   for d in value.get("deferred",[])))
+         return row,value,state
+ 
++    def _history_rows(self,rows):
++        result=[asdict(x) for x in rows]
++        if not self.g.multi_reflections:
++            for x in result:
++                x.pop("feedback",None)
++                x.pop("tried_pair",None)
++        return result
++
+     def fresh_activation(self, marker):
+         started=marker.get("at")
+         now=self.j.clock()
+@@ -329,6 +337,10 @@ class CognitiveLoop:
+             event=j.events.get(ref)
+             if not event or not set(event["domains"])<=set(allowed):
+                 return False
++            if self.g.multi_reflections and event["kind"]=="inbox.ingested":
++                from .grounded_motivation import observation
++                if not observation(j,ref,allowed):
++                    return False
+             if event["kind"] in ("workset.committed","thread.created"):
+                 tid=j.detail(ref)["facts"]["thread"]
+                 row=j.get("workset",tid)
+@@ -345,6 +357,11 @@ class CognitiveLoop:
+             return False
+         from .grounded_intention import active_current
+         tid=active["thread"]
++        if self.g.multi_reflections and active["reason"]=="explore_grounded_relation":
++            from .grounded_motivation import relation
++            t,w=self.j.get("thread",tid),self.j.get("workset",tid)
++            if not t or not w or relation(self.j,t,w,allowed)!=(active["id"],tuple(active["refs"])):
++                return False
+         return active_current(self.j,row,marker,active,self.j.get("thread",tid),
+                               self.j.get("workset",tid),allowed)
+ 
+@@ -384,10 +401,12 @@ class CognitiveLoop:
+             defer=tuple(d for d in state.deferred if d.thread!=tid)
+             state=motivation.MotivationState(state.history,defer)
+             proposal=motivation.Proposal(**dict(active,refs=tuple(active["refs"])))
+-            new=motivation.settle(state,proposal,j.clock()//1000,
+-                                  "interrupted" if resume else "unchanged")
++            new=(motivation.settle_verified(state,proposal,j.clock()//1000,
++                                  "interrupted" if resume else "unknown") if self.g.multi_reflections else
++                 motivation.settle(state,proposal,j.clock()//1000,
++                                  "interrupted" if resume else "unchanged"))
+             label="recovered" if resume else "discarded"
+-            saved=dict(history=[asdict(h) for h in new.history[-32:]],
++            saved=dict(history=self._history_rows(new.history[-32:]),
+                        deferred=[asdict(h) for h in new.deferred[-16:]],active=None,
+                        recovery=label)
+             refs=[row.ref,*seen[-8:]]
+@@ -399,14 +418,17 @@ class CognitiveLoop:
+                        refs,facts=dict(cognition_image=True,source="background",outcome=label))
+             return label
+ 
+-    def idle_candidate(self):
++    def idle_candidates(self):
+         """Read-only grounded producer proposal, before any runnable transition."""
+         j=self.j
+         if self.g.draining or self.g.active or self.g.ledger.pending():
+-            return None
++            return ()
++        if self.g.multi_reflections and (self.g.admitting or self.g.queue or
++                self.g.controls.status("monolith") or not self.g.controls.room("monolith")):
++            return ()
+         current, old, state=self._idle_state()
+         if old.get("active"):
+-            return None  # An unresolved prior activity is not consent to repeat it.
++            return ()  # An unresolved prior activity is not consent to repeat it.
+         allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
+         wanders=[]
+         viewers=set()
+@@ -423,6 +445,15 @@ class CognitiveLoop:
+             refs=tuple(dict.fromkeys([w.ref,*im.get("supports",[]),*im.get("challenges",[])]))
+             if len(refs)>=2 and self.fresh_refs(refs,allowed):
+                 wander=motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs)
++                if self.g.multi_reflections:
++                    from .grounded_motivation import relation
++                    if pair:=relation(j,t,w,allowed):
++                        ident,roots=pair
++                        if any(h.scope==j._domain and h.id==ident and h.tried_pair for h in state.history):
++                            continue
++                        wander=motivation.Wander(ident,j._domain,tid,1,roots,
++                                                reason="explore_grounded_relation")
++                        refs=roots
+             elif (self.g.common_attention and not self.g.controls.status("monolith")
+                     and self.g.controls.room("monolith") and not self.g.admitting and not self.g.queue):
+                 if checked_intentions>=SCOPED_LIMIT or not intention_possible(j,current,state,t,w):
+@@ -452,11 +483,31 @@ class CognitiveLoop:
+                              for x in deck.data["probes"] if x["thread"] in selected)
+         state=motivation.MotivationState(state.history,tuple(d for d in state.deferred
+                   if d.thread in selected and set(d.refs)<=viewers))
+-        outcome=motivation.propose(motivation.Resources(j._domain,j.clock()//1000,
+-                    self.g.ledger.remaining(),1,frozenset(viewers)),state,hypothesis,probes,tuple(wanders))
+-        if outcome.kind=="noop":
+-            return None
+-        return current,state,selected[outcome.thread],outcome
++        resources=motivation.Resources(j._domain,j.clock()//1000,
++                    self.g.ledger.remaining(),1,frozenset(viewers))
++        if not self.g.multi_reflections:
++            proposals=(motivation.propose(resources,state,hypothesis,probes,tuple(wanders)),)
++        else:
++            proposals=motivation.nominate(resources,state,hypothesis,probes,tuple(wanders))
++            from .grounded_motivation import observation
++            proposals=sorted(proposals,key=lambda p:(p.kind!="resume",
++                       -motivation.interest(state,p,valid=lambda r:bool(observation(j,r,allowed))),p.thread,p.id))
++        result=[]
++        admitted=set()
++        for outcome in proposals:
++            if outcome.kind=="noop":
++                continue
++            if self.g.multi_reflections and (outcome.kind not in ("wander","resume") or outcome.thread in admitted):
++                continue
++            admitted.add(outcome.thread)
++            result.append((current,state,selected[outcome.thread],outcome))
++            if len(result)>=4:
++                break
++        return tuple(result)
++
++    def idle_candidate(self):
++        candidates=self.idle_candidates()
++        return candidates[0] if candidates else None
+ 
+     def idle(self):
+         j=self.j
+@@ -466,15 +517,28 @@ class CognitiveLoop:
+ 
+     def _activate_idle(self):
+         j=self.j
+-        candidate=self.idle_candidate()
+-        if candidate is None:
++        candidates=self.idle_candidates()
++        if not candidates:
+             return None
+-        current,state,t,outcome=candidate
++        candidate=candidates[0]
+         if self.g.common_attention:
+             from .common_workspace import selected_reflection
+-            if not selected_reflection(self.g.compiler.workspace,outcome.thread):
++            board=self.g.compiler.workspace
++            if self.g.multi_reflections:
++                selected=j.get("cursor","board")
++                if not selected:
++                    return None
++                # Activate the first actually elected internal nominee; never
++                # a producer-local winner after board capacity excludes it.
++                order={ident:n for n,ident in enumerate(selected.data["selected"])}
++                eligible=[c for c in candidates if selected_reflection(board,c[-1].thread,c[-1])]
++                if not eligible:
++                    return None
++                candidate=min(eligible,key=lambda c:order[key("common-native","common_reflection",c[-1].thread)])
++            elif not selected_reflection(board,candidate[-1].thread):
+                 return None
+-        saved=dict(history=[asdict(x) for x in state.history],deferred=[asdict(x) for x in state.deferred],
++        current,state,t,outcome=candidate
++        saved=dict(history=self._history_rows(state.history),deferred=[asdict(x) for x in state.deferred],
+                    active=asdict(outcome),activation=dict(epoch=j.epoch,grant=j.grant,
+                             through=len(j.order)+1,at=j.clock(),workset=j.get("workset",outcome.thread,required=True).ref))
+         from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
+@@ -504,7 +568,7 @@ class CognitiveLoop:
+                     dict(hypotheses=hs,probes=ps,refs=refs))],refs,
+                     facts=dict(cognition_image=True,source="operator",kind="hypotheses"))
+ 
+-    def settle_idle(self, thread, service, *, interrupted, modified, completed):
++    def settle_idle(self, thread, service, *, interrupted, modified, completed, check_refs=()):
+         j=self.j
+         row,old,state=self._idle_state()
+         signed=next((s for s in j.items("service").values() if s.ref==service),None)
+@@ -533,16 +597,33 @@ class CognitiveLoop:
+         # A changed workset is not evidence that its content improved.
+         label=("interrupted" if interrupted else
+                "resumed" if proposal.kind=="resume" and completed else "unchanged")
+-        new=motivation.settle(state,proposal,j.clock()//1000,label)
++        feedback=()
++        if self.g.multi_reflections:
++            from .grounded_motivation import covered_feedback
++            if label=="unchanged":
++                label,feedback=(covered_feedback(j,row,v,old.get("activation",{}),service,check_refs,allowed)
++                                if v and completed else ("unknown",()))
++            new=motivation.settle_verified(state,proposal,j.clock()//1000,label,feedback,completed=completed)
++        else:
++            new=motivation.settle(state,proposal,j.clock()//1000,label)
+         if (v and proposal.kind=="resume" and completed and not interrupted and
+                 old.get("activation",{}).get("recorded_intention")):
+             original=motivation.Proposal("wander",proposal.scope,thread,
+                         id=key("image-idle-intention",thread),refs=proposal.refs,cost=proposal.cost,
+                         reason="revisit_recorded_continuation")
+-            new=motivation.settle(new,original,j.clock()//1000,"unchanged")
+-        saved=dict(history=[asdict(x) for x in new.history[-32:]],
++            new=(motivation.settle_verified(new,original,j.clock()//1000,"unknown")
++                 if self.g.multi_reflections else motivation.settle(new,original,j.clock()//1000,"unchanged"))
++        if self.g.multi_reflections and proposal.kind=="resume" and completed and not interrupted:
++            from .grounded_motivation import relation
++            t,w=j.get("thread",thread),j.get("workset",thread)
++            pair=relation(j,t,w,allowed) if t and w else None
++            if pair and pair[1]==proposal.refs:
++                original=motivation.Proposal("wander",proposal.scope,thread,pair[0],pair[1],
++                                             reason="explore_grounded_relation")
++                new=motivation.settle_verified(new,original,j.clock()//1000,"unknown",completed=True)
++        saved=dict(history=self._history_rows(new.history[-32:]),
+                    deferred=[asdict(x) for x in new.deferred[-16:]],active=None)
+-        refs=[service,*proposal.refs]
++        refs=[service,*proposal.refs,*feedback]
+         t=j.get("thread",thread,required=True)
+         pending=any(a.data["thread"]==thread and a.data["state"] not in
+                     ("finished","rejected","cancelled","failed") for a in j.items("action").values())
+@@ -553,7 +634,10 @@ class CognitiveLoop:
+             return
+         j.emit("workspace.consumed",[change("cursor",key("image-dmn",j.control.root),row,saved)],refs,
+                  facts=dict(cognition_image=True,source="background",outcome=label,
+-                            semantic_quality="unassessed",workset_changed=modified))
++                            semantic_quality="unassessed",workset_changed=modified,
++                            **({"feedback_kind":("verified_observation_change" if label=="useful" else
++                                  "verified_observation_equal" if feedback else label)}
++                               if self.g.multi_reflections else {})))
+ 
+     def _retire_presented_continuation(self,e,part):
+         """Only the exact signed selected frame can retire its deferred proposal."""
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+index c42c70b..b1c0771 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+@@ -60,6 +60,8 @@ class History:
+     attempts: int = 0
+     useful: int = 0
+     until: int = 0
++    feedback: tuple = ()  # bounded, owner-attested (before, after, outcome)
++    tried_pair: bool = False
+ 
+ 
+ @dataclass(frozen=True)
+@@ -131,21 +133,22 @@ def defer(state: MotivationState, continuation: Deferred) -> MotivationState:
+     return replace(state, deferred=(*keep, continuation))
+ 
+ 
+-def propose(resources: Resources, state: MotivationState,
++def nominate(resources: Resources, state: MotivationState,
+             hypotheses: tuple[Hypothesis, ...] = (), probes: tuple[Probe, ...] = (),
+-            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> Proposal:
+-    """Choose a reversible proposal, or remain quiet. Reserved foreground budget wins."""
++            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> tuple[Proposal, ...]:
++    """Enumerate reversible eligible proposals without choosing a board winner."""
+     def noop(reason):
+-        return Proposal("noop", resources.scope, reason=reason)
++        return (Proposal("noop", resources.scope, reason=reason),)
+     if resources.interrupted or not resources.idle:
+         return noop("foreground_active")
+     if (not all(isfinite(x) and x >= 0 for x in (resources.available, resources.reserved, min_gain))
+             or resources.available <= resources.reserved):
+         return noop("resource_reserved")
++    resumes = []
+     for prior in state.deferred:
+         if prior.thread and _eligible(resources, prior.scope, prior.cost, prior.refs):
+-            return Proposal("resume", prior.scope, prior.thread, refs=prior.refs,
+-                            cost=prior.cost, reason="resume_existing_thread")
++            resumes.append(Proposal("resume", prior.scope, prior.thread, refs=prior.refs,
++                            cost=prior.cost, reason="resume_existing_thread"))
+     hyp_refs = _refs(*(h.refs for h in hypotheses))
+     ranked = []
+     for probe in probes:
+@@ -161,8 +164,6 @@ def propose(resources: Resources, state: MotivationState,
+             score = gain * reliability / (1 + probe.cost)
+             ranked.append((score, Proposal("probe", probe.scope, probe.thread, probe.id, refs,
+                                           gain, probe.cost, "distinguishes_rivals")))
+-    if ranked:
+-        return min(ranked, key=lambda pair: (-pair[0], pair[1].id, pair[1].thread))[1]
+     # Only an existing, grounded thread may receive an idle revisit. Repeated
+     # unproductive revisits are deprioritized, not converted into facts.
+     eligible = []
+@@ -175,9 +176,17 @@ def propose(resources: Resources, state: MotivationState,
+             eligible.append(((hist.attempts - hist.useful, hist.attempts, row.cost, row.id, row.thread),
+                              Proposal("wander", row.scope, row.thread, row.id, refs,
+                                       cost=row.cost, reason=row.reason)))
+-    if eligible:
+-        return min(eligible, key=lambda pair: pair[0])[1]
+-    return noop("no_grounded_eligible_candidate")
++    result=tuple(resumes)+tuple(p for _,p in sorted(ranked,key=lambda pair:
++        (-pair[0], pair[1].id, pair[1].thread)))+tuple(p for _,p in sorted(eligible,key=lambda pair:pair[0]))
++    return result or noop("no_grounded_eligible_candidate")
++
++
++def propose(resources: Resources, state: MotivationState,
++            hypotheses: tuple[Hypothesis, ...] = (), probes: tuple[Probe, ...] = (),
++            wanders: tuple[Wander, ...] = (), *, min_gain: float = 0.02) -> Proposal:
++    """Legacy single producer; preserve prior precedence."""
++    return nominate(resources,state,hypotheses,probes,wanders,min_gain=min_gain)[0]
++
+ 
+ 
+ def settle(state: MotivationState, proposal: Proposal, now: int,
+@@ -209,3 +218,33 @@ def settle(state: MotivationState, proposal: Proposal, now: int,
+                       max(current.until, now + base_cooldown * multiplier))
+     keep = (row for row in state.history if (row.scope, row.id) != (current.scope, current.id))
+     return replace(state, history=(*keep, updated))
++
++
++def settle_verified(state,proposal,now,outcome,refs=(),*,completed=False):
++    """Unknown attempts do not teach a negative; short neutral anti-spin only."""
++    if outcome in ("interrupted","resumed") or proposal.kind in ("noop","resume"):
++        return settle(state,proposal,now,outcome if outcome!="unknown" else "unchanged")
++    current=_entry(state,proposal.scope,proposal.id)
++    feedback=tuple(tuple(x) for x in current.feedback)
++    known=outcome in ("useful","unchanged") and len(refs)==2
++    if known and any(x[1]==refs[1] for x in feedback):
++        return state
++    if known:
++        feedback=(*feedback,(*refs,outcome))[-8:]
++    updated=replace(current,attempts=current.attempts+int(known),
++                    useful=current.useful+int(known and outcome=="useful"),
++                    until=max(current.until,now+60),feedback=feedback,
++                    tried_pair=current.tried_pair or (completed and proposal.reason=="explore_grounded_relation"))
++    return replace(state,history=tuple(x for x in state.history if
++                   (x.scope,x.id)!=(current.scope,current.id))+(updated,))
++
++
++def interest(state,proposal,valid=lambda r:True):
++    """Only still-current verified evidence affects synthetic priority."""
++    current=_entry(state,proposal.scope,proposal.id)
++    saturation=0.
++    for a,b,outcome in current.feedback:
++        if not (valid(a) and valid(b)):
++            return .84
++        saturation=saturation*.5 if outcome=="useful" else saturation+.25*(1-saturation)
++    return .84*(1-.8*saturation)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index d97961b..1730a99 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -110,7 +110,7 @@ def recall_query(g,tid,t,w,now):
+ 
+ 
+ 
+-def reflection(board):
++def reflections(board):
+     """Existing grounded active non-probe proposal, not a second idle selector."""
+     j,g=board.j,board.g
+     row,info,_=g.image_cognition._idle_state()
+@@ -118,30 +118,34 @@ def reflection(board):
+     marker=info.get("activation",{})
+     if not active:
+         from dataclasses import asdict
+-        candidate=g.image_cognition.idle_candidate()
+-        if not candidate:
+-            return None
+-        _,_,t,outcome=candidate
+-        if outcome.kind not in ("wander","resume") or outcome.scope!=j._domain:
+-            return None
+-        w=j.get("workset",outcome.thread)
+-        if not in_scope(g,t) or not in_scope(g,w) or not g.image_cognition.fresh_refs(outcome.refs,scope(g)):
+-            return None
+-        active=asdict(outcome)
+-        active["refs"]=list(active["refs"])
+-        return w,outcome.thread,active,list(dict.fromkeys([w.ref,*outcome.refs,t.ref]))
++        out=[]
++        for _,_,t,outcome in g.image_cognition.idle_candidates():
++            if outcome.kind not in ("wander","resume") or outcome.scope!=j._domain:
++                continue
++            w=j.get("workset",outcome.thread)
++            if not in_scope(g,t) or not in_scope(g,w) or not g.image_cognition.fresh_refs(outcome.refs,scope(g)):
++                continue
++            active=asdict(outcome)
++            active["refs"]=list(active["refs"])
++            out.append((w,outcome.thread,active,list(dict.fromkeys([w.ref,*outcome.refs,t.ref]))))
++        return tuple(out)
+     if (not in_scope(g,row) or not active or active["kind"] not in ("wander","resume")
+             or active["scope"]!=j._domain or marker.get("epoch")!=j.epoch
+             or marker.get("grant")!=j.grant or not g.image_cognition.fresh_activation(marker)
+             or not g.image_cognition.fresh_plan(row,active,marker,scope(g))):
+-        return None
++        return ()
+     target=active["thread"]
+     t,w=j.get("thread",target),j.get("workset",target)
+     if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]!="runnable"
+             or j.get("followup",target) or j.get("migration",target)
+             or marker.get("workset")!=w.ref):
+-        return None
+-    return row,target,dict(active),list(dict.fromkeys([row.ref,*active["refs"],t.ref,w.ref]))
++        return ()
++    return ((row,target,dict(active),list(dict.fromkeys([row.ref,*active["refs"],t.ref,w.ref]))),)
++
++
++def reflection(board):
++    rows=reflections(board)
++    return rows[0] if rows else None
+ 
+ 
+ def unactivated_preview(board,ident,row):
+@@ -156,7 +160,7 @@ def unactivated_preview(board,ident,row):
+                 and not (access and access.data["ref"]==row.ref)
+                 and source_current(board,item))
+ 
+-def selected_reflection(board,thread):
++def selected_reflection(board,thread,proposal=None):
+     """Only the existing current board selection may admit an idle proposal."""
+     selected=board.j.get("cursor","board")
+     if not selected:
+@@ -165,6 +169,12 @@ def selected_reflection(board,thread):
+         row=board.j.get("workspace",ident)
+         if (row and row.data["content"]["kind"]=="common_reflection" and board.alive(row,ident)
+                 and source_current(board,row.data["content"],thread)):
++            if proposal is not None:
++                from dataclasses import asdict
++                value=asdict(proposal)
++                value["refs"]=list(value["refs"])
++                if row.data["content"]["data"]!=value:
++                    continue
+             return True
+     return False
+ 
+@@ -202,9 +212,15 @@ def nominations(board, now, reader=None, audit=None):
+             if intent:
+                 append("common_continuation",w,tid,intent,.8,
+                        refs=list(dict.fromkeys([w.ref,t.ref])))
+-        if active:=reflection(board):
+-            row,target,value,refs=active
+-            append("common_reflection",row,target,value,.84,refs=refs)
++        for row,target,value,refs in reflections(board):
++            score=.84
++            if g.multi_reflections:
++                from . import cognition_motivation as motivation
++                from .grounded_motivation import observation
++                _,_,state=g.image_cognition._idle_state()
++                score=motivation.interest(state,motivation.Proposal(**value),
++                         valid=lambda ref:bool(observation(j,ref,scope(g))))
++            append("common_reflection",row,target,value,score,refs=refs)
+         if g.cfg.image_recall:
+             # Query generation is producer-local nomination, not a second
+             # attention election. Coalesce identical typed evidence for all
+@@ -304,9 +320,9 @@ def source_current(board, item, thread=None):
+         intent=saved_intention(t,w)
+         return bool(intent and item["data"]==intent)
+     if kind=="common_reflection":
+-        current=reflection(board)
+-        return bool(current and current[1]==target and thread in (None,target)
+-                    and item["data"]==current[2] and item["refs"]==current[3])
++        return any(row[1]==target and thread in (None,target)
++                   and item["data"]==row[2] and item["refs"]==row[3]
++                   for row in reflections(board))
+     if kind=="common_recall":
+         from .threads import image_recall_live
+         group=item["data"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index afee07b..02a8949 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -126,7 +126,7 @@ class Activity:
+ 
+ class Gateway:
+     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+-                 workspace=None, horizon=None, common_attention=False):
++                 workspace=None, horizon=None, common_attention=False, multi_reflections=False):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
+@@ -140,6 +140,10 @@ class Gateway:
+                         (self.j._domain in p.profile.domains if self.cfg.common_projection else
+                          set(p.profile.domains)=={self.j._domain}) for p in providers.values()),
+                     "common_scope")
++        require(type(multi_reflections) is bool and (not multi_reflections or common_attention
++                and not self.grant.paired_dm and all(set(p.profile.domains)=={"synthetic"} for p in providers.values())),
++                "multi_reflection_scope")
++        self.multi_reflections=multi_reflections
+         self.common_attention=common_attention
+         self.image_cognition = self.peer_relay = None
+         if self.cfg.image_cognition:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/grounded_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/grounded_motivation.py
+new file mode 100644
+index 0000000..01dc496
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/grounded_motivation.py
+@@ -0,0 +1,109 @@
++"""Synthetic research only: narrow evidence provenance, not learned semantics."""
++import json
++from ..codec import key, hashed
++from .journal import parents
++
++
++def observation(j, ref, allowed):
++    e=j.events.get(ref)
++    if not e or e["kind"]!="inbox.ingested" or not set(e["domains"])<=set(allowed):
++        return None
++    detail=j.detail(ref)
++    entries=[c for c in detail["changes"] if c["collection"]=="inbox"]
++    if len(entries)!=1:
++        return None
++    entry=entries[0]
++    o=entry["data"]["observation"]
++    current=j.get("inbox",entry["id"])
++    head=j.get("stream",key("segment",o["source"],o["segment"]))
++    if not current or current.ref!=ref or not head or head.data["id"]!=entry["id"] or o["phase"]!="final" or o["coverage"]!="covered" or o["source"]=="paired.dm":
++        return None
++    return o,set(parents(e,detail))
++
++
++def covered_feedback(j,row,active,marker,service,check_refs,allowed):
++    """Positive observed change is not semantic success; absence is UNKNOWN."""
++    if not row or not isinstance(check_refs,(tuple,list)) or len(check_refs)!=2 or len(set(check_refs))!=2:
++        return "unknown",()
++    a,b=check_refs
++    ea,eb,end=(j.events.get(r,{}) for r in (a,b,service))
++    activation=j.events.get(row.ref,{})
++    if not (end.get("kind")=="focus.yielded" and set(end["domains"])<=set(allowed)
++            and (end["epoch"],end["grant"])==(marker.get("epoch"),marker.get("grant"))
++            and marker["through"]==activation.get("seq")
++            and ea.get("seq",2**53)<=marker["through"]<eb.get("seq",0)<=end.get("seq",0)):
++        return "unknown",()
++    payload=j.detail(service)
++    rows=[c["data"] for c in payload["changes"] if c["collection"]=="service"]
++    if (payload["facts"].get("thread")!=active["thread"] or payload["facts"].get("role")!="monolith"
++            or len(rows)!=1 or rows[0].get("thread")!=active["thread"]
++            or rows[0].get("role")!="monolith" or rows[0].get("state")!="closed"
++            or rows[0].get("owner")!=marker.get("epoch") or rows[0].get("reason")!="local_final"
++            or rows[0].get("code")!=0 or rows[0].get("errors")!=[]):
++        return "unknown",()
++    links=parents(end,payload)
++    acquired=[]
++    for ref in links:
++        e=j.events.get(ref,{})
++        if (e.get("kind")=="focus.acquired" and (e.get("epoch"),e.get("grant"))==(end["epoch"],end["grant"])
++                and marker["through"]<e.get("seq",0)<eb.get("seq",0) and set(e["domains"])<=set(allowed)):
++            detail=j.detail(ref)
++            if any(c["collection"]=="service" and c["data"].get("segment")==rows[0].get("segment")
++                   and c["data"].get("thread")==active["thread"] and c["data"].get("state")=="active"
++                   and c["data"].get("owner")==marker["epoch"] and c["data"].get("role")=="monolith"
++                   for c in detail["changes"]):
++                acquired.append(ref)
++    if len(acquired)!=1:
++        return "unknown",()
++    aa,bb=observation(j,a,allowed),observation(j,b,allowed)
++    if not aa or not bb:
++        return "unknown",()
++    oa,ra=aa
++    ob,rb=bb
++    if not (oa["source"]==ob["source"]=="synthetic.h02-check" and oa["segment"]!=ob["segment"]
++            and oa["threads"]==ob["threads"]==[active["thread"]] and {row.ref,a,acquired[0]}<=rb):
++        return "unknown",()
++    try:
++        x,y=json.loads(oa["content"]),json.loads(ob["content"])
++    except (ValueError,TypeError):
++        return "unknown",()
++    if not all(type(z) is dict and set(z)=={"target","value_digest"} and z["target"]==active["id"]
++               and type(z["value_digest"]) is str and len(z["value_digest"])==64
++               and all(c in "0123456789abcdef" for c in z["value_digest"]) for z in (x,y)):
++        return "unknown",()
++    return ("unchanged" if x==y else "useful"),(a,b)
++
++
++def relation(j,t,w,allowed):
++    """One exact signed unresolved cue with independently observed direct roots."""
++    material=w.data["material"]
++    claim=material.get("impression")
++    if not claim or not claim["cue"].strip():
++        return None
++    norm=lambda s:" ".join(s.casefold().split())
++    q=next((q for q in material.get("questions",[]) if norm(q)==norm(claim["cue"])),None)
++    if not q:
++        return None
++    sources=[]
++    for ref in sorted(set(claim["supports"]+claim["challenges"])):
++        e=j.events.get(ref)
++        if not e or e["kind"] not in ("workset.committed","thread.created") or not set(e["domains"])<=set(allowed):
++            continue
++        detail=j.detail(ref)
++        tid=detail["facts"]["thread"]
++        current=j.get("workset",tid)
++        if tid==t.data["id"] or not current or current.ref!=ref or j.get("followup",tid):
++            continue
++        for root in parents(e,detail)[:16]:
++            valid=observation(j,root,allowed)
++            if valid:
++                o,ancestry=valid
++                sources.append((tid,ref,root,o,ancestry))
++                break
++    for i,a in enumerate(sources):
++        for b in sources[i+1:]:
++            if (a[0]!=b[0] and a[2]!=b[2] and a[3]["source"]!=b[3]["source"]
++                    and not ((a[4]&b[4])-{j.control.root}) and a[2] not in b[4] and b[2] not in a[4]):
++                ident=key("image-grounded-pair",j._domain,t.data["id"],hashed(norm(q)),*sorted((a[2],b[2])))
++                return ident,(w.ref,a[1],b[1],a[2],b[2])
++    return None
+diff --git a/contrib/pisces-h01/tests/test_grounded_motivation_research.py b/contrib/pisces-h01/tests/test_grounded_motivation_research.py
+new file mode 100644
+index 0000000..d2589af
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_grounded_motivation_research.py
+@@ -0,0 +1,186 @@
++"""Local synthetic research tests with signed observation fixtures."""
++from unittest.mock import patch
++from continuity_fixture import AsyncCase, invoke
++from pisces_h01.codec import canonical, key
++from pisces_h01.continuity.inbox import Observation
++from pisces_h01.continuity.journal import Journal, change, replay, uuid4
++from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity import cognition_motivation as motivation
++from pisces_h01.continuity.grounded_motivation import observation
++from test_multi_reflections import settings, two
++from test_workspace import continuity
++
++
++class EvidenceMotivation(AsyncCase):
++    async def observe(self,j,g,t,source,segment,content,refs=(),revision=1,phase="final"):
++        o=Observation(source,segment,revision,j.clock(),content,"synthetic",phase=phase,
++                      coverage="covered",threads=(t,),refs=refs)
++        await g.inbox.receive(o)
++        return j.get("inbox",o.id).ref
++
++    def open_service(self,j,t):
++        ident=uuid4()
++        service=dict(owner=j.epoch,thread=t,role="monolith",segment=ident,state="active")
++        j.emit("focus.acquired",[change("service",ident,None,service)],[Threads(j).get(t)[1].ref],
++                      dict(thread=t,role="monolith"))
++        return ident,j.get("service",ident,required=True).ref
++
++    def close(self,j,t,ident=None):
++        if ident is None:
++            ident,_=self.open_service(j,t)
++        row=j.get("service",ident,required=True)
++        j.emit("focus.yielded",[change("service",ident,row,dict(row.data,state="closed",code=0,
++                 errors=[],reason="local_final"))],[row.ref],dict(thread=t,role="monolith"))
++        return j.get("service",ident).ref
++
++    def options(self):
++        cfg=settings()
++        cfg.update(calls=14,duration=600000,journal=Journal(self.control,clock=self.clock,monotonic=lambda:self.clock()/1000),
++                   clock=dict(now=self.clock,monotonic=lambda:self.clock()/1000))
++        return cfg
++
++    def test_objective_feedback_unknown_and_independent_workspace_ranking(self):
++        async def run(j,t,g,p):
++            a,b,other=two(j,t)
++            ts=Threads(j); board=g.compiler.workspace
++            def rid(tid): return key("image-idle-wander",tid)
++            def digest(tid,n): return canonical(dict(target=rid(tid),value_digest=n*64))
++            # Signed before observations exist before activation, and only
++            # their exact after records are supplied to the trusted test hook.
++            active=await self.observe(j,g,t,"synthetic.h02-check","before.a",digest(t,"0"))
++            second=await self.observe(j,g,other,"synthetic.h02-check","before.b",digest(other,"0"))
++            with patch.object(board,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await board.update()
++                winner=g.image_cognition.idle()
++                self.assertIn(winner,(t,other))
++                loser=other if winner==t else t
++                before=active if winner==t else second
++                sid,acquired=self.open_service(j,winner)
++                first=await g.submit(invoke(winner,preferred_backend="codex"))
++                self.assertTrue(first.usable)
++                row,_,_=g.image_cognition._idle_state()
++                after=await self.observe(j,g,winner,"synthetic.h02-check","after.first",digest(winner,"0"),(row.ref,before,acquired))
++                service=self.close(j,winner,sid)
++                g.image_cognition.settle_idle(winner,service,interrupted=False,modified=False,completed=True,check_refs=(before,after))
++                hist=g.image_cognition._idle_state()[2].history[-1]
++                self.assertEqual((hist.attempts,hist.useful),(1,0))
++                self.assertEqual(tuple(hist.feedback[0]),(before,after,"unchanged"))
++                ts.transition(winner,ts.get(winner)[0].version,"dormant","quiet")
++                self.clock.advance(61000)
++                # Existing fresh observations do not consume slots after expiry.
++                self.clock.advance(61000)
++                await board.update()
++                detail=j.detail(j.get("cursor","board").ref)["facts"]
++                scores={x["source"]:x["score"] for x in detail["ranked"] if x["kind"]=="common_reflection"}
++                winref=ts.get(winner)[1].ref; loseref=ts.get(loser)[1].ref
++                self.assertLess(scores[winref],scores[loseref])
++                self.assertEqual(g.image_cognition.idle(),loser)
++                sid,acquired=self.open_service(j,loser)
++                self.assertTrue((await g.submit(invoke(loser,preferred_backend="codex"))).usable)
++                row,_,_=g.image_cognition._idle_state()
++                prior=active if loser==t else second
++                after2=await self.observe(j,g,loser,"synthetic.h02-check","after.second",digest(loser,"1"),(row.ref,prior,acquired))
++                g.image_cognition.settle_idle(loser,self.close(j,loser,sid),interrupted=False,modified=False,completed=True,check_refs=(prior,after2))
++                h=g.image_cognition._idle_state()[2].history[-1]
++                self.assertEqual((h.attempts,h.useful),(1,1))
++                self.assertEqual(tuple(h.feedback[0]),(prior,after2,"useful"))
++                ts.transition(loser,ts.get(loser)[0].version,"dormant","quiet")
++                self.clock.advance(122000); await board.update()
++                self.assertEqual(g.image_cognition.idle(),loser)
++                self.assertTrue((await g.submit(invoke(loser,preferred_backend="codex"))).usable)
++                # No covered check => UNKNOWN, irrespective of workset changes.
++                g.image_cognition.settle_idle(loser,self.close(j,loser),interrupted=False,modified=True,completed=True)
++                h=g.image_cognition._idle_state()[2].history[-1]
++                self.assertEqual((h.attempts,h.useful),(1,1))
++                self.assertEqual(len(h.feedback),1)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**self.options())
++
++    def test_repeated_feedback_saturation_and_neutral_unknown(self):
++        p=motivation.Proposal("wander","synthetic","thread","idea",("ref",),cost=1)
++        state=motivation.MotivationState()
++        baseline=motivation.interest(state,p)
++        scores=[]
++        for i in range(3):
++            state=motivation.settle_verified(state,p,60*i,"unchanged",(f"before{i}",f"after{i}"))
++            scores.append(motivation.interest(state,p))
++        self.assertGreater(baseline,scores[0])
++        self.assertGreater(scores[0],scores[1])
++        self.assertGreater(scores[1],scores[2])
++        duplicate=motivation.settle_verified(state,p,180,"unchanged",("before2","after2"))
++        self.assertEqual(duplicate,state)
++        unknown=motivation.settle_verified(state,p,180,"unknown")
++        self.assertEqual(unknown.history[0].feedback,state.history[0].feedback)
++        self.assertEqual(motivation.interest(unknown,p),scores[-1])
++        self.assertEqual(motivation.interest(unknown,p,valid=lambda ref:ref!="after0"),baseline)
++        for i in range(3,6):
++            state=motivation.settle_verified(state,p,60*i,"useful",(f"before{i}",f"after{i}"))
++        self.assertGreater(motivation.interest(state,p),scores[-1])
++        self.assertLess(motivation.interest(state,p),baseline)
++
++    async def setup_pair(self,j,t,g):
++        ts=Threads(j)
++        oa=await self.observe(j,g,t,"instrument.a","one","first independent finding")
++        ob=await self.observe(j,g,t,"instrument.b","two","second independent finding")
++        a=ts.open("Historical A",delta={"note":"Finding A"},refs=[oa])
++        b=ts.open("Historical B",delta={"note":"Finding B"},refs=[ob])
++        roots=[ts.get(x)[1].ref for x in (a,b)]
++        q="What explains this difference?"
++        ts.revise(t,1,{"questions":[q],"impression":dict(cue=q,statement="A comparison is unresolved.",
++                  assessment="tentative",supports=roots,challenges=[])},impression_refs=roots)
++        for tid in (a,b,t): ts.transition(tid,ts.get(tid)[0].version,"dormant","quiet")
++        return oa,ob,roots
++
++    def test_pair_interrupted_resume_once_and_no_duplicate_comparison(self):
++        from pisces_h01.continuity.ledger import bound_receipt
++        async def run(j,t,g,p):
++            await self.setup_pair(j,t,g)
++            ts=Threads(j); board=g.compiler.workspace
++            initial=g.image_cognition.idle_candidate()[-1]
++            self.assertEqual(initial.reason,"explore_grounded_relation")
++            with patch.object(board,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await board.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                async def interrupted(pkt,activity,wire):
++                    return bound_receipt(pkt,"cancelled",activity=uuid4(),usage=None)
++                p.respond=interrupted
++                self.assertFalse((await g.submit(invoke(t,preferred_backend="codex"))).usable)
++                g.image_cognition.settle_idle(t,self.close(j,t),interrupted=True,modified=False,completed=False)
++                state=g.image_cognition._idle_state()[2]
++                self.assertEqual(len(state.deferred),1)
++                self.assertEqual(state.deferred[0].refs,initial.refs)
++                self.assertEqual(state.history,())
++                await board.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                self.assertEqual(g.image_cognition._idle_state()[1]["active"]["kind"],"resume")
++                p.respond=None
++                self.assertTrue((await g.submit(invoke(t,preferred_backend="codex"))).usable)
++                g.image_cognition.settle_idle(t,self.close(j,t),interrupted=False,modified=False,completed=True)
++                state=g.image_cognition._idle_state()[2]
++                self.assertEqual(state.deferred,())
++                self.assertTrue(any(h.id==initial.id and h.tried_pair and h.attempts==0 for h in state.history))
++                ts.transition(t,ts.get(t)[0].version,"dormant","quiet")
++                self.clock.advance(122000)
++                await board.update()
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertEqual(len(p.calls),2)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**self.options())
++
++    def test_grounded_pair_exact_current_roots_and_revoke(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            oa,ob,roots=await self.setup_pair(j,t,g)
++            candidate=g.image_cognition.idle_candidate()[-1]
++            self.assertEqual(candidate.reason,"explore_grounded_relation")
++            self.assertEqual(set(candidate.refs),{ts.get(t)[1].ref,*roots,oa,ob})
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await board.update()
++                await self.observe(j,g,t,"instrument.a","one","corrected finding",revision=2,phase="edited")
++                self.assertIsNone(observation(j,oa,{"synthetic"}))
++                # Old elected pair is not allowed to activate as ordinary wander.
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertFalse(p.calls)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**self.options())
+diff --git a/contrib/pisces-h01/tests/test_multi_reflections.py b/contrib/pisces-h01/tests/test_multi_reflections.py
+new file mode 100644
+index 0000000..34cd038
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_multi_reflections.py
+@@ -0,0 +1,88 @@
++"""Synthetic only: real one-board nomination and activation, no model network."""
++from unittest.mock import patch
++from continuity_fixture import AsyncCase, invoke, message
++from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.journal import replay
++from test_background_recovery import setup, seal
++from test_common_intention import opts
++from test_workspace import continuity
++
++
++def settings():
++    config=opts()
++    config["options"]["multi_reflections"]=True
++    return config
++
++
++def two(j,t):
++    a,b=setup(j,t)
++    ts=Threads(j)
++    other=ts.open("Second hypothesis")
++    refs=[ts.get(x)[1].ref for x in (a,b)]
++    ts.revise(other,1,{"impression":dict(cue="tide",statement="A distinct interpretation is pending.",
++        assessment="tentative",supports=refs,challenges=[])},impression_refs=refs)
++    ts.transition(other,ts.get(other)[0].version,"dormant","quiet")
++    return a,b,other
++
++
++class MultipleReflection(AsyncCase):
++    def test_empty_and_two_nominees_single_actual_election(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            ts.transition(t,1,"dormant","quiet")
++            self.assertEqual(g.image_cognition.idle_candidates(),())
++            self.assertIsNone(g.image_cognition.idle())
++            self.assertFalse(p.calls)
++            # Setup a new thread with exact current historical supports.
++            t=ts.open("First hypothesis")
++            a,b,other=two(j,t)
++            candidates=g.image_cognition.idle_candidates()
++            self.assertEqual({x[-1].thread for x in candidates},{t,other})
++            first=candidates[0][-1].thread
++            board=g.compiler.workspace
++            cap=1
++            def collect(*_): return [],"normal",cap,8000,[],0
++            with patch.object(board,"_collect",side_effect=collect):
++                fresh=message(a,44,"Competing observation")
++                await g.inbox.receive(fresh)
++                await board.update()
++                event=j.detail(j.get("cursor","board").ref)
++                ranked=event["facts"]["ranked"]
++                self.assertEqual(len([r for r in ranked if r["kind"]=="common_reflection"]),2)
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertFalse(p.calls)
++                cap=8
++                await board.update()
++                selected=j.get("cursor","board").data["selected"]
++                elected=next(j.get("workspace",ident).data["content"]["target"] for ident in selected
++                         if j.get("workspace",ident).data["content"]["kind"]=="common_reflection")
++                self.assertEqual(g.image_cognition.idle(),elected)
++                loser=other if elected==t else t
++                self.assertEqual(ts.get(loser)[0].data["state"],"dormant")
++                outcome=await g.submit(invoke(elected,preferred_backend="codex"))
++                self.assertTrue(outcome.usable)
++                pkt,wire=p.calls[-1]
++                self.assertEqual(len([c for c in continuity(wire)["image_workspace"] if c["kind"]=="reflect"]),1)
++                self.assertEqual(pkt.manifest["background_plan"]["sources"],
++                                 g.image_cognition._idle_state()[1]["active"]["refs"])
++                s=seal(j,elected,"closed")
++                g.image_cognition.settle_idle(elected,j.get("service",s).ref,interrupted=False,
++                                              modified=False,completed=True)
++                self.assertIn(loser,{x[-1].thread for x in g.image_cognition.idle_candidates()})
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**settings())
++
++    def test_revised_source_invalidates_unactivated_nominees(self):
++        async def run(j,t,g,p):
++            a,b,other=two(j,t)
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await board.update()
++                self.assertEqual(len(g.image_cognition.idle_candidates()),2)
++                ts=Threads(j)
++                ts.revise(a,ts.get(a)[0].version,{"note":"Corrected source"})
++                self.assertEqual(g.image_cognition.idle_candidates(),())
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertFalse(p.calls)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**settings())
