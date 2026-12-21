@@ -1,0 +1,278 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md b/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md
+new file mode 100644
+index 0000000..e4a48d9
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md
+@@ -0,0 +1,50 @@
++# Foreground scoped role revocation at admission
++
++Base: `8a6486f887309f498fe4739afaa213f382b83122`.
++Local experimental correction, not a deployment or a broad scheduler rewrite.
++
++Actual public base reproduced two failures: the real signed
++`g.control("stop","monolith")` races after foreground arbitration.
++The monolith never starts, but `controls.check("monolith")` raises and
++the global controller-error catch issues global force. A separate responder
++which still has authority loses its opportunity. Actual global force is a
++separate, correct stop. The prior foreground-count prototype `a8204dc`
++also reproduced these two failures before the host reset; it did not fix this
++role-versus-global distinction. The same original three tests were recovered
++and rerun against exact public base and exact core candidate after reset.
++
++The candidate centralizes the two foreground ownership checks in one helper:
++a declined monolith opportunity requires actual disabled-monolith state,
++role-specific status, and independently valid global status.
++A label or exception alone never waives real global force, owner guard loss,
++expiry or other revocation. A scoped stop before arbitration creates no
++lease. If it races after a signed arbitration, release only that selected
++foreground focus in an existing signed runtime.clock transition and retain
++actual local counters. Re-enter the existing stop_reason decision without
++waiting; independent responder policy is unchanged. No new scheduler state,
++clock, provider routing, billing or recovery mechanism. The earlier
++foreground-count/drain prototype remains separately scoped.
++
++Tests use actual Gateway, signed Journal, role controls and a simulated
++effect-free native host; independent responder exercises the actual Gateway
++and ledger using an offline fake adapter. No real model, external service,
++production identity or daemon.
++
++- Exact public core tests: two failures (controller_error instead of
++  monolith_stopped / independent responder's intentional later stop);
++  actual force passes.
++- Recovered core candidate: all three pass.
++- Final six tests: all three above, pre-arbitration async race (no signed
++  focus selected), actual global owner guard loss concurrent with role
++  revoke (operator_stop preserved), and counterfeit role label without
++  disabled state (fail closed/global force unchanged). Six pass; signed
++  replay verified, no pending ledger. For role-only cases no global force
++  event, selected lease released or never selected; independent synthetic
++  responder produces one usable, settled result.
++
++The host reset prevented preservation of earlier raw a8204dc logs; that
++comparison is prior observed evidence, not a new rerun after restoration.
++The exact public red/green and final six logs were saved in persistent
++storage. Full native namespace/managed archive is not exercised. The
++structural scheduler remains larger than ideal; this change separates the
++actual authority facts without inventing another lifecycle state.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 63befa4..83104e0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -293,6 +293,18 @@ class Cognition:
+         # stretch, permits continue to compete with other requests.
+         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
+ 
++    def _foreground_authorized(self):
++        status=self.controls.status("monolith")
++        # A scoped revocation is a declined foreground opportunity, not a
++        # global controller fault. Verify the actual disabled role and
++        # independent global guard; neither error text nor a local failure
++        # can waive real owner loss, expiry or revocation.
++        if (status=="role_stopped" and "monolith" in self.controls.disabled
++                and not self.controls.status()):
++            return False
++        require(not status,"not_permitted")
++        return True
++
+     async def opportunity(self):
+         now = self.controls.monotonic()
+         available = self.grant
+@@ -355,7 +367,8 @@ class Cognition:
+             tickets, total = [Ready(tid)], total+1
+         decision = self.arbiter.decide(tickets)
+         tid = decision["winner"]
+-        self.controls.check("monolith")
++        if not self._foreground_authorized():
++            return "role_stopped"
+         if mail:
+             assigned=await self.dm.assign(tid)
+             if assigned is None:
+@@ -370,7 +383,15 @@ class Cognition:
+         await asyncio.to_thread(self.j.emit,"focus.arbitration",
+               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
+               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
+-        self.controls.check("monolith")
++        if not self._foreground_authorized():
++            # The selected focus never launched; release just that lease.
++            # Independent responder authority and all compute holds remain.
++            runtime=self.j.get("runtime",self.grant.id,required=True)
++            await asyncio.to_thread(self.j.emit,"runtime.clock",[
++                change("runtime",self.grant.id,runtime,dict(runtime.data,
++                       started=self.started,ended=self.ended,state="released",
++                       phase="role_stopped"))],[runtime.ref],dict(reason="role_stopped"))
++            return "role_stopped"
+         require(not self.g.draining, "drain")
+         self.arbiter.commit(decision)
+         if mail:
+@@ -547,7 +568,10 @@ class Cognition:
+                     if not self.projection or self.projection.done():
+                         self.projection=asyncio.create_task(self.project())
+                         self.projection.add_done_callback(lambda _:self.h.wake.set())
+-                await self.opportunity()
++                if await self.opportunity()=="role_stopped":
++                    # Re-evaluate normal scheduler stop/remaining roles now;
++                    # only this raced opportunity returns the scoped reason.
++                    continue
+                 await self.publish()
+                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
+                     await self.wait_for_event(.1)
+diff --git a/contrib/pisces-h01/tests/test_role_stop_admission.py b/contrib/pisces-h01/tests/test_role_stop_admission.py
+new file mode 100644
+index 0000000..dea0bad
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_role_stop_admission.py
+@@ -0,0 +1,154 @@
++"""Signed role-only revocation during foreground arbitration is not global force."""
++import asyncio
++import threading
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++
++
++class MailHarness:
++    """Effect-free independent responder driver; actual Gateway/ledger."""
++    def __init__(self,h,t):
++        self.host,self.thread=h,t
++        self.g=h.g
++        self.error=None
++        self.pending_dm=False
++        self.queued,self.outbound_event,self.go=asyncio.Event(),asyncio.Event(),asyncio.Event()
++        self.acting=asyncio.Lock()
++        self.outbound=SimpleNamespace(ready=lambda:[],working=None)
++        self.outcomes=[]
++        self.role_after=None
++    async def recover(self):
++        pass
++    async def collect(self):
++        await self.g.drain_requested.wait()
++    async def release_pending(self):
++        pass
++    def ready(self):
++        return []
++    def mailbox_count(self):
++        return 0
++    async def serve(self):
++        while not self.g.draining and not self.g.controls.status("responder"):
++            if self.go.is_set():
++                self.role_after=self.g.controls.status("responder")
++                out=await self.g.submit(invoke(self.thread,"responder"))
++                self.outcomes.append(out)
++                await self.g.control("stop")
++                return
++            await asyncio.sleep(.005)
++
++
++class RoleStop(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                raise AssertionError("revoked monolith launched")
++            async def stop():
++                pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,
++                launches={},wake=asyncio.Event(),step=step,
++                broker=SimpleNamespace(running={},stop=stop))
++            dm=MailHarness(h,t) if mode=="paired" else None
++            async def wait(seconds):
++                if dm and g.controls.status("monolith")=="role_stopped" and not g.controls.status():
++                    dm.go.set()
++                await asyncio.sleep(.005)
++            owner=Cognition(h,direct=dm,wait=wait)
++            signed=asyncio.Event()
++            proceed=threading.Event()
++            loop=asyncio.get_running_loop()
++            emit=j.emit
++            if mode=="before":
++                def advance():
++                    loop.call_soon_threadsafe(signed.set)
++                    if not proceed.wait(5):
++                        raise RuntimeError("barrier_timeout")
++                g.peer_relay=SimpleNamespace(advance=advance)
++            def hold(kind,changes=(),*args,**kwargs):
++                row=emit(kind,changes,*args,**kwargs)
++                if kind=="focus.arbitration" and any(c["collection"]=="runtime" for c in changes):
++                    loop.call_soon_threadsafe(signed.set)
++                    if not proceed.wait(5):
++                        raise RuntimeError("barrier_timeout")
++                return row
++            with patch.object(j,"emit",hold):
++                task=asyncio.create_task(owner.run())
++                await asyncio.wait_for(signed.wait(),5)
++                try:
++                    if mode=="global":
++                        await g.control("force")
++                    elif mode=="forged":
++                        status=g.controls.status
++                        g.controls.status=lambda role=None: "role_stopped" if role=="monolith" else status(role)
++                    else:
++                        await g.control("stop","monolith")
++                        if mode=="guard":
++                            g.controls.guard=lambda:False
++                finally:
++                    proceed.set()
++                result=await asyncio.wait_for(task,10)
++            self.assertEqual(seen,[])
++            self.assertEqual((result["started"],result["ended"]),(0,0))
++            if mode=="global":
++                self.assertEqual(result["phase"],"force")
++                self.assertEqual(g.controls.reason,"force")
++            elif mode=="guard":
++                self.assertEqual(result["phase"],"operator_stop")
++                self.assertEqual(g.controls.status(),"operator_stop")
++            elif mode=="forged":
++                self.assertEqual(result["phase"],"controller_error")
++                self.assertEqual(g.controls.reason,"force")
++            elif mode=="paired":
++                self.assertEqual(result["phase"],"stop",result)
++                self.assertEqual(g.controls.reason,"stop")
++                self.assertIsNone(dm.role_after)
++                self.assertEqual(len(dm.outcomes),1)
++                self.assertTrue(dm.outcomes[0].usable)
++                self.assertEqual([x[0].envelope["role"] for x in p.calls],["responder"])
++                self.assertEqual(result["failures"],[])
++            else:
++                self.assertEqual(result["phase"],"monolith_stopped",result)
++                self.assertIsNone(g.controls.reason)
++                self.assertEqual(g.controls.status("responder"),None)
++                self.assertEqual(result["failures"],[])
++            facts=[j.detail(k)["facts"] for k in j.order if j.events[k]["kind"]=="runtime.control"]
++            if mode in ("role","paired","before"):
++                rt=j.get("runtime",g.grant.id)
++                if mode=="before":
++                    self.assertIsNone(rt)
++                else:
++                    self.assertEqual((rt.data["state"],rt.data["phase"],rt.data["started"]),
++                                     ("released","role_stopped",0))
++                self.assertEqual(facts[0]["role"],"monolith")
++                self.assertFalse(any(x["reason"]=="force" and x["role"] is None for x in facts))
++            elif mode=="forged":
++                self.assertFalse(g.controls.disabled)
++                self.assertTrue(any(x["reason"]=="force" and x["role"] is None for x in facts))
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,paired_dm=mode=="paired",options=dict(workspace=True),duration=120000,rounds=1)
++
++    def test_role_only_stop_after_arbitration_is_not_global_force(self):
++        self.exercise("role")
++
++    def test_role_only_stop_leaves_independent_responder_authority(self):
++        self.exercise("paired")
++
++    def test_role_stop_during_pre_arbitration_await_never_selects_lease(self):
++        self.exercise("before")
++
++    def test_role_stop_cannot_hide_actual_global_owner_guard_loss(self):
++        self.exercise("guard")
++
++    def test_unproved_role_status_cannot_bypass_global_fail_closed(self):
++        self.exercise("forged")
++
++    def test_actual_global_force_still_stops_all_lanes(self):
++        self.exercise("global")
