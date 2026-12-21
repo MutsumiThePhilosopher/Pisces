@@ -36,6 +36,37 @@ def tool_turn(r):
     )
 
 
+def metered_empty(receipt, cap):
+    from pisces_h01.continuity.ledger import metered_refusal
+
+    return (
+        receipt.get("provider") == "deepseek"
+        and receipt.get("reason") == "empty_response"
+        and metered_refusal(receipt, cap)
+    )
+
+
+def earlier_empty(unit, services, actions):
+    """A prior, separately closed segment yielded a billed empty answer."""
+    from pisces_h01.continuity.native import terminal_refusal
+
+    prior = [s for s in services if s["segment"] == unit["segment"]]
+    return (
+        len(prior) == 1
+        and prior[0]["role"] == "monolith"
+        and prior[0]["state"] == "closed"
+        and prior[0]["reason"] == "proposal_rejected"
+        and prior[0]["code"] == 0
+        and not prior[0]["errors"]
+        and prior[0]["units"][-1:] == [unit["request"]]
+        and not any(a["request"] == unit["request"] for a in actions)
+        and unit["provider"] == "deepseek"
+        and unit["receipt"]["request"] == unit["request"]
+        and metered_empty(unit["receipt"], unit["receive"])
+        and terminal_refusal(unit)
+    )
+
+
 def review(service, unit, actions, replies):
     """Used only during sealed replay, together with the full service ledger."""
     if not (

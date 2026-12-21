@@ -75,6 +75,7 @@ def finding(view, report):
     for x in units:
         r = x["receipt"]
         if not (known_unsent(x) or terminal_limit(x) or
+                deadline and x is not u and x["state"] == "rejected" and timeout.earlier_empty(x,services,acts) or
                 x["state"] == r["state"] == "completed" and x["accounting"] == "known"
                 and x["presented"] and not x.get("cancel_at") and r.get("usage")
                 and r["remote_end"] and r["harness_end"]):
@@ -132,6 +133,8 @@ def verify(path, info, frame, seal, proof):
                 ((row["withdrawn"] and not r["usage"] and not r["activity_hash"] and r["calls"] == 0)
                  or not row["withdrawn"] and r["usage"] and r["retries"] == 0
                  and (r["state"] == "completed" or
+                      proof["schema"] == timeout.PROOF and i < len(rows) and row["sample"]["role"] == "monolith"
+                      and timeout.metered_empty(r,row["cap"]) and 0 <= row["charge"] <= row["held"] or
                       row["provider"] == "deepseek" and metered_limit(r,row["cap"]))), "terminal_meter")
     if proof["schema"] == timeout.PROOF:
         require(timeout.tool_turn(r) and not proof["sent"] and not m["received"]

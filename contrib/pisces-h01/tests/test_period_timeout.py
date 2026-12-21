@@ -112,7 +112,7 @@ class Replay(unittest.TestCase):
             "generation": timeout.GENERATION,
             "ready": True,
             "continuity_digest": self.state,
-            "proofs": [hashed(self.receipt)],
+            "proofs": [hashed(u["receipt"]) for u in self.rows["unit"]],
         }
         return terminal.finding(self.view, dict(report, **changes))
 
@@ -162,6 +162,65 @@ class Replay(unittest.TestCase):
             self.rows[kind] = [{"grant": self.view.grant, "state": "sent"}]
             self.assertIsNone(self.proof())
             del self.rows[kind]
+
+    def test_only_a_metered_empty_before_the_timeout_can_be_counted(self):
+        req, segment = uuid4(), uuid4()
+        r = dict(
+            self.receipt,
+            request=req,
+            state="rejected",
+            reason="empty_response",
+            result_hash=hashed([None, ()]),
+            activity_hash=hashed("activity"),
+            effort="max",
+            effort_basis="request_ack",
+            usage={"in_tok": 170, "out_tok": 21, "cached": 50, "uncached": 120},
+            protocol={"tail": "stop", "usage_basis": "response"},
+        )
+        empty = dict(
+            self.unit,
+            request=req,
+            segment=segment,
+            receipt=r,
+            state="rejected",
+            effort="max",
+            held=500,
+            amount=332,
+            receive=100,
+        )
+        first = dict(
+            self.service,
+            segment=segment,
+            units=[req],
+            jobs=[],
+            code=0,
+            errors=[],
+            reason="proposal_rejected",
+        )
+        self.rows["service"].insert(0, first)
+        self.rows["unit"].insert(0, empty)
+        self.assertIsNotNone(self.proof())
+        for obj, cases in [
+            (empty, {"presented": None, "cancel_at": 10, "amount": 501, "accounting": "unknown"}),
+            (first, {"code": 1, "errors": ["unverified_tool"], "reason": "yield"}),
+            (
+                r,
+                {
+                    "request": uuid4(),
+                    "activity_hash": None,
+                    "result_hash": hashed("unsettled"),
+                    "retries": 1,
+                    "reason": "transport",
+                    "usage": None,
+                    "remote_end": False,
+                },
+            ),
+            (r["usage"], {"uncached": 121, "out_tok": 101}),
+        ]:
+            for field, value in cases.items():
+                with self.subTest(field=field), patch.dict(obj, {field: value}):
+                    self.assertIsNone(self.proof())
+        self.assertFalse(timeout.earlier_empty(empty, [first], [{"request": req}]))
 
     def test_priors_must_all_be_settled_and_distinct(self):
         prior = dict(self.action, request=uuid4(), id=uuid4(), state="finished", result=hashed("ok"))
