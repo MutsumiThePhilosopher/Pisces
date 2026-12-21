@@ -390,12 +390,13 @@ def ownership(base,guard,admission):
 
 def receipts(path):
     """Verify persisted proof against the two durable reservations. No retry path."""
+    from .period_pair import ORIGINAL
     frame=read(path/"drained")
     details=read(path/"grant")
     g=Grant.load(details["authority"])
     carry=details.get("carry",{})
     if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry
-                                 or g.initiative_limit==UNLIMITED):
+                                 or g.initiative_limit==UNLIMITED or carry.get("material")==ORIGINAL):
         from .period_epoch import check_agency
         folder=private(path.parent/("span-"+uid(carry.get("span"))),True)
         record=read(folder/"authority")

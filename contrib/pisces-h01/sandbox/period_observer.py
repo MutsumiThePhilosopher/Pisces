@@ -14,10 +14,11 @@ import time
 
 from pisces_h01.codec import canonical, hashed, require
 from pisces_h01.config import write_private
-from .period_pair import DISPLAY
+from .period_pair import ORIGINAL
 
 DEVICE=Path("/etc/pisces-eye/device")
 FORMAT="pisces.provider-display/1"
+VERBATIM="pisces.provider-display/2"
 
 
 def audience(path=DEVICE):
@@ -29,21 +30,21 @@ def audience(path=DEVICE):
     return hashlib.sha256(bytes.fromhex(public)).hexdigest()
 
 
-def visible(value,terminal,*,large=False):
-    """Check the intact prefix, then release at most a closed sentence at a time."""
-    from monitor.readout import filtered,OWNER_BYTES
-    if not value or not value.strip():
-        return "",False
-    checked=filtered(value,large=large)
-    if not checked or len(checked.encode())>(OWNER_BYTES if large else 60000):
-        return "",True
-    if not terminal:
-        edge=max(checked.rfind(c) for c in ("\n","。","！","？",". ","! ","? "))
-        # Do not publish the final, possibly incomplete, sentence or credential.
-        if edge<0:
-            return "",False
-        checked=checked[:edge+1].rstrip()
-    return checked,False
+def visible(value):
+    """Transport bounds only. Display the exact API string, including whitespace."""
+    require(type(value) is str, "display_text")
+    if len(value.encode()) > 256*1024 or len(canonical(value).encode()) > 1024*1024-4096:
+        return "", "size"
+    return value, None
+
+
+def returned(proof):
+    """An empty answer can still have a complete, accounted reasoning field."""
+    return bool(proof["remote_end"] is True and proof["harness_end"] is True and
+            (proof["state"] == "completed" or
+             proof["state"] == "rejected" and proof.get("calls") == 1 and
+             proof.get("retries") == 0 and proof.get("activity_hash") and
+             proof.get("usage") and (proof.get("protocol") or {}).get("tail") is not None))
 
 
 class Projection:
@@ -51,9 +52,11 @@ class Projection:
         self.a=authority
         self.next=0
         self.last=None
+        self.current=None
         self.target=getattr(authority.p,"carry",{}).get("target")
-        self.enabled=bool(authority.p.real and authority.grant.flash_paid_micro is not None and
-                          authority.p.carry.get("material")==DISPLAY and self.target)
+        self.enabled=bool(authority.p.real and authority.grant.purpose=="private"
+                          and authority.grant.flash_paid_micro is not None and
+                          getattr(authority.p,"carry",{}).get("material")==ORIGINAL and self.target)
 
     def write(self,request,source,proof=None):
         if not self.enabled:
@@ -61,7 +64,8 @@ class Projection:
         try:
             a=self.a
             b=a.active
-            if not b or b.e["request"]!=request or b.e["provider"]!="deepseek" or not b.presented:
+            if (not b or b.e["request"]!=request or b.e["provider"]!="deepseek"
+                    or b.e["role"]!="monolith" or not b.presented):
                 return
             n=a.p.used
             now=time.monotonic()
@@ -71,24 +75,23 @@ class Projection:
             if audience()!=self.target or (a.p.path/"owner-revoked").exists():
                 self.enabled=False
                 return
-            large=a.grant.backends["deepseek"].max_output==50000
             mask=None
             if proof is None:
-                text,hidden=visible("".join(source),False,large=large)
-                if not text and not hidden:
+                text,mask=visible("".join(source))
+                if not text and not mask:
                     return
                 state="partial"
             else:
-                if proof["state"]!="completed" or proof["request"]!=request or not proof["remote_end"]:
-                    text,hidden,state="",False,"interrupted"
+                require(proof["request"]==request and proof["grant"]==a.grant.id
+                        and proof["provider"]=="deepseek","display_binding")
+                if not returned(proof):
+                    text,state="","interrupted"
                 else:
-                    from monitor.readout import owner_text
-                    text,mask=owner_text(source,large=large)
-                    hidden=not text and bool(mask)
+                    text,mask=visible(source)
                     state="complete" if text else "empty"
-            if hidden:
+            if mask:
                 state="withheld"
-            item=dict(schema=FORMAT,target=self.target,n=n,grant=a.grant.id,request=request,state=state,
+            item=dict(schema=VERBATIM,target=self.target,n=n,grant=a.grant.id,request=request,state=state,
                       text=text,receipt=hashed(proof) if proof else None)
             if mask:
                 item["mask"]=mask
@@ -105,15 +108,16 @@ class Projection:
             return
 
     def finish(self,item,proof):
+        current,self.current=self.current,None
         if not self.enabled or item.e["provider"]!="deepseek":
             return
         try:
-            segment=item.provider.transcripts.get(item.e["session"])
             text=""
-            if segment and segment.origin==item.e["request"] and segment.messages:
-                last=segment.messages[-1]
-                if last.get("role")=="assistant":
-                    text=last.get("reasoning_content") or ""
+            if current and current[0]==item.e["request"]:
+                text="".join(current[1])
+                counts=(proof.get("protocol") or {}).get("counts") or {}
+                if counts.get("reasoning") != len(text.encode()):
+                    text=""
             self.write(item.e["request"],text,proof)
         except Exception:
             return

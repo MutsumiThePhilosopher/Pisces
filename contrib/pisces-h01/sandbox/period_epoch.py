@@ -30,6 +30,11 @@ FUNDS=("anchor","id","issued","receipt")
 
 def check_agency(terms,carry,grant):
     """The signed terms, carried authority and actual scheduler must agree."""
+    if period_pair.ORIGINAL in (terms.get("material"),carry.get("material")):
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and terms.get("material")==carry.get("material")==period_pair.ORIGINAL
+                and digest(terms.get("target"))==carry.get("target"),"display_authority")
     if grant.initiative_limit==UNLIMITED or terms.get("initiatives")==UNLIMITED:
         require(grant.managed_image and terms.get("schema") in SCHEMAS
                 and terms.get("owl")==carry.get("owl")==OWL
@@ -49,7 +54,7 @@ def metered(obj,balance):
 
 
 def same_scope(obj,parent):
-    """Only the explicit, one-way operator handoff may change both output caps."""
+    """Only a new funding approval can change display or sharing scope."""
     if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
         return False
     if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
@@ -59,6 +64,10 @@ def same_scope(obj,parent):
         return False
     if obj["schema"]!=NEW and unlimited!=(parent["initiatives"]==UNLIMITED):
         return False
+    if obj["material"] not in (period_pair.DISPLAY,period_pair.ORIGINAL):
+        return False
+    if obj["material"]==period_pair.ORIGINAL and obj.get("owl")!=OWL:
+        return False
     if "reading" in obj:
         # The operator may attach an explicit set at authorization. Never
         # infer consent from installed files. A simple resume cannot swap sets.
@@ -66,6 +75,8 @@ def same_scope(obj,parent):
         if (obj.get("owl")!=OWL or
                 obj["schema"]==CONTINUE and obj["reading"]!=parent.get("reading")):
             return False
+    if obj["schema"]==NEW:
+        return all(obj[k]==parent[k] for k in FIXED if k!="material")
     if obj["schema"]!=RESIZE:
         return all(obj[k]==parent[k] for k in FIXED)
     return (obj["allow"] in (RAISE_OUTPUT,period_terminal.RESIZE) and parent["schema"] in (NEW,CONTINUE)
@@ -297,7 +308,7 @@ def bind(obj,report,template,book,now,target,pair):
             and prior.backends["deepseek"].max_output==terms["flash_output"]
             and obj["max_output"]==obj["flash_output"] and obj["max_output"] in FLASH_STREAMS
             and obj["export"]==carry["export"]==period_pair.EXPORT
-            and obj["material"]==carry["material"]==period_pair.DISPLAY
+            and terms["material"]==carry["material"]
             and obj["target"]==carry["target"]==target and integer(obj["terra_limit"])==TERRA_TOTAL
             and integer(obj["peak_micro_cny"])==EXTENDED_MICRO and balance.room(obj["flash_output"],target=requested)
             and metered(obj,balance),"funding_scope")

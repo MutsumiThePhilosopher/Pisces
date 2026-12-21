@@ -107,7 +107,7 @@ def snapshot():
 
 
 def entry_snapshot(ident,target):
-    """Select a single filtered item locally. Send no input, path or index to root."""
+    """Select one device-bound item locally. Send no input, path or index to root."""
     with socket.socket(socket.AF_UNIX) as channel:
         channel.settimeout(5)
         channel.connect("/run/pisces-eye-data.sock")

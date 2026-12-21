@@ -660,21 +660,21 @@ def owner_entries(base,guard):
     target=current[1].get("carry",{}).get("target")
     if not target or (current[0]/"owner-revoked").exists():
         return
-    yield from filtered_entries(base,current)
+    yield from device_entries(base,current)
     for older,_ in prior_periods(current):
         if older[1].get("carry",{}).get("target")!=target or (older[0]/"owner-revoked").exists():
             return
-        yield from filtered_entries(base,older)
+        yield from device_entries(base,older)
 
 
-def filtered_entries(base,current):
-    """No request data arrives on this side. Only matching, filtered vendor material leaves."""
+def device_entries(base,current):
+    """Only receipt-bound display records for the original device. No content scans."""
     from sandbox import period_status,managed_period as owner
-    from sandbox.period_pair import DISPLAY
-    from sandbox.period_observer import FORMAT
+    from sandbox.period_pair import DISPLAY, ORIGINAL
+    from sandbox.period_observer import FORMAT, VERBATIM, returned, visible
     path,info,g=current
     carry=info.get("carry",{})
-    if (g.purpose!="private" or g.flash_paid_micro is None or carry.get("material")!=DISPLAY or
+    if (g.purpose!="private" or g.flash_paid_micro is None or carry.get("material") not in (DISPLAY,ORIGINAL) or
             not re.fullmatch("[a-f0-9]{64}",carry.get("target") or "") or
             os.path.lexists(path/"owner-revoked")):
         return
@@ -683,11 +683,11 @@ def filtered_entries(base,current):
         try:
             if os.path.lexists(path/"owner-revoked"):
                 return
-            large=g.backends["deepseek"].max_output==50000
-            row=owner.read(src,CAP if large else 131072)
+            original=carry["material"]==ORIGINAL
+            row=owner.read(src,CAP)
             i=count(row["n"],g.calls)
             b=owner.read(path/f"reservation-{i:03}")
-            require(i>0 and row.pop("proof")==hashed(row) and row["schema"]==FORMAT
+            require(i>0 and row.pop("proof")==hashed(row) and row["schema"]==(VERBATIM if original else FORMAT)
                     and src.name==f"owner-{i:03}" and b["ordinal"]==i and b["provider"]=="deepseek"
                     and b["policy"]==g.fingerprint and b["grant"]==row["grant"]==g.id
                     and b["request"]==uid(row["request"]) and b["role"]=="monolith"
@@ -699,17 +699,21 @@ def filtered_entries(base,current):
                 r=owner.read(receipt)
                 require(hashed(r)==row["receipt"] and r["request"]==b["request"] and
                         r["grant"]==g.id and r["provider"]=="deepseek","attachment_binding")
-                if r["state"]!="completed" or not r["remote_end"] or not r["harness_end"]:
+                if not returned(r) or (r["state"]!="completed" and not original):
                     status="interrupted"
+                if original and status=="complete":
+                    counts=(r.get("protocol") or {}).get("counts") or {}
+                    require(counts.get("reasoning")==len(row["text"].encode()),"attachment_length")
                 require(status!="partial","receipt_partial")
+            elif status=="complete":
+                continue
             elif not active or receipt.exists():
                 status="interrupted"
             reason=known(row.get("mask"),MASKS)
-            if status=="complete":
-                value,checked=owner_text(row["text"],large=large)
+            value=None
+            if status in ("complete","partial"):
+                value,checked=visible(row["text"])
                 reason=reason or checked
-            else:
-                value=filtered(row["text"],large=large) if status=="partial" else None
             if not value and status in ("partial","complete"):
                 status="withheld"
             yield dict(entry=entry_key(g.id,i,b["request"]),target=row["target"],

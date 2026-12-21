@@ -78,8 +78,8 @@ async function vendorOpen(x,auto=false){
   if(!auto)$("vendor").scrollIntoView({block:"nearest"});
   const allowed={waiting:"等候可显示的片段",partial:"生成中",complete:"已完成",
     interrupted:"已中断",empty:"无返回文本",withheld:"未保留原文"};
-  const masks={size:"超过展示长度",identifier:"长编号或标识",credential:"疑似凭据或相关关键词",
-    control:"包含不可显示字符",link:"链接",legacy:"旧记录未注明原因"};
+  const masks={size:"超过展示长度",identifier:"旧版隐藏了标识",credential:"旧版关键词过滤",
+    control:"旧版字符过滤",link:"旧版隐藏了链接",legacy:"旧记录未注明原因"};
   const notBefore=Date.now();
   try{
     while(valid()){
@@ -92,17 +92,17 @@ async function vendorOpen(x,auto=false){
         if(part.done||!valid())break;
         buffer+=decoder.decode(part.value,{stream:true});
         const lines=buffer.split("\n");buffer=lines.pop();
-        if(buffer.length>131072)throw Error("limit");
+        if(buffer.length>1048576)throw Error("limit");
         for(const raw of lines){
           if(!raw)continue;
           const data=JSON.parse(raw);
-          if(!Object.hasOwn(allowed,data.state)||typeof data.text!=="string"||data.text.length>65536||
+          if(!Object.hasOwn(allowed,data.state)||typeof data.text!=="string"||data.text.length>262144||
             (data.n!=null&&data.n!==x.n))throw Error("format");
           if(!valid())return;
           received=true;
           const why=Object.hasOwn(masks,data.mask)?masks[data.mask]:"";
           const status=data.state==="withheld"&&!data.final?"等待完整返回后核验":allowed[data.state];
-          set("vendorState",why&&data.final?status+" · "+(data.text?"已遮盖":"")+why:status);
+          set("vendorState",why&&data.final?status+" · "+why:status);
           const box=$("vendorBody"),bottom=box.scrollHeight-box.scrollTop-box.clientHeight<35;
           box.textContent=data.text;
           if(bottom)box.scrollTop=box.scrollHeight;
@@ -286,7 +286,7 @@ function tokenLine(x){
 const roleNames={monolith:"自主思考",responder:"生成私聊回复",notes:"整理对话笔记",recap:"整理上下文"};
 const callStates={completed:"已返回",pending:"等待回执",cancelled:"已取消",failed:"调用失败",unknown:"待核对",unconfirmed:"未确认",not_submitted:"发送前撤销",rejected:"请求未通过检查"};
 function actionLine(x){
-  if(x.reason==="empty_response")return "模型未返回可用正文，本次已计量，未执行动作";
+  if(x.reason==="empty_response")return "模型正常结束，没有返回正文或工具调用。本次已计量，未执行动作。";
   if(x.reason==="unusable_response")return "模型返回格式不符合约定，本次已计量，未执行动作";
   if(x.reason==="provider_filter")return "服务商中止了这次输出（内容过滤），本次已计量，未执行动作";
   if(x.reason==="provider_resource")return "服务商报告资源不足，本次已计量，未执行动作";

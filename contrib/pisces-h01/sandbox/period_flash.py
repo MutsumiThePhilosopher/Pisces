@@ -196,6 +196,10 @@ class Service:
 
     def preview(self,request,parts):
         projection=self.a.observer
+        if projection.enabled:
+            # Borrow the decoder's list until the bound receipt, even if the
+            # response has no usable answer and won't enter a model session.
+            projection.current=(request,parts)
         if (projection.enabled and time.monotonic()>=projection.next
                 and (not self.previewing or self.previewing.done())):
             self.previewing=asyncio.create_task(asyncio.to_thread(projection.write,request,tuple(parts)))

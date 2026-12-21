@@ -1,6 +1,5 @@
 """Closed-loop owner-only display projection on an isolated filesystem."""
 import fcntl
-import os
 from dataclasses import asdict
 from pathlib import Path
 from types import SimpleNamespace as Box
@@ -9,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from monitor import readout
-from pisces_h01.codec import hashed
+from pisces_h01.codec import canonical,hashed
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.policy import Backend,Grant,MIXED
 from pisces_h01.continuity.providers.tariff import companion
@@ -25,7 +24,7 @@ class Protected(unittest.TestCase):
         projected=readout.products([dict(type="shellm-run",step_id="run"),record])
         self.assertFalse(projected["notes"])
 
-    def test_M12_owner_projection_filter_terminal_binding_and_revocation(self):
+    def test_M12_owner_projection_verbatim_terminal_binding_and_revocation(self):
         with tempfile.TemporaryDirectory() as tmp:
             base=Path(tmp)
             b=companion(10,"private",money=True)
@@ -39,16 +38,18 @@ class Protected(unittest.TestCase):
             mark=dict(schema=store.HANDOVER,guard=hashed(guard),root=uuid4())
             for f in ("incomplete","continuity.owner"):
                 store.save(base,f,mark)
-            carry=dict(material=period_pair.DISPLAY,target=hashed(uuid4()))
+            carry=dict(material=period_pair.ORIGINAL,target=hashed(uuid4()))
             store.save(path,"grant",dict(schema=store.HANDOVER,previous=1,original_guard=hashed(guard),
                    root=mark["root"],authority=asdict(g),carry=carry))
             req=uuid4()
             sid=uuid4()
-            item=Box(e=dict(request=req,provider="deepseek",session=sid),presented=True)
+            item=Box(e=dict(request=req,provider="deepseek",session=sid,role="monolith"),presented=True)
             a=Box(grant=g,active=item,p=Box(real=True,carry=carry,path=path,used=1))
             store.save(path,"reservation-001",dict(grant=g.id,request=req,ordinal=1,
                         policy=g.fingerprint,provider="deepseek",role="monolith"))
             product=observer.Projection(a)
+            legacy=Box(grant=g,active=item,p=Box(real=True,carry=dict(carry,material=period_pair.DISPLAY)))
+            self.assertFalse(observer.Projection(legacy).enabled)
             def rows():
                 return list(readout.owner_entries(base,guard))
             with patch.object(observer,"audience",return_value=carry["target"]), \
@@ -58,36 +59,85 @@ class Protected(unittest.TestCase):
                 product.write(uuid4(),["A completed sentence. A draft"])
                 self.assertFalse(rows())
                 product.write(req,["第一句。第二", "句"])
-                self.assertEqual(rows()[0]["text"],"第一句。")
+                self.assertEqual(rows()[0]["text"],"第一句。第二句")
                 self.assertEqual(rows()[0]["state"],"partial")
                 self.assertEqual((path/"owner-001").stat().st_mode&0o777,0o600)
                 product.next=0
                 product.write(req,["第一句。","密码。"])
-                self.assertEqual(rows()[0]["state"],"withheld")
-                self.assertNotIn("密码",(path/"owner-001").read_text())
-                msg=dict(role="assistant",reasoning_content="A comparison. Two editions.")
-                item.provider=Box(transcripts={sid:Box(origin=req,messages=[msg])})
-                proof=dict(grant=g.id,request=req,state="completed",remote_end=True,
-                           harness_end=True,provider="deepseek")
+                self.assertEqual(rows()[0]["text"],"第一句。密码。")
+                text="  Two editions. 口令 token 1234567890123 test@example.invalid\nhttps://example.invalid/ 👍 "
+                from sandbox.period_flash import Service
+                parts=[text[:15]]
+                service=Box(a=Box(observer=product),previewing=None)
+                product.next=float("inf")
+                Service.preview(service,req,parts)
+                parts.append(text[15:])
+                proof=dict(grant=g.id,request=req,state="rejected",reason="empty_response",
+                           usage={"in_tok":1,"out_tok":1},calls=1,retries=0,activity_hash=hashed(req),
+                           protocol={"tail":"stop","counts":{"reasoning":len(text.encode())}},
+                           remote_end=True,harness_end=True,provider="deepseek")
                 store.save(path,"receipt-001",proof)
                 product.finish(item,proof)
             row,=rows()
             self.assertTrue(row["final"])
             self.assertEqual(row["state"],"complete")
-            self.assertEqual(row["text"],msg["reasoning_content"])
+            self.assertEqual(row["text"],text)
+            self.assertIsNone(product.current)
+            self.assertIsNone(row["mask"])
             self.assertFalse(any("editions" in x.read_text() for x in path.iterdir() if x.name!="owner-001"))
+            record=path/"owner-001"
+            original=record.read_bytes()
+            item_data=store.read(record)
+            item_data.pop("proof")
+            for changes in (dict(text=text[:-1]),dict(receipt=None),dict(request=uuid4())):
+                modified=dict(item_data,**changes)
+                record.write_text(canonical(dict(modified,proof=hashed(modified))))
+                self.assertFalse(rows())
+            record.write_bytes(original)
+            self.assertEqual(rows()[0]["text"],text)
             with patch.object(observer,"audience",return_value=hashed(uuid4())):
                 product.finish(item,proof)
             self.assertFalse(product.enabled)
             store.save(path,"owner-revoked",{})
             self.assertFalse(rows())
 
+    def test_projection_never_carries_text_between_requests_or_roles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path=Path(tmp)
+            target=hashed(uuid4())
+            req=uuid4()
+            item=Box(e=dict(request=req,provider="deepseek",role="monolith"),presented=True)
+            p=Box(path=path,used=1,real=True,carry=dict(target=target,material=period_pair.ORIGINAL))
+            g=Box(id=uuid4(),purpose="private",flash_paid_micro=0)
+            a=Box(grant=g,p=p,active=item)
+            product=observer.Projection(a)
+            proof=dict(grant=g.id,request=req,state="completed",remote_end=True,harness_end=True,
+                       provider="deepseek",protocol={"counts":{"reasoning":3}})
+            with patch.object(observer,"audience",return_value=target):
+                product.current=(uuid4(),["bad"])
+                product.finish(item,proof)
+                self.assertEqual(store.read(path/"owner-001")["text"],"")
+                p.used=2
+                item.e["role"]="responder"
+                product.current=(req,["bad"])
+                product.finish(item,proof)
+                self.assertFalse((path/"owner-002").exists())
+                item.e["role"]="monolith"
+                product.current=(req,["yes"])
+                product.finish(item,proof)
+                self.assertEqual(store.read(path/"owner-002")["text"],"yes")
+                store.save(path,"owner-revoked",{})
+                product.current=(req,["bad"])
+                product.finish(item,proof)
+                self.assertFalse(product.enabled)
+                self.assertEqual(store.read(path/"owner-002")["text"],"yes")
+
     def test_M12_words_and_delimiters(self):
-        for v in ("口令。还在等待。","One password. More","A "*40000):
-            self.assertEqual(observer.visible(v,False),("",True))
-        self.assertEqual(observer.visible("One. The second is unfinished",False),("One.",False))
-        self.assertEqual(observer.visible("Half a sentence",False),("",False))
-        self.assertEqual(observer.visible("The end",True),("The end",False))
+        for v in ("口令。还在等待。","One password. More","A "*40000,
+                  "🪼\u200d☁️", "Half a sentence", "  \t\n", "ＡＰＩ＿ＫＥＹ＝example",
+                  "https://example.invalid/?token=mock-test-value", "<button>example</button>"):
+            self.assertEqual(observer.visible(v),(v,None))
+        self.assertEqual(observer.visible("x"*(256*1024+1)),("","size"))
 
     def test_M12_D06_same_device_previous_block_requires_immutable_chain(self):
         from dataclasses import replace
@@ -209,9 +259,9 @@ class VisibleText(unittest.TestCase):
         text="观测值发生变化。"*7000
         self.assertEqual(readout.owner_text(text),("","size"))
         self.assertEqual(readout.owner_text(text,large=True),(text,None))
-        self.assertEqual(visible(text+"未完成",False,large=True),(text,False))
+        self.assertEqual(visible(text+"未完成"),(text+"未完成",None))
         self.assertFalse(readout.filtered(text+"未完成"*5000))
         for suffix in ("密码=example","token=example-value","\u202e","私钥"):
             self.assertFalse(readout.owner_text(text+suffix,large=True)[0])
-            self.assertFalse(visible(text+suffix,False,large=True)[0])
+            self.assertEqual(visible(text+suffix),(text+suffix,None))
         self.assertEqual(readout.owner_text(text*2,large=True),("","size"))
