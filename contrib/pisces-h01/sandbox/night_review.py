@@ -66,7 +66,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     require(len(matches)==1,"unmatched_context")
     rendered=parse(matches[0][1],32768)
     library=rendered["library"]
-    from pisces_h01.library import book_link
+    from pisces_h01.library import book_link, matches_listing
     if s.get("catalogue_only") is True:
         require("book" in p and "book" not in library and library.get("catalogue")==book_link(p["book"])
                 and attention.tokens(attention.render(selection["step_id"],[],dict(
@@ -75,7 +75,7 @@ def check_presentation(steps, index, root, prior, offer, selection, receipt):
     else:
         require("catalogue_only" not in s and "catalogue" not in library and
                 library.get("book")==p.get("book"),"different_edition")
-    require(library["ref"]==offer["step_id"] and library["edition"]==index
+    require(library["ref"]==offer["step_id"] and matches_listing(library,index,p)
             and library.get("session")==p.get("session")
             and library.get("slack")==p.get("slack")
             and library.get("public_reads")==p.get("public_reads")

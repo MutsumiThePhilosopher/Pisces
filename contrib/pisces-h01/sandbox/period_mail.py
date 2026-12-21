@@ -392,6 +392,11 @@ class Mailbox:
             fields(data,("job",))
             self.current(self.version)
             require(self.a.web and self.g.web_reads and not self.received,"private_period")
+            from pisces_h01.continuity.policy import PublicGrant
+            if type(self.g) is PublicGrant:
+                from .web_gate import PairedReads
+                require(type(self.a.web) is PairedReads and self.a.web.authority is self.a,
+                        "public_handoff")
             return self.a.web.perform(data["job"])
         from .period_status import mail_section
         with self.serial,mail_section(self.p.path),self.store.locked():

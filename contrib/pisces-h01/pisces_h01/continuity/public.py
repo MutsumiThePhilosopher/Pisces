@@ -14,17 +14,21 @@ class BeforeRead(Rejected):
 
 class ReadLease:
     def __init__(self, gate, worker, *, paired=None):
+        from .policy import PublicGrant
         self.g, self.c, self.worker, self.paired = gate,gate.j.control,worker,paired
+        self.autonomous = type(gate.grant) is PublicGrant
         self.lock = asyncio.Lock()
         self.used = 0
-        require(gate.grant.web_reads and worker.limit>=gate.grant.web_reads and
+        scope = (worker.limit == gate.grant.web_reads == web.UNLIMITED if self.autonomous
+                 else type(worker.limit) is int and worker.limit>=gate.grant.web_reads)
+        require(gate.grant.web_reads and scope and
                 self.c.identity.name=="pisces" and self.c.cfg["identity_scope"]=="single_user"
                 and not self.c.cfg["external_delivery_enabled"],"web_scope")
 
     def available(self):
         if self.g.grant.paired_dm and not (self.paired and self.paired.web_allowed()):
             return 0
-        return max(0,self.g.grant.web_reads-self.used)
+        return web.UNLIMITED if self.autonomous else max(0,self.g.grant.web_reads-self.used)
 
     def allowed(self, check):
         check()
@@ -46,7 +50,11 @@ class ReadLease:
             index = value(r.db,"SELECT count(*) FROM events WHERE kind='web.requested' AND seq>?",
                           (offer["seq"],))
             payload = r.store.adapter.original(r.db,offer["id"])["payload"]
-            require(index<self.g.grant.web_reads<=payload.get("public_reads",0),"web_limit")
+            limit=payload.get("public_reads",0)
+            if self.autonomous:
+                require(limit==self.g.grant.web_reads==web.UNLIMITED,"web_limit")
+            else:
+                require(type(limit) is int and index<self.g.grant.web_reads<=limit,"web_limit")
             guard_copy(request,self.c,r)
             self.allowed(check)
             ref = r.record("web.requested","operator", dict(operation=request["op"],index=index,
@@ -62,6 +70,11 @@ class ReadLease:
         async with self.lock:
             try:
                 req = web.validate(fields(obj,("type","request"))["request"])
+                if self.autonomous:
+                    from ..public_choices import outbound
+                    from sandbox.public_io import guard_local
+                    req = outbound(req)
+                    await asyncio.to_thread(guard_local,req,self.c,self.g.j)
                 require(unit["role"]=="monolith" and self.g.valid(unit),"web_role")
                 index,ref = await asyncio.to_thread(self.reserve,req,run,check)
             except Rejected as exc:
@@ -75,4 +88,5 @@ class ReadLease:
             except Exception:
                 packet = web.failure("denied")
             eid = await asyncio.to_thread(self.finish,ref,packet)
-        return dict(id=eid,web=packet,remaining=self.g.grant.web_reads-index-1)
+        remaining=web.UNLIMITED if self.autonomous else self.g.grant.web_reads-index-1
+        return dict(id=eid,web=packet,remaining=remaining)

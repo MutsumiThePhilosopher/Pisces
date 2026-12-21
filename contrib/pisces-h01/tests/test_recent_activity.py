@@ -44,6 +44,18 @@ class CrossRole(AsyncCase):
             r.drain()
             card=dict(title=title,summary="A few studies",starts=[dict(topic="Wind",page=1)])
             library.offer(r,table,[],1,book=dict(sha256=library.index(table)["sha256"],card=card))
+            visible=library.context(r)
+            self.assertNotIn("edition",visible)
+            self.assertEqual(visible["draft_status"],"first_listing")
+        catalogue=library.library_command("shelf info",[],shelf)
+        self.assertEqual(catalogue["draft_status"],visible["draft_status"])
+        self.assertNotIn("edition",catalogue)
+        old=dict(catalogue,edition=1)
+        del old["draft_status"]
+        self.assertEqual(activity.shelf(self.control,"pisces-h01 shelf info",canonical(catalogue)),
+                         dict(kind="shelf_catalog",edition=hashed(old)))
+        self.assertIsNone(activity.shelf(self.control,"pisces-h01 shelf info",
+                                         canonical(dict(catalogue,draft_status="changed"))))
         record=library.page(table,str(page))
         forged=canonical(dict(record,text="unrelated"))
         self.assertIsNone(activity.observed(self.control,"pisces-h01 shelf read "+str(page),forged))

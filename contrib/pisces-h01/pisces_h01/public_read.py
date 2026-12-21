@@ -10,6 +10,7 @@ from .codec import Rejected, canonical, fields, number, one, public_data, requir
 from .library import NUMBER, SENSITIVE
 
 MAX_READS = 4
+UNLIMITED = "unlimited"
 MAX_QUERY_CHARS = 72
 MAX_RESPONSE = 16384
 MAX_URL = 512
@@ -144,7 +145,8 @@ def verify_event(store, b, kind):
         offer = store.adapter.original(store.db, refs[0])
         require(offer.get("kind") == "h01.library.offered", "web_offer")
         limit = offer["payload"].get("public_reads", 0)
-        index = number(p["index"], 0, limit-1, integer=True)
+        index = number(p["index"], integer=True)
+        require(limit == UNLIMITED or index < limit, "web_budget")
         prior = value(store.db, "SELECT count(*) FROM events WHERE kind='web.requested' AND seq>?",
                       (store.ref(refs[0])["seq"],))
         require(prior == index+1, "web_budget")

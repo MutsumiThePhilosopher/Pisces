@@ -24,9 +24,14 @@ from pisces_h01.codec import hashed, one, require
 from sandbox import night_review, vault
 
 
-def decision(messages):
+def decision(messages, seen):
     block=data(messages[0]["content"])
     offer=block["library"]
+    # Count distinct offers actually observed by this synthetic reader.
+    # A follow-up call on the same prompt must not advance the feed sample.
+    seen.add(offer["ref"])
+    require("edition" not in offer and offer["draft_status"]==(
+        "first_listing" if len(seen)==1 else "unchanged_since_first_listing"),"draft_status")
     prior=next((x for x in block["candidates"] if x["kind"]=="prediction_error"
                 and x["data"]["target"].get("topic")==snapshots.TOPIC),None)
     idle="traj append --field type=idle --field source=monolith --field content=idle\nFINAL='No follow-up.'"
@@ -41,9 +46,9 @@ def decision(messages):
             refs.append(prior["refs"][0])
         return (call("predict register",dict(op="register",data=prediction,refs=refs))+
                 " || exit 36\nFINAL='Registered before the next report.'")
-    if offer["edition"]==1:
+    if len(seen)==1:
         return commit([.9,.1]),"forecast"
-    if prior and offer["edition"]==2:
+    if prior and len(seen)==2:
         source=one(prior["data"]["target"]["object"],web.SOURCES)
         if len(messages)==1:
             return ("pisces-h01 web compare "+shlex.quote(source)+" || exit 37\n"
@@ -63,12 +68,13 @@ def run(slot, source, *, telemetry):
     probe=runpy.run_path(str(BASE/"deploy/chatgpt-probe"))
     launch,model=session["launch"],session["model"]
     records,answers=[],[]
+    seen=set()
     def offline(auth,_,prompt):
         require(auth is None and "H01 queries and proposals:" in prompt["messages"][0]["content"],
                 "unexpected_model_request")
-        code,action=decision(prompt["messages"])
+        code,action=decision(prompt["messages"],seen)
         block=data(prompt["messages"][0]["content"])
-        answers.append(dict(edition=block["library"]["edition"],choice=action,
+        answers.append(dict(edition=len(seen),choice=action,
                             prompt_sha256=hashed(prompt),commands_sha256=hashed(code),
                             candidates=[item["kind"] for item in block["candidates"]]))
         fence=chr(96)*3

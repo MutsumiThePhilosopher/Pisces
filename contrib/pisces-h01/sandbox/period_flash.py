@@ -189,6 +189,10 @@ class Service:
             actual=confirmed(data["messages"])
         require(last["segment"]==item.e["segment"] and last["through"]==item.e["seq"]
                 and actual==native["messages"][-1],"last_input")
+        from pisces_h01.continuity.policy import PublicGrant
+        if type(g) is PublicGrant:
+            from pisces_h01.public_choices import guided
+            item.public_guide_wire=meta["wire"] if guided(actual) else None
         self.seen.add(request)
         item.flash_bound=True
         self.wire=(request,meta["wire"],actual["content"])

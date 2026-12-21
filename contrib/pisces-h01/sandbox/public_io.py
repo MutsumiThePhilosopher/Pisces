@@ -17,6 +17,49 @@ def fingerprint(s):
     return re.sub(r"[\W_]+", "", unicodedata.normalize("NFKC", s).casefold())
 
 
+def guard_local(req, control, journal):
+    """Local pre-reservation checks. No content is copied into receipts or errors."""
+    from .public_excerpts import excerpts
+    from pisces_h01.continuity.stage import content, MAX_TOTAL, COUNT
+    import stat
+    spans=excerpts(req)
+    if not spans:
+        return
+
+    def check(raw):
+        item=fingerprint(raw).encode()
+        require(not any(span in item for span in spans), "private_excerpt")
+
+    try:
+        # The continuity inbox need not be projected back to classic H01 messages.
+        for row in tuple(journal.items("inbox").values()):
+            o=row.data["observation"]
+            if o["source"]=="paired.dm":
+                check(o.get("content") or "")
+        check(library.checked(control.identity/"library/draft.md", library.MAX_DRAFT))
+        count=total=0
+        for folder in (control.work,control.identity/"memories"):
+            stack=[folder]
+            while stack:
+                path=stack.pop()
+                st=path.lstat()
+                count+=1
+                require(count<=COUNT+2 and not stat.S_ISLNK(st.st_mode),"private_tree")
+                check(path.name)
+                if stat.S_ISDIR(st.st_mode):
+                    stack.extend(path.iterdir())
+                else:
+                    require(stat.S_ISREG(st.st_mode),"private_tree")
+                    raw=content(path)
+                    total+=len(raw)
+                    require(total<=MAX_TOTAL,"private_tree")
+                    check(raw.decode("utf-8","replace"))
+    except Rejected:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError):
+        raise Rejected("private_check_unavailable") from None
+
+
 def guard_copy(req, c, runtime):
     """Reject direct quotations of private text. This is a conservative guard, not DLP."""
     if req["op"] == "search":

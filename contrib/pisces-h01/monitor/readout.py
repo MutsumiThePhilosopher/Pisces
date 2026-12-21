@@ -533,10 +533,14 @@ def funded_boundary(folder,auth,info,g,older,seal):
     sharing=policy in (epoch.sharing,epoch.cadence)
     if policy is epoch.cadence:
         require(g.rest_ms==0,"round_cadence")
+        epoch.cadence.match(obj,g)
     if sharing:
         require(not reviewed and "terminal" not in auth and "crossing" not in auth,
                 "initiative_parent")
-        expected=epoch.cadence.tail.ALLOW if recap else policy.ALLOW
+        if policy is epoch.cadence and obj["allow"]==epoch.cadence.READ:
+            expected=epoch.cadence.READ
+        else:
+            expected=epoch.cadence.tail.ALLOW if recap else policy.ALLOW
     if timed:
         require((sharing or "terminal" in auth) and policy.window(obj,auth["started"])
                 and funding["issued"]<=carry["origin"]<=auth["started"]

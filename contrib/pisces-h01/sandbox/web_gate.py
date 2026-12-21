@@ -111,3 +111,73 @@ class Reads:
         except (Rejected, OSError):
             pass
         return web.failure("denied")
+
+
+class PairedReads(Reads):
+    """Only a bound operator window can supersede the per-session limit.
+
+    The separate, revocable slot opt-in remains necessary. The current owner,
+    deadline, inbox and licensed original collection are checked at release.
+    """
+
+    def __init__(self, authority, guard):
+        from . import period_cadence
+        from .public_filter import Filter
+        from pisces_h01.continuity.policy import PublicGrant
+        from pisces_h01.codec import hashed
+        p=authority.p
+        span=p.continuity.span
+        require(p.real and type(authority.grant) is PublicGrant and type(guard) is Filter
+                and guard.stamp==span.obj["reading"]==p.carry["reading"]
+                and span.stamp==p.carry["authority"]==hashed(span.obj)
+                and span.obj["guard"]==hashed(p.info)
+                and span.obj["until"]==p.carry["until"] and p.until<=span.obj["until"],
+                "public_authority")
+        period_cadence.match(span.obj,authority.grant)
+        super().__init__(p.slot,p.elapsed(),live=True,duration=p.until-p.started)
+        require(self.limit==web.MAX_READS and self.info==p.info and self.base==p.base,
+                "public_slot")
+        self.limit=web.UNLIMITED
+        self.authority,self.filter=authority,guard
+        self.next_index=0
+        self.guides=self.fetched=self.ok=0
+
+    def bound(self):
+        p=self.authority.p
+        folder=self.base.parent/(self.base.name+".interval")
+        return (not self.authority.draining
+                and self.authority.permitted() and not p.continuity.span.stopping()
+                and not os.path.lexists(p.path/"drain")
+                and not os.path.lexists(folder/"stop") and not os.path.lexists(folder/"pause")
+                and grant(self.base,self.info)==web.MAX_READS
+                and time.time()<p.until-10 and p.left()>10
+                and time.monotonic()-self.started<self.duration-10)
+
+    def available(self):
+        return self.filter.process is not None and self.bound()
+
+    def release(self):
+        m=self.authority.mail
+        m.current(m.version)
+        return not m.received and self.available()
+
+    def perform(self, obj):
+        from pisces_h01.public_choices import outbound
+        fields(obj,("index","request"))
+        n=number(obj["index"],integer=True)
+        # A consumed reservation may have been cancelled before operator IO.
+        # Skip its ordinal forever. A sequential reader never returns to an old index.
+        require(n>=self.next_index, "spent_read")
+        self.next_index=n+1
+        self.seen.add(n)
+        try:
+            req=outbound(obj["request"])
+            if self.release() and self.filter.clear(req) and self.release():
+                self.fetched+=1
+                result=web.result(run_worker(req))
+                if self.release():
+                    self.ok+=int(result["status"]=="ok")
+                    return result
+        except (OSError,ValueError,Rejected):
+            pass
+        return web.failure("denied")

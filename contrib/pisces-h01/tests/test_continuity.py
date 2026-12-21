@@ -80,7 +80,10 @@ class Continuity(unittest.TestCase):
             self.assertTrue(any(s["type"] == "prompt" and card["summary"] in s.get("content", "")
                                 and "pisces-h01 shelf info" in s["content"] for s in new_steps))
             for query in ("shelf info", "shelf list"):
-                self.assertEqual(library.library_command(query, [], identity/"library")["book"], card)
+                visible=library.library_command(query, [], identity/"library")
+                self.assertEqual(visible["book"],card)
+                self.assertEqual(visible["draft_status"],"unchanged_since_first_listing")
+                self.assertNotIn("edition",visible)
             self.assertFalse(self.invoke("pisces-shelf", "--clear", slot)["assigned"])
             self.assertEqual(library.library_command("shelf info", [], identity/"library")["book"], card)
             self.assertEqual((identity/"workdir/MyNotes.md").read_text(),"first\nresumed\n")

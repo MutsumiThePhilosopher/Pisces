@@ -189,6 +189,7 @@ class Outgoing:
         self.presented=self.stopped=False
         self.source_query=self.source_segment=None
         self.source_withdrawal=self.flash_bound=False
+        self.public_guide_wire=None
         self.binding=dict(request=self.e["request"],grant=self.e["grant"],epoch=self.e["epoch"])
 
     async def check_sources(self,segment):
@@ -228,6 +229,8 @@ class Outgoing:
         require(not self.presented,"double_submit")
         self.presented=True
         self.last=millis()
+        if self.public_guide_wire and self.public_guide_wire==wire_hash and self.gate.web:
+            self.gate.web.guides+=1
         if self.gate.mail:
             posts=self.gate.mail.confirm_input(self.packet,wire_hash)
             if posts:
@@ -282,6 +285,9 @@ class Authority:
                     and owner.continuity.span.obj["pair"]==admission["pair_digest"]
                     and owner.continuity.span.stamp==carry.get("authority")
                     ==hashed(owner.continuity.span.obj)),"image_cognition_authority")
+            if owner.real:
+                from . import period_cadence
+                period_cadence.match(owner.continuity.span.obj, grant)
         if grant.flash_paid_micro is not None:
             require(grant.purpose=="synthetic" or (carry.get("monetary") is True and
                     carry.get("prior_peak")==grant.flash_paid_micro),"carry_meter")
@@ -292,11 +298,17 @@ class Authority:
         require(set(self.providers)==set(grant.backends),"provider_scope")
 
     def attach_web(self,worker):
-        from .web_gate import Reads
+        from .web_gate import Reads, PairedReads
+        from pisces_h01.continuity.policy import PublicGrant
+        if type(self.grant) is PublicGrant:
+            require(type(worker) is PairedReads and worker.authority is self,"public_handoff")
+        else:
+            require(type(worker) is Reads and worker.limit>0 and self.grant.policy_version!=MIXED,
+                    "web_scope")
         require(self.p.real and self.grant.purpose=="private" and self.mail and not self.web
-                and type(worker) is Reads and not worker.trial
-                and worker.base==self.p.base and worker.info==self.p.info and worker.available()
-                and 0<worker.limit==self.grant.web_reads,"web_scope")
+                and not worker.trial and worker.base==self.p.base and worker.info==self.p.info
+                and (worker.bound() if type(worker) is PairedReads else worker.available())
+                and worker.limit==self.grant.web_reads, "web_scope")
         self.web=worker
 
     def permitted(self):

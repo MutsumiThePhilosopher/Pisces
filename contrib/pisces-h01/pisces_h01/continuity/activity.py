@@ -28,10 +28,11 @@ def shelf(c,code,raw):
     folder=c.identity/"library"
     if folder.resolve()!=folder or not folder.is_dir():
         return None
-    info=library.library_command("shelf info",[],folder)
+    meta=library.shelf_record(folder)
+    info=library.shelf_catalogue(meta)
+    visible=library.draft_view(info)
     draft=library.checked(folder/"draft.md",library.MAX_DRAFT)
-    edition=library.checked(folder/(str(info["edition"])+".json"),4096)
-    if library.index(draft)!=json.loads(edition)["draft"]:
+    if library.index(draft)!=meta["draft"]:
         return None
     pages=[]
     checked_pages={}
@@ -48,7 +49,7 @@ def shelf(c,code,raw):
             continue
         if type(part) is not dict:
             continue
-        if part==info:
+        if part==visible:
             catalog=True
         elif "shelf read" in code and type(part.get("offset")) is int and type(part.get("end")) is int:
             a,b=part["offset"],part["end"]
@@ -110,7 +111,7 @@ def enrich(c,x,reading,seen,*,wide=False):
     if info.get("kind") in ("shelf_pages","shelf_catalog"):
         folder=c.identity/"library"
         if folder.is_dir() and folder.resolve()==folder:
-            current=library.library_command("shelf info",[],folder)
+            current=library.shelf_catalogue(library.shelf_record(folder))
             if hashed(current)==info.get("edition"):
                 card=current.get("book")
                 if card:

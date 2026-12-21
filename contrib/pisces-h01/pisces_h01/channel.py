@@ -95,7 +95,9 @@ def read_public(req):
     if "refused" in obj:
         raise Rejected(obj["refused"])
     fields(obj,("web","id","remaining","block_remaining"))
-    left=number(obj["remaining"],0,web.MAX_READS-1,integer=True)
-    block=number(obj["block_remaining"],0,min(1,left),integer=True)
+    left=obj["remaining"]
+    if left != web.UNLIMITED:
+        left=number(left,0,web.MAX_READS-1,integer=True)
+    block=number(obj["block_remaining"],0,1 if left==web.UNLIMITED else min(1,left),integer=True)
     return dict(web.result(obj["web"]), receipt=uid(obj["id"]),
                 web_reads_left=left, block_reads_left=block)

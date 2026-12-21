@@ -92,6 +92,35 @@ def challenge(slot,digest,record,size=633,*,test_model=None):
 
 
 class LowContext(unittest.TestCase):
+    def test_T08_T12_repeated_shelf_offers_keep_the_same_draft_label(self):
+        from pisces_h01.continuity import workspace
+        draft=library.index("Same text across several checkpoints.")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp)
+            visible=[]
+            offers=[]
+            for number in (1,64,65,66):
+                meta=dict(edition=number,draft=draft,first=number==1,sources=[])
+                write_private(folder/f"{number}.json",canonical(meta).encode())
+                shown=library.library_command("shelf info",[],folder)
+                self.assertEqual(shown,library.library_command("shelf list",[],folder))
+                self.assertNotIn("edition",shown)
+                self.assertTrue(library.matches_listing(shown,number,meta))
+                self.assertTrue(library.matches_listing(dict(edition=number),number,meta))
+                self.assertFalse(library.matches_listing(dict(edition=number-1),number,meta))
+                self.assertFalse(library.matches_listing(shown,number+1,meta))
+                with patch.object(library,"context",return_value=dict(shown,ref=str(uuid.uuid4()))):
+                    row,=workspace.shelf(None,123)
+                self.assertNotIn("edition",row["_data"])
+                self.assertEqual(row["_data"]["draft_status"],shown["draft_status"])
+                visible.append((shown,row["id"],row["_data"]))
+                offers.append((row["refs"][0],library.shelf_record(folder)["edition"]))
+            self.assertEqual(visible[0][0]["draft_status"],"first_listing")
+            self.assertEqual(visible[1][0]["draft_status"],"unchanged_since_first_listing")
+            self.assertEqual(visible[1:], [visible[1]]*3)
+            self.assertEqual([n for _,n in offers],[1,64,65,66])
+            self.assertEqual(len({ref for ref,_ in offers}),4)
+
     def test_T08_T12_first_prompt_gate_exact_origin_and_bytes(self):
         source,key=(str(uuid.uuid4()) for _ in range(2))
         block=attention.render(key,[],dict(ref=source,edition=5))
@@ -107,6 +136,24 @@ class LowContext(unittest.TestCase):
             call(block,"assistant")
         with self.assertRaises(Rejected):
             call(block,ref=str(uuid.uuid4()))
+        # A historical prompt above is replayable. New prompts describe the
+        # immutable text and bind the listing number to the signed offer only.
+        offer=dict(kind="h01.library.offered",step_id=source,
+                   payload=dict(edition=5,first=False,draft=dict(pages=14)))
+        def verify(rows,**change):
+            view=dict(ref=source,pages=14,draft_status="unchanged_since_first_listing")
+            view.update(change)
+            body=attention.render(key,[],view)
+            selected=dict(selection,payload=dict(library_ref=source,block_hash=attention.sha(body)))
+            wake.verify_context(dict(messages=[dict(content=body,role="user")]),rows+[selected],source,5)
+        verify([offer])
+        for rows in ([],[offer,offer],[dict(offer,step_id=key)],
+                     [dict(offer,payload=dict(offer["payload"],edition=6))]):
+            with self.assertRaises(Rejected):
+                verify(rows)
+        for change in (dict(draft_status="first_listing"),dict(edition=5),dict(pages=13)):
+            with self.assertRaises(Rejected):
+                verify([offer],**change)
 
     def test_T02_T10_T12_no_resume_after_ambiguous_private_effects(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -138,6 +185,8 @@ class LowContext(unittest.TestCase):
             self.assertTrue(state["last"]["complete"])
             estimate,reading=seen[0]
             self.assertLessEqual(estimate,600)
+            self.assertNotIn("edition",reading)
+            self.assertEqual(reading["draft_status"],"unchanged_since_first_listing")
             self.assertNotIn("book",reading)
             self.assertEqual(reading["catalogue"],library.book_link(card(1250)))
             self.assertFalse(reading["catalogue"]["full_card_presented"])
@@ -164,6 +213,8 @@ class LowContext(unittest.TestCase):
             self.assertTrue(recorded)
             n,r=recorded[0]
             self.assertLessEqual(n,600)
+            self.assertNotIn("edition",r)
+            self.assertEqual(r["draft_status"],"unchanged_since_first_listing")
             self.assertEqual(r["book"],card(633))
             self.assertIn("session",r)
             self.assertIn("public_reads",r)

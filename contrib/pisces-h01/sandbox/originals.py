@@ -134,7 +134,8 @@ def install(base, guard, stream):
 def for_grant(base, guard, grant, carry):
     if "reading" not in carry:
         return None
-    require(grant.managed_image and grant.paired_dm and not grant.web_reads
+    from pisces_h01.continuity.policy import private_sources_allowed
+    require(private_sources_allowed(grant)
             and grant.purpose in ("private", "synthetic"), "source_scope")
     if grant.purpose == "private":
         from pisces_h01.codec import uid
@@ -144,6 +145,9 @@ def for_grant(base, guard, grant, carry):
         require(doc.stat().st_size <= 65536, "source_authority")
         record = parse(doc.read_bytes(), 65536)
         terms = record["terms"]
+        if grant.web_reads:
+            from . import period_cadence
+            period_cadence.match(terms, grant)
         require(terms["id"] == carry["span"] and terms["guard"] == hashed(guard)
                 and record["stamp"] == hashed(terms) == carry["authority"]
                 and terms["reading"] == carry["reading"] and terms["owl"] == carry["owl"] == OWL,

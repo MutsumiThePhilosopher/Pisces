@@ -445,8 +445,10 @@ class Job:
                 self.pending = None
                 raise
             self.receipt(hashed(result))
-            result["block_remaining"] = min(result["remaining"],
-                    2-sum(e["operation"]=="web" for e in self.effects))
+            from ..public_read import UNLIMITED
+            left = 2-sum(e["operation"]=="web" for e in self.effects)
+            result["block_remaining"] = (left if result["remaining"] == UNLIMITED
+                                         else min(result["remaining"],left))
             self.refs.append(result["id"])
             await self.audit()
             return result

@@ -274,6 +274,12 @@ class Window:
         if sources is not None:
             self.admission["source_catalogue"]=sources.index
         with ExitStack() as stack:
+            from pisces_h01.continuity.policy import PublicGrant
+            checker=None
+            if type(g) is PublicGrant:
+                from .public_filter import Filter
+                # Finish private indexing before starting the controller's 15s launch clock.
+                checker=await asyncio.to_thread(stack.enter_context,Filter(sources))
             server,client=socket.socketpair()
             stack.enter_context(server)
             with client:
@@ -297,7 +303,9 @@ class Window:
             boss=Authority(p,port,g,provider,self.admission,store=store)
             if self.previous:
                 boss.mail.previous=self.previous
-            if g.web_reads:
+            if checker is not None:
+                boss.attach_web(web_gate.PairedReads(boss,checker))
+            elif g.web_reads:
                 boss.attach_web(web_gate.Reads(p.slot,p.elapsed(),live=True,
                             duration=p.until-p.started))
             following=asyncio.create_task(asyncio.to_thread(proc.wait,timeout=max(1,p.left()-30))

@@ -176,6 +176,14 @@ versioned offer. The selected card goes into the actual Monolith prompt and
 remain auditable. Supplying a card does not start a model, count as reading,
 turn the book into direct observations or require the reader to take an action.
 
+In a prompt, a workspace card or the output of `shelf info` and `shelf list`,
+`draft_status` is `first_listing` for the initial offer. Later offers say
+`unchanged_since_first_listing` because the draft bytes must match the
+original. This says nothing about whether a particular page was read.
+The card and public reports have their own provenance and can change.
+The numeric `edition` in the audit log counts shelf registrations. Historical
+prompts and receipt hashes retain their original values on replay.
+
 ### Search and browse public text
 
 On the verified Linux operator installation use `deploy/pisces-web --enable SLOT`.

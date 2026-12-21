@@ -110,6 +110,10 @@ class Pulse:
                 focus_thread=uid(item.e["thread"]) if item else None,
                 web=len(a.web.seen) if a.web else 0,done=final,
                 mail={k:getattr(m,k) for k in MAIL} if m else {})
+            if a.web and hasattr(a.web,"guides"):
+                data.update(web_guides=a.web.guides,web_fetched=a.web.fetched,
+                            web_ok=a.web.ok,web_ready=bool(a.web.filter.process is not None
+                            and a.web.filter.process.poll() is None))
             await asyncio.to_thread(slack_pair.atomic,a.p.path/"pulse",canonical(data).encode())
         except Exception:
             return

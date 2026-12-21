@@ -180,7 +180,8 @@ async def run(home, file, channels):
                             g.compiler.pair_digest=digest(admission["pair_digest"])
                         if "source_catalogue" in admission:
                             from .originals import catalogue
-                            require(grant.managed_image and grant.paired_dm and not grant.web_reads
+                            from pisces_h01.continuity.policy import private_sources_allowed
+                            require(private_sources_allowed(grant)
                                     and (not real or admission.get("pair_digest")), "source_scope")
                             g.compiler.source_catalogue=catalogue(admission["source_catalogue"])
                         if "previous_feedback" in admission:

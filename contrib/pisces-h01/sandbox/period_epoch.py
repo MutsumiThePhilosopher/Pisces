@@ -103,6 +103,7 @@ def closed(base,report,now):
     policy=clock_policy(obj)
     if policy is cadence:
         require(bound.rest_ms==0 and bound.initiative_limit==UNLIMITED,"round_cadence")
+        cadence.match(obj,bound)
     if policy:
         require(carry["inbox_start"]==policy.inbox_start(record["started"],info["start"]),"timeout_mail")
     summary=frame["summary"]
@@ -293,7 +294,7 @@ def bind(obj,report,template,book,now,target,pair):
         require(continuation(obj,book.end) and prior.managed_image and prior.paired_dm,
                 "initiative_handoff")
     if policy is cadence:
-        gap=0 if obj.get("allow")==cadence.tail.ALLOW else 300000
+        gap=0 if obj.get("allow") in (cadence.tail.ALLOW,cadence.READ) else 300000
         require(prior.rest_ms==gap and prior.initiative_limit==UNLIMITED
                 and book.isolated_tokens>=span.TERRA_HOLD
                 and carry.get("isolated_tokens")==book.isolated_tokens,"round_cadence")
@@ -347,7 +348,8 @@ def bind(obj,report,template,book,now,target,pair):
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
             and (prior.rest_ms==300000 or prior.rest_ms==0 and
                  (policy is resume and (cadence.explicit(terms) or resume.explicit(terms))
-                  or policy is cadence and obj["allow"]==cadence.tail.ALLOW and cadence.explicit(terms)))
+                  or policy is cadence and obj["allow"] in (cadence.tail.ALLOW,cadence.READ)
+                  and cadence.explicit(terms)))
             and not prior.web_reads and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048

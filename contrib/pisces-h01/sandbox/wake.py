@@ -119,8 +119,11 @@ def verify_context(prompt, events, reference, edition):
     require(len(matches)==1,"missing_receipt")
     data=parse(matches[0],32768)
     reading=data.get("library") or {}
+    offers=[s["payload"] for s in events if s.get("kind")=="h01.library.offered"
+            and s.get("step_id")==reference]
+    offer=offers[0] if len(offers)==1 else None
     require(data["selection"]==attention.compact(item["step_id"]) and
-            reading.get("ref")==reference and reading.get("edition")==edition and
+            reading.get("ref")==reference and library.matches_listing(reading,edition,offer) and
             ("untrusted_opening" in reading) is (edition==1),"missing_receipt")
 
 

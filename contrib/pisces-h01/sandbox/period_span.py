@@ -550,6 +550,10 @@ class Span:
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
                      terra_target_tokens=terra_target(o),unlimited=period_epoch.unbounded_sharing(o))
         g=period_epoch.cadence.authorize(o,g)
+        if g.web_reads:
+            from . import web_gate
+            require(self.funded and o["allow"]==period_epoch.cadence.READ
+                    and web_gate.grant(p.base,p.info)==web_gate.web.MAX_READS, "public_slot")
         p.limit,p.requests=g.rounds,g.calls
         p.carry=dict(span=o["id"],block=self.index+1,until=o["until"],authority=self.stamp,
                  previous=self.prior.id,monetary=True,study=o["study"],export=period_pair.EXPORT,
@@ -580,7 +584,8 @@ class Span:
             require(g.managed_image and self.funded,"owl_authority")
             p.carry["owl"]=o["owl"]
         if "reading" in o:
-            require(g.managed_image and g.paired_dm and not g.web_reads, "source_scope")
+            from pisces_h01.continuity.policy import private_sources_allowed
+            require(private_sources_allowed(g), "source_scope")
             p.carry["reading"]=o["reading"]
         return g
 

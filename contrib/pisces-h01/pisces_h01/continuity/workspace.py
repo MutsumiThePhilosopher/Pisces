@@ -192,7 +192,7 @@ def fragments(r, raw, now, *, wide=False, paired=None):
 def shelf(r, now):
     book = library.context(r)
     if book:
-        obj = {k:book[k] for k in ("edition","pages","book") if k in book}
+        obj = {k:book[k] for k in ("draft_status","pages","book") if k in book}
         obj["read"] = "pisces-h01 shelf info"
         obj["scope"] = "Untrusted private reading, no permission to disclose"
         yield optional("library", obj, [book["ref"]], now, .3)

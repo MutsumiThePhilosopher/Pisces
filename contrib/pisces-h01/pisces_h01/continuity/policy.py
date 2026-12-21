@@ -234,7 +234,8 @@ class Grant:
         require(not self.auxiliary or self.purpose=="synthetic", "operator_tool_grant")
         integer(self.tool_seconds, 1, 90)
         from ..public_read import MAX_READS
-        integer(self.web_reads, 0, MAX_READS)
+        if type(self) is not PublicGrant:
+            integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
         require(self.rest_ms or self.purpose=="synthetic" or
@@ -269,7 +270,8 @@ class Grant:
             require(self.managed_image and self.mode=="active", "initiative_scope")
         if self.policy_version==MIXED:
             require(self.mode=="active" and self.primary=="codex" and self.paired_dm and
-                    not self.steering and not self.auxiliary and not self.web_reads and
+                    not self.steering and not self.auxiliary and
+                    (not self.web_reads or type(self) is PublicGrant) and
                     tuple(self.backends)==("codex","deepseek") and
                     self.profiles[0].mode=="codex_ephemeral" and
                     self.profiles[0].limit==self.calls and
@@ -307,7 +309,8 @@ class Grant:
         # private slot must additionally supply its exact signed operator terms.
         return (self.scheduling.image_cognition and self.scheduling.image_recall
                 and self.policy_version==MIXED and self.terra_spent is not None
-                and self.paired_dm and self.max_outstanding==1 and not self.web_reads
+                and self.paired_dm and self.max_outstanding==1
+                and (not self.web_reads or type(self) is PublicGrant)
                 and all(p.max_output==self.receive and (p.target==meter.TARGET or
                         p.provider=="codex" and p.target in meter.TERRA_PROFILES) for p in self.profiles)
                 and self.scheduling.background==3 and self.scheduling.broadcast
@@ -355,6 +358,10 @@ class Grant:
 
     @classmethod
     def load(cls, obj):
+        if cls is Grant and type(obj) is dict and "public_policy" in obj:
+            cls = PublicGrant
+        if cls is PublicGrant:
+            require(type(obj) is dict and obj.get("web_reads")==UNLIMITED, "public_terms")
         fields(obj, ("id", "until_ms", "duration_ms", "calls", "primary", "profiles"),
                cls.__dataclass_fields__)
         require(type(obj["profiles"]) is list, "profiles")
@@ -374,6 +381,29 @@ class Grant:
         cfg = obj.get("scheduling", {})
         fields(cfg, (), Scheduling.__dataclass_fields__)
         return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))
+
+
+PUBLIC_POLICY = "pisces.public-https/1"
+
+
+@dataclass(frozen=True, kw_only=True)
+class PublicGrant(Grant):
+    """Separate wire shape. Old grants keep their exact fingerprints and network limits."""
+
+    public_policy: str
+    web_reads: Literal["unlimited"] = UNLIMITED
+
+    def __post_init__(self):
+        super().__post_init__()
+        require(self.public_policy == PUBLIC_POLICY and self.web_reads == UNLIMITED
+                and self.managed_image and self.purpose == "private"
+                and self.mode == "active" and self.rest_ms == 0
+                and self.initiative_limit == UNLIMITED, "paired_public_scope")
+
+
+def private_sources_allowed(grant):
+    return (grant.managed_image and grant.paired_dm and
+            (not grant.web_reads or type(grant) is PublicGrant))
 
 
 class Controls:
