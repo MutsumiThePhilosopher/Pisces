@@ -61,7 +61,7 @@ class Nominations:
                       p.priority,p.parent) for p in sorted(proposals,key=lambda p:p.id))
         self._state[producer]=(revision,frozen)
 
-    def elect(self, generation, heads, *, slots, byte_cap, debt=None):
+    def elect(self, generation, heads, *, slots, byte_cap, debt=None, candidate_debt=None):
         if type(generation) is not int or generation<1 or (
                 self._elections and generation<max(self._elections)):
             raise ValueError("stale selection generation")
@@ -85,7 +85,7 @@ class Nominations:
                     self._lanes[producer],priority,fingerprint([producer,parent]) if parent else None,
                     fingerprint(subset)))
         versions=tuple((p,rev) for p,(rev,_) in sorted(self._state.items()))
-        decision=select(cards,units,live,slots=slots,byte_cap=byte_cap,debt=debt)
+        decision=select(cards,units,live,slots=slots,byte_cap=byte_cap,debt=debt,candidate_debt=candidate_debt)
         packed=encode([generation,versions,decision])
         root=sha256(packed).hexdigest()
         if generation in self._elections and root!=self._elections[generation]:

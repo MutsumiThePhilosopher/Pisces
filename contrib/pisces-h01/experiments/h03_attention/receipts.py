@@ -5,7 +5,7 @@ from hashlib import sha256
 import sqlite3
 import json
 
-from shadow import encode, project
+from shadow import candidate_version, encode, has_material, project
 
 
 class Stale(ValueError):
@@ -31,6 +31,14 @@ class Receipts:
           CREATE TABLE IF NOT EXISTS served(
             realm TEXT NOT NULL, generation INTEGER NOT NULL, reader TEXT NOT NULL,
             lanes TEXT NOT NULL, PRIMARY KEY(realm,generation,reader)
+          );
+          CREATE TABLE IF NOT EXISTS candidate_served(
+            realm TEXT NOT NULL, generation INTEGER NOT NULL, reader TEXT NOT NULL,
+            units TEXT NOT NULL, PRIMARY KEY(realm,generation,reader)
+          );
+          CREATE TABLE IF NOT EXISTS candidate_fairness(
+            realm TEXT NOT NULL, generation INTEGER NOT NULL, snapshot TEXT NOT NULL,
+            PRIMARY KEY(realm,generation)
           );
           CREATE TABLE IF NOT EXISTS fairness(
             realm TEXT NOT NULL, generation INTEGER NOT NULL, snapshot TEXT NOT NULL,
@@ -95,6 +103,14 @@ class Receipts:
             self.db.execute("INSERT INTO presented VALUES (?,?,?,?)",(realm,generation,reader,receipt))
             self.db.execute("INSERT INTO served VALUES (?,?,?,?)",
                             (realm,generation,reader,encode(served).decode()))
+            candidates={(tuple(scope),token) for scope,token in decision.get("candidate_eligible",())}
+            presented=sorted({(tuple(g["scope"]),candidate_version(g["scope"],g["lane"],g["roots"]))
+                              for g in view if not g["parent"] and g["lane"]=="recall"} & candidates)
+            candidate_scopes=sorted({tuple(g["scope"]) for g in view if not g["parent"]
+                    and all(has_material(c.get("body")) for c in g["cards"])})
+            self.db.execute("INSERT INTO candidate_served VALUES (?,?,?,?)",
+                            (realm,generation,reader,
+                             encode(dict(scopes=candidate_scopes,confirmed=presented)).decode()))
         return receipt,True
 
     @staticmethod
@@ -104,6 +120,11 @@ class Receipts:
     def debt(self,realm):
         last=self.db.execute("SELECT snapshot FROM fairness WHERE realm=? ORDER BY generation DESC LIMIT 1",
                              (realm,)).fetchone()
+        return self._decode(last[0]) if last else {}
+
+    def candidate_debt(self,realm):
+        last=self.db.execute("SELECT snapshot FROM candidate_fairness WHERE realm=? "
+                             "ORDER BY generation DESC LIMIT 1",(realm,)).fetchone()
         return self._decode(last[0]) if last else {}
 
     def settle(self,realm,generation,decision):
@@ -127,6 +148,24 @@ class Receipts:
                 scopes={scope for scope,_ in served}
                 debt={k: (0 if k in served else min(32,debt.get(k,0)+1))
                       if k[0] in scopes else debt.get(k,0) for k in eligible}
+            candidates=self.candidate_debt(realm)
+            if rows and "candidate_eligible" in decision:
+                read=self.db.execute("SELECT units FROM candidate_served WHERE realm=? AND generation=?",
+                                     (realm,generation)).fetchall()
+                projections=[json.loads(row) for row, in read]
+                confirmed={(tuple(scope),token) for p in projections for scope,token in p["confirmed"]}
+                scopes={tuple(scope) for p in projections for scope in p["scopes"]}
+                eligible_candidates={(tuple(scope),token) for scope,token
+                                     in decision.get("candidate_eligible",())}
+                # Other audiences are not observations about this scope.
+                # In an acknowledged scope, absent/revised units lose debt.
+                candidates={k:v for k,v in candidates.items() if k[0] not in scopes}
+                old=self.candidate_debt(realm)
+                candidates.update({k:0 if k in confirmed else min(32,old.get(k,0)+1)
+                                   for k in eligible_candidates if k[0] in scopes})
+            candidate_snapshot=encode(sorted((scope,token,n) for (scope,token),n in candidates.items()))
+            self.db.execute("INSERT INTO candidate_fairness VALUES (?,?,?)",
+                            (realm,generation,candidate_snapshot.decode()))
             snapshot=encode(sorted((scope,lane,n) for (scope,lane),n in debt.items())).decode()
             self.db.execute("INSERT INTO fairness VALUES (?,?,?)",(realm,generation,snapshot))
             return debt
