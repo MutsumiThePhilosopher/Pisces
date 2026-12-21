@@ -387,7 +387,9 @@ class Cognition:
             streak>=self.cfg.repeat_limit or local_failure and digest==prior
             and not t.data["waiting"] and not list(self.g.inbox.relevant(tid)))
         finish="local_command_failed" if local_failure else stretch.finish
-        if dormant or local_failure or stretch.errors or stretch.code:
+        # The signed service row owns the exit status. A scheduler host may
+        # return just the slice id, unit ids and finish reason.
+        if dormant or local_failure or service_ref.data.get("errors") or service_ref.data.get("code"):
             self.arbiter.yield_focus(tid)
         state=dict(at=j.clock(),through=stretch.id,material=digest,repeat=streak,
                    changed=digest!=prior,attempted=len(rows),finish=finish,
@@ -416,6 +418,10 @@ class Cognition:
                                     modified=state["changed"],completed=stretch.finish=="local_final")
         # The immutable service and queue retain the exact outcome. Neither
         # an exit code nor a diagnostic string is a period control message.
+        # Loss of the owner channel is already a control-plane stop. Keep
+        # its signed revocation for the interrupted-feedback reconciliation.
+        if self.controls.reason == "ownership_loss" and service_ref.data.get("reason") == "revoked":
+            self.failures.append("revoked")
         self.current=None
         if self.displayed:
             await self.displayed(stretch,self.ended)
