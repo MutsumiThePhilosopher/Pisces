@@ -1,0 +1,3237 @@
+diff --git a/contrib/pisces-h01/docs/h03-grounded-intention-idle.md b/contrib/pisces-h01/docs/h03-grounded-intention-idle.md
+new file mode 100644
+index 0000000..e962015
+--- /dev/null
++++ b/contrib/pisces-h01/docs/h03-grounded-intention-idle.md
+@@ -0,0 +1,61 @@
++# H03-beta.2 candidate: explicit recorded continuation as an idle source
++
++Offline review-only patch on the exact integrated tree
++`886c8b481ae4c336ff0c9889f30dfb7593987d80` (original `a487d66`, recovered commit
++`2783f4a`). No new scheduler, daemon, tool, permissions, external model, live
++message or production defaults. Enabled solely in the existing explicitly opted-in
++synthetic common-attention mode. Existing linked-impression paths remain eligible.
++
++A dormant thread without linked independent experiences may now participate in the
++same existing motivation ranking and Workspace election only when its *current*
++workset is a signed completed-Monolith commit carrying a successful same-unit,
++same-thread, matching historical epoch/grant/revision action-terminal receipt. Its
++signed change set must save a nonempty, actually changed `next_action` or last
++`continuations` item plus explicit dormant status and pause reason. A comparison
++with the signed prior workset confirms the actual change. The original and current
++source scopes must permit the read. A reason string, title, page, prior FINAL,
++manual/unitless pause, scheduler transition or same-value reassertion cannot
++establish this provenance. An action receipt identifies a job-associated commit;
++it is not independent factual evidence or a cryptographic proof of the literal
++Bash command. The proposal is explicitly labeled `revisit_recorded_continuation`.
++
++The stable motivation ID uses the existing subject and unchanged-outcome cooldown.
++The common Workspace must select the ordinary reflection card before activation;
++no additional attention election, artificial goal, budget or role permission.
++An exact signed activation marker binds its source receipt pair and thread/workset
++version. Before a later actual presentation, the original source, current signed
++activation, foreground and role/resource controls are checked again. Completed
++work cannot be reactivated merely by later scheduler dormancy, even after
++cooldown. A fresh actual changed self-pause can be eligible after cooldown.
++
++An interrupted exact activation can recover through the existing signed deferred
++cursor: the dormant thread must still share that precise cursor revision, its
++source pair and the direct signed prior resume parent, and its workset must still
++be current. A clear/revision/archive, unrelated lifecycle replacement, scope
++change, missing proof or stopped role cannot be used as a new explicit idle
++source. Resolved resumed work settles its original subject cooldown once. No
++second cause store: all proofs re-read existing signed Journal records.
++
++Repeated candidate inspection first filters cheap live thread/workset metadata;
++at most the existing scoped limit (32) plausible intention sources are examined
++per proposal. Existing ordinary candidate ranking is preserved. Very large sets
++of ambiguous rejected source records can still delay or omit a later candidate;
++production-scale fairness/latency and semantic utility are not measured here.
++
++## Verification
++
++From `contrib/pisces-h01` (one line):
++
++```sh
++PYTHONPATH=.:tests python -m unittest test_grounded_intention_idle test_cognition_motivation test_common_intention.CommonIntention.test_grounded_idle_reflection_enters_same_board_and_resumes_after_interrupt test_background_recovery.BackgroundRecovery.test_restart_before_first_attempt_resumes_once -v
++```
++
++`test_grounded_intention_idle` uses actual synthetic Gateway submissions, staged
++native `Job.job_tool(keep)` and signed `Broker.record`/`Threads.revise` receipts,
++plus a synthetic signed service-settlement fixture. This proves the runtime
++plumbing and negative provenance/capacity controls, not a model's choice to save
++or revisit an intention; real shellm invocation, live model, deployment and
++subjective motive claims are outside this test. The same pre-hardening acceptance
++fixture on the unchanged exact base fails at the absence of the genuine source
++candidate, after the negative controls pass. Preserve that raw red, initial
++fixture setup failure and the pre-hardening green run separately.
+diff --git a/contrib/pisces-h01/docs/h03-historical-intention.md b/contrib/pisces-h01/docs/h03-historical-intention.md
+new file mode 100644
+index 0000000..43cfbec
+--- /dev/null
++++ b/contrib/pisces-h01/docs/h03-historical-intention.md
+@@ -0,0 +1,76 @@
++# H03-beta.1 candidate: explicit historical intention lookup
++
++Review-only candidate based on `49394498522de34fabd484cd88745f992511d8c4` / tree
++`d7acff64221df68a3504907a9513c9696cde3eb5`. Synthetic signed Journal and native
++Job API checks only. No deployment, provider use, external model, message delivery
++or automatic historical attention nomination.
++
++## Interface and semantics
++
++Existing `continuity experience` remains unchanged if its JSON input does not
++specify `kind:"intention"`. An explicit historical-intention search uses:
++
++```sh
++printf '%s' '{"kind":"intention","query":"attention","limit":4}' | continuity experience
++```
++
++This is still the existing native paired, single-user, Pisces Monolith capability.
++The caller cannot supply an authorization domain, provider, role, path or raw
++attachment ID. The current signed unit supplies its original allowed domains, also
++checked against the backend. Optional `thread` is an exact thread UUID selector;
++`query` is a Unicode-normalized, case-folded, all-terms substring cue (not semantic
++retrieval). `as_of` is the **exclusive** signed sequence upper bound, frozen on the
++first page. `before` is an exclusive sequence cursor. Copy returned `next` verbatim
++for continuation. Its HMAC binds the pair, scope, filter, as-of, offsets and page
++limits. It cannot grant permissions. A stale fragment hash or altered cursor is
++rejected. A query may return `match_status:"unknown"`; `partial:true` means to
++continue with `next`, including when no record matched within the page. Exact
++`page_bytes` is enforced on the serialized result including cursor metadata.
++
++Only explicitly present goal, next_action, questions, open and continuations are
++indexed, including changed/cleared fields. Title, page/position, ordinary note and
++prior FINAL cannot create an intention. Each historical snapshot contains its own
++signed event, sequence, thread, saved version, old field values and their original
++setter event/sequence. Source kind `signed_unit_receipt_commit` requires a
++matching completed Monolith unit and successful action receipt referenced by the
++signed commit. This proves the signed write, not the human author, issuance of a
++particular Bash command, or factual correctness. Other explicit signed writes use
++`signed_explicit_write`. Note provenance is separate from intention fields; no
++note text is returned as intention. Historical snapshot lifecycle, lifecycle as of
++the selected sequence, and current thread state are distinct. Current field
++relations are unchanged, revised, cleared or reasserted. An archived or cleared
++record is never returned as active current work. Historical outputs do not enter
++`Job.recalled_experiences`, the source set for impression citations; lookup itself
++never revises a current workset or activates a thread.
++
++## Derived index and costs
++
++`View.consume` already verifies native event seal, digest, parent, sequence and
++payload before invoking the disposable in-memory index. It retains only receipt,
++sequence, field origin, lifecycle and domain coordinates, no text or extra disk
++store. Scope partitions move on current thread/workset scope expansion; paired
++follow-up or migration records disable that thread's historical lookup. Both the
++old event and *current* thread/workset and inherited origin domains are checked
++before attachment opening. An exact thread uses binary seek; a general cue scans
++at most 96 authorized coordinate records (and at most 96 attachment opens) per
++page, including a blank query. Candidate partition seek operates on integer index
++metadata only. No full `j.order` traversal on the query path. Long irrelevant
++intent histories may require multiple pages; this is bounded exact lexical
++pagination, not a full semantic or logarithmic cue search. The index is not a
++completeness proof. False absence remains unknown. A corrupted coordinate fails
++its proof or scope check; a failed derived update disables this optional lookup
++without interrupting authoritative record reduction. Replaying signed history
++rebuilds it deterministically; no fallback full scan or parallel fact source.
++
++## Acceptance command
++
++From `contrib/pisces-h01`, `PYTHONPATH=.:tests python -m unittest -v
++ test_archived_intention test_impression
++ test_counterevidence_replay.CounterevidenceReplay.test_signed_preflight_north
++ test_counterevidence_replay.CounterevidenceReplay.test_signed_preflight_south`
++(on one line). Tool-stage signed commit acceptance is deliberately distinguished
++from a live shellm/model run. The follow-up exclusion test uses the native signed
++marker and does not simulate actual delivery. The index retains coordinate metadata
++proportional to intent revision count; no production long-history memory/latency
++benchmark, model retrieval quality claim, semantic matching, or full H03-beta.1
++acceptance is implied. Current-intention and other H03 worktrees remain separate.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/COMMON_PARKED_DRAFT_REVIEW.md b/contrib/pisces-h01/experiments/h03_attention/COMMON_PARKED_DRAFT_REVIEW.md
+new file mode 100644
+index 0000000..bde1ed1
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/COMMON_PARKED_DRAFT_REVIEW.md
+@@ -0,0 +1,13 @@
++# H03-alpha.4: same-domain common-board parked-read pilot
++
++Candidate only. Base: a487d66245b8906ac76e981e8ae01b73906b673c (integrated tree 886c8b481ae4c336ff0c9889f30dfb7593987d80). Actual interaction is an isolated synthetic HTTP exchange through existing DeepSeek adapter, Gateway, Ledger, typed memory_read and Journal. Native OS namespace launch remains NOT_RUN (previous authorized preflight rejected network namespace); no real model, provider, identity, tool effect or remote connection.
++
++The original side pilot forbids all image cognition, while common mode requires image cognition and broadcast. Merely lifting that gate would allow normal image provider/relay routing, per-request stale board selection and a workspace receipt for B. The accepted narrow case is unscoped, single signed synthetic domain, common_attention enabled, parked_side enabled, fresh ordinary B, primary DeepSeek tools transport and no auxiliary, web, mirror, paired DM, shared/unified owner or external adapter.
++
++A's physical read is the only anchor. The original A request must have an image_workspace certificate from the current board. B is chosen only among existing runnable ordinary contenders that can consume a live selected card from that board. No second workspace election, publication, replacement or broadcast occurs. Board/source/borrower/runtime validity is rechecked at selection, admission under the existing journal mutex and the adapter writer fence. B may consume only the same common board filtered under B's own source scope. A's owner focus, readset, budget and action identity remain authoritative; no A-only evidence is handed to B. The existing gateway continues to reserve and settle one distinct B compute unit. Pre-writer withdrawal requires the prior typed positive zero-wire proof. Post-wire unknown remains held and blocks A's next provider, while A's already running physical read completes once.
++
++B's signed compute receipt is retained. Ledger.start does not credit B's workspace/access/inbox or feedback; the image receipt hook is skipped. B's volatile tool-disabled transcript is retired by exact newly bound B session ID. Atomic bind checks fresh B inside the same mutex; an existing ordinary session, including a race after selection, is declined without a side unit. The cold B session coordinate and signed audit receipt are retained. No B action, native draft adoption, factual revision or external egress is allowed.
++
++Evidence cases: known A/B/A with identical board and zero additional update calls; unknown B accounting; unsolicited tool rejection; B source deleted without board publication before writer; no B eligible card; existing B ordinary session; B session race. Parent native-only side controls, scoped common-projection rejection, and native common-board controls are repeated. Raw initial rejection and one malformed deleted-observation fixture error preserved; no duplicate test runs counted as new scenarios.
++
++Not established: full native async dispatcher, cross-domain scoped projection, paired/shared mode, warmed B ordinary sessions, useful B semantic continuity, a new round of autonomous thought or real provider acceptance. The candidate intentionally does not expand those grants.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_async_common_parked.py b/contrib/pisces-h01/experiments/h03_attention/test_async_common_parked.py
+new file mode 100644
+index 0000000..fe83411
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_async_common_parked.py
+@@ -0,0 +1,248 @@
++"""Native typed A read and real Gateway/DeepSeek synthetic wire B/A.
++No native dispatcher, namespace bypass, live provider or real side effects.
++"""
++import asyncio
++import json
++from dataclasses import replace
++from threading import Event
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from deep_fixture import HTTP, call, chat, profile
++from pisces_h01.codec import Rejected, canonical, key
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import change,replay
++from pisces_h01.continuity.native import Host,Launch,Slice
++from pisces_h01.continuity.providers.deepseek import DeepSeek,HTTPResult
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.sessions import session_key
++from pisces_h01.continuity.threads import Threads
++
++
++class AsyncCommonParkedDraft(AsyncCase):
++    def exercise(self, arm="known"):
++        async def run(j,tid,g,p):
++            h=Host(g,self.native)
++            wire_entered=asyncio.Event();wire_release=asyncio.Event()
++            class BarrierHTTP(HTTP):
++                async def exchange(w,request_id,body,prof,options,fence,sent,feed):
++                    # Hold B only, before actual synthetic wire, to test egress cut.
++                    if len(w.calls)==1 and arm=="late_ack":
++                        fence();w.calls.append(json.loads(body))
++                        wire_entered.set()
++                        await wire_release.wait()
++                        await sent()
++                        val=w.replies.pop(0)
++                        for i in range(0,len(val),13):feed(val[i:i+13])
++                        return HTTPResult(200)
++                    if len(w.calls)==1 and arm in ("parent_ends","borrower_revision","force","drain","common_revoked"):
++                        wire_entered.set()
++                        await wire_release.wait()
++                    return await super().exchange(request_id,body,prof,options,fence,sent,feed)
++            probe=call("memory_read","parked_note",tag="parked_read")
++            b=chat("A local inert draft.")
++            if arm=="unknown":b=chat("unfinished",terminal=False,include=False)
++            if arm=="forbidden_tool":b=chat(tools=[call("sandbox_job","printf synthetic",tag="bad_B")])
++            # Unknown prevents third release. Pre-egress cuts consume no B wire,
++            # so the second actual response is the resumed A output limit.
++            responses=[chat(tools=[probe]),b,chat(finish="length")] if arm not in ("parent_ends","borrower_revision","force","drain","common_revoked","unselected","existing_session","session_race") else [chat(tools=[probe]),chat(finish="length")]
++            http=BarrierHTTP(responses);g.providers["deepseek"]=DeepSeek(g.grant.backends["deepseek"],http)
++            owner=Cognition(h,parked_side=True);h.authorize=owner.authorize
++            observed=asyncio.Event();release=Event();loop=asyncio.get_running_loop()
++            note=h.c.identity/"memories"/"parked_note.md";note.parent.mkdir(exist_ok=True);note.write_text("exclusive physically held A reading")
++            actual_read=tools.read
++            def held(*args,**kw):
++                loop.call_soon_threadsafe(observed.set)
++                if not release.wait(12):raise AssertionError("read barrier")
++                return actual_read(*args,**kw)
++            async def step(t):
++                nonlocal borrower,incoming
++                if arm!="unselected":
++                    borrower=Threads(j).open("Independent second ordinary cognition",delta={"continuations":["B selected continuation"]})
++                    incoming=await g.inbox.receive(message(borrower,1,"Independent B evidence"))
++                    await g.inbox.project(owner.route)
++                await g.inbox.receive(message(t,2,"A selected evidence"))
++                await g.inbox.project(owner.route)
++                launch=Launch(h,t,"monolith",None,(),());launch.run=h.n.append("shellm-run",source="monolith")
++                j.emit("focus.acquired",[change("service",launch.segment,None,dict(owner=j.epoch,state="active",segment=launch.segment,thread=t,role="monolith",at=j.clock()))])
++                base=replace(invoke(t),segment=launch.segment,sources=(launch.run,))
++                first=await g.submit(base);self.assertTrue(first.usable,first.receipt.reason)
++                launch.units.append(first.id);launch.latest["monolith"]=j.get("unit",first.id).data
++                feedback=await tools.native_tools(launch,first,base)
++                self.assertEqual(feedback["boundary"],"tool_observed" if arm!="force" else "tool_observed")
++                follow=replace(base,sources=(launch.run,*launch.tool_refs),prior_jobs=tuple(launch.jobs))
++                try:
++                    final=await g.submit(follow);launch.units.append(final.id)
++                    self.assertEqual(launch.truncate(j.get("unit",final.id).data)["boundary"],"output_limit")
++                    finish=launch.finish
++                except Rejected as exc:
++                    self.assertIn(str(exc),("reconciliation_required","not_permitted","drain_before_admission"));finish="yield"
++                sr=j.get("service",launch.segment)
++                j.emit("focus.yielded",[change("service",launch.segment,sr,dict(sr.data,state="closed",run=launch.run,code=0,units=launch.units,jobs=launch.jobs,errors=[],reason=finish))],[sr.ref])
++                return Slice(launch.segment,"monolith",t,launch.run,0,launch.units,[],launch.jobs,finish)
++            borrower=incoming=None
++            h.step=step
++            with patch.object(tools,"read",side_effect=held) as reader, patch.object(g.compiler.workspace,"update",wraps=g.compiler.workspace.update) as election:
++                await owner.opportunity();first_task=owner.foreground
++                try:
++                    await asyncio.wait_for(observed.wait(),8)
++                    old,=j.items("action").values();self.assertEqual(old.data["capability"],"memory_read")
++                    self.assertFalse(g.active or g.admitting or g.queue or g.ledger.pending())
++                    rt=j.get("runtime",j.grant)
++                    board_before=j.get("cursor","board",required=True).ref
++                    elections_before=election.call_count
++                    access_before={k:v.ref for k,v in j.items("access").items()}
++                    if arm in ("unselected","existing_session","session_race"):
++                        if arm=="unselected":
++                            borrower=Threads(j).open("B lacks selected cards")
++                            incoming=await g.inbox.receive(message(borrower,1,"Independent B evidence"))
++                            await g.inbox.project(owner.route)
++                        if arm=="existing_session":
++                            g.sessions.bind(invoke(borrower))
++                            existing=j.get("session",session_key(borrower,"monolith"),required=True).ref
++                        if arm=="session_race":
++                            original=g.submit_read_loan
++                            async def raced(inv,loan):
++                                g.sessions.bind(invoke(borrower))
++                                return await original(inv,loan)
++                            with patch.object(g,"submit_read_loan",side_effect=raced):
++                                await owner.opportunity()
++                                self.assertIsNotNone(owner.side_task)
++                                from pisces_h01.continuity.parked_read import ReadLoanAdmissionDeclined
++                                with self.assertRaisesRegex(ReadLoanAdmissionDeclined,"side_session_changed"):
++                                    await owner.side_task
++                                existing=j.get("session",session_key(borrower,"monolith"),required=True).ref
++                                await owner.finish_side()
++                        else:
++                            await owner.opportunity()
++                        self.assertIsNone(owner.side_task)
++                        self.assertEqual(election.call_count,elections_before)
++                        self.assertEqual(j.get("cursor","board").ref,board_before)
++                        self.assertEqual(len(http.calls),1)
++                        release.set()
++                        await asyncio.wait_for(first_task,12)
++                        await owner.finish()
++                        self.assertEqual(reader.call_count,1)
++                        self.assertEqual(len(http.calls),2)
++                        self.assertFalse(g.ledger.pending())
++                        if arm!="unselected":
++                            self.assertEqual(j.get("session",session_key(borrower,"monolith"),required=True).ref,existing)
++                            self.assertFalse(any(v.data.get("manifest",{}).get("side_draft") for v in j.items("unit").values()))
++                        return
++                    self.assertIn(incoming,[key for key,_ in g.inbox.relevant(borrower)])
++                    await owner.opportunity()
++                    self.assertIsNotNone(owner.side_task);self.assertIs(owner.foreground,first_task)
++                    with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                        owner.authorize(borrower,"monolith")
++                    if arm in ("parent_ends","borrower_revision","force","drain","common_revoked","late_ack"):
++                        await asyncio.wait_for(wire_entered.wait(),8)
++                        if arm in ("parent_ends","late_ack"):
++                            release.set()
++                            # Wait for physical worker flag, not journal completion.
++                            while owner.side_loan.park.physical.is_set():await asyncio.sleep(.001)
++                        elif arm=="borrower_revision":
++                            t,_=Threads(j).get(borrower)
++                            Threads(j).revise(borrower,t.version,{"open":["new revision"]})
++                        elif arm=="common_revoked":
++                            # No second board election: the old B card is stale
++                            # even while its board ref remains signed.
++                            await g.inbox.receive(replace(message(borrower,1,"Deleted B observation"),revision=2,phase="deleted"))
++                            self.assertEqual(j.get("cursor","board").ref,board_before)
++                        elif arm=="drain":await g.drain()
++                        else:
++                            await g.control("force")
++                        wire_release.set()
++                    side=await asyncio.wait_for(owner.side_task,12)
++                    unit=j.get("unit",side.id,required=True).data
++                    self.assertEqual(unit["thread"],borrower)
++                    self.assertTrue(unit["manifest"]["side_draft"])
++                    common,=[x for x in unit["manifest"]["included"] if x["kind"]=="image_workspace"]
++                    self.assertEqual(common["common_board"],board_before)
++                    self.assertEqual(unit["manifest"]["side_draft"]["common_board"],board_before)
++                    self.assertEqual(j.get("cursor","board").ref,board_before)
++                    self.assertEqual(election.call_count,elections_before)
++                    self.assertEqual({k:v.ref for k,v in j.items("access").items()},access_before)
++                    self.assertIsNone(j.get("cursor",key("image-compute-receipt",side.id)))
++                    self.assertIsNone(g.providers["deepseek"].checkpoint(unit["session"]))
++                    session=j.get("session",session_key(borrower,"monolith"),required=True)
++                    self.assertEqual(session.data["status"],"cold")
++                    self.assertFalse(side.usable)  # inert, never authorized for effects
++                    self.assertEqual(j.get("runtime",j.grant).ref,rt.ref)
++                    self.assertEqual(owner.current[0],tid)
++                    self.assertIn(tid,owner.arbiter.weights)
++                    if arm not in ("parent_ends","borrower_revision","force","drain","common_revoked","late_ack"):
++                        self.assertEqual(j.get("action",old.data["id"]).ref,old.ref)
++                        self.assertEqual(len(http.calls),2)
++                        self.assertNotIn("tools",http.calls[1])
++                        self.assertNotIn("exclusive physically held A reading",canonical(http.calls[1]))
++                        self.assertIn("Independent B evidence",canonical(http.calls[1]))
++                        self.assertNotIn("A selected evidence",canonical(http.calls[1]))
++                        self.assertFalse(g.providers["codex"].calls)
++                        self.assertIn(incoming,[key for key,_ in g.inbox.relevant(borrower)])
++                        self.assertFalse(first_task.done())
++                        with self.assertRaisesRegex(Rejected,"side_draft_no_effect"):
++                            await h.broker.propose(side.id,h.n.append("shellm-run",source="monolith"),"printf harmless")
++                        self.assertEqual(len(j.items("action")),1)
++                        if arm=="known":
++                            self.assertEqual(unit["accounting"],"known");self.assertEqual(unit["state"],"completed")
++                            t,w=Threads(j).get(borrower)
++                            with self.assertRaisesRegex(Rejected,"semantic_source"):
++                                Threads(j).revise(borrower,t.version,{"note":"unsafe inert draft promotion"},unit=side.id)
++                            self.assertEqual(Threads(j).get(borrower)[1].ref,w.ref)
++                        if arm=="unknown":self.assertEqual(unit["state"],"unknown")
++                        if arm=="forbidden_tool":self.assertEqual(unit["state"],"rejected")
++                    elif arm=="late_ack":
++                        self.assertEqual(unit["accounting"],"known")
++                        self.assertEqual(unit["state"],"completed")
++                        self.assertEqual(len(http.calls),2) # A continuation may queue, but cannot release before B
++                    elif arm!="force":
++                        self.assertEqual(unit["accounting"],"withdrawn")
++                        self.assertEqual(len(http.calls),1)
++                    else:
++                        # A force may already have committed cancelling: do not
++                        # refund that unit from zero wire alone.
++                        self.assertEqual(len(http.calls),1)
++                        self.assertIsNone(unit.get("presented"))
++                        self.assertNotEqual(unit["accounting"],"withdrawn")
++                    await owner.finish_side()
++                    if arm not in ("parent_ends","late_ack","drain","force"):
++                        await owner.opportunity() # cannot ask another B during same physical read
++                        self.assertIsNone(owner.side_task)
++                finally:
++                    release.set();wire_release.set()
++                if arm=="force":
++                    try:await asyncio.wait_for(first_task,12)
++                    except Rejected:pass
++                    self.assertEqual(reader.call_count,1)
++                    self.assertEqual(len(http.calls),1)
++                    self.assertEqual(g.controls.reason,"force")
++                    action,=j.items("action").values()
++                    self.assertEqual(action.data["attempts"],1)
++                    self.assertFalse(action.data["effects"])
++                else:
++                    stretch=await asyncio.wait_for(first_task,12);await owner.finish()
++                    self.assertEqual(reader.call_count,1)
++                    closed,=j.items("action").values()
++                    self.assertEqual((closed.data["state"],closed.data["attempts"],closed.data["effects"]),("finished",1,[]))
++                    self.assertEqual(len(h.n.rows("shell-output")),1)
++                    self.assertEqual(len(http.calls),1 if arm=="drain" else 2 if arm in ("unknown","parent_ends","borrower_revision","common_revoked") else 3)
++                    if arm in ("known","unknown","forbidden_tool","late_ack"):
++                        self.assertEqual((owner.started,owner.ended),(2,2))
++                    if arm=="unknown":
++                        self.assertTrue(g.ledger.pending());self.assertEqual(owner.stop_reason(),"reconciliation_required")
++                    if arm in ("parent_ends","borrower_revision","drain","common_revoked"):
++                        self.assertEqual((owner.started,owner.ended),(1,1))
++                    self.assertEqual(j.get("runtime",j.grant).data["state"],"released")
++                    self.assertEqual(g.ledger.remaining(),g.grant.calls-(2 if arm in ("unknown","drain") else 3))
++                    self.assertEqual(replay(self.control).checksum(),j.checksum())
++        peer=Provider(Backend("codex","gpt-offline-terra","codex_ephemeral",15,("synthetic",),max_output=10000))
++        self.drive(run,profile=profile(),extra=(peer,),rounds=2,scheduling=Scheduling(exploration=False,image_cognition=True,image_recall=False,broadcast=True),options=dict(workspace=True,common_attention=True))
++    def test_known_actual_A_B_A(self):self.exercise()
++    def test_unknown_B_holds_A_next_provider(self):self.exercise("unknown")
++    def test_unsolicited_tool_no_effect(self):self.exercise("forbidden_tool")
++    def test_common_source_revoked_before_wire(self):self.exercise("common_revoked")
++    def test_unselected_B_does_not_trigger_new_election(self):self.exercise("unselected")
++    def test_existing_B_ordinary_session_is_not_borrowed(self):self.exercise("existing_session")
++    def test_B_ordinary_session_race_declines_without_unit(self):self.exercise("session_race")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_compute_feasibility.py b/contrib/pisces-h01/experiments/h03_attention/test_compute_feasibility.py
+new file mode 100644
+index 0000000..b2be312
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_compute_feasibility.py
+@@ -0,0 +1,99 @@
++"""Actual local Gateway selection: no binding to a known blocked fresh lane."""
++from test_native_sources import AsyncCase, Provider, Scheduling, Threads, invoke
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.sessions import session_key
++from pisces_h01.continuity.cognition_compute import NoFeasibleLane, prelaunch_possible
++from pisces_h01.continuity.journal import Journal
++from pisces_h01.codec import millis
++from deep_fixture import profile
++
++
++class Feasibility(AsyncCase):
++    def rates(self, peer_rate=0):
++        return dict(profile=Backend("codex","gpt-offline-terra","codex_ephemeral",12,
++                                    ("synthetic",),max_output=10000,minimum_interval_ms=60000),
++                    extra=(Provider(profile(calls=6,minimum_interval_ms=peer_rate)),),
++                    calls=12,scheduling=Scheduling(image_cognition=True),
++                    options={"workspace":True})
++
++    def test_fresh_lane_avoids_known_rate_limit_pinned_unchanged(self):
++        async def run(j,a,g,p):
++            self.assertTrue((await g.submit(invoke(a,preferred_backend="codex"))).usable)
++            b=Threads(j).open("Second reading")
++            r=await g.submit(invoke(b))
++            self.assertTrue(r.usable)
++            self.assertEqual(r.receipt.provider,"deepseek")
++            with self.assertRaisesRegex(Rejected,"rate_limit"):
++                await g.submit(invoke(a))
++            self.assertEqual(j.get("session",session_key(a,"monolith")).data["provider"],"codex")
++            self.assertEqual(len(g.ledger.current()),2)
++            self.assertFalse(g.ledger.pending())
++        self.drive(run,**self.rates())
++
++    def test_all_lanes_temporarily_blocked_no_pin_no_reserve(self):
++        async def run(j,a,g,p):
++            self.assertTrue((await g.submit(invoke(a,preferred_backend="codex"))).usable)
++            b=Threads(j).open("Second reading")
++            self.assertTrue((await g.submit(invoke(b,preferred_backend="deepseek"))).usable)
++            c=Threads(j).open("Third reading")
++            self.assertFalse(prelaunch_possible(g,c))
++            with self.assertRaisesRegex(NoFeasibleLane,"compute_no_feasible_lane"):
++                await g.submit(invoke(c))
++            self.assertIsNone(j.get("session",session_key(c,"monolith")))
++            self.assertEqual(len(g.ledger.current()),2)
++            self.assertFalse(g.ledger.pending())
++            self.clock.advance(60000)
++            self.assertTrue(prelaunch_possible(g,c))
++            r=await g.submit(invoke(c))
++            self.assertTrue(r.usable)
++            self.assertEqual(len(g.ledger.current()),3)
++        self.clock.t=millis()
++        mono=lambda:self.clock()/1000
++        self.drive(run,**self.rates(60000),clock={"now":self.clock,"monotonic":mono},
++                   journal=Journal(self.control,clock=self.clock,monotonic=mono),
++                   duration=180000)
++
++    def test_cost_reservation_avoids_fresh_blocked_lane(self):
++        deep=profile(calls=12,tariff="synthetic.test",cache_price=1000000,
++                     input_price=1000000,output_price=1000000,cost_cap=1)
++        codex=Provider(Backend("codex","gpt-offline-terra","codex_ephemeral",6,
++                               ("synthetic",),max_output=10000))
++        async def run(j,a,g,p):
++            r=await g.submit(invoke(a))
++            self.assertTrue(r.usable)
++            self.assertEqual(r.receipt.provider,"codex")
++            self.assertEqual(len(p.calls),0)
++            self.assertEqual(len(g.ledger.current()),1)
++        self.drive(run,profile=deep,extra=(codex,),calls=12,
++                   scheduling=Scheduling(image_cognition=True),options={"workspace":True})
++
++    def test_mandatory_source_scope_selects_allowed_lane(self):
++        from dataclasses import replace
++        extra=Provider(replace(profile(calls=6),domains=("synthetic","public")))
++        async def run(j,a,g,p):
++            src=Threads(j).open("Public source",domains=("public",))
++            source=j.get("workset",src).ref
++            r=await g.submit(invoke(a,sources=(source,)))
++            self.assertTrue(r.usable)
++            self.assertEqual(r.receipt.provider,"deepseek")
++            self.assertEqual(len(p.calls),0)
++            self.assertEqual(len(g.ledger.current()),1)
++        self.drive(run,calls=12,extra=(extra,),scheduling=Scheduling(image_cognition=True),
++                   options={"workspace":True})
++
++    def test_unknown_reservation_prohibits_fresh_binding(self):
++        from pisces_h01.continuity.ledger import unknown
++        async def respond(packet,activity,q):
++            return unknown(packet,"fixture_transport_unknown")
++        async def run(j,a,g,p):
++            r=await g.submit(invoke(a,preferred_backend="codex"))
++            self.assertFalse(r.usable)
++            self.assertEqual(len(g.ledger.pending()),1)
++            b=Threads(j).open("Unrelated fresh thread")
++            self.assertFalse(prelaunch_possible(g,b))
++            with self.assertRaisesRegex(Rejected,"reconciliation_required"):
++                await g.submit(invoke(b))
++            self.assertIsNone(j.get("session",session_key(b,"monolith")))
++            self.assertEqual(len(g.ledger.current()),1)
++        self.drive(run,**self.rates(),respond=respond)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/actions.py b/contrib/pisces-h01/pisces_h01/continuity/actions.py
+index da27ed2..7dca5b6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/actions.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/actions.py
+@@ -391,12 +391,20 @@ class Job:
+             if op=="conversation":
+                 result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest,data)
+                 self.recalled_conversation=self.recalled_conversation or bool(refs)
++            elif isinstance(data,dict) and data.get("kind")=="intention":
++                # Historical intention is explicit nonfactual recall, not an
++                # impression citation and not a new current working-set goal.
++                from .intention_history import intentions
++                self.check()
++                result,refs=await asyncio.to_thread(intentions,self.j,grant,
++                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,
++                     self.u,data)
+             else:
+                 from .recall import experiences
+                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
+                      grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data)
+             self.check()
+-            if op=="experience":
++            if op=="experience" and result.get("kind")!="intention":
+                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
+             self.refs.extend(refs)
+             return result
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_compute.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_compute.py
+index f9a7540..68607f2 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_compute.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_compute.py
+@@ -1,6 +1,6 @@
+ """Scoped semantic compute; the owner-selected adapter remains authoritative."""
+ from dataclasses import dataclass
+-from ..codec import hashed, require
++from ..codec import Rejected, hashed, require
+
+ SUPPORTED = frozenset(("text","typed_tools","resumable","steer"))
+ VERIFIED = frozenset(("verified","probed"))
+@@ -79,34 +79,102 @@ def known_unsent(unit):
+             r.get("harness_end") is True and r.get("remote_end") is True)
+
+
+-def choose_owner_backend(gate, inv):
+-    """Claim an eligible lane for a NEW local semantic session.
++class NoFeasibleLane(Rejected):
++    """Only fresh local routing found no feasible backend at this boundary."""
+
+-    Existing sessions continue under their recorded provider; moving one still
+-    requires the existing migration fences. A response never chooses a lane.
+-    """
+-    from ..codec import Rejected
+-    from .sessions import session_key
+-    from .threads import Threads
+-    if (not gate.cfg.image_cognition or inv.role!="monolith" or
+-            gate.j.get("session",session_key(inv.thread,inv.role)) or
+-            gate.j.get("migration",inv.thread)):
+-        return None
+-    t,w=Threads(gate.j).get(inv.thread)
+-    scopes=set(t.domains+w.domains)|set(inv.domains)|{gate.j._domain}
++
++def local_fresh_routing(gate):
++    return (gate.cfg.image_cognition and gate.grant.purpose=="synthetic"
++            and not gate.grant.managed_image and gate._local_image_transport())
++
++
++def _mandatory_scope(gate,t=None,w=None,inv=None):
++    scope={gate.j._domain}
++    if t is not None:
++        scope.update(t.domains+w.domains)
++        if gate.cfg.worksets:
++            for key,old in w.data["versions"].items():
++                dep=gate.j.get("dependency",key)
++                if dep and dep.version!=old:
++                    scope.update(dep.domains)
++    if inv is not None:
++        scope.update(inv.domains)
++        for ref in inv.sources:
++            if ref in gate.j.events:
++                scope.update(gate.j.events[ref]["domains"])
++        for key in inv.prior_jobs:
++            scope.update(gate.j.get("action",key,required=True).domains)
++        if inv.invalid_proposal:
++            scope.update(gate.j.get("unit",inv.invalid_proposal,required=True).domains)
++        for _,row in gate.inbox.relevant(inv.thread):
++            scope.update(row.domains)
++    return scope
++
++
++def _feasible_lanes(gate,scope,role="monolith",native_max_output=None):
++    import time
++    from .providers.deepseek import DeepSeek
+     lanes=gate.ledger.report()["providers"]
+     choices=[]
+     for name, lane in lanes.items():
+         if lane["left"]<=0:
+             continue
+         try:
+-            profile=gate.sessions.check(name,inv.role,scopes)
++            profile=gate.sessions.check(name,role,scope)
++            adapter=gate.providers[name]
++            if adapter.external is not False:
++                continue
++            if isinstance(adapter,DeepSeek) and (adapter.revoked or adapter.active or time.monotonic()<adapter.cooldown):
++                continue
++            options=gate.grant.choices(name,role)
++            receive=None if native_max_output is None else min(options["receive"],native_max_output)
++            gate.ledger.capacity(name,receive)
+         except Rejected:
+             continue
+-        if gate.providers[name].external is not False:
+-            continue
+-        if "text" in capability_evidence(profile,gate.providers[name]):
++        if "text" in capability_evidence(profile,adapter):
+             choices.append((name,lane))
+-    if not choices:
++    return choices
++
++
++def choose_owner_backend(gate,inv):
++    """Feasible fresh local lane; existing sessions and explicit routes stay pinned."""
++    from .sessions import session_key
++    from .threads import Threads
++    from .context import native_request
++    if (not local_fresh_routing(gate) or inv.role!="monolith" or inv.preferred_backend is not None
++            or gate.j.get("session",session_key(inv.thread,inv.role))
++            or gate.j.get("migration",inv.thread)):
+         return None
++    gate.controls.check(inv.role)
++    require(not gate.draining,"drain_before_admission")
++    require(gate.controls.room(inv.role),"time_margin")
++    t,w=Threads(gate.j).get(inv.thread)
++    native=native_request(inv.native,extended=gate.grant.native_history)
++    choices=_feasible_lanes(gate,_mandatory_scope(gate,t,w,inv),inv.role,native["max_output"])
++    if not choices:
++        raise NoFeasibleLane("compute_no_feasible_lane")
+     return min(choices,key=lambda p:(-p[1]["left"], p[0]!=gate.grant.primary, p[0]))[0]
++
++
++def prelaunch_possible(gate,tid=None):
++    """Conservative scheduling hint; exact native receive/source is not known yet."""
++    from .sessions import session_key
++    from .threads import Threads
++    if not local_fresh_routing(gate):
++        return True
++    with gate.j._mutex:
++        if tid is not None:
++            if gate.j.get("session",session_key(tid,"monolith")) or gate.j.get("migration",tid):
++                return True
++            if gate.peer_relay:
++                from .peer_relay import ticket
++                relay=ticket(gate.j,tid)
++                if relay and relay.data["state"]=="offered":
++                    return True
++        try:
++            t,w=Threads(gate.j).get(tid) if tid is not None else (None,None)
++            return bool(not gate.draining and gate.controls.room("monolith")
++                        and _feasible_lanes(gate,_mandatory_scope(gate,t,w)))
++        except Rejected:
++            # Unknown input is not proof of a temporary lane block.
++            return True
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 1103f65..6b42175 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -205,7 +205,7 @@ class CognitiveLoop:
+         activation=idle_info.get("activation",{})
+         if (active and active["thread"]==inv.thread and inv.role=="monolith" and
+                 activation.get("epoch")==j.epoch and activation.get("grant")==j.grant and
+-                self.fresh_activation(activation) and self.fresh_refs(active["refs"],allowed)):
++                self.fresh_activation(activation) and self.fresh_plan(idle_row,active,activation,allowed)):
+             description=dict(active)
+             if active["kind"]=="probe":
+                 deck=j.get("cursor",key("image-probe-deck",j.control.root))
+@@ -339,6 +339,15 @@ class CognitiveLoop:
+                     return False
+         return True
+
++    def fresh_plan(self,row,active,marker,allowed):
++        if (marker.get("recorded_intention") and self.g.controls.status("monolith") or
++                not self.fresh_refs(active["refs"],allowed)):
++            return False
++        from .grounded_intention import active_current
++        tid=active["thread"]
++        return active_current(self.j,row,marker,active,self.j.get("thread",tid),
++                              self.j.get("workset",tid),allowed)
++
+     def recover_idle(self):
+         """Close an abandoned activation. Never replay an attempted compute/effect."""
+         j=self.j
+@@ -367,7 +376,7 @@ class CognitiveLoop:
+             if possible or self.g.ledger.pending():
+                 return "unreconciled"
+             allowed=self.g.grant.backends[self.g.grant.primary].domains
+-            fresh=self.fresh_refs(active["refs"],allowed)
++            fresh=self.fresh_plan(row,active,marker,allowed)
+             owns=t.ref==row.ref and t.data["state"]=="runnable" and not t.data["waiting"]
+             resume=bool(prior is not None and not seen and owns and fresh and
+                         self.fresh_activation(marker) and
+@@ -402,6 +411,8 @@ class CognitiveLoop:
+         wanders=[]
+         viewers=set()
+         selected, hypothesis, probes = {}, (), ()
++        from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
++        checked_intentions=0
+         for tid,t in sorted(j.items("thread").items()):
+             w=j.get("workset",tid)
+             if (not w or t.data["state"]!="dormant" or t.data["waiting"] or
+@@ -410,10 +421,22 @@ class CognitiveLoop:
+                 continue
+             im=w.data["material"].get("impression",{})
+             refs=tuple(dict.fromkeys([w.ref,*im.get("supports",[]),*im.get("challenges",[])]))
+-            if len(refs)<2 or not self.fresh_refs(refs,allowed):
++            if len(refs)>=2 and self.fresh_refs(refs,allowed):
++                wander=motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs)
++            elif (self.g.common_attention and not self.g.controls.status("monolith")
++                    and self.g.controls.room("monolith") and not self.g.admitting and not self.g.queue):
++                if checked_intentions>=SCOPED_LIMIT or not intention_possible(j,current,state,t,w):
++                    continue
++                checked_intentions+=1
++                refs=intention_source(j,t,w,allowed)
++                if not refs or not self.fresh_refs(refs,allowed) or not intention_eligible(j,current,state,t,w,refs,allowed):
++                    continue
++                wander=motivation.Wander(key("image-idle-intention",tid),j._domain,tid,1,refs,
++                                         reason="revisit_recorded_continuation")
++            else:
+                 continue
+             viewers.update(refs)
+-            wanders.append(motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs))
++            wanders.append(wander)
+             selected[tid]=t
+             if len(wanders)>=SCOPED_LIMIT:
+                 break
+@@ -454,6 +477,12 @@ class CognitiveLoop:
+         saved=dict(history=[asdict(x) for x in state.history],deferred=[asdict(x) for x in state.deferred],
+                    active=asdict(outcome),activation=dict(epoch=j.epoch,grant=j.grant,
+                             through=len(j.order)+1,at=j.clock(),workset=j.get("workset",outcome.thread,required=True).ref))
++        from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
++        w=j.get("workset",outcome.thread,required=True)
++        allowed=set(self.g.grant.backends[self.g.grant.primary].domains)
++        proof=intention_source(j,t,w,allowed) if self.g.common_attention and intention_possible(j,current,state,t,w) else None
++        if proof and tuple(outcome.refs)==proof and intention_eligible(j,current,state,t,w,proof,allowed):
++            saved["activation"]["recorded_intention"]=list(proof)
+         Threads(j).transition(outcome.thread,t.version,"runnable",outcome.reason,
+                               refs=outcome.refs,image_cursor=(current,saved))
+         return outcome.thread
+@@ -497,13 +526,20 @@ class CognitiveLoop:
+             proposal=motivation.Proposal(**dict(v,refs=tuple(v["refs"])))
+         allowed=self.g.grant.backends[self.g.grant.primary].domains
+         if interrupted and (not self.fresh_refs(proposal.refs,allowed) or
+-                            v and not self.fresh_activation(old.get("activation",{}))):
++                            v and (not self.fresh_activation(old.get("activation",{})) or
++                                   not self.fresh_plan(row,v,old.get("activation",{}),allowed))):
+             interrupted=False
+             state=motivation.MotivationState(state.history,tuple(d for d in state.deferred if d.thread!=thread))
+         # A changed workset is not evidence that its content improved.
+         label=("interrupted" if interrupted else
+                "resumed" if proposal.kind=="resume" and completed else "unchanged")
+         new=motivation.settle(state,proposal,j.clock()//1000,label)
++        if (v and proposal.kind=="resume" and completed and not interrupted and
++                old.get("activation",{}).get("recorded_intention")):
++            original=motivation.Proposal("wander",proposal.scope,thread,
++                        id=key("image-idle-intention",thread),refs=proposal.refs,cost=proposal.cost,
++                        reason="revisit_recorded_continuation")
++            new=motivation.settle(new,original,j.clock()//1000,"unchanged")
+         saved=dict(history=[asdict(x) for x in new.history[-32:]],
+                    deferred=[asdict(x) for x in new.deferred[-16:]],active=None)
+         refs=[service,*proposal.refs]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
+index b7ad38c..ededce2 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
+@@ -6,6 +6,7 @@ from pathlib import Path
+ import unicodedata
+
+ from .association import terms as lexical_terms
++from ..codec import Fault, Rejected
+
+ MAX_RECORDS = 96
+ MAX_PAGES = 2
+@@ -58,7 +59,10 @@ def _embed(encoder, texts):
+             return ()
+         return tuple(tuple(x/n for x in v) if (n := math.hypot(*v)) else tuple(0 for _ in v)
+                      for v in vectors)
+-    except (OSError, RuntimeError, ValueError, TypeError, OverflowError):
++    except (Fault, Rejected):
++        # Authority/integrity failures are not optional adapter errors.
++        raise
++    except (OSError, RuntimeError, ValueError, TypeError, OverflowError, IndexError, KeyError):
+         # A failed encoder is a lexical fallback, not permission to retry remotely.
+         return ()
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+index a869b06..c42c70b 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+@@ -31,6 +31,7 @@ class Wander:
+     thread: str
+     cost: float
+     refs: tuple[str, ...]
++    reason: str = "revisit_linked_experiences"
+
+
+ @dataclass(frozen=True)
+@@ -173,7 +174,7 @@ def propose(resources: Resources, state: MotivationState,
+                 and resources.now >= hist.until):
+             eligible.append(((hist.attempts - hist.useful, hist.attempts, row.cost, row.id, row.thread),
+                              Proposal("wander", row.scope, row.thread, row.id, refs,
+-                                      cost=row.cost, reason="revisit_linked_experiences")))
++                                      cost=row.cost, reason=row.reason)))
+     if eligible:
+         return min(eligible, key=lambda pair: pair[0])[1]
+     return noop("no_grounded_eligible_candidate")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 89ec38d..e65df0f 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -17,7 +17,7 @@ from ..store import value
+ from .journal import change, replay
+ from .communication import CONVERSATION
+ from .scheduler import Arbiter, Ready, Scheduling
+-from .policy import MIXED, ScopedNativeEntryDeclined
++from .policy import MIXED, ScopedNativeEntryDeclined, ScopedProjectionDeclined
+ from .sessions import session_key
+ from .threads import Threads
+
+@@ -88,14 +88,14 @@ def measure(j, tid):
+
+ def maintenance(j, cfg, controls):
+     """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
+-    controls.check("monolith")
++    controls.check_projection()
+     with session(j.control,now=j.clock) as r:
+         r.allowance = r.cfg["work_items_per_cycle"]
+         advanced=r.sync(cfg.batch)
+         if not advanced:
+             return dict(backlog=True,deadline=None,watermark=value(r.db,"SELECT n FROM cursor"))
+         require(not experience.quarantined(r.db),"identity_quarantined")
+-        controls.check("monolith")
++        controls.check_projection()
+         soma.sample(r)
+         boundary.probe_pending(r)
+         r.tick()
+@@ -280,10 +280,19 @@ class Cognition:
+                 await self.g.inbox.changed.wait()
+
+     async def project(self):
+-        result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
+-        self.frontier = result["watermark"]
+-        if not result["backlog"]:
+-            await self.board.update()
++        try:
++            result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
++            self.frontier = result["watermark"]
++            if not result["backlog"]:
++                await self.board.update()
++        except ScopedProjectionDeclined as exc:
++            # Only the exact local admission refusal may decline this tick.
++            # An independently failed global guard is handled by stop_reason;
++            # a generic error or forged role status remains fail-closed.
++            if self.controls.scoped_stopped("monolith",exc.fence):
++                self.h.wake.set()
++                return
++            raise
+         deadlines = self.board.deadlines()
+         if result["deadline"]:
+             deadlines.append(result["deadline"])
+@@ -300,7 +309,11 @@ class Cognition:
+         return [t for t in ready if admitted(t)]
+
+     def candidates(self,preferred=None):
+-        ready=self.eligible_threads()
++        from .cognition_compute import prelaunch_possible
++        # A temporary known lane restriction is not quiet/archive evidence.
++        # stop_reason still sees ordinary eligible work; only this launch
++        # decision omits currently provably infeasible fresh candidates.
++        ready=[t for t in self.eligible_threads() if prelaunch_possible(self.g,t)]
+         if preferred in ready:
+             ready.remove(preferred)
+             ready.insert(0,preferred)
+@@ -393,6 +406,9 @@ class Cognition:
+             if preferred and any(t.thread==preferred for t in tickets):
+                 tickets=[Ready(preferred)]
+             elif not tickets:
++                from .cognition_compute import prelaunch_possible
++                if not prelaunch_possible(self.g):
++                    return
+                 tid=await asyncio.to_thread(Threads(self.j).open)
+                 self.opened+=1
+                 tickets,total=[Ready(tid)],1
+@@ -400,7 +416,8 @@ class Cognition:
+         fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
+         managed=available.managed_image
+         if not tickets and self.g.image_cognition and not (managed and fresh):
+-            if not self.cfg.exploration or now<self.next_open:
++            from .cognition_compute import prelaunch_possible
++            if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
+                 return
+             if self.g.common_attention:
+                 await self.board.update()
+@@ -414,7 +431,8 @@ class Cognition:
+             # A private identity need not already have a sourced impression
+             # to retain its native opportunity for unprompted exploration.
+         if not tickets or fresh and (managed or not self.g.image_cognition):
+-            if not self.cfg.exploration or now<self.next_open:
++            from .cognition_compute import prelaunch_possible
++            if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
+                 return
+             # This is open, with no synthetic obligation or attributed memory.
+             tid = await asyncio.to_thread(Threads(self.j).open)
+@@ -592,6 +610,15 @@ class Cognition:
+             return "budget"
+         if self.grant.terra_spent is not None and not self.g.ledger.report()["providers"]["codex"]["left"]:
+             return "budget"
++        # Both role-scoped revocations are immutable within this grant.
++        # Queued but unclaimed mail is not a held delivery. A pending
++        # delivery, active follow-up or unsettled receipt must still drain.
++        if (self.dm and not self.cfg.unified_agency
++                and self.controls.scoped_stopped("monolith")
++                and self.controls.scoped_stopped("responder")
++                and not self.dm.pending_dm and not self.dm.outbound.working
++                and not self.dm.acting.locked()):
++            return "monolith_stopped"
+         monolith_room=self.controls.room("monolith")
+         if not monolith_room and (not self.dm or
+                 self.controls.status("responder") or not self.controls.room("responder")):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index 66f0aca..d97961b 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -75,6 +75,19 @@ def recall_query(g,tid,t,w,now):
+                              w.data["material"].get("note")) if x)[:512]
+     if text.strip():
+         return text,None
++    # Only a signed current unified author may use the paired question as a
++    # fallback query. An addressed non-author or unrelated inbox is not enough.
++    if g.cfg.common_projection and g.cfg.unified_agency and g.grant.paired_dm:
++        from .communication import CONVERSATION,pending
++        dep=g.j.get("dependency",CONVERSATION)
++        reply=pending(g.j,tid,dep.version) if dep else None
++        row=g.j.get("inbox",reply.data["source"]) if reply else None
++        if in_scope(g,reply) and in_scope(g,row):
++            o=row.data["observation"]
++            if (o["source"]=="paired.dm" and tid in o["threads"] and o["phase"] in ("final","edited")
++                    and row.data["received"]+g.cfg.fresh_ms>now and o["content"][:512].strip()):
++                return o["content"][:512],dict(inbox=reply.data["source"],ref=row.ref,
++                                               reply=reply.data["id"],reply_ref=reply.ref)
+     latest=None
+     # Only current signed stream heads; do not rescan historical inbox text.
+     for head in g.j.items("stream").values():
+@@ -120,7 +133,7 @@ def reflection(board):
+     if (not in_scope(g,row) or not active or active["kind"] not in ("wander","resume")
+             or active["scope"]!=j._domain or marker.get("epoch")!=j.epoch
+             or marker.get("grant")!=j.grant or not g.image_cognition.fresh_activation(marker)
+-            or not g.image_cognition.fresh_refs(active["refs"],scope(g))):
++            or not g.image_cognition.fresh_plan(row,active,marker,scope(g))):
+         return None
+     target=active["thread"]
+     t,w=j.get("thread",target),j.get("workset",target)
+@@ -156,7 +169,7 @@ def selected_reflection(board,thread):
+     return False
+
+
+-def nominations(board, now):
++def nominations(board, now, reader=None, audit=None):
+     """Current sources only, no reader-specific replacement after selection."""
+     from .workspace import optional
+     j,g=board.j,board.g
+@@ -197,8 +210,20 @@ def nominations(board, now):
+             # attention election. Coalesce identical typed evidence for all
+             # matching current query owners before the one board capacity cut.
+             groups={}
+-            count=0
+-            for tid,t in j.items("thread").items():
++            # Rotate from the existing signed service count, never from a
++            # separately advancing recall cursor. Enumerate identifiers only;
++            # inspect at most queue rows and query at most admitted readers.
++            ids=sorted(k for c,k in j.records if c=="thread")
++            focus=j.get("focus",g.grant.id)
++            offset=(focus.data["count"] if focus else 0)%max(1,len(ids))
++            ordered=ids[offset:]+ids[:offset]
++            if reader in ids:
++                ordered=[reader]+[tid for tid in ordered if tid!=reader]
++            window=ordered[:g.cfg.queue]
++            count=eligible=0
++            foreground=False
++            for tid in window:
++                t=j.get("thread",tid)
+                 w=j.get("workset",tid)
+                 if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]!="runnable"
+                         or j.get("followup",tid) or j.get("migration",tid)):
+@@ -206,8 +231,11 @@ def nominations(board, now):
+                 query,query_source=recall_query(g,tid,t,w,now)
+                 if not query.strip():
+                     continue
++                eligible+=1
++                if count>=g.cfg.admitted:
++                    continue
+                 count+=1
+-                require(count<=g.cfg.admitted,"common_query_pool_limit")
++                foreground=foreground or tid==reader
+                 for hit in g.image_cognition._memory(scope(g),query,include_intentions=True):
+                     base={k:v for k,v in hit.items() if k!="match"}
+                     target=key("common-recall",hashed(base))
+@@ -215,12 +243,19 @@ def nominations(board, now):
+                     group["readers"].append(dict(thread=tid,thread_ref=t.ref,
+                                                   work_ref=w.ref,match=hit["match"],
+                                                   **({"query_source":query_source} if query_source else {})))
++            if audit is not None and (eligible>count or len(window)<len(ids)):
++                # Operator-visible aggregates only; no deferred IDs or query
++                # payloads enter either the board or a model prompt.
++                audit.update(inspected=len(window), queried=count,
++                             deferred_eligible=eligible-count,
++                             uninspected=len(ids)-len(window),
++                             foreground_reserved=foreground)
+             for target,group in groups.items():
+                 require(len(out)<POOL_LIMIT,"common_nomination_limit")
+                 group["readers"].sort(key=lambda x:x["thread"])
+                 refs=sorted(recall_refs(group["hit"])
+                             |{r for x in group["readers"] for r in (x["thread_ref"],x["work_ref"])}
+-                            |{x["query_source"]["ref"] for x in group["readers"] if "query_source" in x})
++                            |{r for x in group["readers"] for r in query_refs(x)})
+                 seed=group["hit"]["seed"]
+                 candidate=optional("common_recall",group,refs,
+                                    j.events[seed["ref"]]["ingested"],
+@@ -230,7 +265,7 @@ def nominations(board, now):
+     return out
+
+
+-def pool(board, items, now, cap):
++def pool(board, items, now, cap, reader=None, audit=None):
+     if not cap:
+         return []
+     j,g=board.j,board.g
+@@ -238,7 +273,7 @@ def pool(board, items, now, cap):
+     # silently discards an otherwise admissible candidate by ranking.
+     result=[c for c in items if c["refs"] and all(ref in j.events and
+             set(j.events[ref]["domains"])<=scope(g) for ref in c["refs"])]
+-    result+=nominations(board,now)
++    result+=nominations(board,now,reader,audit)
+     require(len(result)<=POOL_LIMIT,"common_nomination_limit")
+     return result
+
+@@ -308,11 +343,27 @@ def source_current(board, item, thread=None):
+             if preview!=exact:
+                 return False
+         refs=recall_refs(group["hit"])|{r for x in readers for r in (x["thread_ref"],x["work_ref"])}
+-        refs.update(x["query_source"]["ref"] for x in readers if "query_source" in x)
++        refs.update(r for x in readers for r in query_refs(x))
+         return set(item["refs"])==refs and image_recall_live(j,scope(g),sources,claims,intentions)
+     return True
+
+
++
++def query_refs(reader):
++    source=reader.get("query_source") or {}
++    return {source[k] for k in ("ref","reply_ref") if k in source}
++
++
++def recall_publication(ident,content,score,until,reader):
++    """One coalesced selected item, a separate narrow proof for each reader."""
++    group=content["data"]
++    hit=group["hit"]
++    evidence=sorted(recall_refs(hit))
++    body=dict(hit,match=reader["match"],source_refs=evidence)
++    payload=dict(id=ident,kind="common_recall",reader=reader,body=body,score=score,until=until)
++    roots=sorted(set(evidence)|{reader["thread_ref"],reader["work_ref"]}|query_refs(reader))
++    return {"common_reader_publication":payload},roots
++
+ def recall_refs(hit):
+     return {ref for row in (hit["seed"],*hit["linked"])
+             for ref in (row["ref"],*([row["thread_ref"]] if row["kind"]=="intention" else []))}
+@@ -332,24 +383,37 @@ def recall_bindings(j,hit):
+     return sources,claims,intentions
+
+
+-def publication(board,ident,row):
++def publication(board,ident,row,thread=None):
+     """Verify a narrow immutable certificate against the single current local board."""
+     j,g=board.j,board.g
+     selected=j.get("cursor","board")
+     if not (row and selected and ident in selected.data["selected"]):
+         return None
+-    ref=row.data.get("publication")
+-    if not ref or selected.data.get("publications",{}).get(ident)!=ref or ref not in j.events:
++    binding=row.data.get("publication")
++    if not binding or selected.data.get("publications",{}).get(ident)!=binding:
++        return None
++    content=row.data["content"]
++    if content["kind"]=="common_recall":
++        if not isinstance(binding,dict) or thread not in binding:
++            return None
++        matching=[x for x in content["data"]["readers"] if x["thread"]==thread]
++        if len(matching)!=1:
++            return None
++        ref=binding[thread]
++        expected,roots=recall_publication(ident,content,row.data["score"],row.data["until"],matching[0])
++    else:
++        ref=binding
++        expected={"common_publication":dict(id=ident,content=content,score=row.data["score"],until=row.data["until"])}
++        roots=content["refs"]
++    if not isinstance(ref,str) or ref not in j.events:
+         return None
+     event=j.events[ref]
+     if event["kind"]!="workspace.proposed" or event["epoch"]!=j.epoch or event["grant"]!=j.grant:
+         return None
+     detail=j.detail(ref)
+-    expected=dict(id=ident,content=row.data["content"],score=row.data["score"],until=row.data["until"])
+-    if detail["changes"] or detail["facts"]!={"common_publication":expected}:
++    if detail["changes"] or detail["facts"]!=expected:
+         return None
+     from .journal import parents
+-    roots=row.data["content"]["refs"]
+     if any(source not in j.events for source in roots):
+         return None
+     labels={j._domain}|{d for source in roots for d in j.events[source]["domains"]}
+@@ -365,7 +429,7 @@ def eligible(board, ident, row, thread, role, allowed):
+             and source_current(board,row.data["content"],thread)):
+         return False
+     if board.g.cfg.common_projection:
+-        proof=publication(board,ident,row)
++        proof=publication(board,ident,row,thread)
+         return bool(proof and set(proof[1])<=set(allowed))
+     return scope(board.g)<=set(allowed)
+
+@@ -411,7 +475,7 @@ def frame(board, inv, profile, slots, byte_cap):
+             row=j.get("workspace",ident)
+             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
+                 continue
+-            card,origin=carrier(ident,row,inv.thread,publication(board,ident,row) if g.cfg.common_projection else None)
++            card,origin=carrier(ident,row,inv.thread,publication(board,ident,row,inv.thread) if g.cfg.common_projection else None)
+             if len(cards)>=slots or charge([*cards,card])>byte_cap:
+                 # Local packing/filtering only. Never choose an unelected replacement.
+                 continue
+@@ -466,10 +530,10 @@ def live(board,e,part):
+             row=j.get("workspace",ident)
+             if (ident in seen or ident not in selected.data["selected"]
+                     or not eligible(board,ident,row,e["thread"],e["role"],part["domains"])
+-                    or carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[1]!=proof):
++                    or carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[1]!=proof):
+                 return False
+             seen.add(ident)
+-            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row) if scoped else None)[0]["refs"])
++            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[0]["refs"])
+         return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
+
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index 6ad1b81..afee07b 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -72,7 +72,7 @@ class Activity:
+             self.gate.controls.check(self.e["role"], self.e["fence"])
+             require(not self.stopped and not self.terminal and self.gate.active is self
+                     and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+-            if self.read_loan:self.read_loan.check(self.gate,envelope=self.e)
++            if self.read_loan:self.read_loan.check(self.gate,envelope=self.e,manifest=self.packet.manifest)
+         except Rejected as exc:
+             # This exact trusted adapter-side check can attest no egress
+             # only before the provider records its submission.
+@@ -380,7 +380,7 @@ class Gateway:
+         require(not self.ledger.pending(), "reconciliation_required")
+         require(self.ledger.remaining() > 0, "budget_exhausted")
+         offer=None
+-        if self.peer_relay and inv.role=="monolith":
++        if self.peer_relay and inv.role=="monolith" and not loan:
+             from .peer_relay import live, ticket
+             relay=ticket(j,inv.thread)
+             if (relay and relay.data["state"]=="offered" and relay.data["grant"]==j.grant
+@@ -389,18 +389,34 @@ class Gateway:
+                 require(inv.preferred_backend in (None,relay.data["backend"]),"peer_relay_binding")
+                 offer=relay
+                 inv=replace(inv,preferred_backend=relay.data["backend"])
+-        if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
+-            from .cognition_compute import choose_owner_backend
+-            preferred=choose_owner_backend(self,inv)
+-            if preferred is not None:
+-                inv=replace(inv,preferred_backend=preferred)
+-        binding = await asyncio.to_thread(self.sessions.bind, inv)
++        if loan:
++            # Fresh B ownership is checked and opened atomically; never borrow
++            # or later retire a pre-existing ordinary B session.
++            def bind_fresh_side():
++                with j._mutex:
++                    loan.check(self,invocation=inv)
++                    return self.sessions.bind(inv)
++            binding=await asyncio.to_thread(bind_fresh_side)
++        else:
++            def bind_owner():
++                with j._mutex:
++                    chosen=inv
++                    if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
++                        from .cognition_compute import choose_owner_backend
++                        preferred=choose_owner_backend(self,inv)
++                        if preferred is not None:
++                            chosen=replace(inv,preferred_backend=preferred)
++                    return chosen,self.sessions.bind(chosen)
++            inv,binding=await asyncio.to_thread(bind_owner)
+         if "replaces" in binding:
+             service=self.providers[binding["provider"]]
+             if hasattr(service,"replace_scope"):
+                 service.replace_scope(binding["replaces"],binding["id"])
+         if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test") and not loan:
+-            await self.compiler.workspace.update()
++            if self.common_attention and self.cfg.image_recall:
++                await self.compiler.workspace.update(reader=inv.thread)
++            else:
++                await self.compiler.workspace.update()
+         exchanges=()
+         if self.grant.paired_dm and inv.role=="monolith" and not binding.get("read_test"):
+             from . import feedback
+@@ -439,7 +455,7 @@ class Gateway:
+         e = p.envelope
+         self.controls.check(inv.role,e["fence"])
+         if loan:
+-            loan.check(self,envelope=e)
++            loan.check(self,envelope=e,manifest=p.manifest)
+             require(p.manifest.get("side_draft")==loan.proof() and not p.manifest.get("first_reply"),"side_binding")
+         require(not self.draining,"drain_before_admission")
+         require(self.controls.room(inv.role),"time_margin")
+@@ -516,11 +532,16 @@ class Gateway:
+         if active.steered:
+             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
+                                     tuple(active.steered), usable and self.valid(e))
+-        if row.data["state"] == "completed":
++        if loan and loan.common_board:
++            # The ordinary signed compute receipt is retained; the tool-free
++            # draft's volatile transcript and cognitive credit are not.
++            retire=getattr(active.backend,"retire",None)
++            if retire:await retire(e["session"])
++        elif row.data["state"] == "completed":
+             checkpoint = getattr(active.backend, "checkpoint", lambda _: None)(e["session"])
+             await asyncio.to_thread(self.sessions.sync, row, checkpoint)
+         outcome = Outcome(item.id,row.data["state"],rec,usable and self.valid(e),active.interruption)
+-        if self.image_cognition:
++        if self.image_cognition and not loan:
+             await asyncio.to_thread(self.image_cognition.receipt,p,outcome)
+         return outcome
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/grounded_intention.py b/contrib/pisces-h01/pisces_h01/continuity/grounded_intention.py
+new file mode 100644
+index 0000000..0f67d05
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/grounded_intention.py
+@@ -0,0 +1,150 @@
++"""Conservative signed source proof for an explicit dormant continuation.
++
++A successful work commit is a provenance pair, not independent evidence. This
++module only validates a nomination for the existing motivation and Workspace.
++"""
++from ..codec import key
++from .journal import parents
++
++
++def _changes(payload, tid):
++    return {c["collection"]:c["data"] for c in payload["changes"] if c["id"]==tid}
++
++
++def _detail(j,ref,allowed,kinds):
++    event=j.events.get(ref)
++    if not event or event["kind"] not in kinds or not set(event["domains"])<=set(allowed):
++        return None
++    return j.detail(ref)
++
++
++def possible(j,row,state,t,w):
++    """Cheap metadata filter before any historical attachment inspection."""
++    if (not t or not w or t.data.get("eligible_at") or not w.data["artifacts"]
++            or not w.data["artifacts"][-1].get("unit")
++            or not (t.data.get("next_action") or w.data["material"].get("continuations"))
++            or j.events.get(w.ref,{}).get("kind")!="workset.committed"):
++        return False
++    return bool(t.ref==w.ref or row and t.ref==row.ref and any(
++                d.thread==t.data["id"] and d.refs and d.refs[0]==w.ref for d in state.deferred))
++
++
++def source(j,t,w,allowed):
++    """Current workset must be a signed completed-unit, receipt-bound self-pause.
++
++    No goal or reason is inferred; only actual changed, nonempty explicit
++    next_action or last continuation qualifies. The receipt authenticates a
++    commit association, not the literal contents of a model tool command.
++    """
++    if not t or not w or not set(t.domains+w.domains)<=set(allowed):
++        return None
++    tid=t.data["id"]
++    if t.data["state"] not in ("runnable","dormant") or t.data["waiting"] or t.data.get("eligible_at") or j.get("followup",tid) or j.get("migration",tid):
++        return None
++    payload=_detail(j,w.ref,allowed,("workset.committed",))
++    if not payload:
++        return None
++    facts=payload["facts"]
++    event=j.events[w.ref]
++    changed=set(facts.get("changed",()))
++    if (facts.get("thread")!=tid or not facts.get("unit") or
++            not {"status","reason"}<=changed or not changed.intersection(("next_action","continuations"))):
++        return None
++    revisions=_changes(payload,tid)
++    saved=revisions.get("thread",{})
++    if (saved.get("state")!="dormant" or not saved.get("reason") or saved.get("workset")!=w.ref
++            or revisions.get("workset")!=w.data or saved.get("last_semantic")!=w.ref
++            or t.data.get("next_action")!=saved.get("next_action")):
++        return None
++    previous=facts.get("previous")
++    refs=set(parents(event,payload))
++    if previous not in refs:
++        return None
++    before=_detail(j,previous,allowed,("thread.created","workset.committed"))
++    if not before or before["facts"].get("thread")!=tid:
++        return None
++    prior=_changes(before,tid)
++    old_t,old_w=prior.get("thread",{}),prior.get("workset",{})
++    if not old_t or not old_w or old_w.get("revision")!=w.version-1:
++        return None
++    next_action=saved.get("next_action")
++    continuation=w.data["material"].get("continuations",[])
++    old_continuation=old_w["material"].get("continuations",[])
++    actual=("next_action" in changed and next_action and next_action!=old_t.get("next_action") or
++            "continuations" in changed and continuation and continuation[-1]!=(old_continuation[-1] if old_continuation else None))
++    if not actual:
++        return None
++    unit=j.get("unit",facts["unit"])
++    if (not unit or unit.ref not in refs or not set(unit.domains)<=set(allowed) or
++            not w.data["artifacts"] or w.data["artifacts"][-1].get("unit")!=facts["unit"]):
++        return None
++    u=unit.data
++    if (u.get("state")!="completed" or u.get("role")!="monolith" or u.get("thread")!=tid or
++            u.get("revision")!=saved["revision"]-1 or u.get("grant")!=event["grant"] or u.get("epoch")!=event["epoch"]
++            or u.get("manifest",{}).get("read_test") or u.get("manifest",{}).get("side_draft")):
++        return None
++    for ref in reversed(w.data["receipts"]):
++        if ref not in refs:
++            continue
++        receipt=_detail(j,ref,allowed,("action.terminal",))
++        if not receipt:
++            continue
++        r=j.events[ref]
++        if (r["epoch"],r["grant"])!=(event["epoch"],event["grant"]):
++            continue
++        action=_changes(receipt,receipt["facts"].get("action")).get("action",{})
++        if (action.get("request")==facts["unit"] and action.get("thread")==tid and action.get("role")=="monolith"
++                and action.get("epoch")==event["epoch"] and action.get("grant")==event["grant"]
++                and action.get("revision")==u["revision"] and action.get("state")=="finished"
++                and action.get("rc")==0 and not action.get("pending") and not action.get("partial")):
++            return (w.ref,ref)
++    return None
++
++
++def active_current(j,row,marker,proposal,t,w,allowed):
++    """Explicit-source activation is current only while its exact lease owns t."""
++    if not marker.get("recorded_intention"):
++        return proposal.get("reason")!="revisit_recorded_continuation"
++    event=j.events.get(row.ref,{}) if row else {}
++    return bool(row and t and w and t.ref==row.ref and t.data["state"]=="runnable"
++                and event.get("kind")=="thread.resumed" and event.get("epoch")==marker.get("epoch")
++                and event.get("grant")==marker.get("grant") and event.get("seq")==marker.get("through")
++                and row.data.get("active")==proposal and row.data.get("activation")==marker
++                and marker.get("workset")==w.ref and
++                tuple(marker["recorded_intention"])==tuple(proposal["refs"])==source(j,t,w,allowed))
++
++
++def eligible(j,row,state,t,w,refs,allowed):
++    """New self-pause or exact interrupted prior activation; never reason strings."""
++    if t.data["state"]!="dormant":
++        return False
++    if t.ref==w.ref:
++        return True
++    tid=t.data["id"]
++    if (not row or t.ref!=row.ref or not any(d.thread==tid and tuple(d.refs)==refs
++                                            for d in state.deferred)):
++        return False
++    payload=_detail(j,t.ref,allowed,("thread.dormant",))
++    if not payload:
++        return False
++    cursor=key("image-dmn",j.control.root)
++    saved=_changes(payload,cursor).get("cursor",{})
++    if (saved!=row.data or saved.get("active") or not any(d["thread"]==tid and tuple(d["refs"])==refs
++                                                        for d in saved.get("deferred",()))):
++        return False
++    for ref in parents(j.events[t.ref],payload):
++        prior=_detail(j,ref,allowed,("thread.resumed",))
++        if not prior:
++            continue
++        active=_changes(prior,cursor).get("cursor",{})
++        marker=active.get("activation",{})
++        proposal=active.get("active") or {}
++        event=j.events[ref]
++        if (prior["facts"].get("thread")==tid and proposal.get("thread")==tid
++                and event["epoch"]==marker.get("epoch") and event["grant"]==marker.get("grant")
++                and event["seq"]==marker.get("through") and proposal.get("scope")==j._domain
++                and proposal.get("kind") in ("wander","resume")
++                and tuple(proposal.get("refs",()))==refs and tuple(marker.get("recorded_intention",()))==refs
++                and marker.get("workset")==w.ref):
++            return True
++    return False
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/intention_history.py b/contrib/pisces-h01/pisces_h01/continuity/intention_history.py
+new file mode 100644
+index 0000000..fd025d3
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/intention_history.py
+@@ -0,0 +1,317 @@
++"""Explicit historical intention lookup over the one verified Journal.
++
++The index carries only sequence/receipt/thread coordinates and field origins.
++It is derived during verified replay, never persisted, and never grants access.
++A lookup is one bounded page; there is no automatic historical nomination.
++"""
++from bisect import bisect_left, insort
++from dataclasses import dataclass
++import hmac
++from heapq import merge
++
++from ..codec import canonical, fields, hashed, require, uid
++from .journal import digest, integer, seal
++from .recall import SCAN_LIMIT, cue_terms, normalize, cursor
++
++INTENTION_FIELDS = ("goal", "next_action", "questions", "open", "continuations")
++THREAD_FIELDS = ("goal", "next_action")
++
++
++def values(thread, work):
++    return {**{k: thread.get(k) for k in THREAD_FIELDS},
++            **{k: work["material"].get(k) for k in INTENTION_FIELDS if k not in THREAD_FIELDS}}
++
++
++@dataclass(frozen=True)
++class Coordinate:
++    seq: int
++    event: str
++    thread: str
++    origins: tuple
++    proof: str
++
++    def body(self):
++        return [self.seq, self.event, self.thread, self.origins]
++
++
++class IntentIndex:
++    def __init__(self, control):
++        self.control = control
++        self.seqs = []
++        self.by_seq = {}
++        self.origins = {}
++        self.by_thread = {}
++        self.by_scope = {}
++        self.scope = {}
++        self.blocked = set()
++        self.lifecycle = {}
++        self.receipts = {}
++
++    def _move(self, tid, scope):
++        old = self.scope.get(tid)
++        if old == scope:
++            return
++        for seq in self.by_thread.get(tid, ()):
++            if old is not None:
++                bucket = self.by_scope[old]
++                at=bisect_left(bucket,seq)
++                require(at<len(bucket) and bucket[at]==seq,"intent_index")
++                bucket.pop(at)
++            if scope is not None:
++                insort(self.by_scope.setdefault(scope, []),seq)
++        self.scope[tid]=scope
++
++    def consume(self, event, payload, current):
++        # Replay is the only writer. No attachments reopened and no prose retained.
++        changed_threads={}
++        labels=tuple(event["domains"])
++        for change in payload["changes"]:
++            collection, tid, data = change["collection"],change["id"],change["data"]
++            if collection=="action" and event["kind"] in ("action.terminal","action.reconciled"):
++                if data.get("state")=="finished" and data.get("rc")==0 and not data.get("pending"):
++                    self.receipts[event["event"]]=(data.get("request"),data.get("thread"))
++            if collection in ("thread","workset","followup","migration"):
++                changed_threads.setdefault(tid,set()).update(labels)
++                if collection in ("followup","migration"):
++                    self.blocked.add(tid)
++                if collection=="thread":
++                    history=self.lifecycle.setdefault(tid,([],[]))
++                    if not history[1] or history[1][-1][1]!=data.get("state"):
++                        history[0].append(event["seq"])
++                        body=(event["event"],data.get("state"))
++                        history[1].append((*body,seal(self.control,["intent-state/1",tid,event["seq"],body])))
++        for tid, domains in changed_threads.items():
++            for c in ("thread","workset"):
++                row=current.get((c,tid))
++                if row:
++                    domains.update(row.domains)
++            self._move(tid,None if tid in self.blocked else tuple(sorted(domains)))
++        if event["kind"] not in ("thread.created", "workset.committed"):
++            return
++        tid = payload["facts"].get("thread")
++        changes = {c["collection"]: c["data"] for c in payload["changes"] if c["id"] == tid}
++        if "thread" not in changes or "workset" not in changes:
++            return  # other legacy signed event shapes remain replayable
++        old_t, old_w = current.get(("thread", tid)), current.get(("workset", tid))
++        previous = values(old_t.data, old_w.data) if old_t and old_w else {}
++        updated = values(changes["thread"], changes["workset"])
++        explicit = set(payload["facts"].get("changed", ()))
++        changed = {k for k, v in updated.items() if v != previous.get(k)
++                   or (k in explicit and (v or previous.get(k)))}
++        if not changed:
++            return
++        # A unit-bound receipt proves a signed commit, not the exact command
++        # text or the identity of a human speaker. Do not infer either.
++        unit_id=payload["facts"].get("unit")
++        unit=current.get(("unit",unit_id))
++        from .journal import parents
++        receipts=set(changes["workset"].get("receipts",())) & set(parents(event,payload))
++        verified=bool(unit and unit.data.get("role")=="monolith" and
++                      unit.data.get("state")=="completed" and unit.data.get("thread")==tid and
++                      any(self.receipts.get(ref)==(unit_id,tid) for ref in receipts))
++        kind="signed_unit_receipt_commit" if verified else "signed_explicit_write"
++        origins = dict(self.origins.get(tid, ()))
++        origins.update((k,(event["event"],event["seq"],kind)) for k in changed)
++        self.origins[tid] = tuple(sorted(origins.items()))
++        body = [event["seq"], event["event"], tid, self.origins[tid]]
++        coord = Coordinate(*body, seal(self.control, ["intent-coordinate/1", body]))
++        self.seqs.append(coord.seq)
++        self.by_seq[coord.seq] = coord
++        self.by_thread.setdefault(tid,[]).append(coord.seq)
++        scope=self.scope.get(tid)
++        if scope is not None:
++            self.by_scope.setdefault(scope,[]).append(coord.seq)
++
++    def slice(self, before, allowed, tid=None):
++        """Scope partition + optional exact thread seek; bounded Unicode cue scan.
++
++        The index is an accelerator, not a completeness proof. We never
++        traverse the full journal order, even for an empty/no-cue lookup.
++        """
++        if tid is not None:
++            scope=self.scope.get(tid)
++            buckets=[self.by_thread.get(tid,())] if scope is not None and set(scope)<=allowed else []
++        else:
++            buckets=[v for scope,v in self.by_scope.items() if set(scope)<=allowed]
++        def backwards(bucket):
++            pos=bisect_left(bucket,before)
++            for n in range(pos-1,max(-1,pos-SCAN_LIMIT-1),-1):
++                yield bucket[n]
++        from itertools import islice
++        for seq in islice(merge(*(backwards(b) for b in buckets),reverse=True),SCAN_LIMIT):
++            coord = self.by_seq.get(seq)
++            require(type(coord) is Coordinate and coord.seq == seq and
++                    hmac.compare_digest(coord.proof, seal(self.control,
++                                        ["intent-coordinate/1", coord.body()])), "intent_index")
++            yield coord
++
++    def state_as_of(self, j, tid, anchor):
++        seqs, values=self.lifecycle[tid]
++        pos=bisect_left(seqs,anchor)
++        if not pos:
++            return None
++        seq=seqs[pos-1]
++        event,state,proof=values[pos-1]
++        require(j.events.get(event,{}).get("seq")==seq and
++                hmac.compare_digest(proof,seal(self.control,["intent-state/1",tid,seq,(event,state)])),"intent_index")
++        return state
++
++
++def _source(j, coord, allowed):
++    """Authenticate metadata and LIVE scope before any historical detail read."""
++    event = j.events.get(coord.event)
++    require(event and event["seq"] == coord.seq and
++            event["kind"] in ("thread.created", "workset.committed"), "intent_index")
++    t = j.records.get(("thread", coord.thread))
++    w = j.records.get(("workset", coord.thread))
++    if (not t or not w or not set(event["domains"]) <= allowed or
++            not set(t.domains) <= allowed or not set(w.domains) <= allowed or
++            j.records.get(("followup", coord.thread)) or j.records.get(("migration", coord.thread))):
++        return None
++    for _, (ref, seq, _) in coord.origins:
++        origin = j.events.get(ref)
++        require(origin and origin["seq"] == seq <= coord.seq and
++                origin["kind"] in ("thread.created", "workset.committed"), "intent_index")
++        if not set(origin["domains"]) <= allowed:
++            return None
++    return t, w, event
++
++
++def _snapshot(j, coord, source, anchor):
++    t, w, event = source
++    payload = j.detail(coord.event)
++    require(payload["facts"].get("thread") == coord.thread, "intent_index")
++    changes = {c["collection"]: c["data"] for c in payload["changes"] if c["id"] == coord.thread}
++    old_t, old_w = changes["thread"], changes["workset"]
++    from .threads import validate_work, note_source
++    validate_work(old_w)
++    require(old_t["id"] == coord.thread and old_t["workset"] == coord.event, "intent_index")
++    origins = dict(coord.origins)
++    past = values(old_t, old_w)
++    current = values(t.data, w.data)
++    current_origins=dict(j.intent_index.origins.get(coord.thread,()))
++    active=bool(t.data["state"] in ("runnable","dormant") and any(current.values()))
++    def relation(k, origin):
++        if not current[k] and past[k]:
++            return "cleared"
++        if past[k]!=current[k]:
++            return "revised"
++        return "unchanged" if current_origins.get(k)==origin else "reasserted"
++    return dict(kind="intention", step=coord.event, sequence=coord.seq, thread=coord.thread,
++                when=event["ingested"], version=old_w["revision"], topic=old_t["topic"],
++                fields={k: dict(value=past[k], source=origin[0], source_sequence=origin[1],
++                                 source_kind=origin[2], current=relation(k,origin))
++                        for k,origin in origins.items()},
++                state_at_snapshot=old_t["state"], state_as_of=j.intent_index.state_as_of(j,coord.thread,anchor),
++                current_state=t.data["state"], current_recorded_intent=active,
++                current_thread_revision=t.version, current_work_ref=w.ref,
++                note_source=note_source(old_w),
++                status="current_snapshot" if w.ref==coord.event and active else "historical")
++
++
++def intentions(j, grant, backend, binding, unit, data):
++    require(grant.id==j.grant and j.control.cfg["identity_scope"]=="single_user"
++            and j.control.identity.name=="pisces" and grant.paired_dm and binding
++            and unit["role"]=="monolith" and unit["grant"]==j.grant and unit["epoch"]==j.epoch
++            and unit["provider"]==backend.provider and not unit["manifest"].get("read_test"), "history_scope")
++    digest(binding)
++    authoritative=j.get("unit",unit["request"],required=True)
++    require(authoritative.data==unit,"history_scope")
++    allowed = set(authoritative.data["manifest"]["domains"])
++    backend.allows(allowed,"monolith")
++    fields(data,("kind",),("query","thread","as_of","before","offset","limit","page_bytes","record_hash","cursor_token"))
++    require(data["kind"]=="intention" and ("query" not in data or data["query"] is not None),"history_query")
++    terms = cue_terms(data.get("query"))
++    tid = uid(data["thread"]) if "thread" in data else None
++    paging = {k:v for k,v in data.items() if k not in ("kind","query","thread","as_of","cursor_token")}
++    if "cursor_token" in data:
++        token=digest(data["cursor_token"])
++        unsigned={k:v for k,v in data.items() if k!="cursor_token"}
++        require(hmac.compare_digest(token,seal(j.control,["intent-cursor/1", binding,sorted(allowed),unsigned])),"history_cursor")
++    before, offset, limit, size = cursor(paging,grant)
++    require(not offset or ("record_hash" in paging and "cursor_token" in data), "history_cursor")
++    with j._mutex:
++        require(j.intent_index is not None,"history_index_unavailable")
++        require(j.get("unit",unit["request"],required=True).data==unit,"history_scope")
++        as_of = integer(data.get("as_of",len(j.order)+1), 1, len(j.order)+1)
++        before = min(before,as_of)
++        result = dict(kind="intention",scope="Explicit saved intentions, nonfactual historical snapshots. Exclusive as_of; current status checked at lookup.",
++                      as_of=as_of, revisions=[], partial=False)
++        refs=[]
++        examined=0
++        result["match_status"]="unknown"
++
++        def next_page(before, **more):
++            out=dict(kind="intention",as_of=as_of,before=before,**more)
++            for k in ("query","thread","limit","page_bytes"):
++                if k in data:
++                    out[k]=data[k]
++            out["cursor_token"]=seal(j.control,["intent-cursor/1", binding,sorted(allowed),out])
++            return out
++
++        def continuation(before,**more):
++            result.update(partial=True,next=next_page(before,**more))
++
++        def fit(value):
++            return len(canonical(value).encode())<=size
++
++        for coord in j.intent_index.slice(before,allowed,tid):
++            examined+=1
++            if tid is not None and coord.thread!=tid:
++                continue
++            source=_source(j,coord,allowed)
++            if source is None:
++                continue
++            if offset:
++                require(coord.seq+1==before,"history_cursor")
++            item=_snapshot(j,coord,source,as_of)
++            corpus=[normalize(item["topic"])] if isinstance(item["topic"],str) else []
++            for field in item["fields"].values():
++                value=field["value"]
++                corpus.extend(normalize(x) for x in (value if isinstance(value,list) else [value]) if isinstance(x,str))
++            if terms and not all(any(term in x for x in corpus) for term in terms):
++                require(not offset,"history_query_cursor")
++                continue
++            if len(result["revisions"])>=limit:
++                continuation(coord.seq+1)
++                break
++            sources=list(dict.fromkeys([coord.event,*(origin[0] for _,origin in coord.origins)]))
++            rows=[*result["revisions"],item]
++            # Reserve the real signed cursor and all returned filters, not a
++            # guessed byte surcharge. Preserve one complete record or fragment.
++            if not offset and fit(dict(result,revisions=rows,match_status="matches",partial=True,
++                                       next=next_page(coord.seq+1))):
++                result.update(revisions=rows,match_status="matches")
++                refs.extend(sources)
++                continue
++            if result["revisions"]:
++                continuation(coord.seq+1)
++                break
++            text=canonical(item)
++            record_hash=hashed(item)
++            require(offset<len(text) and (not offset or data.get("record_hash")==record_hash),"history_offset")
++            def fragment(n):
++                end=offset+n
++                nex=(next_page(coord.seq) if end==len(text) else
++                     next_page(coord.seq+1,offset=end,record_hash=record_hash))
++                return dict(result,fragment=text[offset:end],offset=offset,
++                            record_hash=record_hash,record_step=coord.event,
++                            partial=True, next=nex,match_status="matches")
++            left,right=1,min(len(text)-offset,size)
++            require(fit(fragment(1)),"history_page_size")
++            while left<right:
++                mid=(left+right+1)//2
++                if fit(fragment(mid)):
++                    left=mid
++                else:
++                    right=mid-1
++            result=fragment(left)
++            refs.extend(sources)
++            break
++        else:
++            if examined==SCAN_LIMIT:
++                # No speculative 97th coordinate access; next page might be empty.
++                continuation(coord.seq)
++        require(not offset or "fragment" in result,"history_cursor")
++        require(fit(result),"history_page_size")
++        return result, list(dict.fromkeys(refs))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/journal.py b/contrib/pisces-h01/pisces_h01/continuity/journal.py
+index 6f47705..d10001c 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/journal.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/journal.py
+@@ -169,6 +169,9 @@ class View:
+         self.records = {}
+         self.events = {}
+         self.order = []
++        # Disposable coordinate-only projection of verified intent revisions.
++        from .intention_history import IntentIndex
++        self.intent_index = IntentIndex(control)
+
+     def get(self, collection, item, *, required=False):
+         record = self.records.get((collection, item))
+@@ -240,6 +243,13 @@ class View:
+                     "continuity_seal")
+             payload = attachment(self.control, b["attachment"])
+             self.check(b, payload, store, row["seq"])
++            if self.intent_index is not None:
++                try:
++                    self.intent_index.consume(b, payload, self.records)
++                except Exception:
++                    # The disposable accelerator has no authority to interrupt
++                    # verified Journal reduction. Refuse its reads until replay.
++                    self.intent_index = None
+             for entry in payload["changes"]:
+                 self.records[entry["collection"], entry["id"]] = Record(
+                     entry["expected"]+1, b["event"], tuple(b["domains"]), entry["data"])
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 36f4762..61b7518 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -224,6 +224,25 @@ class Ledger:
+         return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
+                     remaining=self.remaining(), pending=list(self.pending()), providers=providers)
+
++    def capacity(self, provider, receive=None):
++        """Shared current feasibility; no reservation or refund is made here.
++
++        Call under the journal lock for an atomic decision. An unknown receive
++        at prelaunch only checks known lane constraints, never guesses cost.
++        """
++        require(self.remaining() > 0 and not self.pending(), "permit_unavailable")
++        b = self.grant.backends[provider]
++        account = self.report()["providers"][provider]
++        require(account["left"] > 0, "provider_exhausted")
++        held = None if receive is None else b.price(b.max_input, receive)
++        if receive is not None and b.cost_cap is not None:
++            require(held is not None and account["committed"]+held <= b.cost_cap,
++                    "cost_reservation")
++        last = [r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==provider]
++        if last and b.minimum_interval_ms:
++            require(self.j.clock() >= max(last)+b.minimum_interval_ms, "rate_limit")
++        return held
++
+     def reserve(self, packet, arbitration, scheduler_state, *, read_loan=None):
+         e, m, g = packet.envelope, packet.manifest, self.grant
+         self.controls.check(e["role"], e["fence"])
+@@ -243,15 +262,7 @@ class Ledger:
+             prior = self.j.get("unit", uid(e["retry_of"]), required=True)
+             require(prior.data["state"] in ("failed", "rejected") and
+                     prior.data["thread"] == e["thread"], "retry_not_reconciled")
+-        account = self.report()["providers"][b.provider]
+-        require(account["left"] > 0, "provider_exhausted")
+-        held = b.price(b.max_input, e["receive"])
+-        if b.cost_cap is not None:
+-            require(held is not None and account["committed"]+held <= b.cost_cap,
+-                    "cost_reservation")
+-        last = [r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==b.provider]
+-        if last and b.minimum_interval_ms:
+-            require(self.j.clock() >= max(last)+b.minimum_interval_ms, "rate_limit")
++        held = self.capacity(b.provider,e["receive"])
+         t, _ = Threads(self.j).get(e["thread"])
+         require(t.version == e["revision"], "stale_revision")
+         phase = self.j.get("focus", g.id)
+@@ -269,8 +280,9 @@ class Ledger:
+         with self.j._mutex:
+             self.controls.check(e["role"],e["fence"])
+             require(self.admit is None or self.admit(),"drain_before_admission")
++            self.capacity(b.provider,e["receive"])
+             if read_loan:
+-                read_loan.check(read_loan.owner.g,envelope=e)
++                read_loan.check(read_loan.owner.g,envelope=e,manifest=m)
+             return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
+                                dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/parked_read.py b/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
+index 6ea2b9f..16df0bc 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/parked_read.py
+@@ -49,7 +49,7 @@ class ReadLoanAdmissionDeclined(Rejected):
+
+ # Closed local admission conditions only. Integrity errors and unknown results
+ # must reach the existing controller reconciliation path.
+-PRE_ADMISSION_DECLINES=frozenset(("park_ended","side_source_changed","drain_before_admission",
++PRE_ADMISSION_DECLINES=frozenset(("park_ended","side_source_changed","side_common_changed","side_session_changed","drain_before_admission",
+     "not_permitted","closed","stopped","queue_full","budget_exhausted","permit_unavailable",
+     "stale_revision","time_margin","provider_exhausted","rate_limit","cost_reservation"))
+
+@@ -82,15 +82,17 @@ class Loan:
+     contenders: tuple
+     reason: str
+     position: int
++    common_board: str | None = None
+
+     def proof(self):
+         return dict(schema="pisces.parked_read_draft/1",parent=self.park.launch.segment,
+                     parent_action=self.park.action_ref,runtime=self.runtime_ref,
+                     borrower_thread=self.thread,borrower_segment=self.segment,
+                     thread_ref=self.thread_ref,work_ref=self.work_ref,
+-                    decision=dict(contenders=list(self.contenders),reason=self.reason,position=self.position))
++                    decision=dict(contenders=list(self.contenders),reason=self.reason,position=self.position),
++                    **({"common_board":self.common_board} if self.common_board else {}))
+
+-    def check(self,gate,*,invocation=None,envelope=None):
++    def check(self,gate,*,invocation=None,envelope=None,manifest=None):
+         owner=self.owner
+         require(owner.g is gate and owner.side_loan is self and owner.parked_side and
+                 eligible(owner) and self.park.live(owner),"park_ended")
+@@ -98,7 +100,22 @@ class Loan:
+         require(runtime and runtime.ref==self.runtime_ref and t.ref==self.thread_ref and
+                 w.ref==self.work_ref and t.data["state"]=="runnable" and
+                 self.thread!=self.park.launch.thread,"side_source_changed")
++        if self.common_board:
++            from .common_workspace import live,in_scope
++            from .peer_relay import ticket
++            board=j.get("cursor","board")
++            offer=ticket(j,self.thread)
++            plan=gate.image_cognition._idle_state()[1].get("active") or {}
++            require(in_scope(gate,t) and in_scope(gate,w) and board and board.ref==self.common_board and not (offer and offer.data["state"]=="offered")
++                    and plan.get("thread")!=self.thread,"side_common_changed")
++            if manifest is not None:
++                parts=[p for p in manifest["included"] if p["kind"]=="image_workspace"]
++                require(len(parts)==1 and parts[0].get("common_board")==self.common_board and
++                        live(gate.compiler.workspace,envelope,parts[0]) and
++                        not manifest.get("background_plan") and not manifest.get("peer_relay"),
++                        "side_common_changed")
+         if invocation is not None:
++            require(not j.get("session",session_key(self.thread,"monolith")),"side_session_changed")
+             require(invocation.thread==self.thread and invocation.segment==self.segment and
+                     invocation.role=="monolith" and not invocation.prior_jobs and
+                     not invocation.invalid_proposal and not invocation.retry_of,"side_binding")
+@@ -112,10 +129,11 @@ class Loan:
+ def eligible(owner):
+     g,h=owner.g,owner.h
+     # Deliberately limited to local simulated wire and fresh ordinary thread,
+-    # with no live service, paired DM, image/shared-controller or resource routing.
++    # with no live service, paired DM or shared-controller routing. Image mode
++    # has exactly one allowed case: the same-domain synthetic common board.
+     return (g.grant.purpose=="synthetic" and g.grant.primary=="deepseek" and
+             not g.grant.paired_dm and not g.grant.auxiliary and not g.grant.web_reads and
+-            not g.cfg.image_cognition and not g.cfg.shared_mind and not g.cfg.unified_agency and
++            (not g.cfg.image_cognition or g.common_attention and not g.cfg.common_projection) and not g.cfg.shared_mind and not g.cfg.unified_agency and
+             h.outer is None and g.mirror is None and
+             g.grant.backends["deepseek"].mode=="tools" and
+             all(getattr(p,"external",True) is False for p in g.providers.values()))
+@@ -132,6 +150,26 @@ def select(owner):
+     # A genuinely independent ordinary runnable thread, not responder or migration.
+     ready=[r for r in tickets if r.thread!=park.launch.thread and
+            not j.get("session",session_key(r.thread,"monolith"))]
++    common=None
++    if g.common_attention:
++        from .common_workspace import eligible as card_eligible,in_scope
++        from .peer_relay import ticket
++        board=j.get("cursor","board")
++        source=j.get("unit",park.unit["request"],required=True)
++        a=[p for p in source.data["manifest"]["included"] if p["kind"]=="image_workspace"]
++        # No new common election during A's read. Both consumers must be able
++        # to use the existing exact signed selection under their own source scope.
++        if not board or len(a)!=1 or a[0].get("common_board")!=board.ref:
++            return None
++        common=board.ref
++        active=g.image_cognition._idle_state()[1].get("active") or {}
++        def can_project(t):
++            relay=ticket(j,t)
++            thread,work=Threads(j).get(t)
++            return (in_scope(g,thread) and in_scope(g,work) and active.get("thread")!=t and not (relay and relay.data["state"]=="offered")
++                    and any(card_eligible(g.compiler.workspace,i,j.get("workspace",i),t,"monolith",{j._domain})
++                            for i in board.data["selected"]))
++        ready=[r for r in ready if can_project(r.thread)]
+     if not ready:return None
+     # Arbiter.decide refreshes candidate weights in-place. Preserve the
+     # active A arbiter and signed foreground focus while selecting B.
+@@ -139,7 +177,7 @@ def select(owner):
+     decision=Arbiter(owner.cfg,owner.arbiter.snapshot()).decide(ready)
+     tid=decision["winner"]
+     t,w=Threads(j).get(tid);rt=j.get("runtime",j.grant,required=True)
+-    loan=Loan(owner,park,tid,uuid4(),t.ref,w.ref,rt.ref,tuple(r.thread for r in ready),decision["reason"],decision["position"])
++    loan=Loan(owner,park,tid,uuid4(),t.ref,w.ref,rt.ref,tuple(r.thread for r in ready),decision["reason"],decision["position"],common)
+     park.used=True
+     return loan
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index 5e831ac..96c5331 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -238,6 +238,10 @@ class Grant:
+         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
+         require(not self.scheduling.common_projection or self.purpose=="synthetic" and (not self.paired_dm or self.scheduling.shared_mind)
+                 and all(set(p.domains)<=PUBLIC for p in self.profiles),"common_projection_scope")
++        require(not (self.scheduling.common_projection and self.scheduling.image_recall)
++                or (self.purpose=="synthetic" and self.paired_dm and self.scheduling.shared_mind
++                    and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles)),
++                "common_projection_scope")
+         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
+                 "provider_binding")
+         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:
+@@ -392,6 +396,13 @@ class ScopedNativeEntryDeclined(Rejected):
+         self.fence = fence
+
+
++class ScopedProjectionDeclined(Rejected):
++    """Only emitted at a trusted projection admission check."""
++    def __init__(self, fence):
++        super().__init__("projection_role_stopped")
++        self.fence = fence
++
++
+ class Controls:
+     """Control arrives out of band and fences local starts before any cancellation RPC."""
+     def __init__(self, grant, *, now=millis, monotonic=time.monotonic, guard=lambda: True):
+@@ -451,6 +462,12 @@ class Controls:
+     def check(self, role, fence=None):
+         require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
+
++    def check_projection(self):
++        status=self.status("monolith")
++        if status=="role_stopped" and self.scoped_stopped("monolith"):
++            raise ScopedProjectionDeclined(self.fence("monolith"))
++        require(not status,"not_permitted")
++
+     def stop(self, reason, role=None):
+         one(reason, ("pause", "force", "drain", "stop", "expired", "ownership_loss", "revoked"))
+         if role:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+index 7fcad97..2a83006 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+@@ -56,7 +56,7 @@ class Scheduling:
+             flag(getattr(self, attr))
+         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
+         require(self.image_recall or self.image_cognition,"image_recall_control")
+-        require(not self.common_projection or self.image_cognition and self.broadcast and not self.image_recall,"common_projection_scope")
++        require(not self.common_projection or self.image_cognition and self.broadcast and (not self.image_recall or self.shared_mind),"common_projection_scope")
+
+     def window(self,target=meter.TARGET):
+         require(type(target) is int and target in (*meter.TARGETS,*meter.TERRA_PROFILES),"context_profile")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index cf3ae6d..c6396c5 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -87,8 +87,9 @@ def sensitive_card(item):
+                 reader[k]="source"
+             if "query_source" in reader:
+                 source=reader["query_source"]
+-                require(uid(source["inbox"]) and uid(source["ref"]),"common_source")
+-                reader["query_source"]=dict(inbox="source",ref="source")
++                require(set(source) in ({"inbox","ref"},{"inbox","ref","reply","reply_ref"})
++                        and all(uid(v) for v in source.values()),"common_source")
++                reader["query_source"]={k:"source" for k in source}
+         hit=data["hit"]
+         for x in (hit["seed"],*hit["linked"]):
+             require(uid(x["ref"]),"common_source")
+@@ -534,15 +535,16 @@ class Workspace:
+                      -c["changed"],c["id"]))
+         return bonus
+
+-    def refresh(self, raw=None):
++    def refresh(self, raw=None, *, reader=None):
+         """One serialized ranking pass. No subscription waits for any other one."""
+         with self.serial:
+-            self.g.controls.check("monolith")
++            self.g.controls.check_projection()
+             j, now = self.j, self.j.clock()
+             items,pressure,cap,capacity,revisions,cooldown = self._collect(raw,now)
++            recall_window={}
+             if getattr(self.g,"common_attention",False):
+                 from .common_workspace import pool
+-                items=pool(self,items,now,cap)
++                items=pool(self,items,now,cap,reader,recall_window)
+             for index in range(0,len(revisions),128):
+                 updates = revisions[index:index+128]
+                 j.emit("workspace.proposed", updates, facts=dict(changed=len(updates)))
+@@ -648,10 +650,20 @@ class Workspace:
+                             if self.cfg.common_projection:
+                                 # Immutable narrow certificate; no row changes. Only the
+                                 # existing atomic board commit can authorize this coordinate.
+-                                publication=j.emit("workspace.proposed",refs=refs_,facts=dict(
+-                                    common_publication=dict(id=i,content=data,score=c["score"],until=until)))
+-                                proposed["publication"]=publication
+-                                refs.append(publication)
++                                if c["kind"]=="common_recall":
++                                    from .common_workspace import recall_publication
++                                    published={}
++                                    for reader in data["data"]["readers"]:
++                                        facts,roots=recall_publication(i,data,c["score"],until,reader)
++                                        ref=j.emit("workspace.proposed",refs=roots,facts=facts)
++                                        published[reader["thread"]]=ref
++                                        refs.append(ref)
++                                    proposed["publication"]=published
++                                else:
++                                    publication=j.emit("workspace.proposed",refs=refs_,facts=dict(
++                                        common_publication=dict(id=i,content=data,score=c["score"],until=until)))
++                                    proposed["publication"]=publication
++                                    refs.append(publication)
+                             updates.append(change("workspace",i,previous,proposed))
+                             snapshot.append(item)
+                             selected.append(i)
+@@ -666,6 +678,8 @@ class Workspace:
+             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,
+                          charged=charge_total, budget=capacity, pressure=pressure,
+                          pool=hashed([(c["id"],c["reason"],c["revision"]) for c in decision]))
++            if recall_window:
++                state["recall_window"]=recall_window
+             if self.cfg.common_projection:
+                 by_id={x["id"]:x["data"] for x in updates if x["collection"]=="workspace"}
+                 state["publications"]={i:(by_id[i] if i in by_id else live[i].data)["publication"]
+@@ -674,16 +688,18 @@ class Workspace:
+                 return current.ref
+             if not added and current and current.data["selected"]==selected and all(
+                 state[k]==current.data[k] for k in ("epoch","enabled","pressure","budget","cap")) and (
+-                not self.cfg.common_projection or state["publications"]==current.data.get("publications")):
++                not self.cfg.common_projection or state["publications"]==current.data.get("publications")) and (
++                state.get("recall_window")==current.data.get("recall_window")):
+                 # Do not turn a new score or another access into a new notification.
+                 return current.ref
+             updates.append(change("cursor","board",current,state))
+-            self.g.controls.check("monolith")
++            self.g.controls.check_projection()
+             return j.emit("workspace.broadcast" if added else "workspace.selected", updates,
+                           refs+[live[i].ref for i in retained],
+                           dict(ranked=decision,added=added,retained=retained,
+                                charge="estimated_tokens" if self.wide else "utf8_bytes",
+-                               cap=cap, budget=capacity, charged=charge_total),event=event)
++                               cap=cap, budget=capacity, charged=charge_total,
++                               **({"recall_window":recall_window} if recall_window else {})),event=event)
+
+     def _events(self, consumer):
+         old = self.j.get("cursor",consumer)
+@@ -767,8 +783,8 @@ class Workspace:
+                     times.append(x["due"])
+         return times
+
+-    async def update(self, raw=None):
+-        ref = await asyncio.to_thread(self.refresh, raw)
++    async def update(self, raw=None, *, reader=None):
++        ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
+         for name in ("association","expectation"):
+             if name not in self.tasks or self.tasks[name].done():
+                 if name in self.tasks:
+diff --git a/contrib/pisces-h01/tests/test_archived_intention.py b/contrib/pisces-h01/tests/test_archived_intention.py
+new file mode 100644
+index 0000000..eb177ea
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_archived_intention.py
+@@ -0,0 +1,223 @@
++"""Signed-history fixture through native Job API; no external provider."""
++import asyncio
++import json
++from dataclasses import replace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, invoke
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.continuity.actions import Broker, Job
++from pisces_h01.continuity.journal import Journal, View, change, replay, uuid4
++from pisces_h01.continuity.threads import Threads
++import test_managed_direct as base
++
++
++class ArchivedIntention(AsyncCase):
++    setUp=base.Direct.setUp
++
++    async def job(self,j,g,tid):
++        result=await g.submit(invoke(tid))
++        self.assertTrue(result.usable)
++        return Job(Broker(g,self.native),uuid4(),j.get("unit",result.id).data,uuid4(),None)
++
++    async def keep(self,j,g,tid,delta):
++        job=await self.job(j,g,tid)
++        out=await job.job_tool(dict(type="job",op="keep",data=delta))
++        self.assertFalse(out["committed"])
++        ts=Threads(j)
++        rev=ts.get(tid)[0].version
++        receipt=await job.b.record(job.id,"finished",request=job.u["request"],thread=tid,rc=0)
++        return ts.revise(tid,rev,job.delta,unit=job.u["request"],receipts=[receipt])
++
++    async def lookup(self,job,**data):
++        return await job.job_tool(dict(type="job",op="experience",data=dict(kind="intention",**data)))
++
++    def test_signed_saved_past_revision_clear_archive_and_restart(self):
++        async def run():
++            async with self.env(paired_dm=True) as (j,_,g,p):
++                g.compiler.pair_digest=hashed("paired-user")
++                ts=Threads(j)
++                t=ts.open("Attention study")
++                first=await self.keep(j,g,t,dict(goal="Compare the attention experiments",next_action="Inspect the method",questions=["What did the interruption change?"],note="A factual note"))
++                second=await self.keep(j,g,t,dict(goal="Re-evaluate working memory",questions=[]))
++                third=await self.keep(j,g,t,dict(goal=None,next_action=None))
++                revision=ts.get(t)[0].version
++                ts.transition(t,revision,"archived","Completed work")
++                epoch=j.epoch
++                seq=j.events[first]["seq"]
++            async with self.env(journal=Journal(self.control),paired_dm=True) as (j,tid,g,p):
++                self.assertGreater(j.epoch,epoch)
++                g.compiler.pair_digest=hashed("paired-user")
++                job=await self.job(j,g,tid)
++                previous=Threads(j).get(tid)
++                result=await self.lookup(job,thread=t,as_of=seq+1)
++                row,=result["revisions"]
++                self.assertEqual(row["step"],first)
++                self.assertEqual(row["fields"]["goal"],dict(value="Compare the attention experiments",source=first,source_sequence=seq,source_kind="signed_unit_receipt_commit",current="cleared"))
++                self.assertEqual(row["current_state"],"archived")
++                self.assertEqual(row["state_at_snapshot"],"runnable")
++                self.assertEqual(row["state_as_of"],"runnable")
++                self.assertFalse(row["current_recorded_intent"])
++                self.assertEqual(row["status"],"historical")
++                self.assertEqual(row["note_source"],"kept")
++                self.assertNotIn("note",row["fields"])
++                page=await self.lookup(job,thread=t,limit=1)
++                latest,=page["revisions"]
++                self.assertEqual(latest["step"],third)
++                self.assertEqual(latest["state_as_of"],"archived")
++                self.assertEqual(latest["status"],"historical")
++                self.assertIsNone(latest["fields"]["goal"]["value"])
++                self.assertEqual(latest["fields"]["goal"]["source"],third)
++                with self.assertRaisesRegex(Rejected,"history_cursor"):
++                    await job.job_tool(dict(type="job",op="experience",data=dict(page["next"],query="tampered")))
++                next_page=await job.job_tool(dict(type="job",op="experience",data=page["next"]))
++                mid,=next_page["revisions"]
++                self.assertEqual(mid["step"],second)
++                self.assertEqual(mid["fields"]["next_action"]["source"],first)
++                self.assertEqual(job.recalled_experiences,set())
++                self.assertEqual(Threads(j).get(tid),previous)
++                self.assertFalse(job.delta)
++                with self.assertRaisesRegex(Rejected,"impression_unseen"):
++                    Threads(j).revise(tid,previous[0].version,dict(impression=dict(cue="attention",statement="An old plan proves a fact",assessment="tentative",supports=[first],challenges=[])),impression_refs=job.recalled_experiences)
++                with patch.object(View,"detail",side_effect=AssertionError("replay opened detail again")):
++                    rebuilt=replay(self.control)
++                self.assertEqual(rebuilt.checksum(),j.checksum())
++                self.assertEqual(rebuilt.intent_index.seqs,j.intent_index.seqs)
++                self.assertEqual(rebuilt.intent_index.by_seq,j.intent_index.by_seq)
++        asyncio.run(asyncio.wait_for(run(),90))
++
++    def test_narrow_scope_and_tampered_coordinate_fail_before_details(self):
++        async def run(j,tid,g,p):
++            g.compiler.pair_digest=hashed("paired-user")
++            ts=Threads(j)
++            source=ts.open("Ordinary",delta={"goal":"visible once"})
++            old=ts.get(source)[1].ref
++            secret=ts.open("private marker",delta={"goal":"hidden original"},domains=("private",))
++            denied=ts.get(secret)[1].ref
++            # A current scope expansion blocks even the once eligible old record.
++            ts.revise(source,1,{"note":"new restricted source"},refs=[denied])
++            job=await self.job(j,g,tid)
++            original=j.detail
++            with patch.object(j,"detail",wraps=original) as detail:
++                for target in (secret,source):
++                    out=await self.lookup(job,thread=target)
++                    self.assertEqual(out["revisions"],[])
++                touched={c.args[0] for c in detail.call_args_list}
++                self.assertFalse(touched.intersection({old,denied}))
++                self.assertFalse((await self.lookup(job,query="hidden original"))["partial"])
++                from pisces_h01.continuity.intention_history import intentions
++                with self.assertRaisesRegex(Rejected,"history_scope"):
++                    intentions(j,g.grant,g.grant.backends[job.u["provider"]],g.compiler.pair_digest,
++                               dict(job.u,role="responder"),dict(kind="intention"))
++            visible=ts.open("Public fixture",delta={"goal":"visible plan"})
++            visible_row=ts.get(visible)[1]
++            job=await self.job(j,g,tid)
++            seq=j.events[visible_row.ref]["seq"]
++            coord=j.intent_index.by_seq[seq]
++            j.intent_index.by_seq[seq]=replace(coord,event=denied,thread=visible)
++            with patch.object(j,"detail",wraps=original) as detail:
++                with self.assertRaisesRegex(Rejected,"intent_index"):
++                    await self.lookup(job,thread=visible)
++                self.assertNotIn(denied,[c.args[0] for c in detail.call_args_list])
++            j.intent_index.by_seq[seq]=coord
++            self.assertEqual((await self.lookup(job,thread=visible))["revisions"][0]["step"],visible_row.ref)
++        self.drive(run,paired_dm=True)
++
++    def test_hard_coordinate_and_attachment_bound_and_cursor(self):
++        async def run(j,tid,g,p):
++            g.compiler.pair_digest=hashed("paired-user")
++            ts=Threads(j)
++            target=ts.open("Unique ancient marker",delta={"goal":"one target"})
++            ref=ts.get(target)[1].ref
++            # 100 signed revision coordinates, then irrelevant non-intention rows.
++            for i in range(100):
++                ts.open(f"Intervening activity {i}",delta={"goal":f"Other plan {i}"})
++            for i in range(4):
++                ts.open(f"Page only {i}",delta={"position":"page 8"})
++            job=await self.job(j,g,tid)
++            # Deny any iteration of full journal order; len remains available.
++            class NoScan(list):
++                def __iter__(self): raise AssertionError("full journal scan")
++                def __reversed__(self): raise AssertionError("full journal scan")
++            original=j.detail
++            # Test lookup function inside native Job call while stubbing only
++            # freshness check to avoid unrelated Gateway order traversal.
++            saved=j.order
++            j.order=NoScan(saved)
++            try:
++                with patch.object(j,"detail",wraps=original) as detail,patch.object(job,"check"):
++                    first=await self.lookup(job,query="unique ancient marker")
++                    self.assertEqual(first["revisions"],[])
++                    self.assertTrue(first["partial"])
++                    self.assertEqual(first["match_status"],"unknown")
++                    self.assertLessEqual(detail.call_count,96)
++                    self.assertNotIn(ref,[x.args[0] for x in detail.call_args_list])
++                    blank=await self.lookup(job,limit=1)
++                    self.assertTrue(blank["partial"])
++                    self.assertTrue(blank["revisions"])
++                    nxt=await job.job_tool(dict(type="job",op="experience",data=first["next"]))
++                    self.assertEqual([r["step"] for r in nxt["revisions"]],[ref])
++            finally:
++                j.order=saved
++        self.drive(run,paired_dm=True,duration=300000)
++
++    def test_derived_index_fault_does_not_stop_signed_journal_replay_repairs(self):
++        async def run(j,tid,g,p):
++            g.compiler.pair_digest=hashed("paired-user")
++            ts=Threads(j)
++            source=ts.open("Scope changes",delta={"goal":"historical plan"})
++            ref=ts.get(source)[1].ref
++            private=ts.open("Scoped",delta={"note":"private evidence"},domains=("private",))
++            scope=j.intent_index.scope[source]
++            j.intent_index.by_scope[scope].remove(j.events[ref]["seq"])
++            # Index mutation failure is isolated from authoritative append/reduction.
++            revision=ts.revise(source,1,{"note":"scope expanded"},refs=[ts.get(private)[1].ref])
++            self.assertEqual(ts.get(source)[1].ref,revision)
++            self.assertIsNone(j.intent_index)
++            job=await self.job(j,g,tid)
++            with self.assertRaisesRegex(Rejected,"history_index_unavailable"):
++                await self.lookup(job)
++            rebuilt=replay(self.control)
++            self.assertEqual(rebuilt.checksum(),j.checksum())
++            self.assertIsNotNone(rebuilt.intent_index)
++            self.assertFalse(list(rebuilt.intent_index.slice(len(rebuilt.order)+1,{"synthetic"},source)))
++        self.drive(run,paired_dm=True)
++
++    def test_fragment_integrity_pair_cursor_and_excluded_followup(self):
++        async def run(j,tid,g,p):
++            g.compiler.pair_digest=hashed("paired-user")
++            ts=Threads(j)
++            source=ts.open("Long goal",delta={"goal":"日光 urgent plan "*250})
++            ref=ts.get(source)[1].ref
++            job=await self.job(j,g,tid)
++            page=await self.lookup(job,thread=source,page_bytes=1024)
++            digest=page["record_hash"]
++            fragments=[]
++            for _ in range(100):
++                self.assertEqual(page["offset"],len("".join(fragments)))
++                self.assertEqual(page["record_hash"],digest)
++                fragments.append(page["fragment"])
++                nxt=page["next"]
++                if "offset" not in nxt:
++                    break
++                page=await job.job_tool(dict(type="job",op="experience",data=nxt))
++            self.assertGreater(len(fragments),1)
++            record=json.loads("".join(fragments))
++            self.assertEqual(hashed(record),digest)
++            self.assertEqual(record["step"],ref)
++            self.assertEqual(record["fields"]["goal"]["value"],"日光 urgent plan "*250)
++            self.assertFalse(job.recalled_experiences)
++            # Signed follow-up marker precedes creation in the real protocol.
++            # Minimal fixture tests exclusion independently of message delivery.
++            blocked=uuid4()
++            j.emit("followup.opened",[change("followup",blocked,None,dict(thread=blocked,
++                state="queued",grant=j.grant,epoch=j.epoch,reply=uuid4(),version=1,
++                trigger=uuid4(),at=j.clock()))],facts=dict(state="queued"))
++            ts.open("Paired task",tid=blocked,delta={"goal":"paired-only objective"})
++            denied=ts.get(blocked)[1].ref
++            with patch.object(j,"detail",wraps=j.detail) as detail:
++                result=await self.lookup(job,thread=blocked)
++                self.assertEqual(result["revisions"],[])
++                self.assertFalse(result["partial"])
++                self.assertNotIn(denied,[x.args[0] for x in detail.call_args_list])
++        self.drive(run,paired_dm=True)
+diff --git a/contrib/pisces-h01/tests/test_both_role_stop_idle.py b/contrib/pisces-h01/tests/test_both_role_stop_idle.py
+new file mode 100644
+index 0000000..e4cb8fb
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_both_role_stop_idle.py
+@@ -0,0 +1,55 @@
++"""Exact role revocations can't keep an otherwise idle period waiting to expiration."""
++import asyncio
++from types import SimpleNamespace
++from continuity_fixture import AsyncCase
++from test_role_stop_admission import MailHarness
++from pisces_h01.codec import millis
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++
++class NoLane(AsyncCase):
++    def test_both_genuinely_stopped_roles_end_without_polling(self):
++        tick=[millis()]
++        elapsed=[0.]
++        async def run(j,t,g,p):
++            async def step(tid):raise AssertionError("stopped launch")
++            async def stop():pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            dm=MailHarness(h,t);pauses=[]
++            async def wait(seconds):
++                pauses.append(seconds);elapsed[0]+=seconds;tick[0]+=max(1,round(seconds*1000))
++                await asyncio.sleep(0)
++            owner=Cognition(h,direct=dm,wait=wait)
++            await g.control("stop","monolith")
++            await g.control("stop","responder")
++            self.assertTrue(g.controls.scoped_stopped("monolith") and g.controls.scoped_stopped("responder"))
++            result=await asyncio.wait_for(owner.run(),10)
++            print("both scoped",result["phase"],"virtual seconds",sum(pauses),"waits",len(pauses),
++                "units",len(j.items("unit")),"tasks",len(p.calls),"pending",g.ledger.pending(),flush=True)
++            self.assertFalse(g.controls.reason or g.ledger.pending() or p.calls or j.items("unit"))
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertEqual(result["phase"],"monolith_stopped")
++            self.assertEqual(pauses,[])
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=120000,rounds=1,
++            clock=dict(now=lambda:tick[0],monotonic=lambda:elapsed[0]))
++
++    def test_both_stopped_do_not_discard_held_local_lane(self):
++        async def run(j,t,g,p):
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                wake=asyncio.Event(),broker=SimpleNamespace(running={}))
++            dm=MailHarness(h,t);owner=Cognition(h,direct=dm)
++            await g.control("stop","monolith")
++            await g.control("stop","responder")
++            # A held lane is distinct from unclaimed mail and still must drain.
++            dm.pending_dm=True
++            self.assertIsNone(owner.stop_reason())
++            dm.pending_dm=False;dm.outbound.working=t
++            self.assertIsNone(owner.stop_reason())
++            dm.outbound.working=None
++            async with dm.acting:
++                self.assertIsNone(owner.stop_reason())
++            self.assertEqual(owner.stop_reason(),"monolith_stopped")
++            self.assertFalse(p.calls or j.items("unit") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=120000,rounds=1)
+diff --git a/contrib/pisces-h01/tests/test_combined_local_admission.py b/contrib/pisces-h01/tests/test_combined_local_admission.py
+new file mode 100644
+index 0000000..d3c672c
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_combined_local_admission.py
+@@ -0,0 +1,149 @@
++"""Independent synthetic red cases; no model API, actual Gateway/Journal/controller."""
++import asyncio
++from types import SimpleNamespace
++from unittest.mock import patch
++from continuity_fixture import AsyncCase,Provider,invoke
++from dataclasses import replace
++from pisces_h01.continuity.native import Slice
++from pisces_h01.continuity.journal import change
++from pisces_h01.continuity.journal import uuid4
++from pisces_h01.codec import Fault,Rejected,canonical
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++
++def opts(admitted=8):
++    return dict(calls=12,receive=1024,
++      extra=(Provider(Backend("deepseek","deepseek-flash","text",6,("synthetic",),max_output=1024)),),
++      scheduling=Scheduling(admitted=admitted,image_cognition=True,image_recall=True),
++      options=dict(workspace=True,common_attention=True))
++
++class CombinedLocalAdmission(AsyncCase):
++    def test_valid_excess_recall_readers_do_not_globally_stop(self):
++        async def run(j,t,g,p):
++            # Default is8; use admitted2 and exactly3 valid ordinary readers
++            # to demonstrate same normal workload overload.
++            ts=Threads(j)
++            ts.open("Another independent current query")
++            ts.open("Third independent current query")
++            launches=[]
++            async def step(tid):
++                launches.append(tid)
++                sid=uuid4(); j.emit("focus.acquired",[change("service",sid,None,
++                    dict(owner=j.epoch,state="active",segment=sid,thread=tid,role="monolith",at=j.clock()))])
++                out=await g.submit(replace(invoke(tid,preferred_backend="codex"),segment=sid))
++                self.assertTrue(out.usable)
++                old=j.get("service",sid)
++                j.emit("focus.yielded",[change("service",sid,old,dict(old.data,state="closed",
++                    run=None,code=0,units=[out.id],jobs=[],errors=[],reason="local_final"))],[old.ref])
++                return Slice(sid,"monolith",tid,None,0,[out.id],[],[],"local_final")
++            async def stop():pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                             wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            owner=Cognition(h)
++            # Valid synthetic candidates; no internet or external encoder.
++            board=g.compiler.workspace
++            g.image_cognition.memory_encoder=lambda texts:[(1.,0.) for x in texts]
++            with patch.object(board,"_collect",return_value=([],"normal",2,12000,[],0)):
++                report=await asyncio.wait_for(owner.run(),10)
++            print("capacity report",report["phase"],report["failures"],
++                  "controls",g.controls.reason,"provider calls",len(p.calls),
++                  "ledger pending",g.ledger.pending(),"launches",len(launches),flush=True)
++            self.assertEqual(len(p.calls),1)
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual((report["started"],report["ended"]),(1,1))
++            self.assertTrue(j.get("cursor","board").data["recall_window"]["deferred_eligible"]>0)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertNotEqual(report["phase"],"controller_error",
++                       "ordinary valid recall-reader overflow must be scoped, not whole-controller force")
++        self.drive(run,rounds=1,**opts(2))
++
++    def check_encoder(self, exc):
++        async def run(j,t,g,p):
++            ts=Threads(j);source=ts.open("Old tide record",delta={"note":"Earlier tide observation."})
++            ts.transition(source,1,"dormant","Saved visible evidence")
++            reader=ts.open("tide observation")
++            board=g.compiler.workspace
++            calls=[];error=None
++            def fail(texts):
++                calls.append(len(texts))
++                raise exc("Synthetic optional local encoder failure")
++            g.image_cognition.memory_encoder=fail
++            before=g.ledger.report()["used"]
++            with patch.object(board,"_collect",return_value=([],"normal",3,12000,[],0)):
++                try:out=await g.submit(invoke(reader,preferred_backend="codex"))
++                except (Fault,Rejected) as e:error=str(e);out=None
++            print("encoder",calls,error,"controls",g.controls.reason,
++                  "before",before,"used",g.ledger.report()["used"],
++                  "providers",len(p.calls),"units",len(j.items("unit")),
++                  "pending",g.ledger.pending(),flush=True)
++            self.assertTrue(calls,"actual optional encoder boundary exercised")
++            self.assertIsNone(g.controls.reason,"pure pre-reserve optional encoder index failure should lexical fallback")
++            self.assertTrue(out and out.usable)
++            self.assertEqual(len(p.calls),1)
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**opts())
++
++    def test_optional_local_encoder_index_error_does_not_force_gateway(self):self.check_encoder(IndexError)
++    def test_optional_local_encoder_key_error_does_not_force_gateway(self):self.check_encoder(KeyError)
++
++
++    def test_bounded_recall_rotates_on_signed_services_and_reserves_foreground(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            readers=[t]+[ts.open(f"Unique recall topic {i}") for i in range(4)]
++            names={j.get("thread",tid).data["topic"] for tid in readers}
++            board=g.compiler.workspace
++            seen=[]
++            with patch.object(board,"_collect",return_value=([],"normal",2,12000,[],0)), \
++                 patch.object(g.image_cognition,"_memory",side_effect=lambda scope,q,**kw:seen.append(q) or []):
++                # Every individual recall nomination pass is bounded. Signed
++                # services (not board refresh count) move the window.
++                visited=set()
++                for _ in range(len(readers)):
++                    seen.clear()
++                    await board.update(reader=readers[-1])
++                    self.assertLessEqual(len(seen),2)
++                    self.assertIn(j.get("thread",readers[-1]).data["topic"],seen)
++                    visited.update(seen)
++                    audit=j.get("cursor","board").data["recall_window"]
++                    self.assertEqual(audit["inspected"],3)
++                    self.assertEqual(audit["queried"],2)
++                    self.assertEqual(audit["uninspected"],2)
++                    self.assertTrue(audit["foreground_reserved"])
++                    prior=j.get("focus",g.grant.id)
++                    out=await g.submit(invoke(readers[-1],preferred_backend="codex"))
++                    self.assertTrue(out.usable)
++                    after=j.get("focus",g.grant.id)
++                    self.assertEqual(after.data["count"],(prior.data["count"] if prior else 0)+1)
++                self.assertTrue(names<=visited,(names,visited))
++            self.assertEqual(len(p.calls),len(readers))
++            for _,wire in p.calls:
++                self.assertNotIn("recall_window", canonical(wire))
++                self.assertNotIn("deferred_eligible", canonical(wire))
++            self.assertFalse(g.ledger.pending())
++            self.assertIsNone(g.controls.reason)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            print("bounded rotation",len(visited),"of",len(names),"across",len(p.calls),"signed service calls")
++        kwargs=opts(2)
++        kwargs["scheduling"]=Scheduling(admitted=2,queue=3,image_cognition=True,image_recall=True)
++        self.drive(run,**kwargs)
++
++    def test_encoder_nonoptional_integrity_fault_still_fails_closed(self):
++        async def run(j,t,g,p):
++            ts=Threads(j);source=ts.open("Old tide record",delta={"note":"Earlier tide observation."})
++            ts.transition(source,1,"dormant","Saved visible evidence")
++            reader=ts.open("tide observation")
++            board=g.compiler.workspace
++            def fail(texts):
++                raise Fault("synthetic_integrity_fault")
++            g.image_cognition.memory_encoder=fail
++            with patch.object(board,"_collect",return_value=([],"normal",3,12000,[],0)):
++                with self.assertRaises(Fault):await g.submit(invoke(reader,preferred_backend="codex"))
++            self.assertEqual(g.controls.reason,"force")
++            self.assertFalse(p.calls or j.items("unit") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**opts())
+diff --git a/contrib/pisces-h01/tests/test_compute_lane_wait.py b/contrib/pisces-h01/tests/test_compute_lane_wait.py
+new file mode 100644
+index 0000000..f6cf688
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_compute_lane_wait.py
+@@ -0,0 +1,56 @@
++"""Actual signed rate-limited fresh session must WAIT before native launch."""
++import asyncio
++from dataclasses import replace
++from types import SimpleNamespace
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import millis
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal,change,replay,uuid4
++from pisces_h01.continuity.native import Slice
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++
++class LaneWait(AsyncCase):
++    def test_fresh_rate_limited_thread_waits_without_launch_or_new_thread(self):
++        origin=millis();tick=[origin];mono=[0.]
++        journal=Journal(self.control,clock=lambda:tick[0],monotonic=lambda:mono[0])
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            second=ts.open("Independent second question")
++            launches=[];pauses=[];ids={t,second}
++            async def step(tid):
++                launches.append((tid,tick[0]-origin))
++                sid=uuid4()
++                j.emit("focus.acquired",[change("service",sid,None,dict(owner=j.epoch,
++                      state="active",segment=sid,thread=tid,role="monolith",at=j.clock()))])
++                out=await g.submit(replace(invoke(tid),segment=sid))
++                self.assertTrue(out.usable)
++                row=j.get("service",sid)
++                j.emit("focus.yielded",[change("service",sid,row,dict(row.data,state="closed",
++                    run=None,code=0,units=[out.id],jobs=[],errors=[],reason="local_final"))],[row.ref])
++                ts.transition(tid,j.get("thread",tid).version,"dormant","Finished this independent work")
++                return Slice(sid,"monolith",tid,None,0,[out.id],[],[],"local_final")
++            async def stop():pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            async def wait(seconds):
++                self.assertEqual(len(j.items("unit")),len(launches),"no rejected/ghost unit while waiting")
++                self.assertEqual(set(j.items("thread")),ids,"no manufactured exploration while blocked")
++                pauses.append(seconds);advance=max(1,round(seconds*1000));tick[0]+=advance;mono[0]+=advance/1000
++                await asyncio.sleep(0)
++            owner=Cognition(h,wait=wait)
++            report=await asyncio.wait_for(owner.run(),60)
++            print("RATE WAIT",report["phase"],"launches",launches,"waits",pauses,"units",len(j.items("unit")),"control",g.controls.reason,flush=True)
++            self.assertEqual(report["phase"],"rounds")
++            self.assertEqual((report["started"],report["ended"]),(2,2))
++            self.assertEqual(set(t for t,_ in launches),ids)
++            self.assertGreaterEqual(launches[1][1]-launches[0][1],2000)
++            self.assertLessEqual(launches[1][1]-launches[0][1],2250)
++            self.assertEqual(len(p.calls),2)
++            self.assertFalse(g.ledger.pending() or g.controls.reason)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        profile=Backend("codex","gpt-offline-terra","codex_ephemeral",9,("synthetic",),minimum_interval_ms=2000,max_output=1024)
++        self.drive(run,profile=profile,calls=9,rounds=2,receive=1024,options=dict(workspace=True),
++            scheduling=Scheduling(image_cognition=True,exploration=True,projection_ms=250),
++            journal=journal,clock=dict(now=lambda:tick[0],monotonic=lambda:mono[0]))
+diff --git a/contrib/pisces-h01/tests/test_compute_lane_wait_direct.py b/contrib/pisces-h01/tests/test_compute_lane_wait_direct.py
+new file mode 100644
+index 0000000..d587eff
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_compute_lane_wait_direct.py
+@@ -0,0 +1,67 @@
++"""Real signed rate-held lane; opportunity must decline without launch or ghost pin."""
++import asyncio
++from dataclasses import replace
++from types import SimpleNamespace
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import millis
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal,change,replay,uuid4
++from pisces_h01.continuity.native import Slice
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.sessions import session_key
++from pisces_h01.continuity.threads import Threads
++
++class LaneWait(AsyncCase):
++    def test_real_rate_held_lane_delays_fresh_owner_opportunity(self):
++        origin=millis();tick=[origin];mono=[0.]
++        journal=Journal(self.control,clock=lambda:tick[0],monotonic=lambda:mono[0])
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            first=await g.submit(invoke(t))
++            self.assertTrue(first.usable)
++            ts.transition(t,j.get("thread",t).version,"dormant","Finished first work")
++            second=ts.open("Independent second question")
++            launches=[]
++            async def step(tid):
++                launches.append((tid,tick[0]-origin))
++                sid=uuid4()
++                j.emit("focus.acquired",[change("service",sid,None,dict(owner=j.epoch,
++                      state="active",segment=sid,thread=tid,role="monolith",at=j.clock()))])
++                out=await g.submit(replace(invoke(tid),segment=sid))
++                self.assertTrue(out.usable)
++                row=j.get("service",sid)
++                j.emit("focus.yielded",[change("service",sid,row,dict(row.data,state="closed",
++                    run=None,code=0,units=[out.id],jobs=[],errors=[],reason="local_final"))],[row.ref])
++                return Slice(sid,"monolith",tid,None,0,[out.id],[],[],"local_final")
++            async def stop():pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            owner=Cognition(h)
++            for advance in (0,250,750,999):
++                tick[0]+=advance;mono[0]+=advance/1000
++                self.assertIsNone(owner.stop_reason(),"temporarily blocked ordinary work must WAIT, not END")
++                await owner.opportunity()
++                if owner.foreground:
++                    failure=await asyncio.gather(owner.foreground,return_exceptions=True)
++                    print("EARLY LAUNCH",launches,"result",repr(failure),"provider calls",len(p.calls),"used",g.ledger.report()["used"],flush=True)
++                    self.fail("known closed fresh lane authorized a premature native stretch")
++                self.assertEqual((owner.started,owner.ended),(0,0))
++                self.assertFalse(j.get("session",session_key(second,"monolith")))
++                self.assertEqual(len(j.items("thread")),2)
++                self.assertEqual(len(j.items("unit")),1)
++            tick[0]+=1;mono[0]+=.001
++            await owner.opportunity()
++            self.assertIsNotNone(owner.foreground)
++            await owner.foreground
++            await owner.finish()
++            print("RATE WAIT resumed",launches,"units",len(j.items("unit")),"provider calls",len(p.calls),"control",g.controls.reason,flush=True)
++            self.assertEqual(launches,[(second,2000)])
++            self.assertEqual((owner.started,owner.ended),(1,1))
++            self.assertEqual(len(p.calls),2)
++            self.assertFalse(g.ledger.pending() or g.controls.reason)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        profile=Backend("codex","gpt-offline-terra","codex_ephemeral",9,("synthetic",),minimum_interval_ms=2000,max_output=1024)
++        self.drive(run,profile=profile,calls=9,rounds=2,receive=1024,options=dict(workspace=True),
++            scheduling=Scheduling(image_cognition=True,exploration=True,projection_ms=250),
++            journal=journal,clock=dict(now=lambda:tick[0],monotonic=lambda:mono[0]))
+diff --git a/contrib/pisces-h01/tests/test_grounded_intention_idle.py b/contrib/pisces-h01/tests/test_grounded_intention_idle.py
+new file mode 100644
+index 0000000..19a753e
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_grounded_intention_idle.py
+@@ -0,0 +1,189 @@
++"""Actual synthetic Gateway and signed Job keep/commit; no external model."""
++import asyncio
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, invoke, message
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.actions import Broker, Job
++from pisces_h01.continuity.journal import Journal, replay, uuid4
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.threads import Threads
++from test_background_recovery import seal
++from test_common_intention import opts
++from test_workspace import continuity
++
++
++class GroundedIntent(AsyncCase):
++    async def keep(self,j,g,tid,delta,*,wrong_receipt=False):
++        out=await g.submit(invoke(tid,preferred_backend="codex"))
++        self.assertTrue(out.usable)
++        u=j.get("unit",out.id).data
++        b=Broker(g,self.native)
++        job=Job(b,uuid4(),u,uuid4(),None)
++        staged=await job.job_tool(dict(type="job",op="keep",data=delta))
++        self.assertFalse(staged["committed"])
++        receipt=await b.record(job.id,"finished",request=uuid4() if wrong_receipt else out.id,
++                  thread=tid,rc=0,role=u["role"],grant=u["grant"],epoch=u["epoch"],revision=u["revision"])
++        ref=Threads(j).revise(tid,u["revision"],job.delta,unit=out.id,receipts=[receipt])
++        return ref,receipt
++
++    def case_options(self):
++        return {**opts(),"calls":15,"duration":600000,
++                "clock":dict(now=self.clock,monotonic=lambda:self.clock()/1000)}
++
++    def journal(self):
++        return Journal(self.control,clock=self.clock,monotonic=lambda:self.clock()/1000)
++
++    def test_only_changed_receipt_bound_self_pause_competes_and_completed_does_not_replay(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            ts.transition(t,1,"dormant","scheduler idle")
++            manual=ts.open("Manual"); ts.revise(manual,1,dict(next_action="Manual plan",status="dormant",reason="manual"))
++            scheduler=ts.open("Scheduler"); await self.keep(j,g,scheduler,dict(next_action="Saved while runnable"))
++            ts.transition(scheduler,ts.get(scheduler)[0].version,"dormant","scheduler")
++            page=ts.open("Page only"); await self.keep(j,g,page,dict(position="page 12",status="dormant",reason="paused"))
++            same=ts.open("Unchanged",delta=dict(next_action="Same plan")); await self.keep(j,g,same,dict(next_action="Same plan",status="dormant",reason="paused"))
++            wrong=ts.open("Wrong receipt"); await self.keep(j,g,wrong,dict(next_action="Wrong receipt",status="dormant",reason="paused"),wrong_receipt=True)
++            with patch.object(j,"detail",wraps=j.detail) as detail:
++                self.assertIsNone(g.image_cognition.idle_candidate())
++                touched={c.args[0] for c in detail.call_args_list}
++                self.assertFalse(touched.intersection(ts.get(x)[1].ref for x in (manual,scheduler,page)))
++            target=ts.open("An explicit project")
++            refs=await self.keep(j,g,target,dict(next_action="Compare the next experiment",status="dormant",reason="return later"))
++            candidate=g.image_cognition.idle_candidate()
++            self.assertIsNotNone(candidate)
++            self.assertEqual(candidate[-1].thread,target)
++            self.assertEqual(candidate[-1].refs,refs)
++            self.assertEqual(candidate[-1].reason,"revisit_recorded_continuation")
++            self.assertIsNone(g.image_cognition.idle())
++            signal=message(manual,44,"A higher priority observation")
++            await g.inbox.receive(signal)
++            cap=1
++            def collect(*_): return [],"normal",cap,8000,[],0
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await g.compiler.workspace.update()
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertEqual(ts.get(target)[0].data["state"],"dormant")
++                cap=8
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),target)
++                out=await g.submit(invoke(target,preferred_backend="codex"))
++                self.assertTrue(out.usable)
++                pkt,wire=p.calls[-1]
++                self.assertEqual(pkt.manifest["background_plan"]["sources"],list(refs))
++                cards=[c for c in continuity(wire)["image_workspace"] if c["kind"]=="reflect"]
++                self.assertEqual(len(cards),1)
++                self.assertEqual(cards[0]["body"]["reason"],"revisit_recorded_continuation")
++                self.assertEqual(continuity(wire)["focus"]["next_action"],"Compare the next experiment")
++                service=seal(j,target,"closed")
++                g.image_cognition.settle_idle(target,j.get("service",service).ref,interrupted=False,modified=False,completed=True)
++                self.assertEqual(g.image_cognition._idle_state()[2].history[-1].attempts,1)
++                ts.transition(target,ts.get(target)[0].version,"dormant","scheduler again")
++                self.clock.advance(121000)
++                self.assertIsNone(g.image_cognition.idle_candidate())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,journal=self.journal(),**self.case_options())
++
++    def test_exact_interrupted_deferred_source_resumes_once_and_keeps_cooldown(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            refs=await self.keep(j,g,t,dict(continuations=["Continue comparison"],status="dormant",reason="pause"))
++            with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                async def cancelled(pkt,activity,prompt):
++                    return bound_receipt(pkt,"cancelled",activity=uuid4(),usage=None)
++                p.respond=cancelled
++                out=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertFalse(out.usable)
++                s=seal(j,t,"closed")
++                g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=True,modified=False,completed=False)
++                self.assertEqual(ts.get(t)[0].data["state"],"dormant")
++                state=g.image_cognition._idle_state()[2]
++                self.assertEqual(state.deferred[0].refs,refs)
++                self.assertEqual(g.image_cognition.idle_candidate()[-1].kind,"resume")
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                p.respond=None
++                out=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(out.usable)
++                s=seal(j,t,"closed")
++                g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=False,modified=False,completed=True)
++                state=g.image_cognition._idle_state()[2]
++                self.assertFalse(state.deferred)
++                self.assertEqual(state.history[-1].attempts,1)
++                ts.transition(t,ts.get(t)[0].version,"dormant","scheduler")
++                self.assertIsNone(g.image_cognition.idle_candidate())
++                ts.transition(t,ts.get(t)[0].version,"runnable","explicit new wake")
++                await self.keep(j,g,t,dict(next_action="New explicit action",status="dormant",reason="pause"))
++                self.assertIsNone(g.image_cognition.idle_candidate())
++                self.clock.advance(121000)
++                self.assertIsNotNone(g.image_cognition.idle_candidate())
++        self.drive(run,journal=self.journal(),**self.case_options())
++
++    def test_revision_revokes_active_plan_and_no_deferred_replay(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            await self.keep(j,g,t,dict(next_action="Check the old plan",status="dormant",reason="pause"))
++            with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                async def replace(pkt,activity,prompt):
++                    self.assertIn("background_plan",pkt.manifest)
++                    ts.revise(t,ts.get(t)[0].version,dict(next_action=None))
++                    return "Old plan reconsidered"
++                p.respond=replace
++                result=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertFalse(result.usable)
++                s=seal(j,t,"closed")
++                g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=True,modified=True,completed=False)
++                self.assertFalse(g.image_cognition._idle_state()[2].deferred)
++                ts.transition(t,ts.get(t)[0].version,"dormant","scheduler")
++                self.assertIsNone(g.image_cognition.idle_candidate())
++        self.drive(run,journal=self.journal(),**self.case_options())
++
++    def test_owner_recovery_before_attempt_vs_role_stop(self):
++        async def run():
++            async with self.env(journal=self.journal(),**self.case_options()) as (j,target,g,p):
++                await self.keep(j,g,target,dict(next_action="Continue a saved word",status="dormant",reason="pause"))
++                with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                    await g.compiler.workspace.update()
++                    self.assertEqual(g.image_cognition.idle(),target)
++            async with self.env(journal=self.journal(),**self.case_options()) as (j,t,g,p):
++                Threads(j).transition(t,1,"dormant","irrelevant")
++                self.assertEqual(g.image_cognition.recover_idle(),"recovered")
++                self.assertEqual(g.image_cognition.idle_candidate()[-1].kind,"resume")
++                with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                    await g.compiler.workspace.update()
++                    await g.control("stop",role="monolith")
++                    self.assertIsNone(g.image_cognition.idle_candidate())
++                    with self.assertRaisesRegex(Rejected,"not_permitted"):
++                        g.image_cognition.idle()
++                    self.assertFalse(p.calls)
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        asyncio.run(asyncio.wait_for(run(),90))
++
++    def test_archive_and_external_lifecycle_replace_deferred_proof(self):
++        async def run(j,t,g,p):
++            ts=Threads(j)
++            await self.keep(j,g,t,dict(next_action="Old completed work",status="dormant",reason="pause"))
++            self.assertIsNotNone(g.image_cognition.idle_candidate())
++            ts.transition(t,ts.get(t)[0].version,"archived","finished")
++            self.assertIsNone(g.image_cognition.idle_candidate())
++            target=ts.open("Independent continuation")
++            refs=await self.keep(j,g,target,dict(next_action="Check the result",status="dormant",reason="pause"))
++            with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),target)
++                async def cancelled(pkt,activity,prompt):
++                    return bound_receipt(pkt,"cancelled",activity=uuid4(),usage=None)
++                p.respond=cancelled
++                self.assertFalse((await g.submit(invoke(target,preferred_backend="codex"))).usable)
++                s=seal(j,target,"closed")
++                g.image_cognition.settle_idle(target,j.get("service",s).ref,interrupted=True,modified=False,completed=False)
++                self.assertEqual(g.image_cognition._idle_state()[2].deferred[0].refs,refs)
++                self.assertEqual(g.image_cognition.idle_candidate()[-1].kind,"resume")
++                ts.transition(target,ts.get(target)[0].version,"runnable","external wake")
++                ts.transition(target,ts.get(target)[0].version,"dormant","external pause")
++                self.assertIsNone(g.image_cognition.idle_candidate())
++        self.drive(run,journal=self.journal(),**self.case_options())
+diff --git a/contrib/pisces-h01/tests/test_integrated_mode_boundaries.py b/contrib/pisces-h01/tests/test_integrated_mode_boundaries.py
+index 76df2e4..77bd73f 100644
+--- a/contrib/pisces-h01/tests/test_integrated_mode_boundaries.py
++++ b/contrib/pisces-h01/tests/test_integrated_mode_boundaries.py
+@@ -18,3 +18,14 @@ class SideBoundaries(AsyncCase):
+             self.assertFalse(eligible(SimpleNamespace(g=g,h=SimpleNamespace(outer=None))))
+         from deep_fixture import profile
+         self.drive(run,profile=profile(),scheduling=Scheduling(image_cognition=True),options=dict(workspace=True))
++
++    def test_scoped_common_projection_still_refuses_parked_side(self):
++        from continuity_fixture import Provider
++        from deep_fixture import profile
++        from pisces_h01.continuity.policy import Backend
++        async def run(j,tid,g,p):
++            self.assertTrue(g.common_attention)
++            self.assertFalse(eligible(SimpleNamespace(g=g,h=SimpleNamespace(outer=None))))
++        self.drive(run,profile=profile(),extra=(Provider(Backend("codex","gpt-offline-terra","codex_ephemeral",15,("synthetic",),max_output=10000)),),
++                   scheduling=Scheduling(image_cognition=True,broadcast=True,image_recall=False,common_projection=True),
++                   options=dict(workspace=True,common_attention=True))
+diff --git a/contrib/pisces-h01/tests/test_paired_intention_cross.py b/contrib/pisces-h01/tests/test_paired_intention_cross.py
+new file mode 100644
+index 0000000..3164dad
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_paired_intention_cross.py
+@@ -0,0 +1,259 @@
++"""Scoped equal-domain synthetic paired intention cross review, no native dispatcher."""
++from unittest.mock import patch
++from continuity_fixture import AsyncCase,Provider,invoke
++import test_managed_direct as direct_fixture
++from pisces_h01.codec import Rejected,canonical
++from pisces_h01.continuity.communication import CONVERSATION
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads,image_impression_sources
++from test_workspace import continuity
++
++
++class PairedIntentionCross(AsyncCase):
++    setUp=direct_fixture.Direct.setUp
++    post=direct_fixture.Direct.post
++
++    def test_current_paired_author_query_recall_per_reader_and_non_citable(self):
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            source=ts.open("Saved work",delta={"goal":"Investigate gambrel tide",
++                "next_action":"Compare gambrel measurements","questions":["What changed in gambrel tide?"]})
++            ts.transition(source,1,"dormant","saved plan")
++            st,sw=ts.get(source)
++            archive=ts.open("Old",delta={"goal":"gambrel old","next_action":"gambrel stale"})
++            ts.transition(archive,1,"archived","finished")
++            ts.open("Private donor",delta={"next_action":"gambrel private sentinel"},domains=("private",))
++            a,b=ts.open(),ts.open()
++            other=ts.open("gambrel independent reading")
++            ot,ow=ts.get(other)
++            dm=Paired(Host(g,self.native),self.store,self.start,route=lambda _:((a,b),()))
++            ticket=self.post("What did the gambrel tide need next?")
++            self.assertEqual(await dm.poll(),ticket)
++            reply=j.get("reply",ticket,required=True)
++            obs=j.get("inbox",reply.data["source"],required=True)
++            self.assertEqual(reply.data["author"],a)
++            calls=[]
++            def encoder(texts):
++                calls.extend(texts)
++                return [(1.,0.) if "gambrel" in x else (0.,1.) for x in texts]
++            g.image_cognition.memory_encoder=encoder
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",return_value=([],"normal",3,8000,[],0)):
++                out=await g.submit(invoke(a,preferred_backend="codex"))
++                self.assertTrue(out.usable)
++                pkt,wire=p.calls[-1];data=continuity(wire)
++                self.assertEqual(pkt.manifest["first_reply"],dict(ticket=ticket,source=reply.data["source"]))
++                hit,=[x for x in data["image_workspace"] if x["kind"]=="recall" and x["body"]["seed"]["ref"]==sw.ref]
++                self.assertEqual(hit["body"]["seed"]["kind"],"intention")
++                self.assertEqual(hit["body"]["seed"]["thread_ref"],st.ref)
++                self.assertIn("next_action: Compare gambrel measurements",hit["body"]["seed"]["excerpt"])
++                part,=[x for x in pkt.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["recall_intentions"],{sw.ref:st.ref})
++                self.assertNotIn(sw.ref,part["recalls"])
++                self.assertNotIn(sw.ref,image_impression_sources(j,j.get("unit",out.id).data))
++                self.assertNotIn("image_recall_citations",data)
++                self.assertFalse(any("private sentinel" in x or "gambrel stale" in x for x in calls))
++                self.assertNotIn("private sentinel",canonical(wire))
++                unit=j.get("unit",out.id).data
++                self.assertEqual(dm.outbound.proposed_reply(unit,reply.data["version"])["id"],ticket)
++                with self.assertRaisesRegex(Rejected,"impression_unseen"):
++                    ts.revise(a,ts.get(a)[0].version,{"impression":dict(cue="gambrel",statement="A factual claim",
++                        assessment="tentative",supports=[sw.ref],challenges=[])},unit=out.id)
++                self.assertNotIn("impression",ts.get(a)[1].data["material"])
++                cursor=j.get("cursor","board")
++                origin,=[x for x in part["native_cards"] if x["ref"]==hit["refs"][0]]
++                pin=cursor.data["publications"][origin["id"]]
++                self.assertEqual(pin[a],origin["ref"])
++                self.assertIn(other,pin)
++                self.assertNotIn(b,pin)
++                cert=j.detail(pin[a]); other_cert=j.detail(pin[other])
++                self.assertNotIn(other,canonical(cert))
++                self.assertNotIn(ot.ref,canonical(cert))
++                self.assertNotIn(ow.ref,canonical(cert))
++                self.assertNotIn(ticket,canonical(other_cert))
++                self.assertNotIn(reply.ref,canonical(other_cert))
++                self.assertNotIn(obs.ref,canonical(other_cert))
++                self.assertNotIn(cursor.ref,canonical(pkt.manifest))
++                self.assertTrue(g.valid(pkt.envelope))
++                from copy import deepcopy
++                from pisces_h01.continuity.common_workspace import live
++                forged=deepcopy(part)
++                for candidate in forged["native_cards"]:
++                    if candidate["id"]==origin["id"]:
++                        candidate["ref"]=pin[other]
++                forged["refs"]=[pin[other] if r==origin["ref"] else r for r in forged["refs"]]
++                self.assertFalse(live(board,pkt.envelope,forged))
++                c=await g.submit(invoke(other,preferred_backend="deepseek"))
++                self.assertTrue(c.usable)
++                cp,cw=g.providers["deepseek"].calls[-1]
++                other_hit,=[x for x in continuity(cw)["image_workspace"] if x["kind"]=="recall" and x["body"]["seed"]["ref"]==sw.ref]
++                self.assertEqual(other_hit["refs"][0],pin[other])
++                self.assertNotIn("first_reply",cp.manifest)
++                self.assertNotIn(pin[a],canonical(cp.manifest))
++                self.assertEqual(j.get("cursor","board").ref,cursor.ref)
++                d=await g.submit(invoke(b,preferred_backend="codex"))
++                self.assertTrue(d.usable)
++                dp,dw=p.calls[-1]
++                self.assertFalse(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==sw.ref
++                                     for x in continuity(dw).get("image_workspace",[])))
++                self.assertNotIn("first_reply",dp.manifest)
++                self.assertEqual(await dm.assign(b),reply.data["version"])
++                self.assertFalse(g.valid(pkt.envelope))
++                with self.assertRaises(Rejected):dm.outbound.proposed_reply(unit,reply.data["version"])
++                new=await g.submit(invoke(b,preferred_backend="codex"))
++                self.assertTrue(new.usable)
++                np,nw=p.calls[-1]
++                nh,=[x for x in continuity(nw)["image_workspace"] if x["kind"]=="recall" and x["body"]["seed"]["ref"]==sw.ref]
++                self.assertEqual(np.manifest["first_reply"]["ticket"],ticket)
++                self.assertNotEqual(nh["refs"][0],origin["ref"])
++                self.assertTrue(g.valid(np.envelope))
++                ts.transition(source,st.version,"archived","finished")
++                self.assertFalse(g.valid(np.envelope))
++                self.assertFalse(j.items("action") or j.items("part") or g.ledger.pending())
++                self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),roles=("monolith",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),paired_dm=True,
++                   scheduling=Scheduling(image_cognition=True,image_recall=True,common_projection=True,shared_mind=True,unified_agency=True),
++                   options=dict(workspace=True,common_attention=True))
++
++    def test_independent_responder_cannot_consume_monolith_intention_at_role_stop(self):
++        from dataclasses import replace
++        from pisces_h01.continuity.workspace import optional,seen
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            donor=ts.open("Saved work",delta={"next_action":"Compare rare gambrel reading"})
++            ts.transition(donor,1,"dormant","saved")
++            dt,dw=ts.get(donor)
++            t=ts.open("gambrel inquiry")
++            tw=ts.get(t)[1]
++            card=optional("coverage_gap",{"reading":"Eligible subject world evidence"},[tw.ref],j.clock(),.9)
++            dm=Paired(Host(g,self.native),self.store,self.start,route=lambda _:((t,),()))
++            ticket=self.post("What is the next step?");self.assertEqual(await dm.poll(),ticket)
++            reply=j.get("reply",ticket,required=True)
++            board=g.compiler.workspace
++            g.image_cognition.memory_encoder=lambda texts:[(1.,0.) if "gambrel" in x else (0.,1.) for x in texts]
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                replace(g.grant,profiles=(g.grant.profiles[0],replace(g.grant.profiles[1],domains=("synthetic","public"))))
++            with self.assertRaisesRegex(Rejected,"common_projection_scope|shared_mind_scope"):
++                replace(g.grant,paired_dm=False)
++            with self.assertRaisesRegex(Rejected,"common_projection_scope"):
++                replace(g.grant,purpose="private")
++            with patch.object(board,"_collect",return_value=([card],"normal",3,8000,[],0)):
++                mono=await g.submit(invoke(t,preferred_backend="codex"));self.assertTrue(mono.usable)
++                mp,mw=p.calls[-1]
++                typed,=[x for x in continuity(mw)["image_workspace"] if x["kind"]=="recall" and x["body"]["seed"]["ref"]==dw.ref]
++                part,=[x for x in mp.manifest["included"] if x["kind"]=="image_workspace"]
++                origin,=[x for x in part["native_cards"] if x["ref"]==typed["refs"][0]]
++                selection=j.get("cursor","board")
++                await g.control("stop","monolith")
++                self.assertIsNone(g.controls.status("responder"))
++                out=await g.submit(invoke(dm.thread,"responder",sources=(reply.ref,)))
++                self.assertTrue(out.usable)
++                rp,rw=p.calls[-1];data=continuity(rw)
++                self.assertNotIn("image_workspace",data)
++                self.assertNotIn(dw.ref,canonical(rp.manifest))
++                self.assertNotIn(origin["ref"],canonical(rp.manifest))
++                self.assertNotIn("Compare rare gambrel",canonical(rw))
++                self.assertIn("Eligible subject world evidence",canonical(rw))
++                self.assertEqual(selection.ref,j.get("cursor","board").ref)
++                self.assertIsNone(j.get("access",seen(dm.thread,origin["id"])))
++                self.assertTrue(g.valid(rp.envelope))
++                self.assertFalse(j.items("action") or j.items("part") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),roles=("monolith",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),paired_dm=True,
++                   scheduling=Scheduling(image_cognition=True,image_recall=True,common_projection=True,shared_mind=True),
++                   options=dict(workspace=True,common_attention=True))
++
++    def test_paired_author_reassigned_after_reserve_cannot_release_old_query(self):
++        import asyncio
++        async def run(j,_,g,p):
++            from pisces_h01.continuity import common_workspace as common
++            ts=Threads(j)
++            donor=ts.open("Saved work",delta={"next_action":"Compare gambrel reading"})
++            ts.transition(donor,1,"dormant","saved")
++            dr=ts.get(donor)[1].ref
++            a,b=ts.open(),ts.open()
++            dm=Paired(Host(g,self.native),self.store,self.start,route=lambda _:((a,b),()))
++            ticket=self.post("What about gambrel?");self.assertEqual(await dm.poll(),ticket)
++            board=g.compiler.workspace
++            g.image_cognition.memory_encoder=lambda texts:[(1.,0.) if "gambrel" in x else (0.,1.) for x in texts]
++            loop=asyncio.get_running_loop();reserve=g.ledger.reserve;old=[]
++            def crossed(packet,*args,**kwargs):
++                result=reserve(packet,*args,**kwargs)
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertIn(dr,part["recall_intentions"])
++                asyncio.run_coroutine_threadsafe(dm.assign(b),loop).result(timeout=5)
++                old.append((packet,part))
++                self.assertFalse(common.live(board,packet.envelope,part))
++                return result
++            left=g.ledger.remaining()
++            with patch.object(board,"_collect",return_value=([],"normal",3,8000,[],0)):
++                with patch.object(g.ledger,"reserve",side_effect=crossed):
++                    out=await g.submit(invoke(a,preferred_backend="codex"))
++                self.assertFalse(out.usable);self.assertEqual(out.state,"rejected")
++                self.assertEqual(len(old),1)
++                self.assertFalse(p.calls or g.providers["deepseek"].calls)
++                self.assertFalse(j.get("unit",out.id).data.get("presented"))
++                self.assertEqual(g.ledger.remaining(),left-1)
++                new=await g.submit(invoke(b,preferred_backend="codex"))
++                self.assertTrue(new.usable)
++                np,nw=p.calls[-1]
++                self.assertEqual(np.manifest["first_reply"]["ticket"],ticket)
++                self.assertTrue(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==dr for x in continuity(nw)["image_workspace"]))
++                self.assertFalse(j.items("action") or j.items("part") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),roles=("monolith",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),paired_dm=True,
++                   scheduling=Scheduling(image_cognition=True,image_recall=True,common_projection=True,shared_mind=True,unified_agency=True),
++                   options=dict(workspace=True,common_attention=True))
++
++    def test_actual_paired_edit_and_delete_revoke_old_query_and_certificate(self):
++        from test_slack_changes import Revisions
++        self.advance=lambda:Revisions.advance(self)
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            donor=ts.open("Saved work",delta={"next_action":"Compare gambrel reading"})
++            ts.transition(donor,1,"dormant","saved")
++            ref=ts.get(donor)[1].ref
++            a=ts.open()
++            dm=Paired(Host(g,self.native),self.store,self.start,route=lambda _:((a,),()))
++            token=self.post("What about gambrel?");self.assertEqual(await dm.poll(),token)
++            msg=self.web.items[-1]
++            g.image_cognition.memory_encoder=lambda texts:[(1.,0.) if "gambrel" in x else (0.,1.) for x in texts]
++            board=g.compiler.workspace
++            with patch.object(board,"_collect",return_value=([],"normal",3,8000,[],0)):
++                out=await g.submit(invoke(a,preferred_backend="codex"));self.assertTrue(out.usable)
++                pkt,wire=p.calls[-1]
++                self.assertTrue(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==ref for x in continuity(wire)["image_workspace"]))
++                Revisions.edit(self,msg,"Different phoneme")
++                await dm.poll()
++                edited,=dm.ready()
++                self.assertEqual(j.get("reply",token).data["reason"],"edited")
++                self.assertFalse(g.valid(pkt.envelope))
++                again=await g.submit(invoke(a,preferred_backend="codex"));self.assertTrue(again.usable)
++                ep,ew=p.calls[-1]
++                self.assertEqual(ep.manifest["first_reply"]["ticket"],edited["id"])
++                self.assertFalse(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==ref for x in continuity(ew).get("image_workspace",[])))
++                self.web.items.pop()
++                self.web.items.append(dict(type="message",subtype="message_deleted",hidden=True,
++                    deleted_ts=msg["ts"],ts=self.advance(),previous_message=msg))
++                await dm.poll()
++                self.assertFalse(dm.ready())
++                self.assertFalse(g.valid(ep.envelope))
++                last=await g.submit(invoke(a,preferred_backend="codex"));self.assertTrue(last.usable)
++                lp,lw=p.calls[-1]
++                self.assertNotIn("first_reply",lp.manifest)
++                self.assertFalse(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==ref for x in continuity(lw).get("image_workspace",[])))
++                self.assertFalse(j.items("action") or j.items("part") or g.ledger.pending())
++                self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),roles=("monolith",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),paired_dm=True,
++                   scheduling=Scheduling(image_cognition=True,image_recall=True,common_projection=True,shared_mind=True,unified_agency=True),
++                   options=dict(workspace=True,common_attention=True))
+diff --git a/contrib/pisces-h01/tests/test_projection_scope_race.py b/contrib/pisces-h01/tests/test_projection_scope_race.py
+new file mode 100644
+index 0000000..1b6036d
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_projection_scope_race.py
+@@ -0,0 +1,66 @@
++"""Deterministic signed scope-stop race at actual maintenance/workspace gate."""
++import asyncio
++from threading import Event
++from types import SimpleNamespace
++from unittest.mock import patch
++from continuity_fixture import AsyncCase
++from test_role_stop_admission import MailHarness
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity import cognitiond
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++
++class ProjectionScope(AsyncCase):
++    def exercise(self, mode, boundary="maintenance"):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                raise AssertionError("revoked launch")
++            async def stop():pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            dm=MailHarness(h,t)
++            async def wait(seconds):
++                if g.controls.scoped_stopped("monolith"):dm.go.set()
++                await asyncio.sleep(.005)
++            owner=Cognition(h,direct=dm,wait=wait)
++            entered=asyncio.Event();proceed=Event();loop=asyncio.get_running_loop()
++            board=g.compiler.workspace
++            target=cognitiond if boundary=="maintenance" else board
++            name="maintenance" if boundary=="maintenance" else "refresh"
++            actual=getattr(target,name)
++            def hold(*args,**kwargs):
++                loop.call_soon_threadsafe(entered.set)
++                if not proceed.wait(5):raise RuntimeError("barrier")
++                if mode=="generic":raise Rejected("not_permitted")
++                return actual(*args,**kwargs)
++            with patch.object(target,name,hold):
++                task=asyncio.create_task(owner.run())
++                await asyncio.wait_for(entered.wait(),5)
++                if mode=="force":await g.control("force")
++                else:
++                    await g.control("stop","monolith")
++                    if mode=="guard":g.controls.guard=lambda:False
++                proceed.set()
++                result=await asyncio.wait_for(task,10)
++            print(mode,boundary,"race",result["phase"],result["failures"],"control",g.controls.reason,
++                  "responder",len(dm.outcomes),"provider",len(p.calls),"units",len(j.items("unit")),
++                  "pending",g.ledger.pending(),flush=True)
++            self.assertFalse(seen or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            if mode=="scoped":
++                self.assertEqual(result["phase"],"stop")
++                self.assertFalse(result["failures"])
++                self.assertEqual(len(dm.outcomes),1)
++                self.assertTrue(dm.outcomes[0].usable)
++                self.assertEqual([x[0].envelope["role"] for x in p.calls],["responder"])
++            else:
++                self.assertEqual(result["phase"],"force" if mode=="force" else "operator_stop" if mode=="guard" else "controller_error")
++                self.assertFalse(dm.outcomes or p.calls or j.items("unit"))
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=120000,rounds=1)
++    def test_scoped_stop_before_maintenance_does_not_cancel_independent_response(self):self.exercise("scoped")
++    def test_scoped_stop_before_board_does_not_cancel_independent_response(self):self.exercise("scoped","board")
++    def test_real_force_not_hidden(self):self.exercise("force")
++    def test_global_guard_not_hidden(self):self.exercise("guard")
++    def test_generic_rejection_not_hidden(self):self.exercise("generic")
+diff --git a/contrib/pisces-h01/tests/test_scheduler_consolidation.py b/contrib/pisces-h01/tests/test_scheduler_consolidation.py
+index 3483622..398a955 100644
+--- a/contrib/pisces-h01/tests/test_scheduler_consolidation.py
++++ b/contrib/pisces-h01/tests/test_scheduler_consolidation.py
+@@ -64,6 +64,7 @@ class DecisionEquivalence(TestCase):
+         controls=SimpleNamespace(status=lambda role=None: (
+                  "role_stopped" if (role=="monolith" and mono_stop or
+                                     role=="responder" and resp_stop) else None),
++                 scoped_stopped=lambda role:False,
+                  room=lambda role:mono_room if role=="monolith" else resp_room,
+                  monotonic=lambda:0,left=lambda:1000)
+         ledger=SimpleNamespace(remaining=lambda:1,report=lambda:dict(providers={"codex":{"left":1}}))
