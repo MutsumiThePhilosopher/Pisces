@@ -225,7 +225,7 @@ class Tail(unittest.TestCase):
 
 class Handoff(unittest.TestCase):
     def setUp(self):
-        sc = fixture.Authorize()
+        sc = self.sc = fixture.Authorize()
         sc.setUp()
         self.addCleanup(sc.doCleanups)
         c = self.c = sc.c
@@ -263,6 +263,47 @@ class Handoff(unittest.TestCase):
         self.assertEqual(c.bind(), (hashed(c.obj), self.paid, c.book.inbox))
         self.assertLessEqual(len(canonical(c.obj).encode()), 2048)
         self.assertEqual(cadence.authorize(c.obj, c.template[0]).rest_ms, 0)
+
+    def test_readout_checks_interrupted_parent_once_then_clean_blocks(self):
+        from monitor import readout
+        from sandbox import managed_period as owner
+
+        c = self.c
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        previous = root / ("span-" + self.parent["id"])
+        previous.mkdir(mode=0o700)
+        owner.save(
+            previous, "authority", {"terms": self.parent, "stamp": hashed(self.parent)}
+        )
+        auth = {"terms": c.obj, "started": c.now}
+        older = c.template[1]
+        grant = cadence.authorize(c.obj, self.sc.fx.case.grant(self.paid))
+        first = {
+            "reason": late.PHASE,
+            "ok": False,
+            "recovered": True,
+            "prior_phase": tail.PHASE,
+        }
+        for i, seal in enumerate((first, {"reason": "rounds", "ok": True}), 1):
+            info = {
+                "start": c.now + i,
+                "carry": dict(
+                    older["carry"],
+                    span=c.obj["id"],
+                    authority=hashed(c.obj),
+                    inbox_start=c.now,
+                    block=i,
+                ),
+            }
+            args = root / "child", auth, info, grant, older
+            self.assertFalse(readout.funded_boundary(*args, seal))
+            with self.assertRaises(Rejected):
+                readout.funded_boundary(
+                    *args, dict(first, prior_phase="ownership_loss")
+                )
+            with self.assertRaises(Rejected):
+                readout.funded_boundary(*args, dict(seal, ok=not seal["ok"]))
+            older = info
 
     def test_not_transferable_to_other_authorities_or_histories(self):
         c = self.c

@@ -515,7 +515,10 @@ def funded_boundary(folder,auth,info,g,older,seal):
     policy=epoch.clock_policy(obj)
     timed=bool(policy)
     require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
-    late=not new and (obj["allow"]==period_late.FOLLOW or renewed)
+    recap=policy is epoch.cadence and obj["allow"]==epoch.cadence.tail.ALLOW
+    late=not new and (obj["allow"]==period_late.FOLLOW or renewed or recap)
+    if first and recap:
+        require(seal.get("prior_phase")==epoch.cadence.tail.PHASE,"recap_parent")
     if late:
         require(epoch.continuation(obj,period_late.PHASE) and not reviewed and "terminal" not in auth
                 and "crossing" not in auth and (not first or not seal["ok"] and
@@ -533,7 +536,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     if sharing:
         require(not reviewed and "terminal" not in auth and "crossing" not in auth,
                 "initiative_parent")
-        expected=policy.ALLOW
+        expected=epoch.cadence.tail.ALLOW if recap else policy.ALLOW
     if timed:
         require((sharing or "terminal" in auth) and policy.window(obj,auth["started"])
                 and funding["issued"]<=carry["origin"]<=auth["started"]
