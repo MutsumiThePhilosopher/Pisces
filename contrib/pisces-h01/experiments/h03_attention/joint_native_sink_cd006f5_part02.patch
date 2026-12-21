@@ -1,0 +1,431 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 82465e6..773f06b 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -258,13 +258,15 @@ class Ledger:
+         state = "running" if before.data["state"] == "reserved" else "cancelling"
+         x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
+         changes = [change("unit", e["request"], before, x)]
+-        if candidates:
+-            changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
+-        from .workspace import presentations
+-        changes.extend(presentations(self.j, e, m))
+-        from . import feedback
+-        changes.extend(feedback.presentations(self.j,e,m))
++        if not before.data.get("read_loan"):
++            if candidates:
++                changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
++            from .workspace import presentations
++            changes.extend(presentations(self.j, e, m))
++            from . import feedback
++            changes.extend(feedback.presentations(self.j,e,m))
+         if common_fair is not None:
++            require(not before.data.get("read_loan"),"read_loan_fair_credit")
+             changes.append(common_fair)
+         return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
+                            received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
+index ffabd98..a0ab74a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -232,7 +232,12 @@ class Host:
+         active = self.g.active
+         loan = active.read_loan if active and active.packet is p else None
+         if loan is not None:
+-            require(not binding and self.outer is None, "read_loan_origin")
++            require(self.outer is None,"read_loan_origin")
++            if loan.native_side:
++                require(binding is not None,"read_loan_origin")
++                loan.native_scope(self,binding)
++            else:
++                require(not binding,"read_loan_origin")
+             active.check_side_egress()
+         elif p.manifest.get("read_test"):
+             require(not binding and self.g.sessions.staged(p.envelope) and
+@@ -273,7 +278,7 @@ class Host:
+             await self.g.control("force")
+             self.wake.set()
+ 
+-    async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=()):
++    async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=(), read_loan=None):
+         """Issue one local native stretch. Never directly process a model-provided role."""
+         require(not reply or not self.g.cfg.unified_agency,"unified_author")
+         role = "responder" if reply else "monolith"
+@@ -289,7 +294,15 @@ class Host:
+         else:
+             require(not trigger or trigger.get("type") in
+                     ("manual-trigger","observation","action","merge","monolith-wake"), "trigger")
+-        runner = Launch(self, thread, role, reply, tuple(dependencies), tuple(sources))
++        segment = None
++        if read_loan is not None:
++            from .read_loan_guard import LocalReadLoan
++            require(type(read_loan) is LocalReadLoan and read_loan.native_side and not reply
++                    and not (dependencies or sources or trigger), "read_loan_origin")
++            segment = self.g.j.get("runtime", read_loan.ident, required=True).data["segment"]
++            read_loan.check(self.g, dict(role=role,thread=thread,segment=segment),booked=True)
++        runner = Launch(self, thread, role, reply, tuple(dependencies), tuple(sources),
++                        segment=segment,read_loan=read_loan)
+         self.launches[runner.segment] = runner
+         try:
+             return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+@@ -318,11 +331,12 @@ class Host:
+ 
+ 
+ class Launch:
+-    def __init__(self, host, thread, role, reply, dependencies, sources):
++    def __init__(self, host, thread, role, reply, dependencies, sources, *, segment=None, read_loan=None):
+         self.host, self.thread, self.role, self.reply = host, thread, role, reply
+         self.dependencies, self.sources = dependencies, sources
+         self.g, self.j = host.g, host.g.j
+-        self.segment, self.run, self.proc = uuid4(), None, None
++        self.segment, self.run, self.proc = segment or uuid4(), None, None
++        self.read_loan = read_loan
+         self.latest, self.units, self.jobs = {}, [], []
+         self.tool_refs = ()
+         self.verified_rows={}
+@@ -400,7 +414,10 @@ class Launch:
+ 
+     def check(self, role):
+         self.g.controls.check(role)
+-        if self.host.authorize:
++        if self.read_loan is not None:
++            require(role=="monolith","read_loan_origin")
++            self.read_loan.native_scope(self.host,self)
++        elif self.host.authorize:
+             self.host.authorize(self.thread, role)
+ 
+     def truncate(self, unit):
+@@ -460,7 +477,11 @@ class Launch:
+                          dialogue_trigger=self.reply.incoming if steps else None)
+         self.tool_refs=()
+         try:
+-            outcome = await self.g.submit(inv)
++            if self.read_loan is None:
++                outcome = await self.g.submit(inv)
++            else:
++                require(not self.units and role=="monolith","read_loan_origin")
++                outcome = await self.g.submit_read_loan(inv,self.read_loan)
+         except Rejected as exc:
+             # An elective drain can arrive between shellm's gap check and
+             # admission. No request, receipt, usage, model output or action
+@@ -480,6 +501,13 @@ class Launch:
+         self.units.append(outcome.id)
+         u = self.j.get("unit", outcome.id, required=True).data
+         self.latest[role] = u
++        if self.read_loan is not None:
++            from .read_loan_guard import observe_result
++            accepted=await asyncio.to_thread(observe_result,self,outcome)
++            boundary="side_observed" if accepted else "side_discarded"
++            self.finish="unknown" if outcome.state=="unknown" else boundary
++            return dict(request=outcome.id,role=role,boundary=boundary,usage=outcome.receipt.usage,
++                        effective=outcome.receipt.effort,elapsed_ms=u["elapsed_ms"])
+         from .providers.deep_wire import correctable
+         if not outcome.usable and role=="monolith" and correctable(u["receipt"]):
+             return await self.tools(outcome,inv)
+@@ -510,6 +538,8 @@ class Launch:
+ 
+     async def handle(self, op, data):
+         self.check(self.role)
++        if self.read_loan is not None:
++            require(op in ("model","gap","background","complete"),"read_loan_effect")
+         if op=="model":
+             return await self.call(data)
+         if op=="execute":
+@@ -531,6 +561,8 @@ class Launch:
+             return {}
+         if op=="background":
+             require(self.g.compiler.workspace and not self.run,"workspace_scope")
++            if self.read_loan is not None:
++                return {}
+             if self.g.native_producers is not None:
+                 await self.g.project_local(body)
+             else:
+@@ -566,7 +598,7 @@ class Launch:
+             return {}
+         if op=="complete":
+             require(not self.run or body==self.run, "run_changed")
+-            if self.run:
++            if self.run and self.read_loan is None:
+                 await asyncio.to_thread(presented, self.host.c, self.run)
+             return {}
+         require(op=="proposal" and uid(args[0])==self.run and not self.authorized
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+index d967f07..5237b01 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+@@ -4,7 +4,7 @@ from __future__ import annotations
+ import asyncio
+ from dataclasses import dataclass
+ 
+-from ..codec import key, parse, require
++from ..codec import Rejected, fields, hashed, key, parse, require
+ from .journal import change
+ 
+ 
+@@ -13,8 +13,9 @@ class ReadLoanCutWire:
+ 
+     external = False
+ 
+-    def __init__(self, journal, ordinary, side):
++    def __init__(self, journal, ordinary, side, *, required=b"", forbidden=b""):
+         self.journal, self.ordinary, self.side = journal, list(ordinary), side
++        self.required, self.forbidden = required, forbidden
+         self.before = asyncio.Event()
+         self.advance = asyncio.Event()
+         self.released = asyncio.Event()
+@@ -35,7 +36,8 @@ class ReadLoanCutWire:
+         self.before.set()
+         await self.advance.wait()
+         require(not self.side_requests and options["enabled"] is False
+-                and "tools" not in parse(body),"read_loan_wire_scope")
++                and "tools" not in parse(body) and self.required in body
++                and (not self.forbidden or self.forbidden not in body),"read_loan_wire_scope")
+         fence()
+         self.side_requests.append(request)
+         self.released.set()
+@@ -58,6 +60,17 @@ class LocalReadLoan:
+     parent: object
+     marker: object
+     ident: str
++    native_side: bool = False
++
++    def native_scope(self, host, launch):
++        j = host.g.j
++        row = j.get("runtime", self.ident, required=True).data
++        require(self.native_side and self.owner.h is host and launch.host is host
++                and launch.read_loan is self and host.launches.get(launch.segment) is launch
++                and row["schema"]=="pisces.read-loan/1" and row["id"]==self.ident
++                and (row["grant"],row["epoch"],row["segment"],row["thread"])
++                    == (j.grant,j.epoch,launch.segment,launch.thread)
++                and launch.role=="monolith" and not launch.reply, "read_loan_origin")
+ 
+     def check(self, gate, e, *, booked):
+         from .cognitiond import Cognition
+@@ -96,6 +109,10 @@ class LocalReadLoan:
+                     and (d["state"] == "reserved" if booked else
+                          d["state"] == "admitted" and d["request"] == e["request"]),
+                     "read_loan_binding")
++            if self.native_side and not booked:
++                binding=h.launches.get(d["segment"])
++                require(type(binding) is Launch,"read_loan_origin")
++                self.native_scope(h,binding)
+             t = j.get("thread", d["thread"], required=True)
+             require(t.ref == d["thread_ref"] and t.data["state"] == "runnable"
+                     and not t.data["waiting"] and not j.get("migration", d["thread"])
+@@ -108,3 +125,50 @@ class LocalReadLoan:
+         row = self.check(gate, envelope, booked=True)
+         return change("runtime", self.ident, row,
+                       {**row.data, "state": "admitted", "request": envelope["request"]}), row.ref
++
++
++def observe_result(launch, outcome):
++    """Seal a bounded B-only draft without returning model text to native shell."""
++    loan = launch.read_loan
++    j, g = launch.j, launch.g
++    with j._mutex:
++        loan.native_scope(launch.host, launch)
++        unit = j.get("unit", outcome.id, required=True)
++        u = unit.data
++        receipt = u["receipt"]
++        if not (u["state"] == "completed" and u["accounting"] == "known"
++                and u.get("presented") is not None and not u.get("cancel_at")
++                and not outcome.receipt.tools and receipt["remote_end"] and receipt["harness_end"]
++                and g.valid(u, effect=False) and g.inbox.deps.valid(u["readset"])):
++            return False
++        try:
++            booking = j.get("runtime",loan.ident,required=True)
++            booked=booking.data
++            thread = j.get("thread",launch.thread,required=True)
++            require(u.get("read_loan")==loan.ident and booked["state"]=="admitted"
++                    and booked["request"]==outcome.id and booked["thread_ref"]==thread.ref
++                    and (u["grant"],u["epoch"],u["thread"],u["segment"],u["role"],u["fence"])
++                        == (booked["grant"],booked["epoch"],booked["thread"],booked["segment"],
++                            "monolith",booked["fence"]),"side_result_binding")
++            response = outcome.receipt.response
++            require(type(response) is str and receipt["result_hash"] == hashed([response, ()]),
++                    "side_result_receipt")
++            raw = fields(parse(response, 4096), ("continuation",))
++            candidate=raw["continuation"]
++            require(type(candidate) is str and bool(candidate.strip()) and candidate.isprintable()
++                    and len(candidate.encode()) <= 512, "side_result_shape")
++        except Rejected:
++            return False
++        service = j.get("service", launch.segment, required=True)
++        ident = key("read-loan-result", loan.ident)
++        if j.get("cursor", ident):
++            return False
++        draft = {"schema":"pisces.read-loan-result/1","state":"pending_unverified",
++                 "thread":launch.thread,"thread_ref":thread.ref,"workset":thread.data["workset"],
++                 "segment":launch.segment,"run":launch.run,"grant":j.grant,"epoch":j.epoch,
++                 "unit":outcome.id,"unit_ref":unit.ref,"loan":loan.ident,"loan_ref":booking.ref,
++                 "readset":u["readset"],"fence":u["fence"],"continuation":candidate,
++                 "result_hash":receipt["result_hash"]}
++        j.emit("runtime.checkpoint",[change("cursor",ident,None,draft)],
++               [unit.ref,booking.ref,thread.ref,service.ref],{"side_result":"pending_unverified"})
++        return True
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/threads.py b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+index 3a0fc96..3b76748 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/threads.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+@@ -259,7 +259,8 @@ class Threads:
+             from .sessions import session_key
+             binding=self.j.get("session",session_key(tid,u.data["role"]),required=True)
+             require(u.data["thread"] == tid and u.data["revision"] == expected
+-                    and u.data["state"] == "completed" and not u.data["manifest"].get("read_test")
++                    and u.data["state"] == "completed" and not u.data.get("read_loan")
++                    and not u.data["manifest"].get("read_test")
+                     and u.data["epoch"]==self.j.epoch and u.data["grant"]==self.j.grant
+                     and u.data["session"]==binding.data["id"] and binding.data["status"] in ("cold","warm")
+                     and u.data["generation"]==binding.data["generation"], "semantic_source")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/transport.py b/contrib/pisces-h01/pisces_h01/continuity/transport.py
+index 9deaa1f..e5765fe 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/transport.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/transport.py
+@@ -87,8 +87,9 @@ def native_exchange(args):
+                     "effective", "elapsed_ms", "role"), ("outputs",) if result.get("boundary")=="tool_observed" else ())
+     require(invocation["role"] == result["role"], "response_role")
+     if limited:
+-        require(result["boundary"] in ("output_limit","proposal_rejected","tool_observed","tool_final") and result["role"]=="monolith"
+-                and os.getenv("LLM_USAGE_FILE") and result["usage"],"invalid_boundary")
++        require(result["boundary"] in ("output_limit","proposal_rejected","tool_observed","tool_final","side_observed","side_discarded") and result["role"]=="monolith"
++                and os.getenv("LLM_USAGE_FILE") and (result["usage"] or result["boundary"]=="side_discarded"),
++                "invalid_boundary")
+     else:
+         require(isinstance(result["response"], str) and
+                 0 < len(result["response"].encode()) <= meter.OUTPUT_FRAME, "response_role")
+diff --git a/contrib/pisces-h01/sandbox/profile.py b/contrib/pisces-h01/sandbox/profile.py
+index 9e7dc0d..fc99b9f 100644
+--- a/contrib/pisces-h01/sandbox/profile.py
++++ b/contrib/pisces-h01/sandbox/profile.py
+@@ -16,6 +16,7 @@ V1_COMMON = "807758d1c8fbfebae222d67cdbda81a4ea93769d6aefac55325babac2c3be997"
+ V1_RESPONDER = "0058ea1463ca2cc976cb8d7a872bcdac4e23ac80e851cfc30f806a1aaa98a325"
+ H00_SHELLM = "d3e494b41732f90b8670f6716c92fce8dd8b8cf8d4c96361e93e7f3ff46dce92"
+ SHELLM = "ec68c9187b80a3c1a5a55cadacd82ed5d747735348c571a27538181816c4d17f"
++SIDE_SHELLM = "d82cba894accda763334c6c540a41f56b7ad6f4b6120326b0c8de84c36772add"
+ BRIEF_STEP = "8763b8e29a03499a59e400e822e586df9a44d53191ab9cbe72ad23c999d70178"
+ STEP = "13e512f0546bbf1618810bc4306fed319df4a6eee934306478a7685a84729387"
+ MIXED_STEP = "9e7cd255e522708b3893af33cfc23f2dac48d8fc399e199066d2636a2fe51f78"
+@@ -95,7 +96,7 @@ def install(native, control, *, integrated=True):
+             and native.home == Path(env["HOME"]) and not (native.home / ".env").exists(),
+             "lab_required")
+     repo = native.repo
+-    allowed = (SHELLM,) if integrated else (SHELLM, H00_SHELLM)
++    allowed = (SHELLM, SIDE_SHELLM) if integrated else (SHELLM, SIDE_SHELLM, H00_SHELLM)
+     allowed_traj = (TRAJ,) if integrated else (TRAJ, H00_TRAJ)
+     require(digest(repo/"bin/chat") in ((CHAT,) if integrated else (CHAT,H00_CHAT)), "unpinned_chat")
+     require(digest(repo/"bin/shellm") in allowed and digest(repo/"bin/traj") in allowed_traj, "unpinned_shellm")
+diff --git a/contrib/pisces-h01/tests/test_archive_signed_paths.py b/contrib/pisces-h01/tests/test_archive_signed_paths.py
+new file mode 100644
+index 0000000..9378c13
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_archive_signed_paths.py
+@@ -0,0 +1,109 @@
++"""Cross-shard two-hop search in the opt-in signed history broker."""
++
++from continuity_fixture import AsyncCase, Provider
++
++from pisces_h01.codec import hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.cognition_archive import BoundedArchive
++from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++from pisces_h01.continuity.policy import MIXED, Scheduling
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.threads import Threads
++from sandbox.native import Native
++
++
++class ArchiveSignedPaths(AsyncCase):
++    def test_two_hops_cross_shards_without_query_matches_or_private_sources(self):
++        native = Native(self.home / "links", personal=True)
++        self.addCleanup(native.stop)
++        self.control = Control.create(
++            self.home / "links-control", native.id, native.root, {"h01_enabled": True}
++        )
++
++        async def run(j, _, gate, provider):
++            ts = Threads(j)
++            source = ts.open("Old log", delta={"note": "East gauge records three."})
++            endpoint = ts.get(source)[1].ref
++            for n in range(MAX_RECORDS + 1):
++                ts.open(f"Miscellaneous {n}", delta={"note": f"Wind pattern {n}."})
++            hidden = ts.open(
++                "Private",
++                domains=("private",),
++                delta={"note": "Unrelated private marker."},
++            )
++            private_ref = ts.get(hidden)[1].ref
++            medium = ts.open(
++                "Calibration", delta={"note": "A lamp marks the affected feed."}
++            )
++
++            def claim(thread, statement, support, *, revision=1, challenge=None):
++                row = {
++                    "cue": "Instrument",
++                    "statement": statement,
++                    "assessment": "contested" if challenge else "tentative",
++                    "supports": [support],
++                    "challenges": [challenge] if challenge else [],
++                }
++                refs = (support, challenge) if challenge else (support,)
++                return ts.revise(
++                    thread, revision, {"impression": row}, impression_refs=refs
++                )
++
++            middle = claim(medium, "This calibration explains the lamp.", endpoint)
++            seed_thread = ts.open("Case")
++            seed = claim(seed_thread, "Fenwick aquifer diagnostic.", middle)
++            secret = ts.open("Private interpretation")
++            untrusted = claim(secret, "Fenwick aquifer private marker.", private_ref)
++
++            options = {
++                "gate": gate,
++                "backend": provider.profile,
++                "binding": hashed("linked research"),
++            }
++            stock = BoundedArchive(**options)
++            trial = BoundedArchive(**options, linked=True)
++            (old,) = stock.shared_notes(("synthetic",), "Fenwick aquifer")
++            self.assertEqual(old["seed"]["ref"], seed)
++            self.assertEqual(old["linked"], [])
++            (hit,) = trial.shared_notes(("synthetic",), "Fenwick aquifer")
++            self.assertEqual(hit["seed"]["ref"], seed)
++            self.assertGreater(trial.last["eligible_records"], MAX_RECORDS)
++            self.assertEqual([r["ref"] for r in hit["linked"]], [middle, endpoint])
++            self.assertEqual(
++                hit["paths"],
++                [
++                    {
++                        "source": seed,
++                        "target": middle,
++                        "relation": "supports",
++                        "hop": 1,
++                    },
++                    {
++                        "source": middle,
++                        "target": endpoint,
++                        "relation": "supports",
++                        "hop": 2,
++                        "via_claim": middle,
++                    },
++                ],
++            )
++            self.assertNotIn(private_ref, str(hit))
++            self.assertNotIn(untrusted, str(hit))
++
++            # Current content under a new signed version cannot be substituted
++            # just to make an old provenance chain appear complete.
++            ts.revise(source, 1, {"note": "East gauge reading retracted."})
++            (after,) = trial.shared_notes(("synthetic",), "Fenwick aquifer")
++            self.assertEqual(after["seed"]["ref"], seed)
++            self.assertEqual([r["ref"] for r in after["linked"]], [middle])
++            self.assertNotIn(endpoint, str(after["paths"]))
++
++        self.drive(
++            run,
++            calls=6,
++            paired_dm=True,
++            policy_version=MIXED,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True, "synthetic_common_election": True},
++            extra=(Provider(companion(6, "synthetic")),),
++        )

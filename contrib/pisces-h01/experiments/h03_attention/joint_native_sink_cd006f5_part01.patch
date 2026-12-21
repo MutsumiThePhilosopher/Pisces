@@ -1,0 +1,781 @@
+diff --git a/bin/shellm b/bin/shellm
+index 38a13ad..e27d0f6 100755
+--- a/bin/shellm
++++ b/bin/shellm
+@@ -3017,7 +3017,7 @@ run_loop() {
+         # A managed, fully metered local stop has no executable output.
+         # The trusted adapter sets this tag in the fresh usage file, never in model text.
+         if [[ "${HEADLONG_H01_MANAGED:-}" == 2 && -z "$response" ]] &&
+-            jq -e '.h01_boundary == "output_limit" or .h01_boundary == "proposal_rejected" or .h01_boundary == "tool_final"' "$usage_file" >/dev/null 2>&1; then
++            jq -e '.h01_boundary == "output_limit" or .h01_boundary == "proposal_rejected" or .h01_boundary == "tool_final" or .h01_boundary == "side_observed" or .h01_boundary == "side_discarded"' "$usage_file" >/dev/null 2>&1; then
+             return 0
+         fi
+ 
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_endogenous_episode_inquiry.py b/contrib/pisces-h01/experiments/h03_attention/test_endogenous_episode_inquiry.py
+new file mode 100644
+index 0000000..3abde3c
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_endogenous_episode_inquiry.py
+@@ -0,0 +1,148 @@
++"""Acquired numeric episodes seed a topic with no seeded impression or task."""
++import asyncio
++from dataclasses import replace
++
++from pisces_h01.codec import Rejected, canonical, key
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.native import Host
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, message
++
++
++class EndogenousEpisodeInquiry(AsyncCase):
++    def exercise(self, *, new_reading, on=True):
++        async def scenario(j, tid, gate, adapter):
++            threads = Threads(j)
++            loop = gate.image_cognition
++            loop.inquiry_trial = True
++            loop.episode_inquiry_trial = on
++            other = threads.open()
++            distractor = threads.open()
++            resource = "receiver.phase.level"
++
++            def measurement(thread, ordinal, reading):
++                return message(thread, ordinal, canonical({"reading": reading}),
++                               source="phase-sensor", affects=(resource,))
++
++            async def acquire(thread, observation):
++                ident = await gate.inbox.receive(observation)
++                outcome = await gate.submit(invoke(thread, body="Read the current instrument sample."))
++                self.assertTrue(outcome.usable)
++                row = j.get("unit", outcome.id, required=True)
++                self.assertIn(ident, row.data["manifest"]["shown"])
++                return ident, row.ref
++
++            first_sample = measurement(other, 1, 11)
++            first, first_receipt = await acquire(other, first_sample)
++            previous, _ = threads.get(other)
++            threads.transition(other, previous.version, "archived", "observed episode retained")
++            for version in range(1, 102):
++                threads.revise(distractor, version, {"note": f"Unrelated item {version}."})
++            threads.transition(distractor, 102, "archived", "unrelated corpus")
++            self.assertGreater(j.events[threads.get(distractor)[1].ref]["seq"] -
++                               j.events[first_receipt]["seq"], 100)
++
++            newer = measurement(tid, 2, new_reading)
++            newer = replace(newer, occurred=max(newer.occurred, first_sample.occurred + 1))
++            acquired = await gate.inbox.receive(newer)
++            # A merely ingested but unread sample cannot seed an inquiry.
++            t, w = threads.get(tid)
++            threads.transition(tid, t.version, "dormant", "quiet before observing")
++            self.assertIsNone(loop.idle())
++            t, _ = threads.get(tid)
++            threads.transition(tid, t.version, "runnable", "read the received sample once")
++            outcome = await gate.submit(invoke(tid, body="Read the current instrument sample."))
++            self.assertTrue(outcome.usable)
++            unit = j.get("unit", outcome.id, required=True)
++            self.assertIn(acquired, unit.data["manifest"]["shown"])
++            self.assertEqual(threads.get(tid)[1], w)
++            self.assertNotIn("impression", w.data["material"])
++            self.assertIsNone(j.get("cursor", key("image-probe-deck", j.control.root)))
++            self.assertIsNone(j.get("cursor", key("image-dmn", j.control.root)))
++
++            before = len(adapter.calls)
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                await gate.inbox.project(owner.route)
++                self.assertFalse(list(gate.inbox.relevant(tid)))
++                t, _ = threads.get(tid)
++                threads.transition(tid, t.version, "dormant", "no open task")
++                await owner.opportunity()
++                enabled = on and new_reading != 11
++                if not enabled:
++                    self.assertIsNone(owner.foreground)
++                    self.assertEqual(len(adapter.calls), before)
++                    self.assertIsNone(j.get("cursor", key("image-dmn", j.control.root)))
++                    return
++                stretch = await asyncio.wait_for(owner.foreground, 15)
++                self.assertEqual(stretch.thread, tid)
++                await owner.finish()
++                self.assertEqual(len(adapter.calls), before + 1)
++                packet, wire = adapter.calls[-1]
++                self.assertEqual(packet.manifest["shown"], [])
++                self.assertTrue(packet.manifest["background_plan"])
++                fallback = key("native-inquiry", tid)
++                common = j.get("cursor", gate.native_producers.id)
++                self.assertIn(fallback, common.data["sources"])
++                payload = str(wire)
++                self.assertIn("native_inquiry", payload)
++                self.assertIn("consider_measurement_change", payload)
++                self.assertIn(resource, payload)
++                self.assertIn(first_receipt, payload)
++                self.assertIn(unit.ref, payload)
++                self.assertNotIn("Unrelated item 101.", payload)
++                self.assertNotIn("resolve_evidence_disagreement", payload)
++
++        self.drive(scenario, scheduling=Scheduling(image_cognition=True), rounds=1,
++                   options={"workspace": True, "synthetic_common_election": True})
++
++    def test_new_different_receipt_originates_its_own_idle_topic(self):
++        self.exercise(new_reading=19)
++
++    def test_same_value_with_same_present_input_stays_quiet(self):
++        self.exercise(new_reading=11)
++
++    def test_disabling_episode_only_path_stays_quiet(self):
++        self.exercise(new_reading=19, on=False)
++
++
++    def test_old_episode_edit_fences_unpresented_native_inquiry(self):
++        async def scenario(j, tid, gate, adapter):
++            threads = Threads(j)
++            older_thread = threads.open()
++            old = message(older_thread, 1, canonical({"reading": 11}),
++                          source="phase-sensor", affects=("receiver.phase.level",))
++            await gate.inbox.receive(old)
++            self.assertTrue((await gate.submit(invoke(older_thread))).usable)
++            t, _ = threads.get(older_thread)
++            threads.transition(older_thread, t.version, "archived", "historical evidence")
++            later = message(tid, 2, canonical({"reading": 19}),
++                            source="phase-sensor", affects=("receiver.phase.level",))
++            await gate.inbox.receive(replace(later, occurred=max(later.occurred, old.occurred + 1)))
++            self.assertTrue((await gate.submit(invoke(tid))).usable)
++            self.assertFalse(list(gate.inbox.relevant(tid)))
++            t, _ = threads.get(tid)
++            threads.transition(tid, t.version, "dormant", "quiet opportunity")
++            loop = gate.image_cognition
++            loop.inquiry_trial = loop.episode_inquiry_trial = True
++            self.assertEqual(loop.idle(), tid)
++
++            async def decline(packet, activity):
++                self.assertIn("native_inquiry", str(activity.sending()))
++                await gate.inbox.receive(replace(old, revision=2, phase="edited",
++                                                 content=canonical({"reading": 19})))
++                with self.assertRaisesRegex(Rejected, "stale_common_election"):
++                    await activity.present(packet.envelope["payload_hash"])
++                return bound_receipt(packet, "rejected", reason="changed_before_send",
++                                     calls=0, activity=None, usage=None)
++
++            adapter.run = decline
++            outcome = await gate.submit(invoke(tid))
++            unit = j.get("unit", outcome.id, required=True).data
++            self.assertFalse(outcome.usable)
++            self.assertNotIn("presented", unit)
++            self.assertEqual(unit["receipt"]["calls"], 0)
++
++        self.drive(scenario, scheduling=Scheduling(image_cognition=True),
++                   options={"workspace": True, "synthetic_common_election": True})
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_native_read_loan_sink.py b/contrib/pisces-h01/experiments/h03_attention/test_native_read_loan_sink.py
+new file mode 100644
+index 0000000..ec65149
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_native_read_loan_sink.py
+@@ -0,0 +1,121 @@
++"""Distinct native B stretch seals an inert draft; no B text reaches shellm."""
++import asyncio
++from threading import Event
++from unittest.mock import patch
++
++from deep_fixture import call, chat, profile
++from read_loan_records import reserve
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, message, replay
++
++from pisces_h01.codec import canonical, hashed, key
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.read_loan_guard import LocalReadLoan, ReadLoanCutWire
++
++
++class NativeReadLoanSink(AsyncCase):
++    def exercise(self, lost, delayed_ack=False):
++        async def run(j, tid, gate, provider):
++            entered = asyncio.Event()
++            release = Event()
++            loop = asyncio.get_running_loop()
++            draft_text = "Compare the amber calibration with the next reading."
++            response = canonical({"continuation": draft_text})
++            wire = ReadLoanCutWire(j, [chat(tools=[call("memory_read","index")]), chat(finish="length")],
++                                   None if lost else chat(response),
++                                   required=b"borrower-amber-calibration", forbidden=b"parent-cyan")
++            gate.providers["deepseek"] = DeepSeek(provider.profile, wire)
++            real_read = tools.read
++            await gate.inbox.receive(message(tid, 1, "parent-cyan"))
++
++            def held(*args):
++                loop.call_soon_threadsafe(entered.set)
++                if not release.wait(20):
++                    raise TimeoutError("test parent was not released")
++                return real_read(*args)
++
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                host.authorize = owner.authorize
++                with patch.object(tools, "read", side_effect=held) as read:
++                    await owner.opportunity()
++                    side = None
++                    try:
++                        await asyncio.wait_for(entered.wait(), 10)
++                        parent, = host.launches.values()
++                        marker = parent.read_park
++                        borrower = Threads(j).open("Independent amber question")
++                        original_work = Threads(j).get(borrower)[1]
++                        observation = await gate.inbox.receive(message(borrower, 2, "borrower-amber-calibration"))
++                        booking_id = reserve(owner, parent, marker, borrower)
++                        booking = j.get("runtime", booking_id, required=True).data
++                        wire.advance.set()
++                        if not delayed_ack:
++                            wire.ack.set()
++                        wire.finish.set()
++                        loan = LocalReadLoan(owner, parent, marker, booking_id, native_side=True)
++                        side = asyncio.create_task(host.step(borrower, read_loan=loan))
++                        if delayed_ack:
++                            await asyncio.wait_for(wire.released.wait(),10)
++                            release.set()
++                            await until(lambda: not parent.park_live(marker),8)
++                            wire.ack.set()
++                        bslice = await asyncio.wait_for(side, 15)
++                        self.assertEqual((bslice.id, bslice.thread, bslice.finish),
++                                         (booking["segment"], borrower, "unknown" if lost else "side_observed"))
++                        self.assertIsNotNone(bslice.run)
++                        self.assertNotEqual(bslice.run, parent.run)
++                        service = j.get("service", bslice.id, required=True)
++                        self.assertEqual((service.data["state"], service.data["run"]),
++                                         ("closed", bslice.run))
++                        request, = bslice.units
++                        signed = j.get("unit", request, required=True)
++                        self.assertIn(observation, signed.data["manifest"]["shown"])
++                        self.assertIsNotNone(signed.data["presented"])
++                        self.assertIsNone(j.get("cursor", "shown."+borrower))
++                        draft = j.get("cursor", key("read-loan-result", booking_id))
++                        if lost:
++                            self.assertIsNone(draft)
++                            self.assertIn(request, gate.ledger.pending())
++                        else:
++                            self.assertEqual((draft.data["state"],draft.data["continuation"],
++                                              draft.data["unit_ref"],draft.data["result_hash"]),
++                                             ("pending_unverified",draft_text,signed.ref,hashed([response,()])))
++                            self.assertFalse(gate.ledger.pending())
++                        self.assertEqual(parent.park_live(marker),not delayed_ack)
++                        self.assertIsNotNone(owner.foreground)
++                        self.assertEqual(read.call_count, 1)
++                        self.assertEqual(Threads(j).get(borrower)[1], original_work)
++                        self.assertFalse(any(r.data["thread"] == borrower for r in j.items("action").values()))
++                        self.assertEqual(wire.side_requests, [request])
++                    finally:
++                        release.set()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        if side and not side.done():
++                            await asyncio.wait_for(side, 10)
++                        if owner.foreground:
++                            await asyncio.wait_for(owner.foreground, 15)
++                            await owner.finish()
++                    await until(lambda: not host.launches, 5)
++                    presented = [j.get("unit", j.detail(i)["facts"]["request"]).data["thread"]
++                                 for i in j.order if j.events[i]["kind"]=="input.presented"]
++                    self.assertEqual(presented, [tid, borrower] if lost else [tid, borrower, tid])
++                    self.assertEqual(replay(self.control).checksum(), j.checksum())
++
++        self.drive(run, profile=profile(), scheduling=Scheduling(exploration=False, observe_read_park=True),
++                   options={"workspace":True}, rounds=2)
++
++    def test_native_parent_side_parent_and_inert_borrower_draft(self):
++        self.exercise(False)
++
++    def test_native_side_unknown_does_not_generate_draft_or_follow_on(self):
++        self.exercise(True)
++
++
++    def test_delayed_native_ack_after_parent_unparks_still_seals_inert_draft(self):
++        self.exercise(False, delayed_ack=True)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py
+index 2187e9c..b021212 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_cut.py
+@@ -50,11 +50,59 @@ class ReadLoanCut(AsyncCase):
+                         marker = parent.read_park
+                         borrower = Threads(j).open("Independent side candidate")
+                         ident = reserve(owner, parent, marker, borrower)
++                        if arm == "budget":
++                            self.assertIsNone(ident)
++                            self.assertEqual(gate.ledger.remaining(), 0)
++                            self.assertFalse(wire.side_requests)
++                            return
+                         booking = j.get("runtime", ident, required=True)
+                         loan = LocalReadLoan(owner, parent, marker, ident)
+                         inv = replace(invoke(borrower), segment=booking.data["segment"])
+                         binding = gate.sessions.bind(inv)
+                         normal = j.get("session", session_key(borrower, "monolith"))
++                        if arm == "price":
++                            report=gate.ledger.report()
++                            self.assertGreater(report["providers"]["deepseek"]["committed"],0)
++                            self.assertGreater(gate.ledger.remaining(),0)
++                            with self.assertRaisesRegex(Rejected,"cost_reservation"):
++                                await gate.submit_read_loan(inv,loan)
++                            self.assertEqual(gate.ledger.report(),report)
++                            self.assertEqual(j.get("runtime",ident,required=True).ref,booking.ref)
++                            self.assertFalse(wire.side_requests)
++                            return
++                        if arm == "coenable":
++                            from pisces_h01.continuity.resource_compute import Demand
++                            report=gate.ledger.report()
++                            # Existing trusted B handle cannot be combined with either
++                            # resource demand or an explicit override of default affinity.
++                            with self.assertRaisesRegex(Rejected,"read_loan_scope"):
++                                gate.enqueue(inv,compute_demand=Demand(600,500,1000),read_loan=loan)
++                            with self.assertRaisesRegex(Rejected,"read_loan_scope"):
++                                await gate.submit_read_loan(replace(inv,preferred_backend="codex"),loan)
++                            for flag in ("compute_rates","image_cognition"):
++                                # Turn on one confounding mode in isolation: the real
++                                # type/owner/park/booking validations remain in place.
++                                actual=getattr(gate,flag)
++                                self.assertIsNone(actual)
++                                try:
++                                    setattr(gate,flag,object())
++                                    with self.assertRaisesRegex(Rejected,"read_loan_scope"):
++                                        await gate.submit_read_loan(inv,loan)
++                                finally:
++                                    setattr(gate,flag,actual)
++                            mismatch=replace(inv,native=dict(inv.native,system="Changed owner policy."))
++                            with self.assertRaisesRegex(Rejected,"read_loan_session_scope"):
++                                await gate.submit_read_loan(mismatch,loan)
++                            oversized=replace(inv,native=dict(inv.native,messages=[
++                                {"role":"user","content":"detail " * 4000}]))
++                            with self.assertRaisesRegex(Rejected,"focus_unavailable"):
++                                await gate.submit_read_loan(oversized,loan)
++                            self.assertEqual(gate.ledger.report(),report)
++                            self.assertEqual(j.get("runtime",ident,required=True).ref,booking.ref)
++                            self.assertFalse(wire.side_requests)
++                            self.assertEqual(j.get("session",session_key(borrower,"monolith")),normal)
++                            self.assertEqual(replay(self.control).checksum(),j.checksum())
++                            return
+                         adapter = gate.providers["deepseek"]
+                         warm = Transcript("ordinary warm payload", time.monotonic()+90, True,
+                                           ("synthetic",), 42)
+@@ -110,6 +158,10 @@ class ReadLoanCut(AsyncCase):
+                                              "unknown" if arm == "after_present" else "completed")
+                         if arm == "after_present":
+                             self.assertIn(request, gate.ledger.pending())
++                            self.assertGreater(gate.ledger.remaining(),0)
++                            with self.assertRaisesRegex(Rejected,"reconciliation_required"):
++                                await gate.submit(invoke(borrower))
++                            self.assertEqual(wire.side_requests,[request])
+                         with self.assertRaisesRegex(Rejected, "read_loan_binding"):
+                             await gate.submit_read_loan(inv, loan)
+                         self.assertEqual(replay(self.control).checksum(), j.checksum())
+@@ -125,7 +177,12 @@ class ReadLoanCut(AsyncCase):
+                             await asyncio.wait_for(owner.foreground, 15)
+                             await owner.finish()
+ 
+-        self.drive(run, profile=profile(), options={"workspace": True},
++        grant_calls=1 if arm=="budget" else 15
++        configured=profile(max_input=16_000) if arm=="coenable" else profile(calls=grant_calls)
++        if arm=="price":
++            configured=profile(max_input=16_000,tariff="synthetic-test",cache_price=1_000_000,
++                               input_price=1_000_000,output_price=1_000_000,cost_cap=26_000)
++        self.drive(run, calls=grant_calls, profile=configured, options={"workspace": True},
+                    scheduling=Scheduling(exploration=False, observe_read_park=True), rounds=2)
+ 
+     def test_lost_park_before_egress(self):
+@@ -136,3 +193,12 @@ class ReadLoanCut(AsyncCase):
+ 
+     def test_lost_terminal_after_ack_remains_unknown(self):
+         self.exercise("after_present")
++
++    def test_bound_side_rejects_resource_fairness_scope_and_wide_or_conflicting_binding(self):
++        self.exercise("coenable")
++
++    def test_park_with_no_native_permit_does_not_book_side(self):
++        self.exercise("budget")
++
++    def test_manual_side_cannot_exceed_native_monetary_cap(self):
++        self.exercise("price")
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_read_loan_presentation_isolation.py b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_presentation_isolation.py
+new file mode 100644
+index 0000000..48603ee
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_read_loan_presentation_isolation.py
+@@ -0,0 +1,106 @@
++"""Factual side presentation leaves the borrower's ordinary input unseen."""
++import asyncio
++from dataclasses import replace
++from threading import Event
++from unittest.mock import patch
++
++from deep_fixture import call, chat, profile
++from read_loan_records import reserve
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, message, replay
++from test_world import atom, define
++
++from pisces_h01.continuity import tools
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.read_loan_guard import LocalReadLoan, ReadLoanCutWire
++from pisces_h01.continuity.workspace import seen
++from pisces_h01.runtime import session
++
++
++class SidePresentationIsolation(AsyncCase):
++    def test_genuine_loan_preserves_borrower_deltas_and_world_broadcast_for_ordinary_turn(self):
++        async def run(j,tid,gate,provider):
++            with session(self.control,now=j.clock) as r:
++                define(r,"gauge")
++                r.report(atom("gauge","North stationary"),j.control.root,"fixture-source",
++                         "independent",source_class="document_claim")
++            entered=asyncio.Event()
++            release=Event()
++            loop=asyncio.get_running_loop()
++            wire=ReadLoanCutWire(j,[chat(tools=[call("memory_read","index")]),
++                                   chat(finish="length"),chat("Ordinary borrower result.")],
++                                    chat("Side accounting only."))
++            gate.providers["deepseek"]=DeepSeek(provider.profile,wire)
++            read=tools.read
++            def held(*args):
++                loop.call_soon_threadsafe(entered.set)
++                if not release.wait(15):
++                    raise TimeoutError("fixture did not release reader")
++                return read(*args)
++
++            async with Host(gate,self.native) as host:
++                owner=Cognition(host)
++                host.authorize=owner.authorize
++                pending=None
++                with patch.object(tools,"read",side_effect=held):
++                    await owner.opportunity()
++                    try:
++                        await asyncio.wait_for(entered.wait(),10)
++                        parent,=host.launches.values()
++                        marker=parent.read_park
++                        borrower=Threads(j).open("Independent borrower")
++                        delivered=await gate.inbox.receive(message(borrower,42,"Borrower-specific evidence."))
++                        ident=reserve(owner,parent,marker,borrower)
++                        booked=j.get("runtime",ident,required=True).data
++                        loan=LocalReadLoan(owner,parent,marker,ident)
++                        self.assertIsNone(j.get("cursor","shown."+borrower))
++                        pending=asyncio.create_task(gate.submit_read_loan(
++                            replace(invoke(borrower),segment=booked["segment"]),loan))
++                        await asyncio.wait_for(wire.before.wait(),10)
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        side=await asyncio.wait_for(pending,10)
++                        self.assertFalse(side.usable)
++                        side_unit=j.get("unit",side.id,required=True).data
++                        self.assertEqual(side_unit["state"],"completed")
++                        self.assertIsNotNone(side_unit.get("presented"))
++                        self.assertIn(delivered,side_unit["manifest"]["shown"])
++                        world_parts=[p for p in side_unit["manifest"]["included"]
++                                     if p["kind"]=="broadcast"]
++                        self.assertTrue(world_parts,"side must have a real native world broadcast")
++                        reported_world={p["id"] for p in world_parts}
++                        # Take snapshots before ordinary B can legitimately advance them.
++                        shown_after_side=j.get("cursor","shown."+borrower)
++                        seen_after_side=[j.get("access",seen(borrower,item)) for item in reported_world]
++                        available_after_side={ident for ident,_ in gate.inbox.relevant(borrower)}
++                    finally:
++                        release.set()
++                        wire.advance.set()
++                        wire.ack.set()
++                        wire.finish.set()
++                        if pending and not pending.done():
++                            pending.cancel()
++                            await asyncio.gather(pending,return_exceptions=True)
++                        if owner.foreground:
++                            await asyncio.wait_for(owner.foreground,15)
++                            await owner.finish()
++            ordinary=await gate.submit(invoke(borrower))
++            self.assertTrue(ordinary.usable,ordinary)
++            unit=j.get("unit",ordinary.id,required=True).data
++            ordinary_world={p["id"] for p in unit["manifest"]["included"] if p["kind"]=="broadcast"}
++            self.assertEqual(
++                (shown_after_side,any(seen_after_side),delivered in available_after_side,
++                 delivered in unit["manifest"]["shown"],reported_world<=ordinary_world),
++                (None,False,True,True,True),
++                "side audit must not consume normal borrower evidence",
++            )
++            factual=[j.detail(ref)["facts"] for ref in j.order
++                     if j.events[ref]["kind"]=="input.presented"
++                     and j.detail(ref)["facts"]["request"]==side.id]
++            self.assertEqual(len(factual),1)
++            self.assertIn(delivered,factual[0]["inputs"])
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,profile=profile(),options={"workspace":True},
++                   scheduling=Scheduling(exploration=False,observe_read_park=True),rounds=2)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+index 3b35924..9d31ec9 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -61,6 +61,7 @@ class BoundedArchive:
+         pages=24,
+         page_rows=6,
+         page_bytes=8192,
++        linked=False,
+     ):
+         self.j = gate.j
+         self.grant = gate.grant
+@@ -86,6 +87,9 @@ class BoundedArchive:
+         self.domains = frozenset(backend.domains)
+         self.pages, self.page_rows, self.page_bytes = pages, page_rows, page_bytes
+         self.binding = binding
++        if type(linked) is not bool:
++            raise ValueError("linked archive admission")
++        self.linked = linked
+         self.encoder = encoder
+         self.last = None
+ 
+@@ -176,7 +180,26 @@ class BoundedArchive:
+                             kind="impression",
+                             status=claim["assessment"],
+                             text=claim["cue"] + " " + claim["statement"],
++                            links=tuple(
++                                {
++                                    "ref": citation,
++                                    "kind": "workset",
++                                    "relation": relation,
++                                }
++                                for refs, relation in (
++                                    (claim["supports"], "supports"),
++                                    (claim["challenges"], "challenges"),
++                                )
++                                for citation in refs
++                            ),
+                         )
++                        if not self.linked:
++                            records[ref, "impression"].pop("links")
++                        if self.linked and (ref, "workset") in records:
++                            records[ref, "workset"]["bridge"] = {
++                                "ref": ref,
++                                "kind": "impression",
++                            }
+             cursor = page.get("next")
+             if cursor is None:
+                 break
+@@ -215,6 +238,8 @@ class BoundedArchive:
+                     for hit in rank(tail[start : start + size])
+                 )
+             hits = rank(finalists)
++        if _common and self.linked:
++            hits = self._expand(hits, records, rank, cognition_memory.MAX_LINKS)
+         self.last = {
+             "pages": count,
+             "exhausted": cursor is None,
+@@ -231,3 +256,39 @@ class BoundedArchive:
+             ),
+         }
+         return hits
++
++    @staticmethod
++    def _expand(hits, records, rank, max_links):
++        """Close only chosen seeds over exact loaded refs; no second archive scan."""
++
++        def key(row):
++            return row["ref"], row["kind"]
++
++        result = []
++        for hit in hits:
++            seed_key = key(hit["seed"])
++            seed = records[seed_key]
++            pool = {seed_key: seed}
++            for first in seed.get("links", ())[:max_links]:
++                middle = records.get(key(first))
++                if middle is None:
++                    continue
++                pool[key(middle)] = middle
++                if first["relation"] != "supports" or not middle.get("bridge"):
++                    continue
++                bridge = records.get(key(middle["bridge"]))
++                if bridge is None:
++                    continue
++                pool[key(bridge)] = bridge
++                for second in bridge.get("links", ())[:max_links]:
++                    target = records.get(key(second))
++                    if target and second["relation"] == "supports":
++                        pool[key(target)] = target
++            # MAX_LINKS^2+2*MAX_LINKS+1 = 81, below the native ranker's 96.
++            expanded = next(
++                (item for item in rank(pool.values()) if key(item["seed"]) == seed_key),
++                None,
++            )
++            if expanded is not None:
++                result.append(expanded)
++        return result
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py
+new file mode 100644
+index 0000000..de5fb22
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_episodes.py
+@@ -0,0 +1,80 @@
++"""Synthetic-only idle questions from acquired numeric observations."""
++from heapq import nlargest
++from math import isfinite
++
++from ..codec import Rejected, key, parse
++from .cognition_motivation import Wander
++from .scope import RETRACTIONS
++
++LIMIT = 256
++
++
++def acquired(j, allowed):
++    """Join the recent native receipts to their exact current observer inputs.
++
++    Scans a bounded number of qualifying receipt records. The content is
++    trusted as an observed reading, never as a conclusion about the world.
++    """
++    units = nlargest(LIMIT, (u for u in j.items("unit").values()
++        if u.data["state"] == "completed" and u.data["role"] == "monolith"
++        and u.data.get("presented") is not None and set(u.domains) <= allowed
++        and not u.data["manifest"].get("read_test") and u.data["manifest"]["shown"]),
++        key=lambda u: j.events[u.ref]["seq"])
++    episodes = {}
++    for unit in units:
++        for ident in unit.data["manifest"]["shown"]:
++            if ident in episodes:
++                continue
++            row = j.get("inbox", ident)
++            if not row or not set(row.domains) <= allowed:
++                continue
++            o = row.data["observation"]
++            if (o["phase"] not in ("final", "edited") or o["coverage"] != "sample"
++                    or o["source"] == "paired.dm" or len(o["effects"]) != 1
++                    or o["uncertainty_ms"] is not None):
++                continue
++            head = j.get("stream", key("segment", o["source"], o["segment"]))
++            if not head or head.data["id"] != ident or not set(head.domains) <= allowed:
++                continue
++            try:
++                value = parse(o["content"], 128)
++            except Rejected:
++                continue
++            if type(value) is not dict or set(value) != {"reading"}:
++                continue
++            reading = value["reading"]
++            if type(reading) not in (int, float) or not (abs(reading) <= 10**12 and isfinite(reading)):
++                continue
++            # An unrelated reader may have seen this observation, but it
++            # cannot attest acquisition for the identity's other thread.
++            if unit.data["thread"] not in o["threads"]:
++                continue
++            episodes[ident] = dict(input=ident, ref=row.ref, receipt=unit.ref,
++                ordinal=row.data["ordinal"], at=o["occurred"], thread=unit.data["thread"],
++                stream=head.ref, source=o["source"], channel=o["effects"][0], value=reading)
++    return tuple(sorted(episodes.values(), key=lambda item: -item["ordinal"]))
++
++
++def question(loop, tid, workset, allowed, *, episodes=None):
++    if (not loop.inquiry_trial or not loop.episode_inquiry_trial
++            or not loop.g.native_producers or loop.j._domain != "synthetic"):
++        return None
++    episodes = acquired(loop.j, allowed) if episodes is None else episodes
++    # Only the most recent acquired sample of this exact thread can seed a
++    # question. A matching previous reading cancels it; do not search farther
++    # back just to find a discrepancy.
++    new = next((r for r in episodes if r["thread"] == tid), None)
++    if not new or any(k in loop.g.inbox.deps.pending for k in (new["channel"], RETRACTIONS)):
++        return None
++    old = next((r for r in episodes if r["ordinal"] < new["ordinal"]
++                and r["source"] == new["source"] and r["channel"] == new["channel"]), None)
++    if not old or old["at"] >= new["at"] or old["value"] == new["value"]:
++        return None
++    refs = tuple(dict.fromkeys((workset.ref, old["ref"], old["receipt"],
++                               new["ref"], new["receipt"])))
++    ident = key("image-episode-inquiry", tid, workset.ref, old["input"], new["input"])
++    def reading(item):
++        return {k: item[k] for k in ("input", "ref", "receipt", "at", "value")}
++    return Wander(ident, loop.j._domain, tid, 1, refs), dict(
++        cue=new["channel"], source=new["source"], earlier=reading(old), later=reading(new),
++        purpose="consider_measurement_change", causal_explanation="unknown")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 2d58d46..7a0a3cb 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
+ from heapq import nlargest
+ 
+ from ..codec import Rejected, hashed, key, require
++from . import cognition_episodes as episodes
+ from . import cognition_feedback as feedback
+ from . import cognition_memory as memory
+ from . import cognition_motivation as motivation
+@@ -32,6 +33,7 @@ class CognitiveLoop:
+         # Opt-in candidate for synthetic acceptance only, never set by runtime config.
+         self.inquiry_trial = False
+         self.feedback_trial = False
++        self.episode_inquiry_trial = False
+ 
+     def use_bounded_archive(self, profile, binding, *, encoder=None):
+         """Explicit trial opt-in; default runtime and provider prefix remain untouched."""
+@@ -422,7 +424,7 @@ class CognitiveLoop:
+         return replace(state, deferred=tuple(replace(d, inquiry_id=inquiry_id)
+                     if d.thread == tid else d for d in state.deferred))
+ 
+-    def _inquiry(self, tid, workset, allowed):
++    def _inquiry(self, tid, workset, allowed, *, trace=None):
+         """Reconstruct a source-bound question, never an operator-supplied topic."""
+         if not self.inquiry_trial:
+             return None
+@@ -431,7 +433,9 @@ class CognitiveLoop:
+         supports = tuple(claim.get("supports", ()))
+         challenges = tuple(claim.get("challenges", ())) if claim.get("assessment") == "contested" else ()
+         refs = tuple(dict.fromkeys((workset.ref, *supports, *challenges)))
+-        if not supports or not self.fresh_refs(refs, allowed):
++        if not supports:
++            return episodes.question(self,tid,workset,allowed,episodes=trace)
++        if not self.fresh_refs(refs, allowed):
+             return None
+         basis = None
+         workspace = self.g.compiler.workspace
+@@ -484,6 +488,8 @@ class CognitiveLoop:
+         wanders=[]
+         viewers=set()
+         selected, inquiries, hypothesis, probes = {}, {}, (), ()
++        trace=episodes.acquired(j,allowed) if (
++            self.inquiry_trial and self.episode_inquiry_trial and self.g.native_producers) else None
+         for tid,t in sorted(j.items("thread").items()):
+             w=j.get("workset",tid)
+             if (not w or t.data["state"]!="dormant" or t.data["waiting"] or
+@@ -492,10 +498,10 @@ class CognitiveLoop:
+                 continue
+             im=w.data["material"].get("impression",{})
+             refs=tuple(dict.fromkeys([w.ref,*im.get("supports",[]),*im.get("challenges",[])]))
+-            if len(refs)<2 or not self.fresh_refs(refs,allowed):
+-                continue
+-            inquiry = self._inquiry(tid, w, allowed)
++            inquiry = self._inquiry(tid, w, allowed,trace=trace)
+             if inquiry is None:
++                if len(refs)<2 or not self.fresh_refs(refs,allowed):
++                    continue
+                 wander = motivation.Wander(key("image-idle-wander",tid),j._domain,tid,1,refs)
+             else:
+                 wander = inquiry[0]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py b/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
+index 88439bd..4defb78 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/diagnostics.py
+@@ -125,7 +125,7 @@ def service(view,u):
+     return dict(state=known(x["state"],("active","closed")),role=one(x["role"],ROLES),
+         code=code if type(code) is int and -255<=code<=255 else None,
+         terminal=known(x.get("reason"),(None,"local_final","stale","budget","drain","yield",
+-           "time_margin","proposal_rejected","output_limit","failed","revoked","cancelled","unknown",
++           "time_margin","side_observed","side_discarded","proposal_rejected","output_limit","failed","revoked","cancelled","unknown",
+            "rejected")),units=len(x.get("units",[])),jobs=len(x.get("jobs",[])),
+         errors=counter(x.get("errors",[]),REFUSALS))
+ 
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index cfa68fb..dce0560 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -468,7 +468,7 @@ class Gateway:
+             service=self.providers[binding["provider"]]
+             if hasattr(service,"replace_scope"):
+                 service.replace_scope(binding["replaces"],binding["id"])
+-        if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
++        if loan is None and self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test"):
+             await self.compiler.workspace.update()
+         exchanges=()
+         if self.grant.paired_dm and inv.role=="monolith" and not binding.get("read_test"):
