@@ -351,6 +351,10 @@ class Launch:
             require(self.reply and self.reply.allow_notes, "notes_order")
         if self.reply:
             self.reply.check(role)
+        if role=="notes" and "notes" not in self.g.grant.backends[self.g.grant.primary].roles:
+            # A read-only notes policy still lets the responder consult old
+            # notes. Skip the optional rewrite before creating a model unit.
+            return dict(role="notes",boundary="notes_read_only")
         prompt = fields(req["prompt"], ("system","max_output","messages"))
         prompt["max_output"] = min(integer(prompt["max_output"],1),
                                    self.g.grant.receive if role=="monolith" else self.g.grant.ordinary_receive)

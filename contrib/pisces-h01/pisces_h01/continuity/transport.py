@@ -77,6 +77,10 @@ def native_exchange(args):
                       prompt=dict(system=system_text(args,maximum=meter.FIELD), messages=parse(raw, MAX),
                                   max_output=integer(int(args[3]), 1, 2**20)))
     result = request("model", invocation)
+    if result.get("boundary") == "notes_read_only":
+        require(result == dict(role="notes", boundary="notes_read_only")
+                and invocation["role"] == "notes", "invalid_boundary")
+        return  # Empty note output leaves the current file untouched.
     if result.get("boundary") == "unconfirmed_recap":
         require(result == dict(role="recap", boundary="unconfirmed_recap")
                 and invocation["role"] == "recap", "invalid_boundary")
