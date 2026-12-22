@@ -116,6 +116,7 @@ class Exchange:
         self.used=False
         self.claimed=False
         self.priority=False
+        self.initiative=False
         self.result=None
         self.root=store.root if store is not None else None
 
@@ -124,14 +125,18 @@ class Exchange:
         self.permitted()
         require(0<=self.elapsed()-self.start<270,"slack_deadline")
 
-    def rate(self,name,seconds,additional=None):
+    def check_rate(self,name,seconds):
         path=self.root/name
         now=self.store.clock()
         if os.path.lexists(path):
             last=self.store.read(path)
             if now-number(last["at"])<seconds:
                 raise Rejected("cooldown")
-        atomic(path,canonical(dict(at=now,**(additional or {}))).encode())
+        return now
+
+    def rate(self,name,seconds,additional=None):
+        now=self.check_rate(name,seconds)
+        atomic(self.root/name,canonical(dict(at=now,**(additional or {}))).encode())
 
     def begin(self,kind,*,period_start=None,inbox=None,before_claim=None,durable=None,
               revisions=False,active_start=None):
@@ -228,7 +233,10 @@ class Exchange:
                 not os.path.lexists(self.root/("reserved-"+key("slack.out",uid(ident)))),
                 "binding_changed")
         if initiative:
-            self.rate("initiative",REPEAT)
+            # A controller can abandon a ticket before it submits the first
+            # part. Check for an existing group here without starting another.
+            self.check_rate("initiative",REPEAT)
+        self.initiative=initiative
         self.priority=self.claimed=True
         self.grant=ticket(dict(real=self.real,kind="note",instance=ident,
                                address=address(self.seed,self.binding)),self.real)
@@ -254,6 +262,8 @@ class Exchange:
             prior=self.store.read(recent) if os.path.lexists(recent) else {}
             keep={d:stamp for d,stamp in prior.items() if t-stamp<REPEAT}
             require(digest not in keep,"repeat")
+            if self.initiative:
+                self.check_rate("initiative",REPEAT)
             self.rate("outbound",3 if self.priority else MIN_SEND)
             keep[digest]=t
             atomic(recent,canonical(keep).encode())
@@ -264,6 +274,10 @@ class Exchange:
             vault.sync_dir(self.root)
             self.check()
             require(self.elapsed()-self.start<=260,"slack_deadline")
+            if self.initiative:
+                # The operator holds the shared store lock. Reserve before
+                # the irreversible call, including calls with a lost ACK.
+                self.rate("initiative",REPEAT)
             if self.real:
                 require(os.geteuid()==0 and self.store.root==slack_pair.ROOT and self.store.rpc is api.https,
                         "operator_only")

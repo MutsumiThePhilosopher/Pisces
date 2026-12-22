@@ -311,6 +311,13 @@ class Job:
                 self.g.controls.monotonic() < self.deadline), "tool_expired")
         self.b.check(self.u)
 
+    def check_admitted_post(self):
+        """Only for the current part of a validated, journalled Slack product."""
+        require(not self.cancelled and not self.g.draining and self.product and
+                self.pending and self.pending["operation"] == "slack" and
+                self.pending["intent"] == hashed(self.product), "job_cancelled")
+        self.b.check(self.u)
+
     def checked_result(self, receipt, raw):
         """Return an audited outcome. This check never admits work or publishes a delta."""
         require(not self.cancelled and not self.g.draining, "job_cancelled")
@@ -611,7 +618,7 @@ class Job:
                                 not await asyncio.to_thread(stage.compare),"standalone_message")
                         op,parts,version=self.product
                         await self.begin("slack",hashed(self.product))
-                        result=await self.b.messenger.group(self.u,op,parts,version,guard=self.check)
+                        result=await self.b.messenger.group(self.u,op,parts,version,job=self)
                         if "unknown" not in result["parts"]:
                             self.receipt(hashed(result))
                         report.stdout=canonical(result)+"\n"

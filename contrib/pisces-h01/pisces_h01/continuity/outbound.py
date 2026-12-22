@@ -135,7 +135,7 @@ class Outbound:
         finally:
             revoke(self.c,ticket)
 
-    async def part(self, intent, text, check, refs):
+    async def part(self, intent, text, check, refs, post_check):
         ident = intent["id"]
         check()
         require(not self.j.get("part",ident),"part_spent")
@@ -144,8 +144,13 @@ class Outbound:
             refs,dict(purpose=intent["purpose"],index=intent["index"]))
         proof = {}
         state,reason = "unknown","receipt_missing"
+        def dispatch():
+            # A slow reservation cannot admit an expired tool. After admission
+            # only this exact part runs under the operator's bounded Slack lease.
+            check()
+            return self._post(intent,text,post_check,proof)
         try:
-            state = await asyncio.to_thread(self._post,intent,text,check,proof)
+            state = await asyncio.to_thread(dispatch)
             reason = None
         except (Rejected,Fault) as e:
             if not proof:
@@ -161,12 +166,19 @@ class Outbound:
             [row.ref,*proof.values()],dict(index=intent["index"],state=state))
         if self.blocked:
             await self.g.control("force")
-        return state,ref
+        return state,ref,reason
 
-    async def group(self, u, op, parts, version, *, guard=None):
+    async def group(self, u, op, parts, version, *, job=None):
+        require((op=="reply" and job is None) or
+                (op in ("share","answer") and job is not None and job.u is u and
+                 job.product==(op,parts,version)), "part_scope")
         def check():
-            if guard:
-                guard()
+            if job is not None:
+                job.check()
+            self.check(u,op,version)
+        def post_check():
+            if job is not None:
+                job.check_admitted_post()
             self.check(u,op,version)
         if op=="answer":
             group=key("followup",u["thread"])
@@ -175,6 +187,7 @@ class Outbound:
         start=2 if op=="reply" else 1
         require(parts and len(parts)+start-1<=self.g.grant.reply_parts,"message_parts")
         statuses=[]
+        reason=None
         refs=[self.j.get("unit",u["request"],required=True).ref]
         async with self.sending:
             try:
@@ -191,15 +204,20 @@ class Outbound:
                     intent=dict(id=ident,group=group,index=index,request=u["request"],version=version,
                         thread=u["thread"],purpose=op,grant=self.j.grant,epoch=self.j.epoch,
                         total=len(parts)+start-1,digest=hashed(text))
-                    state,ref = await self.part(intent,text,check,refs)
+                    state,ref,reason = await self.part(intent,text,check,refs,post_check)
                     statuses.append(state)
                     refs=[ref]
                     if state not in ACK:
                         break
-            except (Rejected,Fault):
+            except (Rejected,Fault) as exc:
+                reason=str(exc)
                 statuses.append("withheld")
-        return dict(purpose=op,parts=statuses,requested=len(parts),
+        result=dict(purpose=op,parts=statuses,requested=len(parts),
                     confirmed=sum(s=="sent" for s in statuses),simulation=not self.d.real)
+        if reason in ("cooldown","outbound_cooldown","tool_expired","stale_message",
+                      "initiative_suspended","job_cancelled"):
+            result["reason"]=reason
+        return result
 
     async def open(self, reply, action, initial):
         data = reply.data
