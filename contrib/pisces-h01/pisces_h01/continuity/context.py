@@ -445,7 +445,7 @@ class Compiler:
             last=j.get("action",inv.prior_jobs[-1],required=True)
             if last.data.get("web_observations"):
                 from .public import timed_out_pages
-                observed=timed_out_pages(last.data,j.events[last.ref]["refs"])
+                observed=timed_out_pages(last.data,j.events[last.ref].get("refs", ()))
                 if observed:
                     data["public_observations"]=observed
                     if fits():

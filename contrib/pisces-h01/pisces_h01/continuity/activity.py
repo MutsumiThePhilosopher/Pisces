@@ -222,7 +222,7 @@ def recent_public(j, grant, inv, backend):
             unit = j.get("unit", x["request"])
             if not unit or unit.data["segment"] == inv.segment:
                 continue
-            observed = read_outcomes(x, event["refs"])
+            observed = read_outcomes(x, event.get("refs", ()))
             if observed:
                 counts.update(observed.values())
                 domains.update(row.domains)
@@ -248,6 +248,8 @@ def classify(x, parents=()):
     if "web" in effects:
         from .public import read_outcomes
         statuses=list(read_outcomes(x, parents).values())
+        if not statuses:
+            return None
         return dict(kind="public_read" if "ok" in statuses else "public_request",
                     outcomes=statuses)
     if "append" in effects:
@@ -342,7 +344,9 @@ def records(j,g,inv,backend):
                     now>=event["ingested"] and elapsed>=event["elapsed_ms"] and
                     (g.native_history or now-event["ingested"]<=AGE and elapsed-event["elapsed_ms"]<=AGE)):
                 continue
-            reading=classify(x,event["refs"])
+            # Local observations have no broker parents. Web outcomes still
+            # require a matching receipt among the available parent IDs.
+            reading=classify(x,event.get("refs", ()))
             if not reading:
                 continue
             u=j.get("unit",x["request"],required=True).data

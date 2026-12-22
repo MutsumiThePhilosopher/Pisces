@@ -225,7 +225,7 @@ def recent_checks(j, grant, inv, binding, backend, version):
             event = j.events[row.ref]
             if not (event["kind"] == "action.terminal" and x["state"] == "finished"
                     and x["rc"] == 0 and not x.get("refusals") and x.get("result")
-                    and check["receipt"] in event["refs"] and set(row.domains) <= allowed):
+                    and check["receipt"] in event.get("refs", ()) and set(row.domains) <= allowed):
                 continue
             if latest is None:
                 reply = j.get("reply", check["reply"])

@@ -46,6 +46,8 @@ class ReadStatus(unittest.TestCase):
             {"kind": "public_request", "outcomes": ["denied"]},
         )
         self.assertFalse(read_outcomes(finished, []))
+        self.assertIsNone(classify(finished))
+        self.assertIsNone(classify(finished, [uuid4()]))
         for change in (
             {"state": "unknown"},
             {"pending": effect},
