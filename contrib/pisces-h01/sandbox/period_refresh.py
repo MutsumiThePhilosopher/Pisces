@@ -17,7 +17,9 @@ ALLOW="one-checked-study-after-feedback-same-funds"
 
 
 def required(obj):
-    return obj["schema"] == SCHEMA or restart_review.for_terms(obj) is not None
+    # A same-window notes handoff carries the already charged study.
+    return obj["schema"] == SCHEMA or (
+        obj.get("allow") == restart_review.ALLOW and restart_review.for_terms(obj) is not None)
 
 
 def fee(obj):

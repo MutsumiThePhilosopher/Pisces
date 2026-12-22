@@ -42,12 +42,15 @@ def terms(report, book, now):
             and book.isolated_tokens == approval.prior_holds * TERRA_HOLD,
             "restart_not_reviewed")
     require(approval.authorized <= now <= approval.until - span.MINIMUM, "restart_window")
-    debit = studies(approval.closed, now, book.receipt)
-    obj = dict(parent, schema=resume.SCHEMA, allow=review.ALLOW,
+    notes = approval is review.NOTES
+    obj = dict(parent, schema=resume.SCHEMA, allow=review.NOTES_ALLOW if notes else review.ALLOW,
                id=key("reviewed-restart", approval.proof), predecessor_span=parent["id"],
                previous=report["last_grant"], generation=report["generation"],
                prefix=report["prefix"]["sha256"], until=approval.until,
-               reviewed=approval.proof, study=debit["trials"][-1], refresh=debit)
+               reviewed=approval.proof)
+    if not notes:
+        debit = studies(approval.closed, now, book.receipt)
+        obj.update(study=debit["trials"][-1], refresh=debit)
     balance = refresh.charged(book.spent(parent), obj)
     obj.update(balance.terms(unlimited=True))
     require(resume.inherited(obj, parent, now) and resume.eligible(report, obj)

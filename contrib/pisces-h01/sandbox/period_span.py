@@ -580,7 +580,7 @@ class Span:
                  material=o["material"],target=o["target"])
         policy=period_epoch.clock_policy(o)
         if policy:
-            p.carry["inbox_start"]=policy.inbox_start(self.start,p.started)
+            p.carry["inbox_start"]=period_terminal.inbox_boundary(policy,o,self.start,p.started)
         if not self.index and policy in (resume,public_read):
             require(self.funded and resume.eligible(report,o) and self.terminal==report["terminal_review"],
                     "hold_authority")

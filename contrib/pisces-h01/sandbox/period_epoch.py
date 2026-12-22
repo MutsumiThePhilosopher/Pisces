@@ -148,7 +148,8 @@ def closed(base,report,now):
         require(bound.rest_ms==0 and bound.initiative_limit==UNLIMITED,"round_cadence")
         cadence.match(obj,bound)
     if policy:
-        require(carry["inbox_start"]==policy.inbox_start(record["started"],info["start"]),"timeout_mail")
+        require(carry["inbox_start"]==period_terminal.inbox_boundary(
+            policy,obj,record["started"],info["start"]),"timeout_mail")
     summary=frame["summary"]
     reason=stamp["reason"]
     terminal=report.get("terminal_review")
@@ -402,6 +403,7 @@ def bind(obj,report,template,book,now,target,pair):
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
             and (prior.rest_ms==300000 or prior.rest_ms==0 and
                  (policy in (resume,public_read) and (cadence.explicit(terms) or resume.explicit(terms))
+                  or resume.review.for_terms(obj) is resume.review.NOTES and public_read.explicit(terms)
                   or policy is cadence and obj["allow"] in (cadence.tail.ALLOW,cadence.READ)
                   and cadence.explicit(terms)))
             and bool(prior.web_reads)==(resume.public_hold(obj) or policy is public_read) and prior.max_outstanding==1

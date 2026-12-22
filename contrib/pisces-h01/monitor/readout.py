@@ -535,7 +535,12 @@ def funded_boundary(folder,auth,info,g,older,seal):
     sharing=policy in (epoch.sharing,epoch.cadence)
     if epoch.resume.public_hold(obj):
         require("terminal" in auth and crossing == first, "recap_hold")
-        expected=epoch.resume.review.ALLOW if epoch.resume.review.for_terms(obj) else epoch.resume.RECAP
+        approval=epoch.resume.review.for_terms(obj)
+        if approval is epoch.resume.review.NOTES:
+            require(carry.get("isolated_tokens")== (approval.prior_holds+1)*span.TERRA_HOLD,
+                    "notes_hold")
+        expected=(epoch.resume.review.NOTES_ALLOW if approval is epoch.resume.review.NOTES
+                  else epoch.resume.review.ALLOW if approval else epoch.resume.RECAP)
     if policy is epoch.public_read:
         require("terminal" in auth and crossing==first and
                 carry.get("isolated_tokens")==epoch.public_read.APPROVED.prior_holds*span.TERRA_HOLD,
@@ -553,7 +558,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     if timed:
         require((sharing or "terminal" in auth) and policy.window(obj,auth["started"])
                 and funding["issued"]<=carry["origin"]<=auth["started"]
-                and carry["inbox_start"]==policy.inbox_start(auth["started"],info["start"]),
+                and carry["inbox_start"]==period_terminal.inbox_boundary(policy,obj,auth["started"],info["start"]),
                 "timeout_boundary")
     require((crossing or first and late or seal["ok"]) and obj["allow"]==expected
             and obj.get("owl")==carry.get("owl") and g.managed_image==("owl" in obj)

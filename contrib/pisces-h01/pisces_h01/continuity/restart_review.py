@@ -1,4 +1,4 @@
-"""Individual operator approvals for a failed, output-free paired response.
+"""Individual operator approvals for specific output-free Terra requests.
 
 Only hashes of immutable evidence. An entry neither starts a process nor
 creates a budget. A new review must not alter any earlier validity interval.
@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from ..codec import hashed
 
 ALLOW = "reviewed-response-same-funds"
+NOTES_ALLOW = "reviewed-notes-same-window"
 
 
 @dataclass(frozen=True)
@@ -38,7 +39,23 @@ APPROVED = (
 )
 
 
+NOTES = Review(
+    generation=76, epoch=34, closed=1797913241, authorized=1797931981,
+    until=1797948000, prior_holds=4,
+    parent="1c3adecb8dcbc1982a902ef162355dfb934f67bbc30cf0f5c13c9ccdab20e20c",
+    outer="e3cf56f48e9940f3dd2f383725b469aba9b233605a7f4879f7618d28325e2e6e",
+    anchor="c19044374972736c7d7ff5b01e0081b66c690e72d4eaf3e5c60ea0aa2ab8452b",
+    receipt="a832ff18577657852d8adbb16b9e28357eb7d418413483fba4c007aecba59f70",
+    proof="91e1010ff25ce33bdfe0fd9ae769ae281bcbaaee403c4d3d3cae31d052a9aebf",
+)
+
+
 def for_terms(obj):
+    if obj.get("allow") == NOTES_ALLOW:
+        if (type(obj.get("generation")) is int and obj["generation"] == NOTES.generation
+                and obj.get("reviewed") == NOTES.proof):
+            return NOTES
+        return None
     if obj.get("allow") != ALLOW or type(obj.get("generation")) is not int:
         return None
     return next((a for a in APPROVED if obj["generation"] == a.generation
@@ -46,6 +63,11 @@ def for_terms(obj):
 
 
 def for_proof(proof):
+    if isinstance(proof, dict) and proof.get("notes") is True:
+        if (proof.get("receipt") == NOTES.receipt and proof.get("epoch") == NOTES.epoch
+                and hashed(proof) == NOTES.proof):
+            return NOTES
+        return None
     if not isinstance(proof, dict) or proof.get("responder") is not True:
         return None
     fingerprint = hashed(proof)

@@ -183,6 +183,13 @@ def verify(path, info, frame, seal, proof):
     return True
 
 
+def inbox_boundary(policy, terms, started, block):
+    # A same-window continuation preserves the already reviewed poll boundary.
+    if resume.review.for_terms(terms) is resume.review.NOTES:
+        return public_read.inbox_start(started, block)
+    return policy.inbox_start(started, block)
+
+
 def linked(path, info, frame, seal, child, auth):
     from . import managed_period as owner, period_epoch as epoch
     old, carry = info["carry"], child["carry"]
@@ -193,7 +200,7 @@ def linked(path, info, frame, seal, child, auth):
     if policy:
         inherited = (policy.inherited(current,parent,auth["started"])
                      and carry["origin"] == old["origin"]
-                     and carry["inbox_start"] == policy.inbox_start(auth["started"],child["start"]))
+                     and carry["inbox_start"] == inbox_boundary(policy,current,auth["started"],child["start"]))
     else:
         inherited = (old["inbox_start"] == carry["inbox_start"] and
                      all(current[k] == parent[k] for k in ("funding","until","context","study","pair","owl")))

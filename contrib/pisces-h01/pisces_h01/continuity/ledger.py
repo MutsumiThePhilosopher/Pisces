@@ -90,7 +90,11 @@ def response_notice(r):
 
 
 def interrupted_response(u):
-    return (_auxiliary(u, response_notice, "responder") and u.get("cancel_at") is None
+    return interrupted_auxiliary(u, "responder")
+
+
+def interrupted_auxiliary(u, role):
+    return (_auxiliary(u, response_notice, role) and u.get("cancel_at") is None
             and not any(u.get(k) for k in ("response", "partial", "tools")))
 
 
@@ -101,14 +105,18 @@ def quarantined(u):
     from .policy import TERRA_HOLD
     r = u.get("receipt")
     q = u.get("quarantine")
-    return bool(u.get("accounting") == "unknown" and type(q) is dict
+    if type(q) is not dict:
+        return False
+    if "notes" in q or "responder" in q:
+        role = "notes" if "notes" in q else "responder"
+        approved = interrupted_auxiliary(u, role) and restart_review.for_proof(q) is not None
+    else:
+        approved = (lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
+                    or (idle_recap(u) or interrupted_recap(u) and hashed(q) == RETRY_PROOF)
+                    and q.get("recap") is True and q.get("sent") == 0)
+    return bool(u.get("accounting") == "unknown"
                 and q.get("schema") == "pisces.terra-hold/1" and q.get("hold") == TERRA_HOLD
-                and q.get("receipt") == hashed(r)
-                and (interrupted_response(u) and restart_review.for_proof(q) is not None
-                     if "responder" in q else
-                     lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
-                     or (idle_recap(u) or interrupted_recap(u) and hashed(q) == RETRY_PROOF)
-                     and q.get("recap") is True and q.get("sent") == 0)
+                and q.get("receipt") == hashed(r) and approved
                 and all(u.get(k) == q.get(k) == r.get(k) for k in ("grant", "epoch", "request"))
                 and all(u.get(k) == r.get(k) for k in ("provider", "generation", "model")))
 
