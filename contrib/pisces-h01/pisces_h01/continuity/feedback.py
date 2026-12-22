@@ -225,11 +225,13 @@ def recent_checks(j, grant, inv, binding, backend, version):
             check = x.get("conversation_check")
             if not check:
                 continue
-            if check["version"] != version or latest and check != latest:
+            if (not isinstance(check, dict) or type(check.get("version")) is not type(version)
+                    or check.get("version") != version or latest and check != latest
+                    or not all(type(check.get(k)) is str and check[k] for k in ("reply", "receipt"))):
                 break
             event = j.events[row.ref]
-            if not (event["kind"] == "action.terminal" and x["state"] == "finished"
-                    and x["rc"] == 0 and not x.get("refusals") and x.get("result")
+            if not (event["kind"] == "action.terminal" and x.get("state") == "finished"
+                    and x.get("rc") == 0 and not x.get("refusals") and x.get("result")
                     and check["receipt"] in event.get("refs", ()) and set(row.domains) <= allowed):
                 continue
             if latest is None:
@@ -243,7 +245,10 @@ def recent_checks(j, grant, inv, binding, backend, version):
                         and r["state"] in (*ACK, "no_reply", "skipped", "dropped", "failed", "unknown")):
                     return None
                 latest = check
-                current = j.get("unit", x["request"], required=True).data["segment"] == inv.segment
+                unit = j.get("unit", x["request"])
+                if not unit or not unit.data.get("segment"):
+                    return None
+                current = unit.data["segment"] == inv.segment
                 status = r["state"]
                 domain.update(reply.domains)
                 refs.append(reply.ref)

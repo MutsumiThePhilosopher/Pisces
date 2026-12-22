@@ -38,6 +38,18 @@ class ScopedActivityRanking(unittest.TestCase):
         action("unsettled", 4, "Estuary live unreceived", state="running", kind="action.running")
         action("broken", 5, "Estuary unpresented")
         records[("unit", "request-broken")].data["presented"] = False
+        action("legacy", 6, "Estuary without a known owner")
+        actions["legacy"].data.pop("grant")
+        action("ambiguous", 7, "Estuary without a known epoch")
+        actions["ambiguous"].data.pop("epoch")
+        action("detached", 8, "Estuary without a matching unit")
+        del records[("unit", "request-detached")]
+        action("incomplete", 9, "Estuary without a segment")
+        records[("unit", "request-incomplete")].data.pop("segment")
+        action("partial", 10, "Estuary without a receipt operation")
+        actions["partial"].data["effects"] = [{}]
+        action("malformed", 11, "Estuary with a malformed annotation")
+        actions["malformed"].data["activity"] = 1
         records[("inbox", "dm")] = Row(domains=("paired",), data={
             "observation": {"phase": "final", "content": "What's the estuary salinity?"}})
         records[("service", "background-segment")] = Row(data=dict(

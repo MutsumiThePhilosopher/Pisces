@@ -187,6 +187,13 @@ def enrich(c,x,reading,seen,*,wide=False):
     public_data(reading)
 
 
+def owned_action(x, grant, epoch):
+    """A signed workset receipt need not carry the full dispatch envelope."""
+    return (type(x.get("epoch")) is type(epoch) and x.get("epoch") == epoch
+            and x.get("grant") == grant.id
+            and all(type(x.get(k)) is str and x[k] for k in ("role", "thread", "request")))
+
+
 def recent_actions(j, grant):
     """Caller holds the journal mutex. Bound summaries to one owner and grant."""
     remaining = 32
@@ -194,7 +201,9 @@ def recent_actions(j, grant):
         if kind != "action":
             continue
         x = row.data
-        if x["epoch"] != j.epoch or x["grant"] != grant.id or not remaining:
+        # A partial action cannot prove continuity across it. Do not infer
+        # missing ownership from the active request or count older rows.
+        if not remaining or not owned_action(x, grant, j.epoch):
             break
         remaining -= 1
         if x["role"] == "monolith" and not j.get("followup", x["thread"]):
@@ -217,10 +226,10 @@ def recent_public(j, grant, inv, backend):
             event = j.events[row.ref]
             if not (event["kind"] == "action.terminal" and event["boot"] == j.boot
                     and set(row.domains) <= set(backend.domains)
-                    and any(e["operation"] == "web" for e in x.get("effects", ()))):
+                    and x.get("effects")):
                 continue
             unit = j.get("unit", x["request"])
-            if not unit or unit.data["segment"] == inv.segment:
+            if not unit or not unit.data.get("segment") or unit.data["segment"] == inv.segment:
                 continue
             observed = read_outcomes(x, event.get("refs", ()))
             if observed:
@@ -239,7 +248,11 @@ def recent_public(j, grant, inv, backend):
 
 
 def classify(x, parents=()):
-    effects={e.get("operation") for e in x.get("effects",[])}
+    details=x.get("effects",())
+    if not isinstance(details, (list, tuple)) or not all(
+            isinstance(e, dict) and type(e.get("operation")) is str and e["operation"] for e in details):
+        return None
+    effects={e["operation"] for e in details}
     if (x.get("state")!="finished" or x.get("rc")!=0 or not x.get("result") or x.get("pending")
             or x.get("refusals") or x.get("partial") or "slack" in effects):
         return None
@@ -254,9 +267,11 @@ def classify(x, parents=()):
                     outcomes=statuses)
     if "append" in effects:
         return dict(kind="recorded")
-    if x["capability"] in ("memory_read","world_query"):
+    if x.get("capability") in ("memory_read","world_query"):
         return dict(kind="memory" if x["capability"]=="memory_read" else "world_query")
     note=x.get("activity") or {}
+    if not isinstance(note, dict) or type(note.get("kind","")) is not str:
+        return None
     kind=note.get("kind")
     if kind in KINDS and kind!="shelf_pages":
         return dict(kind=kind)
@@ -264,7 +279,7 @@ def classify(x, parents=()):
         pages=note.get("pages")
         if type(pages) is list and (pages or note.get("ranges")) and all(type(n) is int and 0<n<=99999 for n in pages):
             return dict(kind=kind,pages=list(pages))
-    return dict(kind="sandbox") if x["capability"]=="staged_local" else None
+    return dict(kind="sandbox") if x.get("capability")=="staged_local" else None
 
 
 def order_relevant(rows, query, limit=LIMIT):
@@ -332,7 +347,7 @@ def records(j,g,inv,backend):
         elapsed=int((j.monotonic()-j.zero)*1000)
         rows=[]
         seen=set()
-        events=sorted((r for r in j.items("action").values() if r.data["grant"]==g.id),
+        events=sorted((r for r in j.items("action").values() if owned_action(r.data,g,j.epoch)),
                       key=lambda r:j.events[r.ref]["seq"],reverse=True)
         for row in events:
             x=row.data
@@ -349,11 +364,15 @@ def records(j,g,inv,backend):
             reading=classify(x,event.get("refs", ()))
             if not reading:
                 continue
-            u=j.get("unit",x["request"],required=True).data
+            unit=j.get("unit",x["request"])
+            if not unit or type(unit.data.get("segment")) is not str or not unit.data["segment"]:
+                continue
+            u=unit.data
             service=j.get("service",u["segment"])
-            if not (service and service.data["owner"]==j.epoch and service.data["thread"]==x["thread"]
-                    and u["grant"]==g.id and u["thread"]==x["thread"] and u["presented"]
-                    and u["state"]=="completed" and u["accounting"]=="known"):
+            if not (service and service.data.get("owner")==j.epoch and service.data.get("state")
+                    and service.data.get("thread")==x["thread"]
+                    and u.get("grant")==g.id and u.get("thread")==x["thread"] and u.get("presented")
+                    and u.get("state")=="completed" and u.get("accounting")=="known"):
                 continue
             try:
                 enriched=reading.copy()

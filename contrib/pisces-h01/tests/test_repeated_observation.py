@@ -11,7 +11,9 @@ from test_managed_native import bash
 from pisces_h01.continuity.direct import Paired
 from pisces_h01 import public_read
 from pisces_h01.codec import hashed
+from pisces_h01.continuity.activity import recent_actions, recent_public
 from pisces_h01.continuity.communication import CONVERSATION
+from pisces_h01.continuity.feedback import recent_checks
 from pisces_h01.continuity.journal import Record, View, replay, uuid4
 from pisces_h01.continuity.repetition import repeated
 from pisces_h01.continuity.scope import RETRACTIONS
@@ -292,6 +294,8 @@ class Generality(unittest.TestCase):
     def test_legacy_or_incomplete_rows_only_omit_the_hint(self):
         for part, key, value in (
                 ("unit", "revision", None), ("unit", "manifest", None), ("unit", "request", "other"),
+                ("job", "epoch", None), ("job", "grant", None), ("job", "request", None),
+                ("job", "thread", None), ("job", "role", None),
                 ("job", "activity", 1), ("job", "sizes", None), ("job", "explicit", "invalid"),
                 ("event", "grant", "other"), ("event", "epoch", 3), ("event", "kind", "action.running")):
             with self.subTest(part=part, key=key):
@@ -305,6 +309,31 @@ class Generality(unittest.TestCase):
                 else:
                     item[key] = value
                 self.assertIsNone(self.summary())
+
+    def test_partial_receipt_separates_counted_runs_even_when_output_matches(self):
+        for field in ("epoch", "grant", "role", "request", "thread"):
+            with self.subTest(field=field):
+                self.add()
+                self.add()
+                boundary = self.add()
+                boundary.pop(field)
+                self.add()
+                self.assertEqual([r.ref for r in recent_actions(self.j, self.grant)],
+                                 [f"action-{self.n}"])
+                self.assertIsNone(self.summary())
+                self.add()
+                self.assertEqual(self.marker()["matches"], 2)
+                self.assertNotIn(field, boundary)
+
+    def test_incomplete_optional_evidence_never_establishes_a_read(self):
+        self.grant.purpose = "test"
+        for check in (1, {"reply": "reply"}, {"version": 1}, {"version": 1, "reply": "reply"},
+                      {"version": 1, "receipt": "ref"}, {"version": 1, "reply": [], "receipt": "ref"}):
+            with self.subTest(check=check):
+                self.add(conversation_check=check, effects=[{}])
+                self.assertIsNone(recent_checks(self.j, self.grant, self.inv, hashed("pair"),
+                                                self.backend, 1))
+                self.assertIsNone(recent_public(self.j, self.grant, self.inv, self.backend))
 
     def test_window_scope_and_source_revision(self):
         for _ in range(65):
