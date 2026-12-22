@@ -174,7 +174,11 @@ def choose_owner_backend(gate,inv,*,profile=None,audit=None):
             if audit is not None:
                 audit["basis"]="first_exploration"
             return "deepseek"
-        return min(choices,key=lambda p:(-p[1]["left"]/p[1]["limit"],p[0]!=gate.grant.primary,p[0]))[0]
+        # Capacity already checked both provider and common ceilings.
+        # The monetary lane's reported "left" is clamped by the common
+        # ceiling. Comparing it to the other lane's unclamped value would
+        # charge every Terra reservation against Flash a second time.
+        return min(choices,key=lambda p:(p[1]["units"]/p[1]["limit"],p[0]!=gate.grant.primary,p[0]))[0]
     return min(choices,key=lambda p:(-p[1]["left"], p[0]!=gate.grant.primary, p[0]))[0]
 
 

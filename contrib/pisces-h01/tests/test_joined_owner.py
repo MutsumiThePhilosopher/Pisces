@@ -80,6 +80,45 @@ class JoinedOwner(AsyncCase):
         self.assertIsNone(choose_owner_backend(gate,second))
         self.assertFalse(j.items("unit") or gate.runner)
 
+    def test_shared_ceiling_does_not_starve_either_timing_sample(self):
+        from pisces_h01.continuity.ledger import bound_receipt
+        from pisces_h01.continuity.scheduler import Ready
+        from pisces_h01.continuity.journal import replay,uuid4
+        g=self.open_owner()
+        j=g.j
+        ts=Threads(j)
+        first=ts.open()
+        sequence=[]
+        for i in range(7):
+            tid=ts.open() if i else first
+            previous=j.get("runtime",j.grant)
+            runtime=dict(schema="pisces.period/2",epoch=j.epoch,subject=tid,state="admitted",flash_exploration=first)
+            j.emit("focus.arbitration",[change("runtime",j.grant,previous,runtime)],[ts.get(tid)[0].ref])
+            inv=invoke(tid)
+            audit=route_profile(g,inv)
+            lane=choose_owner_backend(g,inv,profile=audit["footprint"],audit=audit)
+            sequence.append(lane)
+            if i==6:
+                self.assertEqual(audit["basis"],"elapsed_ms_high_confidence")
+                self.assertEqual(lane,"deepseek")
+                self.assertEqual([x["count"] for x in audit["observed"].values()],[3,3])
+                break
+            self.assertEqual(audit["basis"],"quota" if i else "first_exploration")
+            binding=g.sessions.bind(inv,owner_choice=lane)
+            p,rows=g.compiler.compile(inv,binding,uuid4(),g.ledger.remaining())
+            plan=g.arbiter.decide([Ready(tid)])
+            g.ledger.reserve(p,plan,g.arbiter.commit(plan),routing=audit)
+            g.ledger.start(p,rows,g.inbox,p.envelope["payload_hash"])
+            receipt=bound_receipt(p,"completed",effective=p.envelope["effort"],activity=uuid4(),response="Synthetic",
+                                  usage=dict(in_tok=150,out_tok=20,cached=80,uncached=70),calls=1,retries=0)
+            elapsed=500 if lane=="deepseek" else 1600
+            g.arbiter.settle(tid,elapsed)
+            g.ledger.settle(receipt,elapsed,g.arbiter.snapshot())
+        self.assertEqual(sequence[:4],["deepseek","codex","codex","deepseek"])
+        self.assertEqual(g.ledger.remaining(),g.grant.calls-6)
+        self.assertFalse(g.ledger.pending() or j.items("reply") or j.items("part") or g.runner)
+        self.assertEqual(j.checksum(),replay(self.control).checksum())
+
     def test_shared_focus_withdrawn_on_revision_without_reply_ticket(self):
         gate=self.open_owner()
         j=gate.j
