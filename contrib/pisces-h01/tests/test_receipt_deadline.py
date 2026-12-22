@@ -39,6 +39,9 @@ class ReceiptDeadline(AsyncCase):
     def test_slow_native_preparation_after_admission_only_releases_one_part(self):
         self.exercise(multiple=True, slow_prepare=True)
 
+    def test_journal_before_worker_does_not_spend_its_delivery_time(self):
+        self.exercise(slow_dispatch=True)
+
     def test_expired_before_admission_never_gets_ticket_or_cooldown(self):
         self.abort("tool_expired")
 
@@ -70,7 +73,7 @@ class ReceiptDeadline(AsyncCase):
                 mark = self.store.root / "initiative"
                 if reason == "cooldown":
                     from sandbox.slack_pair import atomic
-                    atomic(mark, json.dumps(dict(at=self.time - 10)).encode())
+                    atomic(mark, json.dumps({"at": self.time - 10}).encode())
                 original_emit, original_root = j.emit, slack_native.at_root
 
                 def emit(kind, *args, **kwargs):
@@ -110,12 +113,25 @@ class ReceiptDeadline(AsyncCase):
                 self.assertEqual(replay(self.control).checksum(), j.checksum())
 
         self.drive(
-            scenario, profile=profile(buffer_seconds=900), duration=720000, paired_dm=True,
-            initiative_limit=1, tool_seconds=15, options={"workspace": True},
+            scenario,
+            profile=profile(buffer_seconds=900),
+            duration=720000,
+            paired_dm=True,
+            initiative_limit=1,
+            tool_seconds=15,
+            options={"workspace": True},
             clock={"monotonic": lambda: time.monotonic() + offset},
         )
 
-    def exercise(self, *, multiple=False, lost=False, stop=False, slow_prepare=False):
+    def exercise(
+        self,
+        *,
+        multiple=False,
+        lost=False,
+        stop=False,
+        slow_prepare=False,
+        slow_dispatch=False,
+    ):
         message = "I found the map."
         if multiple:
             message += "\n[[next]]\nThis part must not be sent."
@@ -171,10 +187,28 @@ class ReceiptDeadline(AsyncCase):
                         raise TimeoutError("acknowledgement lost")
                     return outcome
 
-                with patch.object(Outbound, "_post", delayed), patch.object(
-                    slack_native, "at_root", prepare
+                saved = j.emit
+                phases = []
+
+                def slow_receipt(kind, *args, **kwargs):
+                    nonlocal offset
+                    result = saved(kind, *args, **kwargs)
+                    if slow_dispatch and kind == "action.dispatching":
+                        phases.append(kind)
+                        offset += 5.4  # No process has been handed this command yet.
+                    if slow_dispatch and kind == "part.reserved":
+                        phases.append(kind)
+                        offset += 10.9  # The worker and first reservation fit in 15 s.
+                    return result
+
+                with (
+                    patch.object(Outbound, "_post", delayed),
+                    patch.object(slack_native, "at_root", prepare),
+                    patch.object(j, "emit", slow_receipt),
                 ):
                     stretch = await host.step(tid)
+                if slow_dispatch:
+                    self.assertEqual(phases[:2], ["action.dispatching", "part.reserved"])
                 if wire.failure:
                     raise wire.failure
                 self.assertEqual(

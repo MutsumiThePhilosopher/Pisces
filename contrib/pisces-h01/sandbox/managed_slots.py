@@ -211,8 +211,7 @@ class Controller:
                 sock.setblocking(False)
             f.write(data.encode())
             f.seek(0)
-            await job.audit("dispatching",attempts=1)
-            job.check()
+            await job.dispatch()
             out,wo=os.pipe()
             err,we=os.pipe()
             try:

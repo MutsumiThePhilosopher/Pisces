@@ -337,7 +337,7 @@ class Job:
         self.refs, self.pending = [], None
         self.recalled_experiences = set()
         self.started = self.j.clock()
-        self.deadline = None
+        self.dispatch_by = self.deadline = None
         self.settling_read = None
         self.feedback = self.expired_output = None
         self.denial = None
@@ -379,6 +379,23 @@ class Job:
     async def audit(self, state="running", **details):
         return await self.b.record(self.id, state, refs=tuple(self.refs[-16:]),
                     effects=list(self.effects), pending=self.pending, **details)
+
+    def cutoff(self, now):
+        controls = self.g.controls
+        return now + min(self.g.grant.tool_seconds, controls.left() / 1000)
+
+    async def dispatch(self):
+        """Bound preparation separately. No command has crossed the worker boundary yet."""
+        require(self.dispatch_by is not None and self.deadline is None, "duplicate_worker")
+        prepare_until, self.dispatch_by = self.dispatch_by, None
+        await self.audit("dispatching", attempts=1)
+        self.check()
+        now = self.g.controls.monotonic()
+        require(now < prepare_until, "tool_expired")
+        # This is the only worker clock. Every part, including a slow durable
+        # reservation, must still be admitted before it expires.
+        self.deadline = self.cutoff(now)
+        require(now < self.deadline, "tool_expired")
 
     async def begin(self, kind, digest):
         self.check()
@@ -566,8 +583,7 @@ class Job:
                          "--ro-bind-data", str(script.fileno()), "/lab/command",
                          "--seccomp", str(filt.fileno()), "--chdir", str(self.c.work), "--",
                          *execute.LIMITS, "/bin/bash", "-e", "/lab/command"]
-                await self.audit("dispatching", attempts=1)
-                self.check()
+                await self.dispatch()
                 proc = self.proc = await asyncio.create_subprocess_exec(
                     *args, cwd="/", env=env, pass_fds=(script.fileno(), filt.fileno(), child.fileno()),
                     stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
@@ -654,8 +670,7 @@ class Job:
                 self.check()
                 stage = await asyncio.to_thread(Stage, self.c, self.b.n.repo, root,
                                                 prepared=bool(slots))
-                self.deadline = self.g.controls.monotonic()+min(self.g.grant.tool_seconds,
-                                                                self.g.controls.left()/1000)
+                self.dispatch_by = self.cutoff(self.g.controls.monotonic())
                 report = (await slots.launch(self,stage,script) if slots else
                           await self.launch(stage, out, script))
                 self.feedback = hashed(report.raw())
