@@ -781,6 +781,14 @@ class Job:
                                              self.recalled_conversation)
                 if note:
                     proof["activity"]=note
+                # Exact nonempty stdout only. Do not equate xtrace, partial output,
+                # a delivery or a side effect with observing the same result.
+                if (not self.effects and not self.delta and not self.entries and not self.explicit
+                        and not report.final and not self.recalled_conversation
+                        and not (note and note["kind"]=="shelf_pages")
+                        and not self.sizes.get("truncated") and report.stdout.strip()
+                        and self.sizes.get("stdout")==len(report.stdout.encode())):
+                    proof["observed_output"]=hashed(report.stdout)
                 if self.conversation_check:
                     proof["conversation_check"]=self.conversation_check
                 if self.entries:

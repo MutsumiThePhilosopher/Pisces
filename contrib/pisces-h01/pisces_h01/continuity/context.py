@@ -456,28 +456,6 @@ class Compiler:
                     else:
                         del data["public_observations"]
                         omitted.append(dict(kind="public_observations",why="capacity"))
-        if primary and g.paired_dm and self.pair_digest and not probe:
-            from .activity import recent_public
-            from .feedback import recent_checks
-            checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION))
-            public=(recent_public(j,g,inv,b)
-                    if data["orientation"].get("available",{}).get("public_limit") else None)
-            for section,summary in (("conversation_check",checked),("recent_public_requests",public)):
-                if not summary:
-                    continue
-                marker,proof,domains=summary
-                b.allows(domains,inv.role)
-                data[section]=marker
-                if fits():
-                    if section=="conversation_check":
-                        keys.add(CONVERSATION)
-                    labels.update(domains)
-                    refs.update(proof)
-                    included.append(dict(kind=section,refs=proof,
-                                         hash=hashed(marker),domains=domains))
-                else:
-                    del data[section]
-                    omitted.append(dict(kind=section,why="capacity"))
         if image_frame and image_frame["cards"] and not probe:
             candidate=image_frame["cards"]
             data["image_workspace"]=candidate
@@ -530,6 +508,35 @@ class Compiler:
                              and content["data"].get("matcher")=="event/v1"))
                 included.append(dict(kind="broadcast", id=ident, refs=[r.ref], hash=hashed(item),
                                      domains=list(r.domains),**({"historical":True} if historical else {})))
+        # A historical count must never crowd out fresh workspace evidence.
+        if primary and g.paired_dm and self.pair_digest and not probe:
+            from .activity import recent_public
+            from .feedback import recent_checks
+            from .repetition import repeated
+            from .scope import RETRACTIONS
+            checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION))
+            enabled=data["orientation"].get("available",{}).get("public_limit")
+            public=recent_public(j,g,inv,b) if enabled else None
+            repeat=repeated(j,g,inv,b,public=bool(enabled))
+            for section,summary in (("conversation_check",checked),("recent_public_requests",public),
+                                    ("repeated_observation",repeat)):
+                if not summary:
+                    continue
+                marker,proof,domains=summary
+                b.allows(domains,inv.role)
+                data[section]=marker
+                if fits():
+                    if section=="conversation_check":
+                        keys.add(CONVERSATION)
+                    elif section=="repeated_observation":
+                        keys.update((CONVERSATION,RETRACTIONS))
+                    labels.update(domains)
+                    refs.update(proof)
+                    included.append(dict(kind=section,refs=proof,
+                                         hash=hashed(marker),domains=domains))
+                else:
+                    del data[section]
+                    omitted.append(dict(kind=section,why="capacity"))
         raw = serialize()
         readset = self.inbox.deps.snapshot(keys)
         direct = hashlib.sha256(raw).hexdigest()

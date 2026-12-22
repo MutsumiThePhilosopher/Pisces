@@ -188,7 +188,7 @@ def enrich(c,x,reading,seen,*,wide=False):
 
 
 def recent_actions(j, grant):
-    """Caller holds the journal mutex. Bound both summaries to one owner and grant."""
+    """Caller holds the journal mutex. Bound summaries to one owner and grant."""
     remaining = 32
     for (kind, _), row in reversed(j.records.items()):
         if kind != "action":
