@@ -330,6 +330,13 @@ def shared_reader(board,thread):
                 and not j.get("migration",thread) and not j.get("followup",thread))
 
 
+def research_source_current(g,w):
+    """Keep withdrawal and pending-write fences on alternate carriers too."""
+    if not g.grant.research_inbox:
+        return True
+    return bool(w and g.inbox.deps.valid(w.data["versions"]))
+
+
 def source_current(board, item, thread=None):
     """For native additions, verify the exact current source and recipient."""
     j,g=board.j,board.g
@@ -354,7 +361,8 @@ def source_current(board, item, thread=None):
         t,w=j.get("thread",target),j.get("workset",target)
         if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]=="archived"
                 or j.get("followup",target) or j.get("migration",target)
-                or thread not in (None,target) and not shared_reader(board,thread)
+                or thread not in (None,target) and not (
+                    shared_reader(board,thread) and research_source_current(g,w))
                 or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
             return False
         intent=saved_intention(t,w)
@@ -384,6 +392,9 @@ def source_current(board, item, thread=None):
                 return False
             seen.add(tid)
         sources,claims,intentions=recall_bindings(j,group["hit"])
+        if g.grant.research_inbox and any(
+                not research_source_current(g,j.get("workset",tid)) for tid in set(sources.values())):
+            return False
         from .cognition_memory import _preview
         for preview in (group["hit"]["seed"],*group["hit"]["linked"]):
             if preview["kind"]!="intention":

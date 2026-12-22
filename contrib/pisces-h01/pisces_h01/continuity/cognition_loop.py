@@ -35,7 +35,7 @@ class CognitiveLoop:
         # The snapshot already carries the trusted workset/thread IDs; no
         # per-row historical attachment reads or encoder calls in this filter.
         fields=("note","page","draft","position")
-        from .common_workspace import current_intention, intention_text
+        from .common_workspace import current_intention, intention_text, research_source_current
         def intended(tid,w):
             if not include_intentions:
                 return None
@@ -43,6 +43,7 @@ class CognitiveLoop:
             return current_intention(j,t,w,authorized)
         eligible=((tid,w) for tid,w in j.items("workset").items()
                   if set(w.domains)<=authorized and not j.get("followup",tid)
+                  and research_source_current(self.g,w)
                   and (w.data["material"].get("impression")
                        or any(w.data["material"].get(f) for f in fields)
                        or intended(tid,w)))
@@ -102,7 +103,7 @@ class CognitiveLoop:
                     return None
                 checked[key]=None
                 t,w=j.get("thread",coordinate.thread),j.get("workset",coordinate.thread)
-                if (not t or not w or w.ref!=coordinate.ref or
+                if (not t or not w or w.ref!=coordinate.ref or not research_source_current(self.g,w) or
                         j.events.get(w.ref,{}).get("seq")!=coordinate.seq or
                         set(t.domains+w.domains)!=set(coordinate.domains) or
                         not set(coordinate.domains)<=authorized or
@@ -171,6 +172,8 @@ class CognitiveLoop:
         def current(ref,kind):
             if ((ref,kind) not in domains or not domains[(ref,kind)]<=authorized
                     or not image_recall_current(j,ref,versions[ref],authorized)):
+                return False
+            if self.g.grant.research_inbox and not research_source_current(self.g,j.get("workset",versions[ref])):
                 return False
             if (ref,kind) in indexed_keys:
                 t=j.get("thread",versions[ref]); w=j.get("workset",versions[ref])
