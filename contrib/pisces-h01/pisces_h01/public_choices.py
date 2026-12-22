@@ -54,6 +54,8 @@ def outbound(request):
     """Check public terms and destination text independently of any user's programme."""
     from urllib.parse import unquote_plus, urlsplit
 
+    from sandbox.public_excerpts import abstract_number
+
     web.validate(request)
     if request["op"] == "search":
         q = request["query"]
@@ -66,6 +68,7 @@ def outbound(request):
         )
     else:
         parts = urlsplit(request["url"])
+        abstract = abstract_number(request["url"])
         # The underlying HTTPS validator additionally constrains ports, parameter
         # names, credentials, escape sequences and non-public destinations.
         values = [
@@ -77,7 +80,8 @@ def outbound(request):
         ]
         for part in values:
             require(
-                not IDENTIFIERS.search(part) and not SENSITIVE.search(part),
+                (abstract is not None or not IDENTIFIERS.search(part))
+                and not SENSITIVE.search(part),
                 "private_url",
             )
     return request

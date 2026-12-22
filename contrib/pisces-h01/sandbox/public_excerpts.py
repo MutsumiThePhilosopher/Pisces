@@ -24,6 +24,25 @@ CJK = re.compile(r"[\u3400-\u9fff]")
 SPLIT = re.compile(r"[\s_./?&=]+")
 
 
+# arXiv switched from four to five sequence digits in January 2015.
+# This exception is for one canonical abstract path, never a search term,
+# arbitrary numeric path, host suffix, redirect target or query parameter.
+ABSTRACT = re.compile(
+    r"https://arxiv[.]org/abs/(?P<date>[0-9]{2}(?:0[1-9]|1[012]))"
+    r"[.](?P<number>[0-9]{4,5})(?:v[1-9][0-9]{0,2})?"
+)
+
+
+def abstract_number(url):
+    match = ABSTRACT.fullmatch(url)
+    if not match:
+        return None
+    date, number = match.groups()
+    if date < "0704" or len(number) != (4 if date < "1501" else 5) or not int(number):
+        return None
+    return date + number
+
+
 def fingerprint(text):
     return MARK.sub("", unicodedata.normalize("NFKC", text).casefold())
 
@@ -34,6 +53,12 @@ def excerpts(req):
     text = req["query"] if search else unquote_plus(req["url"].removeprefix("https://"))
     parts = (text,) if search else (text, *SPLIT.split(text))
     spans = set()
+    if not search:
+        # A paper number that also occurs in the private material must
+        # remain local even though it is shorter than the usual window.
+        number = abstract_number(req["url"])
+        if number is not None:
+            spans.add(number)
     for part in parts:
         normal = fingerprint(part)
         width = 7 if CJK.search(normal) else 18

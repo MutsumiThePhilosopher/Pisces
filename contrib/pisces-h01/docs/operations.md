@@ -216,6 +216,12 @@ untrusted text comes back as native shell output. A receipt is evidence of a
 fetch attempt, not of a page's claims. Replay cannot perform a fetch. At most
 two calls per Bash block. Use one for slow sites. Timeouts consume reservations.
 
+The paired reader recognizes a canonical arXiv abstract URL such as
+`https://arxiv.org/abs/2304.03442`. Only the exact host and abstract path with
+a valid month, sequence width and optional version pass the numeric identifier
+check. Search terms and query parameters still use the full filter. A match for
+the normalized paper number in local private material blocks the read.
+
 No browser profile, cookies, JavaScript, forms, authenticated pages, local addresses,
 IP literals, proxy configuration or non-HTTPS ports. All DNS answers are checked
 at every hop, direct IPv4 connections are pinned with normal TLS hostname checks.

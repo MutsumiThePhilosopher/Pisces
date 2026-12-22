@@ -44,6 +44,48 @@ def article(url):
 
 
 class Query(unittest.TestCase):
+    def test_numeric_paper_identifiers_require_a_canonical_arxiv_abstract(self):
+        for paper in (
+            "0704.0001",
+            "1412.9999v1",
+            "1501.00001",
+            "2304.03442",
+            "2304.03442v12",
+        ):
+            request = opened("https://arxiv.org/abs/" + paper)
+            self.assertEqual(outbound(request), request)
+        for url in (
+            "https://example.org/abs/2304.03442",
+            "https://arxiv.org.example.org/abs/2304.03442",
+            "https://arxiv.org/abs/2304.03442?lang=en",
+            "https://arxiv.org/abs/2304.03442/1234567",
+            "https://arxiv.org/search/2304.03442",
+            "https://arxiv.org/abs/0703.1234",
+            "https://arxiv.org/abs/1412.12345",
+            "https://arxiv.org/abs/2300.03442",
+            "https://arxiv.org/abs/2313.03442",
+            "https://arxiv.org/abs/2304.00000",
+            "https://arxiv.org/abs/2304.0344",
+            "https://arxiv.org/abs/2304.03442v0",
+            "https://arxiv.org/abs/2304.03442v1234567",
+            "https://arxiv.org/abs/2304.03442-1234",
+        ):
+            with self.subTest(url=url), self.assertRaises(Rejected):
+                outbound(opened(url))
+        with self.assertRaises(Rejected):
+            outbound(search("paper 2304.03442"))
+        self.assertIn(
+            b"230403442", excerpts(opened("https://arxiv.org/abs/2304.03442"))
+        )
+
+    def test_paper_number_colliding_with_private_data_is_not_exempt(self):
+        req = opened("https://arxiv.org/abs/2304.03442v2")
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "source.csv").write_text("identifier,comment\n230-403-442,internal\n")
+            index = load(p)
+            self.assertTrue(any(span in index for span in excerpts(req)))
+
     def test_unlisted_query_and_direct_page(self):
         for request in (
             search("How does eclipse magnitude work"),

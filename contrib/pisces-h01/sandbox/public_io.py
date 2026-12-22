@@ -73,6 +73,12 @@ def guard_copy(req, c, runtime):
         return
     # Overlapping phrases catch copy with a short prefix or suffix, including URL encoding.
     fragments = [needle[i:i+width] for i in range(0, len(needle)-width+1, max(1, width//2))]
+    if req["op"] == "open":
+        from .public_excerpts import abstract_number
+
+        number = abstract_number(req["url"])
+        if number is not None:
+            fragments.append(number)
 
     def check(raw):
         source = fingerprint(raw)
