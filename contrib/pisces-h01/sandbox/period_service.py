@@ -136,7 +136,8 @@ def compute(base,guard,stage,grant,details,conn):
     with ExitStack() as stack:
         from . import originals
         sources=originals.for_grant(base,guard,grant,details.get("carry",{}))
-        pool=managed_slots.Pool(stack,mounts,grant.calls,logical_home=window.home_of(guard),sources=sources)
+        pool=managed_slots.Pool(stack,mounts,grant.calls,logical_home=window.home_of(guard),
+                                sources=sources,tool_seconds=grant.tool_seconds)
         channel=conn.fileno()
         cmd=window.sealed_args(stage,base,guard,"compute",pipe=channel,channels=pool.fds)
         proc=subprocess.Popen(cmd,env=window.environment(guard),stdin=subprocess.DEVNULL,

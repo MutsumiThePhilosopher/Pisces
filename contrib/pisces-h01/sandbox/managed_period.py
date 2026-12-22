@@ -290,7 +290,8 @@ class Window:
                     proc=subprocess.Popen(cmd,env=sealed.BASE_ENV,stdin=client,stdout=client)
                 else:
                     mounts=sealed.untrusted_mounts(self.stage,init["root"],personal=self.paired)
-                    pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info),sources=sources)
+                    pool=managed_slots.Pool(stack,mounts,g.calls,logical_home=home_of(p.info),
+                                            sources=sources,tool_seconds=g.tool_seconds)
                     fd=client.fileno()
                     cmd=sealed_args(self.stage,p.base,p.info,"compute",pipe=fd,channels=pool.fds)
                     proc=subprocess.Popen(cmd,env=env,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,

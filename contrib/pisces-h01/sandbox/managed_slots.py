@@ -20,9 +20,9 @@ import subprocess
 import tempfile
 import time
 
-from pisces_h01.codec import public_data, require, uid
+from pisces_h01.codec import number, public_data, require, uid
 from pisces_h01.continuity.actions import Result, collect, confirm_timeout
-from pisces_h01.channel import receive_async
+from pisces_h01.channel import DEFAULT_TOOL_SECONDS, MAX_TOOL_SECONDS, TOOL_SECONDS, receive_async
 from pisces_h01.continuity.stage import FOLDERS
 from . import execute, sealed, slots
 from .native import BASE
@@ -36,7 +36,11 @@ def root(home,index):
 
 class Pool:
     """Trusted outside of both sandboxes. 180 slots share pinned read-only mount sources."""
-    def __init__(self, stack, c, count, *, auxiliary=False, logical_home=None, sources=None):
+    def __init__(self, stack, c, count, *, auxiliary=False, logical_home=None, sources=None,
+                 tool_seconds=DEFAULT_TOOL_SECONDS):
+        # Only the trusted launcher supplies this. Keep the existing nine seconds
+        # for namespace startup and drainage outside the worker's execution clock.
+        self.drain_seconds=number(tool_seconds,1,MAX_TOOL_SECONDS,integer=True)+9
         require(1<=count<=180 and c.identity.name in ("testfish","pisces"),"worker_count")
         self.queue=stack.enter_context(selectors.DefaultSelector())
         self.args={}
@@ -44,6 +48,7 @@ class Pool:
         self.fds=[]
         self.live={}
         self.env=execute.block_env(c,"","/tmp/run",-1,True)
+        self.env[TOOL_SECONDS]=str(tool_seconds)
         home=c.identity.parents[1]
         owner=home.stat()
         table={}
@@ -137,7 +142,7 @@ class Pool:
         while controller.poll() is None:
             require(time.monotonic()<until,"sealed_timeout")
             for proc,(peer,started) in tuple(self.live.items()):
-                require(time.monotonic()-started<24,"worker_drain")
+                require(time.monotonic()-started<self.drain_seconds,"worker_drain")
                 if proc.poll() is not None:
                     with contextlib.suppress(OSError):
                         peer.send(EXIT if not proc.returncode else b"failed",socket.MSG_DONTWAIT)

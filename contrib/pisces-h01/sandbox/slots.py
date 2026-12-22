@@ -22,7 +22,7 @@ sys.dont_write_bytecode = True
 if __name__ == "__main__":
     sys.path.insert(0, "/lab/client")
 from pisces_h01.adapter import plain_file
-from pisces_h01.channel import receive, send as send_frame
+from pisces_h01.channel import receive, send as send_frame, worker_seconds
 from pisces_h01.codec import Fault, require, uid
 from pisces_h01.config import write_private
 
@@ -153,13 +153,16 @@ def worker(fd):
         content = f.read(2*1024*1024+1)
     require(0 < len(content) <= 2*1024*1024, "block_size")
     write_private(Path("/tmp/command"), content)
+    # Read the launcher's bound before the untrusted child exists. The result
+    # link still closes at the earlier controller deadline or cancellation.
+    limit = worker_seconds()
     with socket.socket(fileno=reply) as link:
         child = subprocess.Popen(["/bin/bash", "-e", "/tmp/command"], env=env, stdout=out, stderr=err,
                                  stdin=subprocess.DEVNULL, pass_fds=(append,), start_new_session=True)
         for fd in (append, out, err):
             os.close(fd)
         try:
-            end = time.monotonic() + 15
+            end = time.monotonic() + limit
             while child.poll() is None:
                 if select.select([link], [], [], .045)[0] or time.monotonic() >= end:
                     child.kill()

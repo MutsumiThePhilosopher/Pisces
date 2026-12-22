@@ -17,6 +17,7 @@ from deep_fixture import HTTP, call, chat, profile
 from test_public_tools import command
 
 from pisces_h01 import library
+from pisces_h01.channel import DEFAULT_TOOL_SECONDS
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.actions import (
     Job,
@@ -104,13 +105,13 @@ class WorkerBoundary(unittest.IsolatedAsyncioTestCase):
 
 
 @asynccontextmanager
-async def workers(native, managed):
+async def workers(native, managed, tool_seconds=DEFAULT_TOOL_SECONDS):
     if not managed:
         yield
         return
     with ExitStack() as stack:
         mounts = sealed.untrusted_mounts(native.home, native.root, personal=True)
-        pool = managed_slots.Pool(stack, mounts, 3)
+        pool = managed_slots.Pool(stack, mounts, 3, tool_seconds=tool_seconds)
         channels = [fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 320) for fd in pool.fds]
         native.managed_slots = managed_slots.Controller(native.home, channels)
         stopped = threading.Event()
@@ -230,7 +231,7 @@ class PublicDeadline(AsyncCase):
                         raise OSError("no receipt")
                     return finish(ref, packet)
 
-                async with workers(self.native, managed):
+                async with workers(self.native, managed, gate.grant.tool_seconds):
                     with patch.object(lease, "finish", record):
                         stretch = await host.step(tid)
                 if wire.failure:

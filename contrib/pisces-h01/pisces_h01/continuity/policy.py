@@ -7,6 +7,7 @@ import time
 from typing import Literal
 
 from .. import meter
+from ..channel import DEFAULT_TOOL_SECONDS, MAX_TOOL_SECONDS
 from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
 from ..codec import fields, flag, hashed, millis, name, one, require, uid
 from . import DOMAINS, MODE, PROVIDERS, ROLES
@@ -195,7 +196,7 @@ class Grant:
     initiative_limit: int | Literal["unlimited"] = 0
     steering: bool = False
     auxiliary: bool = False
-    tool_seconds: int = 15
+    tool_seconds: int = DEFAULT_TOOL_SECONDS
     web_reads: int = 0
     scheduling: Scheduling = field(default_factory=Scheduling)
     # None is the original count-bound grant. Zero is an explicit money-only grant.
@@ -232,7 +233,7 @@ class Grant:
         flag(self.steering)
         flag(self.auxiliary)
         require(not self.auxiliary or self.purpose=="synthetic", "operator_tool_grant")
-        integer(self.tool_seconds, 1, 90)
+        integer(self.tool_seconds, 1, MAX_TOOL_SECONDS)
         from ..public_read import MAX_READS
         if type(self) is not PublicGrant:
             integer(self.web_reads, 0, MAX_READS)

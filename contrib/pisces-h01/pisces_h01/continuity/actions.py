@@ -19,7 +19,7 @@ from sandbox import execute
 
 from ..adapter import plain_file
 from .. import meter
-from ..channel import MAX_REQUEST, BLOCK_FRAME, packets, receive_async
+from ..channel import MAX_REQUEST, BLOCK_FRAME, TOOL_SECONDS, packets, receive_async
 from ..codec import (Fault, Rejected, canonical, fields, hashed, key, one, parse, public_data,
                      require, uid)
 from ..runtime import session
@@ -646,6 +646,7 @@ class Job:
                 args = execute.block_mounts(self.c, self.b.n.repo, enable, execute.NAMESPACES,
                                             stage=stage.root, auxiliary=self.g.grant.auxiliary)
                 env = execute.block_env(self.c, self.run, self.rundir, child.fileno(), enable)
+                env[TOOL_SECONDS] = str(self.g.grant.tool_seconds)
                 args += ["--bind", str(output), str(self.rundir),
                          "--ro-bind-data", str(script.fileno()), "/lab/command",
                          "--seccomp", str(filt.fileno()), "--chdir", str(self.c.work), "--",

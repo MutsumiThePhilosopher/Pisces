@@ -6,6 +6,12 @@ import socket
 
 from .codec import Rejected, canonical, fields, number, parse, require, uid
 
+# The isolated parent fixes this once, before launching any user code. A client
+# can change its own wait, never the deadline enforced by the supervisor.
+TOOL_SECONDS = "HEADLONG_H01_TOOL_SECONDS"
+DEFAULT_TOOL_SECONDS = 15
+MAX_TOOL_SECONDS = 90
+
 MAX_REQUEST = 24 * 1024
 # Single anonymous channel, same peer credentials. Long records have a
 # complete length/digest and strictly numbered SOCK_SEQPACKET chunks.
@@ -13,6 +19,16 @@ BLOCK_FRAME = 8 * 1024**2
 START = b"\0H01-multipart-1"
 HEADER = struct.Struct("!I32s")
 PART = struct.Struct("!cI")
+
+
+def worker_seconds(default=DEFAULT_TOOL_SECONDS):
+    """Client wait or outer worker fuse. Never used to authorize an action."""
+    value = os.environ.get(TOOL_SECONDS)
+    if value is None:
+        return default
+    require(0 < len(value) <= len(str(MAX_TOOL_SECONDS)) and value.isascii()
+            and value.isdecimal() and not value.startswith("0"), "tool_seconds")
+    return number(int(value), 1, MAX_TOOL_SECONDS, integer=True)
 
 
 def packets(raw,limit=BLOCK_FRAME):
@@ -75,7 +91,7 @@ def submit(row):
     # No listening port, named socket, path or caller-chosen operation.
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "append_transport")
-        fd.settimeout(10)
+        fd.settimeout(worker_seconds(10))
         send(fd,raw)
         result = parse(fd.recv(512))
     if "refused" in result:
@@ -89,9 +105,8 @@ def read_public(req):
     require(len(raw) <= 2048, "read_size")
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "read_transport")
-        # Privacy checks, transport and the durable receipt share one worker
-        # deadline. Do not lose the channel five seconds before the supervisor.
-        fd.settimeout(15)
+        # Privacy checks, transport and the receipt share the worker deadline.
+        fd.settimeout(worker_seconds())
         fd.sendall(raw)
         obj = parse(fd.recv(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
     if "refused" in obj:

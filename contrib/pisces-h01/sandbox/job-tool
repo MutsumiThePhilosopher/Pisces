@@ -5,7 +5,7 @@ import socket
 import sys
 sys.path.insert(0, "/lab/client")
 from pisces_h01.codec import Rejected, canonical, fields, parse, public_data, require
-from pisces_h01.channel import BLOCK_FRAME as MAX_REQUEST, send, receive
+from pisces_h01.channel import BLOCK_FRAME as MAX_REQUEST, MAX_TOOL_SECONDS, send, receive, worker_seconds
 
 
 MESSAGE_HELP = """Only with the current communication offer. Use its operation in one standalone
@@ -59,7 +59,7 @@ Longer entries: pipe the JSON object (type, source, content) into traj append.""
     require(len(frame) <= MAX_REQUEST, "input")
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as conn:
         require(conn.type == socket.SOCK_SEQPACKET, "channel")
-        conn.settimeout(90)
+        conn.settimeout(worker_seconds(MAX_TOOL_SECONDS))
         send(conn,frame)
         result = parse(receive(conn),MAX_REQUEST)
         if type(result) is dict and set(result)=={"refused"}:
