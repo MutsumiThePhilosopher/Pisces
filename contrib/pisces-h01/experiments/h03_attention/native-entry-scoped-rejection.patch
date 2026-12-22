@@ -1,0 +1,198 @@
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -24,12 +24,15 @@
+ from .common_workspace import BackgroundNotSelected
+ from .inbox import PendingRevision
+ from .journal import change, integer, uuid4
++from .policy import ScopedNativeEntryDeclined
+ from .threads import Threads
+ from .transport import RELAY_FD, Relay
+
+ HINT = "HEADLONG_H01_HINT_FD"
+ ALIAS = "h01-managed"
+ PRIMARY = ("monolith", "responder")
++
++
+ CLASSES = {"monolith": ("monolith", "recap"), "responder": ("responder", "notes")}
+
+
+@@ -264,7 +267,16 @@
+         """Issue one local native stretch. Never directly process a model-provided role."""
+         require(not reply or not self.g.cfg.unified_agency,"unified_author")
+         role = "responder" if reply else "monolith"
+-        self.g.controls.check(role)
++        try:
++            self.g.controls.check(role)
++        except Rejected:
++            controls=self.g.controls
++            # This exact exception has no Launch, permit, or provider effect.
++            # Do not reclassify any other native/authority rejection.
++            if (role=="monolith" and controls.scoped_stopped(role) and
++                    not self.g.draining):
++                raise ScopedNativeEntryDeclined(controls.fence(role)) from None
++            raise
+         t, w = Threads(self.g.j).get(thread)
+         require(not self.g.draining and t.data["state"]=="runnable" and
+                 sum(s.role==role for s in self.launches.values())<
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -17,7 +17,7 @@
+ from .journal import change, replay
+ from .communication import CONVERSATION
+ from .scheduler import Arbiter, Ready, Scheduling
+-from .policy import MIXED
++from .policy import MIXED, ScopedNativeEntryDeclined
+ from .sessions import session_key
+ from .threads import Threads
+
+@@ -309,8 +309,7 @@
+         status=self.controls.status("monolith")
+         # An actual scoped revocation declines just this opportunity.
+         # An independently failed global guard still fails closed.
+-        if (status=="role_stopped" and "monolith" in self.controls.disabled
+-                and not self.controls.status()):
++        if status=="role_stopped" and self.controls.scoped_stopped("monolith"):
+             return False
+         require(not status,"not_permitted")
+         return True
+@@ -435,6 +434,30 @@
+         self.next_open = max(self.next_open,self.until_rest)
+         try:
+             stretch=task.result()
++        except ScopedNativeEntryDeclined as exc:
++            # Native entry, not a model or child error: it was refused before
++            # Launch construction by the exact owner-scoped authorization.
++            if (self.controls.scoped_stopped("monolith",exc.fence) and
++                    not self.g.draining and not any(
++                        launch.role=="monolith" and launch.thread==tid
++                        for launch in self.h.launches.values())):
++                runtime=self.j.get("runtime",self.grant.id,required=True)
++                require(runtime.data["state"]=="admitted" and
++                        runtime.data["lease"]==self.started and
++                        runtime.data["subject"]==tid,"native_entry_lease")
++                # Arbitration admitted an opportunity, not an actual native
++                # launch. Preserve the signed arbitration; close its unused lease.
++                self.started-=1
++                self.arbiter.yield_focus(tid)
++                self.current=None
++                await asyncio.to_thread(self.j.emit,"runtime.clock",[
++                    change("focus","period",self.j.get("focus","period"),self.arbiter.snapshot()),
++                    self._released_focus(runtime,"role_stopped")],
++                    [runtime.ref],dict(reason="role_stopped_before_native_entry"))
++                return
++            self.failures.append(str(exc))
++            self.done="not_admitted"
++            return
+         except Rejected as exc:
+             self.failures.append(str(exc))
+             self.done="not_admitted"
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -8,7 +8,7 @@
+
+ from .. import meter
+ from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
+-from ..codec import fields, flag, hashed, millis, name, one, require, uid
++from ..codec import Rejected, fields, flag, hashed, millis, name, one, require, uid
+ from . import DOMAINS, MODE, PROVIDERS, ROLES
+ from .journal import integer
+ from .scheduler import Scheduling
+@@ -381,6 +381,13 @@
+         return cls(**data)
+
+
++class ScopedNativeEntryDeclined(Rejected):
++    """Actual pre-launch native guard refused a signed scoped role."""
++    def __init__(self, fence):
++        super().__init__("role_stopped_before_native_entry")
++        self.fence = fence
++
++
+ class Controls:
+     """Control arrives out of band and fences local starts before any cancellation RPC."""
+     def __init__(self, grant, *, now=millis, monotonic=time.monotonic, guard=lambda: True):
+@@ -433,6 +440,10 @@
+         one(role, ROLES)
+         return [self.epoch, self.scopes[role]]
+
++    def scoped_stopped(self, role, fence=None):
++        return (role in self.disabled and (fence is None or self.fence(role)==fence)
++                and self.status(role)=="role_stopped" and not self.status())
++
+     def check(self, role, fence=None):
+         require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
+
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_independent_native_entry_scope.py
+@@ -0,0 +1,71 @@
++"""Synthetic regression: scoped monolith stop after scheduler launch but before native Host.step admission."""
++import asyncio
++from types import SimpleNamespace
++from continuity_fixture import AsyncCase
++from test_role_stop_admission import MailHarness
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host, ScopedNativeEntryDeclined
++from pisces_h01.continuity.journal import replay
++
++class NativeEntryScope(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                # Legal revocation, after owner launched task but before the
++                # actual native entry guard. No provider or child launched.
++                if mode=='force':
++                    await g.control('force')
++                else:
++                    await g.control('stop','monolith')
++                if mode=='generic':
++                    # A model/service rejection must not masquerade as typed
++                    # native-entry proof, even when monolith is disabled.
++                    raise Rejected('not_permitted')
++                if mode=='guard':
++                    g.controls.guard=lambda:False
++                try:
++                    return await Host.step(h,tid)
++                except ScopedNativeEntryDeclined:
++                    if mode=='late_force':
++                        await g.control('force')
++                    raise
++            async def stop(): pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++               wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={},stop=stop))
++            dm=MailHarness(h,t)
++            async def wait(seconds):
++                if g.controls.status('monolith')=='role_stopped' and not g.controls.status():
++                    dm.go.set()
++                await asyncio.sleep(.005)
++            owner=Cognition(h,direct=dm,wait=wait)
++            report=await asyncio.wait_for(owner.run(),10)
++            facts=[j.detail(k)['facts'] for k in j.order if j.events[k]['kind']=='runtime.control']
++            print(mode,'report',report['phase'],report['failures'],'started/ended',report['started'],report['ended'],'responder outcomes',len(dm.outcomes),'control',facts,flush=True)
++            self.assertEqual(len(seen),1)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertFalse(g.ledger.pending())
++            if mode=='scoped':
++                self.assertEqual(report['phase'],'stop',report)
++                self.assertEqual((report['started'],report['ended']),(0,0))
++                self.assertEqual(report['failures'],[])
++                self.assertEqual(len(dm.outcomes),1)
++                self.assertTrue(dm.outcomes[0].usable)
++                self.assertEqual([x[0].envelope['role'] for x in p.calls],['responder'])
++                runtime=j.get("runtime",g.grant.id).data
++                self.assertEqual((runtime['state'],runtime['phase'],runtime['started']),('released','role_stopped',0))
++            else:
++                self.assertEqual(report['phase'],'force' if mode in ('force','late_force') else
++                                 'operator_stop' if mode=='guard' else 'not_admitted',report)
++                self.assertFalse(dm.outcomes)
++                self.assertFalse(p.calls)
++                if mode=='generic':self.assertEqual(report['failures'],['not_permitted'])
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=120000,rounds=1)
++
++    def test_independent_responder_survives_native_entry_role_stop(self):self.exercise('scoped')
++    def test_scope_does_not_hide_generic_rejection(self):self.exercise('generic')
++    def test_native_entry_global_force_remains_stop(self):self.exercise('force')
++    def test_native_entry_role_stop_does_not_hide_owner_loss(self):self.exercise('guard')
++    def test_force_after_typed_preflight_before_finish_remains_global(self):self.exercise('late_force')

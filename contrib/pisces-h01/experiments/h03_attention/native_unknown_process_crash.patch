@@ -1,0 +1,113 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py b/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py
+new file mode 100644
+index 0000000..7192f0a
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py
+@@ -0,0 +1,107 @@
++"""A process crash after presentation cannot mint a fresh semantic permit."""
++import asyncio
++import multiprocessing as mp
++import os
++
++from test_native_sources import (
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    invoke,
++    message,
++    replay,
++)
++
++from pisces_h01.codec import Rejected, millis
++from pisces_h01.continuity.gateway import Gateway
++from pisces_h01.continuity.journal import Journal, uuid4
++from pisces_h01.continuity.policy import Backend, Controls, Grant
++
++
++class UnknownProcessCrash(AsyncCase):
++    def test_presented_old_permit_survives_crash_while_local_intake_can_project(self):
++        profile = Backend("codex", "gpt-offline-terra", "codex_ephemeral", 4, ("synthetic",))
++
++        def grant():
++            return Grant(uuid4(), millis() + 120_000, 120_000, 4, "codex", (profile,),
++                         mode="active", receive=4096, scheduling=Scheduling(exploration=False))
++
++        def crashed_owner():
++            async def old():
++                authority = grant()
++                j = Journal(self.control)
++
++                async def interrupted(_packet, _activity, _payload):
++                    # Provider.run has awaited durable adapter presentation.
++                    # Exit before either an adapter terminal or context cleanup.
++                    os._exit(77)
++
++                adapter = Provider(profile, interrupted)
++                with j.owner("sample", authority.id, domain="synthetic",
++                             policy={"fingerprint": authority.fingerprint}):
++                    thread = Threads(j).open()
++                    async with Gateway(j, Controls(authority), {"codex": adapter}) as gate:
++                        await gate.submit(invoke(thread))
++                raise AssertionError("fixture did not crash during transport")
++
++            asyncio.run(asyncio.wait_for(old(), 12))
++
++        worker = mp.get_context("fork").Process(target=crashed_owner)
++        worker.start()
++        worker.join(20)
++        if worker.is_alive():
++            worker.terminate()
++            worker.join(5)
++            self.fail("old fixture owner never reached its crash boundary")
++        self.assertEqual(worker.exitcode, 77)
++
++        cold = replay(self.control)
++        request, = cold.items("unit")
++        present = cold.get("unit", request).data
++        self.assertEqual(present["state"], "running")
++        self.assertIsNotNone(present["presented"])
++        self.assertIsNone(present["receipt"])
++        self.assertFalse(cold.items("action"))
++
++        async def new():
++            authority = grant()
++            j = Journal(self.control)
++            adapter = Provider(profile)
++            with j.owner("sample", authority.id, domain="synthetic",
++                         policy={"fingerprint": authority.fingerprint}):
++                self.assertGreater(j.epoch, cold.epoch)
++                gate = Gateway(j, Controls(authority), {"codex": adapter})
++                with self.assertRaisesRegex(Rejected, "reconciliation_required"):
++                    await gate.__aenter__()
++                self.assertIsNone(gate.runner)
++                unknown = j.get("unit", request, required=True)
++                self.assertEqual(unknown.data["state"], "unknown")
++                self.assertEqual(unknown.data["accounting"], "unknown")
++                self.assertEqual(unknown.data["presented"], present["presented"])
++                self.assertEqual(unknown.data["permit"], present["permit"])
++                self.assertEqual(j.detail(unknown.ref)["facts"]["reason"], "ownership_loss")
++
++                # An observer can still run the local ingestion + projection
++                # path without waking the blocked semantic owner.
++                other = Threads(j).open()
++                observed = await gate.inbox.receive(message(other, 1, "Unrelated new sensor reading."))
++                projected = []
++
++                async def project(ident, row):
++                    projected.append((ident, row.data["ordinal"]))
++
++                self.assertEqual(await gate.inbox.project(project), 1)
++                self.assertEqual(projected, [(observed, j.get("inbox", observed).data["ordinal"])])
++                self.assertEqual(await gate.inbox.project(project), 0)
++                self.assertEqual(j.get("cursor", "routing").data["through"], projected[0][1])
++                with self.assertRaisesRegex(Rejected, "reconciliation_required"):
++                    await gate.__aenter__()
++                self.assertEqual(j.get("unit", request), unknown)
++                self.assertEqual(tuple(gate.ledger.pending()), (request,))
++                self.assertEqual(len(j.items("unit")), 1)
++                self.assertFalse(j.items("action"))
++                self.assertFalse(adapter.calls)
++                self.assertEqual(replay(self.control).checksum(), j.checksum())
++
++        asyncio.run(asyncio.wait_for(new(), 25))

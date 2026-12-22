@@ -225,7 +225,7 @@ class RelaySchedule(AsyncCase):
         timed={}
         if scenario in ("fanout","fanout-corrected"):
             mono=lambda:self.clock()/1000
-            timed=dict(duration=910000,clock=dict(now=self.clock,monotonic=mono),
+            timed=dict(duration=910000,rest_ms=300_000,clock=dict(now=self.clock,monotonic=mono),
                        journal=Journal(self.control,clock=self.clock,monotonic=mono))
         self.drive(run,profile=profile,extra=(Provider(flash),),calls=8,receive=1024,rounds=3,
                    scheduling=Scheduling(image_cognition=True,exploration=False,broadcast=False),

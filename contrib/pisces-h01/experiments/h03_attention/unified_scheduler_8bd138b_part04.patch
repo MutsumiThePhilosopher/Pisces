@@ -1,0 +1,859 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index a1088d7..ac3c8cf 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -38,6 +38,7 @@ class Pending:
+     queued: int
+     compute_demand: object = None
+     read_loan: object = None
++    reserving: bool = False
+
+
+ @dataclass(frozen=True)
+@@ -69,13 +70,21 @@ class Activity:
+
+     def sending(self):
+         """Last check immediately before the adapter dispatches the serialized request."""
++        self.check_before_release()
+         self.gate.controls.check(self.e["role"], self.e["fence"])
+         require(not self.stopped and not self.terminal and self.gate.active is self
+                 and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+         native = self.packet.validate(self.profile)
+         self.check_side_egress()
++        self.check_before_release()
+         return native
+
++    def check_before_release(self):
++        # An ACK after release may settle even if the operator has begun draining.
++        if not self.presented:
++            require(not self.gate.draining and not (self.future and self.future.cancelled()),
++                    "drain_before_dispatch")
++
+     def check_side_egress(self):
+         if self.read_loan is not None and not self.presented:
+             require(not self.future.cancelled(), "read_loan_stale")
+@@ -158,7 +167,7 @@ class Gateway:
+             if not self.grant.managed_image:
+                 from .peer_relay import Relay
+                 self.peer_relay = Relay(self)
+-        self.ledger = Ledger(journal, controls)
++        self.ledger = Ledger(journal, controls, admit=lambda: not self.draining)
+         self.previous_feedback = None
+         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
+         if workspace is True:
+@@ -182,6 +191,7 @@ class Gateway:
+         self.wake, self.mutations = asyncio.Event(), asyncio.Lock()
+         self.closing = self.admitting = self.draining = False
+         self.drain_requested = asyncio.Event()
++        self.reply_closed = asyncio.Event()
+         self.detached = set()
+         self.control_log = []
+
+@@ -404,11 +414,15 @@ class Gateway:
+                         # suspended service. A reader is allowed to clear it.
+                         item.future.set_exception(type(exc)(str(exc)))
+                     if isinstance(exc, Fault):
+-                        self.controls.stop("force")
+-                except Exception:
++                        self._stop_locally("force")
++                except Exception as error:
++                    self.control_log.append(("admission_failure",item.id,type(error).__name__))
+                     if not item.future.done():
+-                        item.future.set_exception(Fault("admission_failure"))
+-                    self.controls.stop("force")
++                        failure=(Fault("admission_failure") if item.reserving else
++                                 Rejected("local_admission_failure"))
++                        item.future.set_exception(failure)
++                    if item.reserving:
++                        self._stop_locally("force")
+         finally:
+             for x in self.queue:
+                 if not x.future.done():
+@@ -417,6 +431,7 @@ class Gateway:
+
+     async def _dispatch(self, item, plan):
+         j, inv = self.j, item.invocation
++        require(not self.draining and not item.future.cancelled(),"drain_before_admission")
+         loan = item.read_loan
+         if loan is not None:
+             require(not item.future.cancelled(), "read_loan_stale")
+@@ -508,8 +523,10 @@ class Gateway:
+             validate_plan(self, inv, p, resource_plan)
+         e = p.envelope
+         require(self.controls.room(inv.role),"time_margin")
++        require(not self.draining and not item.future.cancelled(),"drain_before_admission")
+         prior = self.arbiter.snapshot()
+         snapshot = self.arbiter.commit(plan)
++        item.reserving = True
+         try:
+             if loan is None:
+                 await asyncio.to_thread(self.ledger.reserve, p, dict(plan, queued=item.queued), snapshot)
+@@ -531,6 +548,7 @@ class Gateway:
+         task = None
+         rec = None
+         try:
++            active.check_before_release()
+             if self.mirror:
+                 active.ticket = await self.mirror(p)
+             try:
+@@ -658,19 +676,25 @@ class Gateway:
+             return
+         self.draining = True
+         self.drain_requested.set()
++        self.reply_closed.set()
+         self.wake.set()
+         await asyncio.to_thread(self.j.emit,"runtime.drain",facts=dict(
+             queued=len(self.queue), active=self.active.e["request"] if self.active else None))
+
+-    async def control(self, reason, role=None):
+-        """No queue, file or wire operation precedes revocation."""
++    def _stop_locally(self, reason, role=None):
++        """Fence authority and wake local consumers before awaits or I/O."""
+         self.controls.stop(reason, role)
+         if not role:
+             self.drain_requested.set()
+-        a = self.active
++        if not role or role=="responder":
++            self.reply_closed.set()
+         self.wake.set()
++
++    async def control(self, reason, role=None):
++        """No queue, file or wire operation precedes revocation."""
++        self._stop_locally(reason,role)
++        a = self.active
+         if a and (not role or self.controls.status(a.e["role"])) and reason != "drain":
+-            a.stopped = True
+             await self._interrupt(a, reason)
+         await asyncio.to_thread(self.j.emit, "runtime.control", facts=dict(
+             reason=reason, role=role, epoch=self.controls.epoch, scopes=self.controls.scopes.copy()))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index 9b1dfef..f61d093 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -147,8 +147,9 @@ def unknown(packet, reason, **kwargs):
+
+
+ class Ledger:
+-    def __init__(self, journal, controls):
++    def __init__(self, journal, controls, *, admit=None):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
++        self.admit=admit
+
+     def current(self):
+         return {k: r for k, r in self.j.items("unit").items() if r.data["grant"] == self.grant.id}
+@@ -245,8 +246,10 @@ class Ledger:
+             update.append(claim[0])
+             refs.append(claim[1])
+             entry["read_loan"]=claim[0]["id"]
+-        return self.j.emit("compute.reserved", update, list(dict.fromkeys(refs)),
+-                           dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
++        with self.j._mutex:
++            require(self.admit is None or self.admit(),"drain_before_admission")
++            return self.j.emit("compute.reserved", update, list(dict.fromkeys(refs)),
++                               dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+
+     def start(self, packet, candidates, inbox, wire_hash, *, ticket=None, common_fair=None):
+         """Provider accepted bytes for delivery. This does not imply semantic use."""
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
+index c269f7d..e3af28a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -301,6 +301,17 @@ class Host:
+                     and not (dependencies or sources or trigger), "read_loan_origin")
+             segment = self.g.j.get("runtime", read_loan.ident, required=True).data["segment"]
+             read_loan.check(self.g, dict(role=role,thread=thread,segment=segment),booked=True)
++        if segment is None and not reply:
++            # A trusted owner may have prebooked the native run ID. Tests or
++            # standalone tools without that owner still get an independent ID.
++            from .cognitiond import Cognition
++            g,j=self.g,self.g.j
++            owner=getattr(self.authorize,"__self__",None)
++            rt=j.get("runtime",g.grant.id)
++            if (type(owner) is Cognition and rt and getattr(self.authorize,"__func__",None) is Cognition.authorize
++                    and (rt.data["subject"],rt.data["lease"],rt.data["epoch"],rt.data["state"])
++                        ==(thread,owner.started,j.epoch,"admitted")):
++                segment=rt.data.get("segment")
+         runner = Launch(self, thread, role, reply, tuple(dependencies), tuple(sources),
+                         segment=segment,read_loan=read_loan)
+         self.launches[runner.segment] = runner
+@@ -344,6 +355,7 @@ class Launch:
+         self.read_park=None
+         self.authorized = self.code = None
+         self.finish = None
++        self.local_refusal = None
+
+     def park_live(self, marker):
+         """Only an active typed worker and its exact signed records can park."""
+@@ -483,6 +495,12 @@ class Launch:
+                 require(not self.units and role=="monolith","read_loan_origin")
+                 outcome = await self.g.submit_read_loan(inv,self.read_loan)
+         except Rejected as exc:
++            if (str(exc)=="local_admission_failure" and self.read_loan is None
++                    and role=="monolith" and not (self.units or self.jobs or self.authorized)
++                    and not self.g.ledger.pending()):
++                self.local_refusal="local_admission_failure"
++                self.finish="yield"
++                raise
+             # An elective drain can arrive between shellm's gap check and
+             # admission. No request, receipt, usage, model output or action
+             # exists for the queued invocation. A revocation remains an error.
+@@ -691,7 +709,9 @@ class Launch:
+                 await self.reply.close(self,code)
+             if not self.finish:
+                 self.finish = "failed" if code or relay.errors else "local_final"
++            audit=dict(local_refusal=self.local_refusal) if self.local_refusal else {}
+             await seal("closed", run=self.run, code=code, units=self.units,jobs=self.jobs,
+-                       reason=self.finish, errors=relay.errors[:16])
++                       reason=self.finish, native_spawned=self.proc is not None,
++                       errors=relay.errors[:16],**audit)
+         return Slice(self.segment,self.role,self.thread,self.run,code,self.units,
+                      relay.errors,self.jobs,self.finish)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/owner_decision.py b/contrib/pisces-h01/pisces_h01/continuity/owner_decision.py
+new file mode 100644
+index 0000000..dbab0b4
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/owner_decision.py
+@@ -0,0 +1,166 @@
++"""Pure owner decision; transport admission remains a separate authority."""
++from dataclasses import dataclass
++from typing import Literal, NamedTuple
++
++CONTROL_STOPS=frozenset(("force","operator_stop","ownership_loss","control_unavailable",
++                         "expired","pause","drain","stop","revoked","role_stopped"))
++TERMINALS=CONTROL_STOPS|frozenset(("reconciliation_required","reply_reconciliation","budget",
++    "time_margin","monolith_stopped","rounds","quiet","not_admitted","segment_failed",
++    "controller_error","interrupted"))
++WAITS=frozenset(("active","local_projection","reply","projection","rest","event"))
++RUNS=frozenset(("native","side","open","prepare"))
++
++
++class NativePlan(NamedTuple):
++    arbitration: dict
++    overflow: int
++    private_frontier: str | None
++    journal_frontier: str | None
++
++
++@dataclass(frozen=True)
++class Decision:
++    action: Literal["END", "WAIT", "RUN"]
++    reason: str
++    thread: str | None = None
++    wake_at: float | None = None
++    plan: NativePlan | None = None
++
++    def __post_init__(self):
++        allowed={"END":TERMINALS,"WAIT":WAITS,"RUN":RUNS}
++        if self.reason not in allowed[self.action]:
++            raise ValueError("owner_decision_reason")
++
++    def matches_native(self, thread, private_frontier):
++        return (self.reason=="native" and self.thread==thread and self.plan is not None
++                and self.plan.private_frontier==private_frontier)
++
++
++@dataclass(frozen=True)
++class Situation:
++    stopped: str | None = None
++    done: str | None = None
++    draining: bool = False
++    active: bool = False
++    side_thread: str | None = None
++    pending: bool = False
++    budget: bool = True
++    monolith_stopped: bool = False
++    monolith_room: bool = True
++    reply_room: bool = False
++    reply_work: bool = False
++    reply_blocks: bool = False
++    paired: bool = False
++    unified: bool = False
++    rounds: bool = True
++    resting: bool = False
++    rest_outlasts_grant: bool = False
++    new_mail: bool = False
++    projection: bool = False
++    ready_thread: str | None = None
++    local_pending: bool = False
++    preparation: bool = False
++    exploration: bool = False
++    exploration_due: bool = False
++    listen: bool = False
++    rest_until: float | None = None
++    wake_deadline: float | None = None
++
++
++def decide(s: Situation) -> Decision:
++    # Unknown diagnostic labels are not terminal permission. An unrecognized
++    # authority stop is nevertheless fail-closed as unavailable control.
++    stopped=s.stopped if s.stopped in CONTROL_STOPS else "control_unavailable" if s.stopped else None
++    done=s.done if s.done in TERMINALS else None
++    if stopped or done:
++        return Decision("END", "force" if stopped=="force" else done or stopped)
++    if s.draining:
++        return Decision("END", "drain")
++    if s.active:
++        if s.side_thread and not s.pending and s.budget and s.rounds and s.monolith_room and not s.monolith_stopped:
++            return Decision("RUN", "side", s.side_thread)
++        return Decision("WAIT", "active", wake_at=s.wake_deadline)
++    if s.pending:
++        return Decision("END", "reconciliation_required")
++    if not s.budget:
++        return Decision("WAIT", "local_projection", wake_at=s.wake_deadline) if s.local_pending else Decision("END", "budget")
++    if s.monolith_stopped and (s.unified or not s.reply_room):
++        return Decision("END", "monolith_stopped")
++    if not s.monolith_room and (s.unified or not s.reply_room):
++        return Decision("END", "time_margin")
++    if not s.rounds and (s.unified or not s.reply_work):
++        return Decision("END", "rounds")
++    if not (s.monolith_room and s.rounds) or s.monolith_stopped or s.reply_blocks:
++        return Decision("WAIT", "reply", wake_at=s.wake_deadline)
++    if not s.paired and s.rest_outlasts_grant:
++        return Decision("END", "time_margin")
++    if not s.paired and not (s.ready_thread or s.new_mail or s.exploration or s.listen or s.preparation):
++        return Decision("END", "quiet")
++    if s.projection:
++        return Decision("WAIT", "projection", wake_at=s.wake_deadline)
++    if s.resting and not s.new_mail:
++        return Decision("WAIT", "rest", wake_at=s.rest_until)
++    if s.preparation:
++        return Decision("RUN", "prepare")
++    if s.ready_thread:
++        return Decision("RUN", "native", s.ready_thread)
++    if s.new_mail or s.exploration and s.exploration_due:
++        return Decision("RUN", "open")
++    return Decision("WAIT", "event", wake_at=s.wake_deadline)
++
++
++def authorize_transition(before, after, operation, *, side=None):
++    """Whitelist existing owner edges plus exact, companion-bound field writes."""
++    from ..codec import require, uid
++
++    prior=before or {}
++    changed={k for k in prior.keys()|after.keys() if prior.get(k)!=after.get(k)}
++    state=(prior.get("state"),after.get("state"))
++    if operation=="launch":
++        base={"schema","epoch","started","ended","subject","at","state","lease","phase","prior_ms","segment"}
++        allowed=(state in ((None,"admitted"),("released","admitted"))
++                 and base<=after.keys()<=base|{"flash_exploration"}
++                 and after["phase"]=="native" and after["started"]==prior.get("started",0)+1
++                 and after["lease"]==after["started"] and after["ended"]==prior.get("ended",0))
++        if allowed:
++            uid(after["segment"])
++    elif operation=="close":
++        allowed=(state==("admitted","released") and changed=={"state","phase","ended","rest_until"}
++                 and after["phase"]=="rest" and after["ended"]==prior["ended"]+1)
++    elif operation=="no_launch":
++        allowed=(state==("admitted","released") and not prior.get("side_loan")
++                 and changed=={"state","phase","started"} and after["started"]==prior["started"]-1
++                 and after["phase"]=="closed_without_launch")
++    elif operation=="book_side":
++        allowed=(state==("admitted","admitted") and changed=={"started","side_loan"}
++                 and after["started"]==prior["started"]+1 and not prior.get("side_loan")
++                 and type(side) is dict and side.get("schema")=="pisces.read-loan/1"
++                 and (side.get("state"),side.get("id"),side.get("epoch"),side.get("ordinal"),
++                      side.get("parent_thread"),side.get("parent_segment"))
++                    ==("reserved",after.get("side_loan"),prior["epoch"],after["started"],
++                       prior["subject"],prior["segment"])
++                 and side.get("thread")!=prior["subject"] and side.get("segment")!=prior["segment"])
++        if allowed:
++            uid(after["side_loan"])
++            uid(side.get("grant"))
++            uid(side.get("thread"))
++            uid(side.get("segment"))
++    elif operation=="close_side":
++        old,new=side if type(side) is tuple and len(side)==2 else ({},{})
++        allowed=(state==("admitted","admitted") and changed=={"ended"}
++                 and after["ended"]==prior["ended"]+1 and prior.get("side_loan")
++                 and old.get("id")==prior["side_loan"] and old.get("schema")=="pisces.read-loan/1"
++                 and (old.get("epoch"),old.get("parent_thread"),old.get("parent_segment"))
++                    ==(prior["epoch"],prior["subject"],prior["segment"])
++                 and old.get("state") in ("reserved","admitted") and "native_status" not in old
++                 and new=={**old,"native_status":new.get("native_status")}
++                 and new.get("native_status") in ("side_observed","side_discarded","unknown",
++                     "unconfirmed","not_admitted","cancelled","cancelled_before_launch","failed",
++                     "drain","revoked","time_margin","budget","yield"))
++    else:
++        allowed=False
++    if operation!="launch":
++        allowed=allowed and all(after[k]==prior[k] for k in ("epoch","subject","lease"))
++    elif prior:
++        allowed=allowed and after["epoch"]==prior["epoch"]
++    require(allowed and 0<=after["ended"]<=after["started"],"owner_transition")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/peer_relay.py b/contrib/pisces-h01/pisces_h01/continuity/peer_relay.py
+index c3b252f..47d8c4f 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/peer_relay.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/peer_relay.py
+@@ -43,6 +43,12 @@ class Relay:
+                           dict(grant=j.grant,links=links))],[p[0].ref for p in pairs],
+                           facts=dict(kind="peer_relay_subscription"))
+
++    def subscribed(self):
++        """A current signed subscription may nominate local work before ranking."""
++        row=self.j.get("cursor",self.ident)
++        return bool(self.g.cfg.image_recall and row and row.data["grant"]==self.j.grant
++                    and row.data["links"])
++
+     def advance(self):
+         """Invalidate stale offers and activate at most one dormant subscriber."""
+         j,g=self.j,self.g
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py b/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
+index 8410c19..767f81a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/providers/deepseek.py
+@@ -218,6 +218,9 @@ class DeepSeek:
+                         and inspect(body,self.profile,**options)==wire,"egress_changed")
+                 if side_read:
+                     activity.check_side_egress()
++                check=getattr(activity,"check_before_release",None)
++                if check is not None:
++                    check()
+             async def sent():
+                 nonlocal submitted
+                 require(not submitted,"repeat_submission")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+index 402b303..64794dc 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+@@ -215,8 +215,10 @@ def reserve(owner, parent, marker, borrower, *, automatic=False):
+             require(owner.native_read_loan and main.data["subject"]==parent.thread
+                     and main.data["lease"]==owner.started and main.data["started"]==owner.started
+                     and not main.data.get("side_loan"),"read_loan_round")
+-            rows.append(change("runtime",j.grant,main,{**main.data,"started":data["ordinal"],
+-                                                       "side_loan":ident}))
++            from .owner_decision import authorize_transition
++            advanced={**main.data,"started":data["ordinal"],"side_loan":ident}
++            authorize_transition(main.data,advanced,"book_side",side=data)
++            rows.append(change("runtime",j.grant,main,advanced))
+             refs.append(main.ref)
+         j.emit("runtime.clock",rows,refs,{"read_loan":"reserved","automatic":automatic})
+         return ident
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+index 649feaf..f97778b 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/scheduler.py
+@@ -108,7 +108,7 @@ class Arbiter:
+         accepted = [k for k in self.active if k in ordinary]
+         accepted += [k for k in ordinary if k not in accepted][:self.cfg.admitted-len(accepted)]
+         rejected = [k for k in ordinary if k not in accepted]
+-        self.weights = {k: v.weight for k, v in data.items()}
++        weights = {k: v.weight for k, v in data.items()}
+         gaps = {k: self.gap.get(k, 0) if k in self.active else 0 for k in accepted}
+         due = sorted((k for k in accepted if gaps[k] >= self.cfg.ready_gap),
+                      key=lambda k: (-gaps[k], k))
+@@ -131,7 +131,7 @@ class Arbiter:
+         else:
+             winner, reason = None, "no_ready"
+         return dict(winner=winner, reason=reason, position=self.count, admitted=accepted,
+-                    waiting=rejected, gap=gaps, urgent=priority, cost=cost, weights=self.weights)
++                    waiting=rejected, gap=gaps, urgent=priority, cost=cost, weights=weights)
+
+     def commit(self, decision):
+         d, winner = decision, decision["winner"]
+@@ -144,7 +144,7 @@ class Arbiter:
+         self.active = list(d["admitted"])
+         self.cost = dict(d["cost"])
+         self.gap = {k: 0 if k == winner else gap+int(not urgent) for k, gap in d["gap"].items()}
+-        self.weights = d["weights"]
++        self.weights = dict(d["weights"])
+         return self.snapshot()
+
+     def settle(self, tid, occupied_ms):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+index a7b6df3..411575f 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+@@ -145,8 +145,15 @@ class NativeProducers:
+         out=[]
+         if cur and cur["text"].strip():
+             if self.archive:
++                from .cognition_archive import ArchiveFragmentCapacity
+                 nominated=set()
+-                for hit in self.archive.shared_notes(self.scope,cur["text"][:512]):
++                try:
++                    hits=self.archive.shared_notes(self.scope,cur["text"][:512])
++                except ArchiveFragmentCapacity:
++                    # A local optional assembly limit grants no nomination.
++                    # Other producers still participate in this election.
++                    hits=()
++                for hit in hits:
+                     ref=hit["seed"]["ref"]
+                     tid=j.detail(ref)["facts"]["thread"]
+                     row=j.get("workset",tid)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/threads.py b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+index 3b76748..1ce3fe3 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/threads.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+@@ -8,6 +8,20 @@ from ..codec import key
+ from .journal import change, integer, safe, uuid4
+
+ STATES = ("runnable", "waiting", "dormant", "archived")
++# "waiting" is a historical read/repair state. New intake derives the
++# blocker from actual signed unresolved action rows, not a thread mode.
++ACTIVE_DESTINATIONS = frozenset(("runnable","dormant","archived"))
++TRANSITIONS = {
++    "runnable": ACTIVE_DESTINATIONS,
++    "waiting": ACTIVE_DESTINATIONS,
++    "dormant": frozenset(("dormant","runnable","archived")),
++    "archived": frozenset(),
++}
++
++
++def allowed_transition(before, after):
++    require(after in TRANSITIONS.get(before, ()), "thread_transition")
++
+ LISTS = ("open", "arguments", "exceptions", "questions", "hypotheses", "discarded",
+          "attempts", "predictions", "counterfactuals", "links", "continuations")
+ SCALARS = ("page", "note", "draft", "position")
+@@ -251,6 +265,8 @@ class Threads:
+                         facts=dict(thread=tid, expected=expected, actual=t.version, proposal=hashed(p)))
+             raise Rejected("stale_revision")
+         require(t.data["state"] != "archived" and not t.data["waiting"], "thread_held")
++        if "status" in p:
++            allowed_transition(t.data["state"],p["status"])
+         migration = self.j.get("migration", tid)
+         require(not migration or migration.data["state"] != "prepared", "migration_frozen")
+         shown_by_image = set()
+@@ -345,7 +361,8 @@ class Threads:
+                    image_cursor=None, peer_access=None):
+         t, _ = self.get(tid)
+         one(status, STATES)
+-        require(t.version == revision and t.data["state"] != "archived", "stale_revision")
++        require(t.version == revision and t.data["state"]!="archived", "stale_revision")
++        allowed_transition(t.data["state"],status)
+         jobs = unique_ids(list(jobs), 16)
+         require(bool(jobs) == (status == "waiting"), "waiting_conditions")
+         for job in jobs:
+diff --git a/contrib/pisces-h01/tests/test_arbiter_pure_decision.py b/contrib/pisces-h01/tests/test_arbiter_pure_decision.py
+new file mode 100644
+index 0000000..c949f1d
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_arbiter_pure_decision.py
+@@ -0,0 +1,20 @@
++from pisces_h01.continuity.scheduler import Arbiter, Ready
++
++
++def test_speculative_decision_does_not_modify_committed_service_weights():
++    arbiter = Arbiter()
++    committed = arbiter.decide([Ready("A", weight=3)])
++    arbiter.commit(committed)
++    before = arbiter.snapshot()
++
++    speculative = arbiter.decide([Ready("B", weight=2)])
++    assert speculative["weights"] == {"B": 2}
++    assert arbiter.snapshot() == before
++    assert arbiter.weights == {"A": 3}
++    committed["weights"]["A"] = 1
++    arbiter.settle("A", 5)
++    assert arbiter.cost["A"] == 20
++
++    next_decision = arbiter.decide([Ready("A", weight=3), Ready("B", weight=2)])
++    arbiter.commit(next_decision)
++    assert arbiter.weights == {"A": 3, "B": 2}
+diff --git a/contrib/pisces-h01/tests/test_archive_local_failure_isolation.py b/contrib/pisces-h01/tests/test_archive_local_failure_isolation.py
+new file mode 100644
+index 0000000..f4cb7ad
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_archive_local_failure_isolation.py
+@@ -0,0 +1,111 @@
++"""A local material-size rejection must not abort independent producers."""
++
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++
++from pisces_h01.codec import Fault, Rejected, hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.cognition_archive import (
++    ArchiveFragmentCapacity,
++    BoundedArchive,
++)
++from pisces_h01.continuity.policy import MIXED, Scheduling
++from pisces_h01.continuity.providers.increment import read
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.threads import Threads
++from sandbox.native import Native
++
++
++class ArchiveLocalFailureIsolation(AsyncCase):
++    def test_valid_oversized_archive_note_never_stops_observation_progress(self):
++        local = Native(self.home / "archive-isolation", personal=True)
++        self.addCleanup(local.stop)
++        self.control = Control.create(
++            self.home / "archive-isolation-control",
++            local.id,
++            local.root,
++            {"h01_enabled": True},
++        )
++
++        async def run(j, tid, gate, provider):
++            threads = Threads(j)
++            binding = hashed("archive-local-assembly-limit")
++            archive = BoundedArchive(gate, provider.profile, binding, page_bytes=17_500)
++            gate.native_producers.use_archive(archive)
++            await gate.inbox.receive(message(tid, 1, "Fenwick archive"))
++            normal = threads.open(
++                "Normal", delta={"note": "Fenwick archive correctly available"}
++            )
++            normal_ref = threads.get(normal)[1].ref
++            normal_result = await gate.submit(invoke(tid))
++            self.assertTrue(normal_result.usable, normal_result.receipt.reason)
++            _, normal_wire = provider.calls[-1]
++            cards = read(normal_wire["messages"][-1])["image_workspace"]
++            self.assertTrue(
++                any(
++                    c["kind"] == "native_recall" and c["refs"] == [normal_ref]
++                    for c in cards
++                )
++            )
++            long_note = "Fenwick archive " + "weather entry " * 21_000
++            source = threads.open(
++                "Oversized archive material", delta={"note": long_note}
++            )
++            ref = threads.get(source)[1].ref
++            self.assertEqual(threads.get(source)[1].data["material"]["note"], long_note)
++            # Preconditions: no corrupt signature, schema breach, or false
++            # backend. The local optional assembler alone rejects its own cap.
++            with self.assertRaisesRegex(ValueError, "exact domains"):
++                archive.shared_notes(("private",), "Fenwick archive")
++            with self.assertRaisesRegex(
++                ArchiveFragmentCapacity, "archive fragment cap"
++            ):
++                archive.shared_notes(("synthetic",), "Fenwick archive")
++            result = await gate.submit(invoke(tid))
++            self.assertTrue(result.usable, result.receipt.reason)
++            unit = j.get("unit", result.id).data
++            self.assertTrue(unit["presented"])
++            packet, wire = provider.calls[-1]
++            cards = read(wire["messages"][-1])["image_workspace"]
++            self.assertTrue(any(c["kind"] == "native_observation" for c in cards))
++            self.assertFalse(any(c["kind"] == "native_recall" for c in cards))
++            self.assertNotIn(ref, str(packet.manifest))
++            self.assertEqual(threads.get(source)[1].ref, ref)
++            # Other assembler errors must not be misclassified as capacity.
++            # Force cache invalidation with a fresh signed observation.
++            await gate.inbox.receive(message(tid, 2, "Different cue"))
++            calls_before = len(provider.calls)
++            units_before = j.items("unit")
++            with (
++                patch.object(
++                    archive,
++                    "shared_notes",
++                    side_effect=ValueError("fragment payload mismatch"),
++                ),
++                self.assertRaisesRegex(Rejected, "local_admission_failure"),
++            ):
++                await gate.submit(invoke(tid))
++            self.assertEqual(len(provider.calls), calls_before)
++            self.assertEqual(j.items("unit"), units_before)
++            await gate.inbox.receive(message(tid, 3, "Independent valid observation"))
++            recovered = await gate.submit(invoke(tid))
++            self.assertTrue(recovered.usable)
++            # Authoritative faults retain their original fatal classification;
++            # the recoverable pre-writer path is not a blanket catch.
++            await gate.inbox.receive(message(tid, 4, "Another cue"))
++            with (
++                patch.object(archive, "shared_notes", side_effect=Fault("journal_integrity")),
++                self.assertRaisesRegex(Fault, "journal_integrity"),
++            ):
++                await gate.submit(invoke(tid))
++
++        self.drive(
++            run,
++            calls=6,
++            paired_dm=True,
++            policy_version=MIXED,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True, "synthetic_common_election": True},
++            extra=(Provider(companion(6, "synthetic")),),
++        )
+diff --git a/contrib/pisces-h01/tests/test_gateway_drain_reserve_barrier.py b/contrib/pisces-h01/tests/test_gateway_drain_reserve_barrier.py
+new file mode 100644
+index 0000000..1243754
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_gateway_drain_reserve_barrier.py
+@@ -0,0 +1,184 @@
++"""Drain linearization against an in-progress native reservation."""
++
++import asyncio
++from threading import Event
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, invoke
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.ledger import Ledger, bound_receipt
++from pisces_h01.continuity.native import Host
++
++
++class DrainReserveBarrier(AsyncCase):
++    def test_drain_before_reservation_commit_cannot_release_provider_or_spend(self):
++        async def run(j, tid, gate, provider):
++            worker_entered = asyncio.Event()
++            unblock = Event()
++            native_reserve = Ledger.reserve
++            event_loop = asyncio.get_running_loop()
++
++            def paused(ledger, *args, **kwargs):
++                if ledger is gate.ledger:
++                    event_loop.call_soon_threadsafe(worker_entered.set)
++                    if not unblock.wait(10):
++                        raise TimeoutError("test did not release reserve")
++                return native_reserve(ledger, *args, **kwargs)
++
++            with patch.object(Ledger, "reserve", paused):
++                pending = asyncio.create_task(gate.submit(invoke(tid)))
++                try:
++                    await asyncio.wait_for(worker_entered.wait(), 5)
++                    self.assertTrue(gate.admitting)
++                    self.assertIsNone(gate.active)
++                    self.assertFalse(j.items("unit"))
++                    await gate.drain()
++                    self.assertTrue(gate.draining)
++                finally:
++                    unblock.set()
++                try:
++                    result = await asyncio.wait_for(pending, 5)
++                except Rejected:
++                    result = None
++            order = [
++                j.events[ref]["kind"]
++                for ref in j.order
++                if j.events[ref]["kind"]
++                in {"runtime.drain", "compute.reserved", "input.presented"}
++            ]
++            self.assertEqual(
++                order, ["runtime.drain"], "drain won before the reservation commit"
++            )
++            self.assertFalse(provider.calls)
++            self.assertFalse(j.items("unit"))
++            self.assertEqual(gate.ledger.remaining(), 2)
++            self.assertIsNone(result)
++            self.assertEqual(replay(self.control).checksum(), j.checksum())
++
++        self.drive(run, calls=2, receive=1024)
++
++    def test_drain_after_reservation_but_before_final_wire_recheck_refuses_transport(
++        self,
++    ):
++        async def run(j, tid, gate, provider):
++            before_wire = asyncio.Event()
++            go = asyncio.Event()
++            wire = []
++
++            async def adapter(packet, activity):
++                before_wire.set()
++                await go.wait()
++                try:
++                    activity.sending()
++                except Rejected:
++                    return bound_receipt(
++                        packet,
++                        "rejected",
++                        reason="changed_before_send",
++                        calls=0,
++                        activity=None,
++                        usage=None,
++                    )
++                wire.append(packet.envelope["request"])
++                await activity.present(packet.envelope["payload_hash"])
++                return bound_receipt(
++                    packet,
++                    "completed",
++                    effective=packet.envelope["effort"],
++                    activity=None,
++                    response="unexpected transport",
++                    usage={"in_tok": 1, "out_tok": 1},
++                )
++
++            provider.run = adapter
++            item = asyncio.create_task(gate.submit(invoke(tid)))
++            await asyncio.wait_for(before_wire.wait(), 5)
++            try:
++                self.assertTrue(gate.active)
++                self.assertFalse(gate.active.presented)
++                self.assertEqual(gate.ledger.remaining(), 1)
++                await gate.drain()
++            finally:
++                go.set()
++            result = await asyncio.wait_for(item, 5)
++            self.assertFalse(
++                wire, "adapter precheck before drain doesn't authorize later send"
++            )
++            self.assertFalse(result.usable)
++            unit = j.get("unit", result.id, required=True).data
++            self.assertIsNone(unit.get("presented"))
++            self.assertEqual(unit["receipt"]["calls"], 0)
++            self.assertEqual(unit["accounting"], "withdrawn")
++            self.assertEqual(gate.ledger.remaining(), 1)  # Immutable reservation count.
++
++        self.drive(run, calls=2, receive=1024)
++
++    def test_already_presented_compute_settles_while_draining(self):
++        async def run(j, tid, gate, provider):
++            on_wire = asyncio.Event()
++            release = asyncio.Event()
++
++            async def responding(packet, activity, wire):
++                on_wire.set()
++                await release.wait()
++                return "An already dispatched response."
++
++            provider.respond = responding
++            pending = asyncio.create_task(gate.submit(invoke(tid)))
++            await asyncio.wait_for(on_wire.wait(), 5)
++            try:
++                self.assertTrue(gate.active.presented)
++                await gate.drain()
++                with self.assertRaises(Rejected):
++                    await gate.submit(invoke(tid))
++            finally:
++                release.set()
++            result = await asyncio.wait_for(pending, 5)
++            self.assertTrue(result.usable, result.receipt.reason)
++            self.assertEqual(len(provider.calls), 1)
++            self.assertEqual(len(j.items("unit")), 1)
++            self.assertFalse(gate.ledger.pending())
++            self.assertEqual(gate.ledger.remaining(), 1)
++
++        self.drive(run, calls=2, receive=1024)
++
++    def test_force_arriving_during_graceful_drain_is_final_owner_reason(self):
++        async def run(j, tid, gate, provider):
++            wire = asyncio.Event()
++            finish = asyncio.Event()
++
++            async def responding(*_):
++                wire.set()
++                await finish.wait()
++                return "ordinary fixture"
++
++            provider.respond = responding
++            async with Host(gate, self.native) as host:
++                owner = Cognition(host)
++                task = asyncio.create_task(owner.run())
++                try:
++                    await asyncio.wait_for(wire.wait(), 10)
++                    await gate.drain()
++
++                    async def owner_draining():
++                        while owner.done != "drain":
++                            await asyncio.sleep(0.01)
++
++                    await asyncio.wait_for(owner_draining(), 5)
++                    await gate.control("force")
++                finally:
++                    finish.set()
++                status = await asyncio.wait_for(task, 10)
++                self.assertEqual(gate.controls.reason, "force")
++                self.assertEqual(status["phase"], "force")
++                sealed = [
++                    j.detail(ref)["facts"]
++                    for ref in j.order
++                    if j.events[ref]["kind"] == "runtime.closed"
++                ]
++                self.assertEqual(sealed[-1]["reason"], "force")
++
++        self.drive(run, calls=2, receive=1024, options={"workspace": True})

@@ -1,0 +1,161 @@
+diff --git a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+index 75aabf8..701e12d 100644
+--- a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
++++ b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+@@ -3,6 +3,8 @@ import asyncio
+ import json
+ from dataclasses import replace
+ from types import SimpleNamespace
++from threading import Event
++from unittest.mock import patch
+
+ from continuity_fixture import AsyncCase, Provider, invoke
+ from pisces_h01.continuity.actions import Broker
+@@ -56,6 +58,40 @@ class RelaySchedule(AsyncCase):
+                 return SimpleNamespace(id=service,finish="local_final",units=[result.id])
+             host=SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event())
+             cog=Cognition(host)
++            if scenario=="stopped-preparation":
++                from pisces_h01.continuity.native import Host
++
++                entered=asyncio.Event()
++                release=Event()
++                loop=asyncio.get_running_loop()
++                advance=g.peer_relay.advance
++
++                def held_preparation():
++                    loop.call_soon_threadsafe(entered.set)
++                    if not release.wait(10):
++                        raise TimeoutError("peer fixture authority was not released")
++                    return advance()
++
++                async with Host(g,self.native) as native:
++                    runner=Cognition(native)
++                    native.authorize=runner.authorize
++                    with patch.object(g.peer_relay,"advance",side_effect=held_preparation):
++                        task=asyncio.create_task(runner.opportunity())
++                        try:
++                            await asyncio.wait_for(entered.wait(),8)
++                            await g.control("pause","monolith")
++                        finally:
++                            release.set()
++                        result=await asyncio.wait_for(task,15)
++                    self.assertEqual((result.action,result.reason),("END","monolith_stopped"))
++                    self.assertEqual((runner.started,runner.ended),(0,0))
++                    self.assertIsNone(g.controls.reason)
++                    self.assertFalse(g.controls.status("responder"))
++                    self.assertIsNone(ticket(j,target))
++                    self.assertEqual(threads.get(target)[0].data["state"],"dormant")
++                self.assertEqual(len(g.providers["deepseek"].calls),1)
++                self.assertFalse(p.calls)
++                return
+             if scenario=="native":
+                 from pisces_h01.continuity.native import Host
+                 async def invalidate_native(*_):
+@@ -192,3 +228,6 @@ class RelaySchedule(AsyncCase):
+
+     def test_source_correction_after_first_read_prevents_second_stale_delivery(self):
+         self.exercise("fanout-corrected")
++
++    def test_role_stop_during_local_peer_preparation_remains_role_scoped(self):
++        self.exercise("stopped-preparation")
+diff --git a/contrib/pisces-h01/tests/test_unified_focus_pending_mail.py b/contrib/pisces-h01/tests/test_unified_focus_pending_mail.py
+new file mode 100644
+index 0000000..acc168b
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_unified_focus_pending_mail.py
+@@ -0,0 +1,94 @@
++"""A still-open assigned first reply cannot consume every native foreground turn."""
++import asyncio
++import time
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase
++from deep_fixture import HTTP, call, chat, profile
++from pisces_h01.continuity.actions import Job, Result
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.communication import pending
++from pisces_h01.continuity.direct import Paired
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.policy import Scheduling
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.continuity.threads import Threads
++import test_managed_direct as fixture
++
++
++class PendingMailFocus(AsyncCase):
++    setUp=fixture.Direct.setUp
++    post=fixture.Direct.post
++
++    def test_same_unanswered_mail_frontier_does_not_starve_other_native_focus(self):
++        offset=0
++        async def run(j,author,gate,p):
++            nonlocal offset
++            sibling=Threads(j).open("Independent runnable work")
++            tracker=[]
++            async def response(_calls):
++                return chat(tools=[call("sandbox_job","FINAL=''")])
++            wire=HTTP(response)
++            gate.providers["deepseek"]=DeepSeek(p.profile,wire)
++            async def no_effect_worker(job,_stage,_output,code):
++                self.assertIn("FINAL=''",code)
++                tracker.append(job.u["thread"])
++                await job.audit("dispatching",attempts=1)
++                await job.audit(started=j.clock())
++                return Result(0,final="")
++            with patch.object(Job,"launch",no_effect_worker):
++                async with Host(gate,self.native) as host:
++                    dm=Paired(host,self.store,self.start,route=lambda _:((author,),()))
++                    owner=Cognition(host,direct=dm)
++                    host.authorize=owner.authorize
++                    ticket=self.post("Private first-reply request.")
++                    self.assertEqual(await dm.poll(),ticket)
++                    version=await dm.assign(author)
++                    picks=[]
++                    for turn in range(4):
++                        self.assertEqual({r.thread for r in owner.candidates()[0]}, {author,sibling})
++                        await owner.opportunity()
++                        self.assertIsNotNone(owner.foreground)
++                        picks.append(owner.current[0])
++                        stretch=await asyncio.wait_for(owner.foreground,12)
++                        self.assertEqual(stretch.finish,"local_final",stretch)
++                        await owner.finish()
++                        self.assertIsNotNone(pending(j,author,version))
++                        self.assertIsNone(pending(j,sibling,version))
++                        if turn<3:
++                            offset+=gate.grant.rest_ms/1000+1
++                    self.assertEqual(picks[0],author)
++                    self.assertEqual(picks,[author,author,sibling,sibling],
++                        ("A runnable second focus cannot be deleted from the arbiter",picks))
++                    self.assertEqual(tracker,picks)
++                    self.assertEqual(j.get("reply",ticket).data["author"],author)
++                    reasons=[j.detail(ref)["facts"]["decision"]["reason"] for ref in j.order
++                             if j.events[ref]["kind"]=="focus.arbitration"]
++                    self.assertEqual(reasons,["interaction","focus_affinity","lease_expired","focus_affinity"])
++                    # A genuinely new signed frontier gets one timely turn,
++                    # even though the second reader just entered its rest.
++                    updated=self.post("New private first-reply request.")
++                    self.assertEqual(await dm.poll(),updated)
++                    successor=await dm.assign(author)
++                    self.assertNotEqual(version,successor)
++                    self.assertLess(gate.controls.monotonic(),owner.until_rest)
++                    await owner.opportunity()
++                    self.assertEqual(owner.current[0],author)
++                    latest=next(ref for ref in reversed(j.order)
++                                if j.events[ref]["kind"]=="focus.arbitration")
++                    self.assertEqual(j.detail(latest)["facts"]["decision"]["reason"],"interaction")
++                    await asyncio.wait_for(owner.foreground,12)
++                    await owner.finish()
++                    self.assertIsNotNone(pending(j,author,successor))
++                    self.assertIsNone(pending(j,sibling,successor))
++                    # The synthetic transport is not a real reply and sibling
++                    # never receives first-reply authorization or private text.
++                    for unit in j.items("unit").values():
++                        if unit.data["thread"]==sibling:
++                            self.assertNotIn("first_reply",unit.data["manifest"])
++                            self.assertNotIn(j.get("reply",ticket).data["source"],unit.data["manifest"]["shown"])
++        self.drive(run,profile=profile(calls=10,buffer_seconds=900),calls=10,
++                   paired_dm=True,rounds=5,duration=2_400_000,
++                   scheduling=Scheduling(shared_mind=True,unified_agency=True,exploration=False,
++                                         repeat_limit=10,urgent=2),
++                   clock={"monotonic":lambda:time.monotonic()+offset},options={"workspace":True})

@@ -1,0 +1,228 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md b/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md
+new file mode 100644
+index 0000000..75c8c96
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md
+@@ -0,0 +1,55 @@
++# Foreground admission and actual started count
++
++Base `67884f4327b4cb9b067547cecbbcdd65d3cc7292`. Isolated scheduler
++regression, no real model/process, production or remote branch change.
++
++The earlier independent audit observed phantom foreground starts. The actual
++current race is now reproduced with a real signed Journal: `focus.arbitration`
++commits, the worker return blocks, operator signs drain, then return resumes.
++The old code had already journaled started=1 but executes zero Host.step
++calls; additionally, ordinary drain becomes a Rejected("drain") error and
++appears in closed.failures, despite no provider/effect. Force across the same
++boundary is real authorization revocation, not an ordinary failure to ignore.
++
++Minimal candidate:
++- The existing lease is proposed/admitted by arbitration, not an observed
++  launch. Store prior actual started count rather than independently
++  predicting the next count. Keep lease ordinal. The event-loop counter still
++  increments only after the original final authority gate and immediately
++  before creating the foreground task.
++- Normal finish writes actual count in the existing runtime.clock event;
++  no extra state or journal event is introduced.
++- Ordinary drain at the final gate records the existing control outcome
++  instead of throwing a cognition error. Immediately return to stop_reason
++  so global control priority remains as before; no unnecessary rest/wait.
++- Existing shutdown runtime.closed releases any still-admitted focus, uses
++  actual local counters, and references the exact prior runtime record.
++  Releasing a foreground lease says nothing about model/action settlement,
++  whose separate receipts and reconciliation remain authoritative.
++- Real force, owner status, budget and actual unknowns retain their
++  existing gates. No receipt, permission, migration or budget code changed.
++
++The current runtime row readers are focus/activity, recent focus, paired
++exploration routing/diagnostics; none use runtime row started counter to
++authorize work. Successor budgets consume the existing summary.started,
++which remains actual. Existing signed history is never rewritten. Current
++runtime.closed recovery consumers inspect its facts and retain their prior
++conditions; new closure can carry a signed runtime-row release too.
++
++The candidate is not a broad END/WAIT/RUN refactor. Static AST opportunity
++19 → 20 explicit if nodes (replace an implicit require exception with normal
++control), unchanged 7 awaits; stop_reason unchanged 16 explicit branches,
++0 awaits. Run has one short-circuit on its existing done cause; shutdown has
++one conditional to release an actual outstanding focus, both keep prior
++await counts. There is no new mutable lifecycle state or counter: it removes
++the conflicting prediction of started, and handles controller closure in
++the existing signed transition. A next structural issue is the distinction
++between role-only stop at a concurrent admission barrier and global force;
++that deserves a separate evidence-driven test without modifying this patch.
++
++Focused tests compare drain (0 starts, 0 ended, zero provider calls, no
++blockers, clean signed release), force (real force, no launch), and normal
++one launch/one finish. Additional revision/migration/role/budget and image
++tests exercise existing scheduler mechanisms. Full managed namespace tests
++remain unavailable on this host, as independently reported for the earlier
++version. No deployment.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 63befa4..76ad785 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -362,7 +362,9 @@ class Cognition:
+                 return
+         wake = self.started+1
+         previous = self.j.get("runtime",self.grant.id)
+-        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
++        # The lease authorizes a possible launch. The actual started count
++        # must not be advanced until the final owner gate accepts it.
++        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=self.started,
+                    ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
+                    phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
+         if self.flash_exploration:
+@@ -371,7 +373,10 @@ class Cognition:
+               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
+               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
+         self.controls.check("monolith")
+-        require(not self.g.draining, "drain")
++        if self.g.draining:
++            # Ordinary drain is a control decision, not a failed cognition.
++            self.done="drain"
++            return
+         self.arbiter.commit(decision)
+         if mail:
+             self.mail_version=assigned
+@@ -429,7 +434,7 @@ class Cognition:
+         await asyncio.to_thread(j.emit,"runtime.clock",[
+             change("queue",tid,prior_run,state),
+             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
+-            change("runtime",self.grant.id,runtime,dict(runtime.data,ended=self.ended,
++            change("runtime",self.grant.id,runtime,dict(runtime.data,started=self.started,ended=self.ended,
+                    state="released",phase="rest",rest_until=state["rest_until"]))],
+             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
+                    semantic_change="unassessed",workset_changed=state["changed"]))
+@@ -548,6 +553,10 @@ class Cognition:
+                         self.projection=asyncio.create_task(self.project())
+                         self.projection.add_done_callback(lambda _:self.h.wake.set())
+                 await self.opportunity()
++                if self.done:
++                    # Reuse stop_reason in the next iteration so control
++                    # precedence still holds; do not wait on a closed lease.
++                    continue
+                 await self.publish()
+                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
+                     await self.wait_for_event(.1)
+@@ -599,7 +608,17 @@ class Cognition:
+         self.allowed.clear()
+         self.done = self.done or "interrupted"
+         await self.board.drain()
+-        await asyncio.to_thread(self.j.emit,"runtime.closed",facts=dict(
++        runtime=self.j.get("runtime",self.grant.id)
++        release=[]
++        if runtime and runtime.data.get("state")=="admitted":
++            # A foreground lease can be selected but never launched, or
++            # interrupted without a normal finish. Revoke its focus in the
++            # same signed closure; this says nothing about provider effects.
++            release=[change("runtime",self.grant.id,runtime,
++                        dict(runtime.data,state="released",phase=self.done,
++                             started=self.started,ended=self.ended))]
++        await asyncio.to_thread(self.j.emit,"runtime.closed",release,
++                                [runtime.ref] if release else [],facts=dict(
+             reason=self.done,attempted=self.started,returned=self.ended,
+             reserved=g.ledger.report()["used"],blocked=bool(g.ledger.pending()),
+             blockers=self.failures,automatic_resume=False))
+diff --git a/contrib/pisces-h01/tests/test_foreground_admission_race.py b/contrib/pisces-h01/tests/test_foreground_admission_race.py
+new file mode 100644
+index 0000000..a0ac4d3
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_foreground_admission_race.py
+@@ -0,0 +1,95 @@
++"""Real signed foreground arbitration with deterministic drain/revoke barrier."""
++import asyncio
++import threading
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.cognitive_view import activity
++from pisces_h01.continuity.journal import change,replay,uuid4
++from pisces_h01.continuity.native import Slice
++
++
++class ForegroundAdmission(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                sid=uuid4()
++                j.emit("focus.acquired",[change("service",sid,None,
++                       dict(owner=j.epoch,state="active",segment=sid,
++                            thread=tid,role="monolith",at=j.clock()))])
++                old=j.get("service",sid)
++                j.emit("focus.yielded",[change("service",sid,old,
++                       dict(old.data,state="closed",run=None,code=0,
++                            units=[],jobs=[],errors=[],reason="local_final"))],[old.ref])
++                return Slice(sid,"monolith",tid,None,0,[],[],[],"local_final")
++            async def stop():
++                pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,
++                    launches={},wake=asyncio.Event(),step=step,
++                    broker=SimpleNamespace(running={},stop=stop))
++            owner=Cognition(h)
++            if mode=="normal":
++                report=await asyncio.wait_for(owner.run(),5)
++                self.assertEqual((report["phase"],report["started"],report["ended"]),("rounds",1,1))
++                self.assertEqual(seen,[t])
++            else:
++                signed=asyncio.Event()
++                proceed=threading.Event()
++                loop=asyncio.get_running_loop()
++                emit=j.emit
++                def hold(kind,changes=(),*args,**kwargs):
++                    row=emit(kind,changes,*args,**kwargs)
++                    if kind=="focus.arbitration" and any(c["collection"]=="runtime" for c in changes):
++                        loop.call_soon_threadsafe(signed.set)
++                        if not proceed.wait(5):
++                            raise RuntimeError("barrier_timeout")
++                    return row
++                with patch.object(j,"emit",hold):
++                    task=asyncio.create_task(owner.run())
++                    await asyncio.wait_for(signed.wait(),5)
++                    try:
++                        if mode=="drain":
++                            await g.drain()
++                        else:
++                            await g.control("force")
++                    finally:
++                        proceed.set()
++                    report=await asyncio.wait_for(task,5)
++                self.assertEqual(seen,[])
++                self.assertEqual((report["phase"],report["started"],report["ended"]),(mode,0,0))
++                if mode=="drain":
++                    self.assertEqual(report["failures"],[])
++                else:
++                    self.assertEqual(g.controls.reason,"force")
++            events=[j.detail(k) for k in j.order if j.events[k]["kind"]=="focus.arbitration"]
++            row=next(c["data"] for event in events for c in event["changes"] if c["collection"]=="runtime")
++            # Arbitration certifies the lease, not a process launch.
++            self.assertEqual(row["lease"],1)
++            self.assertEqual(row["started"],0)
++            final=j.get("runtime",g.grant.id).data
++            self.assertEqual(final["state"],"released")
++            self.assertEqual(final["started"],report["started"])
++            self.assertEqual(final["ended"],report["ended"])
++            self.assertFalse(activity(j,t)[0]["focus"])
++            closed=next(j.detail(k)["facts"] for k in j.order if j.events[k]["kind"]=="runtime.closed")
++            self.assertEqual((closed["attempted"],closed["returned"]),
++                             (report["started"],report["ended"]))
++            if mode=="drain":
++                self.assertEqual(closed["blockers"],[])
++                self.assertFalse(closed["blocked"])
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,options=dict(workspace=True),rounds=1)
++
++    def test_drain_after_signed_arbitration_is_no_launch_and_clean_close(self):
++        self.exercise("drain")
++
++    def test_force_after_signed_arbitration_remains_real_stop(self):
++        self.exercise("force")
++
++    def test_normal_lease_still_records_actual_launch_and_release(self):
++        self.exercise("normal")

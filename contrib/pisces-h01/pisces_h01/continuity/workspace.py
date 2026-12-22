@@ -11,7 +11,7 @@ import threading
 from collections import Counter
 
 from .. import attention, candidates, experience, library, meter, soma
-from ..codec import Rejected, canonical, hashed, key, parse, require, uid
+from ..codec import Rejected, canonical, hashed, key, parse, require, uid, number
 from ..runtime import session
 from ..store import rows, value
 from . import association
@@ -64,7 +64,7 @@ def optional(kind, data, refs, when, score):
                 changed=when, target=target, expires_at=None, reason="rank", _data=data)
 
 
-def sensitive_card(item):
+def sensitive_card(item, *, verified_probe=False):
     """Keep the exact local trajectory command. Scan author text as provided.
 
     The three four-digit groups within a native UUID can match the PAN pattern.
@@ -79,11 +79,40 @@ def sensitive_card(item):
                 and data["local"]=="traj show "+refs[0],"association_pointer")
         item=dict(item,refs=["source","trigger"],target="association",
                   data=dict(data,local="traj show source"))
+    elif item["kind"]=="common_recall":
+        from copy import deepcopy
+        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
+        data=deepcopy(item["data"])
+        for reader in data["readers"]:
+            for k in ("thread","thread_ref","work_ref"):
+                require(uid(reader[k]),"common_source")
+                reader[k]="source"
+            if "query_source" in reader:
+                source=reader["query_source"]
+                require(set(source) in ({"inbox","ref"},{"inbox","ref","reply","reply_ref"})
+                        and all(uid(v) for v in source.values()),"common_source")
+                reader["query_source"]={k:"source" for k in source}
+        hit=data["hit"]
+        for x in (hit["seed"],*hit["linked"]):
+            require(uid(x["ref"]),"common_source")
+            x["ref"]="source"
+            if x["kind"]=="intention":
+                require(uid(x["thread_ref"]),"common_source")
+                x["thread_ref"]="source"
+        for x in hit.get("paths",()):
+            for k in ("source","target","via_claim"):
+                if k in x:
+                    require(uid(x[k]),"common_source")
+                    x[k]="source"
+        item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
+    elif item["kind"]=="common_continuation":
+        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
+        item=dict(item,refs=["source"]*len(item["refs"]),target="native")
     elif item["kind"]=="impression":
         require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"impression_pointer")
         item=dict(item, refs=["source"]*len(item["refs"]), target="workset")
     elif item["kind"] in ("common_reflection","common_observation"):
-        # These pointers are assigned by reflection_board.nominations. A
+        # Both nomination producers assign these typed pointers. A
         # numeric UUID must not make an otherwise eligible plan disappear.
         # Keep the actual evidence and every free-text field unchanged.
         refs,data=item["refs"],item["data"]
@@ -94,9 +123,16 @@ def sensitive_card(item):
             require(data.get("thread")==item["target"] and type(sources) is list and sources
                     and all(ref in refs for ref in sources)
                     and (data.get("kind")=="resume" and data.get("id")==""
-                         or data.get("kind")=="wander" and uid(data.get("id"))),
+                         or data.get("kind") in ("wander","probe") and uid(data.get("id"))),
                     "nomination_pointer")
             data=dict(data,thread="thread",refs=["source"]*len(sources),id="nomination")
+            if data["kind"]=="probe":
+                # Only a verified compiler estimate may be represented by
+                # its type in the number scan. Scan all author text intact.
+                number(data["information_gain"],0,1)
+                number(data["cost"],0,180)
+                if verified_probe:
+                    data.update(information_gain="bounded-estimate",cost="bounded-estimate")
         item=dict(item,refs=["source"]*len(refs),target="target",data=data)
     elif item["kind"]=="recent" and "step" in item["data"]:
         require(uid(item["data"]["step"])==item["refs"][0] and
@@ -347,6 +383,7 @@ class Workspace:
         self.serial = threading.Lock()
         self.tasks = {}
         self.associations = {}
+        self.association_pages = {}
         self.wide=gate.grant.native_history
         self.nominees=0
 
@@ -364,6 +401,15 @@ class Workspace:
         j, data = self.j, row.data
         now = j.clock()
         item=data["content"]
+        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection"):
+            if self.g.common_attention:
+                from .common_workspace import source_current
+                if not source_current(self,item):
+                    return False
+            elif not (self.g.reflections and item["kind"] in ("common_reflection","common_observation")):
+                # A receipt-board preview must still pass selected_reflection
+                # (thread, evidence, and exact nomination) before activation.
+                return False
         if item["kind"]=="impression":
             current = j.get("workset",item["target"])
             if not current or current.ref!=item["refs"][0] or j.get("followup",item["target"]):
@@ -373,7 +419,11 @@ class Workspace:
                 if impression_stale(j,current.data["material"]["impression"]):
                     return False
         if (item["kind"]=="association" and item["data"]["origin"]=="conversation" and
-                (not self.g.grant.paired_dm or not association.current(j,item["refs"][0]))):
+                (not self.g.grant.paired_dm or not association.bound_current(j,item["refs"][0],
+                    getattr(self.g.compiler,"pair_digest",None)))):
+            return False
+        if (item["kind"]=="association" and item["data"]["origin"]=="page echo" and
+                not association.page_current(j,item["data"].get("edition_version"))):
             return False
         return (data["boot"]==j.boot and data["epoch"]==j.epoch and
                 data["at"]<=now<data["until"] and
@@ -393,7 +443,7 @@ class Workspace:
             return
         for ident in board.data["selected"]:
             row = self.j.get("workspace", ident, required=True)
-            if row.data["content"]["kind"] in ("common_reflection","common_observation"):
+            if self.g.reflections and row.data["content"]["kind"] in ("common_reflection","common_observation"):
                 # Previews do not enter another subject's frame. The elected
                 # activation has its own verified path in CognitiveLoop.frame.
                 continue
@@ -457,7 +507,7 @@ class Workspace:
                 if (cfg.coalition_rank or cfg.image_cognition) and cfg.broadcast:
                     items.extend(impressions(j,live_sources=cfg.image_cognition))
                 if cfg.broadcast and cfg.exploration and pressure!="low":
-                    items.extend(association.link(r,self.g,optional))
+                    items.extend(association.link(r,self.g,optional,self.association_pages))
             # Track selected evidence even after a retraction removed a candidate.
             revisions = []
             for k, dep in j.items("dependency").items():
@@ -491,6 +541,16 @@ class Workspace:
                 chunk = updates[start:start+128]
                 self.j.emit("workspace.proposed",chunk,facts=dict(changed=len(chunk)))
 
+    def _sensitive(self,item):
+        verified=False
+        if (self.cfg.h02_dynamics and self.g.common_attention
+                and item["kind"]=="common_reflection" and item["data"].get("kind")=="probe"):
+            from .common_workspace import source_current
+            # Only a compiler-generated exact current, signed deck proposal
+            # can use the typed-number scan representation.
+            verified=source_current(self,item)
+        return sensitive_card(item,verified_probe=verified)
+
     def coalition_order(self, ordered, live, now):
         from .coalition import source_bonuses
 
@@ -503,7 +563,7 @@ class Workspace:
             data["data"] = c["_data"]
             try:
                 safe(data)
-                if sensitive_card(data):
+                if self._sensitive(data):
                     continue
             except Rejected:
                 continue
@@ -525,10 +585,10 @@ class Workspace:
                      -c["changed"],c["id"]))
         return bonus
 
-    def refresh(self, raw=None):
+    def refresh(self, raw=None, *, reader=None):
         """One serialized ranking pass. No subscription waits for any other one."""
         with self.serial:
-            self.g.controls.check("monolith")
+            self.g.controls.check_projection()
             j, now = self.j, self.j.clock()
             items,pressure,cap,capacity,revisions,cooldown = self._collect(raw,now)
             if self.g.reflections and cap and pressure not in ("low","blocked"):
@@ -536,6 +596,10 @@ class Workspace:
                 proposals=nominations(self,now)
                 self.nominees=max(self.nominees,sum(x["kind"]=="common_reflection" for x in proposals))
                 items.extend(proposals)
+            recall_window={}
+            if getattr(self.g,"common_attention",False):
+                from .common_workspace import pool
+                items=pool(self,items,now,cap,reader,recall_window)
             for index in range(0,len(revisions),128):
                 updates = revisions[index:index+128]
                 j.emit("workspace.proposed", updates, facts=dict(changed=len(updates)))
@@ -548,6 +612,16 @@ class Workspace:
                     r = j.get("workspace",ident)
                     if self.alive(r,ident):
                         live[ident] = r
+            if getattr(self.g,"common_attention",False):
+                from .common_workspace import unactivated_preview
+                for c in items:
+                    if c["kind"]!="common_reflection" or c["id"] in live:
+                        continue
+                    row=j.get("workspace",c["id"])
+                    if row and unactivated_preview(self,c["id"],row) and self.alive(row,c["id"]):
+                        # Retain original age/expiry for a displaced preview; it
+                        # never authorized a runnable transition or presentation.
+                        live[c["id"]]=row
             ranked = {c["id"]:c for c in items}
             for ident,row in live.items():
                 if ident not in ranked and row.data["content"]["kind"] in PARTS:
@@ -567,10 +641,17 @@ class Workspace:
                 data.update(data=c["_data"])
                 version = candidate_version(c)
                 same = previous and previous.data["version"]==version
+                if same and self.cfg.common_projection and not previous.data.get("publication"):
+                    same=False
+                if same and c["kind"] in ("common_continuation","common_reflection") and previous.data["epoch"]!=j.epoch:
+                    # Current eligible thought/intent previews are derived
+                    # from the newly authorized owner, not stale broadcast
+                    # authority. Their old epoch cannot consume eligibility.
+                    same = False
                 reason = c["reason"]
                 try:
                     safe(data)
-                    if sensitive_card(data):
+                    if self._sensitive(data):
                         reason = "sensitive"
                 except Rejected:
                     reason = "sensitive"
@@ -623,6 +704,23 @@ class Workspace:
                             proposed.update(version=version,epoch=j.epoch,boot=j.boot,at=now,
                                             expiry=expires,score=c["score"],next=now+cooldown,
                                             dependencies=dependencies,scope="identity")
+                            if self.cfg.common_projection:
+                                # Immutable narrow certificate; no row changes. Only the
+                                # existing atomic board commit can authorize this coordinate.
+                                if c["kind"]=="common_recall":
+                                    from .common_workspace import recall_publication
+                                    published={}
+                                    for reader in data["data"]["readers"]:
+                                        facts,roots=recall_publication(i,data,c["score"],until,reader)
+                                        ref=j.emit("workspace.proposed",refs=roots,facts=facts)
+                                        published[reader["thread"]]=ref
+                                        refs.append(ref)
+                                    proposed["publication"]=published
+                                else:
+                                    publication=j.emit("workspace.proposed",refs=refs_,facts=dict(
+                                        common_publication=dict(id=i,content=data,score=c["score"],until=until)))
+                                    proposed["publication"]=publication
+                                    refs.append(publication)
                             updates.append(change("workspace",i,previous,proposed))
                             snapshot.append(item)
                             selected.append(i)
@@ -633,23 +731,38 @@ class Workspace:
                                      revision=version,source=refs_[0],inputs=c.get("inputs",{})))
                 if i in bonus:
                     decision[-1]["coalition_bonus"] = bonus[i]
+                if self.cfg.h02_dynamics and c.get("inputs",{}).get("h02"):
+                    info=c["inputs"]["h02"]
+                    # Ledger/cursor references explain ranking, not candidate
+                    # semantic content or a separate effect authorization.
+                    roots=[info["state_ref"]]+([info["forecast"]["source"]] if info.get("forecast") else [])
+                    refs.extend(r for r in roots if r in j.events and set(j.events[r]["domains"])=={j._domain})
             charge_total = self._charge(snapshot)
             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,
                          charged=charge_total, budget=capacity, pressure=pressure,
                          pool=hashed([(c["id"],c["reason"],c["revision"]) for c in decision]))
+            if recall_window:
+                state["recall_window"]=recall_window
+            if self.cfg.common_projection:
+                by_id={x["id"]:x["data"] for x in updates if x["collection"]=="workspace"}
+                state["publications"]={i:(by_id[i] if i in by_id else live[i].data)["publication"]
+                                       for i in selected}
             if current and current.data==state:
                 return current.ref
             if not added and current and current.data["selected"]==selected and all(
-                state[k]==current.data[k] for k in ("epoch","enabled","pressure","budget","cap")):
+                state[k]==current.data[k] for k in ("epoch","enabled","pressure","budget","cap")) and (
+                not self.cfg.common_projection or state["publications"]==current.data.get("publications")) and (
+                state.get("recall_window")==current.data.get("recall_window")):
                 # Do not turn a new score or another access into a new notification.
                 return current.ref
             updates.append(change("cursor","board",current,state))
-            self.g.controls.check("monolith")
+            self.g.controls.check_projection()
             return j.emit("workspace.broadcast" if added else "workspace.selected", updates,
                           refs+[live[i].ref for i in retained],
                           dict(ranked=decision,added=added,retained=retained,
                                charge="estimated_tokens" if self.wide else "utf8_bytes",
-                               cap=cap, budget=capacity, charged=charge_total),event=event)
+                               cap=cap, budget=capacity, charged=charge_total,
+                               **({"recall_window":recall_window} if recall_window else {})),event=event)
 
     def _events(self, consumer):
         old = self.j.get("cursor",consumer)
@@ -733,8 +846,8 @@ class Workspace:
                     times.append(x["due"])
         return times
 
-    async def update(self, raw=None):
-        ref = await asyncio.to_thread(self.refresh, raw)
+    async def update(self, raw=None, *, reader=None):
+        ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
         for name in ("association","expectation"):
             if name not in self.tasks or self.tasks[name].done():
                 if name in self.tasks:

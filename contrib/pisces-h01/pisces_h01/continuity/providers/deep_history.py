@@ -10,7 +10,7 @@ from ... import meter
 from ..capacity import flash_size
 from . import increment
 from .native_history import native_delta
-from .deep_wire import MODELS, TOOLS as FUNCTIONS, definitions, proposal
+from .deep_wire import MODELS, definitions, proposal
 
 BASE="""Runtime input uses JSON. Each user frame follows the preceding confirmed input.
 The last item gives the current state. In a delta, unchanged lists the fields
@@ -46,8 +46,20 @@ def request_body(model,effort,receive,messages,*,stream,enabled):
 
 def scope(packet,version):
     e,m=packet.envelope,packet.manifest
-    return hashed([version,BASE,TOOLS,definitions(),m.get("withdrawal_version",0),m["domains"],m["system_hash"]]+[e[k] for k in (
-        "policy","epoch","grant","identity","model","role","session","generation","thread","mode")])
+    fields=[version,BASE,TOOLS,definitions(),m.get("withdrawal_version",0),m["domains"],m["system_hash"]]+[e[k] for k in (
+        "policy","epoch","grant","identity","model","role","session","generation","thread","mode")]
+    drafts=[p for p in m.get("included",()) if p["kind"]=="prior_side_draft"]
+    require(len(drafts)<=1,"side_binding")
+    if drafts:
+        # Bind the unverified draft to the existing transcript scope. The
+        # existing cold rollover removes it on revision or omission.
+        part=drafts[0]
+        fields.append(["prior_side_draft",part["id"],part["refs"],part["hash"]])
+    from ..dynamics_view import scope_binding
+    lineage=scope_binding(m)
+    if lineage:
+        fields.append(("h02_source_lineage",lineage))
+    return hashed(fields)
 
 
 def validate(messages,tools,*,require_user=True):
@@ -165,12 +177,13 @@ class Transcript:
     withdrawal_version: int=0
     recall_sources: dict=field(default_factory=dict,repr=False)
     recall_claims: dict=field(default_factory=dict,repr=False)
+    recall_intentions: dict=field(default_factory=dict,repr=False)
     world_sources: dict=field(default_factory=dict,repr=False)
 
     def recall_live(self,journal):
         from ..threads import image_recall_live
         return not self.recall_sources or (journal is not None and
-            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims))
+            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims,self.recall_intentions))
 
     def delta(self,packet,native):
         e=packet.envelope
@@ -214,6 +227,7 @@ class Transcript:
             if part["kind"]=="image_workspace":
                 self.recall_sources.update(part.get("recall_sources",part.get("recalls",{})))
                 self.recall_claims.update(part.get("recall_claims",{}))
+                self.recall_intentions.update(part.get("recall_intentions",{}))
         self.world_sources.update(world_bindings(packet.manifest))
         self.previous,self.native_versions,_=checks
 
@@ -241,6 +255,7 @@ class Transcript:
         self.tool_versions.clear()
         self.recall_sources.clear()
         self.recall_claims.clear()
+        self.recall_intentions.clear()
         self.world_sources.clear()
         self.pending=()
         self.anchor=None

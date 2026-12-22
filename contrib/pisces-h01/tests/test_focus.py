@@ -10,7 +10,7 @@ from unittest.mock import patch
 from native import BASE
 from sandbox import vault, focus, interval, night_review
 from pisces_h01.codec import Rejected
-from pisces_h01 import native_model as model
+from pisces_h01 import native_model as model, limits
 
 
 class Focus(unittest.TestCase):
@@ -66,7 +66,8 @@ class Focus(unittest.TestCase):
             def emit(row):
                 stamp[0]+=9
                 self.assertTrue(focus.status(slot)["active"])
-            with vault.locked(slot,model.SIMULATED) as (base,info):
+            with vault.locked(slot,model.SIMULATED) as (base,info), \
+                    patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300)):
                 p=focus.Period(slot,base,info,real=False,clock=elapsed,elapsed=elapsed)
                 result=p.run(wake,wait=wait,emit=emit,offline_rounds=2)
                 self.assertEqual(result["closed"]["reason"],"offline")
@@ -105,7 +106,7 @@ class Focus(unittest.TestCase):
             self.assertFalse(result["active"] or result["pending"] or result["sent_external"])
             self.assertEqual(result["until"]-result["start"],10800)
             self.assertEqual([result[k] for k in ("completed","rest_seconds","requests","reserved")],
-                             [1,300,180,2])
+                             [1,0,180,2])
             self.assertEqual(result["totals"]["submitted"],0)
             self.assertEqual(result["last"]["outcome"],"recorded_wakes")
             timeline=cli("pisces-focus","--timeline")

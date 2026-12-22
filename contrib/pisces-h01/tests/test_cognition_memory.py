@@ -111,3 +111,51 @@ class MemoryProposals(unittest.TestCase):
         ]
         hit,=propose(entries,"rain",authorize=lambda *_:True,hops=2)
         self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])
+
+    def test_two_pages_global_rank_and_signed_links_cross_page(self):
+        data=[row("weak","rainfall estimate"),
+              row("seed","wet weather",links=[dict(ref("mid"),relation="supports")])]
+        data += [row("item"+str(i),"museum") for i in range(MAX_RECORDS-len(data))]
+        data += [row("mid","station calibration",bridge=ref("mid","impression")),
+                 dict(row("mid","instrument interpretation",
+                          links=[dict(ref("leaf"),relation="supports")]),kind="impression"),
+                 row("leaf","calibration ledger"),row("best","rain")]
+        calls=[]
+        def encoder(texts):
+            calls.append(tuple(texts))
+            return [(1.,0.) if x in ("rain","wet weather") else (0.,1.) for x in texts]
+        hits=propose(data,"rain",authorize=lambda *_:True,encoder=encoder,limit=3,hops=2,pages=2)
+        self.assertEqual(hits[0]["seed"]["ref"],"best")
+        seed=next(h for h in hits if h["seed"]["ref"]=="seed")
+        self.assertEqual([x["ref"] for x in seed["linked"]],["mid","leaf"])
+        self.assertEqual(len(calls),2)
+        self.assertTrue(all(len(batch)<=MAX_RECORDS+1 for batch in calls))
+
+    def test_second_page_encoder_failure_falls_back_for_entire_query(self):
+        data=[row("dense","wet weather")] + [row(str(i),"museum") for i in range(MAX_RECORDS-1)]
+        data += [row("exact","rain")]
+        available={"dense","exact",*(str(i) for i in range(MAX_RECORDS-1))}
+        calls=[]
+        def encoder(texts):
+            calls.append(tuple(texts))
+            if len(calls)==1:
+                available.remove("exact")
+                return [(1.,0.)]*len(texts)
+            raise RuntimeError("page failed")
+        # Later revoked record must never enter the encoder.
+        data.append(row("other","rain"))
+        available.add("other")
+        hits=propose(data,"rain",authorize=lambda rid,_:rid in available,
+                     encoder=encoder,pages=2)
+        self.assertEqual([h["seed"]["ref"] for h in hits],["other"])
+        self.assertEqual(calls[1],("rain","rain"))
+        self.assertTrue(all(h["match"]==["exact"] for h in hits))
+
+    def test_two_pages_never_consume_a_third(self):
+        def records():
+            for i in range(MAX_RECORDS*2):
+                yield row(str(i),"unrelated")
+            raise AssertionError("outside two-page boundary")
+        self.assertEqual(propose(records(),"rain",authorize=lambda *_:True,pages=2),[])
+        with self.assertRaises(ValueError):
+            propose([],"rain",authorize=lambda *_:True,pages=3)

@@ -305,6 +305,7 @@ class Broker:
         """Invoked from shellm *after* extraction. Only a hash crosses the audit boundary."""
         unit = self.j.get("unit", uid(unit_id), required=True)
         u = unit.data
+        require(not u["manifest"].get("side_draft"),"side_draft_no_effect")
         await asyncio.to_thread(current_run, self.c, run)
         code = public_data(prose(code, meter.OUTPUT_FRAME if self.g.grant.native_history else 65536))
         ident = key("proposal", unit_id, call_id or "block")
@@ -471,8 +472,8 @@ class Job:
 
     async def job_tool(self, obj):
         fields(obj, ("type", "op", "data"))
-        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "experience", "answer", "share")), obj["data"]
-        if op in ("share","answer"):
+        op, data = one(obj["op"], ("auxiliary", "keep", "read", "conversation", "experience", "answer", "share", "reply")), obj["data"]
+        if op in ("share","answer","reply"):
             from .communication import literal
             require(self.b.messenger and not self.product and not self.pending and
                     not self.delta and not self.effects,"communication_denied")
@@ -489,6 +490,10 @@ class Job:
                 require(self.u["provider"]=="deepseek" and self.u["mode"]=="tools"
                         and self.u["receipt"]["result_hash"]==hashed([None,(item,)]),
                         "literal_message")
+            elif op=="reply":
+                fence=chr(96)*3
+                require(self.u["receipt"]["result_hash"]==hashed(
+                    [fence+"bash\n"+command+"\n"+fence,()]),"literal_message")
             parts,version = self.b.messenger.product(self.u,op,data)
             self.product = op,parts,version
             return dict(staged=True, committed=False, job=self.id)
@@ -516,12 +521,25 @@ class Job:
                         and deps.valid({CONVERSATION:version})):
                     self.conversation_check=dict(reply=result["exchanges"][0]["id"],
                                                  receipt=refs[0],version=version)
+            elif isinstance(data,dict) and data.get("kind")=="native":
+                from .native_recall import native
+                self.check()
+                result,refs=await asyncio.to_thread(native,self.g,grant.backends[self.u["provider"]],data)
+            elif isinstance(data,dict) and data.get("kind")=="intention":
+                # Historical intention is explicit nonfactual recall, not an
+                # impression citation and not a new current working-set goal.
+                from .intention_history import intentions
+                self.check()
+                result,refs=await asyncio.to_thread(intentions,self.j,grant,
+                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,
+                     self.u,data)
             else:
                 from .recall import experiences
                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
-                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data)
+                     grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data,
+                     encoder=getattr(getattr(self.g,"image_cognition",None),"memory_encoder",None))
             self.check()
-            if op=="experience":
+            if op=="experience" and result.get("kind") not in ("intention","native"):
                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
             self.refs.extend(refs)
             return result
@@ -752,7 +770,10 @@ class Job:
                                 not await asyncio.to_thread(stage.compare),"standalone_message")
                         op,parts,version=self.product
                         await self.begin("slack",hashed(self.product))
-                        result=await self.b.messenger.group(self.u,op,parts,version,job=self)
+                        if op=="reply":
+                            result=await self.b.messenger.first(self.u,parts,version,self.check)
+                        else:
+                            result=await self.b.messenger.group(self.u,op,parts,version,job=self)
                         if "unknown" not in result["parts"]:
                             self.receipt(hashed(result))
                         report.stdout=canonical(result)+"\n"

@@ -505,6 +505,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
     obj=auth["terms"]
     carry=info["carry"]
     old=older["carry"]
+    epoch.check_agency(obj,carry,g)
     first=carry["block"]==1
     new=obj["schema"]==epoch.NEW
     funding=obj["funding"]
@@ -571,7 +572,7 @@ def funded_boundary(folder,auth,info,g,older,seal):
         if new:
             require(funding["id"]==obj["id"] and funding["anchor"]==obj["previous"]
                     and old["until"]<=funding["issued"] and carry["origin"]==auth["started"]
-                    and all(obj[k]==v for k,v in span.Meter().terms().items()),"epoch_boundary")
+                    and epoch.metered(obj,span.Meter()),"epoch_boundary")
             return True
         previous=folder.parent/("span-"+uid(old["span"]))
         require(not previous.is_symlink() and (late or (crossing if reviewed else seal["reason"]=="drain")),"epoch_parent")
@@ -737,7 +738,12 @@ def device_entries(base,current):
                         r["grant"]==g.id and r["provider"]=="deepseek","attachment_binding")
                 if not returned(r) or (r["state"]!="completed" and not original):
                     status="interrupted"
+                if original and status=="complete":
+                    counts=(r.get("protocol") or {}).get("counts") or {}
+                    require(counts.get("reasoning")==len(row["text"].encode()),"attachment_length")
                 require(status!="partial","receipt_partial")
+            elif status=="complete":
+                continue
             elif not active or receipt.exists():
                 status="interrupted"
             reason=known(row.get("mask"),MASKS)

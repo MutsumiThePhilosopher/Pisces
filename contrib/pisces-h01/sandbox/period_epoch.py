@@ -23,6 +23,7 @@ from . import period_resume as resume
 from . import period_read_resume as public_read
 from . import period_cadence as cadence
 
+UNIFIED="pisces.unified-agency/1"
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
@@ -35,6 +36,26 @@ FIXED=("guard","export","material","target","max_output","flash_output","wide","
 FUNDS=("anchor","id","issued","receipt")
 
 
+def check_agency(terms,carry,grant):
+    """The signed terms, carried authority and actual scheduler must agree."""
+    if period_pair.ORIGINAL in (terms.get("material"),carry.get("material")):
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and terms.get("material")==carry.get("material")==period_pair.ORIGINAL
+                and digest(terms.get("target"))==carry.get("target"),"display_authority")
+    if grant.initiative_limit==UNLIMITED or terms.get("initiatives")==UNLIMITED:
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and grant.initiative_limit==terms.get("initiatives")==UNLIMITED,
+                "initiative_authority")
+    if grant.scheduling.unified_agency:
+        require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and terms.get("owl")==carry.get("owl")==OWL
+                and terms.get("agency")==carry.get("agency")==UNIFIED,"agency_authority")
+    else:
+        require("agency" not in terms and "agency" not in carry,"agency_authority")
+
+
 def clock_policy(obj):
     """Only a reviewed operator scope can retain its existing long window."""
     if obj["schema"]==cadence.SCHEMA:
@@ -43,7 +64,11 @@ def clock_policy(obj):
 
 
 def unbounded_sharing(obj):
-    return sharing.explicit(obj) or resume.explicit(obj) or cadence.explicit(obj) or public_read.explicit(obj)
+    # Fresh OWL terms may carry the explicit setting. Legacy incident
+    # handoffs still have their own narrower, receipt-bound authorities.
+    return ((obj.get("schema") in (NEW,CONTINUE,RESIZE) and obj.get("owl")==OWL
+             and obj.get("initiatives")==UNLIMITED) or sharing.explicit(obj)
+            or resume.explicit(obj) or cadence.explicit(obj) or public_read.explicit(obj))
 
 
 def metered(obj,balance):
@@ -52,7 +77,21 @@ def metered(obj,balance):
 
 
 def same_scope(obj,parent):
-    """Only the explicit, one-way operator handoff may change both output caps."""
+    """Only a new funding approval can change display or sharing scope."""
+    if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
+        return False
+    if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
+        return False
+    unlimited=obj["initiatives"]==UNLIMITED
+    if unlimited and obj.get("owl")!=OWL:
+        return False
+    if (obj["schema"]!=NEW and not sharing.explicit(obj)
+            and unlimited!=(parent.get("initiatives")==UNLIMITED)):
+        return False
+    if obj["material"] not in (period_pair.DISPLAY,period_pair.ORIGINAL):
+        return False
+    if obj["material"]==period_pair.ORIGINAL and obj.get("owl")!=OWL:
+        return False
     if "reading" in obj:
         # The operator may attach an explicit set at authorization. Never
         # infer consent from installed files. A simple resume cannot swap sets.
@@ -62,6 +101,8 @@ def same_scope(obj,parent):
             return False
     if obj["schema"]==revision.SCHEMA:
         return revision.same_scope(obj,parent)
+    if obj["schema"]==NEW:
+        return all(obj[k]==parent[k] for k in FIXED if k!="material")
     if obj["schema"]!=RESIZE:
         return all(obj[k]==parent[k] for k in FIXED)
     return (obj["allow"] in (RAISE_OUTPUT,period_terminal.RESIZE) and parent["schema"] in (NEW,CONTINUE)
@@ -89,10 +130,11 @@ def closed(base,report,now):
     carry=info["carry"]
     folder=private(base/("span-"+uid(carry["span"])),True)
     record=owner.read(folder/"authority")
-    obj=fields(record["terms"],KEYS,("owl","reviewed","reading","refresh"))
+    obj=fields(record["terms"],KEYS,("owl","reviewed","reading","refresh","agency"))
     require(refresh.fee(obj)==carry.get("study_debit",0),"study_carry")
     from pisces_h01.continuity.policy import Grant
     bound=Grant.load(info["authority"])
+    check_agency(obj,carry,bound)
     require(bound.backends["deepseek"].target==span.requested_window(obj)
             and bound.backends["codex"].target==span.terra_target(obj)
             and bound.backends["codex"].verified_window_tokens==span.terra_bound(obj)
@@ -284,7 +326,7 @@ def valid_clock(obj,started):
 
 def bind(obj,report,template,book,now,target,pair):
     """This entry accepts only a new, separately supplied root operator document."""
-    fields(obj,KEYS,("owl","reviewed","reading","refresh"))
+    fields(obj,KEYS,("owl","reviewed","reading","refresh","agency"))
     refresh.fee(obj)
     require("owl" not in obj or obj["owl"]==OWL,"owl_authority")
     terms=book.prior

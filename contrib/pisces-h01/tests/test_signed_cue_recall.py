@@ -16,13 +16,18 @@ class SignedCueRecall(unittest.TestCase):
         self.events={}
         self.details={}
         self.hidden=set()
+        self.heads={}
         self.j=NS(
-            control=NS(cfg={"identity_scope":"single_user"}, identity=NS(name="pisces")),
+            control=NS(cfg={"identity_scope":"single_user"}, identity=NS(name="pisces"),secret=b"fixture"*4+b"1234"),
             grant="grant", _mutex=RLock(), events=self.events, order=[],
             detail=self.details.__getitem__, get=self.get
         )
+        from pisces_h01.continuity.workset_history import WorksetHistory
+        self.j.intent_index=NS(history=WorksetHistory(self.j.control))
 
     def get(self, collection, ident, required=False):
+        if collection in ("thread","workset"):
+            return self.heads.get(ident)
         if collection=="followup" and ident in self.hidden:
             return NS(data={"reply":ident})
         if collection=="reply" and ident in self.hidden:
@@ -42,6 +47,8 @@ class SignedCueRecall(unittest.TestCase):
         self.details[event]=dict(facts={"thread":thread}, changes=[
             dict(collection="thread",id=thread,data=data),
             dict(collection="workset",id=thread,data=work)])
+        self.heads[thread]=NS(ref=event,domains=domains)
+        self.j.intent_index.history.consume(self.events[event],self.details[event])
         if hidden:
             self.hidden.add(thread)
         return event

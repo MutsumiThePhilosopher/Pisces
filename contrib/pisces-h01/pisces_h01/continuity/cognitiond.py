@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from functools import cache
 
 from .. import boundary, experience, soma
 from ..codec import Fault, Rejected, hashed, key, require
@@ -16,8 +17,9 @@ from ..runtime import session
 from ..store import value
 from .journal import change, replay
 from .ledger import quarantined
+from .communication import CONVERSATION
 from .scheduler import Arbiter, Ready, Scheduling
-from .policy import MIXED
+from .policy import MIXED, NativeSelectionDeclined, ScopedNativeEntryDeclined, ScopedProjectionDeclined
 from .sessions import session_key
 from .threads import Threads
 
@@ -93,14 +95,14 @@ def measure(j, tid):
 
 def maintenance(j, cfg, controls):
     """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
-    controls.check("monolith")
+    controls.check_projection()
     with session(j.control,now=j.clock) as r:
         r.allowance = r.cfg["work_items_per_cycle"]
         advanced=r.sync(cfg.batch)
         if not advanced:
             return dict(backlog=True,deadline=None,watermark=value(r.db,"SELECT n FROM cursor"))
         require(not experience.quarantined(r.db),"identity_quarantined")
-        controls.check("monolith")
+        controls.check_projection()
         soma.sample(r)
         boundary.probe_pending(r)
         r.tick()
@@ -149,9 +151,21 @@ def _settled_local_command_failure(gate, stretch, service, units):
     return True
 
 
+def _completion_reason(initial,explicit):
+    """Keep the initiating integrity/guard diagnosis alongside enforcement."""
+    if initial in ("controller_error","operator_stop","control_unavailable"):
+        return initial
+    return explicit or initial
+
+
+def _mailbox_reader(owner):
+    """Observe ready mail once per synchronous decision; not held-effect authority."""
+    return cache(lambda:owner.dm.ready() if owner.dm else ())
+
+
 class Cognition:
     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
-    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
+    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None, parked_side=False, persist_parked_draft=False):
         self.h, self.g = host, host.g
         self.j, self.cfg = self.g.j, self.g.cfg
         self.dm, self.notify, self.displayed = direct, notify, displayed
@@ -172,13 +186,22 @@ class Cognition:
         previous = prior.data if prior and prior.data.get("policy")==Arbiter(self.cfg).snapshot()["policy"] else None
         self.arbiter = Arbiter(self.cfg, previous)
         self.failures = []
-        self.allowed = set()
-        self.flash_exploration=None
+        self.mail_version=None
         self.last_exploration=self.revisits=self.comparisons=0
         self.previous = host.authorize
         self.done = None
         self.last_view = None
         self.frontier = 0
+        self.parked_side=parked_side
+        self.persist_parked_draft=persist_parked_draft
+        require(type(persist_parked_draft) is bool and
+                (not persist_parked_draft or parked_side and not self.g.common_attention and
+                 not self.cfg.image_cognition and self.j._domain=="synthetic"),"side_scope")
+        self.side_task=self.side_loan=None
+        if parked_side:
+            from .parked_read import eligible
+            require(eligible(self),"side_scope")
+            host.parked_read_enabled=True
 
     def authorize(self, thread, role):
         if self.previous:
@@ -186,16 +209,27 @@ class Cognition:
         if role in ("responder","notes"):
             require(self.dm and thread==self.dm.thread,"unpaired")
         else:
-            require(thread in self.allowed or self.dm and thread==self.dm.outbound.working
+            require(self.foreground is not None and self.current and thread==self.current[0]
+                    or self.dm and thread==self.dm.outbound.working
                     and self.grant.followups and role in ("monolith","recap"),
                     "no_autonomous_lease")
+
+    @property
+    def flash_exploration(self):
+        # Once actually launched, the original signed routing marker is the
+        # source of truth. A merely admitted or abandoned lease is not a launch.
+        runtime=self.j.get("runtime",self.grant.id) if self.started else None
+        return runtime.data.get("flash_exploration") if runtime else None
 
     def status(self):
         active = self.g.active
         now = self.controls.monotonic()
         code = self.controls.status()
         if self.done or code:
-            phase = self.done or code
+            # An explicit owner revocation outranks a previously selected
+            # graceful end. Natural clock expiration preserves its earlier
+            # completed local disposition once shutdown has finished.
+            phase = _completion_reason(self.done,self.controls.reason) or code
         elif self.g.draining:
             phase = "draining"
         elif active:
@@ -210,12 +244,13 @@ class Cognition:
             phase = "waiting"
         unheard=sum(r.data["grant"]==self.grant.id and r.data.get("reason")=="grant_ended_before_composition"
                     for r in self.j.items("reply").values()) if self.dm else 0
-        return dict(phase=phase, grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
+        return dict(phase=phase, control_reason=self.controls.reason or code,
+                    grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
                     **(dict(nominations=self.board.nominees,reflections=self.revisits,
                             comparisons=self.comparisons) if self.g.reflections else {}),
                     controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
                     started=self.started, ended=self.ended, exploratory=self.opened,
-                    role=active.e["role"] if active else None, mailbox=len(self.dm.ready()) if self.dm else 0,
+                    role=active.e["role"] if active else None, mailbox=self.dm.mailbox_count() if self.dm else 0,
                     inflight=int(active is not None), tools=len(self.h.broker.running),
                     queued=len(self.g.queue), projection=self.frontier, computing=bool(active and
                         active.presented and not active.terminal and not active.stopped),
@@ -275,10 +310,22 @@ class Cognition:
                 await self.g.inbox.changed.wait()
 
     async def project(self):
-        result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
-        self.frontier = result["watermark"]
-        if not result["backlog"]:
-            await self.board.update()
+        try:
+            result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
+            self.frontier = result["watermark"]
+            if not result["backlog"]:
+                if self.g.dynamics:
+                    await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
+                            else "unknown" if self.foreground or self.h.launches else "idle")
+                await self.board.update()
+        except ScopedProjectionDeclined as exc:
+            # Only the exact local admission refusal may decline this tick.
+            # An independently failed global guard is handled by stop_reason;
+            # a generic error or forged role status remains fail-closed.
+            if self.controls.scoped_stopped("monolith",exc.fence):
+                self.h.wake.set()
+                return
+            raise
         deadlines = self.board.deadlines()
         if result["deadline"]:
             deadlines.append(result["deadline"])
@@ -286,13 +333,23 @@ class Cognition:
         self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
         self.h.wake.set()
 
-    def candidates(self):
-        ready = list(ordinary(self.j,self.j.clock()))
+    def eligible_threads(self):
+        ready=list(ordinary(self.j,self.j.clock()))
         permitted=self.g.ledger.report()["providers"]
         def admitted(tid):
             s=self.j.get("session",session_key(tid,"monolith"))
             return not s or permitted.get(s.data["provider"],{}).get("left",0)>0
-        ready=[t for t in ready if admitted(t)]
+        return [t for t in ready if admitted(t)]
+
+    def candidates(self,preferred=None):
+        from .cognition_compute import prelaunch_possible
+        # A temporary known lane restriction is not quiet/archive evidence.
+        # stop_reason still sees ordinary eligible work; only this launch
+        # decision omits currently provably infeasible fresh candidates.
+        ready=[t for t in self.eligible_threads() if prelaunch_possible(self.g,t)]
+        if preferred in ready:
+            ready.remove(preferred)
+            ready.insert(0,preferred)
         # A local lease is a grant for one native stretch. Within that
         # stretch, permits continue to compete with other requests.
         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
@@ -313,16 +370,78 @@ class Cognition:
         last=self.j.get("queue",a.last) if a.last else None
         return self.started-self.last_exploration>=3 or bool(last and last.data.get("observation")=="unchanged")
 
-    async def opportunity(self):
+    def _outbound_busy(self):
+        return self.dm.outbound.ready() or self.dm.outbound.working or self.dm.acting.locked()
+
+    def _foreground_authorized(self):
+        status=self.controls.status("monolith")
+        # An actual scoped revocation declines just this opportunity.
+        # An independently failed global guard still fails closed.
+        if status=="role_stopped" and self.controls.scoped_stopped("monolith"):
+            return False
+        require(not status,"not_permitted")
+        return True
+
+    def _released_focus(self, runtime, phase, **updates):
+        """One signed release shape; callers choose the authorized boundary."""
+        return change("runtime",self.grant.id,runtime,
+                      dict(runtime.data,state="released",phase=phase,
+                           started=self.started,ended=self.ended,**updates))
+
+    async def side_opportunity(self):
+        from .parked_read import select,invocation
+        loan=select(self)
+        if loan is None:return
+        self.side_loan=loan
+        self.side_task=asyncio.create_task(self.g.submit_read_loan(invocation(loan),loan))
+        self.side_task.add_done_callback(lambda _:self.h.wake.set())
+
+    async def finish_side(self):
+        if not self.side_task or not self.side_task.done():return
+        from .parked_read import ReadLoanAdmissionDeclined,admitted_unit
+        try:
+            if self.side_task.cancelled():
+                # Never synthesize a receipt or release an admitted permit.
+                return
+            try:
+                outcome=self.side_task.result()
+            except ReadLoanAdmissionDeclined:
+                with self.j._mutex:
+                    require(not admitted_unit(self.g,self.side_loan),"side_binding")
+                return
+            unit=self.j.get("unit",outcome.id,required=True).data
+            require(unit["manifest"].get("side_draft")==self.side_loan.proof(),"side_binding")
+            # Only an acknowledged actual B presentation is an extra round.
+            # A reserved but withdrawn unit still consumes its original permit.
+            if unit.get("presented"):
+                self.started+=1;self.ended+=1
+        finally:
+            self.side_task=self.side_loan=None
+
+    async def opportunity(self, mailbox=None):
+        if self.cfg.h02_local_only: return
+        if mailbox is None:
+            # Direct fixture/owner entry has not yet collected its side task.
+            await self.finish_side()
+            mailbox=_mailbox_reader(self)
+        if self.foreground and self.parked_side:
+            await self.side_opportunity()
+            return
         now = self.controls.monotonic()
         available = self.grant
+        egress_stopped=bool(self.dm and self.controls.scoped_stopped("responder"))
+        mail=mailbox() if (self.dm and self.cfg.unified_agency and not self.dm.error
+                                 and not self.controls.status("responder")) else None
+        # A still-open question may get another ordinary turn, but only a new
+        # inbound frontier can interrupt an existing rest.
+        wake_for_mail=bool(mail and mail[-1]["version"]!=self.mail_version)
         if (self.foreground or self.g.draining or self.controls.status("monolith") or
-                now<self.until_rest or self.started>=available.rounds or not self.controls.room("monolith") or
+                (now<self.until_rest and not wake_for_mail) or self.started>=available.rounds or not self.controls.room("monolith") or
                 not self.g.ledger.remaining() or self.g.ledger.pending() or
-                self.dm and (self.dm.pending_dm or self.dm.ready() or self.dm.outbound.ready()
-                             or self.dm.outbound.working or self.dm.acting.locked())):
-            return
-        if self.projection and not self.projection.done():
+                self.dm and (self.dm.pending_dm or
+                             (not egress_stopped and not mail and mailbox())
+                             or self._outbound_busy())
+                or self.projection and not self.projection.done()):
             return
         if self.g.image_cognition:
             recovery=await asyncio.to_thread(self.g.image_cognition.recover_idle)
@@ -331,11 +450,26 @@ class Cognition:
                 return
         if self.g.peer_relay:
             await asyncio.to_thread(self.g.peer_relay.advance)
-        tickets, total = self.candidates()
-        fresh=(available.policy_version==MIXED and not self.started and self.cfg.exploration)
+        preferred=mail[-1].get("author") if mail else None
+        tickets, total = self.candidates(preferred)
+        mail_author_available=bool(preferred and any(t.thread==preferred for t in tickets))
+        if mail:
+            # A runnable reader can have exhausted its bound provider. Only
+            # the unclaimed message may move to another admitted thread.
+            if wake_for_mail and mail_author_available:
+                tickets=[Ready(preferred)]
+            elif not tickets:
+                from .cognition_compute import prelaunch_possible
+                if not prelaunch_possible(self.g):
+                    return
+                tid=await asyncio.to_thread(Threads(self.j).open)
+                self.opened+=1
+                tickets,total=[Ready(tid)],1
+        exploration=None
+        fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
         origin="ordinary"
-        if not fresh and self.room_for_background(tickets):
+        if not fresh and not mail and self.room_for_background(tickets):
             # The existing election owns the choice. An empty election can
             # leave room for one more open question on the paired owner.
             tid=await asyncio.to_thread(self.g.image_cognition.idle)
@@ -359,8 +493,14 @@ class Cognition:
                 total+=1
                 self.next_open=now+self.cfg.idle_ms/1000
         if not tickets and self.g.image_cognition and not (managed and fresh):
-            if not self.cfg.exploration or now<self.next_open:
+            from .cognition_compute import prelaunch_possible
+            if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
                 return
+            if self.g.common_attention:
+                if self.g.dynamics:
+                    await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
+                            else "unknown" if self.foreground or self.h.launches else "idle")
+                await self.board.update()
             tid=await asyncio.to_thread(self.g.image_cognition.idle)
             if tid:
                 origin="reflection"
@@ -372,7 +512,8 @@ class Cognition:
             # A private identity need not already have a sourced impression
             # to retain its native opportunity for unprompted exploration.
         if not tickets or fresh and (managed or not self.g.image_cognition):
-            if not self.cfg.exploration or now<self.next_open:
+            from .cognition_compute import prelaunch_possible
+            if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
                 return
             # This is open, with no synthetic obligation or attributed memory.
             tid = await asyncio.to_thread(Threads(self.j).open)
@@ -382,46 +523,116 @@ class Cognition:
             if fresh:
                 # One new exploratory focus for an explicitly paired trial. Existing
                 # sessions remain contenders after this grant's initial allocation.
-                self.flash_exploration=tid
+                exploration=tid
             tickets, total = [Ready(tid)], total+1
         decision = self.arbiter.decide(tickets)
         tid = decision["winner"]
-        if self.g.reflections and origin!="ordinary":
-            self.last_exploration=self.started+1
-            self.revisits+=int(origin=="reflection")
-            if decision["reason"]=="interaction":
-                decision["reason"]="workspace"
-        self.controls.check("monolith")
+        if not self._foreground_authorized():
+            return "role_stopped"
+        # The original signed author retains an unchanged unclaimed frontier
+        # during another thread's ordinary turn. Reassign only a genuinely
+        # new frontier or one whose former author is no longer admitted.
+        assign_mail=bool(mail and (wake_for_mail or not mail_author_available or tid==preferred))
+        if assign_mail:
+            assigned=await self.dm.assign(tid)
+            if assigned is None:
+                return
+        if self.g.reflections and origin!="ordinary" and decision["reason"]=="interaction":
+            decision["reason"]="workspace"
         wake = self.started+1
         previous = self.j.get("runtime",self.grant.id)
-        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
+        # The lease authorizes a possible launch. The actual started count
+        # must not be advanced until the final owner gate accepts it.
+        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=self.started,
                    ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
                    phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
-        if self.flash_exploration:
-            row["flash_exploration"]=self.flash_exploration
+        exploration=exploration or (previous.data.get("flash_exploration")
+                                    if self.started and previous else None)
+        if exploration:
+            row["flash_exploration"]=exploration
         if self.g.reflections:
             row["opportunity"]=origin
         await asyncio.to_thread(self.j.emit,"focus.arbitration",
               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
-        self.controls.check("monolith")
-        require(not self.g.draining, "drain")
+        if not self._foreground_authorized():
+            # Never launched; release only the foreground lease. Independent
+            # responder and provider receipt obligations remain authoritative.
+            runtime=self.j.get("runtime",self.grant.id,required=True)
+            await asyncio.to_thread(self.j.emit,"runtime.clock",
+                [self._released_focus(runtime,"role_stopped")],
+                [runtime.ref],dict(reason="role_stopped"))
+            return "role_stopped"
+        if self.g.draining:
+            # Ordinary drain is a control decision, not a failed cognition.
+            self.done="drain"
+            return
         self.arbiter.commit(decision)
+        if self.g.reflections and origin!="ordinary":
+            self.last_exploration=wake
+            self.revisits+=int(origin=="reflection")
+        if assign_mail:
+            self.mail_version=assigned
         self.started = wake
         self.current = (tid,measure(self.j,tid))
-        self.allowed.add(tid)
         self.foreground = asyncio.create_task(self.h.step(tid))
         self.foreground.add_done_callback(lambda _:self.h.wake.set())
 
+    def _signed_selection_decline(self, tid, runtime, exc):
+        # The native guard is trusted; independently verify the exact signed
+        # local transition AFTER this admitted lease. Never classify a generic
+        # exception or a changed authority/owner as a harmless race.
+        j=self.j
+        with j._mutex:
+            row=j.events.get(exc.ref)
+            selected=j.events.get(runtime.ref)
+            if (exc.thread!=tid or not row or not selected or
+                    row["grant"]!=j.grant or row["epoch"]!=j.epoch or
+                    row["seq"]<=selected["seq"] or
+                    row["kind"] not in ("thread.dormant","thread.archived")):
+                return False
+            return any(c["collection"]=="thread" and c["id"]==tid and
+                        c["data"]["state"] in ("dormant","archived")
+                        for c in j.detail(exc.ref)["changes"])
+
     async def finish(self):
         tid, prior = self.current
-        self.allowed.discard(tid)
         task, self.foreground = self.foreground,None
         end = self.controls.monotonic()
+        prior_rest,prior_open=self.until_rest,self.next_open
         self.until_rest = end+self.grant.rest_ms/1000
         self.next_open = max(self.next_open,self.until_rest)
         try:
             stretch=task.result()
+        except (ScopedNativeEntryDeclined,NativeSelectionDeclined) as exc:
+            # Both trusted native entry refusals occurred before construction
+            # of any Launch. Verify the specific signed reason independently.
+            runtime=self.j.get("runtime",self.grant.id,required=True)
+            scoped=(isinstance(exc,ScopedNativeEntryDeclined) and
+                    self.controls.scoped_stopped("monolith",exc.fence))
+            local=(isinstance(exc,NativeSelectionDeclined) and
+                    not self.controls.status("monolith") and
+                    self._signed_selection_decline(tid,runtime,exc))
+            if ((scoped or local) and not self.g.draining and not any(
+                    launch.role=="monolith" and launch.thread==tid
+                    for launch in self.h.launches.values())):
+                require(runtime.data["state"]=="admitted" and
+                        runtime.data["lease"]==self.started and
+                        runtime.data["subject"]==tid,"native_entry_lease")
+                self.started-=1
+                self.until_rest,self.next_open=prior_rest,prior_open
+                self.arbiter.yield_focus(tid)
+                self.current=None
+                reason="role_stopped" if scoped else "stale_selection"
+                refs=[runtime.ref] if scoped else [runtime.ref,exc.ref]
+                await asyncio.to_thread(self.j.emit,"runtime.clock",[
+                    change("focus","period",self.j.get("focus","period"),self.arbiter.snapshot()),
+                    self._released_focus(runtime,reason)],
+                    refs,dict(reason=str(exc)))
+                return
+            self.failures.append(str(exc))
+            self.done="not_admitted"
+            return
         except Rejected as exc:
             self.failures.append(str(exc))
             self.done="not_admitted"
@@ -429,6 +640,11 @@ class Cognition:
         self.ended += 1
         j = self.j
         rows=[j.get("unit",u,required=True).data for u in stretch.units]
+        # A message may instead have arrived during this stretch and already
+        # reached its author on a later request, without a scheduler wake.
+        for row in rows:
+            if row.get("presented") and row["manifest"].get("first_reply"):
+                self.mail_version=row["readset"][CONVERSATION]
         service=sum(v.get("elapsed_ms",0) for v in rows)
         self.arbiter.settle(tid,service)
         prior_run=j.get("queue",tid)
@@ -466,9 +682,8 @@ class Cognition:
         await asyncio.to_thread(j.emit,"runtime.clock",[
             change("queue",tid,prior_run,state),
             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
-            change("runtime",self.grant.id,runtime,dict(runtime.data,ended=self.ended,
-                   state="released",phase="rest" if self.grant.rest_ms else "waiting",
-                   rest_until=state["rest_until"]))],
+            self._released_focus(runtime,"rest" if self.grant.rest_ms else "waiting",
+                                 rest_until=state["rest_until"])],
             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
                    semantic_change="unassessed",workset_changed=state["changed"]))
         if dormant:
@@ -507,35 +722,56 @@ class Cognition:
         if self.displayed:
             await self.displayed(stretch,self.ended)
 
-    def stop_reason(self):
+    def stop_reason(self, mailbox=None):
+        mailbox=mailbox if mailbox is not None else _mailbox_reader(self)
         control = self.controls.status()
-        if control or self.done:
-            return control or self.done
-        if self.g.draining:
-            return "drain"
-        if self.foreground or self.h.launches or self.g.active or self.g.admitting:
+        if control or self.done or self.g.draining:
+            return control or self.done or "drain"
+        if self.foreground or getattr(self,"side_task",None) or self.h.launches or self.g.active or self.g.admitting:
             return None
         if needs_reconciliation(self.j):
             return "reconciliation_required"
-        if not self.g.ledger.remaining():
+        # A signed local-only lease is explicitly time-bounded and has no
+        # semantic permit admission at all. Remote quota/round/quiet rules
+        # must not end its local clock; real authority still takes precedence.
+        if getattr(self.cfg,"h02_local_only",False):
+            status=self.controls.status("monolith")
+            return "monolith_stopped" if status=="role_stopped" else status
+        if (not self.g.ledger.remaining() or self.grant.terra_spent is not None
+                and not self.g.ledger.report()["providers"]["codex"]["left"]):
             return "budget"
-        if self.grant.terra_spent is not None and not self.g.ledger.report()["providers"]["codex"]["left"]:
-            return "budget"
-        if not self.controls.room("monolith") and (not self.dm or
-                self.controls.status("responder") or not self.controls.room("responder")):
+        # Both role-scoped revocations are immutable within this grant.
+        # Queued but unclaimed mail is not a held delivery. A pending
+        # delivery, active follow-up or unsettled receipt must still drain.
+        if (self.dm and not self.cfg.unified_agency
+                and self.controls.scoped_stopped("monolith")
+                and self.controls.scoped_stopped("responder")
+                and not self.dm.pending_dm and not self.dm.outbound.working
+                and not self.dm.acting.locked()):
+            return "monolith_stopped"
+        monolith_room=self.controls.room("monolith")
+        responder_open=bool(self.dm and (not self.cfg.unified_agency or not monolith_room)
+                            and not self.controls.status("responder"))
+        if not monolith_room and (not responder_open or not self.controls.room("responder")):
             return "time_margin"
-        if (self.dm and not self.controls.status("responder") and not self.dm.error and
-                (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
-                 or self.dm.acting.locked() or self.dm.pending_dm)):
+        if self.cfg.unified_agency:
+            if self.controls.status("monolith"):
+                return "monolith_stopped"
+            if not monolith_room:
+                return "time_margin"
+        elif (responder_open and not self.dm.error and
+                (mailbox() or self._outbound_busy() or self.dm.pending_dm)):
+            # Only an independent responder can extend the lifetime beyond
+            # the monolith's round ceiling. Unified mail shares that ceiling.
             return None
         if self.started>=self.grant.rounds:
             return "rounds"
-        if self.controls.status("monolith") and not self.dm:
+        if not self.cfg.unified_agency and not self.dm and self.controls.status("monolith"):
             return "monolith_stopped"
         if not self.dm:
             if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
                 return "time_margin"
-            if not self.cfg.exploration and not self.candidates()[0]:
+            if not self.cfg.exploration and not self.eligible_threads():
                 return "quiet"
         return None
 
@@ -559,17 +795,22 @@ class Cognition:
                 require(not any(r.data["state"]=="unknown" for r in self.j.items("reply").values()),
                         "reply_reconciliation")
                 self.collecting = asyncio.create_task(self.dm.collect())
-                self.delivering = asyncio.create_task(self.dm.serve())
+                if not self.cfg.unified_agency:
+                    self.delivering = asyncio.create_task(self.dm.serve())
                 if self.grant.followups:
                     self.research = asyncio.create_task(self.dm.research())
             self.inputs = asyncio.create_task(self.project_inputs())
             while True:
-                if self.foreground and self.foreground.done():
+                await self.finish_side()
+                if self.foreground and self.foreground.done() and not self.side_task:
                     await self.finish()
                 for task in (self.inputs,self.collecting,self.delivering,self.research,self.projection):
                     if task and task.done():
                         task.result()
-                reason=self.stop_reason()
+                # No await from this observation to opportunity's own fresh
+                # admission guards. Share only observational mailbox reads.
+                mailbox=_mailbox_reader(self)
+                reason=self.stop_reason(mailbox)
                 if reason:
                     self.done=reason
                     break
@@ -578,12 +819,17 @@ class Cognition:
                     if not self.projection or self.projection.done():
                         self.projection=asyncio.create_task(self.project())
                         self.projection.add_done_callback(lambda _:self.h.wake.set())
-                await self.opportunity()
+                disposition=await self.opportunity(mailbox)
+                if self.done or disposition=="role_stopped":
+                    # Reuse stop_reason in the next iteration so control
+                    # precedence still holds; do not wait on a closed lease.
+                    continue
                 await self.publish()
                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
                     await self.wait_for_event(.1)
                 else:
-                    final_role="responder" if self.dm and not self.controls.status("responder") else "monolith"
+                    final_role="responder" if (self.dm and not self.cfg.unified_agency and
+                                                not self.controls.status("responder")) else "monolith"
                     pauses = [self.cfg.projection_ms/1000,
                               max(.02,(self.controls.left()-self.controls.margin(final_role))/1000)]
                     pauses += [t-now for t in (self.until_rest,self.next_open,self.next_tick) if t>now]
@@ -607,7 +853,7 @@ class Cognition:
             self.dm.queued.set()
             self.dm.outbound_event.set()
         # Finish a receipt already under way. Operator revocation bypasses this grace.
-        jobs = [t for t in (self.foreground,self.delivering,self.research,self.inputs,self.projection,
+        jobs = [t for t in (self.foreground,self.side_task,self.delivering,self.research,self.inputs,self.projection,
                              self.collecting) if t]
         if jobs:
             grace = max(0,min(g.controls.left()/1000, 2 if self.controls.status() else
@@ -621,15 +867,28 @@ class Cognition:
                     task.cancel()
                 self.failures.append("incomplete_drain")
             await asyncio.gather(*jobs,return_exceptions=True)
+        if self.side_task:await self.finish_side()
         if self.foreground and not self.foreground.cancelled() and not self.foreground.exception():
             await self.finish()
         if self.dm:
             await self.dm.release_pending()
         self.h.authorize = self.previous
-        self.allowed.clear()
-        self.done = self.done or "interrupted"
+        if self.parked_side:self.h.parked_read_enabled=False
+        self.current=None
+        initial_reason=self.done or "interrupted"
         await self.board.drain()
-        await asyncio.to_thread(self.j.emit,"runtime.closed",facts=dict(
-            reason=self.done,attempted=self.started,returned=self.ended,
+        control_reason=self.controls.reason or self.controls.status()
+        self.done=_completion_reason(initial_reason,self.controls.reason)
+        runtime=self.j.get("runtime",self.grant.id)
+        release=[]
+        if runtime and runtime.data.get("state")=="admitted":
+            # A foreground lease can be selected but never launched, or
+            # interrupted without a normal finish. Revoke its focus in the
+            # same signed closure; this says nothing about provider effects.
+            release=[self._released_focus(runtime,self.done)]
+        await asyncio.to_thread(self.j.emit,"runtime.closed",release,
+                                [runtime.ref] if release else [],facts=dict(
+            reason=self.done,initial_reason=initial_reason,control_reason=control_reason,
+            attempted=self.started,returned=self.ended,
             reserved=g.ledger.report()["used"],blocked=bool(g.ledger.pending()),
             blockers=self.failures,automatic_resume=False))

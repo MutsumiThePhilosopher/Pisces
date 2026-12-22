@@ -28,6 +28,8 @@ def step(r,ref,kind):
 def product(r,x,private,*,reply_to=None,address=None):
     state=x["state"]
     item=dict(state=state,index=x.get("index",1),purpose=x.get("purpose","reply"))
+    if state=="dropped" and x.get("reason")=="grouped":
+        item["reason"]="grouped"
     if state not in ACK:
         return item
     require(state==("sent" if private else "simulated"),"exchange_scope")
@@ -141,8 +143,8 @@ def recall(j,grant,binding,data=None):
     """Read a small, verified exchange history, independent of the live reply lease.
 
     Only terminal direct exchanges belonging to the same operator-bound
-    pseudonym are eligible. Replacement, erasure and grouping invalidate the
-    old record. A local draft never becomes a statement of delivery.
+    pseudonym are eligible. Replacement and erasure invalidate old records.
+    A grouped question stays readable in unified mode without a reply right.
     """
     from .journal import digest
     require(grant.id==j.grant and grant.paired_dm and j.control.identity.name=="pisces"
@@ -166,7 +168,10 @@ def recall(j,grant,binding,data=None):
         selected=[]
         for ident,record in sorted(items,key=lambda it:j.events[it[1].ref]["seq"],reverse=True):
             x=record.data
-            if (j.events[record.ref]["seq"]>=before or x.get("grouped_into") or x["state"] not in terminal or not live(j,x) or
+            if x.get("grouped_into") and not (grant.scheduling.unified_agency and
+                    x["state"]=="dropped" and x.get("reason")=="grouped"):
+                continue
+            if (j.events[record.ref]["seq"]>=before or x["state"] not in terminal or not live(j,x) or
                     x["ticket"]["real"]!=private or hashed(x["ticket"]["address"])!=binding):
                 continue
             extra=[]

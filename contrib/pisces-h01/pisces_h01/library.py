@@ -13,7 +13,7 @@ import uuid
 
 from .adapter import plain_file
 from .codec import (Rejected, _PRIVATE, array, canonical, fields, number, one, parse, public_data,
-                    require, text, timestamp, uid)
+                    require, text, timestamp)
 from .config import private, write_private
 from .store import value
 
@@ -181,7 +181,8 @@ def validate_window(w):
     number(w["round"], 1, n, integer=True)
     number(w["seconds_left"], 1, 10800, integer=True)
     number(w["requests_left"], 1, 180, integer=True)
-    number(w["rest_seconds"], 300, 10800, integer=True)
+    from .limits import round_rest
+    round_rest(w["rest_seconds"])
     return w
 
 

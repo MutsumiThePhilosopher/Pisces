@@ -1,0 +1,649 @@
+From 454c626b9fa0f8e5f2976a14529ad42f35505ef3 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 03:41:07 -0500
+Subject: [PATCH 1/3] Default to continuous event-driven opportunities without
+ mandatory round rest
+
+---
+ contrib/pisces-h01/docs/cognition.md          |   4 +-
+ .../pisces_h01/continuity/cognitiond.py       |   3 +-
+ .../pisces_h01/continuity/policy.py           |  11 +-
+ contrib/pisces-h01/pisces_h01/library.py      |   3 +-
+ contrib/pisces-h01/pisces_h01/limits.py       |  12 +-
+ contrib/pisces-h01/sandbox/connected.py       |   2 +-
+ contrib/pisces-h01/sandbox/focus.py           |   5 +-
+ contrib/pisces-h01/sandbox/period_epoch.py    |   2 +-
+ contrib/pisces-h01/sandbox/period_pair.py     |   2 +-
+ contrib/pisces-h01/sandbox/period_span.py     |   5 +-
+ contrib/pisces-h01/tests/test_cognitiond.py   |   2 +-
+ contrib/pisces-h01/tests/test_connected.py    |   9 +-
+ contrib/pisces-h01/tests/test_dual_gateway.py |   2 +-
+ .../pisces-h01/tests/test_failure_boundary.py |   2 +-
+ contrib/pisces-h01/tests/test_focus.py        |   7 +-
+ .../pisces-h01/tests/test_managed_direct.py   |   4 +-
+ contrib/pisces-h01/tests/test_period_grant.py |   2 +-
+ .../pisces-h01/tests/test_round_cadence.py    | 125 ++++++++++++++++++
+ 18 files changed, 173 insertions(+), 29 deletions(-)
+ create mode 100644 contrib/pisces-h01/tests/test_round_cadence.py
+
+diff --git a/contrib/pisces-h01/docs/cognition.md b/contrib/pisces-h01/docs/cognition.md
+index fea988c..fad29a1 100644
+--- a/contrib/pisces-h01/docs/cognition.md
++++ b/contrib/pisces-h01/docs/cognition.md
+@@ -31,7 +31,7 @@
+ | `ordinary_effort`、`autonomous_effort` | 分别为 `high`、`max`，可各自选 high 或 max | responder、notes、辅助压缩等一般调用用前者，自主 Monolith 用后者。模型目录不提供请求档位时停止。传递到 `turn/start.effort`，在用量行记录实际档位 |
+ | `max_output`、`ordinary_blocks` | 2048 和 3。范围分别是 1–2048、1–3 | 普通自主轮在上限内可自行结束。演示中的两次调用来自第二次主动给出 FINAL。普通请求工作进程仍有 63 秒上限 |
+ | `shared_max_output`、`shared_timeout` | 默认 2048、63。可分别配置为 1–10000、1–300 | 只在已授权私有共享时段、系统指令摘要匹配时扩大。此次时段是 10000 和 300。计时从准备请求开始，按可验证的流式进展重置 |
+-| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、300。可收窄至 1 次、200 秒、1 轮和更长的休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
++| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、0。可收窄至 1 次、200 秒、1 轮，或显式增加至少 300 秒的轮间休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
+
+ **接收上限的含义。** 适配器在提交前限制原生命令请求中的参数，同时在实际请求中说明剩余调用和接收上限。官方客户端的 `turn/start` 没有受支持的服务端硬输出或货币限额。回执中的输出用量含推理部分，超限则拒收整条，不能执行、退款或默认为零消耗。可见字符串另外受字符、字节、帧和上下文上限约束。详见 [native_reply](../pisces_h01/codex_rpc.py)、[模型边界](../pisces_h01/native_model.py) 和 [超限试验](../tests/test_controlled_stop.py)。10,000 的单位为每次共享自主请求的总输出 token，不是整轮限额，也不是要求写满的篇幅。
+
+@@ -39,7 +39,7 @@
+
+ ```bash
+ deploy/pisces-focus --controls
+-printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":300}' |
++printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":0}' |
+   deploy/pisces-focus --validate-controls
+ ```
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 0be2f03..05c04b4 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -472,7 +472,8 @@ class Cognition:
+         await asyncio.to_thread(j.emit,"runtime.clock",[
+             change("queue",tid,prior_run,state),
+             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
+-            self._released_focus(runtime,"rest",rest_until=state["rest_until"])],
++            self._released_focus(runtime,"rest" if self.grant.rest_ms else "waiting",
++                                 rest_until=state["rest_until"])],
+             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
+                    semantic_change="unassessed",workset_changed=state["changed"]))
+         if dormant:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index 0af5aba..e380cf0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -186,7 +186,7 @@ class Grant:
+     ordinary_inactivity_ms: int = 63_000
+     max_outstanding: int = 1
+     max_actions: int = 2
+-    rest_ms: int = 300_000
++    rest_ms: int = 0
+     rounds: int = 1
+     paired_dm: bool = False
+     reply_parts: int = 1
+@@ -213,7 +213,8 @@ class Grant:
+         one(self.mode, MODE)
+         name(self.policy_version)
+         one(self.purpose, ("synthetic", "private"))
+-        integer(self.rest_ms, 300_000, 10800000)
++        integer(self.rest_ms, 0, 10800000)
++        require(self.rest_ms==0 or self.rest_ms>=300_000,"range")
+         integer(self.receive, 1, PAIRED_OUTPUT)
+         integer(self.ordinary_receive, 1, 2048)
+         integer(self.inactivity_ms, 1, 300000)
+@@ -373,7 +374,11 @@ class Grant:
+             profiles.append(kind(**b))
+         cfg = obj.get("scheduling", {})
+         fields(cfg, (), Scheduling.__dataclass_fields__)
+-        return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))
++        # A historic wire grant without the field implied the former cadence.
++        # New grants serialize the explicit zero as part of their fingerprint.
++        data=dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg))
++        data.setdefault("rest_ms",300_000)
++        return cls(**data)
+
+
+ class Controls:
+diff --git a/contrib/pisces-h01/pisces_h01/library.py b/contrib/pisces-h01/pisces_h01/library.py
+index 7cfd7ee..40650f6 100644
+--- a/contrib/pisces-h01/pisces_h01/library.py
++++ b/contrib/pisces-h01/pisces_h01/library.py
+@@ -177,7 +177,8 @@ def validate_window(w):
+     number(w["round"], 1, n, integer=True)
+     number(w["seconds_left"], 1, 10800, integer=True)
+     number(w["requests_left"], 1, 180, integer=True)
+-    number(w["rest_seconds"], 300, 10800, integer=True)
++    from .limits import round_rest
++    round_rest(w["rest_seconds"])
+     return w
+
+
+diff --git a/contrib/pisces-h01/pisces_h01/limits.py b/contrib/pisces-h01/pisces_h01/limits.py
+index 5f64835..2f0cbeb 100644
+--- a/contrib/pisces-h01/pisces_h01/limits.py
++++ b/contrib/pisces-h01/pisces_h01/limits.py
+@@ -79,6 +79,13 @@ def adapter_seconds(seconds):
+     return 105 if seconds <= WORKER_SECONDS else seconds + 80
+
+
++def round_rest(value):
++    """Zero is the normal event-driven cadence; retain explicit legacy intervals."""
++    number(value,0,10800,integer=True)
++    require(value==0 or value>=300,"range")
++    return value
++
++
+ @dataclass(frozen=True)
+ class Limits:
+     ordinary_effort: str = "high"
+@@ -90,7 +97,7 @@ class Limits:
+     shared_requests: int = 180
+     shared_seconds: int = 10800
+     shared_rounds: int = 36
+-    rest_seconds: int = 300
++    rest_seconds: int = 0
+
+     def __post_init__(self):
+         for effort in (self.ordinary_effort, self.autonomous_effort):
+@@ -99,8 +106,9 @@ class Limits:
+                               (self.shared_max_output, 1, SHARED_OUTPUT),
+                               (self.shared_timeout, 1, SHARED_SECONDS),
+                               (self.shared_requests, 1, 180), (self.shared_seconds, 200, 10800),
+-                              (self.shared_rounds, 1, 36), (self.rest_seconds, 300, 10800)):
++                              (self.shared_rounds, 1, 36)):
+             number(value, lo, hi, integer=True)
++        round_rest(self.rest_seconds)
+
+     def effort(self, reflective):
+         require(type(reflective) is bool, "effort_mode")
+diff --git a/contrib/pisces-h01/sandbox/connected.py b/contrib/pisces-h01/sandbox/connected.py
+index 80431d8..3a523f1 100644
+--- a/contrib/pisces-h01/sandbox/connected.py
++++ b/contrib/pisces-h01/sandbox/connected.py
+@@ -533,7 +533,7 @@ def _segment(base,state,path,*,detailed,priority):
+                 200<=config["until"]-config["start"]<=focus.SECONDS,"priority_grant")
+         number(config["previous"],1,vault.classic_limit(base)-1,integer=True)
+         number(config["requests"],1,focus.SUBMISSIONS,integer=True)
+-        number(config["rest_seconds"],focus.REST,focus.SECONDS,integer=True)
++        limits.round_rest(config["rest_seconds"])
+         number(config["limit"],1,focus.ROUNDS,integer=True)
+         head=dict(continued=config["start"],completed=0,reserved=0,until=config["until"])
+         state=dict(**config,direct=True,rounds=[],reserved=0,totals=dict.fromkeys(
+diff --git a/contrib/pisces-h01/sandbox/focus.py b/contrib/pisces-h01/sandbox/focus.py
+index 042db73..15c3610 100644
+--- a/contrib/pisces-h01/sandbox/focus.py
++++ b/contrib/pisces-h01/sandbox/focus.py
+@@ -14,7 +14,6 @@ from pisces_h01.config import private, write_private
+ from . import interval, night_review, vault
+
+ SECONDS=3*3600
+-REST=300
+ SUBMISSIONS=180
+ ROUNDS=36
+ # Time to create the protected workspace, complete one provider request and
+@@ -239,9 +238,9 @@ def status(slot,*,detailed=False,original=False):
+         from .connected import status as connected_status
+         return connected_status(slot,detailed=detailed)
+     header=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests","rest_seconds"))
++    limits.round_rest(header["rest_seconds"])
+     require(path.name==f'period-{header["previous"]:02}' and 200<=header["until"]-header["start"]<=SECONDS
+             and number(header["requests"],1,SUBMISSIONS,integer=True)
+-            and number(header["rest_seconds"],REST,SECONDS,integer=True)
+             and type(header["real"]) is bool,"period_grant")
+     number(header["limit"],1,ROUNDS,integer=True)
+     with private(path/"grant").open("rb") as fd:
+@@ -321,7 +320,7 @@ def brief(state):
+     if "start" not in state:
+         return "没有连续运行时段。"
+     if state["active"]:
+-        label="本轮执行中" if state["pending"] else "轮间休息中"
++        label="本轮执行中" if state["pending"] else ("轮间休息中" if state["rest_seconds"] else "等待下一轮")
+     elif state["closed"]:
+         label="已结束"
+     else:
+diff --git a/contrib/pisces-h01/sandbox/period_epoch.py b/contrib/pisces-h01/sandbox/period_epoch.py
+index ac13846..c08c919 100644
+--- a/contrib/pisces-h01/sandbox/period_epoch.py
++++ b/contrib/pisces-h01/sandbox/period_epoch.py
+@@ -301,7 +301,7 @@ def bind(obj,report,template,book,now,target,pair):
+             and obj["wide"] is report["wide_archive"] is True
+             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
+             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
+-            and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
++            and prior.rest_ms in (0,300000) and not prior.web_reads and prior.max_outstanding==1
+             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]
+diff --git a/contrib/pisces-h01/sandbox/period_pair.py b/contrib/pisces-h01/sandbox/period_pair.py
+index d9890e0..7c1399f 100644
+--- a/contrib/pisces-h01/sandbox/period_pair.py
++++ b/contrib/pisces-h01/sandbox/period_pair.py
+@@ -66,7 +66,7 @@ def residual(prior,summary,spent,groups,end,after,now,controls,*,installed=True,
+     require(prior.purpose=="private" and prior.mode=="active" and prior.policy_version=="compat.2"
+             and prior.primary=="codex" and prior.paired_dm and prior.profiles[0].model==period_grant.LIVE
+             and prior.profiles[0].domains==period_grant.PRIVATE and prior.initiative_limit<=3
+-            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms==300_000
++            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms in (0,300_000)
+             and prior.calls<=controls.shared_requests and prior.rounds<=controls.shared_rounds
+             and (not installed or (prior.receive<=controls.shared_max_output
+                  and prior.inactivity_ms<=controls.shared_timeout*1000))
+diff --git a/contrib/pisces-h01/sandbox/period_span.py b/contrib/pisces-h01/sandbox/period_span.py
+index d6f7417..2ae3e34 100644
+--- a/contrib/pisces-h01/sandbox/period_span.py
++++ b/contrib/pisces-h01/sandbox/period_span.py
+@@ -318,7 +318,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
+             and integer(obj["generation"],1)==report["generation"] and report["ready"] and
+             report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
+             and prior.policy_version==MIXED and prior.purpose=="private" and prior.paired_dm and
+-            prior.rest_ms==300000 and not prior.web_reads and prior.flash_paid_micro is not None
++            prior.rest_ms in (0,300000) and not prior.web_reads and prior.flash_paid_micro is not None
+             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+             and prior.receive==integer(obj["max_output"],1,limits.SHARED_OUTPUT)
+@@ -346,7 +346,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
+         output=prior.backends["deepseek"].max_output
+     require(type(unlimited) is bool and (not unlimited or owl==OWL)
+             and balance.room(output,target=target) and 0<=balance.groups and (unlimited or balance.groups<=3) and
+-            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
++            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds in (0,300),
+             "insufficient_span")
+     calls=controls.shared_requests
+     receive=prior.receive
+@@ -374,6 +374,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
+     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
+              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
+              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
++             rest_ms=controls.rest_seconds*1000,
+              initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
+              flash_paid_micro=balance.flash,terra_spent=balance.terra)
+
+diff --git a/contrib/pisces-h01/tests/test_cognitiond.py b/contrib/pisces-h01/tests/test_cognitiond.py
+index 4cf30fc..4aec799 100644
+--- a/contrib/pisces-h01/tests/test_cognitiond.py
++++ b/contrib/pisces-h01/tests/test_cognitiond.py
+@@ -20,7 +20,7 @@ class Period(AsyncCase):
+         self.mono=lambda:self.clock()/1000
+         self.j=Journal(self.control,clock=self.clock,monotonic=self.mono)
+         return dict(clock={"now":self.clock,"monotonic":self.mono},journal=self.j,
+-                    options=dict(workspace=True),duration=960000,
++                    options=dict(workspace=True),duration=960000,rest_ms=300_000,
+                     scheduling=Scheduling(projection_ms=60000))
+
+     def test_M01_M14_C13_same_thread_across_three_intervals(self):
+diff --git a/contrib/pisces-h01/tests/test_connected.py b/contrib/pisces-h01/tests/test_connected.py
+index 555ee49..efbda46 100644
+--- a/contrib/pisces-h01/tests/test_connected.py
++++ b/contrib/pisces-h01/tests/test_connected.py
+@@ -7,7 +7,8 @@ import unittest
+
+ from native import BASE
+ from sandbox import connected, focus, interval, night_review, slack_api, vault
+-from pisces_h01 import native_model
++from pisces_h01 import native_model, limits
++from unittest.mock import patch
+ from pisces_h01.codec import Rejected
+ from test_slack_pair import BINDING, FakeWeb, synthetic
+
+@@ -27,7 +28,8 @@ class Joined(unittest.TestCase):
+         with self.assertRaises(Rejected):
+             get(1764026001)
+
+-    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self):
++    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
++    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self,_):
+         with tempfile.TemporaryDirectory() as temp:
+             slot=str(Path(temp)/"fish")
+             subprocess.run([BASE/"deploy/pisces-night","--offline",slot,"--once"],
+@@ -72,7 +74,8 @@ class Joined(unittest.TestCase):
+                 with self.assertRaises((OSError,Rejected)):
+                     focus.status(slot)
+
+-    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self):
++    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
++    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self,_):
+         import time
+         from pisces_h01.codec import canonical
+         from pisces_h01.config import write_private
+diff --git a/contrib/pisces-h01/tests/test_dual_gateway.py b/contrib/pisces-h01/tests/test_dual_gateway.py
+index d8f0092..60b4194 100644
+--- a/contrib/pisces-h01/tests/test_dual_gateway.py
++++ b/contrib/pisces-h01/tests/test_dual_gateway.py
+@@ -434,7 +434,7 @@ class SingleSlot(AsyncCase):
+             with self.assertRaises(Rejected):
+                 replace(g.grant, max_outstanding=2)
+             with self.assertRaises(Rejected):
+-                replace(g.grant, rest_ms=0)
++                replace(g.grant, rest_ms=1)
+             nested = Threads(j).open("Another interest")
+             first = await g.submit(invoke(tid))
+             self.assertTrue(first.usable)
+diff --git a/contrib/pisces-h01/tests/test_failure_boundary.py b/contrib/pisces-h01/tests/test_failure_boundary.py
+index 0eb95b7..2476b57 100644
+--- a/contrib/pisces-h01/tests/test_failure_boundary.py
++++ b/contrib/pisces-h01/tests/test_failure_boundary.py
+@@ -109,7 +109,7 @@ class Recovery(AsyncCase):
+                              replies=self.count(),calls=len(states),actions=len(j.items("action")))
+                 self.assertFalse((self.native.work/"forbidden").exists())
+                 self.assertEqual((self.native.work/"resumed").read_text(),"recovered")
+-        self.drive(scenario,rounds=2,clock=dict(now=clock,monotonic=mono),
++        self.drive(scenario,rounds=2,rest_ms=300_000,clock=dict(now=clock,monotonic=mono),
+                    journal=j,duration=660000,**opts)
+         self.assertEqual(replay(self.control).checksum(),j.checksum())
+         if os.getenv("H01_EVIDENCE"):
+diff --git a/contrib/pisces-h01/tests/test_focus.py b/contrib/pisces-h01/tests/test_focus.py
+index 5bbf971..f6e5710 100644
+--- a/contrib/pisces-h01/tests/test_focus.py
++++ b/contrib/pisces-h01/tests/test_focus.py
+@@ -10,7 +10,7 @@ from unittest.mock import patch
+ from native import BASE
+ from sandbox import vault, focus, interval, night_review
+ from pisces_h01.codec import Rejected
+-from pisces_h01 import native_model as model
++from pisces_h01 import native_model as model, limits
+
+
+ class Focus(unittest.TestCase):
+@@ -66,7 +66,8 @@ class Focus(unittest.TestCase):
+             def emit(row):
+                 stamp[0]+=9
+                 self.assertTrue(focus.status(slot)["active"])
+-            with vault.locked(slot,model.SIMULATED) as (base,info):
++            with vault.locked(slot,model.SIMULATED) as (base,info), \
++                    patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300)):
+                 p=focus.Period(slot,base,info,real=False,clock=elapsed,elapsed=elapsed)
+                 result=p.run(wake,wait=wait,emit=emit,offline_rounds=2)
+                 self.assertEqual(result["closed"]["reason"],"offline")
+@@ -105,7 +106,7 @@ class Focus(unittest.TestCase):
+             self.assertFalse(result["active"] or result["pending"] or result["sent_external"])
+             self.assertEqual(result["until"]-result["start"],10800)
+             self.assertEqual([result[k] for k in ("completed","rest_seconds","requests","reserved")],
+-                             [1,300,180,2])
++                             [1,0,180,2])
+             self.assertEqual(result["totals"]["submitted"],0)
+             self.assertEqual(result["last"]["outcome"],"recorded_wakes")
+             timeline=cli("pisces-focus","--timeline")
+diff --git a/contrib/pisces-h01/tests/test_managed_direct.py b/contrib/pisces-h01/tests/test_managed_direct.py
+index 62cbc1d..0fd9082 100644
+--- a/contrib/pisces-h01/tests/test_managed_direct.py
++++ b/contrib/pisces-h01/tests/test_managed_direct.py
+@@ -121,7 +121,7 @@ class Direct(AsyncCase):
+                 self.assertEqual(g.arbiter.snapshot(),j.get("focus",j.grant).data)
+                 self.assertEqual(owner.arbiter.snapshot(),j.get("focus","period").data)
+                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),
++        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),
+                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                    scheduling=Scheduling(projection_ms=60000))
+
+@@ -191,7 +191,7 @@ class Direct(AsyncCase):
+                 self.assertEqual(len(j.items("action")),2)
+                 self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
+                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),receive=15000,
++        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),receive=15000,
+                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                    scheduling=Scheduling(projection_ms=60000))
+
+diff --git a/contrib/pisces-h01/tests/test_period_grant.py b/contrib/pisces-h01/tests/test_period_grant.py
+index 0c1cd17..05c6559 100644
+--- a/contrib/pisces-h01/tests/test_period_grant.py
++++ b/contrib/pisces-h01/tests/test_period_grant.py
+@@ -37,7 +37,7 @@ class ForegroundGrant(unittest.TestCase):
+               effort="max",receive=10000,inactivity_ms=300000))
+         self.assertEqual(g.choices("codex","responder"),dict(
+               effort="high",receive=2048,inactivity_ms=63000))
+-        self.assertEqual(g.rest_ms,300000)
++        self.assertEqual(g.rest_ms,0)
+         self.assertEqual((g.max_outstanding,g.calls,g.rounds,g.paired_dm,g.followups,
+               g.reply_parts,g.initiative_limit,g.coalesce_ms),(1,180,36,True,True,3,3,350))
+         self.assertFalse(g.steering or g.auxiliary)
+diff --git a/contrib/pisces-h01/tests/test_round_cadence.py b/contrib/pisces-h01/tests/test_round_cadence.py
+new file mode 100644
+index 0000000..48f1102
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_round_cadence.py
+@@ -0,0 +1,125 @@
++"""No artificial default rest; old signed cadence, waits and gates remain."""
++import asyncio
++from dataclasses import asdict, replace
++import json
++from unittest import TestCase
++
++
++from continuity_fixture import AsyncCase, invoke
++from pisces_h01 import limits, library
++from pisces_h01.codec import Rejected, millis
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal, replay
++from pisces_h01.continuity.policy import Backend, Grant
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++import test_period_grant as grants
++import test_scheduler_consolidation as fixtures
++
++
++class Policy(TestCase):
++    def test_zero_default_legacy_grants_and_explicit_operator_setting(self):
++        f=grants.ForegroundGrant()
++        f.setUp()
++        g=f.check()
++        self.assertEqual((limits.Limits().rest_seconds,g.rest_ms),(0,0))
++        self.assertEqual(Grant.load(json.loads(json.dumps(asdict(g)))),g)
++        old=f.check(controls=limits.Limits(rest_seconds=300))
++        wire=json.loads(json.dumps(asdict(old)))
++        self.assertEqual((Grant.load(wire),Grant.load(wire).fingerprint),(old,old.fingerprint))
++        wire.pop("rest_ms")
++        self.assertEqual(Grant.load(wire).fingerprint,old.fingerprint)
++        self.assertNotEqual(g.fingerprint,old.fingerprint)
++        self.assertEqual(limits.Limits().narrow(rest_seconds=420).rest_seconds,420)
++        with self.assertRaises(Rejected):
++            limits.Limits(rest_seconds=420).narrow(rest_seconds=0)
++        for v in (-1,1,299,10801,False):
++            with self.assertRaises(Rejected):
++                limits.Limits(rest_seconds=v)
++        for v in (-1,1,299999,10800001,False):
++            with self.assertRaises(Rejected):
++                replace(g,rest_ms=v)
++        for rest in (0,300,420):
++            self.assertEqual(library.validate_window(dict(round=1,limit=2,
++                seconds_left=1000,requests_left=10,rest_seconds=rest))["rest_seconds"],rest)
++
++
++class Cadence(AsyncCase):
++    def calendar(self):
++        self.clock.t=millis()
++        mono=lambda:self.clock()/1000
++        return dict(clock=dict(now=self.clock,monotonic=mono),
++                    journal=Journal(self.control,clock=self.clock,monotonic=mono),
++                    options=dict(workspace=True),duration=900000,rounds=2)
++
++    def exercise(self,legacy):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            owner=Cognition(h)
++            await owner.opportunity()
++            await owner.foreground
++            await owner.finish()
++            first=j.get("runtime",g.grant.id).data
++            finished=self.clock()
++            self.assertEqual(first["rest_until"],finished+(300000 if legacy else 0))
++            self.assertEqual(first["phase"],"rest" if legacy else "waiting")
++            self.assertEqual(owner.status()["rest_ms"],300000 if legacy else 0)
++            await owner.opportunity()
++            if legacy:
++                self.assertIsNone(owner.foreground)
++                self.assertEqual(owner.started,1)
++                self.clock.advance(299999)
++                await owner.opportunity()
++                self.assertIsNone(owner.foreground)
++                self.clock.advance(1)
++                await owner.opportunity()
++            self.assertEqual(owner.started,2)
++            self.assertEqual(self.clock()-finished,300000 if legacy else 0)
++            await owner.foreground
++            await owner.finish()
++            self.assertEqual((owner.started,owner.ended),(2,2))
++            self.assertEqual(owner.stop_reason(),"rounds")
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        kw=self.calendar()
++        if legacy:
++            kw["rest_ms"]=300000
++        self.drive(run,**kw)
++
++    def test_next_ready_activity_runs_at_same_clock_without_artificial_wait(self):
++        self.exercise(False)
++
++    def test_explicit_legacy_rest_still_blocks_under_original_signed_value(self):
++        self.exercise(True)
++
++    def test_no_work_waits_for_event_without_busy_loop(self):
++        async def run(j,t,g,p):
++            Threads(j).transition(t,1,"archived","finished")
++            h=fixtures.Dynamic.host(self,g)
++            waits=[]
++            async def wait(s):
++                waits.append(s)
++                self.assertGreater(s,0)
++                await g.control("force")
++            owner=Cognition(h,wait=wait)
++            owner.next_open=owner.next_tick=g.controls.monotonic()+60
++            report=await asyncio.wait_for(owner.run(),5)
++            self.assertEqual(waits,[owner.cfg.projection_ms/1000])
++            self.assertEqual((report["phase"],report["started"],report["ended"]),("force",0,0))
++            self.assertFalse(p.calls)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**self.calendar())
++
++    def test_actual_provider_interval_is_not_removed(self):
++        async def run(j,t,g,p):
++            self.assertTrue((await g.submit(invoke(t))).usable)
++            with self.assertRaisesRegex(Rejected,"rate_limit"):
++                await g.submit(invoke(t))
++            self.assertEqual(len(p.calls),1)
++            self.clock.advance(2000)
++            self.assertTrue((await g.submit(invoke(t))).usable)
++            self.assertEqual(len(p.calls),2)
++            self.assertFalse(g.ledger.pending())
++        profile=Backend("codex","gpt-offline-terra","codex_ephemeral",9,("synthetic",),
++                        minimum_interval_ms=2000,max_output=10000)
++        self.drive(run,profile=profile,calls=9,**self.calendar())
+
+From c52ae8608fc7b18877888b1adc3903cdf366e82b Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 03:44:56 -0500
+Subject: [PATCH 2/3] Check attention fairness remains under continuous cadence
+
+---
+ .../pisces-h01/tests/test_round_cadence.py    | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/contrib/pisces-h01/tests/test_round_cadence.py b/contrib/pisces-h01/tests/test_round_cadence.py
+index 48f1102..6d1936a 100644
+--- a/contrib/pisces-h01/tests/test_round_cadence.py
++++ b/contrib/pisces-h01/tests/test_round_cadence.py
+@@ -110,6 +110,27 @@ class Cadence(AsyncCase):
+             self.assertEqual(replay(self.control).checksum(),j.checksum())
+         self.drive(run,**self.calendar())
+
++    def test_continuous_two_thread_focus_lease_still_rotates(self):
++        async def run(j,t,g,p):
++            second=Threads(j).open("Another ready activity")
++            h=fixtures.Dynamic.host(self,g)
++            owner=Cognition(h)
++            choices=[]
++            start=self.clock()
++            for _ in range(4):
++                await owner.opportunity()
++                choices.append(owner.current[0])
++                await owner.foreground
++                await owner.finish()
++                self.assertEqual(self.clock(),start)
++            self.assertEqual(set(choices),{t,second})
++            self.assertEqual([choices.count(t),choices.count(second)],[2,2])
++            self.assertEqual((owner.started,owner.ended),(4,4))
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**dict(self.calendar(),rounds=4,
++                    scheduling=Scheduling(lease=2,repeat_limit=10)))
++
+     def test_actual_provider_interval_is_not_removed(self):
+         async def run(j,t,g,p):
+             self.assertTrue((await g.submit(invoke(t))).usable)
+
+From 7e8c3dabbf2ea113d13eaaa6852dc529eba091c4 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 03:46:08 -0500
+Subject: [PATCH 3/3] Pin legacy cadence-specific experiments to their explicit
+ original interval
+
+---
+ .../experiments/h03_attention/test_background_interrupt.py    | 2 +-
+ .../pisces-h01/experiments/h03_attention/test_paused_wake.py  | 2 +-
+ contrib/pisces-h01/tests/test_h03_unified.py                  | 2 +-
+ contrib/pisces-h01/tests/test_period_sources.py               | 4 +++-
+ contrib/pisces-h01/tests/test_scheduler_peer_relay.py         | 2 +-
+ 5 files changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py b/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
+index d1554c9..cbd1298 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
+@@ -116,4 +116,4 @@ class BackgroundInterrupt(AsyncCase):
+
+         self.drive(run, profile=profile(buffer_seconds=900), scheduling=settings,
+                    options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
+-                   duration=720_000, rounds=2, paired_dm=True)
++                   duration=720_000, rounds=2, rest_ms=300_000, paired_dm=True)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py b/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
+index c9de900..e910c9b 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
+@@ -84,4 +84,4 @@ class PausedWake(AsyncCase):
+
+         self.drive(run, profile=profile(buffer_seconds=900), scheduling=cfg,
+                    options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
+-                   duration=720_000, rounds=2, paired_dm=True)
++                   duration=720_000, rounds=2, rest_ms=300_000, paired_dm=True)
+diff --git a/contrib/pisces-h01/tests/test_h03_unified.py b/contrib/pisces-h01/tests/test_h03_unified.py
+index fec48a7..fa5e9dd 100644
+--- a/contrib/pisces-h01/tests/test_h03_unified.py
++++ b/contrib/pisces-h01/tests/test_h03_unified.py
+@@ -228,7 +228,7 @@ class Unified(AsyncCase):
+                     self.assertEqual(owner.started,n)
+                 g.controls.stop("stop",role="monolith")
+                 self.assertEqual(owner.stop_reason(),"monolith_stopped")
+-        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,rest_ms=300_000,
+                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
+     def test_arrival_during_work_then_supersession(self):
+diff --git a/contrib/pisces-h01/tests/test_period_sources.py b/contrib/pisces-h01/tests/test_period_sources.py
+index 183d086..210e870 100644
+--- a/contrib/pisces-h01/tests/test_period_sources.py
++++ b/contrib/pisces-h01/tests/test_period_sources.py
+@@ -9,6 +9,7 @@ from unittest.mock import patch
+
+ from native import BASE
+ from pisces_h01.codec import Rejected,hashed
++from pisces_h01 import limits
+ from pisces_h01.continuity.journal import uuid4
+ from sandbox import managed_period as owner,period_sources as sources,sealed
+ from test_dual_vault import old_checkout,run
+@@ -71,7 +72,8 @@ class BeforeRelease(unittest.TestCase):
+             # Only the synthetic round budget changes; no fast clock.
+             schedule=owner.Window.simulation
+             with patch.object(sources,"receive",delayed), patch.object(
+-                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)):
++                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)), patch.object(
++                    limits,"operator",return_value=limits.Limits(rest_seconds=300)):
+                 owner.entry("offline-owl",str(slot))
+             (rid,ordinal),=seen
+             path,=slot.glob("v2-*")
+diff --git a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+index b9a0742..5e8f3da 100644
+--- a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
++++ b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+@@ -225,7 +225,7 @@ class RelaySchedule(AsyncCase):
+         timed={}
+         if scenario in ("fanout","fanout-corrected"):
+             mono=lambda:self.clock()/1000
+-            timed=dict(duration=910000,clock=dict(now=self.clock,monotonic=mono),
++            timed=dict(duration=910000,rest_ms=300_000,clock=dict(now=self.clock,monotonic=mono),
+                        journal=Journal(self.control,clock=self.clock,monotonic=mono))
+         self.drive(run,profile=profile,extra=(Provider(flash),),calls=8,receive=1024,rounds=3,
+                    scheduling=Scheduling(image_cognition=True,exploration=False,broadcast=False),

@@ -9,7 +9,7 @@ from typing import Literal
 from .. import meter
 from ..channel import DEFAULT_TOOL_SECONDS, MAX_TOOL_SECONDS
 from ..limits import SHARED_OUTPUT, PAIRED_OUTPUT
-from ..codec import fields, flag, hashed, millis, name, one, require, uid
+from ..codec import Rejected, fields, flag, hashed, millis, name, one, require, uid
 from . import DOMAINS, MODE, PROVIDERS, ROLES
 from .journal import integer
 from .scheduler import Scheduling
@@ -168,6 +168,9 @@ def selected(context):
     return target
 
 
+_UNSPECIFIED_REST = object()
+
+
 @dataclass(frozen=True)
 class Grant:
     id: str
@@ -187,7 +190,7 @@ class Grant:
     ordinary_inactivity_ms: int = 63_000
     max_outstanding: int = 1
     max_actions: int = 2
-    rest_ms: int = 300_000
+    rest_ms: int = _UNSPECIFIED_REST
     rounds: int = 1
     paired_dm: bool = False
     reply_parts: int = 1
@@ -214,8 +217,10 @@ class Grant:
         one(self.mode, MODE)
         name(self.policy_version)
         one(self.purpose, ("synthetic", "private"))
-        # Old and omitted values retain their original meaning. Zero is a
-        # distinct signed setting, never a way to request an arbitrary gap.
+        # Only newly constructed synthetic grants default to no rest.
+        # A missing wire field always means the historical 300 s interval.
+        if self.rest_ms is _UNSPECIFIED_REST:
+            object.__setattr__(self, "rest_ms", 0 if self.purpose == "synthetic" else 300_000)
         integer(self.rest_ms, 0, 10800000)
         require(self.rest_ms == 0 or self.rest_ms >= 300_000, "range")
         integer(self.receive, 1, PAIRED_OUTPUT)
@@ -239,6 +244,20 @@ class Grant:
             integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+        require(not self.scheduling.h02_dynamics or self.purpose=="synthetic" and not self.paired_dm
+                and self.scheduling.image_cognition and self.scheduling.broadcast
+                and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles),
+                "h02_scope")
+        require(not self.scheduling.measured_routing or self.purpose=="synthetic"
+                and self.scheduling.image_cognition and not self.paired_dm
+                and all(set(p.domains)=={"synthetic"} for p in self.profiles),"measured_routing_scope")
+        require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
+        require(not self.scheduling.common_projection or self.purpose=="synthetic" and (not self.paired_dm or self.scheduling.shared_mind)
+                and all(set(p.domains)<=PUBLIC for p in self.profiles),"common_projection_scope")
+        require(not (self.scheduling.common_projection and self.scheduling.image_recall)
+                or (self.purpose=="synthetic" and self.paired_dm and self.scheduling.shared_mind
+                    and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles)),
+                "common_projection_scope")
         require(self.rest_ms or self.purpose=="synthetic" or
                 self.managed_image and self.initiative_limit==UNLIMITED,"round_cadence")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
@@ -338,6 +357,7 @@ class Grant:
                 fields.pop(k)
         if not self.coalesce_ms:
             fields.pop("coalesce_ms")
+        fields["scheduling"] = self.scheduling.policy()
         if not self.scheduling.coalition_rank:
             fields["scheduling"].pop("coalition_rank")
         if not self.scheduling.image_cognition:
@@ -381,7 +401,32 @@ class Grant:
             profiles.append(kind(**b))
         cfg = obj.get("scheduling", {})
         fields(cfg, (), Scheduling.__dataclass_fields__)
-        return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))
+        # A historic wire grant without the field implied the former cadence.
+        # New grants serialize the explicit zero as part of their fingerprint.
+        data=dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg))
+        data.setdefault("rest_ms",300_000)
+        return cls(**data)
+
+
+class ScopedNativeEntryDeclined(Rejected):
+    """Actual pre-launch native guard refused a signed scoped role."""
+    def __init__(self, fence):
+        super().__init__("role_stopped_before_native_entry")
+        self.fence = fence
+
+
+class NativeSelectionDeclined(Rejected):
+    """Trusted native entry saw a signed local thread change before Launch."""
+    def __init__(self, thread, ref):
+        super().__init__("thread_changed_before_native_entry")
+        self.thread,self.ref=thread,ref
+
+
+class ScopedProjectionDeclined(Rejected):
+    """Only emitted at a trusted projection admission check."""
+    def __init__(self, fence):
+        super().__init__("projection_role_stopped")
+        self.fence = fence
 
 
 PUBLIC_POLICY = "pisces.public-https/1"
@@ -459,8 +504,18 @@ class Controls:
         one(role, ROLES)
         return [self.epoch, self.scopes[role]]
 
+    def scoped_stopped(self, role, fence=None):
+        return (role in self.disabled and (fence is None or self.fence(role)==fence)
+                and self.status(role)=="role_stopped" and not self.status())
+
     def check(self, role, fence=None):
         require(not self.status(role) and (fence is None or self.fence(role) == fence), "not_permitted")
+
+    def check_projection(self):
+        status=self.status("monolith")
+        if status=="role_stopped" and self.scoped_stopped("monolith"):
+            raise ScopedProjectionDeclined(self.fence("monolith"))
+        require(not status,"not_permitted")
 
     def stop(self, reason, role=None):
         one(reason, ("pause", "force", "drain", "stop", "expired", "ownership_loss", "revoked"))

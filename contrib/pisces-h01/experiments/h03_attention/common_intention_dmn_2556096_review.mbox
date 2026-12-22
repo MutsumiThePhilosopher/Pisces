@@ -1,0 +1,412 @@
+From c0b6ae5166a838399f472d0166544d751a3c5da8 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Mon, 21 Dec 2026 05:01:34 -0500
+Subject: [PATCH 1/2] Nominate explicit unfinished intent again after owner
+ restart
+
+---
+ .../pisces_h01/continuity/common_workspace.py | 35 ++++++---
+ .../pisces_h01/continuity/workspace.py        |  3 +
+ .../pisces-h01/tests/test_common_intention.py | 71 +++++++++++++++++++
+ 3 files changed, 99 insertions(+), 10 deletions(-)
+ create mode 100644 contrib/pisces-h01/tests/test_common_intention.py
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index d75df74..f515af6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -20,14 +20,28 @@ def in_scope(g, row):
+     return bool(row and set(row.domains)==scope(g))
+
+
++def saved_intention(t,w):
++    """Only explicit unfinished material; a title or page alone is no intention."""
++    material=w.data["material"]
++    continuation=material.get("continuations",())
++    if not (continuation or t.data.get("next_action") or material.get("questions") or material.get("open")):
++        return None
++    value={k:t.data[k] for k in ("topic","goal","next_action") if t.data.get(k)}
++    value.update((k,material[k]) for k in ("questions","open","position") if material.get(k))
++    if continuation:
++        value["last"]=continuation[-1]
++    value.update(version=w.version,thread_revision=t.version)
++    return value
++
++
+ def nominations(board, now):
+     """Current sources only, no reader-specific replacement after selection."""
+     from .workspace import optional
+     j,g=board.j,board.g
+     out=[]
+-    def append(kind,source,target,value,score,expiry=None):
++    def append(kind,source,target,value,score,expiry=None,refs=None):
+         require(len(out)<POOL_LIMIT,"common_nomination_limit")
+-        candidate=optional(kind,value,[source.ref],j.events[source.ref]["ingested"],score)
++        candidate=optional(kind,value,refs or [source.ref],j.events[source.ref]["ingested"],score)
+         candidate.update(id=key("common-native",kind,target),target=target,expires_at=expiry)
+         out.append(candidate)
+     with j._mutex:
+@@ -46,12 +60,13 @@ def nominations(board, now):
+                    .95,expiry)
+         for tid,w in j.items("workset").items():
+             t=j.get("thread",tid)
+-            continuation=w.data["material"].get("continuations",())
+-            if (not continuation or not in_scope(g,w) or not in_scope(g,t)
+-                    or t.data["state"]=="archived" or j.get("followup",tid) or j.get("migration",tid)):
++            if (not in_scope(g,w) or not in_scope(g,t) or t.data["state"]=="archived"
++                    or j.get("followup",tid) or j.get("migration",tid)):
+                 continue
+-            append("common_continuation",w,tid,
+-                   dict(last=continuation[-1],version=w.version),.8)
++            intent=saved_intention(t,w)
++            if intent:
++                append("common_continuation",w,tid,intent,.8,
++                       refs=list(dict.fromkeys([w.ref,t.ref])))
+         if g.cfg.image_recall:
+             # Query generation is producer-local nomination, not a second
+             # attention election. Coalesce identical typed evidence for all
+@@ -123,10 +138,10 @@ def source_current(board, item, thread=None):
+         t,w=j.get("thread",target),j.get("workset",target)
+         if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]=="archived"
+                 or j.get("followup",target) or j.get("migration",target)
+-                or thread not in (None,target) or item["refs"]!=[w.ref]):
++                or thread not in (None,target) or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
+             return False
+-        cs=w.data["material"].get("continuations",())
+-        return bool(cs and item["data"]==dict(last=cs[-1],version=w.version))
++        intent=saved_intention(t,w)
++        return bool(intent and item["data"]==intent)
+     if kind=="common_recall":
+         from .threads import image_recall_live
+         group=item["data"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index 4e19c59..4bdd1f5 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -560,6 +560,9 @@ class Workspace:
+                 data.update(data=c["_data"])
+                 version = candidate_version(c)
+                 same = previous and previous.data["version"]==version
++                if same and c["kind"]=="common_continuation" and previous.data["epoch"]!=j.epoch:
++                    # A current explicit unfinished intention must be eligible in the new owner epoch.
++                    same = False
+                 reason = c["reason"]
+                 try:
+                     safe(data)
+diff --git a/contrib/pisces-h01/tests/test_common_intention.py b/contrib/pisces-h01/tests/test_common_intention.py
+new file mode 100644
+index 0000000..4629ea1
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_intention.py
+@@ -0,0 +1,71 @@
++"""Previously saved intent is a current-source nomination, never invented from title."""
++import asyncio
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke
++from pisces_h01.codec import canonical
++from pisces_h01.continuity.journal import Journal, replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_workspace import continuity
++
++
++def opts():
++    return dict(calls=10,receive=1024,
++                extra=(Provider(Backend("deepseek","deepseek-flash","text",4,("synthetic",),max_output=1024)),),
++                scheduling=Scheduling(image_cognition=True,image_recall=False),
++                options=dict(workspace=True,common_attention=True))
++
++
++class CommonIntention(AsyncCase):
++    def test_explicit_saved_scope_question_next_action_present_on_fresh_owner(self):
++        async def run():
++            first_opts=opts()
++            async with self.env(**first_opts) as (j,_,g,p):
++                ts=Threads(j)
++                t=ts.open("Cognition paper")
++                saved={"goal":"Compare competing mechanisms of attention",
++                       "next_action":"Find the evidence on the next page",
++                       "questions":["Did the study distinguish recall and attention?"],
++                       "position":"Section 3, page 18"}
++                # Explicit trusted source fixture. No inferred/model-authored intent.
++                ref=ts.revise(t,1,saved)
++                incidental=ts.open("Another document",delta={"position":"Page 8","note":"A description only"})
++                collected=([],"normal",8,8000,[],0)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    before=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(before.usable)
++                old_focus=continuity(p.calls[-1][1])["focus"]
++                self.assertEqual(old_focus["goal"],saved["goal"])
++                self.assertEqual(old_focus["workset"]["material"]["questions"],saved["questions"])
++                old_epoch=j.epoch
++            async with self.env(journal=Journal(self.control),**opts()) as (j,_,g,p):
++                self.assertGreater(j.epoch,old_epoch)
++                self.assertEqual(Threads(j).get(t)[1].ref,ref)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    outcome=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(outcome.usable)
++                packet,wire=p.calls[-1]
++                data=continuity(wire)
++                self.assertEqual(data["focus"]["goal"],saved["goal"])
++                self.assertEqual(data["focus"]["next_action"],saved["next_action"])
++                self.assertEqual(data["focus"]["workset"]["material"]["position"],saved["position"])
++                # Old common board only nominates an explicit continuations list,
++                # even though these actual fields are already retained in focus.
++                cards=[x for x in data.get("image_workspace",[]) if x["kind"]=="continuation"]
++                self.assertEqual(len(cards),1)
++                card,=cards
++                for name,value in saved.items():
++                    self.assertEqual(card["body"][name],value)
++                self.assertEqual(card["body"]["topic"],"Cognition paper")
++                self.assertFalse("Page 8" in canonical(data["image_workspace"]))
++                self.assertIn(ref,card["body"]["source_refs"])
++                board=j.get("cursor","board")
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["common_board"],board.ref)
++                self.assertEqual(len([x for x in j.detail(board.ref)["facts"]["ranked"]
++                                      if x["kind"]=="common_continuation" and x["source"]==ref]),1)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        asyncio.run(asyncio.wait_for(run(),90))
+
+From 827f69341cedb5b40cbdbead21697ebe19dcf578 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Mon, 21 Dec 2026 05:05:39 -0500
+Subject: [PATCH 2/2] Offer existing grounded reflection through same common
+ board
+
+---
+ .../pisces_h01/continuity/common_workspace.py | 38 +++++++-
+ .../pisces_h01/continuity/workspace.py        |  9 +-
+ .../pisces-h01/tests/test_common_intention.py | 94 +++++++++++++++++++
+ 3 files changed, 137 insertions(+), 4 deletions(-)
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+index f515af6..2a1cd33 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -8,7 +8,7 @@ from ..codec import hashed, key, require
+ from .journal import safe
+ from .cognition_attention import charge
+
+-NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall"}
++NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect"}
+ POOL_LIMIT=256
+
+
+@@ -24,7 +24,8 @@ def saved_intention(t,w):
+     """Only explicit unfinished material; a title or page alone is no intention."""
+     material=w.data["material"]
+     continuation=material.get("continuations",())
+-    if not (continuation or t.data.get("next_action") or material.get("questions") or material.get("open")):
++    if not (continuation or t.data.get("next_action") or material.get("questions")
++            or (t.data.get("goal") and material.get("open"))):
+         return None
+     value={k:t.data[k] for k in ("topic","goal","next_action") if t.data.get(k)}
+     value.update((k,material[k]) for k in ("questions","open","position") if material.get(k))
+@@ -34,6 +35,26 @@ def saved_intention(t,w):
+     return value
+
+
++
++def reflection(board):
++    """Existing grounded active non-probe proposal, not a second idle selector."""
++    j,g=board.j,board.g
++    row,info,_=g.image_cognition._idle_state()
++    active=info.get("active")
++    marker=info.get("activation",{})
++    if (not in_scope(g,row) or not active or active["kind"] not in ("wander","resume")
++            or active["scope"]!=j._domain or marker.get("epoch")!=j.epoch
++            or marker.get("grant")!=j.grant or not g.image_cognition.fresh_activation(marker)
++            or not g.image_cognition.fresh_refs(active["refs"],scope(g))):
++        return None
++    target=active["thread"]
++    t,w=j.get("thread",target),j.get("workset",target)
++    if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]!="runnable"
++            or j.get("followup",target) or j.get("migration",target)
++            or marker.get("workset")!=w.ref):
++        return None
++    return row,target,dict(active),list(dict.fromkeys([row.ref,*active["refs"],t.ref,w.ref]))
++
+ def nominations(board, now):
+     """Current sources only, no reader-specific replacement after selection."""
+     from .workspace import optional
+@@ -67,6 +88,9 @@ def nominations(board, now):
+             if intent:
+                 append("common_continuation",w,tid,intent,.8,
+                        refs=list(dict.fromkeys([w.ref,t.ref])))
++        if active:=reflection(board):
++            row,target,value,refs=active
++            append("common_reflection",row,target,value,.84,refs=refs)
+         if g.cfg.image_recall:
+             # Query generation is producer-local nomination, not a second
+             # attention election. Coalesce identical typed evidence for all
+@@ -142,6 +166,10 @@ def source_current(board, item, thread=None):
+             return False
+         intent=saved_intention(t,w)
+         return bool(intent and item["data"]==intent)
++    if kind=="common_reflection":
++        current=reflection(board)
++        return bool(current and current[1]==target and thread in (None,target)
++                    and item["data"]==current[2] and item["refs"]==current[3])
+     if kind=="common_recall":
+         from .threads import image_recall_live
+         group=item["data"]
+@@ -217,6 +245,7 @@ def frame(board, inv, profile, slots, byte_cap):
+                 "common_scope")
+         cards,origins,deps=[],[],{}
+         recalls,recall_sources,recall_claims={},{},{}
++        background=None
+         for ident in selected.data["selected"]:
+             row=j.get("workspace",ident)
+             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
+@@ -228,6 +257,9 @@ def frame(board, inv, profile, slots, byte_cap):
+             cards.append(card)
+             origins.append(origin)
+             deps.update(row.data["dependencies"])
++            if row.data["content"]["kind"]=="common_reflection":
++                live_row,_,active,_=reflection(board)
++                background=dict(ref=live_row.ref,sources=active["refs"])
+             if row.data["content"]["kind"]=="common_recall":
+                 hit=row.data["content"]["data"]["hit"]
+                 sources,claims=recall_bindings(j,hit)
+@@ -238,7 +270,7 @@ def frame(board, inv, profile, slots, byte_cap):
+                         recalls[x["ref"]]=sources[x["ref"]]
+         return dict(cards=cards,refs=sorted({x for c in cards for x in c["refs"]}),
+                     dependencies=deps,event=selected.ref,common_board=selected.ref,
+-                    native_cards=origins,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
++                    native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
+
+
+ def live(board,e,part):
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index 4bdd1f5..9a092c5 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -95,6 +95,13 @@ def sensitive_card(item):
+                     require(uid(x[k]),"common_source")
+                     x[k]="source"
+         item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
++    elif item["kind"]=="common_reflection":
++        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
++        data=dict(item["data"])
++        require(uid(data["thread"]) and (not data["id"] or uid(data["id"]))
++                and all(uid(ref) for ref in data["refs"]),"common_source")
++        data.update(thread="source",id="source",refs=["source"]*len(data["refs"]))
++        item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
+     elif item["kind"] in ("common_observation","common_continuation"):
+         require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
+         item=dict(item,refs=["source"]*len(item["refs"]),target="native")
+@@ -366,7 +373,7 @@ class Workspace:
+         j, data = self.j, row.data
+         now = j.clock()
+         item=data["content"]
+-        if item["kind"] in ("common_observation","common_continuation","common_recall"):
++        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection"):
+             from .common_workspace import source_current
+             if not source_current(self,item):
+                 return False
+diff --git a/contrib/pisces-h01/tests/test_common_intention.py b/contrib/pisces-h01/tests/test_common_intention.py
+index 4629ea1..80d34f7 100644
+--- a/contrib/pisces-h01/tests/test_common_intention.py
++++ b/contrib/pisces-h01/tests/test_common_intention.py
+@@ -69,3 +69,97 @@ class CommonIntention(AsyncCase):
+                 self.assertFalse(j.items("action") or g.ledger.pending())
+                 self.assertEqual(replay(self.control).checksum(),j.checksum())
+         asyncio.run(asyncio.wait_for(run(),90))
++
++    def test_grounded_idle_reflection_enters_same_board_and_resumes_after_interrupt(self):
++        from types import SimpleNamespace
++        from continuity_fixture import message
++        from pisces_h01.continuity.cognitiond import Cognition
++        from pisces_h01.continuity.journal import uuid4
++        from pisces_h01.continuity.ledger import bound_receipt
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            setup(j,t)
++            ts=Threads(j)
++            # Existing persisted explicit material, no generated intention.
++            saved={"goal":"Compare tides","next_action":"Inspect next reading",
++                   "questions":["Does the surge change the prediction?"]}
++            ts.revise(t,ts.get(t)[0].version,saved)
++            arrived=asyncio.Event()
++            async def provider(pkt,activity,q):
++                if len(p.calls)==1:
++                    await arrived.wait()
++                    return bound_receipt(pkt,"cancelled",activity=uuid4(),usage=None)
++                return "Read the next observation."
++            p.respond=provider
++            results=[]
++            async def step(tid):
++                outcome=await g.submit(invoke(tid,preferred_backend="codex"))
++                results.append(outcome)
++                return SimpleNamespace(id=seal(j,tid,"closed"),finish="local_final" if outcome.usable else "stale",units=[outcome.id])
++            cog=Cognition(SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event()))
++            collected=([],"normal",8,8000,[],0)
++            with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                await cog.opportunity()
++                await asyncio.wait_for(p.started.wait(),10)
++                packet,wire=p.calls[-1]
++                live_row,live,_=g.image_cognition._idle_state()
++                board=j.get("cursor","board")
++                data=continuity(wire)
++                # Interrupt before asserting presentation so failed tests release fake provider.
++                fresh=message(t,2,"A surge changes the near-term observation.")
++                try:
++                    await g.inbox.receive(fresh)
++                    await cog.route(fresh.id,j.get("inbox",fresh.id,required=True))
++                finally:
++                    arrived.set()
++                await cog.foreground
++                await cog.finish()
++                self.assertFalse(results[0].usable)
++                self.assertEqual(len(p.interrupts),1)
++                self.assertFalse(g.image_cognition._idle_state()[1]["active"])
++                self.assertEqual([d.thread for d in g.image_cognition._idle_state()[2].deferred],[t])
++                self.assertEqual(Threads(j).get(t)[0].data["state"],"runnable")
++                reflect,=[c for c in data["image_workspace"] if c["kind"]=="reflect"]
++                self.assertEqual(reflect["body"]["kind"],live["active"]["kind"])
++                self.assertEqual(packet.manifest["background_plan"],dict(ref=live_row.ref,sources=live["active"]["refs"]))
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["common_board"],board.ref)
++                await cog.opportunity()
++                await cog.foreground
++                await cog.finish()
++                self.assertTrue(results[1].usable)
++                next_packet,next_wire=p.calls[-1]
++                next_data=continuity(next_wire)
++                self.assertEqual(next_data["focus"]["next_action"],saved["next_action"])
++                self.assertTrue(any(fresh.content[:20] in c["body"].get("content","")
++                                    for c in next_data["image_workspace"] if c["kind"]=="observation"))
++                self.assertFalse(g.image_cognition._idle_state()[2].deferred)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,rounds=3,**opts())
++
++    def test_source_revised_during_reflection_blocks_use_and_defer(self):
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            source,_=setup(j,t)
++            self.assertEqual(g.image_cognition.idle(),t)
++            _,plan,_=g.image_cognition._idle_state()
++            async def replace_input(pkt,*_):
++                self.assertEqual(pkt.manifest["background_plan"]["sources"],plan["active"]["refs"])
++                ts=Threads(j)
++                ts.revise(source,ts.get(source)[0].version,{"note":"First observation withdrawn."})
++                return "Continue the old plan."
++            p.respond=replace_input
++            collected=([],"normal",8,8000,[],0)
++            with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                out=await g.submit(invoke(t,preferred_backend="codex"))
++            self.assertEqual(out.state,"completed")
++            self.assertFalse(out.usable)
++            s=seal(j,t,"closed")
++            g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=True,
++                                         modified=False,completed=False)
++            self.assertFalse(g.image_cognition._idle_state()[1]["active"])
++            self.assertFalse(g.image_cognition._idle_state()[2].deferred)
++            self.assertFalse(j.items("action") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**opts())

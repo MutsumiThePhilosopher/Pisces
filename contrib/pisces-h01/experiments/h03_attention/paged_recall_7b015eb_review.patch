@@ -1,0 +1,250 @@
+From 2eae73f7a7c3e6dd27706ef3cae0dfe7f2621af1 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local>
+Date: Mon, 21 Dec 2026 04:17:52 -0500
+Subject: [PATCH] Rank two bounded current recall pages with current-source
+ graph fences
+
+---
+ .../BOUNDED_CURRENT_RECALL_PAGES.md           |  7 +++
+ .../pisces_h01/continuity/cognition_loop.py   |  5 +-
+ .../pisces_h01/continuity/cognition_memory.py | 36 ++++++++++----
+ .../pisces-h01/tests/test_cognition_memory.py | 48 +++++++++++++++++++
+ .../tests/test_recall_candidate_window.py     | 48 +++++++++++++++++++
+ 5 files changed, 134 insertions(+), 10 deletions(-)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/BOUNDED_CURRENT_RECALL_PAGES.md
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/BOUNDED_CURRENT_RECALL_PAGES.md b/contrib/pisces-h01/experiments/h03_attention/BOUNDED_CURRENT_RECALL_PAGES.md
+new file mode 100644
+index 0000000..74987da
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/BOUNDED_CURRENT_RECALL_PAGES.md
+@@ -0,0 +1,7 @@
++# Bounded current-source recall pages (offline review)
++
++On the current consolidated/recall candidate, a useful workset older than 96 *nonempty authorized* newer worksets never reaches the normal native ranker. A source-current two-page correction extends the bounded metadata window to 192 worksets and bounds ranking to 192 typed records. It calls the same local encoder at most twice, each time with the query plus at most 96 records. Every page has current-scope checks, every seed/linked record retains presentation-time reauthorization, and the unified ranker retains global deterministic ranking and cross-page typed graph links. If either encoder page fails or dimensions differ, all dense scores are discarded for consistent lexical fallback. Provider context, 3 bundle / existing linked-excerpt bounds and evidence-credit rules are unchanged. Ranker callers using its original default retain 96-record cap.
++
++Actual synthetic Gateway test: 96 newer nonempty unrelated notes, an older current English sentence, Chinese question with zero lexical overlap, deterministic two-dimensional local encoder, separate private matching note. Old candidate fails because the provider gets no recall card. New candidate presents the older ref, simultaneous revision invalidates response use, next packet contains only the corrected east ref, private material never enters encoder or packet, signed replay agrees, no effect/action. No genuine semantic performance claim: the test encoder is a fixture. The pure ranker additionally tests cross-page two-hop, global seed ranking, uniform failed-page fallback/current-scope denial, maximum iterator consumption; original unit tests continue passing.
++
++This is bounded paging of current authenticated worksets, not paging of all historic Journal events or a production beta.1 archive/index. Candidate metadata iteration still scans the existing current snapshot, memory and CPU overhead can increase toward two bounded pages. A record with both note and impression uses two typed slots; at most 192 typed records are consumed. Older material outside this bound and semantic transfer remain unverified. No real provider, deployment, cost, or background service.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 0c9a58c..5c6dac2 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -39,7 +39,7 @@ class CognitiveLoop:
+                   if set(w.domains)<=authorized and not j.get("followup",tid)
+                   and (w.data["material"].get("impression")
+                        or any(w.data["material"].get(f) for f in fields)))
+-        rows=nlargest(memory.MAX_RECORDS,eligible,key=lambda item:j.events[item[1].ref]["seq"])
++        rows=nlargest(memory.MAX_RECORDS*memory.MAX_PAGES,eligible,key=lambda item:j.events[item[1].ref]["seq"])
+         candidates = []
+         domains = {}
+         versions = {}
+@@ -76,7 +76,8 @@ class CognitiveLoop:
+                 return bool(claim and not impression_stale(j,claim))
+             return True
+         return memory.propose(candidates, query, authorize=current,
+-                              encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2)
++                              encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2,
++                              pages=memory.MAX_PAGES)
+
+     def frame(self, inv, profile, *, slots=3, byte_cap=3200):
+         j = self.j
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
+index 8af8555..d520b1f 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_memory.py
+@@ -8,6 +8,7 @@ import unicodedata
+ from .association import terms as lexical_terms
+
+ MAX_RECORDS = 96
++MAX_PAGES = 2
+ MAX_LINKS = 8
+ MAX_SOURCE_CHARS = 4096
+ MAX_PREVIEW_BYTES = 2048
+@@ -84,14 +85,16 @@ def _activation(record, now):
+
+
+ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode="current",
+-            hops=1):
+-    """Read up to 96 caller-selected evidence records, and return ranked bundles.
++            hops=1, pages=1):
++    """Read bounded caller-selected pages and return globally ranked bundles.
+
+     Records are dictionaries: ref, kind, text; optional status, links (a list
+     of typed ref dictionaries), when (milliseconds), accessed (use count).
+     Caller must project statuses from the verified current source/claim state.
+     In historical mode revoked/superseded records remain explicitly labelled.
+-    The pure encoder, if provided, is called once with approved candidate text.
++    The pure encoder sees at most 96 approved records plus the query per call.
++    A failed page disables dense scoring for the whole query; typed links
++    can cross pages. The default API still consumes at most 96 records.
+     Each bundle contains seed, linked excerpts, and match reasons; no text here
+     can grant permission, modify memory, or turn an interpretation into a fact.
+     Two-hop traversal requires a typed, currently authorized bridge on each
+@@ -99,14 +102,15 @@ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode=
+     """
+     if (mode not in MODES or type(query) is not str or not query.strip()
+             or len(query) > 512 or type(limit) is not int or not 1 <= limit <= 6
+-            or type(hops) is not int or hops not in (1, 2)):
++            or type(hops) is not int or hops not in (1, 2)
++            or type(pages) is not int or not 1 <= pages <= MAX_PAGES):
+         raise ValueError("invalid memory query")
+     whole = _norm(query).strip()
+     words = whole.split()
+     near = lexical_terms(whole)
+     entries = {}
+     from itertools import islice
+-    for record in islice(records, MAX_RECORDS):
++    for record in islice(records, MAX_RECORDS*pages):
+         key = _identity(record)
+         if not key or key in entries or not authorize(*key):
+             continue
+@@ -118,9 +122,25 @@ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode=
+     if not entries:
+         return []
+     prepared = [(key, _norm(record["text"][:MAX_SOURCE_CHARS])) for key, record in entries.items()]
+-    vectors = _embed(encoder, [whole, *(value for _, value in prepared)])
++    similarities = {}
++    if encoder is not None:
++        dimension = None
++        for start in range(0,len(prepared),MAX_RECORDS):
++            page=prepared[start:start+MAX_RECORDS]
++            # A later page does not send text that has meanwhile lost scope.
++            if pages>1:
++                page=[(key,value) for key,value in page if authorize(*key)]
++            if not page:
++                continue
++            vectors=_embed(encoder,[whole,*(value for _,value in page)])
++            if not vectors or dimension is not None and len(vectors[0])!=dimension:
++                similarities.clear()
++                break
++            dimension=len(vectors[0])
++            similarities.update((key,math.fsum(a*b for a,b in zip(vectors[0],vector)))
++                                for (key,_),vector in zip(page,vectors[1:],strict=True))
+     ranked = []
+-    for i, (key, value) in enumerate(prepared, 1):
++    for key, value in prepared:
+         reasons = []
+         exact = all(word in value for word in words)
+         shared = near & lexical_terms(value)
+@@ -128,7 +148,7 @@ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode=
+             reasons.append("exact")
+         elif len(shared) >= 2 or any(len(x) >= 8 for x in shared):
+             reasons.append("lexical_association")
+-        similarity = math.fsum(a*b for a,b in zip(vectors[0], vectors[i])) if vectors else 0.0
++        similarity = similarities.get(key,0.0)
+         if similarity >= .35:
+             reasons.append("dense")
+         if not reasons:
+diff --git a/contrib/pisces-h01/tests/test_cognition_memory.py b/contrib/pisces-h01/tests/test_cognition_memory.py
+index e7597dc..fafa6ac 100644
+--- a/contrib/pisces-h01/tests/test_cognition_memory.py
++++ b/contrib/pisces-h01/tests/test_cognition_memory.py
+@@ -111,3 +111,51 @@ class MemoryProposals(unittest.TestCase):
+         ]
+         hit,=propose(entries,"rain",authorize=lambda *_:True,hops=2)
+         self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])
++
++    def test_two_pages_global_rank_and_signed_links_cross_page(self):
++        data=[row("weak","rainfall estimate"),
++              row("seed","wet weather",links=[dict(ref("mid"),relation="supports")])]
++        data += [row("item"+str(i),"museum") for i in range(MAX_RECORDS-len(data))]
++        data += [row("mid","station calibration",bridge=ref("mid","impression")),
++                 dict(row("mid","instrument interpretation",
++                          links=[dict(ref("leaf"),relation="supports")]),kind="impression"),
++                 row("leaf","calibration ledger"),row("best","rain")]
++        calls=[]
++        def encoder(texts):
++            calls.append(tuple(texts))
++            return [(1.,0.) if x in ("rain","wet weather") else (0.,1.) for x in texts]
++        hits=propose(data,"rain",authorize=lambda *_:True,encoder=encoder,limit=3,hops=2,pages=2)
++        self.assertEqual(hits[0]["seed"]["ref"],"best")
++        seed=next(h for h in hits if h["seed"]["ref"]=="seed")
++        self.assertEqual([x["ref"] for x in seed["linked"]],["mid","leaf"])
++        self.assertEqual(len(calls),2)
++        self.assertTrue(all(len(batch)<=MAX_RECORDS+1 for batch in calls))
++
++    def test_second_page_encoder_failure_falls_back_for_entire_query(self):
++        data=[row("dense","wet weather")] + [row(str(i),"museum") for i in range(MAX_RECORDS-1)]
++        data += [row("exact","rain")]
++        available={"dense","exact",*(str(i) for i in range(MAX_RECORDS-1))}
++        calls=[]
++        def encoder(texts):
++            calls.append(tuple(texts))
++            if len(calls)==1:
++                available.remove("exact")
++                return [(1.,0.)]*len(texts)
++            raise RuntimeError("page failed")
++        # Later revoked record must never enter the encoder.
++        data.append(row("other","rain"))
++        available.add("other")
++        hits=propose(data,"rain",authorize=lambda rid,_:rid in available,
++                     encoder=encoder,pages=2)
++        self.assertEqual([h["seed"]["ref"] for h in hits],["other"])
++        self.assertEqual(calls[1],("rain","rain"))
++        self.assertTrue(all(h["match"]==["exact"] for h in hits))
++
++    def test_two_pages_never_consume_a_third(self):
++        def records():
++            for i in range(MAX_RECORDS*2):
++                yield row(str(i),"unrelated")
++            raise AssertionError("outside two-page boundary")
++        self.assertEqual(propose(records(),"rain",authorize=lambda *_:True,pages=2),[])
++        with self.assertRaises(ValueError):
++            propose([],"rain",authorize=lambda *_:True,pages=3)
+diff --git a/contrib/pisces-h01/tests/test_recall_candidate_window.py b/contrib/pisces-h01/tests/test_recall_candidate_window.py
+index 65301a0..2a9979b 100644
+--- a/contrib/pisces-h01/tests/test_recall_candidate_window.py
++++ b/contrib/pisces-h01/tests/test_recall_candidate_window.py
+@@ -51,3 +51,51 @@ class RecallCandidateWindow(AsyncCase):
+             self.assertEqual(replay(self.control).checksum(),j.checksum())
+         self.drive(run,scheduling=Scheduling(image_cognition=True,broadcast=False),
+                    options=dict(workspace=True))
++
++
++    def test_second_nonempty_page_dense_recall_is_native_and_scope_checked(self):
++        async def run(j,t,g,p):
++            threads=Threads(j)
++            old=threads.open("Prior crossing",delta={"note":"The ferry berth is closed. West."})
++            target=threads.get(old)[1].ref
++            private=threads.open("Restricted",delta={"note":"Private sentinel the ferry berth is closed."},
++                                 domains=("private",))
++            denied=threads.get(private)[1].ref
++            for i in range(MAX_RECORDS):
++                threads.open(f"Recent record {i}",delta={"note":f"Unrelated museum inventory {i}"})
++            question=threads.open("何处不能靠船")
++            batches=[]
++            def encoder(texts):
++                batches.append(tuple(texts))
++                return [(1.,0.) if ("靠船" in x or "ferry berth" in x) else (0.,1.)
++                        for x in texts]
++            g.image_cognition.memory_encoder=encoder
++            seen=[]
++            async def offline(pkt,activity,wire):
++                cards=[c for c in continuity(wire).get("image_workspace",[]) if c["kind"]=="recall"]
++                hits=[c["body"]["seed"] for c in cards]
++                seen.append((hits,pkt.manifest))
++                if len(seen)==1 and any(x["ref"]==target for x in hits):
++                    threads.revise(old,threads.get(old)[0].version,
++                                   {"note":"The ferry berth is closed. East."})
++                return canonical(hits)
++            p.respond=offline
++            first=await g.submit(invoke(question))
++            self.assertEqual([x["ref"] for x in seen[0][0]],[target])
++            self.assertIn("west",seen[0][0][0]["excerpt"].lower())
++            self.assertFalse(first.usable)
++            changed=threads.get(old)[1].ref
++            second=await g.submit(invoke(question))
++            self.assertTrue(second.usable)
++            self.assertEqual([x["ref"] for x in seen[1][0]],[changed])
++            self.assertIn("east",seen[1][0][0]["excerpt"].lower())
++            self.assertTrue(any(len(v)==MAX_RECORDS+1 for v in batches))
++            self.assertTrue(any(len(v)<MAX_RECORDS+1 and any("ferry berth" in x for x in v)
++                                for v in batches))
++            self.assertTrue(all(len(v)<=MAX_RECORDS+1 for v in batches))
++            self.assertFalse(any("private sentinel" in x for v in batches for x in v))
++            self.assertNotIn(denied,canonical(seen))
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertFalse(g.ledger.pending() or j.items("action") or j.items("reply"))
++        self.drive(run,scheduling=Scheduling(image_cognition=True,broadcast=False),
++                   options=dict(workspace=True))

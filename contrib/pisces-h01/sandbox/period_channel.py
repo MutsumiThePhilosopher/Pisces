@@ -277,6 +277,10 @@ class Authority:
         self.flash_withdrawn=0
         from .period_observer import Projection
         self.observer=Projection(self)
+        if owner.real:
+            from .period_epoch import check_agency
+            span=getattr(getattr(owner,"continuity",None),"span",None)
+            check_agency(span.obj if span else {},carry,grant)
         if grant.scheduling.image_cognition:
             from pisces_h01.continuity.policy import OWL
             require(grant.managed_image and (not owner.real or
@@ -322,6 +326,8 @@ class Authority:
                 and self.p.active,"outer_budget")
         e=row["envelope"]
         p=Packet(e,canonical(row["native"]).encode(),row["manifest"])
+        from pisces_h01.continuity.common_workspace import policy_bound
+        policy_bound(self.grant,p.manifest)
         b=self.providers[one(e["provider"],self.providers)].profile
         block=p.validate(b)
         native_request(block,extended=self.grant.native_history)
@@ -332,6 +338,7 @@ class Authority:
                 and b==self.grant.backends[e["provider"]] and request not in self.seen
                 and e["retry_of"] is None and e["role"] in b.roles and
                 self.counts[b.provider]<b.limit and not p.manifest.get("read_test"), "outer_binding")
+        require(not self.grant.scheduling.unified_agency or e["role"]!="responder","unified_author")
         expected=self.grant.choices(e["provider"],e["role"])
         require(all(e[k]==v for k,v in expected.items() if k!="receive") and
                 e["receive"]<=expected["receive"],"outer_limits")
@@ -444,7 +451,7 @@ class Authority:
         if rec.state=="unknown" or not rec.remote_end or not rec.harness_end or (
                 not rec.usage and not withdrawn):
             self.draining=True
-        if self.mail and not self.draining and not item.stopped and not item.source_withdrawal:
+        if self.mail and item.presented and not self.draining and not item.stopped and not item.source_withdrawal:
             self.mail.authorize(item.packet,rec)
         self.totals.append(hashed(proof))
         self.active=None

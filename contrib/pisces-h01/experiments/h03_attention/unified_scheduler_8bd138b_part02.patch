@@ -1,0 +1,275 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_owner_decision_boundaries.py b/contrib/pisces-h01/experiments/h03_attention/test_owner_decision_boundaries.py
+new file mode 100644
+index 0000000..75a2544
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_owner_decision_boundaries.py
+@@ -0,0 +1,245 @@
++"""Pure policy, native no-launch drain and isolated local failure regressions."""
++import asyncio
++from threading import Event
++from unittest import TestCase
++from unittest.mock import patch
++
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import change, uuid4
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.owner_decision import (
++    Decision,
++    Situation,
++    authorize_transition,
++    decide,
++)
++
++
++class Decisions(TestCase):
++    def test_priority_and_whitelist(self):
++        matrix = (
++            (Situation(stopped="force",done="drain"),Decision("END","force")),
++            (Situation(done="made_up_local_label",ready_thread="a"),Decision("RUN","native","a")),
++            (Situation(active=True,pending=True,side_thread="b",wake_deadline=9),
++             Decision("WAIT","active",wake_at=9)),
++            (Situation(active=True,side_thread="b"),Decision("RUN","side","b")),
++            (Situation(pending=True,ready_thread="b",preparation=True),
++             Decision("END","reconciliation_required")),
++            (Situation(preparation=True),Decision("RUN","prepare")),
++            (Situation(preparation=True,resting=True,rest_until=3),Decision("WAIT","rest",wake_at=3)),
++            (Situation(budget=False,local_pending=True,wake_deadline=9),
++             Decision("WAIT","local_projection",wake_at=9)),
++            (Situation(resting=True,ready_thread="a",rest_until=3),
++             Decision("WAIT","rest",wake_at=3)),
++        )
++        for facts,expected in matrix:
++            with self.subTest(facts=facts):
++                self.assertEqual(decide(facts),expected)
++                self.assertEqual(decide(facts),expected)
++        with self.assertRaisesRegex(ValueError,"owner_decision_reason"):
++            Decision("END","random_diagnostic")
++
++
++    def test_only_authorized_owner_lifecycle_edges_are_allowed(self):
++        a={"schema":"pisces.period/2","epoch":1,"started":1,"ended":0,
++           "subject":"A","at":1,"state":"admitted","lease":1,"phase":"native",
++           "prior_ms":0,"segment":uuid4()}
++        authorize_transition(None,a,"launch")
++        draft={"schema":"pisces.read-loan/1","state":"reserved","id":uuid4(),"grant":uuid4(),
++               "epoch":1,"ordinal":2,"parent_thread":"A","parent_segment":a["segment"],
++               "thread":uuid4(),"segment":uuid4()}
++        b={**a,"started":2,"side_loan":draft["id"]}
++        authorize_transition(a,b,"book_side",side=draft)
++        b_done={**b,"ended":1}
++        sealed={**draft,"native_status":"cancelled_before_launch"}
++        authorize_transition(b,b_done,"close_side",side=(draft,sealed))
++        authorize_transition(b_done,{**b_done,"state":"released","phase":"rest","ended":2,
++                                     "rest_until":5},"close")
++        for bad in ({**b,"subject":"B"},{**b,"segment":uuid4()},{**b,"phase":"different"},
++                    {**b,"side_loan":None}):
++            with self.assertRaisesRegex(Rejected,"owner_transition"):
++                authorize_transition(a,bad,"book_side",side=draft)
++        with self.assertRaisesRegex(Rejected,"owner_transition"):
++            authorize_transition(b_done,{**b_done,"ended":2},"close_side",side=(sealed,sealed))
++        with self.assertRaisesRegex(Rejected,"owner_transition"):
++            authorize_transition(b_done,{**b_done,"ended":2},"automatic_retry")
++
++
++class NativeBoundaries(AsyncCase):
++    def test_illegal_thread_edge_is_refused_without_journal_mutation(self):
++        async def run(j, tid, _gate, _provider):
++            t=Threads(j)
++            t.transition(tid,1,"dormant","wait for genuine evidence")
++            before=j.checksum()
++            with self.assertRaisesRegex(Rejected,"thread_transition"):
++                t.transition(tid,2,"waiting","no live authorized action",jobs=())
++            self.assertEqual(j.checksum(),before)
++            t.transition(tid,2,"runnable","evidence arrived")
++            self.assertEqual(t.get(tid)[0].data["state"],"runnable")
++
++        self.drive(run)
++
++    def test_unexpected_local_compile_failure_does_not_stop_next_thread(self):
++        async def run(j, tid, gate, provider):
++            compiler=gate.compiler.compile
++
++            def once(inv,*args,**kwargs):
++                if inv.thread==tid:
++                    raise ValueError("local fixture failure")
++                return compiler(inv,*args,**kwargs)
++
++            second=Threads(j).open("Separate work")
++            with patch.object(gate.compiler,"compile",side_effect=once):
++                with self.assertRaisesRegex(Rejected,"local_admission_failure"):
++                    await gate.submit(invoke(tid))
++                self.assertFalse(gate.ledger.current())
++                self.assertIsNone(gate.controls.reason)
++                self.assertTrue((await gate.submit(invoke(second))).usable)
++                self.assertEqual(len(provider.calls),1)
++            self.assertTrue(any(x[0]=="admission_failure" for x in gate.control_log))
++
++        self.drive(run)
++
++    def test_unchanged_native_plan_uses_one_arbitration(self):
++        async def run(j, tid, gate, provider):
++            async with Host(gate,self.native) as host:
++                owner=Cognition(host)
++                host.authorize=owner.authorize
++                with patch.object(owner.arbiter,"decide",wraps=owner.arbiter.decide) as rank:
++                    with patch.object(owner,"candidates",wraps=owner.candidates) as candidates:
++                        choice=owner.decision()
++                        self.assertEqual((choice.reason,choice.thread),("native",tid))
++                        await owner.opportunity(choice)
++                        tally=(rank.call_count,candidates.call_count)
++                await owner.foreground
++                await owner.finish()
++                self.assertEqual(tally,(1,1))
++                self.assertEqual(len(provider.calls),1)
++
++        self.drive(run,options={"workspace":True},scheduling=Scheduling(exploration=False))
++
++    def test_changed_thread_between_plan_and_admission_is_not_launched(self):
++        async def run(j, tid, gate, provider):
++            async with Host(gate,self.native) as host:
++                owner=Cognition(host)
++                host.authorize=owner.authorize
++                choice=owner.decision()
++                Threads(j).transition(tid,1,"dormant","no longer runnable")
++                successor=Threads(j).open("new valid interest")
++                await owner.opportunity(choice)
++                self.assertEqual(owner.current[0],successor)
++                await owner.foreground
++                await owner.finish()
++                self.assertEqual(len(provider.calls),1)
++                self.assertEqual(j.get("runtime",j.grant).data["subject"],successor)
++
++        self.drive(run,options={"workspace":True},scheduling=Scheduling(exploration=False))
++
++    def test_signed_focus_then_drain_closes_without_launch_or_round(self):
++        async def run(j, _tid, gate, provider):
++            focus_written=asyncio.Event()
++            release=Event()
++            loop=asyncio.get_running_loop()
++            emit=j.emit
++
++            def held(kind,*args,**kwargs):
++                event=emit(kind,*args,**kwargs)
++                if kind=="focus.arbitration":
++                    loop.call_soon_threadsafe(focus_written.set)
++                    if not release.wait(10):
++                        raise TimeoutError("fixture writer was not released")
++                return event
++
++            async with Host(gate,self.native) as host:
++                owner=Cognition(host)
++                host.authorize=owner.authorize
++                with patch.object(j,"emit",side_effect=held):
++                    task=asyncio.create_task(owner.opportunity())
++                    try:
++                        await asyncio.wait_for(focus_written.wait(),8)
++                        draining=asyncio.create_task(gate.drain())
++                        await until(lambda: gate.draining,4)
++                    finally:
++                        release.set()
++                    await asyncio.gather(draining,task)
++                runtime=j.get("runtime",j.grant,required=True)
++                self.assertEqual((runtime.data["phase"],runtime.data["started"]),
++                                 ("closed_without_launch",0))
++                self.assertEqual(owner.started,0)
++                self.assertFalse(host.launches or j.items("service") or provider.calls)
++                self.assertEqual(owner.stop_reason(),"drain")
++
++        self.drive(run,options={"workspace":True},scheduling=Scheduling(exploration=False))
++
++
++    def test_legacy_waiting_can_close_only_after_known_job_terminal(self):
++        async def run(j, tid, _gate, _provider):
++            threads=Threads(j)
++            row=threads.get(tid)[0]
++            job=uuid4()
++            j.emit("action.running",[change("action",job,None,{"thread":tid,"state":"running"})])
++            # Model activity never writes this now. Replay may contain the old sealed row.
++            j.emit("thread.waiting",[change("thread",tid,row,{**row.data,"state":"waiting",
++                   "revision":2,"waiting":[job]})])
++            self.assertEqual(threads.get(tid)[0].data["state"],"waiting")
++            with self.assertRaisesRegex(Rejected,"waiting_receipt"):
++                threads.transition(tid,2,"runnable","job unresolved")
++            action=j.get("action",job,required=True)
++            j.emit("action.terminal",[change("action",job,action,{**action.data,"state":"finished"})])
++            threads.transition(tid,2,"runnable","legacy blocker closed")
++            with self.assertRaisesRegex(Rejected,"thread_transition"):
++                threads.transition(tid,3,"waiting","new wait state is forbidden",jobs=[job])
++            self.assertEqual(threads.get(tid)[0].data["state"],"runnable")
++
++        self.drive(run)
++
++    def exercise_cancelled_writer(self, after_commit):
++        async def run(j, _tid, gate, provider):
++            entered=asyncio.Event()
++            release=Event()
++            loop=asyncio.get_running_loop()
++            emit=j.emit
++
++            def controlled(kind,*args,**kwargs):
++                if kind!="focus.arbitration":
++                    return emit(kind,*args,**kwargs)
++                seal=emit(kind,*args,**kwargs) if after_commit else None
++                loop.call_soon_threadsafe(entered.set)
++                if not release.wait(10):
++                    raise TimeoutError("test failed to release the writer")
++                return seal or emit(kind,*args,**kwargs)
++
++            async with Host(gate,self.native) as host:
++                owner=Cognition(host)
++                host.authorize=owner.authorize
++                with patch.object(j,"emit",side_effect=controlled):
++                    task=asyncio.create_task(owner.opportunity())
++                    try:
++                        await asyncio.wait_for(entered.wait(),8)
++                        task.cancel()
++                        await asyncio.sleep(0)
++                        task.cancel()
++                        await asyncio.sleep(0)
++                        self.assertFalse(task.done())
++                    finally:
++                        release.set()
++                    with self.assertRaises(asyncio.CancelledError):
++                        await asyncio.wait_for(task,10)
++                runtime=j.get("runtime",j.grant,required=True)
++                self.assertEqual((runtime.data["phase"],runtime.data["started"],runtime.data["ended"]),
++                                 ("closed_without_launch",0,0))
++                self.assertEqual((owner.started,owner.ended),(0,0))
++                self.assertEqual(j.detail(runtime.ref)["facts"],{"reason":"cancelled","launched":False})
++                self.assertFalse(host.launches or j.items("service") or j.items("unit") or provider.calls)
++
++        self.drive(run,options={"workspace":True},scheduling=Scheduling(exploration=False))
++
++    def test_cancel_at_entered_focus_writer_joins_and_never_launches(self):
++        self.exercise_cancelled_writer(False)
++
++    def test_cancel_after_focus_commit_joins_and_never_launches(self):
++        self.exercise_cancelled_writer(True)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+index 9d31ec9..76fd126 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -7,6 +7,10 @@ from itertools import islice
+ from types import SimpleNamespace
+
+
++class ArchiveFragmentCapacity(ValueError):
++    """The optional local projection cannot assemble this otherwise valid record."""
++
++
+ @dataclass
+ class ArchiveFragments:
+     step: str | None = None
+@@ -29,7 +33,7 @@ class ArchiveFragments:
+         ):
+             raise ValueError("fragment discontinuity")
+         if self.offset + len(page["fragment"]) > 262144:
+-            raise ValueError("archive fragment cap")
++            raise ArchiveFragmentCapacity("archive fragment cap")
+         self.parts.append(page["fragment"])
+         self.offset += len(page["fragment"])
+         cursor = page.get("next", {})

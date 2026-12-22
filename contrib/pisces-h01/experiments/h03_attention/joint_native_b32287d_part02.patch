@@ -1,0 +1,876 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_matched.py b/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_matched.py
+new file mode 100644
+index 0000000..8628123
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_resource_compute_matched.py
+@@ -0,0 +1,239 @@
++"""Four matched offline arms. The judge sees fixture answers, not lane names."""
++
++import asyncio
++import json
++import re
++
++from test_native_sources import (
++    MIXED,
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    companion,
++    invoke,
++    message,
++)
++
++from pisces_h01 import meter
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.cognition_compute import ComputeNeed
++from pisces_h01.continuity.journal import uuid4
++from pisces_h01.continuity.ledger import bound_receipt, unknown
++from pisces_h01.continuity.policy import Backend, window
++from pisces_h01.continuity.resource_compute import Demand, Rate
++from sandbox.native import Native
++
++
++def blind_score(expected, responses):
++    """No route, cost, provenance or expected arm direction reaches this scorer."""
++    return tuple(
++        re.findall(r"^FINAL='Reading (\d+)'$", response or "", re.MULTILINE)
++        == [str(answer)]
++        for answer, response in zip(expected, responses, strict=True)
++    )
++
++
++class MatchedResourceCompute(AsyncCase):
++    def test_parallel_arm_design_with_raw_cost_and_unsettled_units(self):
++        target = meter.TARGETS[0]
++        quota = 5
++        terra = window(
++            Backend(
++                "codex",
++                "gpt-offline-terra",
++                "codex_ephemeral",
++                quota,
++                ("synthetic",),
++                max_output=8000,
++            ),
++            target,
++        )
++        flash = companion(quota, "synthetic", target=target)
++        rates = {
++            "codex": Rate(hashed(vars(terra)), "test", 100_000, 20_000, 40_000),
++            "deepseek": Rate(hashed(vars(flash)), "test", 20_000, 1_000, 2_000),
++        }
++        corpus = (
++            ("Read the signed gauge.", 47, "normal"),
++            ("Read the signed gauge. " + " calibration" * 24_000, 81, "normal"),
++            ("Read the signed gauge.", 21, "withdrawn"),
++            ("Read the signed gauge.", 12, "unknown"),
++        )
++        schedules = {
++            "terra": ("codex",) * 4,
++            "flash": ("deepseek",) * 4,
++            "fixed_pair": ("codex", "deepseek", "codex", "deepseek"),
++            "adaptive": (None,) * 4,
++        }
++
++        async def compare():
++            counts = {}
++            for arm, schedule in schedules.items():
++                archive = Native(self.home / arm)
++                self.addCleanup(archive.stop)
++                self.control = Control.create(
++                    self.home / (arm + "-control"),
++                    archive.id,
++                    archive.root,
++                    {"h01_enabled": True},
++                )
++                peer = Provider(flash)
++                options = {"workspace": True, "compute_rates": rates}
++                async with self.env(
++                    calls=quota,
++                    profile=terra,
++                    extra=(peer,),
++                    options=options,
++                    paired_dm=True,
++                    policy_version=MIXED,
++                    receive=8000,
++                    scheduling=Scheduling(
++                        image_cognition=True, context_bytes=meter.INPUT_FRAME
++                    ),
++                ) as group:
++                    j, _, gate, primary = group
++                    self.assertEqual(gate.ledger.remaining(), quota)
++                    responses, rows, elapsed = [], [], []
++                    for idx, ((text, expected, simulated), forced) in enumerate(
++                        zip(corpus, schedule, strict=True)
++                    ):
++                        # Both stand-ins receive the exact same fixture implementation.
++                        async def wire(packet, activity, simulated=simulated):
++                            actual = activity.sending()
++                            if simulated == "withdrawn":
++                                return bound_receipt(
++                                    packet,
++                                    "rejected",
++                                    reason="changed_before_send",
++                                    calls=0,
++                                    activity=None,
++                                    usage=None,
++                                )
++                            await activity.present(packet.envelope["payload_hash"])
++                            if simulated == "unknown":
++                                return unknown(packet, "fixture_transport_unknown")
++                            continuity = json.loads(
++                                actual["messages"][-1]["content"].split("\n", 1)[1]
++                            )
++                            observed = [
++                                m.group(1)
++                                for d in continuity["deltas"]
++                                if (
++                                    m := re.fullmatch(
++                                        r"Gauge reading: (\d+)", d.get("content", "")
++                                    )
++                                )
++                            ]
++                            if len(observed) != 1:
++                                return bound_receipt(
++                                    packet,
++                                    "failed",
++                                    reason="fixture_missing_source",
++                                    activity=uuid4(),
++                                    usage=None,
++                                )
++                            usage = {
++                                "in_tok": packet.manifest["capacity"]["input_tokens"],
++                                "out_tok": 16,
++                                "cached": 0,
++                            }
++                            return bound_receipt(
++                                packet,
++                                "completed",
++                                effective=packet.envelope["effort"],
++                                activity=uuid4(),
++                                usage=usage,
++                                calls=1,
++                                response=f"```bash\nFINAL='Reading {observed[0]}'\n```",
++                            )
++
++                        primary.run = peer.run = wire
++                        tid = Threads(j).open("Fixture gauge")
++                        evidence = await gate.inbox.receive(
++                            message(tid, idx, f"Gauge reading: {expected}")
++                        )
++                        ref = j.get("inbox", evidence, required=True).ref
++                        request = invoke(tid, body=text, preferred_backend=forced)
++                        try:
++                            outcome = await gate.submit_compute(
++                                request,
++                                Demand(600, 500, 1_000, ComputeNeed(evidence=(ref,))),
++                            )
++                        except Rejected as exc:
++                            self.assertEqual(str(exc), "pilot_no_evidenced_lane")
++                            responses.append(None)
++                            continue
++                        row = j.get("unit", outcome.id, required=True).data
++                        rows.append(row)
++                        elapsed.append(row["elapsed_ms"])
++                        responses.append(
++                            outcome.receipt.response if outcome.usable else None
++                        )
++                    known, pending, abandoned = [], [], []
++                    modeled = 0
++                    for row in rows:
++                        label = row["accounting"]
++                        if label == "known":
++                            known.append((row["provider"], row["amount"]))
++                            use = row["receipt"]["usage"]
++                            modeled += rates[row["provider"]].cost(
++                                use["in_tok"], use["out_tok"]
++                            )
++                            self.assertEqual(use["cached"], 0)
++                        elif label == "withdrawn":
++                            abandoned.append((row["provider"], row["amount"]))
++                            self.assertIsNone(row.get("presented"))
++                            self.assertEqual(row["receipt"]["calls"], 0)
++                        else:
++                            pending.append(
++                                (row["provider"], row["amount"], row["held"])
++                            )
++                            self.assertEqual(row["state"], "unknown")
++                    self.assertEqual(gate.ledger.remaining(), quota - len(rows))
++                    self.assertEqual(len(gate.ledger.pending()), 1)
++                    self.assertEqual(len(abandoned), 1)
++                    self.assertEqual(len(pending), 1)
++                    self.assertIsNone(pending[0][1])  # Unknown never becomes zero cost.
++                    self.assertEqual(
++                        pending[0][2] is not None, pending[0][0] == "deepseek"
++                    )
++                    with self.assertRaisesRegex(Rejected, "reconciliation_required"):
++                        await gate.submit_compute(
++                            invoke(Threads(j).open("Unknown held")),
++                            Demand(600, 500, 1_000),
++                        )
++                    counts[arm] = {
++                        "correct": blind_score(
++                            [answer for _, answer, _ in corpus], responses
++                        ),
++                        "modeled_known_microcredits": modeled,
++                        "raw_known_amounts": known,
++                        "unknown_actual_and_held": pending,
++                        "withdrawn_amounts": abandoned,
++                        "attempt_elapsed_ms": elapsed,
++                        "remaining_local_attempts": gate.ledger.remaining(),
++                    }
++            return counts
++
++        raw = asyncio.run(compare())
++        print(json.dumps(raw, sort_keys=True))
++        self.assertEqual(
++            {a: row["correct"] for a, row in raw.items()},
++            {
++                "terra": (True, True, False, False),
++                "flash": (True, False, False, False),
++                "fixed_pair": (True, False, False, False),
++                "adaptive": (True, True, False, False),
++            },
++        )
++        self.assertLess(
++            raw["adaptive"]["modeled_known_microcredits"],
++            raw["terra"]["modeled_known_microcredits"],
++        )
++        self.assertEqual(
++            raw["terra"]["raw_known_amounts"], [("codex", None), ("codex", None)]
++        )
++        self.assertEqual(raw["flash"]["raw_known_amounts"][0][0], "deepseek")
++        self.assertGreater(raw["flash"]["raw_known_amounts"][0][1], 0)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py b/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py
+new file mode 100644
+index 0000000..7192f0a
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_unknown_process_crash.py
+@@ -0,0 +1,107 @@
++"""A process crash after presentation cannot mint a fresh semantic permit."""
++import asyncio
++import multiprocessing as mp
++import os
++
++from test_native_sources import (
++    AsyncCase,
++    Provider,
++    Scheduling,
++    Threads,
++    invoke,
++    message,
++    replay,
++)
++
++from pisces_h01.codec import Rejected, millis
++from pisces_h01.continuity.gateway import Gateway
++from pisces_h01.continuity.journal import Journal, uuid4
++from pisces_h01.continuity.policy import Backend, Controls, Grant
++
++
++class UnknownProcessCrash(AsyncCase):
++    def test_presented_old_permit_survives_crash_while_local_intake_can_project(self):
++        profile = Backend("codex", "gpt-offline-terra", "codex_ephemeral", 4, ("synthetic",))
++
++        def grant():
++            return Grant(uuid4(), millis() + 120_000, 120_000, 4, "codex", (profile,),
++                         mode="active", receive=4096, scheduling=Scheduling(exploration=False))
++
++        def crashed_owner():
++            async def old():
++                authority = grant()
++                j = Journal(self.control)
++
++                async def interrupted(_packet, _activity, _payload):
++                    # Provider.run has awaited durable adapter presentation.
++                    # Exit before either an adapter terminal or context cleanup.
++                    os._exit(77)
++
++                adapter = Provider(profile, interrupted)
++                with j.owner("sample", authority.id, domain="synthetic",
++                             policy={"fingerprint": authority.fingerprint}):
++                    thread = Threads(j).open()
++                    async with Gateway(j, Controls(authority), {"codex": adapter}) as gate:
++                        await gate.submit(invoke(thread))
++                raise AssertionError("fixture did not crash during transport")
++
++            asyncio.run(asyncio.wait_for(old(), 12))
++
++        worker = mp.get_context("fork").Process(target=crashed_owner)
++        worker.start()
++        worker.join(20)
++        if worker.is_alive():
++            worker.terminate()
++            worker.join(5)
++            self.fail("old fixture owner never reached its crash boundary")
++        self.assertEqual(worker.exitcode, 77)
++
++        cold = replay(self.control)
++        request, = cold.items("unit")
++        present = cold.get("unit", request).data
++        self.assertEqual(present["state"], "running")
++        self.assertIsNotNone(present["presented"])
++        self.assertIsNone(present["receipt"])
++        self.assertFalse(cold.items("action"))
++
++        async def new():
++            authority = grant()
++            j = Journal(self.control)
++            adapter = Provider(profile)
++            with j.owner("sample", authority.id, domain="synthetic",
++                         policy={"fingerprint": authority.fingerprint}):
++                self.assertGreater(j.epoch, cold.epoch)
++                gate = Gateway(j, Controls(authority), {"codex": adapter})
++                with self.assertRaisesRegex(Rejected, "reconciliation_required"):
++                    await gate.__aenter__()
++                self.assertIsNone(gate.runner)
++                unknown = j.get("unit", request, required=True)
++                self.assertEqual(unknown.data["state"], "unknown")
++                self.assertEqual(unknown.data["accounting"], "unknown")
++                self.assertEqual(unknown.data["presented"], present["presented"])
++                self.assertEqual(unknown.data["permit"], present["permit"])
++                self.assertEqual(j.detail(unknown.ref)["facts"]["reason"], "ownership_loss")
++
++                # An observer can still run the local ingestion + projection
++                # path without waking the blocked semantic owner.
++                other = Threads(j).open()
++                observed = await gate.inbox.receive(message(other, 1, "Unrelated new sensor reading."))
++                projected = []
++
++                async def project(ident, row):
++                    projected.append((ident, row.data["ordinal"]))
++
++                self.assertEqual(await gate.inbox.project(project), 1)
++                self.assertEqual(projected, [(observed, j.get("inbox", observed).data["ordinal"])])
++                self.assertEqual(await gate.inbox.project(project), 0)
++                self.assertEqual(j.get("cursor", "routing").data["through"], projected[0][1])
++                with self.assertRaisesRegex(Rejected, "reconciliation_required"):
++                    await gate.__aenter__()
++                self.assertEqual(j.get("unit", request), unknown)
++                self.assertEqual(tuple(gate.ledger.pending()), (request,))
++                self.assertEqual(len(j.items("unit")), 1)
++                self.assertFalse(j.items("action"))
++                self.assertFalse(adapter.calls)
++                self.assertEqual(replay(self.control).checksum(), j.checksum())
++
++        asyncio.run(asyncio.wait_for(new(), 25))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+index e82cb88..4a0fef1 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -89,7 +89,12 @@ class BoundedArchive:
+         self.encoder = encoder
+         self.last = None
+
+-    def __call__(self, authorized, query):
++    def shared_notes(self, authorized, query):
++        if frozenset(authorized)!=self.domains or self.encoder is not None:
++            raise ValueError("shared archive requires exact domains and lexical rank")
++        return self(authorized,query,_common=True)
++
++    def __call__(self, authorized, query, *, _common=False):
+         from . import cognition_memory
+         from .recall import experiences
+         from .threads import image_recall_current
+@@ -120,6 +125,7 @@ class BoundedArchive:
+                 self.binding,
+                 cursor,
+                 _raw_scan_budget=96,
++                _shared_notes_only=_common,
+             )
+             rows = page["revisions"]
+             if "fragment" in page:
+@@ -145,7 +151,7 @@ class BoundedArchive:
+                     ),
+                     None,
+                 )
+-                if note is not None:
++                if note is not None and (not _common or not row["material"].get("continuations")):
+                     records[ref] = {
+                         "ref": ref,
+                         "kind": "workset",
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_feedback.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_feedback.py
+new file mode 100644
+index 0000000..32f8718
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_feedback.py
+@@ -0,0 +1,118 @@
++"""Off-by-default synthetic acceptance of independently observed inquiry outcomes."""
++from ..codec import key, parse, require
++from ..runtime import session
++from ..store import rows
++from .journal import change
++
++
++def _decision(r, prediction):
++    return next(iter(rows(r.db, """
++        SELECT p.created, d.status, d.last_ref, o.reason, o.received, o.sample_at, o.evidence,
++               (SELECT MIN(o2.sample_at) FROM outcomes o2 WHERE o2.prediction=p.id
++                AND o2.reason='observed') AS first_sample
++        FROM predictions p JOIN decisions d ON d.prediction=p.id
++        JOIN outcomes o ON o.prediction=p.id AND o.id=d.last_ref
++        WHERE p.id=?""", (prediction,))), None)
++
++
++def _work_material(j, ref, tid):
++    return next((row["data"] for row in j.detail(ref)["changes"]
++                 if row["collection"] == "workset" and row["id"] == tid), None)
++
++
++def accept(loop, request, prediction):
++    """Credit the direction only after an actual observed forecast adjudication.
++
++    The trusted caller selects the candidate forecast ID, never an outcome or
++    numeric reward. This sandbox diagnostic does not rate model prose.
++    """
++    j = loop.j
++    require(loop.inquiry_trial and loop.feedback_trial, "inquiry_feedback_disabled")
++    with j._mutex:
++        loop.g.controls.check("monolith")
++        unit = j.get("unit", request, required=True)
++        d = unit.data
++        tid = d["thread"]
++        manifest = d["manifest"]
++        plan = manifest.get("background_plan")
++        require(d["state"] == "completed" and d["presented"] and d["role"] == "monolith"
++                and d["epoch"] == j.epoch and d["grant"] == j.grant
++                and not manifest.get("read_test") and plan, "inquiry_feedback_no_compute")
++        cursor = key("image-dmn", j.control.root)
++        marker = next((ch["data"] for ch in j.detail(plan["ref"])["changes"]
++                       if ch["collection"] == "cursor" and ch["id"] == cursor), {})
++        require(marker.get("inquiry") and marker["active"]["thread"] == tid,
++                "inquiry_feedback_no_inquiry")
++        start = marker["activation"]["at"]
++        old_ref = marker["activation"]["workset"]
++        old = _work_material(j, old_ref, tid)
++        # Bind eligibility prospectively, before any evidence outcome exists.
++        require(old and prediction in old["coverage"], "inquiry_feedback_unbound_forecast")
++        declared = _winner_refs(loop, plan["sources"], old_ref, manifest["domains"])
++        work = j.get("workset", tid, required=True)
++        require(work.ref != old_ref and old_ref in work.data["coverage"] and
++                j.events[work.ref]["seq"] > j.events[unit.ref]["seq"],
++                "inquiry_feedback_no_successor")
++        allowed = set(manifest["domains"])
++        require(loop.fresh_refs((work.ref, *declared), allowed), "inquiry_feedback_source_changed")
++        with session(j.control, now=j.clock) as r:
++            r.drain()
++            decision = _decision(r, prediction)
++            require(decision and decision["status"] in ("verified", "contradicted") and
++                    decision["reason"] == "observed" and decision["created"] <= start and
++                    decision["sample_at"] is not None and decision["first_sample"] is not None and
++                    j.events[unit.ref]["ingested"] < decision["first_sample"] <= decision["sample_at"] <=
++                    j.events[work.ref]["ingested"] and decision["received"] <=
++                    j.events[work.ref]["ingested"], "inquiry_feedback_unobserved")
++        proof = parse(decision["evidence"], 65536)
++        evidence = list(dict.fromkeys([decision["last_ref"], *proof]))
++        require(bool(proof) and set(evidence) <= set(work.data["coverage"]),
++                "inquiry_feedback_unattached_evidence")
++        ident = key("image-inquiry-credit", j.control.root, prediction)
++        value = dict(kind="image-inquiry-credit", thread=tid, source=work.ref,
++                     original=list(declared), prediction=prediction,
++                     result=decision["last_ref"], status=decision["status"], request=request)
++        require(not j.get("cursor", ident) and not any(
++            row.data.get("kind") == "image-inquiry-credit" and row.data["request"] == request
++            for row in j.items("cursor").values()), "inquiry_feedback_duplicate")
++        return j.emit("workspace.consumed",[change("cursor",ident,None,value)],
++                      [unit.ref, plan["ref"], work.ref, *evidence],
++                      facts=dict(cognition_image=True, source="independent_prediction",
++                                 kind="inquiry_feedback"))
++
++
++def _winner_refs(loop, sources, old_ref, allowed):
++    # Non-workset native projections are ephemeral. Accepted long-term
++    # credit explicitly depends only on exact historical workset provenance.
++    j = loop.j
++    declared = tuple(ref for ref in sources if ref != old_ref and
++                     j.events[ref]["kind"] in ("workset.committed", "thread.created"))
++    require(declared and loop.fresh_refs(declared, allowed), "inquiry_feedback_source_changed")
++    return declared
++
++
++def utilities(loop, threads, allowed):
++    if not loop.inquiry_trial or not loop.feedback_trial or not threads:
++        return {}
++    j = loop.j
++    from heapq import nlargest
++    validated = {}
++    entries = nlargest(64, (row for row in j.items("cursor").values()
++        if row.data.get("kind") == "image-inquiry-credit" and row.data["thread"] in threads
++        and set(row.domains) <= allowed),
++        key=lambda row: j.events[row.ref]["seq"])
++    if not entries:
++        return {}
++    with session(j.control, now=j.clock) as r:
++        r.drain()
++        for row in entries:
++            d = row.data
++            if not loop.fresh_refs((d["source"], *d["original"]), allowed):
++                continue
++            current = _decision(r, d["prediction"])
++            if not current or current["last_ref"] != d["result"] or current["status"] != d["status"]:
++                continue
++            validated.setdefault(d["thread"], []).append(1 if d["status"] == "verified" else -1)
++    # Fixed two neutral prior samples shrink the signed average. This is
++    # directional evidence, not a probability nor semantic evaluation.
++    return {tid: sum(xs) / (len(xs) + 2) for tid, xs in validated.items()}
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index dfb32be..8a196b8 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
+ from heapq import nlargest
+
+ from ..codec import Rejected, hashed, key, require
++from . import cognition_feedback as feedback
+ from . import cognition_memory as memory
+ from . import cognition_motivation as motivation
+ from .cognition_attention import Codelet, DEBT_CAP, fanout, select
+@@ -30,19 +31,23 @@ class CognitiveLoop:
+         self._bounded_archive = None
+         # Opt-in candidate for synthetic acceptance only, never set by runtime config.
+         self.inquiry_trial = False
++        self.feedback_trial = False
+
+     def use_bounded_archive(self, profile, binding, *, encoder=None):
+         """Explicit trial opt-in; default runtime and provider prefix remain untouched."""
+         from .cognition_archive import BoundedArchive
+
+-        self._bounded_archive = BoundedArchive(
+-            self.g, profile, binding, encoder=encoder
+-        )
+-        return self._bounded_archive
++        broker = BoundedArchive(self.g, profile, binding, encoder=encoder)
++        common=getattr(self.g,"native_producers",None)
++        if common is not None:
++            common.use_archive(broker)
++        self._bounded_archive = broker
++        return broker
+
+     def _memory_for_profile(self, authorized, query, profile):
+         archive = self._bounded_archive
+-        if archive is not None and profile == archive.profile:
++        if (archive is not None and getattr(self.g,"native_producers",None) is None
++                and profile == archive.profile):
+             return archive(authorized, query)
+         return self._memory(authorized, query)
+
+@@ -92,20 +97,24 @@ class CognitiveLoop:
+
+     def frame(self, inv, profile, *, slots=3, byte_cap=3200):
+         producer=getattr(self.g,"native_producers",None)
++        shared_inquiry=False
+         if producer and inv.role=="monolith":
+             idle,idle_info,_=self._idle_state()
+             active=idle_info.get("active") or {}
++            own=bool(idle and active.get("thread")==inv.thread)
++            shared_inquiry=own and bool(idle_info.get("inquiry"))
+             from .peer_relay import ticket
+-            # Keep existing background and relay contracts on their native
+-            # path until these independent producers are migrated.
+-            if not (idle and active.get("thread")==inv.thread) and not ticket(self.j,inv.thread):
++            # Ordinary background and relay still use their original paths.
++            # An inquiry, however, can only be shown through the common board.
++            if (not own or shared_inquiry) and not ticket(self.j,inv.thread):
+                 producer.tick()
+                 common=producer.frame(self.g,inv,profile)
+-                if common and common["cards"]:
++                if common is not None and (common["cards"] or shared_inquiry):
+                     return common
+-        return self._legacy_frame(inv,profile,slots=slots,byte_cap=byte_cap)
++        return self._legacy_frame(inv,profile,slots=slots,byte_cap=byte_cap,
++                                  include_inquiry=not shared_inquiry)
+
+-    def _legacy_frame(self, inv, profile, *, slots=3, byte_cap=3200):
++    def _legacy_frame(self, inv, profile, *, slots=3, byte_cap=3200, include_inquiry=True):
+         j = self.j
+         t,w = Threads(j).get(inv.thread)
+         scope=set(t.domains+w.domains)|set(inv.domains)|{j._domain}
+@@ -208,7 +217,8 @@ class CognitiveLoop:
+         active=idle_info.get("active")
+         background_card=None
+         activation=idle_info.get("activation",{})
+-        if (active and active["thread"]==inv.thread and inv.role=="monolith" and
++        if (active and (include_inquiry or not idle_info.get("inquiry")) and
++                active["thread"]==inv.thread and inv.role=="monolith" and
+                 activation.get("epoch")==j.epoch and activation.get("grant")==j.grant and
+                 self.fresh_activation(activation) and self.fresh_refs(active["refs"],allowed)):
+             description=dict(active)
+@@ -505,8 +515,11 @@ class CognitiveLoop:
+                   if d.thread in selected and set(d.refs)<=viewers and
+                   (not d.inquiry_id or d.thread in inquiries and
+                    d.inquiry_id==inquiries[d.thread].id and d.refs==inquiries[d.thread].refs)))
++        assessed=feedback.utilities(self,inquiries,allowed)
++        choices=tuple(replace(w,utility=assessed[w.thread]) if w.thread in assessed else w
++                      for w in wanders)
+         outcome=motivation.propose(motivation.Resources(j._domain,j.clock()//1000,
+-                    self.g.ledger.remaining(),1,frozenset(viewers)),state,hypothesis,probes,tuple(wanders))
++                    self.g.ledger.remaining(),1,frozenset(viewers)),state,hypothesis,probes,choices)
+         if outcome.kind=="noop":
+             return None
+         t=selected[outcome.thread]
+@@ -559,8 +572,24 @@ class CognitiveLoop:
+                 return
+             proposal=motivation.Proposal(**dict(v,refs=tuple(v["refs"])))
+         allowed=self.g.grant.backends[self.g.grant.primary].domains
++        inquiry_id=old.get("inquiry")
++        if inquiry_id and self.g.native_producers:
++            # A same-thread foreground stretch may finish without the inquiry
++            # ever making it into a provider request. Such a loss is deferral,
++            # not a semantic attempt and not a feedback event.
++            shown=False
++            for unit_id in signed.data.get("units",()):
++                unit=j.get("unit",unit_id)
++                plan=unit.data["manifest"].get("background_plan") if unit else None
++                if unit and unit.data["presented"] and plan and plan["ref"]==row.ref:
++                    shown=True
++                    break
++            interrupted=interrupted or not shown
++        work=j.get("workset",thread)
++        match=self._inquiry(thread,work,set(allowed)) if interrupted and inquiry_id and work else None
+         if interrupted and (not self.fresh_refs(proposal.refs,allowed) or
+-                            v and not self.fresh_activation(old.get("activation",{}))):
++                            v and not self.fresh_activation(old.get("activation",{})) or
++                            inquiry_id and not (match and match[0].id==inquiry_id)):
+             interrupted=False
+             state=motivation.MotivationState(state.history,tuple(d for d in state.deferred if d.thread!=thread))
+         # A changed workset is not evidence that its content improved.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+index dd614a2..3bc0a5a 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_motivation.py
+@@ -31,6 +31,7 @@ class Wander:
+     thread: str
+     cost: float
+     refs: tuple[str, ...]
++    utility: float = 0.0
+
+
+ @dataclass(frozen=True)
+@@ -172,7 +173,8 @@ def propose(resources: Resources, state: MotivationState,
+         if (row.id and row.thread and len(refs) >= 2
+                 and _eligible(resources, row.scope, row.cost, refs)
+                 and resources.now >= hist.until):
+-            eligible.append(((hist.attempts - hist.useful, hist.attempts, row.cost, row.id, row.thread),
++            utility = row.utility if isfinite(row.utility) and -1 <= row.utility <= 1 else 0.
++            eligible.append(((hist.attempts - hist.useful - utility, hist.attempts, row.cost, row.id, row.thread),
+                              Proposal("wander", row.scope, row.thread, row.id, refs,
+                                       cost=row.cost, reason="revisit_linked_experiences")))
+     if eligible:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+index 9e065a1..318301c 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitive_view.py
+@@ -187,11 +187,19 @@ def workspace_carrier(image, frame, row):
+     native, = natives
+     for item in image:
+         body = item["body"]
+-        sources = body.get("source_refs")
+-        if (item["kind"]==value["kind"] and item["refs"]==[ref]
+-                and hashed(body)==native["hash"] and type(sources) is list
++        nested=body.get("value") if item["kind"]=="native_world" else None
++        if isinstance(nested,dict):
++            if nested.get("kind")!=value["kind"]:
++                continue
++            projection,sources=nested.get("projection"),nested.get("source_refs")
++        elif item["kind"]==value["kind"]:
++            sources=body.get("source_refs")
++            projection={k:v for k,v in body.items() if k!="source_refs"}
++        else:
++            continue
++        if (item["refs"]==[ref] and hashed(body)==native["hash"] and type(sources) is list
+                 and proof["work_ref"] in sources and set(sources)<=set(row["refs"])
+-                and {k:v for k,v in body.items() if k!="source_refs"}==value["data"]):
++                and projection==value["data"]):
+             return dict(id=card, ref=ref, hash=native["hash"])
+     return None
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
+index 8e5b7b4..0029ad4 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -9,6 +9,7 @@ from __future__ import annotations
+ import asyncio
+ from .. import meter
+ from dataclasses import dataclass
++from threading import Event
+ import fcntl
+ import os
+ from pathlib import Path
+@@ -136,6 +137,22 @@ def terminal_limit(u):
+                  0<=u["amount"]<=u["held"]))
+
+
++@dataclass(frozen=True)
++class ReadPark:
++    action: str
++    action_ref: str
++    unit: str
++    unit_ref: str
++    grant: str
++    epoch: int
++    fence: tuple[int, int]
++    call: str
++    run: str
++    thread: str
++    segment: str
++    done: Event
++
++
+ class Host:
+     def __init__(self, gateway, native, *, public=None, guard=None):
+         self.g, self.n, self.c = gateway, native, gateway.j.control
+@@ -303,9 +320,77 @@ class Launch:
+         self.tool_refs = ()
+         self.verified_rows={}
+         self.note_input=None
++        self.read_park=None
+         self.authorized = self.code = None
+         self.finish = None
+
++    def park_live(self, marker):
++        """Only an active typed worker and its exact signed records can park."""
++        if (marker is None or marker is not self.read_park or marker.done.is_set()
++                or self.host.closed or self.host.outer is not None or self.g.draining
++                or self.g.grant.purpose!="synthetic" or not self.g.cfg.observe_read_park
++                or self.host.launches.get(marker.segment) is not self
++                or (marker.grant,marker.epoch,marker.thread,marker.segment,marker.run)
++                   != (self.j.grant,self.j.epoch,self.thread,self.segment,self.run)
++                or self.role!="monolith" or marker.fence!=tuple(self.g.controls.fence("monolith"))):
++            return False
++        with self.j._mutex:
++            u=self.j.get("unit",marker.unit)
++            a=self.j.get("action",marker.action)
++            if not u or not a or u.ref!=marker.unit_ref or a.ref!=marker.action_ref:
++                return False
++            unit,action=u.data,a.data
++            scope=(marker.grant,marker.epoch,"monolith",marker.thread)
++            return (not marker.done.is_set()
++                    and tuple(unit[k] for k in ("grant","epoch","role","thread"))==scope
++                    and tuple(unit["fence"])==marker.fence
++                    and unit["state"]=="completed" and unit["accounting"]=="known"
++                    and unit.get("presented") is not None and unit["request"]==marker.unit
++                    and unit["segment"]==marker.segment
++                    and tuple(action[k] for k in ("grant","epoch","role","thread"))==scope
++                    and tuple(action["fence"])==marker.fence
++                    and action["id"]==marker.action and action["request"]==marker.unit
++                    and (action["run"],action["call"])==(marker.run,marker.call)
++                    and action["state"]=="running" and action["capability"]=="memory_read"
++                    and type(action["attempts"]) is int and action["attempts"]==1
++                    and not (action.get("pending") or action.get("effects") or action.get("partial"))
++                    and self.g.valid(unit) and not marker.done.is_set())
++
++    async def observe_memory_read(self, unit, ident, reader):
++        if (not self.g.cfg.observe_read_park or self.g.grant.purpose!="synthetic"
++                or not self.g._local_image_transport()):
++            return await asyncio.to_thread(reader)
++        action=self.j.get("action",ident,required=True)
++        source=self.j.get("unit",unit["request"],required=True)
++        marker=ReadPark(ident,action.ref,unit["request"],source.ref,self.j.grant,
++                        self.j.epoch,tuple(unit["fence"]),action.data["call"],self.run,
++                        self.thread,self.segment,Event())
++        loop=asyncio.get_running_loop()
++
++        def entered():
++            if not marker.done.is_set() and self.read_park is None:
++                self.read_park=marker
++                if self.park_live(marker):
++                    self.host.wake.set()
++                else:
++                    self.read_park=None
++
++        def run_read():
++            if not marker.done.is_set():
++                loop.call_soon_threadsafe(entered)
++            try:
++                return reader()
++            finally:
++                marker.done.set()
++
++        try:
++            return await asyncio.to_thread(run_read)
++        finally:
++            marker.done.set()
++            if self.read_park is marker:
++                self.read_park=None
++                self.host.wake.set()
++
+     def check(self, role):
+         self.g.controls.check(role)
+         if self.host.authorize:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index 0cb5cd3..70ce8f9 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -232,6 +232,7 @@ class Grant:
+         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
+                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
+         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
++        require(not self.scheduling.observe_read_park or self.purpose=="synthetic","read_park_scope")
+         require(not self.scheduling.shared_workspace_dedup or self.purpose=="synthetic",
+                 "shared_workspace_dedup_scope")
+         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
+@@ -327,6 +328,8 @@ class Grant:
+             fields["scheduling"].pop("image_cognition")
+         if self.scheduling.image_recall:
+             fields["scheduling"].pop("image_recall")
++        if not self.scheduling.observe_read_park:
++            fields["scheduling"].pop("observe_read_park")
+         if not self.scheduling.unified_agency:
+             fields["scheduling"].pop("unified_agency")
+         if not self.scheduling.shared_mind:
+@@ -337,6 +340,8 @@ class Grant:
+
+     def wire(self):
+         data=asdict(self)
++        if not self.scheduling.observe_read_park:
++            data["scheduling"].pop("observe_read_park")
+         if not self.scheduling.shared_workspace_dedup:
+             data["scheduling"].pop("shared_workspace_dedup")
+         return data
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/recall.py b/contrib/pisces-h01/pisces_h01/continuity/recall.py
+index 841fcf6..4757bd2 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/recall.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/recall.py
+@@ -111,17 +111,18 @@ def finish(result,data,offset):
+     return result
+
+
+-def experiences(j,grant,backend,binding,data,*,_raw_scan_budget=None):
++def experiences(j,grant,backend,binding,data,*,_raw_scan_budget=None,_shared_notes_only=False):
+     """Previous versions are selected from verified journal events, including closed threads."""
+     from .feedback import live
+     from .journal import digest
+     require(grant.id==j.grant and j.control.cfg["identity_scope"]=="single_user"
+             and j.control.identity.name=="pisces" and grant.paired_dm and binding,"history_scope")
+     digest(binding)
+-    if _raw_scan_budget is not None:
++    if _raw_scan_budget is not None or _shared_notes_only:
+         # Server-side local experiment capability; never accepted from data.
+         require(j._domain==grant.purpose=="synthetic","history_scan_scope")
+-        integer(_raw_scan_budget,1,SCAN_LIMIT)
++        if _raw_scan_budget is not None:
++            integer(_raw_scan_budget,1,SCAN_LIMIT)
+     # cursor() validates the complete paging contract, including the record
+     # version emitted for a fragmented entry. Filter fields stay with next.
+     require(type(data) is dict,"history_query")
+@@ -158,7 +159,8 @@ def experiences(j,grant,backend,binding,data,*,_raw_scan_budget=None):
+                 if "next" not in result:
+                     result["next"]=dict(before=e["seq"]+1)
+                 break
+-            if not set(e["domains"])<=set(backend.domains):
++            domains=set(backend.domains)
++            if not set(e["domains"])<=domains or _shared_notes_only and set(e["domains"])!=domains:
+                 continue
+             payload=j.detail(e["event"])
+             thread=payload["facts"]["thread"]
+@@ -166,6 +168,8 @@ def experiences(j,grant,backend,binding,data,*,_raw_scan_budget=None):
+             # paired input is still live. No transfer to another pairing.
+             follow=j.get("followup",thread)
+             if follow:
++                if _shared_notes_only:
++                    continue
+                 reply=j.get("reply",follow.data["reply"],required=True).data
+                 if not live(j,reply) or hashed(reply["ticket"]["address"])!=binding:
+                     continue

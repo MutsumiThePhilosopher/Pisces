@@ -1,0 +1,157 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py b/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..01fef82cc569983c9d350fb17526ffba165e19c0
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_quiet_listener.py
+@@ -0,0 +1,105 @@
++"""Native owner continues local intake under a synthetic quiet-listen grant."""
++import asyncio
++import time
++
++from deep_fixture import HTTP, chat, profile
++from test_managed_native import until
++from test_native_sources import AsyncCase, Scheduling, Threads, message
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++
++
++class QuietListener(AsyncCase):
++    def exercise(self, arm):
++        offset = 0
++
++        async def run(j, tid, gate, provider):
++            nonlocal offset
++            threads = Threads(j)
++            threads.transition(tid, 1, "dormant", "wait for a relevant observation")
++            other = threads.open("Different instrument")
++            threads.transition(other, 1, "archived", "not a runnable thread")
++            http = HTTP([chat(finish="length")])
++            gate.providers["deepseek"] = DeepSeek(provider.profile, http)
++            waiting = asyncio.Event()
++
++            async def notify(state):
++                if state["phase"] == "waiting":
++                    waiting.set()
++
++            async with Host(gate, self.native) as host:
++                if arm == "external":
++                    gate.providers["deepseek"].external = True
++                    with self.assertRaisesRegex(Rejected, "quiet_listen_scope"):
++                        Cognition(host, listen_when_quiet=True)
++                    gate.providers["deepseek"].external = False
++                    self.assertFalse(http.calls)
++                    return
++                owner = Cognition(host, notify=notify, listen_when_quiet=arm != "default")
++                service = asyncio.create_task(owner.run())
++                try:
++                    if arm == "default":
++                        self.assertEqual((await asyncio.wait_for(service, 8))["phase"], "quiet")
++                        self.assertFalse(http.calls)
++                        return
++                    await asyncio.wait_for(waiting.wait(), 8)
++                    self.assertFalse(http.calls)
++                    self.assertFalse(service.done())
++
++                    if arm == "drain":
++                        await gate.drain()
++                        host.wake.set()
++                        self.assertEqual((await asyncio.wait_for(service, 8))["phase"], "drain")
++                        self.assertFalse(http.calls)
++                        return
++                    if arm == "deadline":
++                        offset += gate.grant.duration_ms / 1000 + 1
++                        host.wake.set()
++                        self.assertIn((await asyncio.wait_for(service, 8))["phase"],
++                                      ("expired", "time_margin"))
++                        self.assertFalse(http.calls)
++                        return
++
++                    unrelated = await gate.inbox.receive(message(other, 1, "Ambient update."))
++                    mark = j.get("inbox", unrelated, required=True).data["ordinal"]
++                    await until(lambda: j.get("cursor", "routing") is not None and
++                                j.get("cursor", "routing").data["through"] >= mark, 8)
++                    self.assertEqual(threads.get(tid)[0].data["state"], "dormant")
++                    self.assertFalse(http.calls)
++                    self.assertFalse(service.done())
++                    relevant = await gate.inbox.receive(message(tid, 2, "The expected signal."))
++                    state = await asyncio.wait_for(service, 20)
++                    self.assertEqual((state["phase"], state["started"], state["ended"]), ("rounds", 1, 1))
++                    unit, = j.items("unit").values()
++                    self.assertEqual((unit.data["thread"], unit.data["role"]), (tid, "monolith"))
++                    self.assertIn(relevant, unit.data["manifest"]["shown"])
++                    self.assertNotIn(unrelated, unit.data["manifest"]["shown"])
++                    self.assertEqual(len(http.calls), 1)
++                    self.assertFalse(gate.ledger.pending())
++                    self.assertFalse(j.items("action"))
++                finally:
++                    if not service.done():
++                        await gate.drain()
++                        host.wake.set()
++                        await asyncio.wait_for(service, 10)
++
++        self.drive(run, profile=profile(), scheduling=Scheduling(exploration=False),
++                   options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset})
++
++    def test_default_still_exits_quietly(self):
++        self.exercise("default")
++
++    def test_opt_in_projects_input_and_only_related_work_consumes_permit(self):
++        self.exercise("related")
++
++    def test_opt_in_does_not_extend_deadline(self):
++        self.exercise("deadline")
++
++    def test_opt_in_respects_operator_drain(self):
++        self.exercise("drain")
++
++    def test_opt_in_rejects_external_provider(self):
++        self.exercise("external")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index f793fb43171b890c57b0d6d6bf7b7ad9f7dd5dee..585a0f1ff93e93b55cf865e5f8d9e085e824b88f 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -89,21 +89,27 @@ def maintenance(j, cfg, controls):
+         return dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+
+
+ class Cognition:
+     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
+-    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None):
++    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None,
++                 listen_when_quiet=False):
+         self.h, self.g = host, host.g
+         self.j, self.cfg = self.g.j, self.g.cfg
+         self.dm, self.notify, self.displayed = direct, notify, displayed
+         self.controls, self.grant = self.g.controls,self.g.grant
+         self.board = self.g.compiler.workspace
+         self.pauses = self.wait_for_event if wait is None else wait
+         require(self.board and self.grant.mode=="active" and
+                 self.grant.paired_dm==(direct is not None) and
+                 (not direct or direct.host is host) and
+                 (wait is None or self.grant.purpose=="synthetic"),"period_configuration")
++        require(type(listen_when_quiet) is bool and
++                (not listen_when_quiet or (self.grant.purpose == "synthetic" and direct is None
++                    and all(getattr(p, "external", True) is False for p in self.g.providers.values()))),
++                "quiet_listen_scope")
++        self.listen_when_quiet = listen_when_quiet
+         self.until_rest = self.next_tick = self.controls.monotonic()
+         self.next_open = self.until_rest
+         self.current = None
+         self.started = self.ended = self.opened = 0
+         self.foreground = self.projection = None
+@@ -424,11 +430,11 @@ class Cognition:
+         if self.controls.status("monolith") and not self.dm:
+             return "monolith_stopped"
+         if not self.dm:
+             if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
+                 return "time_margin"
+-            if not self.cfg.exploration and not self.candidates()[0]:
++            if not self.listen_when_quiet and not self.cfg.exploration and not self.candidates()[0]:
+                 return "quiet"
+         return None
+
+     async def publish(self):
+         if self.notify:

@@ -48,7 +48,7 @@ class Outbound:
         require(actual==dict(operation=op,version=version) and self.g.grant.paired_dm,
                 "no_correspondence")
         if op=="reply":
-            require(u["role"]=="responder" and u["readset"].get(CONVERSATION)==version and
+            require(u["role"]==("monolith" if self.g.cfg.unified_agency else "responder") and u["readset"].get(CONVERSATION)==version and
                     any(x.data.get("unit")==u["request"] and x.data["state"] in ACK
                         for x in self.j.items("reply").values()),"no_first_receipt")
         elif op=="answer":
@@ -64,8 +64,43 @@ class Outbound:
                     and not self.working and not self.ready() and
                     not self.j.get("followup",u["thread"]), "initiative_suspended")
 
+    def proposed_reply(self,u,version):
+        from .communication import pending
+        self.d.allowed()
+        require(self.g.cfg.unified_agency and u["role"]=="monolith" and self.current(version)
+                and not self.g.draining and self.g.valid(u) and u["readset"].get(CONVERSATION)==version,
+                "stale_message")
+        job=pending(self.j,u["thread"],version)
+        unit=self.j.get("unit",u["request"],required=True).data
+        require(unit["presented"] and unit["accounting"]=="known" and
+                unit["receipt"]["remote_end"] and unit["receipt"]["harness_end"],"unbound_product")
+        m=unit["manifest"]
+        require(job and m.get("communication")==dict(operation="reply",version=version)
+                and m.get("first_reply")==dict(ticket=job.data["id"],source=job.data["source"])
+                and not m["unshown_relevant"] and job.data["source"] in m["shown"],"reply_input")
+        return job.data
+
+    async def first(self,u,parts,version,guard):
+        from .direct import Reply
+        async with self.d.acting:
+            job=Reply(self.d,self.proposed_reply(u,version))
+            outcome=await job.first(u,parts,guard)
+            state=self.j.get("reply",job.id).data["state"]
+            tail=sorted((p.data["index"],p.data["state"]) for p in self.j.items("part").values()
+                        if p.data["request"]==u["request"] and p.data["purpose"]=="reply")
+            delivered=[state]+[s for _,s in tail]
+            if outcome and outcome.get("reason")=="tool_expired":
+                require(state in ACK and len(delivered)<len(parts)
+                        and tail==list(enumerate(outcome["parts"][:-1],2)),"partial_reply")
+                return dict(purpose="reply",parts=delivered+["withheld"],simulation=not self.d.real,
+                            requested=len(parts),reason="tool_expired")
+            return dict(purpose="reply",parts=delivered,simulation=not self.d.real)
+
     def product(self, u, op, text):
         version = u["manifest"].get("communication",{}).get("version")
+        if op=="reply":
+            self.proposed_reply(u,version)
+            return parse_product(text,self.g.grant.reply_parts,reply=True)[0],version
         self.check(u,op,version)
         parts,_ = parse_product(text,self.g.grant.reply_parts)
         return parts,version
@@ -168,15 +203,21 @@ class Outbound:
             await self.g.control("force")
         return state,ref,reason
 
-    async def group(self, u, op, parts, version, *, job=None):
-        require((op=="reply" and job is None) or
-                (op in ("share","answer") and job is not None and job.u is u and
+    async def group(self, u, op, parts, version, *, job=None, guard=None):
+        require((op=="reply" and job is None and
+                 ((guard is not None and self.g.cfg.unified_agency and u["role"]=="monolith")
+                  or (guard is None and not self.g.cfg.unified_agency and u["role"]=="responder"))) or
+                (op in ("share","answer") and guard is None and job is not None and job.u is u and
                  job.product==(op,parts,version)), "part_scope")
         def check():
+            if guard is not None:
+                guard()
             if job is not None:
                 job.check()
             self.check(u,op,version)
         def post_check():
+            if guard is not None:
+                guard()
             if job is not None:
                 job.check_admitted_post()
             self.check(u,op,version)

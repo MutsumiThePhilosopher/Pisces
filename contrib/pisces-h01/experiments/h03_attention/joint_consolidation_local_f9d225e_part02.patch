@@ -1,0 +1,107 @@
+diff --git a/contrib/pisces-h01/tests/test_local_projection.py b/contrib/pisces-h01/tests/test_local_projection.py
+new file mode 100644
+index 0000000..4a95695
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_local_projection.py
+@@ -0,0 +1,101 @@
++"""Local-only common projection routes evidence without buying a model unit."""
++
++from dataclasses import replace
++from types import SimpleNamespace
++
++from continuity_fixture import AsyncCase, invoke, message
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.native import Launch
++from pisces_h01.continuity.policy import Scheduling
++from pisces_h01.continuity.threads import Threads
++
++
++class LocalProjection(AsyncCase):
++    def test_local_signed_refresh_still_works_with_exhausted_semantic_budget(self):
++        async def run(j, tid, gate, provider):
++            original = message(tid, 1, "Observation one.")
++            current = await gate.inbox.receive(original)
++            threads = Threads(j)
++            private = threads.open(
++                "Private focus",
++                domains=("private",),
++                delta={"continuations": ["Private report."]},
++            )
++            threads.revise(
++                tid, 1, {"continuations": ["Continue checking measurements."]}
++            )
++            local = gate.native_producers
++            launch = Launch(
++                SimpleNamespace(g=gate, authorize=None), tid, "monolith", None, (), ()
++            )
++            self.assertEqual(
++                await launch.handle("background", {"args": ["fixture"], "body": None}),
++                {},
++            )
++            first = j.get("cursor", local.id, required=True).ref
++            self.assertFalse(provider.calls)
++            self.assertFalse(j.items("unit"))
++            self.assertFalse(j.items("session"))
++            self.assertFalse(j.items("action"))
++            self.assertFalse(j.items("reply"))
++            self.assertEqual(gate.ledger.remaining(), 1)
++            signed = j.get("cursor", local.id, required=True)
++            self.assertEqual(signed.ref, first)
++            self.assertEqual(
++                {x["channel"] for x in signed.data["sources"].values()},
++                {"observation", "continuation"},
++            )
++            refs = {x["coordinate"][1] for x in signed.data["sources"].values()}
++            self.assertIn(j.get("inbox", current, required=True).ref, refs)
++            self.assertNotIn(j.get("workset", private, required=True).ref, refs)
++            control = await gate.submit(invoke(tid))
++            self.assertTrue(control.usable, control.receipt.reason)
++            wire_manifest = provider.calls[-1][0].manifest
++            projected = next(
++                part
++                for part in wire_manifest["included"]
++                if part["kind"] == "image_workspace"
++            )
++            self.assertIn(first, projected["refs"])
++            self.assertEqual(gate.ledger.remaining(), 0)
++            calls = len(provider.calls)
++            revised = await gate.inbox.receive(
++                replace(
++                    original,
++                    revision=2,
++                    phase="edited",
++                    content="Observation two supersedes one.",
++                )
++            )
++            edited = await gate.project_local()
++            self.assertNotEqual(edited, first)
++            self.assertEqual(len(provider.calls), calls)
++            self.assertEqual(len(j.items("unit")), 1)
++            self.assertFalse(gate.ledger.pending())
++            signed = j.get("cursor", local.id, required=True)
++            refs = {x["coordinate"][1] for x in signed.data["sources"].values()}
++            self.assertIn(j.get("inbox", revised, required=True).ref, refs)
++            self.assertNotIn(j.get("inbox", current, required=True).ref, refs)
++            self.assertEqual(replay(self.control).checksum(), j.checksum())
++            await gate.control("force")
++            with self.assertRaises(Rejected):
++                await gate.project_local()
++
++        self.drive(
++            run,
++            calls=1,
++            receive=1024,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True, "synthetic_common_election": True},
++        )
++
++    def test_local_common_projection_disabled_by_default(self):
++        async def run(j, tid, gate, provider):
++            with self.assertRaisesRegex(Rejected, "local_projection_scope"):
++                await gate.project_local()
++            self.assertFalse(provider.calls)
++            self.assertFalse(j.items("unit"))
++
++        self.drive(run, calls=1, options={"workspace": True})

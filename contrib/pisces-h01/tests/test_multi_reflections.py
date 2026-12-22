@@ -4,13 +4,15 @@ from continuity_fixture import AsyncCase, invoke, message
 from pisces_h01.continuity.threads import Threads
 from pisces_h01.continuity.journal import replay
 from test_background_recovery import setup, seal
+from test_common_intention import opts
+from test_workspace import continuity
 from pisces_h01.continuity.scheduler import Scheduling
 
-def opts():
+
+def receipt_settings():
     return dict(calls=10,receive=1024,
                 scheduling=Scheduling(image_cognition=True,image_recall=False),
                 options=dict(workspace=True,multi_reflections=True))
-from test_workspace import continuity
 
 
 def settings():
@@ -31,6 +33,8 @@ def two(j,t):
 
 
 class MultipleReflection(AsyncCase):
+    configuration = staticmethod(receipt_settings)
+
     def test_empty_and_two_nominees_single_actual_election(self):
         async def run(j,t,g,p):
             ts=Threads(j)
@@ -43,7 +47,6 @@ class MultipleReflection(AsyncCase):
             a,b,other=two(j,t)
             candidates=g.image_cognition.idle_candidates()
             self.assertEqual({x[-1].thread for x in candidates},{t,other})
-            first=candidates[0][-1].thread
             board=g.compiler.workspace
             cap=1
             def collect(*_): return [],"normal",cap,8000,[],0
@@ -75,7 +78,7 @@ class MultipleReflection(AsyncCase):
                                               modified=False,completed=True)
                 self.assertIn(loser,{x[-1].thread for x in g.image_cognition.idle_candidates()})
                 self.assertEqual(replay(self.control).checksum(),j.checksum())
-        self.drive(run,**settings())
+        self.drive(run,**self.configuration())
 
     def test_revised_source_invalidates_unactivated_nominees(self):
         async def run(j,t,g,p):
@@ -90,4 +93,8 @@ class MultipleReflection(AsyncCase):
                 self.assertIsNone(g.image_cognition.idle())
                 self.assertFalse(p.calls)
                 self.assertEqual(replay(self.control).checksum(),j.checksum())
-        self.drive(run,**settings())
+        self.drive(run,**self.configuration())
+
+
+class CommonMultipleReflection(MultipleReflection):
+    configuration = staticmethod(settings)

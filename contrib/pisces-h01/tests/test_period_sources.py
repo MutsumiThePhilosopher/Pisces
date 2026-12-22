@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from native import BASE
 from pisces_h01.codec import Rejected,hashed
+from pisces_h01 import limits
 from pisces_h01.continuity.journal import uuid4
 from sandbox import managed_period as owner,period_sources as sources,sealed
 from test_dual_vault import old_checkout,run
@@ -71,7 +72,8 @@ class BeforeRelease(unittest.TestCase):
             # Only the synthetic round budget changes; no fast clock.
             schedule=owner.Window.simulation
             with patch.object(sources,"receive",delayed), patch.object(
-                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)):
+                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)), patch.object(
+                    limits,"operator",return_value=limits.Limits(rest_seconds=300)):
                 owner.entry("offline-owl",str(slot))
             (rid,ordinal),=seen
             path,=slot.glob("v2-*")

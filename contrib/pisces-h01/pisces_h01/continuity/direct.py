@@ -54,7 +54,8 @@ def origin(n, c, g, body):
 
 
 class Paired:
-    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None, link=None):
+    def __init__(self, host, store, period_start, *, real=False, route=None, after_durable=None,
+                 link=None, synthetic_unified=False):
         self.host, self.g, self.j = host,host.g,host.g.j
         self.n, self.c = host.n,host.c
         self.store, self.start, self.real = store,period_start,real
@@ -69,6 +70,11 @@ class Paired:
         self.queued = asyncio.Event()
         self.outbound_event = asyncio.Event()
         self.link=link
+        self.synthetic_unified=synthetic_unified
+        require(type(synthetic_unified) is bool, "unified_scope")
+        if synthetic_unified:
+            from .unified_reply import scope
+            scope(self)
         self.allowed()
         require(type(real) is bool and self.g.grant.paired_dm and type(period_start) is int and
                 self.c.cfg["identity_scope"]=="single_user" and self.n.name=="pisces" and
@@ -215,6 +221,9 @@ class Paired:
                             segment=segment,revision=state["revision"],
                             created=self.j.clock(), received=item.data["received"], state="queued",
                             version=deps.version(CONVERSATION), lease=None, ordinal=item.data["ordinal"])
+                if self.g.cfg.unified_agency:
+                    data["author"]=next((tid for tid in threads if tid!=self.thread and
+                                         not self.j.get("followup",tid)),None)
                 await asyncio.to_thread(self.j.emit,"reply.queued", [change("reply",ident,None,data)],
                     [anchor,row["step_id"],item.ref], dict(id=ident))
             self.host.wake.set()
@@ -246,9 +255,14 @@ class Paired:
             await self.transition(other[-1]["id"],("queued",),"queued",version=version)
         self.host.wake.set()
 
-    async def transition(self, ident, expected, state, *, refs=(), **details):
+    async def transition(self, ident, expected, state, *, refs=(), guard=None, **details):
         async with self.change:
+            if guard:
+                guard()
             row = self.j.get("reply",ident,required=True)
+            if state=="dropped" and details.get("reason") in ("edited","deleted","gap") and row.data["state"]!="queued":
+                # A simultaneous grouping or claim already consumed this queued row.
+                return
             require(row.data["state"] in expected and row.data["state"] not in DEAD, "reply_conflict")
             data = dict(row.data, state=state, updated=self.j.clock(), **details)
             event = {"simulated":"reconciled","skipped":"failed"}.get(state,state)
@@ -256,7 +270,8 @@ class Paired:
                      [change("reply",ident,row,data)], [row.ref,*refs],dict(id=ident, state=state))
 
     async def reauthorize(self):
-        """One verified, unsubmitted ticket. Never resume a draft or a delivery lease."""
+        """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
+        require(not self.g.cfg.unified_agency,"legacy_reply_catchup")
         from .policy import MIXED
         if self.error or self.pending_dm:
             return
@@ -339,7 +354,8 @@ class Paired:
             elif x["state"] in ("composing","composed"):
                 messages = await asyncio.to_thread(self.n.rows,"message")
                 posted = [r for r in messages if r.get("reply_to")==x["incoming"]]
-                await self.transition(ident,(x["state"],),"unknown" if posted else "queued",
+                retry="failed" if self.g.cfg.unified_agency else "queued"
+                await self.transition(ident,(x["state"],),"unknown" if posted else retry,
                                       reason="prior_native_attempt" if posted else "claim_lost",
                                       lease=None)
 
@@ -356,7 +372,45 @@ class Paired:
                        if r.data["state"]=="queued" and r.data["grant"]==self.j.grant),
                       key=lambda r:r["ordinal"])
 
+    def mailbox_count(self):
+        """Keep quiet drain blocked while an autonomous first answer owns a lease."""
+        states=("queued",*IN_FLIGHT) if self.g.cfg.unified_agency else ("queued",)
+        return sum(row.data["grant"]==self.j.grant and row.data["state"] in states
+                   for row in self.j.items("reply").values())
+
+    async def assign(self, tid, *, expected=None):
+        """Assign one frontier. A finished proposal can only confirm its existing author."""
+        require(self.g.cfg.unified_agency and tid!=self.thread and
+                not self.j.get("followup",tid),"unified_author")
+        async with self.change:
+            jobs=self.ready()
+            if (not jobs or self.pending_dm or self.error or not
+                    self.g.inbox.deps.valid({CONVERSATION:jobs[-1]["version"]})):
+                require(expected is None,"superseded")
+                return None
+            latest=jobs[-1]
+            require(expected is None or (latest["id"]==expected and latest.get("author")==tid),
+                    "superseded")
+            changes=[]
+            refs=[]
+            now=self.j.clock()
+            for job in jobs:
+                row=self.j.get("reply",job["id"],required=True)
+                if job["id"]!=latest["id"]:
+                    data=dict(job,state="dropped",reason="grouped",grouped_into=latest["id"])
+                elif job.get("author")!=tid:
+                    data=dict(job,author=tid)
+                else:
+                    continue
+                changes.append(change("reply",job["id"],row,dict(data,updated=now)))
+                refs.append(row.ref)
+            if changes:
+                await asyncio.to_thread(self.j.emit,"reply.queued",changes,refs,
+                        dict(id=latest["id"],author=tid,grouped=len(jobs)-1))
+            return latest["version"]
+
     async def respond(self):
+        require(not self.g.cfg.unified_agency,"unified_author")
         async with self.acting:
             self.allowed()
             require(not self.pending_dm and not self.error,"inbox_not_current")
@@ -368,6 +422,9 @@ class Paired:
                                       grouped_into=jobs[-1]["id"])
             if not self.g.ledger.remaining() or not self.g.controls.room("responder"):
                 return None
+            if self.synthetic_unified:
+                from .unified_reply import run
+                return await run(self, jobs[-1])
             job = Reply(self,jobs[-1])
             incoming = [x for x in await asyncio.to_thread(self.n.rows,"message")
                         if x["step_id"]==job.incoming]
@@ -423,6 +480,7 @@ class Reply:
         self.allow_notes = False
         self.compose = self.delivery = None
         self.parts, self.work = (), None
+        self.tool_guard = None
 
     def authorize_catchup(self,trigger):
         from ..codec import native_time
@@ -451,9 +509,16 @@ class Reply:
         return ("DEFER: "+self.work+"\n" if self.work else "")+self.parts[0]
 
     def check(self, role="responder"):
+        if self.tool_guard is not None:
+            self.tool_guard()
         self.d.allowed()
+        if self.g.cfg.unified_agency:
+            self.g.controls.check("monolith")
         self.g.controls.check(role)
         row = self.j.get("reply",self.id,required=True).data
+        if self.g.cfg.unified_agency:
+            require(row.get("author")==self.data.get("author") and row["version"]==self.data["version"]
+                    and row["ticket"]==self.ticket and row["lease"]==self.lease,"superseded")
         if role=="notes":
             require(self.allow_notes and row["state"] in ("sent","simulated"),"notes_denied")
         else:
@@ -475,21 +540,57 @@ class Reply:
                 e.compose(self.ticket,self.d.writer)
                 self.exchange = e
         self.check()
-        return self.n.append("reply_claim", source="responder",trigger_step=self.incoming,
+        return self.n.append("reply_claim", source=self.envelope["role"],trigger_step=self.incoming,
                              content="Claimed current composition.")
 
+    async def first(self, unit, parts, guard):
+        """Only a sealed Monolith action may acquire a first-post lease here."""
+        self.tool_guard = guard
+        guard()
+        self.check("monolith")
+        require(self.g.cfg.unified_agency and unit["role"]=="monolith" and
+                self.data["author"]==unit["thread"],"unified_author")
+        # A burst can arrive mid-stretch, before the scheduler runs again.
+        await self.d.assign(unit["thread"],expected=self.id)
+        guard()
+        self.check("monolith")
+        if not parts:
+            await self.d.transition(self.id,("queued",),"no_reply",reason="explicit",guard=self.check,
+                unit=unit["request"],ended=self.j.clock(),refs=[self.j.get("unit",unit["request"]).ref])
+            return
+        await asyncio.to_thread(protect,self.c,parts,conversation=True)
+        guard()
+        self.parts=parts
+        try:
+            await self._claim(unit,unit["manifest"])
+            await self.compose_text(parts[0])
+            guard()
+            self.check("monolith")
+            await asyncio.to_thread(self.n.call,"chat","reply","--reply-to",self.incoming,
+                                    self.ticket["address"],data=parts[0])
+            return await self.complete()
+        finally:
+            if self.lease:
+                await self.close(None,1)
+
     async def claim(self, packet):
-        e = packet.envelope
+        require(not self.g.cfg.unified_agency,"unified_author")
+        await self._claim(packet.envelope,packet.manifest)
+
+    async def _claim(self,e,manifest):
         self.check(e["role"])
         if e["role"]=="notes":
             return
-        require(e["role"]=="responder" and not self.lease and
+        require(e["role"]==("monolith" if self.g.cfg.unified_agency else "responder") and not self.lease and
                 e["readset"].get(CONVERSATION)==self.data["version"] and
-                not packet.manifest["unshown_relevant"] and
-                self.data["source"] in packet.manifest["shown"], "reply_input")
-        self.envelope, self.lease, self.compose = e,uuid4(),self.j.clock()
-        await self.d.transition(self.id,("queued",),"composing", lease=self.lease,
+                not manifest["unshown_relevant"] and
+                self.data["source"] in manifest["shown"], "reply_input")
+        lease=uuid4()
+        self.compose=self.j.clock()
+        await self.d.transition(self.id,("queued",),"composing", lease=lease,
+                                guard=self.check if self.g.cfg.unified_agency else None,
                                 unit=e["request"], claimed=self.compose)
+        self.envelope,self.lease=e,lease
         await asyncio.to_thread(self._begin)
 
     def _submit(self, packet):
@@ -528,16 +629,22 @@ class Reply:
                 self.g.valid(self.envelope) and
                 launch.latest["responder"]["request"]==self.envelope["request"], "stale_draft")
         if op=="reply":
-            require(not self.text and self.parts and body==self.parts[0],"changed_primary")
-            text = native.verified_body(body)
-            await asyncio.to_thread(protect,self.c,(text,),conversation=True)
-            self.text = hashed(text)
-            await self.d.transition(self.id,("composing",),"composed", composed=self.j.clock(),
-                                    refs=[self.j.get("unit",self.envelope["request"]).ref],
-                                    body_hash=self.text)
-            self.check()
-            return {}
+            return await self.compose_text(body)
         require(op=="complete" and not body and self.text, "wrong_hook")
+        return await self.complete()
+
+    async def compose_text(self,body):
+        require(not self.text and self.parts and body==self.parts[0],"changed_primary")
+        text = native.verified_body(body)
+        await asyncio.to_thread(protect,self.c,(text,),conversation=True)
+        self.text = hashed(text)
+        await self.d.transition(self.id,("composing",),"composed", composed=self.j.clock(),
+                                refs=[self.j.get("unit",self.envelope["request"]).ref],
+                                body_hash=self.text)
+        self.check()
+        return {}
+
+    async def complete(self):
         rows = await asyncio.to_thread(self.n.rows)
         matches = [(k,v) for k,v in enumerate(rows) if v.get("type")=="message" and
                    v.get("reply_to")==self.incoming]
@@ -580,7 +687,14 @@ class Reply:
         if action:
             await self.d.outbound.open(self,action,self.parts[0])
         elif len(self.parts)>1:
-            result=await self.d.outbound.group(self.envelope,"reply",self.parts[1:],self.data["version"])
+            # The first reply lease is closed. Each new part still needs
+            # the original job's live execution budget.
+            result=await self.d.outbound.group(self.envelope,"reply",self.parts[1:],self.data["version"],
+                                               guard=self.tool_guard)
+            if self.tool_guard and result.get("reason")=="tool_expired":
+                require(result["parts"][-1:] == ["withheld"] and
+                        all(s in ACK for s in result["parts"][:-1]),"partial_reply")
+                return result
             require(len(result["parts"])==len(self.parts)-1 and
                     all(s in ACK for s in result["parts"]),"partial_reply")
         return {}
@@ -588,6 +702,8 @@ class Reply:
     async def close(self, launch, rc):
         record = self.j.get("reply",self.id).data
         s = record["state"]
+        if self.g.cfg.unified_agency and (not self.lease or record["lease"]!=self.lease):
+            return
         if s in DEAD:
             return
         state, reason = "failed","no_completion"

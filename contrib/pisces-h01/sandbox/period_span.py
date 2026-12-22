@@ -374,10 +374,11 @@ def verified_terra(profile,limit):
     return replace(profile,verified_window_tokens=limit)
 
 
-def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,terra_verified=None,terra_target_tokens=None,unlimited=False):
+def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=None,owl=None,
+               terra_verified=None,terra_target_tokens=None,agency=None,unlimited=False):
     if output is None:
         output=prior.backends["deepseek"].max_output
-    require(type(unlimited) is bool and (not unlimited or prior.managed_image and owl==OWL)
+    require(type(unlimited) is bool and (not unlimited or owl==OWL)
             and balance.room(output,target=target) and 0<=balance.groups and (unlimited or balance.groups<=3) and
             MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
             "insufficient_span")
@@ -400,7 +401,10 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     b=verified_terra(b,terra_verified)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
     require(owl is None or owl==OWL and target==524288,"owl_authority")
-    schedule=replace(schedule,image_cognition=owl==OWL)
+    from .period_epoch import UNIFIED
+    require(agency is None or agency==UNIFIED and owl==OWL,"agency_authority")
+    schedule=replace(schedule,image_cognition=owl==OWL,shared_mind=agency==UNIFIED,
+                     unified_agency=agency==UNIFIED)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
@@ -419,11 +423,12 @@ class Span:
     def __init__(self,base,guard,report,raw):
         from . import deep_trial,managed_period as owner,period_observer,period_epoch
         require(not os.geteuid() and period_service.parent(base,guard),"operator_only")
-        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading","refresh"))
+        self.obj=o=fields(parse(raw,2048),KEYS,EXTRA+("incident","window","withdrawal","context","pair","funding","owl","reviewed","reading","refresh","agency"))
         refresh.fee(o)
         self.review=self.window=ancestor=None
         self.inbox_start=self.start=millis()//1000
         self.funded=o["schema"] in period_epoch.SCHEMAS
+        require("agency" not in o or self.funded,"agency_authority")
         self.terminal=report.get("terminal_review")
         require(self.funded or not self.terminal,"unexpected_review")
         self.crossing=report.get("crossed_review")
@@ -559,7 +564,8 @@ class Span:
         require(not os.path.lexists(p.base/("v2-"+ident)),"period_used")
         g=next_grant(self.prior,self.balance,ident,p.started,p.until,p.controls,live=True,output=self.output,
                      target=requested_window(o),owl=o.get("owl"),terra_verified=terra_bound(o),
-                     terra_target_tokens=terra_target(o),unlimited=period_epoch.unbounded_sharing(o))
+                     terra_target_tokens=terra_target(o),agency=o.get("agency"),
+                     unlimited=period_epoch.unbounded_sharing(o))
         g=period_epoch.cadence.authorize(o,g)
         if g.web_reads:
             from . import web_gate
@@ -594,6 +600,8 @@ class Span:
         if "owl" in o:
             require(g.managed_image and self.funded,"owl_authority")
             p.carry["owl"]=o["owl"]
+        if "agency" in o:
+            p.carry["agency"]=o["agency"]
         if "reading" in o:
             from pisces_h01.continuity.policy import private_sources_allowed
             require(private_sources_allowed(g), "source_scope")
@@ -643,7 +651,7 @@ def run(slot,base,guard,report,raw,check):
              report,compat=True,paired=True,authority=raw,dual=True,span=s))
         g=p.continuity.grant
         if check:
-            return dict(period_pair.describe(g),span_until=s.obj["until"],span_start=s.start,rest_ms=g.rest_ms,
+            return dict(period_pair.describe(g),unified_agency=g.scheduling.unified_agency,span_until=s.obj["until"],span_start=s.start,rest_ms=g.rest_ms,
                         terra_spent=s.balance.terra,terra_limit=TERRA_TOTAL,terra_hold=TERRA_HOLD,
                         previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)
         if not s.index:

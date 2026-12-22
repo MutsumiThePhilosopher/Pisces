@@ -1,0 +1,9 @@
+# Keep a losing continuation eligible within the same native segment
+
+Review-only patch after the exact carrier correction: `continuation_retention_b4f5d1a_review.patch` SHA256 c087baa1d6aebad940f92a0cedd32e4cd69f6c9f146c9f742fd11aa36d5cb81c. Pinned original local tested tree 5ed49dec5556eb610fd033da32478a08e41fc980/f0fcae8f86a2b791c43ebac5bc7ac815dc743d50. Independent application to standalone carrier tree 775e1d2835883266edb117d1d0b2f001b84e9557 yields e0e19d1b9a3ee110f9bc3392b2c83a8903edd26d without earlier diagnostic test patches.
+
+Original actual Gateway 2/2 fail: same segment receives continual sensory input, unresolved continuation missed forever; compile-only empty frame also loses it. New 5/5 PASS (46.368s) real Gateway with synthetic local providers and three prior regressions 3/3 PASS (23.623s). Deferred signed candidate ref remains eligible until an exact successful presentable receipt; no duplicate after actual consume. An unselected or merely compiled card, revoked material or independent second backend cannot retire it. Two independent backend paths receive the same signed observation while first continuation remains pending; this does not establish one unified election or native dispatcher concurrency. Signed replay retained. No real model, actual deployment or external side effects.
+
+## Reproducing the review
+
+The local copy of `continuation_retention_b4f5d1a_review.patch` omits Git mail footers where present and normalizes blank context lines. Its SHA256 is `c087baa1d6aebad940f92a0cedd32e4cd69f6c9f146c9f742fd11aa36d5cb81c`. The original in `c65fdab` has SHA256 `1a2e91e097fead3fc5723a9c46c98eba6d512ee08435d2466548b7bbb59c41b9`. Both copies yielded tree `e0e19d1b9a3ee110f9bc3392b2c83a8903edd26d` from tree `775e1d2835883266edb117d1d0b2f001b84e9557` in independent Git indexes.

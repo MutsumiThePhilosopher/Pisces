@@ -96,6 +96,48 @@ class Epoch(unittest.TestCase):
         with self.assertRaises(Rejected):
             self.bind(owl=epoch.OWL,context=dict(self.obj["context"],target_tokens=65536))
 
+    def test_verbatim_device_requires_new_explicit_terms_same_owner_and_no_inferred_upgrade(self):
+        from sandbox.period_pair import DISPLAY,ORIGINAL
+        stamp,spent,_=self.bind(owl=epoch.OWL,material=ORIGINAL)
+        self.assertNotEqual(stamp,self.bind(owl=epoch.OWL)[0])
+        plain=dict(self.obj,owl=epoch.OWL)
+        obj=dict(plain,material=ORIGINAL)
+        self.assertEqual(plain["material"],DISPLAY)
+        grant=span.next_grant(self.template[0],spent,uuid4(),self.now,self.now+10800,
+                              self.c.c,output=FLASH_LONG,target=meter.TARGET,live=False,owl=epoch.OWL)
+        carry={k:obj[k] for k in ("owl","target","material")}
+        epoch.check_agency(obj,carry,grant)
+        for changes in (dict(material="enabled"),dict(material=ORIGINAL,owl=None),
+                        dict(material=ORIGINAL,target=hashed(uuid4()))):
+            with self.subTest(changes=changes),self.assertRaises(Rejected):
+                self.bind(**({"owl":epoch.OWL} | changes))
+        with self.assertRaises(Rejected):
+            self.bind(material=ORIGINAL)
+        follow=dict(obj,schema=epoch.CONTINUE,allow=epoch.FOLLOW)
+        self.assertTrue(epoch.same_scope(follow,obj))
+        self.assertFalse(epoch.same_scope(follow,plain))
+        for wrong in (dict(carry,target=hashed(uuid4())),dict(carry,material=DISPLAY),
+                      dict(carry,owl=None)):
+            with self.assertRaises(Rejected):
+                epoch.check_agency(obj,wrong,grant)
+        with self.assertRaises(Rejected):
+            epoch.check_agency(plain,carry,grant)
+
+    def test_unified_needs_explicit_authority(self):
+        _,spent,_=self.bind(owl=epoch.OWL,agency=epoch.UNIFIED)
+        for values in (dict(agency=epoch.UNIFIED),dict(owl=epoch.OWL,agency=True),
+                       dict(owl=epoch.OWL,agency=None)):
+            with self.assertRaises(Rejected):
+                self.bind(**values)
+        old=dict(self.obj,owl=epoch.OWL)
+        self.assertFalse(epoch.same_scope(dict(old,schema=epoch.CONTINUE,agency=epoch.UNIFIED),old))
+        g=span.next_grant(self.template[0],spent,uuid4(),self.now,self.now+10800,self.c.c,
+            output=FLASH_LONG,target=meter.TARGET,live=False,owl=epoch.OWL,agency=epoch.UNIFIED)
+        self.assertTrue(g.scheduling.unified_agency and g.scheduling.shared_mind)
+        self.assertEqual(Grant.load(json.loads(canonical(asdict(g)))),g)
+        self.assertNotEqual(g.fingerprint,replace(g,scheduling=replace(g.scheduling,
+            unified_agency=False)).fingerprint)
+
     def test_checked_terra_subwindow_keeps_owl_and_flash_scope(self):
         context=dict(self.obj["context"],terra_verified_tokens=262144)
         self.bind(context=context,owl=epoch.OWL)

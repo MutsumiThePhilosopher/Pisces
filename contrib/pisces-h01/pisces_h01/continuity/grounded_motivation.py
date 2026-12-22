@@ -21,10 +21,10 @@ def observation(j, ref, allowed):
     return o,set(parents(e,detail))
 
 
-def covered_feedback(j,row,active,marker,service,check_refs,allowed):
-    """Positive observed change is not semantic success; absence is UNKNOWN."""
+def _covered_pair(j,row,active,marker,service,check_refs,allowed,source):
+    """Existing signed service/observer proof shared by objective checks."""
     if not row or not isinstance(check_refs,(tuple,list)) or len(check_refs)!=2 or len(set(check_refs))!=2:
-        return "unknown",()
+        return None
     a,b=check_refs
     ea,eb,end=(j.events.get(r,{}) for r in (a,b,service))
     activation=j.events.get(row.ref,{})
@@ -32,7 +32,7 @@ def covered_feedback(j,row,active,marker,service,check_refs,allowed):
             and (end["epoch"],end["grant"])==(marker.get("epoch"),marker.get("grant"))
             and marker["through"]==activation.get("seq")
             and ea.get("seq",2**53)<=marker["through"]<eb.get("seq",0)<=end.get("seq",0)):
-        return "unknown",()
+        return None
     payload=j.detail(service)
     rows=[c["data"] for c in payload["changes"] if c["collection"]=="service"]
     if (payload["facts"].get("thread")!=active["thread"] or payload["facts"].get("role")!="monolith"
@@ -40,7 +40,7 @@ def covered_feedback(j,row,active,marker,service,check_refs,allowed):
             or rows[0].get("role")!="monolith" or rows[0].get("state")!="closed"
             or rows[0].get("owner")!=marker.get("epoch") or rows[0].get("reason")!="local_final"
             or rows[0].get("code")!=0 or rows[0].get("errors")!=[]):
-        return "unknown",()
+        return None
     links=parents(end,payload)
     acquired=[]
     for ref in links:
@@ -54,15 +54,23 @@ def covered_feedback(j,row,active,marker,service,check_refs,allowed):
                    for c in detail["changes"]):
                 acquired.append(ref)
     if len(acquired)!=1:
-        return "unknown",()
+        return None
     aa,bb=observation(j,a,allowed),observation(j,b,allowed)
     if not aa or not bb:
-        return "unknown",()
+        return None
     oa,ra=aa
     ob,rb=bb
-    if not (oa["source"]==ob["source"]=="synthetic.h02-check" and oa["segment"]!=ob["segment"]
+    if not (oa["source"]==ob["source"]==source and oa["segment"]!=ob["segment"]
             and oa["threads"]==ob["threads"]==[active["thread"]] and {row.ref,a,acquired[0]}<=rb):
-        return "unknown",()
+        return None
+    return oa,ob,(a,b)
+
+
+def covered_feedback(j,row,active,marker,service,check_refs,allowed):
+    """Positive observed change is not semantic success; absence is UNKNOWN."""
+    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,"synthetic.h02-check")
+    if not pair:return "unknown",()
+    oa,ob,roots=pair
     try:
         x,y=json.loads(oa["content"]),json.loads(ob["content"])
     except (ValueError,TypeError):
@@ -71,7 +79,79 @@ def covered_feedback(j,row,active,marker,service,check_refs,allowed):
                and type(z["value_digest"]) is str and len(z["value_digest"])==64
                and all(c in "0123456789abcdef" for c in z["value_digest"]) for z in (x,y)):
         return "unknown",()
-    return ("unchanged" if x==y else "useful"),(a,b)
+    return ("unchanged" if x==y else "useful"),roots
+
+
+def probe_identity(raw,hypotheses,work_refs):
+    """Exact semantic/source fingerprint; unrelated deck updates do not reset novelty."""
+    return key("h02-probe",raw["id"],hashed([raw,hypotheses,list(work_refs)]))
+
+def covered_probe_feedback(j,row,active,marker,service,check_refs,allowed,deck):
+    """Only explicit synthetic observer binary evidence can resolve a probe.
+    Hash changes are irrelevant; no model self-assessment becomes a reward.
+    """
+    from math import log2
+    if not deck or deck.ref not in active["refs"] or not set(deck.domains)<=set(allowed):
+        return "unknown",()
+    w=j.get("workset",active["thread"])
+    if not w:return "unknown",()
+    im=w.data["material"].get("impression",{})
+    work_refs=tuple(dict.fromkeys((w.ref,*im.get("supports",()),*im.get("challenges",()))))
+    planned=next((p for p in deck.data["probes"] if p["thread"]==active["thread"] and
+                  probe_identity(p,deck.data["hypotheses"],work_refs)==active["id"]),None)
+    if not planned:return "unknown",()
+    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,"synthetic.h02-probe")
+    if not pair:return "unknown",()
+    oa,ob,roots=pair
+    try:
+        x,y=json.loads(oa["content"]),json.loads(ob["content"])
+        if (set(x)!={"target","unknown","value_digest"} or set(y)!={"target","positive","value_digest"}
+                or x["target"]!=active["id"] or y["target"]!=active["id"]
+                or x["unknown"] is not True or type(y["positive"]) is not bool):
+            return "unknown",()
+        if not all(isinstance(z["value_digest"],str) and len(z["value_digest"])==64 and
+                   all(c in "0123456789abcdef" for c in z["value_digest"]) for z in (x,y)):
+            return "unknown",()
+        weights={h["id"]:h["weight"] for h in deck.data["hypotheses"]}
+        likelihoods=dict(planned["likelihoods"])
+        if set(weights)!=set(likelihoods) or any(v<=0 for v in weights.values()):return "unknown",()
+        mass=sum(weights.values())
+        prior=[weights[k]/mass for k in weights]
+        post=[p*(likelihoods[k] if y["positive"] else 1-likelihoods[k]) for p,k in zip(prior,weights)]
+        norm=sum(post)
+        if not norm:return "unknown",()
+        entropy=lambda ps:-sum(p*log2(p) for p in ps if p>0)
+        delta=entropy(prior)-entropy([p/norm for p in post])
+        if delta>1e-9:return "useful",roots
+        if abs(delta)<=1e-9:return "unchanged",roots
+        return "unknown",()
+    except (KeyError,TypeError,ValueError,ZeroDivisionError,OverflowError):
+        return "unknown",()
+
+
+def feedback_ref_current(j,ref,allowed):
+    if observation(j,ref,allowed):return True
+    deck=j.get("cursor",key("image-probe-deck",j.control.root))
+    return bool(deck and deck.ref==ref and set(deck.domains)<=set(allowed))
+
+
+def probe_feedback_deck(j,ref,allowed):
+    """Recover the exact signed activation-to-current-deck proof."""
+    x=observation(j,ref,allowed)
+    if not x or x[0]["source"]!="synthetic.h02-probe":return None
+    try:target=json.loads(x[0]["content"])["target"]
+    except (ValueError,KeyError,TypeError):return None
+    deck=j.get("cursor",key("image-probe-deck",j.control.root))
+    if not deck or not set(deck.domains)<=set(allowed):return None
+    for parent in x[1]:
+        event=j.events.get(parent)
+        if not event or not set(event["domains"])<=set(allowed):continue
+        for c in j.detail(parent)["changes"]:
+            if c["collection"]=="cursor" and c["id"]==key("image-dmn",j.control.root):
+                act=c["data"].get("active") or {}
+                if act.get("kind")=="probe" and act.get("id")==target and deck.ref in act.get("refs",()):
+                    return deck.ref
+    return None
 
 
 def relation(j,t,w,allowed):

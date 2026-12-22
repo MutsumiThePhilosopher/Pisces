@@ -7,11 +7,12 @@ from pisces_h01.continuity.journal import Journal, change, replay, uuid4
 from pisces_h01.continuity.threads import Threads
 from pisces_h01.continuity import cognition_motivation as motivation
 from pisces_h01.continuity.grounded_motivation import observation
-from test_multi_reflections import settings, two
-from test_workspace import continuity
+from test_multi_reflections import receipt_settings, settings, two
 
 
 class EvidenceMotivation(AsyncCase):
+    configuration = staticmethod(settings)
+
     async def observe(self,j,g,t,source,segment,content,refs=(),revision=1,phase="final"):
         o=Observation(source,segment,revision,j.clock(),content,"synthetic",phase=phase,
                       coverage="covered",threads=(t,),refs=refs)
@@ -34,7 +35,7 @@ class EvidenceMotivation(AsyncCase):
         return j.get("service",ident).ref
 
     def options(self):
-        cfg=settings()
+        cfg=self.configuration()
         cfg.update(calls=14,duration=600000,journal=Journal(self.control,clock=self.clock,monotonic=lambda:self.clock()/1000),
                    clock=dict(now=self.clock,monotonic=lambda:self.clock()/1000))
         return cfg
@@ -184,3 +185,8 @@ class EvidenceMotivation(AsyncCase):
                 self.assertFalse(p.calls)
                 self.assertEqual(replay(self.control).checksum(),j.checksum())
         self.drive(run,**self.options())
+
+
+class ReceiptEvidenceMotivation(EvidenceMotivation):
+    """Keep the original single-provider receipt board under the same checks."""
+    configuration = staticmethod(receipt_settings)

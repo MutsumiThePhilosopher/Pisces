@@ -1,0 +1,1381 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_NATIVE_PROOF.md b/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_NATIVE_PROOF.md
+new file mode 100644
+index 0000000..1ddb253
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_NATIVE_PROOF.md
+@@ -0,0 +1,11 @@
++# One signed native Workspace selection, two consumers (limited offline proof)
++
++Pinned stable integrated candidate 32956f9 (tree b2f698895cf9ca816c3f5e676fb3190ff9a819d1). This independent opt-in candidate is not included in that stable handoff. Constructor option common_attention=True is allowed only for synthetic owner, two local non-external adapters with the exact same native synthetic domain, ordinary monolith nonpaired, image_cognition and broadcast enabled, image_recall disabled. Existing production/default behavior unchanged. No new scheduler, separate selector or durable authority.
++
++Workspace.refresh is the only attention election in this mode. It augments the existing bounded world producer pool before the existing board's capacity decision with signed current native Inbox stream and Workset continuation coordinates. No second per-invocation selection: CognitiveLoop.frame projects board.selected in order with exact scope, current-source and local role/thread relevance filters and local slots/byte capacity; no replacement is elected for hidden or omitted winners. Direct required sensory input and local workset/focus remain independent native paths, not duplicate common elections. The old native world source top64 and impression top8 input caps remain; there is no all-history or unbounded producer claim. Native producer pool over 256 hard rejects rather than silently discards. This is limited world/perception/continuation, not full recall/DMN and heterogeneous scopes.
++
++Common board ref is bound to exact image manifest with native card id/ref/body hash; raw carrier validation and original pre-egress/effect Gateway.valid check require same signed current generation and current source visibility/recipient. Same-event identical sensor text with distinct stream coordinates remains separate. A current-scope deletion invalidates stale authorization even before board rebuild; already presented history remains immutable. Credit only follows the existing actual usable image completion, not a selection, projection, or filtered loser. No production state or real API.
++
++Old actual two synthetic backend packets on stable code share one unchanged world board but carry distinct per-thread native selection event refs (expected FAIL 5.270s). First candidate 1/1 5.612s. Final 4/4 in 13.020s: two actual Gateway provider fixture packets share same board ref and selected coordinates; two same-label members of one signed batch retain separate carrier identity, forged carrier id rejects, private continuation excluded. Existing signed rank facts show local continuation loses on capacity without being lost. Deleting shared input yields immediate old authorization failure, local board.update creates next generation with zero model calls, A then gets continuation and actual access, B consumes only eligible current shared cards and receives no A access. Raw historical first presentation remains; replay agrees. Separate default mode remains per-request election and does not create proof, paired opt-in is rejected, mixed-domain Inbox aggregate cursor inheritance marks later edit private and existing export_denied rejects without new permit or provider calls. The original mixed-domain test error remains in raw log; no access fence relaxed.
++
++The independent Longhead report of forgetting why it had opened an already-recognized document/page is a distinct ongoing-intention capture/retrieval gap. Retaining an existing continuation candidate and sharing a board cannot prove original goals/questions were saved or later retrieved. Do not infer that symptom is solved. Still missing: true recall/DMN nominations inside this one board, globally competing per-thread proposals without unauthorized disclosure, candidate-level wait within a lane, native multi-process read-park and provider/identity acceptance. No real models, messages, deployment, GPU or namespace bypass.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_RECALL_PROOF.md b/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_RECALL_PROOF.md
+new file mode 100644
+index 0000000..125562c
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/COMMON_BOARD_RECALL_PROOF.md
+@@ -0,0 +1,11 @@
++# Shared current recall nominations in the same existing Workspace election
++
++Parent common proof ff6d95d, independent of stable H03 functional handoff. This increment removes only the common mode's previous image_recall-disabled guard; ordinary image/default behavior and exact synthetic/nonpaired/local dual adapter/one compatible domain checks remain. No additional selector, persistent authority, scheduler or separate history. Real common generation remains existing Workspace.board.
++
++For each admitted-scope eligible runnable thread, use its actual current signed topic/goal/note as cue to the existing bounded current-source _memory (max 192 typed candidates in two batches, at most 3 proposals). This is local producer nomination, not global attention allocation. Identical typed recall base (seed, linked excerpts, path) coalesces into one candidate with explicit query-owner thread/workset version coordinates and per-owner match reason, so identical evidence does not receive extra global votes from A and C. Aggregate these and other producers into the sole Workspace.refresh capacity cut. Source pool bound 256 explicitly rejects over-limit, query-owner count uses existing admitted bound; no hidden pre-selection by global attention, bounded original world producer top64/impressions8 remains.
++
++Only an authorized exact query owner receives the selected recall carrier. Other query owners' local context and IDs are not serialized in the carrier. Native exact row ref/hash/id, selected board generation, full actual recall evidence refs/citations and current source/claim/path checks remain bound through packet validation and Gateway current-source prewire/effect checks. Source or query-owner workset revision makes the old group stale until actual re-election. Receipt access is actual usable presentation only; existing verified image_impression_sources path requires complete source excerpt/current scope and now recognizes authoritative presented common recall. A B consumer cannot obtain A's recall by borrowing the common board ref.
++
++Old common proof explicitly rejected image_recall=True (red 1.532s). First new source test passed 5.563s; final joint suite 6/6 26.388s, including four existing common controls. Actual synthetic Gateway with two fresh shared sensors and one world source showed recall truly lost due capacity; removing sensor and local projection made one common selected older English recall for matching Chinese cues. Two matching query owners A/C shared exactly one native selected candidate and actual wire, legitimate retained citation and distinct access; unrelated B same generation got neither recall nor credit. Source correction retired old proof and actual next packet included only revised East ref; private text never entered deterministic fixture encoder. Separate test used actual Codex local stdio adapter and actual DeepSeek HTTP adapter, both fake peers; they received identical selected recall body and same common board/carrier proof with known accounting. No true semantic encoder quality or real model behavior claimed.
++
++This is bounded synthetic common producer integration, not installed identity or complete unique GWT. Native source metadata scanning and repeated local query nominations per board refresh still have a CPU cost; no claim of full archive search or general context compression. Per-thread different hit outcomes remain local proposals, not unauthorized cross-thread broadcast. DMN, per-candidate starvation/fair aging, multi-role ACL, native side read parking and original intent capture/retrieval remain beyond this proof; no real model, provider expense, external effect or deployment.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index eacf4a0..3cff3b3 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -80,6 +80,9 @@ class CognitiveLoop:
+                               pages=memory.MAX_PAGES)
+
+     def frame(self, inv, profile, *, slots=3, byte_cap=3200):
++        if getattr(self.g,"common_attention",False):
++            from .common_workspace import frame
++            return frame(self.g.compiler.workspace,inv,profile,slots,byte_cap)
+         j = self.j
+         t,w = Threads(j).get(inv.thread)
+         scope=set(t.domains+w.domains)|set(inv.domains)|{j._domain}
+@@ -369,10 +372,9 @@ class CognitiveLoop:
+                        refs,facts=dict(cognition_image=True,source="background",outcome=label))
+             return label
+
+-    def idle(self):
+-        """An idle opportunity can resume grounded local work, or do nothing."""
++    def idle_candidate(self):
++        """Read-only grounded producer proposal, before any runnable transition."""
+         j=self.j
+-        self.g.controls.check("monolith")
+         if self.g.draining or self.g.active or self.g.ledger.pending():
+             return None
+         current, old, state=self._idle_state()
+@@ -413,7 +415,24 @@ class CognitiveLoop:
+                     self.g.ledger.remaining(),1,frozenset(viewers)),state,hypothesis,probes,tuple(wanders))
+         if outcome.kind=="noop":
+             return None
+-        t=selected[outcome.thread]
++        return current,state,selected[outcome.thread],outcome
++
++    def idle(self):
++        j=self.j
++        self.g.controls.check("monolith")
++        with j._mutex:
++            return self._activate_idle()
++
++    def _activate_idle(self):
++        j=self.j
++        candidate=self.idle_candidate()
++        if candidate is None:
++            return None
++        current,state,t,outcome=candidate
++        if self.g.common_attention:
++            from .common_workspace import selected_reflection
++            if not selected_reflection(self.g.compiler.workspace,outcome.thread):
++                return None
+         saved=dict(history=[asdict(x) for x in state.history],deferred=[asdict(x) for x in state.deferred],
+                    active=asdict(outcome),activation=dict(epoch=j.epoch,grant=j.grant,
+                             through=len(j.order)+1,at=j.clock(),workset=j.get("workset",outcome.thread,required=True).ref))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 05c04b4..c70e9e6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -362,6 +362,8 @@ class Cognition:
+         if not tickets and self.g.image_cognition and not (managed and fresh):
+             if not self.cfg.exploration or now<self.next_open:
+                 return
++            if self.g.common_attention:
++                await self.board.update()
+             tid=await asyncio.to_thread(self.g.image_cognition.idle)
+             if tid:
+                 self.next_open=now+self.cfg.idle_ms/1000
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+new file mode 100644
+index 0000000..170e888
+--- /dev/null
++++ b/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py
+@@ -0,0 +1,357 @@
++"""Scoped synthetic proof of one native Workspace election, not another board.
++
++Only the existing Workspace publisher ranks and signs. This module nominates
++native source coordinates before its capacity cut, then filters that one
++selection for an eligible consumer. No independent scheduler or state store.
++"""
++from ..codec import Rejected, hashed, key, require
++from .journal import safe
++from .cognition_attention import charge
++
++NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect"}
++POOL_LIMIT=256
++
++
++class BackgroundNotSelected(Rejected):
++    """Current common board withheld an active local background request before reserve."""
++
++
++def scope(g):
++    return {g.j._domain}
++
++
++def in_scope(g, row):
++    return bool(row and set(row.domains)==scope(g))
++
++
++def saved_intention(t,w):
++    """Only explicit unfinished material; a title or page alone is no intention."""
++    material=w.data["material"]
++    continuation=material.get("continuations",())
++    if not (continuation or t.data.get("next_action") or material.get("questions")
++            or (t.data.get("goal") and material.get("open"))):
++        return None
++    value={k:t.data[k] for k in ("topic","goal","next_action") if t.data.get(k)}
++    value.update((k,material[k]) for k in ("questions","open","position") if material.get(k))
++    if continuation:
++        value["last"]=continuation[-1]
++    value.update(version=w.version,thread_revision=t.version)
++    return value
++
++
++
++def reflection(board):
++    """Existing grounded active non-probe proposal, not a second idle selector."""
++    j,g=board.j,board.g
++    row,info,_=g.image_cognition._idle_state()
++    active=info.get("active")
++    marker=info.get("activation",{})
++    if not active:
++        from dataclasses import asdict
++        candidate=g.image_cognition.idle_candidate()
++        if not candidate:
++            return None
++        _,_,t,outcome=candidate
++        if outcome.kind not in ("wander","resume") or outcome.scope!=j._domain:
++            return None
++        w=j.get("workset",outcome.thread)
++        if not in_scope(g,t) or not in_scope(g,w) or not g.image_cognition.fresh_refs(outcome.refs,scope(g)):
++            return None
++        active=asdict(outcome)
++        active["refs"]=list(active["refs"])
++        return w,outcome.thread,active,list(dict.fromkeys([w.ref,*outcome.refs,t.ref]))
++    if (not in_scope(g,row) or not active or active["kind"] not in ("wander","resume")
++            or active["scope"]!=j._domain or marker.get("epoch")!=j.epoch
++            or marker.get("grant")!=j.grant or not g.image_cognition.fresh_activation(marker)
++            or not g.image_cognition.fresh_refs(active["refs"],scope(g))):
++        return None
++    target=active["thread"]
++    t,w=j.get("thread",target),j.get("workset",target)
++    if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]!="runnable"
++            or j.get("followup",target) or j.get("migration",target)
++            or marker.get("workset")!=w.ref):
++        return None
++    return row,target,dict(active),list(dict.fromkeys([row.ref,*active["refs"],t.ref,w.ref]))
++
++
++def unactivated_preview(board,ident,row):
++    """A signed, still-current preview cannot have been an active presentation."""
++    from .workspace import seen
++    item=row.data["content"]
++    if item["kind"]!="common_reflection" or board.g.image_cognition._idle_state()[1].get("active"):
++        return False
++    t,w=board.j.get("thread",item["target"]),board.j.get("workset",item["target"])
++    access=board.j.get("access",seen(item["target"],ident))
++    return bool(t and w and t.data["state"]=="dormant" and item["refs"][0]==w.ref
++                and not (access and access.data["ref"]==row.ref)
++                and source_current(board,item))
++
++def selected_reflection(board,thread):
++    """Only the existing current board selection may admit an idle proposal."""
++    selected=board.j.get("cursor","board")
++    if not selected:
++        return False
++    for ident in selected.data["selected"]:
++        row=board.j.get("workspace",ident)
++        if (row and row.data["content"]["kind"]=="common_reflection" and board.alive(row,ident)
++                and source_current(board,row.data["content"],thread)):
++            return True
++    return False
++
++
++def nominations(board, now):
++    """Current sources only, no reader-specific replacement after selection."""
++    from .workspace import optional
++    j,g=board.j,board.g
++    out=[]
++    def append(kind,source,target,value,score,expiry=None,refs=None):
++        require(len(out)<POOL_LIMIT,"common_nomination_limit")
++        candidate=optional(kind,value,refs or [source.ref],j.events[source.ref]["ingested"],score)
++        candidate.update(id=key("common-native",kind,target),target=target,expires_at=expiry)
++        out.append(candidate)
++    with j._mutex:
++        for stream,head in j.items("stream").items():
++            if not in_scope(g,head) or head.data["phase"] not in ("final","edited"):
++                continue
++            row=j.get("inbox",head.data["id"])
++            if not in_scope(g,row):
++                continue
++            obs=row.data["observation"]
++            expiry=row.data["received"]+g.cfg.fresh_ms
++            if obs["source"]=="paired.dm" or not obs["threads"] or expiry<=now:
++                continue
++            append("common_observation",row,stream,
++                   dict(content=obs["content"][:360],revision=obs["revision"],phase=obs["phase"]),
++                   .95,expiry)
++        for tid,w in j.items("workset").items():
++            t=j.get("thread",tid)
++            if (not in_scope(g,w) or not in_scope(g,t) or t.data["state"]=="archived"
++                    or j.get("followup",tid) or j.get("migration",tid)):
++                continue
++            intent=saved_intention(t,w)
++            if intent:
++                append("common_continuation",w,tid,intent,.8,
++                       refs=list(dict.fromkeys([w.ref,t.ref])))
++        if active:=reflection(board):
++            row,target,value,refs=active
++            append("common_reflection",row,target,value,.84,refs=refs)
++        if g.cfg.image_recall:
++            # Query generation is producer-local nomination, not a second
++            # attention election. Coalesce identical typed evidence for all
++            # matching current query owners before the one board capacity cut.
++            groups={}
++            count=0
++            for tid,t in j.items("thread").items():
++                w=j.get("workset",tid)
++                if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]!="runnable"
++                        or j.get("followup",tid) or j.get("migration",tid)):
++                    continue
++                query=" ".join(x for x in (t.data["topic"],t.data["goal"],
++                                w.data["material"].get("note")) if x)[:512]
++                if not query.strip():
++                    continue
++                count+=1
++                require(count<=g.cfg.admitted,"common_query_pool_limit")
++                for hit in g.image_cognition._memory(scope(g),query):
++                    base={k:v for k,v in hit.items() if k!="match"}
++                    target=key("common-recall",hashed(base))
++                    group=groups.setdefault(target,dict(hit=base,readers=[]))
++                    group["readers"].append(dict(thread=tid,thread_ref=t.ref,
++                                                  work_ref=w.ref,match=hit["match"]))
++            for target,group in groups.items():
++                require(len(out)<POOL_LIMIT,"common_nomination_limit")
++                group["readers"].sort(key=lambda x:x["thread"])
++                refs=sorted({x["ref"] for x in (group["hit"]["seed"],*group["hit"]["linked"])}
++                            |{r for x in group["readers"] for r in (x["thread_ref"],x["work_ref"])})
++                seed=group["hit"]["seed"]
++                candidate=optional("common_recall",group,refs,
++                                   j.events[seed["ref"]]["ingested"],
++                                   .68 if seed["kind"]=="impression" else .64)
++                candidate.update(id=key("common-native","common_recall",target),target=target)
++                out.append(candidate)
++    return out
++
++
++def pool(board, items, now, cap):
++    if not cap:
++        return []
++    j,g=board.j,board.g
++    # The existing source producers are bounded upstream; nothing here
++    # silently discards an otherwise admissible candidate by ranking.
++    result=[c for c in items if c["refs"] and all(ref in j.events and
++            set(j.events[ref]["domains"])<=scope(g) for ref in c["refs"])]
++    result+=nominations(board,now)
++    require(len(result)<=POOL_LIMIT,"common_nomination_limit")
++    return result
++
++
++def source_current(board, item, thread=None):
++    """For native additions, verify the exact current source and recipient."""
++    j,g=board.j,board.g
++    kind,target=item["kind"],item["target"]
++    if not g.common_attention:
++        return False
++    if kind=="common_observation":
++        head=j.get("stream",target)
++        if not in_scope(g,head) or head.data["phase"] not in ("final","edited"):
++            return False
++        row=j.get("inbox",head.data["id"])
++        if not in_scope(g,row) or item["refs"]!=[row.ref]:
++            return False
++        o=row.data["observation"]
++        return (o["source"]!="paired.dm" and bool(o["threads"]) and
++                (thread is None or thread in o["threads"]) and
++                item["data"]==dict(content=o["content"][:360],revision=o["revision"],phase=o["phase"]))
++    if kind=="common_continuation":
++        t,w=j.get("thread",target),j.get("workset",target)
++        if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]=="archived"
++                or j.get("followup",target) or j.get("migration",target)
++                or thread not in (None,target) or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
++            return False
++        intent=saved_intention(t,w)
++        return bool(intent and item["data"]==intent)
++    if kind=="common_reflection":
++        current=reflection(board)
++        return bool(current and current[1]==target and thread in (None,target)
++                    and item["data"]==current[2] and item["refs"]==current[3])
++    if kind=="common_recall":
++        from .threads import image_recall_live
++        group=item["data"]
++        if target!=key("common-recall",hashed(group["hit"])):
++            return False
++        readers=group["readers"]
++        if (not readers or thread is not None and not any(x["thread"]==thread for x in readers)):
++            return False
++        seen=set()
++        for x in readers:
++            tid=x["thread"]
++            t,w=j.get("thread",tid),j.get("workset",tid)
++            if (tid in seen or not in_scope(g,t) or not in_scope(g,w)
++                    or t.data["state"]!="runnable" or j.get("followup",tid)
++                    or j.get("migration",tid) or (t.ref,w.ref)!=(x["thread_ref"],x["work_ref"])):
++                return False
++            seen.add(tid)
++        sources,claims=recall_bindings(j,group["hit"])
++        refs=set(sources)|{r for x in readers for r in (x["thread_ref"],x["work_ref"])}
++        return set(item["refs"])==refs and image_recall_live(j,scope(g),sources,claims)
++    return True
++
++
++def recall_bindings(j,hit):
++    sources,claims={},{}
++    bridges={path["via_claim"] for path in hit.get("paths",()) if "via_claim" in path}
++    for row in (hit["seed"],*hit["linked"]):
++        ref=row["ref"]
++        tid=j.detail(ref)["facts"]["thread"]
++        sources[ref]=tid
++        if row["kind"]=="impression" or ref in bridges:
++            claims[ref]=tid
++    return sources,claims
++
++
++def eligible(board, ident, row, thread, role, allowed):
++    if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
++        return False  # A proposal can compete before activation, not be presented as active.
++    return bool(role=="monolith" and in_scope(board.g,row)
++                and scope(board.g)<=set(allowed) and board.alive(row,ident)
++                and source_current(board,row.data["content"],thread))
++
++
++def carrier(ident,row,thread):
++    item=row.data["content"]
++    kind=NATIVE.get(item["kind"],item["kind"])
++    refs=[row.ref]
++    if kind=="recall" and item["kind"]=="common_recall":
++        group=item["data"]
++        reader,=[x for x in group["readers"] if x["thread"]==thread]
++        hit=group["hit"]
++        evidence=sorted({x["ref"] for x in (hit["seed"],*hit["linked"])})
++        refs=list(dict.fromkeys([row.ref,*evidence]))
++        # Other query owners and their local context are never serialized.
++        body=dict(hit,match=reader["match"],source_refs=evidence)
++    else:
++        body=dict(item["data"],source_refs=item["refs"])
++    card=dict(id=key("image-common-card",ident,row.ref,hashed(body)),
++              kind=kind,refs=refs,scope=list(row.domains),priority=row.data["score"],
++              question=None,body=body)
++    return card,dict(id=ident,ref=row.ref,hash=hashed(body))
++
++
++def frame(board, inv, profile, slots, byte_cap):
++    from .threads import Threads
++    j,g=board.j,board.g
++    with j._mutex:
++        selected=j.get("cursor","board",required=True)
++        t,w=Threads(j).get(inv.thread)
++        allowed=set(t.domains+w.domains)|set(inv.domains)|{j._domain}
++        for ref in inv.sources:
++            if ref in j.events:
++                allowed.update(j.events[ref]["domains"])
++        require(allowed==scope(g) and allowed<=set(profile.domains) and inv.role=="monolith",
++                "common_scope")
++        cards,origins,deps=[],[],{}
++        recalls,recall_sources,recall_claims={},{},{}
++        background=None
++        for ident in selected.data["selected"]:
++            row=j.get("workspace",ident)
++            if not eligible(board,ident,row,inv.thread,inv.role,allowed):
++                continue
++            card,origin=carrier(ident,row,inv.thread)
++            if len(cards)>=slots or charge([*cards,card])>byte_cap:
++                # Local packing/filtering only. Never choose an unelected replacement.
++                continue
++            cards.append(card)
++            origins.append(origin)
++            deps.update(row.data["dependencies"])
++            if row.data["content"]["kind"]=="common_reflection":
++                live_row,_,active,_=reflection(board)
++                background=dict(ref=live_row.ref,sources=active["refs"])
++            if row.data["content"]["kind"]=="common_recall":
++                hit=row.data["content"]["data"]["hit"]
++                sources,claims=recall_bindings(j,hit)
++                recall_sources.update(sources)
++                recall_claims.update(claims)
++                for x in (hit["seed"],*hit["linked"]):
++                    if x["kind"]=="workset" and not x["truncated"]:
++                        recalls[x["ref"]]=sources[x["ref"]]
++        return dict(cards=cards,refs=sorted({x for c in cards for x in c["refs"]}),
++                    dependencies=deps,event=selected.ref,common_board=selected.ref,
++                    native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims)
++
++
++def live(board,e,part):
++    """Same common generation and the exact authorized selected carriers."""
++    j,g=board.j,board.g
++    with j._mutex:
++        selected=j.get("cursor","board")
++        if not (g.common_attention and selected and part["common_board"]==selected.ref
++                and part["refs"][-1]==selected.ref and set(part["domains"])==scope(g)):
++            return False
++        seen,expected=set(),set()
++        for proof in part["native_cards"]:
++            ident=proof["id"]
++            row=j.get("workspace",ident)
++            if (ident in seen or ident not in selected.data["selected"]
++                    or not eligible(board,ident,row,e["thread"],e["role"],part["domains"])
++                    or carrier(ident,row,e["thread"])[1]!=proof):
++                return False
++            seen.add(ident)
++            expected.update(carrier(ident,row,e["thread"])[0]["refs"])
++        return bool(seen and set(part["refs"][:-1])==expected)
++
++
++def validate(part,data):
++    """The manifest proof identifies the exact actual serialized card bodies."""
++    cards=data.get("image_workspace")
++    origins=part["native_cards"]
++    require(type(cards) is list and bool(cards) and part["hash"]==hashed(cards)
++            and len(cards)==len(origins) and part["refs"][-1]==part["common_board"]
++            and len({x["id"] for x in origins})==len(origins)
++            and set(part["refs"][:-1])=={ref for c in cards for ref in c["refs"]},"common_carrier")
++    for card,proof in zip(cards,origins,strict=True):
++        expected=[proof["ref"]]
++        if card["kind"]=="recall":
++            expected=list(dict.fromkeys([*expected,*card["body"]["source_refs"]]))
++        require(card["id"]==key("image-common-card",proof["id"],proof["ref"],proof["hash"])
++                and card["refs"]==expected and hashed(card["body"])==proof["hash"]
++                and set(card["scope"])<=set(part["domains"]),"common_carrier")
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index 4d0a614..24ce053 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -100,6 +100,15 @@ class Packet:
+         for item in m["included"]:
+             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
+         result = parse(self.raw, backend.wire_bytes)
++        for part in m["included"]:
++            if "common_board" in part:
++                from .common_workspace import validate
++                from .providers.increment import read
++                try:
++                    require(part["kind"]=="image_workspace" and e["role"]=="monolith","common_carrier")
++                    validate(part,read(result["messages"][-1]))
++                except (KeyError,TypeError,ValueError,AttributeError,IndexError):
++                    raise Rejected("common_carrier") from None
+         if "shared_workspace_proofs" in m:
+             from .cognitive_view import validate_workspace_proofs
+             from .providers.increment import read
+@@ -462,7 +471,9 @@ class Compiler:
+                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
+                                     recall_sources=image_frame.get("recall_sources",recalls),
+                                     recall_claims=image_frame.get("recall_claims",{}),
+-                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"]))
++                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
++                                    **({"common_board":image_frame["common_board"]}
++                                       if "common_board" in image_frame else {})))
+             else:
+                 del data["image_workspace"]
+                 data.pop("image_recall_citations",None)
+@@ -498,7 +509,8 @@ class Compiler:
+                                          hash=hashed(row["value"]),view=row["binding"]))
+             if not any(field in data for _,field in view_fields):
+                 del data["shared_mind_schema"]
+-        if self.workspace and self.cfg.broadcast and not probe:
++        if (self.workspace and self.cfg.broadcast and not probe
++                and not (image_frame is not None and "common_board" in image_frame)):
+             from .cognition_loop import WORLD_KINDS
+             for ident, r in self.workspace.visible(inv.thread, b, role=inv.role, current=wide):
+                 # Native world facts compete in the image board exactly once.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index fa740c1..e78b193 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -113,10 +113,19 @@ class Activity:
+
+ class Gateway:
+     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+-                 workspace=None, horizon=None):
++                 workspace=None, horizon=None, common_attention=False):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
++        require(type(common_attention) is bool,"common_scope")
++        if common_attention:
++            require(self.grant.purpose=="synthetic" and self.j._domain==self.grant.purpose
++                    and self.cfg.image_cognition and self.cfg.broadcast
++                    and not self.grant.paired_dm and not mirror and workspace is True
++                    and len(providers)==2 and all(p.external is False and
++                        set(p.profile.domains)=={self.j._domain} for p in providers.values()),
++                    "common_scope")
++        self.common_attention=common_attention
+         self.image_cognition = self.peer_relay = None
+         if self.cfg.image_cognition:
+             if self.grant.managed_image:
+@@ -244,6 +253,10 @@ class Gateway:
+             for part in unit.data["manifest"]["included"]:
+                 if part["kind"]!="image_workspace":
+                     continue
++                if "common_board" in part:
++                    from .common_workspace import live
++                    if not live(self.compiler.workspace,e,part):
++                        return False
+                 if not image_recall_live(self.j,part["domains"],
+                         part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{})):
+                     return False
+@@ -370,6 +383,13 @@ class Gateway:
+             render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
+                                                           self.compiler.workspace)
+         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)
++        if self.common_attention and inv.role=="monolith":
++            row,info,_=self.image_cognition._idle_state()
++            active_plan=info.get("active")
++            if active_plan and active_plan["thread"]==inv.thread:
++                if p.manifest.get("background_plan")!=dict(ref=row.ref,sources=active_plan["refs"]):
++                    from .common_workspace import BackgroundNotSelected
++                    raise BackgroundNotSelected("background_not_selected")
+         if offer:
+             require(p.manifest.get("peer_relay")==offer.data["source"],"peer_relay_not_presented")
+         if self.image_cognition:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/native.py b/contrib/pisces-h01/pisces_h01/continuity/native.py
+index 4e572fc..df4c245 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/native.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/native.py
+@@ -21,6 +21,7 @@ from ..codec import Rejected, canonical, fields, one, parse, public_data, requir
+ from ..runtime import session
+ from .actions import Broker
+ from .context import Invocation
++from .common_workspace import BackgroundNotSelected
+ from .inbox import PendingRevision
+ from .journal import change, integer, uuid4
+ from .threads import Threads
+@@ -392,9 +393,9 @@ class Launch:
+                 self.finish="time_margin"
+             elif str(exc)=="peer_relay_stale":
+                 self.finish="stale"
+-            elif isinstance(exc, PendingRevision) and self.role==role=="monolith" and not self.authorized:
+-                # Context capture failed before reservation. End only this
+-                # slice; the next normal wake must use the revised input.
++            elif isinstance(exc, (PendingRevision, BackgroundNotSelected)) and self.role==role=="monolith" and not self.authorized:
++                # Current evidence/selection changed before reservation. End
++                # only this slice; the next normal wake must re-evaluate.
+                 self.finish="stale"
+             elif str(exc)=="peer_relay_not_presented":
+                 self.finish="yield"
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/workspace.py b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+index 0212476..8888b9d 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/workspace.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/workspace.py
+@@ -77,6 +77,34 @@ def sensitive_card(item):
+                 and data["local"]=="traj show "+refs[0],"association_pointer")
+         item=dict(item,refs=["source","trigger"],target="association",
+                   data=dict(data,local="traj show source"))
++    elif item["kind"]=="common_recall":
++        from copy import deepcopy
++        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
++        data=deepcopy(item["data"])
++        for reader in data["readers"]:
++            for k in ("thread","thread_ref","work_ref"):
++                require(uid(reader[k]),"common_source")
++                reader[k]="source"
++        hit=data["hit"]
++        for x in (hit["seed"],*hit["linked"]):
++            require(uid(x["ref"]),"common_source")
++            x["ref"]="source"
++        for x in hit.get("paths",()):
++            for k in ("source","target","via_claim"):
++                if k in x:
++                    require(uid(x[k]),"common_source")
++                    x[k]="source"
++        item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
++    elif item["kind"]=="common_reflection":
++        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
++        data=dict(item["data"])
++        require(uid(data["thread"]) and (not data["id"] or uid(data["id"]))
++                and all(uid(ref) for ref in data["refs"]),"common_source")
++        data.update(thread="source",id="source",refs=["source"]*len(data["refs"]))
++        item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
++    elif item["kind"] in ("common_observation","common_continuation"):
++        require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
++        item=dict(item,refs=["source"]*len(item["refs"]),target="native")
+     elif item["kind"]=="impression":
+         require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"impression_pointer")
+         item=dict(item, refs=["source"]*len(item["refs"]), target="workset")
+@@ -345,6 +373,10 @@ class Workspace:
+         j, data = self.j, row.data
+         now = j.clock()
+         item=data["content"]
++        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection"):
++            from .common_workspace import source_current
++            if not source_current(self,item):
++                return False
+         if item["kind"]=="impression":
+             current = j.get("workset",item["target"])
+             if not current or current.ref!=item["refs"][0] or j.get("followup",item["target"]):
+@@ -501,6 +533,9 @@ class Workspace:
+             self.g.controls.check("monolith")
+             j, now = self.j, self.j.clock()
+             items,pressure,cap,capacity,revisions,cooldown = self._collect(raw,now)
++            if getattr(self.g,"common_attention",False):
++                from .common_workspace import pool
++                items=pool(self,items,now,cap)
+             for index in range(0,len(revisions),128):
+                 updates = revisions[index:index+128]
+                 j.emit("workspace.proposed", updates, facts=dict(changed=len(updates)))
+@@ -513,6 +548,16 @@ class Workspace:
+                     r = j.get("workspace",ident)
+                     if self.alive(r,ident):
+                         live[ident] = r
++            if getattr(self.g,"common_attention",False):
++                from .common_workspace import unactivated_preview
++                for c in items:
++                    if c["kind"]!="common_reflection" or c["id"] in live:
++                        continue
++                    row=j.get("workspace",c["id"])
++                    if row and unactivated_preview(self,c["id"],row) and self.alive(row,c["id"]):
++                        # Retain original age/expiry for a displaced preview; it
++                        # never authorized a runnable transition or presentation.
++                        live[c["id"]]=row
+             ranked = {c["id"]:c for c in items}
+             for ident,row in live.items():
+                 if ident not in ranked and row.data["content"]["kind"] in PARTS:
+@@ -532,6 +577,9 @@ class Workspace:
+                 data.update(data=c["_data"])
+                 version = candidate_version(c)
+                 same = previous and previous.data["version"]==version
++                if same and c["kind"]=="common_continuation" and previous.data["epoch"]!=j.epoch:
++                    # A current explicit unfinished intention must be eligible in the new owner epoch.
++                    same = False
+                 reason = c["reason"]
+                 try:
+                     safe(data)
+diff --git a/contrib/pisces-h01/tests/test_common_board_native.py b/contrib/pisces-h01/tests/test_common_board_native.py
+new file mode 100644
+index 0000000..45db8a4
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_board_native.py
+@@ -0,0 +1,163 @@
++"""One existing signed board generation projected to two actual Gateway consumers."""
++from dataclasses import replace
++from copy import deepcopy
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from pisces_h01.codec import Rejected, canonical, hashed, key
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.workspace import optional, seen
++from test_workspace import continuity
++
++
++class NativeCommonBoard(AsyncCase):
++    def exercise(self,enabled):
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            a=ts.open("First cognition",delta={"continuations":["Unfinished tide thought"]})
++            b=ts.open("Second cognition",delta={"note":"Independent work"})
++            private=ts.open("Restricted record",delta={"continuations":["Private sentinel"]},domains=("private",))
++            source=ts.get(a)[1].ref
++            root=ts.get(b)[1].ref
++            world=optional("coverage_gap",{"reading":"Current world source"},[root],j.clock(),.88)
++            board=g.compiler.workspace
++            # Actual native journal inputs and world row, deterministic source-only
++            # fixture for world collection. Workspace ranking stays real.
++            collected=([world],"normal",3,8000,[],0)
++            ia=invoke(a,preferred_backend="codex")
++            ib=invoke(b,preferred_backend="deepseek")
++            # Same labels are different stream identities and may compete independently.
++            observations=[replace(message(a,k,"Shared sensor reading"),threads=(a,b)) for k in (1,2)]
++            ids=await g.inbox.ingest(observations)
++            self.assertEqual(j.get("inbox",ids[0]).ref,j.get("inbox",ids[1]).ref)
++            def view(provider):
++                pkt,wire=provider.calls[-1]
++                return pkt,continuity(wire).get("image_workspace",[])
++            peer=g.providers["deepseek"]
++            with patch.object(board,"_collect",return_value=collected):
++                first=await g.submit(ia)
++                self.assertTrue(first.usable)
++                packet_a,cards_a=view(p)
++                before=j.get("cursor","board",required=True)
++                second=await g.submit(ib)
++                self.assertTrue(second.usable)
++                packet_b,cards_b=view(peer)
++                after=j.get("cursor","board",required=True)
++                self.assertEqual(before.ref,after.ref)
++                self.assertFalse(any(c["kind"]=="continuation" for c in cards_a))
++                part_a,=[x for x in packet_a.manifest["included"] if x["kind"]=="image_workspace"]
++                part_b,=[x for x in packet_b.manifest["included"] if x["kind"]=="image_workspace"]
++                if not enabled:
++                    self.assertNotEqual(part_a["refs"][-1],part_b["refs"][-1])
++                    self.assertNotIn("common_board",part_a)
++                    self.assertNotIn("common_board",part_b)
++                    return
++                # Red on ordinary legacy frame: distinct per-thread selection events.
++                self.assertEqual(part_a["refs"][-1],part_b["refs"][-1])
++                self.assertEqual(part_a["refs"][-1],before.ref)
++                self.assertEqual(part_a["common_board"],before.ref)
++                self.assertEqual(part_b["common_board"],before.ref)
++                self.assertEqual({(c["kind"],tuple(c["refs"])) for c in cards_a},
++                                 {(c["kind"],tuple(c["refs"])) for c in cards_b})
++                self.assertEqual(sum(c["kind"]=="observation" for c in cards_a),2)
++                self.assertEqual(len({c["id"] for c in cards_a}),3)
++                self.assertTrue(any(c["kind"]=="coverage_gap" for c in cards_a))
++                self.assertFalse([x for x in packet_a.manifest["included"] if x["kind"]=="broadcast"])
++                self.assertEqual([x["id"] for x in j.detail(before.ref)["facts"]["ranked"]
++                                  if x["reason"]=="capacity"],[key("common-native","common_continuation",a)])
++                # Recomputed manifests cannot forge one source coordinate under
++                # another same-event card id, even though body/ref can coincide.
++                bad=deepcopy(packet_a.manifest)
++                alias=next(x for x in bad["included"] if x["kind"]=="image_workspace")
++                alias["native_cards"][0]["id"]=key("invented")
++                forged=replace(packet_a,manifest=bad,
++                               envelope=dict(packet_a.envelope,manifest_hash=hashed(bad)))
++                with self.assertRaisesRegex(Rejected,"common_carrier"):
++                    forged.validate(p.profile)
++                self.assertNotIn("Private sentinel",canonical(cards_a+cards_b))
++                self.assertNotIn(ts.get(private)[1].ref,canonical(packet_a.manifest))
++                self.assertEqual(ts.get(a)[1].ref,source)
++                self.assertNotIn("Unfinished tide thought",canonical(cards_b))
++                self.assertTrue(g.valid(packet_a.envelope) and g.valid(packet_b.envelope))
++                # Withdraw a shared input before changing the board selection. Old
++                # generation must no longer authorize even without effect tags.
++                await g.inbox.receive(replace(observations[0],revision=2,phase="deleted"))
++                self.assertFalse(g.valid(packet_a.envelope))
++                self.assertFalse(g.valid(packet_b.envelope))
++                calls=len(p.calls)+len(peer.calls)
++                await board.update()
++                self.assertEqual(len(p.calls)+len(peer.calls),calls)
++                self.assertNotEqual(j.get("cursor","board").ref,before.ref)
++                continued=await g.submit(ia)
++                self.assertTrue(continued.usable)
++                new_a,ca=view(p)
++                follow=await g.submit(ib)
++                self.assertTrue(follow.usable)
++                new_b,cb=view(peer)
++                newboard=j.get("cursor","board",required=True)
++                self.assertNotEqual(newboard.ref,before.ref)
++                self.assertNotIn("Unfinished tide thought",canonical(cb))
++                cont,=[c for c in ca if c["kind"]=="continuation"]
++                self.assertIn("Unfinished tide thought",canonical(cont))
++                aa,=[x for x in new_a.manifest["included"] if x["kind"]=="image_workspace"]
++                bb,=[x for x in new_b.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(aa["common_board"],newboard.ref)
++                self.assertEqual(bb["common_board"],newboard.ref)
++                self.assertFalse(any(c["ref"]==cont["refs"][0] for c in bb["native_cards"]))
++                chosen,=[c for c in aa["native_cards"] if c["ref"]==cont["refs"][0]]
++                self.assertEqual(j.get("access",seen(a,chosen["id"])).data["request"],continued.id)
++                self.assertIsNone(j.get("access",seen(b,chosen["id"])))
++                self.assertTrue(j.get("unit",first.id).data["presented"])  # historical fact retained
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertFalse(j.items("action") or g.ledger.pending())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),max_output=1024)
++        options=dict(workspace=True)
++        if enabled:
++            options["common_attention"]=True
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),
++                   scheduling=Scheduling(image_cognition=True,image_recall=False),
++                   options=options)
++
++    def test_common_generation_drives_two_distinct_backend_packets(self):
++        self.exercise(True)
++
++    def test_default_keeps_legacy_request_elections(self):
++        self.exercise(False)
++
++    def test_mixed_inbox_cursor_never_downgrades_a_later_revision(self):
++        async def run(j,a,g,p):
++            ts=Threads(j)
++            private=ts.open("Restricted source",domains=("private",))
++            raw=message(a,1,"Public measurement")
++            await g.inbox.receive(raw)
++            first=await g.submit(invoke(a,preferred_backend="codex"))
++            self.assertTrue(first.usable)
++            original=p.calls[0][0]
++            await g.inbox.receive(replace(message(private,2,"Private sentinel"),domain="private"))
++            deletion=await g.inbox.receive(replace(raw,revision=2,phase="deleted"))
++            self.assertIn("private",j.get("inbox",deletion).domains)
++            self.assertFalse(g.valid(original.envelope))
++            remaining=g.ledger.remaining()
++            with self.assertRaisesRegex(Rejected,"export_denied"):
++                await g.submit(invoke(a,preferred_backend="codex"))
++            self.assertEqual(g.ledger.remaining(),remaining)
++            self.assertEqual(len(p.calls),1)
++            self.assertNotIn("Private sentinel",canonical(p.calls[0][1]))
++            self.assertFalse(j.items("action") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),
++                   scheduling=Scheduling(image_cognition=True,image_recall=False),
++                   options=dict(workspace=True,common_attention=True))
++
++    def test_common_mode_rejects_paired_instead_of_bypassing_it(self):
++        flash=Backend("deepseek","deepseek-flash","text",3,("synthetic",),max_output=1024)
++        async def never(*_):
++            self.fail("must decline before model or board")
++        with self.assertRaisesRegex(Rejected,"common_scope"):
++            self.drive(never,calls=6,receive=1024,extra=(Provider(flash),),
++                       scheduling=Scheduling(image_cognition=True,image_recall=False),
++                       options=dict(workspace=True,common_attention=True),paired_dm=True)
+diff --git a/contrib/pisces-h01/tests/test_common_board_recall.py b/contrib/pisces-h01/tests/test_common_board_recall.py
+new file mode 100644
+index 0000000..8cabaea
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_board_recall.py
+@@ -0,0 +1,165 @@
++"""Current query-local recall nominates into the existing sole common board."""
++from dataclasses import replace
++import json
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from pisces_h01.codec import canonical
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads, image_impression_sources
++from pisces_h01.continuity.workspace import optional, seen
++from test_workspace import continuity
++
++
++class CommonBoardRecall(AsyncCase):
++    def test_query_specific_recall_competes_once_and_is_never_broadcast_out_of_scope(self):
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            source=ts.open("Archived crossing",delta={"note":"The ferry berth is closed. West."})
++            old=ts.get(source)[1].ref
++            ts.transition(source,1,"dormant","Saved evidence")
++            private=ts.open("Restricted crossing",delta={"note":"Private sentinel ferry berth closed."},
++                            domains=("private",))
++            private_ref=ts.get(private)[1].ref
++            a=ts.open("何处不能靠船")
++            b=ts.open("Unrelated question")
++            c=ts.open("何处不能靠船")
++            root=ts.get(b)[1].ref
++            world=optional("coverage_gap",{"reading":"World evidence"},[root],j.clock(),.9)
++            board=g.compiler.workspace
++            gathered=([world],"normal",3,12000,[],0)
++            calls=[]
++            def encoder(texts):
++                calls.extend(texts)
++                return [(1.,0.,0.) if ("靠船" in x or "ferry berth" in x) else
++                        ((0.,1.,0.) if x=="unrelated question" else (0.,0.,1.)) for x in texts]
++            g.image_cognition.memory_encoder=encoder
++            ia=invoke(a,preferred_backend="codex")
++            ib=invoke(b,preferred_backend="deepseek")
++            ic=invoke(c,preferred_backend="deepseek")
++            peer=g.providers["deepseek"]
++            sensors=[replace(message(a,k,"New sensor "+str(k)),threads=(a,b)) for k in (1,2)]
++            await g.inbox.ingest(sensors)
++            def image(provider):
++                pkt,wire=provider.calls[-1]
++                part,=[x for x in pkt.manifest["included"] if x["kind"]=="image_workspace"]
++                return pkt,part,continuity(wire)["image_workspace"]
++            with patch.object(board,"_collect",return_value=gathered):
++                first=await g.submit(ia)
++                self.assertTrue(first.usable)
++                _,first_part,first_cards=image(p)
++                initial=j.get("cursor","board")
++                self.assertEqual(first_part["common_board"],initial.ref)
++                self.assertFalse(any(x["kind"]=="recall" for x in first_cards))
++                lost=[x for x in j.detail(initial.ref)["facts"]["ranked"] if x["kind"]=="common_recall"]
++                self.assertEqual([x["reason"] for x in lost],["capacity"])
++                # A's losing recall is still its current workset/history, not a
++                # consumer-local second election. Let one stronger source retire.
++                await g.inbox.receive(replace(sensors[0],revision=2,phase="deleted"))
++                before=len(p.calls)+len(peer.calls)
++                await board.update()
++                self.assertEqual(len(p.calls)+len(peer.calls),before)
++                current=j.get("cursor","board")
++                self.assertNotEqual(initial.ref,current.ref)
++                out=await g.submit(ia)
++                self.assertTrue(out.usable)
++                packet,part,cards=image(p)
++                self.assertEqual(part["common_board"],current.ref)
++                recall,=[x for x in cards if x["kind"]=="recall"]
++                self.assertEqual(recall["body"]["seed"]["ref"],old)
++                self.assertEqual(recall["body"]["seed"]["excerpt"],"The ferry berth is closed. West.")
++                self.assertEqual(recall["body"]["match"],["dense"])
++                self.assertIn(old,image_impression_sources(j,j.get("unit",out.id).data))
++                self.assertIn(old,part["refs"])
++                # B reads the same board, but query A does not authorize B's
++                # memory. It receives no substitute recall nor a consumption credit.
++                b_out=await g.submit(ib)
++                self.assertTrue(b_out.usable)
++                _,b_part,b_cards=image(peer)
++                self.assertEqual(b_part["common_board"],current.ref)
++                self.assertFalse(any(x["kind"]=="recall" for x in b_cards))
++                self.assertNotIn(old,canonical(b_part))
++                nominated,=[x for x in part["native_cards"] if x["ref"]==recall["refs"][0]]
++                self.assertTrue(j.get("access",seen(a,nominated["id"])))
++                self.assertIsNone(j.get("access",seen(b,nominated["id"])))
++                matched=await g.submit(ic)
++                self.assertTrue(matched.usable)
++                _,c_part,c_cards=image(peer)
++                self.assertEqual(c_part["common_board"],current.ref)
++                c_recall,=[x for x in c_cards if x["kind"]=="recall"]
++                self.assertEqual(c_recall["body"],recall["body"])
++                coord,=[x for x in c_part["native_cards"] if x["ref"]==c_recall["refs"][0]]
++                self.assertEqual(coord,nominated)
++                self.assertTrue(j.get("access",seen(c,nominated["id"])))
++                recorded=j.get("workspace",nominated["id"])
++                self.assertEqual({x["thread"] for x in recorded.data["content"]["data"]["readers"]},{a,c})
++                self.assertNotIn(c,canonical(recall["body"]))
++                self.assertNotIn(private_ref,canonical(part))
++                self.assertFalse(any("private sentinel" in x for x in calls))
++                # Same query and scope, corrected source retires the old proof
++                # before another consumer could get that generation.
++                ts.revise(source,ts.get(source)[0].version,{"note":"The ferry berth is closed. East."})
++                new=ts.get(source)[1].ref
++                self.assertFalse(g.valid(packet.envelope))
++                again=await g.submit(ia)
++                self.assertTrue(again.usable)
++                newpacket,newpart,newcards=image(p)
++                self.assertNotEqual(newpart["common_board"],current.ref)
++                hit,=[x for x in newcards if x["kind"]=="recall"]
++                self.assertEqual(hit["body"]["seed"]["ref"],new)
++                self.assertIn("East.",hit["body"]["seed"]["excerpt"])
++                self.assertNotIn(old,canonical(newpart))
++                self.assertIn(new,image_impression_sources(j,j.get("unit",again.id).data))
++                self.assertTrue(g.valid(newpacket.envelope))
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertFalse(j.items("action") or g.ledger.pending())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),
++                   scheduling=Scheduling(image_cognition=True,image_recall=True),
++                   options=dict(workspace=True,common_attention=True))
++
++    def test_common_recall_reaches_real_offline_stdio_and_http_adapter_wire(self):
++        from deep_fixture import HTTP, chat
++        from test_app_session import Local
++        from test_image_provider_wire import image_view
++        from pisces_h01.continuity.providers.codex_session import Codex
++        from pisces_h01.continuity.providers.deepseek import DeepSeek
++        async def run(j,_,g,p):
++            ts=Threads(j)
++            old=ts.open("Archive",delta={"note":"Gambrel reservoir low."})
++            ref=ts.get(old)[1].ref
++            ts.transition(old,1,"dormant","Saved evidence")
++            a=ts.open("Gambrel")
++            b=ts.open("Gambrel")
++            local=Local(self.home)
++            local.mode("period")
++            g.providers["codex"]=Codex(p.profile,local)
++            http=HTTP([chat("Offline interpretation")])
++            g.providers["deepseek"]=DeepSeek(g.grant.backends["deepseek"],http)
++            collected=([],"normal",3,8000,[],0)
++            with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                first=await g.submit(invoke(a,preferred_backend="codex"))
++                second=await g.submit(invoke(b,preferred_backend="deepseek"))
++            self.assertTrue(first.usable and second.usable)
++            terra,=local.calls("turn/start")
++            flash,=http.calls
++            first_wire=image_view(json.loads(terra["input"][0]["text"]))
++            second_wire=image_view(json.loads(flash["messages"][-1]["content"]))
++            for wire in (first_wire,second_wire):
++                hits=[x for x in wire if x["kind"]=="recall"]
++                self.assertEqual(len(hits),1)
++                self.assertEqual(hits[0]["body"]["seed"]["ref"],ref)
++            self.assertEqual(first_wire,second_wire)
++            units=[j.get("unit",x.id).data for x in (first,second)]
++            parts=[next(m for m in u["manifest"]["included"] if m["kind"]=="image_workspace") for u in units]
++            self.assertEqual(parts[0]["common_board"],parts[1]["common_board"])
++            self.assertEqual(parts[0]["native_cards"],parts[1]["native_cards"])
++            self.assertTrue(all(u["presented"] and u["accounting"]=="known" for u in units))
++            self.assertFalse(p.calls or g.ledger.pending() or j.items("action"))
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        flash=Backend("deepseek","deepseek-flash","text",6,("synthetic",),max_output=1024)
++        self.drive(run,calls=12,receive=1024,extra=(Provider(flash),),
++                   scheduling=Scheduling(image_cognition=True,image_recall=True),
++                   options=dict(workspace=True,common_attention=True))
+diff --git a/contrib/pisces-h01/tests/test_common_intention.py b/contrib/pisces-h01/tests/test_common_intention.py
+new file mode 100644
+index 0000000..627f432
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_common_intention.py
+@@ -0,0 +1,369 @@
++"""Previously saved intent is a current-source nomination, never invented from title."""
++import asyncio
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke
++from pisces_h01.codec import canonical
++from pisces_h01.continuity.journal import Journal, replay
++from pisces_h01.continuity.policy import Backend
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_workspace import continuity
++
++
++def opts():
++    return dict(calls=10,receive=1024,
++                extra=(Provider(Backend("deepseek","deepseek-flash","text",4,("synthetic",),max_output=1024)),),
++                scheduling=Scheduling(image_cognition=True,image_recall=False),
++                options=dict(workspace=True,common_attention=True))
++
++
++class CommonIntention(AsyncCase):
++    def test_explicit_saved_scope_question_next_action_present_on_fresh_owner(self):
++        async def run():
++            first_opts=opts()
++            async with self.env(**first_opts) as (j,_,g,p):
++                ts=Threads(j)
++                t=ts.open("Cognition paper")
++                saved={"goal":"Compare competing mechanisms of attention",
++                       "next_action":"Find the evidence on the next page",
++                       "questions":["Did the study distinguish recall and attention?"],
++                       "position":"Section 3, page 18"}
++                # Explicit trusted source fixture. No inferred/model-authored intent.
++                ref=ts.revise(t,1,saved)
++                incidental=ts.open("Another document",delta={"position":"Page 8","note":"A description only"})
++                collected=([],"normal",8,8000,[],0)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    before=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(before.usable)
++                old_focus=continuity(p.calls[-1][1])["focus"]
++                self.assertEqual(old_focus["goal"],saved["goal"])
++                self.assertEqual(old_focus["workset"]["material"]["questions"],saved["questions"])
++                old_epoch=j.epoch
++            async with self.env(journal=Journal(self.control),**opts()) as (j,_,g,p):
++                self.assertGreater(j.epoch,old_epoch)
++                self.assertEqual(Threads(j).get(t)[1].ref,ref)
++                with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                    outcome=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(outcome.usable)
++                packet,wire=p.calls[-1]
++                data=continuity(wire)
++                self.assertEqual(data["focus"]["goal"],saved["goal"])
++                self.assertEqual(data["focus"]["next_action"],saved["next_action"])
++                self.assertEqual(data["focus"]["workset"]["material"]["position"],saved["position"])
++                # Old common board only nominates an explicit continuations list,
++                # even though these actual fields are already retained in focus.
++                cards=[x for x in data.get("image_workspace",[]) if x["kind"]=="continuation"]
++                self.assertEqual(len(cards),1)
++                card,=cards
++                for name,value in saved.items():
++                    self.assertEqual(card["body"][name],value)
++                self.assertEqual(card["body"]["topic"],"Cognition paper")
++                self.assertFalse("Page 8" in canonical(data["image_workspace"]))
++                self.assertIn(ref,card["body"]["source_refs"])
++                board=j.get("cursor","board")
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["common_board"],board.ref)
++                self.assertEqual(len([x for x in j.detail(board.ref)["facts"]["ranked"]
++                                      if x["kind"]=="common_continuation" and x["source"]==ref]),1)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        asyncio.run(asyncio.wait_for(run(),90))
++
++    def test_grounded_idle_reflection_enters_same_board_and_resumes_after_interrupt(self):
++        from types import SimpleNamespace
++        from continuity_fixture import message
++        from pisces_h01.continuity.cognitiond import Cognition
++        from pisces_h01.continuity.journal import uuid4
++        from pisces_h01.continuity.ledger import bound_receipt
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            setup(j,t)
++            ts=Threads(j)
++            # Existing persisted explicit material, no generated intention.
++            saved={"goal":"Compare tides","next_action":"Inspect next reading",
++                   "questions":["Does the surge change the prediction?"]}
++            ts.revise(t,ts.get(t)[0].version,saved)
++            arrived=asyncio.Event()
++            async def provider(pkt,activity,q):
++                if len(p.calls)==1:
++                    await arrived.wait()
++                    return bound_receipt(pkt,"cancelled",activity=uuid4(),usage=None)
++                return "Read the next observation."
++            p.respond=provider
++            results=[]
++            async def step(tid):
++                outcome=await g.submit(invoke(tid,preferred_backend="codex"))
++                results.append(outcome)
++                return SimpleNamespace(id=seal(j,tid,"closed"),finish="local_final" if outcome.usable else "stale",units=[outcome.id])
++            cog=Cognition(SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event()))
++            collected=([],"normal",8,8000,[],0)
++            with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                await cog.opportunity()
++                await asyncio.wait_for(p.started.wait(),10)
++                packet,wire=p.calls[-1]
++                live_row,live,_=g.image_cognition._idle_state()
++                board=j.get("cursor","board")
++                data=continuity(wire)
++                # Interrupt before asserting presentation so failed tests release fake provider.
++                fresh=message(t,2,"A surge changes the near-term observation.")
++                try:
++                    await g.inbox.receive(fresh)
++                    await cog.route(fresh.id,j.get("inbox",fresh.id,required=True))
++                finally:
++                    arrived.set()
++                await cog.foreground
++                await cog.finish()
++                self.assertFalse(results[0].usable)
++                self.assertEqual(len(p.interrupts),1)
++                self.assertFalse(g.image_cognition._idle_state()[1]["active"])
++                self.assertEqual([d.thread for d in g.image_cognition._idle_state()[2].deferred],[t])
++                self.assertEqual(Threads(j).get(t)[0].data["state"],"runnable")
++                reflect,=[c for c in data["image_workspace"] if c["kind"]=="reflect"]
++                self.assertEqual(reflect["body"]["kind"],live["active"]["kind"])
++                self.assertEqual(packet.manifest["background_plan"],dict(ref=live_row.ref,sources=live["active"]["refs"]))
++                part,=[x for x in packet.manifest["included"] if x["kind"]=="image_workspace"]
++                self.assertEqual(part["common_board"],board.ref)
++                await cog.opportunity()
++                await cog.foreground
++                await cog.finish()
++                self.assertTrue(results[1].usable)
++                next_packet,next_wire=p.calls[-1]
++                next_data=continuity(next_wire)
++                self.assertEqual(next_data["focus"]["next_action"],saved["next_action"])
++                self.assertTrue(any(fresh.content[:20] in c["body"].get("content","")
++                                    for c in next_data["image_workspace"] if c["kind"]=="observation"))
++                self.assertFalse(g.image_cognition._idle_state()[2].deferred)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,rounds=3,**opts())
++
++    def test_source_revised_during_reflection_blocks_use_and_defer(self):
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            source,_=setup(j,t)
++            await g.compiler.workspace.update()
++            self.assertEqual(g.image_cognition.idle(),t)
++            _,plan,_=g.image_cognition._idle_state()
++            async def replace_input(pkt,*_):
++                self.assertEqual(pkt.manifest["background_plan"]["sources"],plan["active"]["refs"])
++                ts=Threads(j)
++                ts.revise(source,ts.get(source)[0].version,{"note":"First observation withdrawn."})
++                return "Continue the old plan."
++            p.respond=replace_input
++            collected=([],"normal",8,8000,[],0)
++            with patch.object(g.compiler.workspace,"_collect",return_value=collected):
++                out=await g.submit(invoke(t,preferred_backend="codex"))
++            self.assertEqual(out.state,"completed")
++            self.assertFalse(out.usable)
++            s=seal(j,t,"closed")
++            g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=True,
++                                         modified=False,completed=False)
++            self.assertFalse(g.image_cognition._idle_state()[1]["active"])
++            self.assertFalse(g.image_cognition._idle_state()[2].deferred)
++            self.assertFalse(j.items("action") or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**opts())
++
++    def test_idle_candidate_does_not_activate_under_board_pressure_then_runs_once(self):
++        from types import SimpleNamespace
++        from continuity_fixture import message
++        from pisces_h01.continuity.cognitiond import Cognition
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            other,_=setup(j,t)
++            # Sensor targets unrelated dormant thread; signed source visibility is independent.
++            signal=message(other,9,"Interrupting outside event")
++            await g.inbox.receive(signal)
++            calls=[]
++            async def step(tid):
++                calls.append(tid)
++                out=await g.submit(invoke(tid,preferred_backend="codex"))
++                return SimpleNamespace(id=seal(j,tid,"closed"),finish="local_final",units=[out.id])
++            cog=Cognition(SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event()))
++            cap=1
++            def collect(*_): return [],"normal",cap,8000,[],0
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await cog.opportunity()
++                if cog.foreground:
++                    await cog.foreground
++                    await cog.finish()
++                self.assertEqual(calls,[])
++                self.assertFalse(g.image_cognition._idle_state()[1].get("active"))
++                self.assertEqual(Threads(j).get(t)[0].data["state"],"dormant")
++                # A newer capacity permits plan; no synthetic clock advancement necessary.
++                cap=8
++                cog.next_open=0  # ordinary no-work pacing, not authority
++                await cog.opportunity()
++                self.assertIsNotNone(cog.foreground)
++                await cog.foreground
++                await cog.finish()
++                self.assertEqual(calls,[t])
++                self.assertEqual(len(p.calls),1)
++                self.assertIn("background_plan",p.calls[0][0].manifest)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++        self.drive(run,rounds=3,**opts())
++
++    def test_pending_preview_does_not_block_ordinary_work_or_survive_source_change(self):
++        from types import SimpleNamespace
++        from continuity_fixture import message
++        from pisces_h01.continuity.cognitiond import Cognition
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            source,_=setup(j,t)
++            ts=Threads(j)
++            signal=message(source,9,"Interrupting outside event")
++            await g.inbox.receive(signal)
++            calls=[]
++            async def step(tid):
++                calls.append(tid)
++                out=await g.submit(invoke(tid,preferred_backend="codex"))
++                return SimpleNamespace(id=seal(j,tid,"closed"),finish="local_final",units=[out.id])
++            cog=Cognition(SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event()))
++            cap=1
++            def collect(*_): return [],"normal",cap,8000,[],0
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await cog.opportunity()
++                self.assertIsNone(cog.foreground)
++                other=ts.open("Independent ordinary work")
++                await cog.opportunity()
++                await cog.foreground
++                await cog.finish()
++                self.assertEqual(calls,[other]); self.assertEqual(len(p.calls),1)
++                ts.transition(other,ts.get(other)[0].version,"dormant","quiet")
++                ts.revise(source,ts.get(source)[0].version,{"note":"First observation withdrawn."})
++                cap=8
++                cog.next_open=0
++                await cog.opportunity()
++                self.assertIsNone(cog.foreground)
++                self.assertFalse(g.image_cognition._idle_state()[1].get("active"))
++                self.assertEqual(ts.get(t)[0].data["state"],"dormant")
++                self.assertEqual(len(p.calls),1)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++        self.drive(run,rounds=3,**opts())
++
++    def test_board_loss_after_activation_rejects_before_reserve(self):
++        from types import SimpleNamespace
++        from continuity_fixture import message
++        from pisces_h01.codec import Rejected
++        from pisces_h01.continuity.cognitiond import Cognition
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            other,_=setup(j,t)
++            cap=8
++            def collect(*_): return [],"normal",cap,8000,[],0
++            from pisces_h01.continuity.common_workspace import BackgroundNotSelected
++            async def step(tid):
++                nonlocal cap
++                cap=1
++                await g.inbox.receive(message(other,9,"An independent higher-ranked observation"))
++                with self.assertRaisesRegex(BackgroundNotSelected,"background_not_selected"):
++                    await g.submit(invoke(tid,preferred_backend="codex"))
++                return SimpleNamespace(id=seal(j,tid,"closed"),finish="stale",units=[])
++            cog=Cognition(SimpleNamespace(g=g,authorize=None,step=step,wake=asyncio.Event()))
++            left=g.ledger.remaining()
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await cog.opportunity()
++                await cog.foreground
++                await cog.finish()
++            self.assertEqual(g.ledger.remaining(),left)
++            self.assertFalse(p.calls or j.items("action") or g.ledger.pending())
++            self.assertFalse(g.image_cognition._idle_state()[1]["active"])
++            self.assertEqual([x.thread for x in g.image_cognition._idle_state()[2].deferred],[t])
++        self.drive(run,rounds=3,**opts())
++
++    def test_board_loss_after_reservation_prevents_adapter_release(self):
++        from continuity_fixture import message
++        from test_background_recovery import setup,seal
++        async def run(j,t,g,p):
++            other,_=setup(j,t)
++            await g.inbox.receive(message(other,9,"An independent higher-ranked observation"))
++            cap=8
++            def collect(*_): return [],"normal",cap,8000,[],0
++            reserve=g.ledger.reserve
++            def displace(*args,**kwargs):
++                nonlocal cap
++                result=reserve(*args,**kwargs)
++                cap=1
++                g.compiler.workspace.refresh()
++                return result
++            left=g.ledger.remaining()
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await g.compiler.workspace.update()
++                self.assertEqual(g.image_cognition.idle(),t)
++                with patch.object(g.ledger,"reserve",side_effect=displace):
++                    out=await g.submit(invoke(t,preferred_backend="codex"))
++            self.assertFalse(out.usable)
++            self.assertEqual(out.state,"rejected")
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(g.ledger.remaining(),left-1)  # Booked local permit is not refunded.
++            self.assertEqual(len(j.items("unit")),1)
++            self.assertFalse(j.get("unit",out.id).data.get("presented"))
++            self.assertFalse(j.items("action"))
++            s=seal(j,t,"closed")
++            g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=True,
++                                         modified=False,completed=False)
++            self.assertEqual([x.thread for x in g.image_cognition._idle_state()[2].deferred],[t])
++        self.drive(run,**opts())
++
++    def test_force_or_role_stop_after_preview_never_activates(self):
++        from pisces_h01.codec import Rejected
++        from test_background_recovery import setup
++        for role in (None,"monolith"):
++            with self.subTest(role=role):
++                async def run(j,t,g,p):
++                    setup(j,t)
++                    with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
++                        await g.compiler.workspace.update()
++                        g.controls.stop("force",role)
++                        with self.assertRaisesRegex(Rejected,"not_permitted"):
++                            g.image_cognition.idle()
++                    self.assertEqual(Threads(j).get(t)[0].data["state"],"dormant")
++                    self.assertFalse(g.image_cognition._idle_state()[1].get("active"))
++                    self.assertFalse(p.calls or g.ledger.pending())
++                self.drive(run,**opts())
++
++    def test_previously_selected_unactivated_preview_can_reenter_after_displacement(self):
++        from continuity_fixture import message
++        from test_background_recovery import setup
++        from pisces_h01.continuity.common_workspace import selected_reflection
++        async def run(j,t,g,p):
++            other,_=setup(j,t)
++            cap=8
++            def collect(*_): return [],"normal",cap,8000,[],0
++            with patch.object(g.compiler.workspace,"_collect",side_effect=collect):
++                await g.compiler.workspace.update()
++                self.assertTrue(selected_reflection(g.compiler.workspace,t))
++                ident=next(i for i in j.get("cursor","board").data["selected"]
++                           if j.get("workspace",i).data["content"]["kind"]=="common_reflection")
++                preview=j.get("workspace",ident)
++                self.assertFalse(g.image_cognition._idle_state()[1].get("active"))
++                cap=1
++                await g.inbox.receive(message(other,9,"Unrelated high-priority observation"))
++                await g.compiler.workspace.update()
++                self.assertFalse(selected_reflection(g.compiler.workspace,t))
++                self.assertIsNone(g.image_cognition.idle())
++                cap=8
++                await g.compiler.workspace.update()
++                self.assertTrue(selected_reflection(g.compiler.workspace,t))
++                self.assertEqual(j.get("workspace",ident).ref,preview.ref)
++                self.assertEqual(j.get("workspace",ident).data["until"],preview.data["until"])
++                self.assertEqual(g.image_cognition.idle(),t)
++                out=await g.submit(invoke(t,preferred_backend="codex"))
++                self.assertTrue(out.usable)
++                self.assertIn("background_plan",p.calls[-1][0].manifest)
++                self.assertEqual(len(p.calls),1)
++                self.assertFalse(j.items("action") or g.ledger.pending())
++                from pisces_h01.continuity.workspace import seen
++                from test_background_recovery import seal
++                consumed=j.get("workspace",ident)
++                self.assertNotEqual(consumed.ref,preview.ref)
++                self.assertEqual(j.get("access",seen(t,ident)).data["ref"],consumed.ref)
++                service=seal(j,t,"closed")
++                g.image_cognition.settle_idle(t,j.get("service",service).ref,interrupted=False,
++                                             modified=False,completed=True)
++                await g.compiler.workspace.update()
++                self.assertFalse(selected_reflection(g.compiler.workspace,t))
++                self.assertIsNone(g.image_cognition.idle())
++                self.assertEqual(len(p.calls),1)
++        self.drive(run,**opts())

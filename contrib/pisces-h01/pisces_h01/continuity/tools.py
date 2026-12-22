@@ -111,7 +111,29 @@ async def execute(launch,unit,item):
         try:
             b.check(unit)
             await b.record(ident,"running",capability=kind,attempts=1,started=b.j.clock())
-            receipt=await asyncio.to_thread(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
+            if kind=="memory_read" and getattr(launch.host,"parked_read_enabled",False):
+                # Event set/cleared in the physical reader thread, not on the
+                # delayed journal terminal. No lease survives read completion.
+                from threading import Event
+                from .parked_read import Park
+                row=b.j.get("action",ident,required=True)
+                park=Park(launch,ident,row.ref,unit,Event())
+                loop=asyncio.get_running_loop()
+                launch.host.read_parks[ident]=park
+                def physical_read():
+                    park.physical.set()
+                    loop.call_soon_threadsafe(launch.host.wake.set)
+                    try:
+                        return read(b.c,kind,value,launch.g.grant.backends[unit["provider"]])
+                    finally:
+                        park.physical.clear()
+                        loop.call_soon_threadsafe(launch.host.wake.set)
+                try:
+                    receipt=await asyncio.to_thread(physical_read)
+                finally:
+                    launch.host.read_parks.pop(ident,None)
+            else:
+                receipt=await asyncio.to_thread(read,b.c,kind,value,launch.g.grant.backends[unit["provider"]])
             b.check(unit)
         except Rejected as exc:
             reason="action_stale" if str(exc)=="action_stale" else "read_denied"
@@ -146,6 +168,7 @@ async def native_tools(launch, outcome, invocation):
     segment=invocation.segment
     while outcome.receipt.tools or correctable(outcome.receipt.wire()):
         unit=j.get("unit",outcome.id,required=True).data
+        require(not unit["manifest"].get("side_draft"),"side_draft_no_tools")
         require(launch.role==unit["role"]=="monolith" and unit["segment"]==segment
                 and unit["mode"]=="tools" and unit["provider"]=="deepseek"
                 and (g.grant.purpose=="synthetic" or g.grant.policy_version==MIXED)

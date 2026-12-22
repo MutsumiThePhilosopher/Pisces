@@ -1,0 +1,80 @@
+From af5d898e404464473159e6a8c5b656031dff95d0 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local>
+Date: Mon, 21 Dec 2026 04:14:19 -0500
+Subject: [PATCH] Test that naive parked-read lease permits ordinary B
+ proposals
+
+---
+ .../TYPED_READ_PARK_CURRENT_CONTRACT.md       |  6 ++++
+ .../test_typed_read_park_gateway.py           | 33 ++++++++++++++++++-
+ 2 files changed, 38 insertions(+), 1 deletion(-)
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md b/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
+index 2e7587a..0a677e0 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
++++ b/contrib/pisces-h01/experiments/h03_attention/TYPED_READ_PARK_CURRENT_CONTRACT.md
+@@ -22,3 +22,9 @@ Prior review-only prototype JOINT_AUTO_LINKED_REVIEW.md and preceding JOINT_NATI
+ A/B/A actual native launches with distinct segments, A physical read held, B selected naturally by same owner; verify actual B packet/readset, no duplicate local A receipt and no B effects, A resumes exactly once. Compare no side child with same budget/material. Include: read ends before B reservation; ends before actual transport release; B released then A ends before ACK; B unknown; source correction on either lane; signed global drain, scoped revoke, budget exhaustion; owner crash between marker, reservation and ACK; wrong thread/epoch/fence/receipt; duplicate B submission; repeated physical A hold and independent responder; joint common workspace/image/recall and provider route compatibility. Assert zero new provider release on pre-egress rejection and exact known/unknown accounting after release. Native tests require a host with the approved namespace preflight; current synthetic test covers only existing authority/provider/read causality and cannot validate OS-level launch or automatic B.
+
+ No runtime modification proposed or enabled by this document. No provider call to a real service, external communication, deployment or spending.
++
++## Minimal additional-lease counterexample
++
++At b60ac100's runtime, merely extending native authorize to include B whilst A retains its signed focus is not a text-only implementation. An explicitly counterfactual synthetic test does just this. A's physical memory_read remains blocked; B receives a normal completed provider receipt; native Launch.handle("proposal") and the actual Broker accept B's harmless Bash proposal. No execute hook, shell or external effect occurs; the accepted test proposal is cancelled and A resumes, signed replay agrees. 1/1 (6.224s). This is a counterexample to the additional-authorize-only approach, not a production exploit or a native two-launch acceptance.
++
++The required narrower B carrier must survive source compilation, reservation, actual writer release, provider-native tools/repair and fallback selection, Broker/Launch authorization, and outcome presentation. The ordinary Gateway grants presentation credit before Launch consumes the response; the existing signed runtime subject also anchors focus and MIXED routing. Thus an ordinary invocation or a synthetic read-test/read-only shortcut is not an interchangeable B cognition path. Do not overwrite A's runtime subject or admit arbitrary B effects. Preserve existing ownership and accounting and leave the prior multi-file side-draft prototype opt-in until these distinct boundaries can be validated together.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+index 841a2cd..bf40d60 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_typed_read_park_gateway.py
+@@ -23,7 +23,7 @@ from pisces_h01.continuity.threads import Threads
+
+
+ class TypedReadParkGateway(AsyncCase):
+-    def exercise(self,unconfirmed,revise=False):
++    def exercise(self,unconfirmed,revise=False,naive=False):
+         async def run(j,t,g,p):
+             h=Host(g,self.native)  # do not start native dispatcher/worker
+             dm=SimpleNamespace(host=h,thread=t,error=None,pending_dm=False,ready=lambda:[],
+@@ -102,6 +102,34 @@ class TypedReadParkGateway(AsyncCase):
+                     self.assertIs(owner.foreground,first_task)
+                     with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
+                         owner.authorize(second,"monolith")
++                    if naive:
++                        # Counterfactual only: grant a distinct B thread the naive
++                        # additional native authority, leaving A's signed focus intact.
++                        original=owner.authorize
++                        def allow_b(thread,role):
++                            if (thread,role)!=(second,"monolith"):
++                                original(thread,role)
++                        h.authorize=allow_b
++                        b=Launch(h,second,"monolith",None,(),())
++                        b.run=h.n.append("shellm-run",source="monolith")
++                        outcome=await g.submit(replace(invoke(second),segment=b.segment,sources=(b.run,)))
++                        self.assertTrue(outcome.usable)
++                        b.units.append(outcome.id)
++                        b.latest["monolith"]=j.get("unit",outcome.id).data
++                        # No shell execution: prove the ordinary proposal gate
++                        # accepts B's Bash even though A's read is still held.
++                        await b.handle("proposal",dict(args=[b.run],body="printf synthetic"))
++                        proposal=j.get("action",b.authorized,required=True)
++                        self.assertEqual(proposal.data["state"],"accepted")
++                        self.assertEqual(proposal.data["effects"],[])
++                        self.assertEqual(j.get("action",old.data["id"]).ref,old.ref)
++                        await h.broker.record(b.authorized,"cancelled",reason="diagnostic_only",ended=j.clock())
++                        h.authorize=original
++                        release.set()
++                        await asyncio.wait_for(first_task,12)
++                        await owner.finish()
++                        self.assertEqual(replay(self.control).checksum(),j.checksum())
++                        return
+                     incoming=await g.inbox.receive(message(t,1,"Independent sensor update during parked read"))
+                     self.assertEqual(await g.inbox.project(owner.route),1)
+                     self.assertIn(incoming,[key for key,_ in g.inbox.relevant(t)])
+@@ -154,3 +182,6 @@ class TypedReadParkGateway(AsyncCase):
+
+     def test_a_revision_during_park_cancels_old_read_without_releasing_stale_output(self):
+         self.exercise(False,revise=True)
++
++    def test_naive_b_lease_does_not_restrict_ordinary_bash_proposal(self):
++        self.exercise(False,naive=True)

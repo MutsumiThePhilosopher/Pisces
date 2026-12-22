@@ -12,6 +12,8 @@ MESSAGE_HELP = """Only with the current communication offer. Use its operation i
 Bash block or a single sandbox_job.code with no other calls. First line exactly
 continuity share <<'MESSAGE'
 or
+continuity reply <<'MESSAGE'
+or
 continuity answer <<'MESSAGE'
 then the literal plain text and a last line containing only MESSAGE. No pipes or
 substitutions. Separate parts with [[next]] alone on a line if offered.
@@ -20,7 +22,7 @@ Only the returned part statuses report delivery. Help never sends a message."""
 DIAGNOSTICS = frozenset("""
     syntax input unexpected_field missing_field object duplicate_key invalid_json json_size
     prose empty_proposal workset_proposal duplicate_delta missing_reason history_cursor
-    history_changed record_hash no_correspondence no_handoff communication_denied
+    history_changed history_query history_index history_index_unavailable record_hash no_correspondence no_handoff communication_denied
     initiative_suspended stale_message literal_message message_parts plain_text_only
     outbound_filter defer_not_authorized private_excerpt
 """.split())
@@ -28,7 +30,7 @@ DIAGNOSTICS = frozenset("""
 
 def invoke():
     nested = os.path.basename(sys.argv[0]) == "llm"
-    if not nested and len(sys.argv)==3 and sys.argv[1] in ("share","answer") and sys.argv[2]=="--help":
+    if not nested and len(sys.argv)==3 and sys.argv[1] in ("share","answer","reply") and sys.argv[2]=="--help":
         print(MESSAGE_HELP)
         return
     require(len(sys.argv) == (1 if nested else 2), "syntax")
@@ -37,8 +39,13 @@ def invoke():
         print("""continuity read: current workset, abbreviated in a legacy grant.
 For paired continuity experience or conversation, optional stdin JSON fields limit and page_bytes set page size.
 Pass next back unchanged for continuation. Concatenate JSON fragments by record_hash and character offset.
+continuity experience optional query and match exact/association/semantic: signed work revisions.
+kind:intention returns explicit past intentions, not factual citations.
+kind:native accepts source trajectory, reading, conversation, memory, writing or writing_history,
+optional query and match, and the returned next object. Raw material is untrusted and not a factual citation.
+Semantic matching uses only a configured local encoder; lexical fallback is explicitly marked.
 continuity keep: one JSON object on stdin per block. Supplied fields replace their prior values.
-Strings: page, note, draft, position, topic, goal, next_action. Arrays of strings: open,
+Strings: page, note, draft, position, topic, goal, next_action (last two may be null). Arrays of strings: open,
 arguments, exceptions, questions, hypotheses, discarded, attempts, predictions, counterfactuals,
 links, continuations. entities is an array of identifiers. status is runnable or dormant
 (dormant requires reason). The staged update commits only on success and valid dependencies.
@@ -48,10 +55,10 @@ Longer entries: pipe the JSON object (type, source, content) into traj append.""
         print(MESSAGE_HELP)
         return
     raw = sys.stdin.buffer.read(MAX_REQUEST+1)
-    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer"), "syntax")
+    require(len(raw) <= MAX_REQUEST and op in ("auxiliary", "keep", "read", "conversation", "experience", "share", "answer", "reply"), "syntax")
     if op in ("read","conversation","experience") and not raw.strip():
         data={}
-    elif op in ("share","answer"):
+    elif op in ("share","answer","reply"):
         data = raw.decode().removesuffix("\n")
     else:
         data = raw.decode() if nested else parse(raw, MAX_REQUEST)

@@ -1,0 +1,1590 @@
+From e01a63247a7f7d8aaa51df108e7a5368c4c5d968 Mon Sep 17 00:00:00 2001
+From: Owl <owl@local.invalid>
+Date: Mon, 21 Dec 2026 03:51:16 -0500
+Subject: [PATCH] Integrate reviewed foreground admission, scheduler facts and
+ continuous cadence
+
+---
+ contrib/pisces-h01/docs/cognition.md          |   4 +-
+ .../FOREGROUND_ADMISSION_FACTS.md             |  55 +++++
+ .../ROLE_STOP_ADMISSION_REVIEW.md             |  50 +++++
+ .../test_background_interrupt.py              |   2 +-
+ .../h03_attention/test_paused_wake.py         |   2 +-
+ .../pisces_h01/continuity/cognitiond.py       | 126 ++++++++----
+ .../pisces_h01/continuity/policy.py           |  11 +-
+ contrib/pisces-h01/pisces_h01/library.py      |   3 +-
+ contrib/pisces-h01/pisces_h01/limits.py       |  12 +-
+ contrib/pisces-h01/sandbox/connected.py       |   2 +-
+ contrib/pisces-h01/sandbox/focus.py           |   5 +-
+ contrib/pisces-h01/sandbox/period_epoch.py    |   2 +-
+ contrib/pisces-h01/sandbox/period_pair.py     |   2 +-
+ contrib/pisces-h01/sandbox/period_span.py     |   5 +-
+ contrib/pisces-h01/tests/test_cognitiond.py   |   2 +-
+ contrib/pisces-h01/tests/test_connected.py    |   9 +-
+ contrib/pisces-h01/tests/test_dual_gateway.py |   2 +-
+ .../pisces-h01/tests/test_failure_boundary.py |   2 +-
+ contrib/pisces-h01/tests/test_focus.py        |   7 +-
+ .../tests/test_foreground_admission_race.py   |  95 +++++++++
+ contrib/pisces-h01/tests/test_h03_unified.py  |   2 +-
+ .../pisces-h01/tests/test_managed_direct.py   |   4 +-
+ contrib/pisces-h01/tests/test_period_grant.py |   2 +-
+ .../pisces-h01/tests/test_period_sources.py   |   4 +-
+ .../tests/test_role_stop_admission.py         | 154 ++++++++++++++
+ .../pisces-h01/tests/test_round_cadence.py    | 146 +++++++++++++
+ .../tests/test_scheduler_consolidation.py     | 194 ++++++++++++++++++
+ .../tests/test_scheduler_peer_relay.py        |   2 +-
+ .../tests/test_scheduler_shadow_state.py      | 138 +++++++++++++
+ 29 files changed, 976 insertions(+), 68 deletions(-)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md
+ create mode 100644 contrib/pisces-h01/tests/test_foreground_admission_race.py
+ create mode 100644 contrib/pisces-h01/tests/test_role_stop_admission.py
+ create mode 100644 contrib/pisces-h01/tests/test_round_cadence.py
+ create mode 100644 contrib/pisces-h01/tests/test_scheduler_consolidation.py
+ create mode 100644 contrib/pisces-h01/tests/test_scheduler_shadow_state.py
+
+diff --git a/contrib/pisces-h01/docs/cognition.md b/contrib/pisces-h01/docs/cognition.md
+index fea988c..fad29a1 100644
+--- a/contrib/pisces-h01/docs/cognition.md
++++ b/contrib/pisces-h01/docs/cognition.md
+@@ -31,7 +31,7 @@
+ | `ordinary_effort`、`autonomous_effort` | 分别为 `high`、`max`，可各自选 high 或 max | responder、notes、辅助压缩等一般调用用前者，自主 Monolith 用后者。模型目录不提供请求档位时停止。传递到 `turn/start.effort`，在用量行记录实际档位 |
+ | `max_output`、`ordinary_blocks` | 2048 和 3。范围分别是 1–2048、1–3 | 普通自主轮在上限内可自行结束。演示中的两次调用来自第二次主动给出 FINAL。普通请求工作进程仍有 63 秒上限 |
+ | `shared_max_output`、`shared_timeout` | 默认 2048、63。可分别配置为 1–10000、1–300 | 只在已授权私有共享时段、系统指令摘要匹配时扩大。此次时段是 10000 和 300。计时从准备请求开始，按可验证的流式进展重置 |
+-| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、300。可收窄至 1 次、200 秒、1 轮和更长的休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
++| `shared_requests`、`shared_seconds`、`shared_rounds`、`rest_seconds` | 分别为 180、10800、36、0。可收窄至 1 次、200 秒、1 轮，或显式增加至少 300 秒的轮间休息 | 这些配置给出上界或最短间隔，更严格的实际准入、可用检查点和时限仍优先。私聊、原生整理和自主活动共同占用请求。休息从上轮封存后起算 |
+
+ **接收上限的含义。** 适配器在提交前限制原生命令请求中的参数，同时在实际请求中说明剩余调用和接收上限。官方客户端的 `turn/start` 没有受支持的服务端硬输出或货币限额。回执中的输出用量含推理部分，超限则拒收整条，不能执行、退款或默认为零消耗。可见字符串另外受字符、字节、帧和上下文上限约束。详见 [native_reply](../pisces_h01/codex_rpc.py)、[模型边界](../pisces_h01/native_model.py) 和 [超限试验](../tests/test_controlled_stop.py)。10,000 的单位为每次共享自主请求的总输出 token，不是整轮限额，也不是要求写满的篇幅。
+
+@@ -39,7 +39,7 @@
+
+ ```bash
+ deploy/pisces-focus --controls
+-printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":300}' |
++printf '%s\n' '{"ordinary_effort":"high","autonomous_effort":"max","ordinary_blocks":3,"max_output":2048,"shared_max_output":10000,"shared_timeout":300,"shared_requests":180,"shared_seconds":10800,"shared_rounds":36,"rest_seconds":0}' |
+   deploy/pisces-focus --validate-controls
+ ```
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md b/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md
+new file mode 100644
+index 0000000..75c8c96
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/FOREGROUND_ADMISSION_FACTS.md
+@@ -0,0 +1,55 @@
++# Foreground admission and actual started count
++
++Base `67884f4327b4cb9b067547cecbbcdd65d3cc7292`. Isolated scheduler
++regression, no real model/process, production or remote branch change.
++
++The earlier independent audit observed phantom foreground starts. The actual
++current race is now reproduced with a real signed Journal: `focus.arbitration`
++commits, the worker return blocks, operator signs drain, then return resumes.
++The old code had already journaled started=1 but executes zero Host.step
++calls; additionally, ordinary drain becomes a Rejected("drain") error and
++appears in closed.failures, despite no provider/effect. Force across the same
++boundary is real authorization revocation, not an ordinary failure to ignore.
++
++Minimal candidate:
++- The existing lease is proposed/admitted by arbitration, not an observed
++  launch. Store prior actual started count rather than independently
++  predicting the next count. Keep lease ordinal. The event-loop counter still
++  increments only after the original final authority gate and immediately
++  before creating the foreground task.
++- Normal finish writes actual count in the existing runtime.clock event;
++  no extra state or journal event is introduced.
++- Ordinary drain at the final gate records the existing control outcome
++  instead of throwing a cognition error. Immediately return to stop_reason
++  so global control priority remains as before; no unnecessary rest/wait.
++- Existing shutdown runtime.closed releases any still-admitted focus, uses
++  actual local counters, and references the exact prior runtime record.
++  Releasing a foreground lease says nothing about model/action settlement,
++  whose separate receipts and reconciliation remain authoritative.
++- Real force, owner status, budget and actual unknowns retain their
++  existing gates. No receipt, permission, migration or budget code changed.
++
++The current runtime row readers are focus/activity, recent focus, paired
++exploration routing/diagnostics; none use runtime row started counter to
++authorize work. Successor budgets consume the existing summary.started,
++which remains actual. Existing signed history is never rewritten. Current
++runtime.closed recovery consumers inspect its facts and retain their prior
++conditions; new closure can carry a signed runtime-row release too.
++
++The candidate is not a broad END/WAIT/RUN refactor. Static AST opportunity
++19 → 20 explicit if nodes (replace an implicit require exception with normal
++control), unchanged 7 awaits; stop_reason unchanged 16 explicit branches,
++0 awaits. Run has one short-circuit on its existing done cause; shutdown has
++one conditional to release an actual outstanding focus, both keep prior
++await counts. There is no new mutable lifecycle state or counter: it removes
++the conflicting prediction of started, and handles controller closure in
++the existing signed transition. A next structural issue is the distinction
++between role-only stop at a concurrent admission barrier and global force;
++that deserves a separate evidence-driven test without modifying this patch.
++
++Focused tests compare drain (0 starts, 0 ended, zero provider calls, no
++blockers, clean signed release), force (real force, no launch), and normal
++one launch/one finish. Additional revision/migration/role/budget and image
++tests exercise existing scheduler mechanisms. Full managed namespace tests
++remain unavailable on this host, as independently reported for the earlier
++version. No deployment.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md b/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md
+new file mode 100644
+index 0000000..e4a48d9
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/ROLE_STOP_ADMISSION_REVIEW.md
+@@ -0,0 +1,50 @@
++# Foreground scoped role revocation at admission
++
++Base: `8a6486f887309f498fe4739afaa213f382b83122`.
++Local experimental correction, not a deployment or a broad scheduler rewrite.
++
++Actual public base reproduced two failures: the real signed
++`g.control("stop","monolith")` races after foreground arbitration.
++The monolith never starts, but `controls.check("monolith")` raises and
++the global controller-error catch issues global force. A separate responder
++which still has authority loses its opportunity. Actual global force is a
++separate, correct stop. The prior foreground-count prototype `a8204dc`
++also reproduced these two failures before the host reset; it did not fix this
++role-versus-global distinction. The same original three tests were recovered
++and rerun against exact public base and exact core candidate after reset.
++
++The candidate centralizes the two foreground ownership checks in one helper:
++a declined monolith opportunity requires actual disabled-monolith state,
++role-specific status, and independently valid global status.
++A label or exception alone never waives real global force, owner guard loss,
++expiry or other revocation. A scoped stop before arbitration creates no
++lease. If it races after a signed arbitration, release only that selected
++foreground focus in an existing signed runtime.clock transition and retain
++actual local counters. Re-enter the existing stop_reason decision without
++waiting; independent responder policy is unchanged. No new scheduler state,
++clock, provider routing, billing or recovery mechanism. The earlier
++foreground-count/drain prototype remains separately scoped.
++
++Tests use actual Gateway, signed Journal, role controls and a simulated
++effect-free native host; independent responder exercises the actual Gateway
++and ledger using an offline fake adapter. No real model, external service,
++production identity or daemon.
++
++- Exact public core tests: two failures (controller_error instead of
++  monolith_stopped / independent responder's intentional later stop);
++  actual force passes.
++- Recovered core candidate: all three pass.
++- Final six tests: all three above, pre-arbitration async race (no signed
++  focus selected), actual global owner guard loss concurrent with role
++  revoke (operator_stop preserved), and counterfeit role label without
++  disabled state (fail closed/global force unchanged). Six pass; signed
++  replay verified, no pending ledger. For role-only cases no global force
++  event, selected lease released or never selected; independent synthetic
++  responder produces one usable, settled result.
++
++The host reset prevented preservation of earlier raw a8204dc logs; that
++comparison is prior observed evidence, not a new rerun after restoration.
++The exact public red/green and final six logs were saved in persistent
++storage. Full native namespace/managed archive is not exercised. The
++structural scheduler remains larger than ideal; this change separates the
++actual authority facts without inventing another lifecycle state.
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py b/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
+index d1554c9..cbd1298 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_background_interrupt.py
+@@ -116,4 +116,4 @@ class BackgroundInterrupt(AsyncCase):
+
+         self.drive(run, profile=profile(buffer_seconds=900), scheduling=settings,
+                    options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
+-                   duration=720_000, rounds=2, paired_dm=True)
++                   duration=720_000, rounds=2, rest_ms=300_000, paired_dm=True)
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py b/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
+index c9de900..e910c9b 100644
+--- a/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
++++ b/contrib/pisces-h01/experiments/h03_attention/test_paused_wake.py
+@@ -84,4 +84,4 @@ class PausedWake(AsyncCase):
+
+         self.drive(run, profile=profile(buffer_seconds=900), scheduling=cfg,
+                    options={"workspace": True}, clock={"monotonic": lambda: time.monotonic() + offset},
+-                   duration=720_000, rounds=2, paired_dm=True)
++                   duration=720_000, rounds=2, rest_ms=300_000, paired_dm=True)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 63befa4..05c04b4 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -167,8 +167,6 @@ class Cognition:
+         previous = prior.data if prior and prior.data.get("policy")==Arbiter(self.cfg).snapshot()["policy"] else None
+         self.arbiter = Arbiter(self.cfg, previous)
+         self.failures = []
+-        self.allowed = set()
+-        self.flash_exploration=None
+         self.mail_version=None
+         self.previous = host.authorize
+         self.done = None
+@@ -181,10 +179,18 @@ class Cognition:
+         if role in ("responder","notes"):
+             require(self.dm and thread==self.dm.thread,"unpaired")
+         else:
+-            require(thread in self.allowed or self.dm and thread==self.dm.outbound.working
++            require(self.foreground is not None and self.current and thread==self.current[0]
++                    or self.dm and thread==self.dm.outbound.working
+                     and self.grant.followups and role in ("monolith","recap"),
+                     "no_autonomous_lease")
+
++    @property
++    def flash_exploration(self):
++        # Once actually launched, the original signed routing marker is the
++        # source of truth. A merely admitted or abandoned lease is not a launch.
++        runtime=self.j.get("runtime",self.grant.id) if self.started else None
++        return runtime.data.get("flash_exploration") if runtime else None
++
+     def status(self):
+         active = self.g.active
+         now = self.controls.monotonic()
+@@ -279,13 +285,16 @@ class Cognition:
+         self.next_tick = self.controls.monotonic() + (.01 if result["backlog"] else delay/1000)
+         self.h.wake.set()
+
+-    def candidates(self,preferred=None):
+-        ready = list(ordinary(self.j,self.j.clock()))
++    def eligible_threads(self):
++        ready=list(ordinary(self.j,self.j.clock()))
+         permitted=self.g.ledger.report()["providers"]
+         def admitted(tid):
+             s=self.j.get("session",session_key(tid,"monolith"))
+             return not s or permitted.get(s.data["provider"],{}).get("left",0)>0
+-        ready=[t for t in ready if admitted(t)]
++        return [t for t in ready if admitted(t)]
++
++    def candidates(self,preferred=None):
++        ready=self.eligible_threads()
+         if preferred in ready:
+             ready.remove(preferred)
+             ready.insert(0,preferred)
+@@ -293,19 +302,39 @@ class Cognition:
+         # stretch, permits continue to compete with other requests.
+         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
+
++    def _outbound_busy(self):
++        return self.dm.outbound.ready() or self.dm.outbound.working or self.dm.acting.locked()
++
++    def _foreground_authorized(self):
++        status=self.controls.status("monolith")
++        # An actual scoped revocation declines just this opportunity.
++        # An independently failed global guard still fails closed.
++        if (status=="role_stopped" and "monolith" in self.controls.disabled
++                and not self.controls.status()):
++            return False
++        require(not status,"not_permitted")
++        return True
++
++    def _released_focus(self, runtime, phase, **updates):
++        """One signed release shape; callers choose the authorized boundary."""
++        return change("runtime",self.grant.id,runtime,
++                      dict(runtime.data,state="released",phase=phase,
++                           started=self.started,ended=self.ended,**updates))
++
+     async def opportunity(self):
+         now = self.controls.monotonic()
+         available = self.grant
+         mail=self.dm.ready() if (self.dm and self.cfg.unified_agency and not self.dm.error
+-                                 and not self.controls.status("responder")) else []
++                                 and not self.controls.status("responder")) else None
+         # A still-open question may get another ordinary turn, but only a new
+         # inbound frontier can interrupt an existing rest.
+         wake_for_mail=bool(mail and mail[-1]["version"]!=self.mail_version)
+         if (self.foreground or self.g.draining or self.controls.status("monolith") or
+                 (now<self.until_rest and not wake_for_mail) or self.started>=available.rounds or not self.controls.room("monolith") or
+                 not self.g.ledger.remaining() or self.g.ledger.pending() or
+-                self.dm and (self.dm.pending_dm or (self.dm.ready() and not mail) or self.dm.outbound.ready()
+-                             or self.dm.outbound.working or self.dm.acting.locked())):
++                self.dm and (self.dm.pending_dm or
++                             (not mail and (self.dm.ready() if mail is None else mail)) or
++                             self._outbound_busy())):
+             return
+         if self.projection and not self.projection.done():
+             return
+@@ -327,6 +356,7 @@ class Cognition:
+                 tid=await asyncio.to_thread(Threads(self.j).open)
+                 self.opened+=1
+                 tickets,total=[Ready(tid)],1
++        exploration=None
+         fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
+         managed=available.managed_image
+         if not tickets and self.g.image_cognition and not (managed and fresh):
+@@ -351,39 +381,52 @@ class Cognition:
+             if fresh:
+                 # One new exploratory focus for an explicitly paired trial. Existing
+                 # sessions remain contenders after this grant's initial allocation.
+-                self.flash_exploration=tid
++                exploration=tid
+             tickets, total = [Ready(tid)], total+1
+         decision = self.arbiter.decide(tickets)
+         tid = decision["winner"]
+-        self.controls.check("monolith")
++        if not self._foreground_authorized():
++            return "role_stopped"
+         if mail:
+             assigned=await self.dm.assign(tid)
+             if assigned is None:
+                 return
+         wake = self.started+1
+         previous = self.j.get("runtime",self.grant.id)
+-        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=wake,
++        # The lease authorizes a possible launch. The actual started count
++        # must not be advanced until the final owner gate accepts it.
++        row = dict(schema="pisces.period/2", epoch=self.j.epoch, started=self.started,
+                    ended=self.ended, subject=tid, at=self.j.clock(), state="admitted", lease=wake,
+                    phase="native", prior_ms=max(0,int((now-self.until_rest)*1000)))
+-        if self.flash_exploration:
+-            row["flash_exploration"]=self.flash_exploration
++        exploration=exploration or (previous.data.get("flash_exploration")
++                                    if self.started and previous else None)
++        if exploration:
++            row["flash_exploration"]=exploration
+         await asyncio.to_thread(self.j.emit,"focus.arbitration",
+               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
+               dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
+-        self.controls.check("monolith")
+-        require(not self.g.draining, "drain")
++        if not self._foreground_authorized():
++            # Never launched; release only the foreground lease. Independent
++            # responder and provider receipt obligations remain authoritative.
++            runtime=self.j.get("runtime",self.grant.id,required=True)
++            await asyncio.to_thread(self.j.emit,"runtime.clock",
++                [self._released_focus(runtime,"role_stopped")],
++                [runtime.ref],dict(reason="role_stopped"))
++            return "role_stopped"
++        if self.g.draining:
++            # Ordinary drain is a control decision, not a failed cognition.
++            self.done="drain"
++            return
+         self.arbiter.commit(decision)
+         if mail:
+             self.mail_version=assigned
+         self.started = wake
+         self.current = (tid,measure(self.j,tid))
+-        self.allowed.add(tid)
+         self.foreground = asyncio.create_task(self.h.step(tid))
+         self.foreground.add_done_callback(lambda _:self.h.wake.set())
+
+     async def finish(self):
+         tid, prior = self.current
+-        self.allowed.discard(tid)
+         task, self.foreground = self.foreground,None
+         end = self.controls.monotonic()
+         self.until_rest = end+self.grant.rest_ms/1000
+@@ -429,8 +472,8 @@ class Cognition:
+         await asyncio.to_thread(j.emit,"runtime.clock",[
+             change("queue",tid,prior_run,state),
+             change("focus","period",j.get("focus","period"),self.arbiter.snapshot()),
+-            change("runtime",self.grant.id,runtime,dict(runtime.data,ended=self.ended,
+-                   state="released",phase="rest",rest_until=state["rest_until"]))],
++            self._released_focus(runtime,"rest" if self.grant.rest_ms else "waiting",
++                                 rest_until=state["rest_until"])],
+             [t.ref,w.ref,service_ref.ref],dict(unsealed_progress=stretch.finish!="local_final",
+                    semantic_change="unassessed",workset_changed=state["changed"]))
+         if dormant:
+@@ -483,27 +526,28 @@ class Cognition:
+             return "budget"
+         if self.grant.terra_spent is not None and not self.g.ledger.report()["providers"]["codex"]["left"]:
+             return "budget"
+-        if not self.controls.room("monolith") and (not self.dm or
++        monolith_room=self.controls.room("monolith")
++        if not monolith_room and (not self.dm or
+                 self.controls.status("responder") or not self.controls.room("responder")):
+             return "time_margin"
+-        if self.cfg.unified_agency and self.controls.status("monolith"):
+-            return "monolith_stopped"
+-        if self.cfg.unified_agency and not self.controls.room("monolith"):
+-            return "time_margin"
+-        if self.cfg.unified_agency and self.started>=self.grant.rounds:
+-            return "rounds"
+-        if (self.dm and not self.controls.status("responder") and not self.dm.error and
+-                (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
+-                 or self.dm.acting.locked() or self.dm.pending_dm)):
++        if self.cfg.unified_agency:
++            if self.controls.status("monolith"):
++                return "monolith_stopped"
++            if not monolith_room:
++                return "time_margin"
++        elif (self.dm and not self.controls.status("responder") and not self.dm.error and
++                (self.dm.ready() or self._outbound_busy() or self.dm.pending_dm)):
++            # Only an independent responder can extend the lifetime beyond
++            # the monolith's round ceiling. Unified mail shares that ceiling.
+             return None
+         if self.started>=self.grant.rounds:
+             return "rounds"
+-        if self.controls.status("monolith") and not self.dm:
++        if not self.cfg.unified_agency and not self.dm and self.controls.status("monolith"):
+             return "monolith_stopped"
+         if not self.dm:
+             if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
+                 return "time_margin"
+-            if not self.cfg.exploration and not self.candidates()[0]:
++            if not self.cfg.exploration and not self.eligible_threads():
+                 return "quiet"
+         return None
+
+@@ -547,7 +591,11 @@ class Cognition:
+                     if not self.projection or self.projection.done():
+                         self.projection=asyncio.create_task(self.project())
+                         self.projection.add_done_callback(lambda _:self.h.wake.set())
+-                await self.opportunity()
++                disposition=await self.opportunity()
++                if self.done or disposition=="role_stopped":
++                    # Reuse stop_reason in the next iteration so control
++                    # precedence still holds; do not wait on a closed lease.
++                    continue
+                 await self.publish()
+                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
+                     await self.wait_for_event(.1)
+@@ -596,10 +644,18 @@ class Cognition:
+         if self.dm:
+             await self.dm.release_pending()
+         self.h.authorize = self.previous
+-        self.allowed.clear()
++        self.current=None
+         self.done = self.done or "interrupted"
+         await self.board.drain()
+-        await asyncio.to_thread(self.j.emit,"runtime.closed",facts=dict(
++        runtime=self.j.get("runtime",self.grant.id)
++        release=[]
++        if runtime and runtime.data.get("state")=="admitted":
++            # A foreground lease can be selected but never launched, or
++            # interrupted without a normal finish. Revoke its focus in the
++            # same signed closure; this says nothing about provider effects.
++            release=[self._released_focus(runtime,self.done)]
++        await asyncio.to_thread(self.j.emit,"runtime.closed",release,
++                                [runtime.ref] if release else [],facts=dict(
+             reason=self.done,attempted=self.started,returned=self.ended,
+             reserved=g.ledger.report()["used"],blocked=bool(g.ledger.pending()),
+             blockers=self.failures,automatic_resume=False))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/policy.py b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+index 0af5aba..e380cf0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/policy.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/policy.py
+@@ -186,7 +186,7 @@ class Grant:
+     ordinary_inactivity_ms: int = 63_000
+     max_outstanding: int = 1
+     max_actions: int = 2
+-    rest_ms: int = 300_000
++    rest_ms: int = 0
+     rounds: int = 1
+     paired_dm: bool = False
+     reply_parts: int = 1
+@@ -213,7 +213,8 @@ class Grant:
+         one(self.mode, MODE)
+         name(self.policy_version)
+         one(self.purpose, ("synthetic", "private"))
+-        integer(self.rest_ms, 300_000, 10800000)
++        integer(self.rest_ms, 0, 10800000)
++        require(self.rest_ms==0 or self.rest_ms>=300_000,"range")
+         integer(self.receive, 1, PAIRED_OUTPUT)
+         integer(self.ordinary_receive, 1, 2048)
+         integer(self.inactivity_ms, 1, 300000)
+@@ -373,7 +374,11 @@ class Grant:
+             profiles.append(kind(**b))
+         cfg = obj.get("scheduling", {})
+         fields(cfg, (), Scheduling.__dataclass_fields__)
+-        return cls(**dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg)))
++        # A historic wire grant without the field implied the former cadence.
++        # New grants serialize the explicit zero as part of their fingerprint.
++        data=dict(obj, profiles=tuple(profiles), scheduling=Scheduling(**cfg))
++        data.setdefault("rest_ms",300_000)
++        return cls(**data)
+
+
+ class Controls:
+diff --git a/contrib/pisces-h01/pisces_h01/library.py b/contrib/pisces-h01/pisces_h01/library.py
+index 7cfd7ee..40650f6 100644
+--- a/contrib/pisces-h01/pisces_h01/library.py
++++ b/contrib/pisces-h01/pisces_h01/library.py
+@@ -177,7 +177,8 @@ def validate_window(w):
+     number(w["round"], 1, n, integer=True)
+     number(w["seconds_left"], 1, 10800, integer=True)
+     number(w["requests_left"], 1, 180, integer=True)
+-    number(w["rest_seconds"], 300, 10800, integer=True)
++    from .limits import round_rest
++    round_rest(w["rest_seconds"])
+     return w
+
+
+diff --git a/contrib/pisces-h01/pisces_h01/limits.py b/contrib/pisces-h01/pisces_h01/limits.py
+index 5f64835..2f0cbeb 100644
+--- a/contrib/pisces-h01/pisces_h01/limits.py
++++ b/contrib/pisces-h01/pisces_h01/limits.py
+@@ -79,6 +79,13 @@ def adapter_seconds(seconds):
+     return 105 if seconds <= WORKER_SECONDS else seconds + 80
+
+
++def round_rest(value):
++    """Zero is the normal event-driven cadence; retain explicit legacy intervals."""
++    number(value,0,10800,integer=True)
++    require(value==0 or value>=300,"range")
++    return value
++
++
+ @dataclass(frozen=True)
+ class Limits:
+     ordinary_effort: str = "high"
+@@ -90,7 +97,7 @@ class Limits:
+     shared_requests: int = 180
+     shared_seconds: int = 10800
+     shared_rounds: int = 36
+-    rest_seconds: int = 300
++    rest_seconds: int = 0
+
+     def __post_init__(self):
+         for effort in (self.ordinary_effort, self.autonomous_effort):
+@@ -99,8 +106,9 @@ class Limits:
+                               (self.shared_max_output, 1, SHARED_OUTPUT),
+                               (self.shared_timeout, 1, SHARED_SECONDS),
+                               (self.shared_requests, 1, 180), (self.shared_seconds, 200, 10800),
+-                              (self.shared_rounds, 1, 36), (self.rest_seconds, 300, 10800)):
++                              (self.shared_rounds, 1, 36)):
+             number(value, lo, hi, integer=True)
++        round_rest(self.rest_seconds)
+
+     def effort(self, reflective):
+         require(type(reflective) is bool, "effort_mode")
+diff --git a/contrib/pisces-h01/sandbox/connected.py b/contrib/pisces-h01/sandbox/connected.py
+index 80431d8..3a523f1 100644
+--- a/contrib/pisces-h01/sandbox/connected.py
++++ b/contrib/pisces-h01/sandbox/connected.py
+@@ -533,7 +533,7 @@ def _segment(base,state,path,*,detailed,priority):
+                 200<=config["until"]-config["start"]<=focus.SECONDS,"priority_grant")
+         number(config["previous"],1,vault.classic_limit(base)-1,integer=True)
+         number(config["requests"],1,focus.SUBMISSIONS,integer=True)
+-        number(config["rest_seconds"],focus.REST,focus.SECONDS,integer=True)
++        limits.round_rest(config["rest_seconds"])
+         number(config["limit"],1,focus.ROUNDS,integer=True)
+         head=dict(continued=config["start"],completed=0,reserved=0,until=config["until"])
+         state=dict(**config,direct=True,rounds=[],reserved=0,totals=dict.fromkeys(
+diff --git a/contrib/pisces-h01/sandbox/focus.py b/contrib/pisces-h01/sandbox/focus.py
+index 042db73..15c3610 100644
+--- a/contrib/pisces-h01/sandbox/focus.py
++++ b/contrib/pisces-h01/sandbox/focus.py
+@@ -14,7 +14,6 @@ from pisces_h01.config import private, write_private
+ from . import interval, night_review, vault
+
+ SECONDS=3*3600
+-REST=300
+ SUBMISSIONS=180
+ ROUNDS=36
+ # Time to create the protected workspace, complete one provider request and
+@@ -239,9 +238,9 @@ def status(slot,*,detailed=False,original=False):
+         from .connected import status as connected_status
+         return connected_status(slot,detailed=detailed)
+     header=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests","rest_seconds"))
++    limits.round_rest(header["rest_seconds"])
+     require(path.name==f'period-{header["previous"]:02}' and 200<=header["until"]-header["start"]<=SECONDS
+             and number(header["requests"],1,SUBMISSIONS,integer=True)
+-            and number(header["rest_seconds"],REST,SECONDS,integer=True)
+             and type(header["real"]) is bool,"period_grant")
+     number(header["limit"],1,ROUNDS,integer=True)
+     with private(path/"grant").open("rb") as fd:
+@@ -321,7 +320,7 @@ def brief(state):
+     if "start" not in state:
+         return "没有连续运行时段。"
+     if state["active"]:
+-        label="本轮执行中" if state["pending"] else "轮间休息中"
++        label="本轮执行中" if state["pending"] else ("轮间休息中" if state["rest_seconds"] else "等待下一轮")
+     elif state["closed"]:
+         label="已结束"
+     else:
+diff --git a/contrib/pisces-h01/sandbox/period_epoch.py b/contrib/pisces-h01/sandbox/period_epoch.py
+index ac13846..c08c919 100644
+--- a/contrib/pisces-h01/sandbox/period_epoch.py
++++ b/contrib/pisces-h01/sandbox/period_epoch.py
+@@ -301,7 +301,7 @@ def bind(obj,report,template,book,now,target,pair):
+             and obj["wide"] is report["wide_archive"] is True
+             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
+             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
+-            and prior.rest_ms==300000 and not prior.web_reads and prior.max_outstanding==1
++            and prior.rest_ms in (0,300000) and not prior.web_reads and prior.max_outstanding==1
+             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]
+diff --git a/contrib/pisces-h01/sandbox/period_pair.py b/contrib/pisces-h01/sandbox/period_pair.py
+index d9890e0..7c1399f 100644
+--- a/contrib/pisces-h01/sandbox/period_pair.py
++++ b/contrib/pisces-h01/sandbox/period_pair.py
+@@ -66,7 +66,7 @@ def residual(prior,summary,spent,groups,end,after,now,controls,*,installed=True,
+     require(prior.purpose=="private" and prior.mode=="active" and prior.policy_version=="compat.2"
+             and prior.primary=="codex" and prior.paired_dm and prior.profiles[0].model==period_grant.LIVE
+             and prior.profiles[0].domains==period_grant.PRIVATE and prior.initiative_limit<=3
+-            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms==300_000
++            and prior.until_ms==(end-limits.COMMIT_SECONDS)*1000 and prior.rest_ms in (0,300_000)
+             and prior.calls<=controls.shared_requests and prior.rounds<=controls.shared_rounds
+             and (not installed or (prior.receive<=controls.shared_max_output
+                  and prior.inactivity_ms<=controls.shared_timeout*1000))
+diff --git a/contrib/pisces-h01/sandbox/period_span.py b/contrib/pisces-h01/sandbox/period_span.py
+index d6f7417..2ae3e34 100644
+--- a/contrib/pisces-h01/sandbox/period_span.py
++++ b/contrib/pisces-h01/sandbox/period_span.py
+@@ -318,7 +318,7 @@ def bind(obj,report,template,balance,now,target,*,ancestor=None,window=None):
+             and integer(obj["generation"],1)==report["generation"] and report["ready"] and
+             report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
+             and prior.policy_version==MIXED and prior.purpose=="private" and prior.paired_dm and
+-            prior.rest_ms==300000 and not prior.web_reads and prior.flash_paid_micro is not None
++            prior.rest_ms in (0,300000) and not prior.web_reads and prior.flash_paid_micro is not None
+             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
+             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
+             and prior.receive==integer(obj["max_output"],1,limits.SHARED_OUTPUT)
+@@ -346,7 +346,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
+         output=prior.backends["deepseek"].max_output
+     require(type(unlimited) is bool and (not unlimited or owl==OWL)
+             and balance.room(output,target=target) and 0<=balance.groups and (unlimited or balance.groups<=3) and
+-            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds==300,
++            MINIMUM<=end-start<=controls.shared_seconds and controls.rest_seconds in (0,300),
+             "insufficient_span")
+     calls=controls.shared_requests
+     receive=prior.receive
+@@ -374,6 +374,7 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
+     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
+              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
+              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
++             rest_ms=controls.rest_seconds*1000,
+              initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
+              flash_paid_micro=balance.flash,terra_spent=balance.terra)
+
+diff --git a/contrib/pisces-h01/tests/test_cognitiond.py b/contrib/pisces-h01/tests/test_cognitiond.py
+index 4cf30fc..4aec799 100644
+--- a/contrib/pisces-h01/tests/test_cognitiond.py
++++ b/contrib/pisces-h01/tests/test_cognitiond.py
+@@ -20,7 +20,7 @@ class Period(AsyncCase):
+         self.mono=lambda:self.clock()/1000
+         self.j=Journal(self.control,clock=self.clock,monotonic=self.mono)
+         return dict(clock={"now":self.clock,"monotonic":self.mono},journal=self.j,
+-                    options=dict(workspace=True),duration=960000,
++                    options=dict(workspace=True),duration=960000,rest_ms=300_000,
+                     scheduling=Scheduling(projection_ms=60000))
+
+     def test_M01_M14_C13_same_thread_across_three_intervals(self):
+diff --git a/contrib/pisces-h01/tests/test_connected.py b/contrib/pisces-h01/tests/test_connected.py
+index 555ee49..efbda46 100644
+--- a/contrib/pisces-h01/tests/test_connected.py
++++ b/contrib/pisces-h01/tests/test_connected.py
+@@ -7,7 +7,8 @@ import unittest
+
+ from native import BASE
+ from sandbox import connected, focus, interval, night_review, slack_api, vault
+-from pisces_h01 import native_model
++from pisces_h01 import native_model, limits
++from unittest.mock import patch
+ from pisces_h01.codec import Rejected
+ from test_slack_pair import BINDING, FakeWeb, synthetic
+
+@@ -27,7 +28,8 @@ class Joined(unittest.TestCase):
+         with self.assertRaises(Rejected):
+             get(1764026001)
+
+-    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self):
++    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
++    def test_T02_T08_T09_T11_T12_same_native_root_no_new_budget(self,_):
+         with tempfile.TemporaryDirectory() as temp:
+             slot=str(Path(temp)/"fish")
+             subprocess.run([BASE/"deploy/pisces-night","--offline",slot,"--once"],
+@@ -72,7 +74,8 @@ class Joined(unittest.TestCase):
+                 with self.assertRaises((OSError,Rejected)):
+                     focus.status(slot)
+
+-    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self):
++    @patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300))
++    def test_T02_T11_grant_reconciles_the_first_reply_before_join(self,_):
+         import time
+         from pisces_h01.codec import canonical
+         from pisces_h01.config import write_private
+diff --git a/contrib/pisces-h01/tests/test_dual_gateway.py b/contrib/pisces-h01/tests/test_dual_gateway.py
+index d8f0092..60b4194 100644
+--- a/contrib/pisces-h01/tests/test_dual_gateway.py
++++ b/contrib/pisces-h01/tests/test_dual_gateway.py
+@@ -434,7 +434,7 @@ class SingleSlot(AsyncCase):
+             with self.assertRaises(Rejected):
+                 replace(g.grant, max_outstanding=2)
+             with self.assertRaises(Rejected):
+-                replace(g.grant, rest_ms=0)
++                replace(g.grant, rest_ms=1)
+             nested = Threads(j).open("Another interest")
+             first = await g.submit(invoke(tid))
+             self.assertTrue(first.usable)
+diff --git a/contrib/pisces-h01/tests/test_failure_boundary.py b/contrib/pisces-h01/tests/test_failure_boundary.py
+index 0eb95b7..2476b57 100644
+--- a/contrib/pisces-h01/tests/test_failure_boundary.py
++++ b/contrib/pisces-h01/tests/test_failure_boundary.py
+@@ -109,7 +109,7 @@ class Recovery(AsyncCase):
+                              replies=self.count(),calls=len(states),actions=len(j.items("action")))
+                 self.assertFalse((self.native.work/"forbidden").exists())
+                 self.assertEqual((self.native.work/"resumed").read_text(),"recovered")
+-        self.drive(scenario,rounds=2,clock=dict(now=clock,monotonic=mono),
++        self.drive(scenario,rounds=2,rest_ms=300_000,clock=dict(now=clock,monotonic=mono),
+                    journal=j,duration=660000,**opts)
+         self.assertEqual(replay(self.control).checksum(),j.checksum())
+         if os.getenv("H01_EVIDENCE"):
+diff --git a/contrib/pisces-h01/tests/test_focus.py b/contrib/pisces-h01/tests/test_focus.py
+index 5bbf971..f6e5710 100644
+--- a/contrib/pisces-h01/tests/test_focus.py
++++ b/contrib/pisces-h01/tests/test_focus.py
+@@ -10,7 +10,7 @@ from unittest.mock import patch
+ from native import BASE
+ from sandbox import vault, focus, interval, night_review
+ from pisces_h01.codec import Rejected
+-from pisces_h01 import native_model as model
++from pisces_h01 import native_model as model, limits
+
+
+ class Focus(unittest.TestCase):
+@@ -66,7 +66,8 @@ class Focus(unittest.TestCase):
+             def emit(row):
+                 stamp[0]+=9
+                 self.assertTrue(focus.status(slot)["active"])
+-            with vault.locked(slot,model.SIMULATED) as (base,info):
++            with vault.locked(slot,model.SIMULATED) as (base,info), \
++                    patch.object(limits,"operator",return_value=limits.Limits(rest_seconds=300)):
+                 p=focus.Period(slot,base,info,real=False,clock=elapsed,elapsed=elapsed)
+                 result=p.run(wake,wait=wait,emit=emit,offline_rounds=2)
+                 self.assertEqual(result["closed"]["reason"],"offline")
+@@ -105,7 +106,7 @@ class Focus(unittest.TestCase):
+             self.assertFalse(result["active"] or result["pending"] or result["sent_external"])
+             self.assertEqual(result["until"]-result["start"],10800)
+             self.assertEqual([result[k] for k in ("completed","rest_seconds","requests","reserved")],
+-                             [1,300,180,2])
++                             [1,0,180,2])
+             self.assertEqual(result["totals"]["submitted"],0)
+             self.assertEqual(result["last"]["outcome"],"recorded_wakes")
+             timeline=cli("pisces-focus","--timeline")
+diff --git a/contrib/pisces-h01/tests/test_foreground_admission_race.py b/contrib/pisces-h01/tests/test_foreground_admission_race.py
+new file mode 100644
+index 0000000..a0ac4d3
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_foreground_admission_race.py
+@@ -0,0 +1,95 @@
++"""Real signed foreground arbitration with deterministic drain/revoke barrier."""
++import asyncio
++import threading
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.cognitive_view import activity
++from pisces_h01.continuity.journal import change,replay,uuid4
++from pisces_h01.continuity.native import Slice
++
++
++class ForegroundAdmission(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                sid=uuid4()
++                j.emit("focus.acquired",[change("service",sid,None,
++                       dict(owner=j.epoch,state="active",segment=sid,
++                            thread=tid,role="monolith",at=j.clock()))])
++                old=j.get("service",sid)
++                j.emit("focus.yielded",[change("service",sid,old,
++                       dict(old.data,state="closed",run=None,code=0,
++                            units=[],jobs=[],errors=[],reason="local_final"))],[old.ref])
++                return Slice(sid,"monolith",tid,None,0,[],[],[],"local_final")
++            async def stop():
++                pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,
++                    launches={},wake=asyncio.Event(),step=step,
++                    broker=SimpleNamespace(running={},stop=stop))
++            owner=Cognition(h)
++            if mode=="normal":
++                report=await asyncio.wait_for(owner.run(),5)
++                self.assertEqual((report["phase"],report["started"],report["ended"]),("rounds",1,1))
++                self.assertEqual(seen,[t])
++            else:
++                signed=asyncio.Event()
++                proceed=threading.Event()
++                loop=asyncio.get_running_loop()
++                emit=j.emit
++                def hold(kind,changes=(),*args,**kwargs):
++                    row=emit(kind,changes,*args,**kwargs)
++                    if kind=="focus.arbitration" and any(c["collection"]=="runtime" for c in changes):
++                        loop.call_soon_threadsafe(signed.set)
++                        if not proceed.wait(5):
++                            raise RuntimeError("barrier_timeout")
++                    return row
++                with patch.object(j,"emit",hold):
++                    task=asyncio.create_task(owner.run())
++                    await asyncio.wait_for(signed.wait(),5)
++                    try:
++                        if mode=="drain":
++                            await g.drain()
++                        else:
++                            await g.control("force")
++                    finally:
++                        proceed.set()
++                    report=await asyncio.wait_for(task,5)
++                self.assertEqual(seen,[])
++                self.assertEqual((report["phase"],report["started"],report["ended"]),(mode,0,0))
++                if mode=="drain":
++                    self.assertEqual(report["failures"],[])
++                else:
++                    self.assertEqual(g.controls.reason,"force")
++            events=[j.detail(k) for k in j.order if j.events[k]["kind"]=="focus.arbitration"]
++            row=next(c["data"] for event in events for c in event["changes"] if c["collection"]=="runtime")
++            # Arbitration certifies the lease, not a process launch.
++            self.assertEqual(row["lease"],1)
++            self.assertEqual(row["started"],0)
++            final=j.get("runtime",g.grant.id).data
++            self.assertEqual(final["state"],"released")
++            self.assertEqual(final["started"],report["started"])
++            self.assertEqual(final["ended"],report["ended"])
++            self.assertFalse(activity(j,t)[0]["focus"])
++            closed=next(j.detail(k)["facts"] for k in j.order if j.events[k]["kind"]=="runtime.closed")
++            self.assertEqual((closed["attempted"],closed["returned"]),
++                             (report["started"],report["ended"]))
++            if mode=="drain":
++                self.assertEqual(closed["blockers"],[])
++                self.assertFalse(closed["blocked"])
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,options=dict(workspace=True),rounds=1)
++
++    def test_drain_after_signed_arbitration_is_no_launch_and_clean_close(self):
++        self.exercise("drain")
++
++    def test_force_after_signed_arbitration_remains_real_stop(self):
++        self.exercise("force")
++
++    def test_normal_lease_still_records_actual_launch_and_release(self):
++        self.exercise("normal")
+diff --git a/contrib/pisces-h01/tests/test_h03_unified.py b/contrib/pisces-h01/tests/test_h03_unified.py
+index fec48a7..fa5e9dd 100644
+--- a/contrib/pisces-h01/tests/test_h03_unified.py
++++ b/contrib/pisces-h01/tests/test_h03_unified.py
+@@ -228,7 +228,7 @@ class Unified(AsyncCase):
+                     self.assertEqual(owner.started,n)
+                 g.controls.stop("stop",role="monolith")
+                 self.assertEqual(owner.stop_reason(),"monolith_stopped")
+-        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,
++        self.drive(run,paired_dm=True,options=dict(workspace=True),duration=240000,rounds=4,rest_ms=300_000,
+                    scheduling=Scheduling(shared_mind=True,unified_agency=True))
+
+     def test_arrival_during_work_then_supersession(self):
+diff --git a/contrib/pisces-h01/tests/test_managed_direct.py b/contrib/pisces-h01/tests/test_managed_direct.py
+index 62cbc1d..0fd9082 100644
+--- a/contrib/pisces-h01/tests/test_managed_direct.py
++++ b/contrib/pisces-h01/tests/test_managed_direct.py
+@@ -121,7 +121,7 @@ class Direct(AsyncCase):
+                 self.assertEqual(g.arbiter.snapshot(),j.get("focus",j.grant).data)
+                 self.assertEqual(owner.arbiter.snapshot(),j.get("focus","period").data)
+                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),
++        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),
+                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                    scheduling=Scheduling(projection_ms=60000))
+
+@@ -191,7 +191,7 @@ class Direct(AsyncCase):
+                 self.assertEqual(len(j.items("action")),2)
+                 self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
+                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
+-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),receive=15000,
++        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),receive=15000,
+                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
+                    scheduling=Scheduling(projection_ms=60000))
+
+diff --git a/contrib/pisces-h01/tests/test_period_grant.py b/contrib/pisces-h01/tests/test_period_grant.py
+index 0c1cd17..05c6559 100644
+--- a/contrib/pisces-h01/tests/test_period_grant.py
++++ b/contrib/pisces-h01/tests/test_period_grant.py
+@@ -37,7 +37,7 @@ class ForegroundGrant(unittest.TestCase):
+               effort="max",receive=10000,inactivity_ms=300000))
+         self.assertEqual(g.choices("codex","responder"),dict(
+               effort="high",receive=2048,inactivity_ms=63000))
+-        self.assertEqual(g.rest_ms,300000)
++        self.assertEqual(g.rest_ms,0)
+         self.assertEqual((g.max_outstanding,g.calls,g.rounds,g.paired_dm,g.followups,
+               g.reply_parts,g.initiative_limit,g.coalesce_ms),(1,180,36,True,True,3,3,350))
+         self.assertFalse(g.steering or g.auxiliary)
+diff --git a/contrib/pisces-h01/tests/test_period_sources.py b/contrib/pisces-h01/tests/test_period_sources.py
+index 183d086..210e870 100644
+--- a/contrib/pisces-h01/tests/test_period_sources.py
++++ b/contrib/pisces-h01/tests/test_period_sources.py
+@@ -9,6 +9,7 @@ from unittest.mock import patch
+
+ from native import BASE
+ from pisces_h01.codec import Rejected,hashed
++from pisces_h01 import limits
+ from pisces_h01.continuity.journal import uuid4
+ from sandbox import managed_period as owner,period_sources as sources,sealed
+ from test_dual_vault import old_checkout,run
+@@ -71,7 +72,8 @@ class BeforeRelease(unittest.TestCase):
+             # Only the synthetic round budget changes; no fast clock.
+             schedule=owner.Window.simulation
+             with patch.object(sources,"receive",delayed), patch.object(
+-                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)):
++                    owner.Window,"simulation",lambda window:schedule(window,rounds=2,terra_target_tokens=capacity)), patch.object(
++                    limits,"operator",return_value=limits.Limits(rest_seconds=300)):
+                 owner.entry("offline-owl",str(slot))
+             (rid,ordinal),=seen
+             path,=slot.glob("v2-*")
+diff --git a/contrib/pisces-h01/tests/test_role_stop_admission.py b/contrib/pisces-h01/tests/test_role_stop_admission.py
+new file mode 100644
+index 0000000..dea0bad
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_role_stop_admission.py
+@@ -0,0 +1,154 @@
++"""Signed role-only revocation during foreground arbitration is not global force."""
++import asyncio
++import threading
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++
++
++class MailHarness:
++    """Effect-free independent responder driver; actual Gateway/ledger."""
++    def __init__(self,h,t):
++        self.host,self.thread=h,t
++        self.g=h.g
++        self.error=None
++        self.pending_dm=False
++        self.queued,self.outbound_event,self.go=asyncio.Event(),asyncio.Event(),asyncio.Event()
++        self.acting=asyncio.Lock()
++        self.outbound=SimpleNamespace(ready=lambda:[],working=None)
++        self.outcomes=[]
++        self.role_after=None
++    async def recover(self):
++        pass
++    async def collect(self):
++        await self.g.drain_requested.wait()
++    async def release_pending(self):
++        pass
++    def ready(self):
++        return []
++    def mailbox_count(self):
++        return 0
++    async def serve(self):
++        while not self.g.draining and not self.g.controls.status("responder"):
++            if self.go.is_set():
++                self.role_after=self.g.controls.status("responder")
++                out=await self.g.submit(invoke(self.thread,"responder"))
++                self.outcomes.append(out)
++                await self.g.control("stop")
++                return
++            await asyncio.sleep(.005)
++
++
++class RoleStop(AsyncCase):
++    def exercise(self,mode):
++        async def run(j,t,g,p):
++            seen=[]
++            async def step(tid):
++                seen.append(tid)
++                raise AssertionError("revoked monolith launched")
++            async def stop():
++                pass
++            h=SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,
++                launches={},wake=asyncio.Event(),step=step,
++                broker=SimpleNamespace(running={},stop=stop))
++            dm=MailHarness(h,t) if mode=="paired" else None
++            async def wait(seconds):
++                if dm and g.controls.status("monolith")=="role_stopped" and not g.controls.status():
++                    dm.go.set()
++                await asyncio.sleep(.005)
++            owner=Cognition(h,direct=dm,wait=wait)
++            signed=asyncio.Event()
++            proceed=threading.Event()
++            loop=asyncio.get_running_loop()
++            emit=j.emit
++            if mode=="before":
++                def advance():
++                    loop.call_soon_threadsafe(signed.set)
++                    if not proceed.wait(5):
++                        raise RuntimeError("barrier_timeout")
++                g.peer_relay=SimpleNamespace(advance=advance)
++            def hold(kind,changes=(),*args,**kwargs):
++                row=emit(kind,changes,*args,**kwargs)
++                if kind=="focus.arbitration" and any(c["collection"]=="runtime" for c in changes):
++                    loop.call_soon_threadsafe(signed.set)
++                    if not proceed.wait(5):
++                        raise RuntimeError("barrier_timeout")
++                return row
++            with patch.object(j,"emit",hold):
++                task=asyncio.create_task(owner.run())
++                await asyncio.wait_for(signed.wait(),5)
++                try:
++                    if mode=="global":
++                        await g.control("force")
++                    elif mode=="forged":
++                        status=g.controls.status
++                        g.controls.status=lambda role=None: "role_stopped" if role=="monolith" else status(role)
++                    else:
++                        await g.control("stop","monolith")
++                        if mode=="guard":
++                            g.controls.guard=lambda:False
++                finally:
++                    proceed.set()
++                result=await asyncio.wait_for(task,10)
++            self.assertEqual(seen,[])
++            self.assertEqual((result["started"],result["ended"]),(0,0))
++            if mode=="global":
++                self.assertEqual(result["phase"],"force")
++                self.assertEqual(g.controls.reason,"force")
++            elif mode=="guard":
++                self.assertEqual(result["phase"],"operator_stop")
++                self.assertEqual(g.controls.status(),"operator_stop")
++            elif mode=="forged":
++                self.assertEqual(result["phase"],"controller_error")
++                self.assertEqual(g.controls.reason,"force")
++            elif mode=="paired":
++                self.assertEqual(result["phase"],"stop",result)
++                self.assertEqual(g.controls.reason,"stop")
++                self.assertIsNone(dm.role_after)
++                self.assertEqual(len(dm.outcomes),1)
++                self.assertTrue(dm.outcomes[0].usable)
++                self.assertEqual([x[0].envelope["role"] for x in p.calls],["responder"])
++                self.assertEqual(result["failures"],[])
++            else:
++                self.assertEqual(result["phase"],"monolith_stopped",result)
++                self.assertIsNone(g.controls.reason)
++                self.assertEqual(g.controls.status("responder"),None)
++                self.assertEqual(result["failures"],[])
++            facts=[j.detail(k)["facts"] for k in j.order if j.events[k]["kind"]=="runtime.control"]
++            if mode in ("role","paired","before"):
++                rt=j.get("runtime",g.grant.id)
++                if mode=="before":
++                    self.assertIsNone(rt)
++                else:
++                    self.assertEqual((rt.data["state"],rt.data["phase"],rt.data["started"]),
++                                     ("released","role_stopped",0))
++                self.assertEqual(facts[0]["role"],"monolith")
++                self.assertFalse(any(x["reason"]=="force" and x["role"] is None for x in facts))
++            elif mode=="forged":
++                self.assertFalse(g.controls.disabled)
++                self.assertTrue(any(x["reason"]=="force" and x["role"] is None for x in facts))
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,paired_dm=mode=="paired",options=dict(workspace=True),duration=120000,rounds=1)
++
++    def test_role_only_stop_after_arbitration_is_not_global_force(self):
++        self.exercise("role")
++
++    def test_role_only_stop_leaves_independent_responder_authority(self):
++        self.exercise("paired")
++
++    def test_role_stop_during_pre_arbitration_await_never_selects_lease(self):
++        self.exercise("before")
++
++    def test_role_stop_cannot_hide_actual_global_owner_guard_loss(self):
++        self.exercise("guard")
++
++    def test_unproved_role_status_cannot_bypass_global_fail_closed(self):
++        self.exercise("forged")
++
++    def test_actual_global_force_still_stops_all_lanes(self):
++        self.exercise("global")
+diff --git a/contrib/pisces-h01/tests/test_round_cadence.py b/contrib/pisces-h01/tests/test_round_cadence.py
+new file mode 100644
+index 0000000..6d1936a
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_round_cadence.py
+@@ -0,0 +1,146 @@
++"""No artificial default rest; old signed cadence, waits and gates remain."""
++import asyncio
++from dataclasses import asdict, replace
++import json
++from unittest import TestCase
++
++
++from continuity_fixture import AsyncCase, invoke
++from pisces_h01 import limits, library
++from pisces_h01.codec import Rejected, millis
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import Journal, replay
++from pisces_h01.continuity.policy import Backend, Grant
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++import test_period_grant as grants
++import test_scheduler_consolidation as fixtures
++
++
++class Policy(TestCase):
++    def test_zero_default_legacy_grants_and_explicit_operator_setting(self):
++        f=grants.ForegroundGrant()
++        f.setUp()
++        g=f.check()
++        self.assertEqual((limits.Limits().rest_seconds,g.rest_ms),(0,0))
++        self.assertEqual(Grant.load(json.loads(json.dumps(asdict(g)))),g)
++        old=f.check(controls=limits.Limits(rest_seconds=300))
++        wire=json.loads(json.dumps(asdict(old)))
++        self.assertEqual((Grant.load(wire),Grant.load(wire).fingerprint),(old,old.fingerprint))
++        wire.pop("rest_ms")
++        self.assertEqual(Grant.load(wire).fingerprint,old.fingerprint)
++        self.assertNotEqual(g.fingerprint,old.fingerprint)
++        self.assertEqual(limits.Limits().narrow(rest_seconds=420).rest_seconds,420)
++        with self.assertRaises(Rejected):
++            limits.Limits(rest_seconds=420).narrow(rest_seconds=0)
++        for v in (-1,1,299,10801,False):
++            with self.assertRaises(Rejected):
++                limits.Limits(rest_seconds=v)
++        for v in (-1,1,299999,10800001,False):
++            with self.assertRaises(Rejected):
++                replace(g,rest_ms=v)
++        for rest in (0,300,420):
++            self.assertEqual(library.validate_window(dict(round=1,limit=2,
++                seconds_left=1000,requests_left=10,rest_seconds=rest))["rest_seconds"],rest)
++
++
++class Cadence(AsyncCase):
++    def calendar(self):
++        self.clock.t=millis()
++        mono=lambda:self.clock()/1000
++        return dict(clock=dict(now=self.clock,monotonic=mono),
++                    journal=Journal(self.control,clock=self.clock,monotonic=mono),
++                    options=dict(workspace=True),duration=900000,rounds=2)
++
++    def exercise(self,legacy):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            owner=Cognition(h)
++            await owner.opportunity()
++            await owner.foreground
++            await owner.finish()
++            first=j.get("runtime",g.grant.id).data
++            finished=self.clock()
++            self.assertEqual(first["rest_until"],finished+(300000 if legacy else 0))
++            self.assertEqual(first["phase"],"rest" if legacy else "waiting")
++            self.assertEqual(owner.status()["rest_ms"],300000 if legacy else 0)
++            await owner.opportunity()
++            if legacy:
++                self.assertIsNone(owner.foreground)
++                self.assertEqual(owner.started,1)
++                self.clock.advance(299999)
++                await owner.opportunity()
++                self.assertIsNone(owner.foreground)
++                self.clock.advance(1)
++                await owner.opportunity()
++            self.assertEqual(owner.started,2)
++            self.assertEqual(self.clock()-finished,300000 if legacy else 0)
++            await owner.foreground
++            await owner.finish()
++            self.assertEqual((owner.started,owner.ended),(2,2))
++            self.assertEqual(owner.stop_reason(),"rounds")
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        kw=self.calendar()
++        if legacy:
++            kw["rest_ms"]=300000
++        self.drive(run,**kw)
++
++    def test_next_ready_activity_runs_at_same_clock_without_artificial_wait(self):
++        self.exercise(False)
++
++    def test_explicit_legacy_rest_still_blocks_under_original_signed_value(self):
++        self.exercise(True)
++
++    def test_no_work_waits_for_event_without_busy_loop(self):
++        async def run(j,t,g,p):
++            Threads(j).transition(t,1,"archived","finished")
++            h=fixtures.Dynamic.host(self,g)
++            waits=[]
++            async def wait(s):
++                waits.append(s)
++                self.assertGreater(s,0)
++                await g.control("force")
++            owner=Cognition(h,wait=wait)
++            owner.next_open=owner.next_tick=g.controls.monotonic()+60
++            report=await asyncio.wait_for(owner.run(),5)
++            self.assertEqual(waits,[owner.cfg.projection_ms/1000])
++            self.assertEqual((report["phase"],report["started"],report["ended"]),("force",0,0))
++            self.assertFalse(p.calls)
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**self.calendar())
++
++    def test_continuous_two_thread_focus_lease_still_rotates(self):
++        async def run(j,t,g,p):
++            second=Threads(j).open("Another ready activity")
++            h=fixtures.Dynamic.host(self,g)
++            owner=Cognition(h)
++            choices=[]
++            start=self.clock()
++            for _ in range(4):
++                await owner.opportunity()
++                choices.append(owner.current[0])
++                await owner.foreground
++                await owner.finish()
++                self.assertEqual(self.clock(),start)
++            self.assertEqual(set(choices),{t,second})
++            self.assertEqual([choices.count(t),choices.count(second)],[2,2])
++            self.assertEqual((owner.started,owner.ended),(4,4))
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**dict(self.calendar(),rounds=4,
++                    scheduling=Scheduling(lease=2,repeat_limit=10)))
++
++    def test_actual_provider_interval_is_not_removed(self):
++        async def run(j,t,g,p):
++            self.assertTrue((await g.submit(invoke(t))).usable)
++            with self.assertRaisesRegex(Rejected,"rate_limit"):
++                await g.submit(invoke(t))
++            self.assertEqual(len(p.calls),1)
++            self.clock.advance(2000)
++            self.assertTrue((await g.submit(invoke(t))).usable)
++            self.assertEqual(len(p.calls),2)
++            self.assertFalse(g.ledger.pending())
++        profile=Backend("codex","gpt-offline-terra","codex_ephemeral",9,("synthetic",),
++                        minimum_interval_ms=2000,max_output=10000)
++        self.drive(run,profile=profile,calls=9,**self.calendar())
+diff --git a/contrib/pisces-h01/tests/test_scheduler_consolidation.py b/contrib/pisces-h01/tests/test_scheduler_consolidation.py
+new file mode 100644
+index 0000000..3483622
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_scheduler_consolidation.py
+@@ -0,0 +1,194 @@
++"""Synchronous policy equivalence and measured dynamic duplicate work."""
++import asyncio
++from itertools import product
++from types import SimpleNamespace
++from unittest import TestCase
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity import cognitiond
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.gateway import Pending
++from pisces_h01.continuity.journal import change,replay,uuid4
++from pisces_h01.continuity.native import Slice
++from pisces_h01.continuity.scheduler import Scheduling
++
++
++# Exact stock method retained only as a comparison oracle.
++def legacy_stop_reason(self):
++    control = self.controls.status()
++    if control or self.done:
++        return control or self.done
++    if self.g.draining:
++        return "drain"
++    if self.foreground or self.h.launches or self.g.active or self.g.admitting:
++        return None
++    if cognitiond.needs_reconciliation(self.j):
++        return "reconciliation_required"
++    if not self.g.ledger.remaining():
++        return "budget"
++    if self.grant.terra_spent is not None and not self.g.ledger.report()["providers"]["codex"]["left"]:
++        return "budget"
++    if not self.controls.room("monolith") and (not self.dm or
++            self.controls.status("responder") or not self.controls.room("responder")):
++        return "time_margin"
++    if self.cfg.unified_agency and self.controls.status("monolith"):
++        return "monolith_stopped"
++    if self.cfg.unified_agency and not self.controls.room("monolith"):
++        return "time_margin"
++    if self.cfg.unified_agency and self.started>=self.grant.rounds:
++        return "rounds"
++    if (self.dm and not self.controls.status("responder") and not self.dm.error and
++            (self.dm.ready() or self.dm.outbound.ready() or self.dm.outbound.working
++             or self.dm.acting.locked() or self.dm.pending_dm)):
++        return None
++    if self.started>=self.grant.rounds:
++        return "rounds"
++    if self.controls.status("monolith") and not self.dm:
++        return "monolith_stopped"
++    if not self.dm:
++        if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
++            return "time_margin"
++        if not self.cfg.exploration and not self.candidates()[0]:
++            return "quiet"
++    return None
++
++
++class DecisionEquivalence(TestCase):
++    def fixture(self,paired,unified,mono_room,resp_room,mono_stop,resp_stop,
++                rounds,ready,outbound,working,acting,pending,error,rest,explore,eligible):
++        dm=(SimpleNamespace(error=error,ready=lambda:[1] if ready else [],
++                  outbound=SimpleNamespace(ready=lambda:[1] if outbound else [],working=working),
++                  acting=SimpleNamespace(locked=lambda:acting),pending_dm=pending) if paired else None)
++        controls=SimpleNamespace(status=lambda role=None: (
++                 "role_stopped" if (role=="monolith" and mono_stop or
++                                    role=="responder" and resp_stop) else None),
++                 room=lambda role:mono_room if role=="monolith" else resp_room,
++                 monotonic=lambda:0,left=lambda:1000)
++        ledger=SimpleNamespace(remaining=lambda:1,report=lambda:dict(providers={"codex":{"left":1}}))
++        obj=SimpleNamespace(controls=controls,done=None,dm=dm,
++                  cfg=SimpleNamespace(unified_agency=unified,exploration=explore),
++                  grant=SimpleNamespace(terra_spent=None,rounds=1),started=int(rounds),
++                  g=SimpleNamespace(draining=False,active=None,admitting=False,ledger=ledger),
++                  h=SimpleNamespace(launches={}),foreground=None,j=None,until_rest=1 if rest else 0,
++                  candidates=lambda:([1] if eligible else [],int(eligible)),
++                  eligible_threads=lambda:[1] if eligible else [])
++        obj._outbound_busy=lambda:Cognition._outbound_busy(obj)
++        return obj
++
++    def test_all_static_mail_role_time_round_and_quiet_combinations(self):
++        count=0
++        with patch.object(cognitiond,"needs_reconciliation",return_value=False):
++            for facts in product((False,True),repeat=16):
++                obj=self.fixture(*facts)
++                self.assertEqual(Cognition.stop_reason(obj),legacy_stop_reason(obj),facts)
++                count+=1
++        self.assertEqual(count,65536)
++
++    def test_real_stop_precedence_not_weakened_by_mail(self):
++        for case in ("control","drain","active","reconciliation","budget","terra_budget","done"):
++            with self.subTest(case=case):
++                x=self.fixture(True,True,True,True,False,False,False,
++                         True,True,True,True,True,False,False,True,True)
++                if case=="control":
++                    x.controls.status=lambda role=None:"force"
++                elif case=="drain":
++                    x.g.draining=True
++                elif case=="active":
++                    x.g.active=object()
++                elif case=="budget":
++                    x.g.ledger.remaining=lambda:0
++                elif case=="terra_budget":
++                    x.grant.terra_spent=1
++                    x.g.ledger.report=lambda:dict(providers={"codex":{"left":0}})
++                elif case=="done":
++                    x.done="controller_error"
++                with patch.object(cognitiond,"needs_reconciliation",return_value=case=="reconciliation"):
++                    self.assertEqual(Cognition.stop_reason(x),legacy_stop_reason(x))
++
++
++class Dynamic(AsyncCase):
++    def host(self,g):
++        async def step(tid):
++            j=g.j
++            sid=uuid4()
++            j.emit("focus.acquired",[change("service",sid,None,
++                   dict(owner=j.epoch,state="active",segment=sid,
++                        thread=tid,role="monolith",at=j.clock()))])
++            old=j.get("service",sid)
++            j.emit("focus.yielded",[change("service",sid,old,
++                   dict(old.data,state="closed",run=None,code=0,units=[],jobs=[],errors=[],
++                        reason="local_final"))],[old.ref])
++            return Slice(sid,"monolith",tid,None,0,[],[],[],"local_final")
++        return SimpleNamespace(g=g,authorize=None,watcher=True,closed=False,launches={},
++                    wake=asyncio.Event(),step=step,broker=SimpleNamespace(running={}))
++
++    def test_quiet_probe_does_not_weight_then_admission_weights_once(self):
++        async def run(j,t,g,p):
++            owner=Cognition(self.host(g))
++            board=g.compiler.workspace
++            original=board.weight
++            weights=[]
++            def weight(tid):
++                weights.append(tid)
++                return original(tid)
++            with patch.object(board,"weight",weight):
++                self.assertIsNone(owner.stop_reason())
++                quiet=len(weights)
++                await owner.opportunity()
++                total=len(weights)
++                self.assertIsNotNone(owner.foreground)
++                await owner.foreground
++                await owner.finish()
++            self.assertEqual((owner.started,owner.ended),(1,1))
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++            self.assertEqual((quiet,total),(0,1),"candidate weight calls: quiet,total")
++        self.drive(run,options=dict(workspace=True),scheduling=Scheduling(exploration=False))
++
++    def test_unified_mail_ready_read_once_then_same_thread_launches(self):
++        async def run(j,t,g,p):
++            h=self.host(g)
++            reads=[]
++            def ready():
++                reads.append(1)
++                return [dict(version=2,author=t)]
++            async def assign(tid):
++                self.assertEqual(tid,t)
++                return 2
++            dm=SimpleNamespace(host=h,error=None,pending_dm=False,ready=ready,
++                    outbound=SimpleNamespace(ready=lambda:[],working=None),
++                    acting=SimpleNamespace(locked=lambda:False),assign=assign)
++            owner=Cognition(h,direct=dm)
++            await owner.opportunity()
++            self.assertEqual(owner.mail_version,2)
++            self.assertIsNotNone(owner.foreground)
++            await owner.foreground
++            await owner.finish()
++            self.assertEqual((owner.started,owner.ended),(1,1))
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(len(reads),1,"ready calls within one opportunity")
++        self.drive(run,paired_dm=True,options=dict(workspace=True),
++                   scheduling=Scheduling(shared_mind=True,unified_agency=True))
++
++    def test_gateway_rejected_item_reads_its_role_status_once(self):
++        # Unchanged Gateway behavior: its two static call sites are mutually
++        # exclusive due to drain short-circuit. Not a claimed improvement.
++        async def run(j,t,g,p):
++            count=[]
++            original=g.controls.status
++            def status(role=None):
++                count.append(role)
++                return original(role)
++            future=asyncio.get_running_loop().create_future()
++            g.queue.append(Pending(uuid4(),invoke(t),future,j.clock()))
++            g.controls.stop("stop","monolith")
++            with patch.object(g.controls,"status",status):
++                _,item=g._pick()
++            self.assertIsNone(item)
++            self.assertEqual(count,["monolith"])
++            with self.assertRaisesRegex(Rejected,"not_permitted"):
++                await future
++            self.assertFalse(p.calls)
++        self.drive(run)
+diff --git a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+index b9a0742..5e8f3da 100644
+--- a/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
++++ b/contrib/pisces-h01/tests/test_scheduler_peer_relay.py
+@@ -225,7 +225,7 @@ class RelaySchedule(AsyncCase):
+         timed={}
+         if scenario in ("fanout","fanout-corrected"):
+             mono=lambda:self.clock()/1000
+-            timed=dict(duration=910000,clock=dict(now=self.clock,monotonic=mono),
++            timed=dict(duration=910000,rest_ms=300_000,clock=dict(now=self.clock,monotonic=mono),
+                        journal=Journal(self.control,clock=self.clock,monotonic=mono))
+         self.drive(run,profile=profile,extra=(Provider(flash),),calls=8,receive=1024,rounds=3,
+                    scheduling=Scheduling(image_cognition=True,exploration=False,broadcast=False),
+diff --git a/contrib/pisces-h01/tests/test_scheduler_shadow_state.py b/contrib/pisces-h01/tests/test_scheduler_shadow_state.py
+new file mode 100644
+index 0000000..d63b7f8
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_scheduler_shadow_state.py
+@@ -0,0 +1,138 @@
++"""Real signed journal and local mock provider; no production or real model."""
++import asyncio
++from types import SimpleNamespace
++from unittest.mock import patch
++
++from continuity_fixture import AsyncCase, Provider, invoke
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.policy import MIXED
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++import test_scheduler_consolidation as fixtures
++
++
++class ShadowState(AsyncCase):
++    def test_authorization_follows_actual_task_through_completion_and_retirement(self):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            owner=Cognition(h)
++            other=Threads(j).open("Another")
++            for tid in (t,other):
++                with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                    owner.authorize(tid,"monolith")
++            await owner.opportunity()
++            live=owner.current[0]
++            denied=other if live==t else t
++            owner.authorize(live,"monolith")
++            owner.authorize(live,"recap")
++            with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                owner.authorize(denied,"monolith")
++            await owner.foreground
++            owner.authorize(live,"monolith")  # task completion alone was not retirement
++            await owner.finish()
++            with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                owner.authorize(live,"monolith")
++            self.assertNotIn("allowed",vars(owner))
++            self.assertNotIn("flash_exploration",vars(owner))
++            self.assertFalse(p.calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,options=dict(workspace=True))
++
++    def test_reply_and_borrowed_followup_authorization_not_tied_to_foreground(self):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            other=Threads(j).open("Borrowed")
++            denied=[]
++            def previous(tid,role):
++                if role=="auxiliary":
++                    denied.append(tid)
++                    raise Rejected("prior_gate")
++            h.authorize=previous
++            dm=SimpleNamespace(host=h,thread=t,outbound=SimpleNamespace(working=other))
++            owner=Cognition(h,direct=dm)
++            for role in ("responder","notes"):
++                owner.authorize(t,role)
++                with self.assertRaisesRegex(Rejected,"unpaired"):
++                    owner.authorize(other,role)
++            for role in ("monolith","recap"):
++                owner.authorize(other,role)
++                with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                    owner.authorize(t,role)
++            with self.assertRaisesRegex(Rejected,"prior_gate"):
++                owner.authorize(other,"auxiliary")
++            self.assertEqual(denied,[other])
++            dm.outbound.working=None
++            with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                owner.authorize(other,"monolith")
++            self.assertFalse(p.calls)
++        self.drive(run,paired_dm=True,followups=True,options=dict(workspace=True))
++
++    def test_signed_flash_marker_is_reused_after_actual_first_launch(self):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            dm=SimpleNamespace(host=h,error=None,pending_dm=False,ready=lambda:[],
++                      outbound=SimpleNamespace(ready=lambda:[],working=None),
++                      acting=SimpleNamespace(locked=lambda:False))
++            owner=Cognition(h,direct=dm)
++            self.assertIsNone(owner.flash_exploration)
++            await owner.opportunity()
++            first=owner.current[0]
++            self.assertNotEqual(first,t)
++            self.assertEqual(owner.flash_exploration,first)
++            self.assertEqual(j.get("runtime",g.grant.id).data["flash_exploration"],first)
++            self.assertTrue((await g.submit(invoke(first))).usable)
++            self.assertEqual(len(g.providers["deepseek"].calls),1)
++            self.assertFalse(p.calls)
++            await owner.foreground
++            await owner.finish()
++            self.assertEqual(owner.flash_exploration,first)
++            tr=j.get("thread",first)
++            Threads(j).transition(first,tr.version,"dormant","repeated_material")
++            owner.until_rest=g.controls.monotonic()
++            await owner.opportunity()
++            self.assertEqual(owner.current[0],t)
++            self.assertEqual(owner.flash_exploration,first)
++            self.assertEqual(j.get("runtime",g.grant.id).data["flash_exploration"],first)
++            self.assertTrue((await g.submit(invoke(t))).usable)
++            self.assertEqual(len(p.calls),1)
++            await owner.foreground
++            await owner.finish()
++            self.assertEqual((owner.started,owner.ended),(2,2))
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,calls=8,paired_dm=True,policy_version=MIXED,
++                   extra=(Provider(companion(6,"synthetic")),),
++                   options=dict(workspace=True),rounds=2)
++
++    def test_abandoned_admission_is_not_a_live_authorization_or_flash_launch(self):
++        async def run(j,t,g,p):
++            h=fixtures.Dynamic.host(self,g)
++            dm=SimpleNamespace(host=h,error=None,pending_dm=False,ready=lambda:[],
++                      outbound=SimpleNamespace(ready=lambda:[],working=None),
++                      acting=SimpleNamespace(locked=lambda:False))
++            owner=Cognition(h,direct=dm)
++            # The already-published focus is real; the actual launch never happened.
++            original=owner._foreground_authorized
++            n=0
++            def guard():
++                nonlocal n
++                n+=1
++                if n==2:
++                    g.controls.stop("stop","monolith")
++                return original()
++            with patch.object(owner,"_foreground_authorized",guard):
++                self.assertEqual(await owner.opportunity(),"role_stopped")
++            runtime=j.get("runtime",g.grant.id).data
++            self.assertEqual((runtime["state"],runtime["started"]),("released",0))
++            self.assertEqual(runtime["flash_exploration"],runtime["subject"])
++            self.assertIsNone(owner.flash_exploration)
++            with self.assertRaisesRegex(Rejected,"no_autonomous_lease"):
++                owner.authorize(runtime["subject"],"monolith")
++            self.assertFalse(p.calls or g.providers["deepseek"].calls or g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,calls=8,paired_dm=True,policy_version=MIXED,
++                   extra=(Provider(companion(6,"synthetic")),),
++                   options=dict(workspace=True),rounds=2)

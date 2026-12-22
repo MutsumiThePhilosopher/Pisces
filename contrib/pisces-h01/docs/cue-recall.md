@@ -3,15 +3,17 @@
 The existing `continuity experience` tool accepts an optional `query` in its
 JSON object on stdin. Without it, the original newest-first history is unchanged.
 For a filtered call, copy the entire returned `next` object, including the query,
-to continue, even after a page with zero matches. Filtered scans inspect at most
-96 eligible event records per page, including out-of-scope records checked by
-metadata. Fragments are offsets into one JSON record, as in unfiltered history.
+to continue, even after a page with zero matches. In the beta.1 indexed candidate,
+all history pages inspect at most 96 signed workset coordinates in authorized
+event partitions, with live thread scope checked before an attachment is opened. Fragments are offsets into one JSON record, as in unfiltered history.
 
 The implementation applies Unicode compatibility normalization and case-folding,
 then looks for all whitespace-delimited terms in the stored note, working material,
 topic, goal or next action. For a Chinese phrase, supply a substring you expect in
-the record. This is a deterministic source lookup, not synonym expansion, an
-embedding search or a new semantic store. It only searches the signed work
+the record. Exact matching is deterministic source lookup. Optional
+`"match":"semantic"` in the beta.1 candidate uses a configured local encoder
+on one bounded authorized page; availability/fallback is explicitly marked.
+See [native history pages](h03-native-history-pages.md) for raw source selectors. It only searches the signed work
 revisions already authorized for the existing tool. Metadata hashes and other
 operational identifiers are not query terms. A returned revision is historical
 evidence of what the agent wrote, not proof that its contents remain true.

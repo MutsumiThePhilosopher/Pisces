@@ -1,0 +1,134 @@
+From 036f065dd84adb0777c5bade6ae93dfd0b023b2b Mon Sep 17 00:00:00 2001
+From: Owl <owl@local>
+Date: Mon, 21 Dec 2026 04:30:24 -0500
+Subject: [PATCH] Keep still-elected current world cards eligible across narrow
+ cold transport
+
+---
+ .../h03_attention/NARROW_COLD_WORLD.md        |  5 +++
+ .../pisces_h01/continuity/cognition_loop.py   |  8 ++--
+ .../pisces-h01/tests/test_image_cold_world.py | 38 +++++++++++++++----
+ 3 files changed, 39 insertions(+), 12 deletions(-)
+ create mode 100644 contrib/pisces-h01/experiments/h03_attention/NARROW_COLD_WORLD.md
+
+diff --git a/contrib/pisces-h01/experiments/h03_attention/NARROW_COLD_WORLD.md b/contrib/pisces-h01/experiments/h03_attention/NARROW_COLD_WORLD.md
+new file mode 100644
+index 0000000..5bbbd47
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/NARROW_COLD_WORLD.md
+@@ -0,0 +1,5 @@
++# Current elected world evidence across narrow cold boundaries
++
++Pinned 5ed49de. Before this correction, active image framing read the same signed Workspace through current=bool(profile.target), so narrow providers filtered a native world card by prior access receipt even though the next request might have no retained prefix. This was already recognized in the wide variant. A real prior receipt proves prior use, not future visibility. The correction uses current=True for image framing across profiles, with the same board selection, exact current source/dependency/role/domain/expiry checks and existing image slot/byte caps. It does not change ordinary non-image broadcast behavior or invent new authority. Warm transport may retain an identical carrier; the current frame must stay valid even if prefix reconstruction later occurs.
++
++Actual DeepSeek HTTP fixture, verified synthetic event/prediction and signed Workspace. In narrow profile first packet contains prediction_confirmation, local transcript is dropped, same still-live selected card verified, second actual cold packet did not contain it on old source (matched fail 5.088s). The first attempted narrow fixture expected a wide-only belief card (failed before the relevant cut); corrected narrow test identifies the actual prediction_confirmation. New candidate 4/4 passed 19.453s: narrow and wide cold restore, narrow and wide measured source revision causes current result and excludes old value, expected world-source rollover. No synthetic provider claims about true model comprehension. No using real models or external delivery, deployment, or increased authority. No proof of full common election.
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 42715c8..eacf4a0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -136,11 +136,11 @@ class CognitiveLoop:
+                                pending=bool(self.g.ledger.pending())),.1)
+
+         if self.g.compiler.workspace:
+-            # A wide request may rebuild from cold after compilation. Keep
+-            # still-elected world rows eligible for the same image election;
+-            # a presentation receipt cannot prove the old prefix survived.
++            # Any provider can rebuild from cold after compilation. Keep
++            # still-elected world rows eligible; a presentation receipt
++            # cannot prove the previous prefix survives this request.
+             for native_id, r in self.g.compiler.workspace.visible(
+-                    inv.thread,profile,role=inv.role,current=bool(profile.target)):
++                    inv.thread,profile,role=inv.role,current=True):
+                 d=r.data["content"]
+                 if d["kind"] in WORLD_KINDS:
+                     body=dict(d["data"],source_refs=d["refs"])
+diff --git a/contrib/pisces-h01/tests/test_image_cold_world.py b/contrib/pisces-h01/tests/test_image_cold_world.py
+index 196f70c..48884ac 100644
+--- a/contrib/pisces-h01/tests/test_image_cold_world.py
++++ b/contrib/pisces-h01/tests/test_image_cold_world.py
+@@ -15,13 +15,21 @@ class ColdWorld(AsyncCase):
+     setup_run=fixture.WorldFeedback.setup_run
+
+     def test_currently_elected_belief_survives_cold_request(self):
++        self.exercise_current(True)
++
++    def test_narrow_elected_confirmation_survives_cold_request(self):
++        self.exercise_current(False)
++
++    def exercise_current(self,wide):
+         j=self.setup_run()
+         with self.open() as r:
+             pid=forecast(r,event("synthetic-lagoon",value="east"),.95,horizon=1500)
+             self.clock.advance(20)
+             r.signal("result","synthetic-lagoon","east")
+             self.assertEqual(result(r,pid)["status"],"verified")
+-        p=window(profile(mode="tools",calls=4,buffer_seconds=450))
++        p=profile(mode="tools",calls=4,buffer_seconds=450)
++        if wide:
++            p=window(p)
+         async def run(j,t,g,_):
+             http=HTTP([chat("One."),chat("Two.")])
+             deep=g.providers["deepseek"]=DeepSeek(p,http)
+@@ -29,27 +37,38 @@ class ColdWorld(AsyncCase):
+             iv=invoke(thread,body="Read the measurement.")
+             first=await g.submit(iv)
+             self.assertTrue(first.usable)
+-            visible=lambda w: any(c["kind"]=="belief" and "synthetic-lagoon" in canonical(c["body"]) for c in
++            kind="belief" if wide else "prediction_confirmation"
++            visible=lambda w: any(c["kind"]==kind and "synthetic-lagoon" in canonical(c["body"]) for c in
+                                   image_view(json.loads(w["messages"][-1]["content"])))
+             self.assertTrue(visible(http.calls[0]),image_view(json.loads(http.calls[0]["messages"][-1]["content"])))
+             deep.drop(j.get("unit",first.id,required=True).data["session"],reason="expired")
+             second=await g.submit(iv)
+             self.assertTrue(second.usable)
+             current=g.compiler.workspace.visible(thread,p,current=True)
+-            self.assertTrue(any(x.data["content"]["kind"]=="belief" and "synthetic-lagoon" in canonical(x.data["content"]["data"]) for _,x in current))
++            self.assertTrue(any(x.data["content"]["kind"]==kind and "synthetic-lagoon" in canonical(x.data["content"]["data"]) for _,x in current))
+             self.assertTrue(visible(http.calls[1]),"same elected world fact was lost after cold rebuild")
+             outer=json.loads(http.calls[1]["messages"][-1]["content"])
+             data=json.loads(outer["input"][-1]["content"].split("\n",1)[1])
+-            self.assertFalse(any(x["value"]["kind"]=="belief" for x in data["broadcast"]))
++            self.assertFalse(any(x["value"]["kind"]==kind for x in data["broadcast"]))
+             receipt=second.receipt.wire()["protocol"]
+             self.assertEqual(receipt["input_kind"],"cold")
+-            self.assertEqual(receipt["prefix"]["reused_messages"],0)
++            if wide:
++                self.assertEqual(receipt["prefix"]["reused_messages"],0)
++            else:
++                self.assertEqual(receipt["manifest"]["assistants"],0)
+             self.assertEqual(len(http.calls),2)
+             self.assertFalse(j.items("action") or g.ledger.pending())
++        cfg=Scheduling(image_cognition=True)
+         self.drive(run,journal=j,profile=p,calls=4,receive=10000,
+-                   scheduling=Scheduling(image_cognition=True).window(),options=dict(workspace=True))
++                   scheduling=cfg.window() if wide else cfg,options=dict(workspace=True))
+
+     def test_old_world_row_is_not_replayed_after_measurement_changes(self):
++        self.exercise_revision(True)
++
++    def test_narrow_world_row_is_not_replayed_after_measurement_changes(self):
++        self.exercise_revision(False)
++
++    def exercise_revision(self,wide):
+         j=self.setup_run()
+         area=self.native.work/self.control.cfg["probe_dir"]
+         area.mkdir()
+@@ -57,7 +76,9 @@ class ColdWorld(AsyncCase):
+         target.write_text(canonical(dict(choice="magenta")))
+         with self.open() as r:
+             r.probe("lamp.json","choice")
+-        p=window(profile(mode="tools",calls=4,buffer_seconds=450))
++        p=profile(mode="tools",calls=4,buffer_seconds=450)
++        if wide:
++            p=window(p)
+
+         async def run(j,t,g,_):
+             http=HTTP([chat("One."),chat("Two.")])
+@@ -80,5 +101,6 @@ class ColdWorld(AsyncCase):
+             self.assertNotIn("magenta",current)
+             self.assertEqual(second.receipt.wire()["protocol"]["rollover"],"world_source_revised")
+             self.assertEqual(len(http.calls),2)
++        cfg=Scheduling(image_cognition=True)
+         self.drive(run,journal=j,profile=p,calls=4,receive=10000,
+-                   scheduling=Scheduling(image_cognition=True).window(),options=dict(workspace=True))
++                   scheduling=cfg.window() if wide else cfg,options=dict(workspace=True))

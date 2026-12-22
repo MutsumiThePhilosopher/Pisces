@@ -9,16 +9,20 @@ from pisces_h01.continuity.journal import Journal, replay, uuid4
 from pisces_h01.continuity.ledger import bound_receipt
 from pisces_h01.continuity.threads import Threads
 from test_background_recovery import seal
+from test_common_intention import opts as common_opts
+from test_workspace import continuity
 from pisces_h01.continuity.scheduler import Scheduling
+
 
 def opts():
     return dict(calls=10,receive=1024,
                 scheduling=Scheduling(image_cognition=True,image_recall=False),
                 options=dict(workspace=True,multi_reflections=True))
-from test_workspace import continuity
 
 
 class GroundedIntent(AsyncCase):
+    common = False
+
     async def keep(self,j,g,tid,delta,*,wrong_receipt=False):
         out=await g.submit(invoke(tid,preferred_backend="codex"))
         self.assertTrue(out.usable)
@@ -33,7 +37,7 @@ class GroundedIntent(AsyncCase):
         return ref,receipt
 
     def case_options(self):
-        return {**opts(),"calls":15,"duration":600000,
+        return {**(common_opts() if self.common else opts()),"calls":15,"duration":600000,
                 "clock":dict(now=self.clock,monotonic=lambda:self.clock()/1000)}
 
     def journal(self):
@@ -82,9 +86,12 @@ class GroundedIntent(AsyncCase):
                 self.assertEqual(continuity(wire)["focus"]["next_action"],"Compare the next experiment")
                 service=seal(j,target,"closed")
                 g.image_cognition.settle_idle(target,j.get("service",service).ref,interrupted=False,modified=False,completed=True)
-                history=g.image_cognition._idle_state()[2].history[-1]
-                self.assertEqual((history.attempts,history.useful,tuple(history.feedback)),(0,0,()))
-                self.assertGreater(history.until,self.clock()//1000)
+                if self.common:
+                    self.assertEqual(g.image_cognition._idle_state()[2].history[-1].attempts,1)
+                else:
+                    history=g.image_cognition._idle_state()[2].history[-1]
+                    self.assertEqual((history.attempts,history.useful,tuple(history.feedback)),(0,0,()))
+                    self.assertGreater(history.until,self.clock()//1000)
                 ts.transition(target,ts.get(target)[0].version,"dormant","scheduler again")
                 self.clock.advance(121000)
                 self.assertIsNone(g.image_cognition.idle_candidate())
@@ -118,9 +125,12 @@ class GroundedIntent(AsyncCase):
                 g.image_cognition.settle_idle(t,j.get("service",s).ref,interrupted=False,modified=False,completed=True)
                 state=g.image_cognition._idle_state()[2]
                 self.assertFalse(state.deferred)
-                # With GWT feedback an unmeasured completion stays UNKNOWN.
-                self.assertEqual(state.history[-1].attempts,0)
-                self.assertGreater(state.history[-1].until,self.clock()//1000)
+                if self.common:
+                    self.assertEqual(state.history[-1].attempts,1)
+                else:
+                    # With GWT feedback an unmeasured completion stays UNKNOWN.
+                    self.assertEqual(state.history[-1].attempts,0)
+                    self.assertGreater(state.history[-1].until,self.clock()//1000)
                 ts.transition(t,ts.get(t)[0].version,"dormant","scheduler")
                 self.assertIsNone(g.image_cognition.idle_candidate())
                 ts.transition(t,ts.get(t)[0].version,"runnable","explicit new wake")
@@ -204,3 +214,7 @@ class GroundedIntent(AsyncCase):
                 ts.transition(target,ts.get(target)[0].version,"dormant","external pause")
                 self.assertIsNone(g.image_cognition.idle_candidate())
         self.drive(run,journal=self.journal(),**self.case_options())
+
+
+class CommonGroundedIntent(GroundedIntent):
+    common = True

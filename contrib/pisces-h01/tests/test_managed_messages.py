@@ -259,6 +259,8 @@ class Correspondence(AsyncCase):
             self.assertIs(default["scheduling"].pop("coalition_rank"),False)
             self.assertIs(default["scheduling"].pop("image_cognition"),False)
             self.assertIs(default["scheduling"].pop("image_recall"),True)
+            self.assertIs(default["scheduling"].pop("shared_mind"),False)
+            self.assertIs(default["scheduling"].pop("unified_agency"),False)
             self.assertEqual(hashed(default),g.grant.fingerprint)
             self.assertEqual(Grant.load(default),g.grant)
             with self.assertRaises(Rejected):

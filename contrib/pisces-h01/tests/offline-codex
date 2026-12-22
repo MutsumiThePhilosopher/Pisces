@@ -56,7 +56,17 @@ for line in sys.stdin:
             assert marker["conditions"]["effort"]==params["effort"]
             assert marker["schema"]=="pisces.input/2"
             op=marker.get("communication",{}).get("operation")
-            if op=="reply":
+            if marker["role"]=="monolith" and any("continuity reply <<" in m["content"]
+                                                    for m in history if m["role"]=="assistant"):
+                assert "Both include the letter." in str(marker["paired_feedback"])
+                body=chr(96)*3+"bash\nFINAL='I can continue reading.'\n"+chr(96)*3
+            elif op=="reply" and marker["role"]=="monolith":
+                assert "Compare the endings." in str(marker["deltas"])
+                assert marker["communication"]["owner"]=="monolith"
+                code=("continuity reply <<'MESSAGE'\nThere are two endings.\n[[next]]\nBoth include the letter.\nMESSAGE"
+                      if "two chapters" in req else "printf 'two chapters'")
+                body=chr(96)*3+"bash\n"+code+"\n"+chr(96)*3
+            elif op=="reply":
                 body=("The preceding chapter has another ending." if "Consider the earlier chapter as well." in req
                       else "DEFER: Revisit the original endings.\nThe first edition is shorter.")
             elif op in ("answer","share"):

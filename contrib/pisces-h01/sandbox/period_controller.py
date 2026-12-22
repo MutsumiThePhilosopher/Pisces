@@ -171,7 +171,8 @@ async def run(home, file, channels):
                                    policy={"fingerprint":grant.fingerprint}):
                     period_resume.record(journal,isolated)
                     async with Gateway(journal,control,providers,
-                                       mirror=backend.reserve,workspace=True) as g:
+                                       mirror=backend.reserve,workspace=True,
+                                       common_attention=grant.scheduling.common_projection) as g:
                         backend.gate=g
                         if "pair_digest" in admission:
                             from pisces_h01.continuity.journal import digest

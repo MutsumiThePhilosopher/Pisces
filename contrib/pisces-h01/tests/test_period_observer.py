@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 from monitor import readout
-from pisces_h01.codec import hashed
+from pisces_h01.codec import canonical,hashed
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.policy import Backend,Grant,MIXED
 from pisces_h01.continuity.providers.tariff import companion
@@ -85,6 +85,16 @@ class Protected(unittest.TestCase):
             self.assertIsNone(product.current)
             self.assertIsNone(row["mask"])
             self.assertFalse(any("editions" in x.read_text() for x in path.iterdir() if x.name!="owner-001"))
+            record=path/"owner-001"
+            original=record.read_bytes()
+            item_data=store.read(record)
+            item_data.pop("proof")
+            for changes in (dict(text=text[:-1]),dict(receipt=None),dict(request=uuid4())):
+                modified=dict(item_data,**changes)
+                record.write_text(canonical(dict(modified,proof=hashed(modified))))
+                self.assertFalse(rows())
+            record.write_bytes(original)
+            self.assertEqual(rows()[0]["text"],text)
             with patch.object(observer,"audience",return_value=hashed(uuid4())):
                 product.finish(item,proof)
             self.assertFalse(product.enabled)

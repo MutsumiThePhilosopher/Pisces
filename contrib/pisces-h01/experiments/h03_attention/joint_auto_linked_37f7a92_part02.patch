@@ -1,0 +1,771 @@
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+index 597cacd..f09feb4 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognitiond.py
+@@ -112,7 +112,7 @@ def maintenance(j, cfg, controls):
+ class Cognition:
+     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
+     def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None,
+-                 listen_when_quiet=False, recover_rest=False):
++                 listen_when_quiet=False, recover_rest=False, native_read_loan=False):
+         self.h, self.g = host, host.g
+         self.j, self.cfg = self.g.j, self.g.cfg
+         self.dm, self.notify, self.displayed = direct, notify, displayed
+@@ -152,6 +152,11 @@ class Cognition:
+         self.done = None
+         self.last_view = None
+         self.frontier = 0
++        from .read_loan_guard import pilot_scope
++        require(type(native_read_loan) is bool and
++                (not native_read_loan or pilot_scope(host,direct)),"read_loan_scope")
++        self.native_read_loan = native_read_loan
++        self.side_task, self.side_loan = None, None
+
+     def authorize(self, thread, role):
+         if self.previous:
+@@ -271,7 +276,90 @@ class Cognition:
+         # stretch, permits continue to compete with other requests.
+         return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
+
++    async def side_opportunity(self):
++        """A single synthetic native child may use an otherwise unoccupied generation slot."""
++        from .read_loan_guard import LocalReadLoan, pilot_scope, reserve
++        if (not self.native_read_loan or self.side_loan or not self.current
++                or self.foreground.done() or not pilot_scope(self.h,self.dm)):
++            return
++        parent=next((x for x in self.h.launches.values() if x.thread==self.current[0]),None)
++        if not parent or not parent.park_live(parent.read_park):
++            return
++        marker=parent.read_park
++        tickets,_=self.candidates()
++        eligible=[x for x in tickets if x.thread!=parent.thread]
++        if not eligible:
++            return
++        thread=Arbiter(self.cfg,self.arbiter.snapshot()).decide(eligible)["winner"]
++        writer=asyncio.create_task(asyncio.to_thread(reserve,self,parent,marker,thread,automatic=True))
++        cancelled=False
++        try:
++            ident=await asyncio.shield(writer)
++        except asyncio.CancelledError:
++            ident=await writer
++            cancelled=True
++        if ident is not None:
++            loan=LocalReadLoan(self,parent,marker,ident,native_side=True)
++            self.side_loan=loan
++            self.started=self.j.get("runtime",ident,required=True).data["ordinal"]
++            if cancelled:
++                self.side_task=asyncio.get_running_loop().create_future()
++                self.side_task.cancel()
++            else:
++                self.side_task=asyncio.create_task(self.h.step(thread,read_loan=loan))
++                self.side_task.add_done_callback(lambda _:self.h.wake.set())
++        if cancelled:
++            raise asyncio.CancelledError
++
++    async def finish_side(self):
++        task=self.side_task
++        j=self.j
++        row=j.get("runtime",self.side_loan.ident,required=True)
++        refs=[row.ref]
++        if task.cancelled():
++            label=("unconfirmed" if row.data.get("request") in self.g.ledger.pending() else
++                   "cancelled" if j.get("service",row.data["segment"]) else "cancelled_before_launch")
++        else:
++            try:
++                stretch=task.result()
++            except Rejected:
++                label=("unconfirmed" if row.data.get("request") in self.g.ledger.pending()
++                       else "not_admitted")
++            except Exception:  # noqa: BLE001 - settle the local attempt even if its task failed
++                self.failures.append("read_loan_native_failure")
++                label="unconfirmed" if row.data.get("request") in self.g.ledger.pending() else "failed"
++            else:
++                seal=j.get("service",row.data["segment"],required=True)
++                require((seal.data["state"],seal.data["owner"],seal.data["thread"],seal.data["run"])
++                        ==("closed",j.epoch,row.data["thread"],stretch.run),"read_loan_native_seal")
++                label=stretch.finish
++                refs.append(seal.ref)
++        ended=self.ended+1
++        main=j.get("runtime",self.grant.id,required=True)
++        writer=asyncio.create_task(asyncio.to_thread(j.emit,"runtime.clock",[
++            change("runtime",row.data["id"],row,{**row.data,"native_status":label}),
++            change("runtime",self.grant.id,main,{**main.data,"ended":ended}),
++        ],refs,{"read_loan":"native_closed","finish":label}))
++        cancelled=False
++        try:
++            await asyncio.shield(writer)
++        except asyncio.CancelledError:
++            await writer
++            cancelled=True
++        self.ended=ended
++        self.side_task=None
++        if label in ("unknown","unconfirmed") or row.data.get("request") in self.g.ledger.pending():
++            self.done="reconciliation_required"
++        if cancelled:
++            raise asyncio.CancelledError
++
+     async def opportunity(self):
++        if self.foreground:
++            if self.native_read_loan and not self.g.draining:
++                await self.side_opportunity()
++            return
++        if self.side_task:
++            return
+         now = self.controls.monotonic()
+         available = self.grant
+         mail=self.dm.ready() if (self.dm and self.cfg.unified_agency and not self.dm.error
+@@ -370,7 +458,7 @@ class Cognition:
+             stretch=task.result()
+         except Rejected as exc:
+             self.failures.append(str(exc))
+-            self.done="not_admitted"
++            self.done=self.done or "not_admitted"
+             return
+         self.ended += 1
+         j = self.j
+@@ -417,7 +505,7 @@ class Cognition:
+         if stretch.finish not in ("local_final","budget","drain","yield","time_margin",
+                                   "proposal_rejected","stale","output_limit"):
+             self.failures.append(stretch.finish)
+-            self.done=self.controls.status() or "segment_failed"
++            self.done=self.done or self.controls.status() or "segment_failed"
+         if any(u["state"]=="unknown" for u in rows):
+             self.done="reconciliation_required"
+         self.current=None
+@@ -431,7 +519,7 @@ class Cognition:
+             return self.controls.status()
+         if self.g.draining:
+             return "drain"
+-        if self.foreground or self.h.launches or self.g.active or self.g.admitting:
++        if self.foreground or self.side_task or self.h.launches or self.g.active or self.g.admitting:
+             return None
+         if self.g.ledger.pending():
+             return "reconciliation_required"
+@@ -489,7 +577,9 @@ class Cognition:
+                     self.research = asyncio.create_task(self.dm.research())
+             self.inputs = asyncio.create_task(self.project_inputs())
+             while True:
+-                if self.foreground and self.foreground.done():
++                if self.side_task and self.side_task.done():
++                    await self.finish_side()
++                if self.foreground and self.foreground.done() and not self.side_task:
+                     await self.finish()
+                 for task in (self.inputs,self.collecting,self.delivering,self.research,self.projection):
+                     if task and task.done():
+@@ -505,7 +595,7 @@ class Cognition:
+                         self.projection.add_done_callback(lambda _:self.h.wake.set())
+                 await self.opportunity()
+                 await self.publish()
+-                if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
++                if self.foreground or self.side_task or self.h.launches or (self.projection and not self.projection.done()):
+                     await self.wait_for_event(.1)
+                 else:
+                     final_role="responder" if (self.dm and not self.cfg.unified_agency and
+@@ -533,7 +623,7 @@ class Cognition:
+             self.dm.queued.set()
+             self.dm.outbound_event.set()
+         # Finish a receipt already under way. Operator revocation bypasses this grace.
+-        jobs = [t for t in (self.foreground,self.delivering,self.research,self.inputs,self.projection,
++        jobs = [t for t in (self.foreground,self.side_task,self.delivering,self.research,self.inputs,self.projection,
+                              self.collecting) if t]
+         if jobs:
+             grace = max(0,min(g.controls.left()/1000, 2 if self.controls.status() else
+@@ -547,6 +637,8 @@ class Cognition:
+                     task.cancel()
+                 self.failures.append("incomplete_drain")
+             await asyncio.gather(*jobs,return_exceptions=True)
++        if self.side_task and self.side_task.done():
++            await self.finish_side()
+         if self.foreground and not self.foreground.cancelled() and not self.foreground.exception():
+             await self.finish()
+         if self.dm:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/context.py b/contrib/pisces-h01/pisces_h01/continuity/context.py
+index 122a618..e49b6c0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/context.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/context.py
+@@ -462,7 +462,9 @@ class Compiler:
+                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
+                                     recall_sources=image_frame.get("recall_sources",recalls),
+                                     recall_claims=image_frame.get("recall_claims",{}),
+-                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"]))
++                                    fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
++                                    **({"common_cards":image_frame["common_cards"]}
++                                       if "common_cards" in image_frame else {})))
+             else:
+                 del data["image_workspace"]
+                 data.pop("image_recall_citations",None)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+index 5237b01..402b303 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/read_loan_guard.py
+@@ -5,7 +5,9 @@ import asyncio
+ from dataclasses import dataclass
+
+ from ..codec import Rejected, fields, hashed, key, parse, require
+-from .journal import change
++from .journal import change, uuid4
++
++SCHEMA = "pisces.read-loan/1"
+
+
+ class ReadLoanCutWire:
+@@ -172,3 +174,65 @@ def observe_result(launch, outcome):
+         j.emit("runtime.checkpoint",[change("cursor",ident,None,draft)],
+                [unit.ref,booking.ref,thread.ref,service.ref],{"side_result":"pending_unverified"})
+         return True
++
++
++def reserve(owner, parent, marker, borrower, *, automatic=False):
++    from .cognitiond import Cognition
++    from .threads import Threads
++    h, g, j = owner.h, owner.g, owner.j
++    guard = h.authorize
++    require(type(owner) is Cognition and g.grant.purpose == "synthetic"
++            and not g.grant.paired_dm and owner.dm is None
++            and not (g.grant.auxiliary or g.grant.web_reads) and g.cfg.observe_read_park
++            and g.cfg.admitted >= 2 and h.outer is None and g._local_image_transport()
++            and getattr(guard, "__self__", None) is owner
++            and getattr(guard, "__func__", None) is Cognition.authorize, "read_loan_scope")
++    with j._mutex:
++        if (g.draining or g.active or g.admitting or g.detached or g.queue or g.ledger.pending()
++                or owner.started >= g.grant.rounds or not g.ledger.remaining()
++                or not g.controls.room("monolith") or not owner.foreground
++                or owner.foreground.done() or not owner.current or owner.current[0] != parent.thread
++                or len(h.launches) != 1 or parent.host is not h or borrower in owner.allowed):
++            return None
++        ready, _ = owner.candidates()
++        if borrower == parent.thread or not any(item.thread == borrower for item in ready):
++            return None
++        ident = key("read-loan", j.grant, j.epoch, parent.segment)
++        if j.get("runtime", ident) or not parent.park_live(marker):
++            return None
++        thread, _ = Threads(j).get(borrower)
++        data = {"schema": SCHEMA, "id": ident, "state": "reserved", "grant": j.grant, "epoch": j.epoch,
++                    "fence": list(marker.fence), "parent_thread": parent.thread,
++                    "parent_segment": parent.segment, "parent_run": marker.run,
++                    "parent_action": marker.action, "parent_action_ref": marker.action_ref,
++                    "parent_unit": marker.unit, "parent_unit_ref": marker.unit_ref,
++                    "thread": borrower, "thread_ref": thread.ref, "segment": uuid4(),
++                    "ordinal": owner.started + 1}
++        rows=[change("runtime",ident,None,data)]
++        refs=[marker.action_ref,marker.unit_ref,thread.ref]
++        if automatic:
++            main=j.get("runtime",j.grant,required=True)
++            require(owner.native_read_loan and main.data["subject"]==parent.thread
++                    and main.data["lease"]==owner.started and main.data["started"]==owner.started
++                    and not main.data.get("side_loan"),"read_loan_round")
++            rows.append(change("runtime",j.grant,main,{**main.data,"started":data["ordinal"],
++                                                       "side_loan":ident}))
++            refs.append(main.ref)
++        j.emit("runtime.clock",rows,refs,{"read_loan":"reserved","automatic":automatic})
++        return ident
++
++
++def pilot_scope(host, direct):
++    from .providers.deepseek import DeepSeek
++
++    g=host.g
++    backend=g.providers.get("deepseek")
++    return (direct is None and g.grant.purpose==g.j._domain=="synthetic"
++            and not (g.grant.paired_dm or g.grant.auxiliary or g.grant.web_reads
++                     or g.grant.followups or g.grant.initiative_limit)
++            and g.grant.primary=="deepseek" and g.cfg.observe_read_park
++            and g.cfg.admitted>=2 and g.grant.rounds>=2
++            and not g.image_cognition and g.compute_rates is None
++            and host.outer is None and g._local_image_transport()
++            and type(backend) is DeepSeek and type(backend.service) is ReadLoanCutWire
++            and backend.service.journal is g.j)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+index 31a6d44..b6489f6 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+@@ -155,7 +155,11 @@ class NativeProducers:
+                         continue
+                     if self.eligible(row) and image_recall_current(j,ref,tid,self.scope):
+                         if kind=="impression" and current_impression(j,row,self.scope):
+-                            out.append((key("native-impression",tid),ref,row.version,tid,cue[1]))
++                            if hit.get("paths"):
++                                owner=self.bundle_owner(hit,cue[1])
++                                out.append((key("native-memory-bundle",tid),ref,row.version,tid,owner))
++                            else:
++                                out.append((key("native-impression",tid),ref,row.version,tid,cue[1]))
+                             nominated.add(ref)
+                         elif kind=="workset" and not row.data["material"].get("continuations"):
+                             out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
+@@ -170,9 +174,67 @@ class NativeProducers:
+                     ref=hit["seed"]["ref"]
+                     tid,row=candidates[ref]
+                     out.append((key("native-recall",tid),ref,row.version,tid,cue[1]))
+-        self.recall_basis,self.recall_coords=basis,tuple(dict.fromkeys(out))
++        self.recall_basis,self.recall_coords=basis,tuple(out)
+         return self.recall_coords
+
++    def bundle_owner(self,hit,cue):
++        nodes=[]
++        for item in hit["linked"]:
++            ref=item["ref"]
++            tid=self.j.detail(ref)["facts"]["thread"]
++            row=self.j.get("workset",tid,required=True)
++            nodes.append([ref,tid,row.version])
++        return {"cue":cue,"nodes":nodes,"bundle":hit}
++
++    def bundle_current(self,coordinate,thread,role):
++        root,ref,version,native,owner=coordinate
++        if not isinstance(owner,dict) or root!=key("native-memory-bundle",native):
++            return None
++        j=self.j
++        cue=self.recall_cue()
++        if not cue or cue[1]!=owner["cue"] or self.current("observation",cue,thread=thread,role=role) is None:
++            return None
++        b=owner["bundle"]
++        if (b["seed"]["ref"]!=ref or b["seed"]["kind"]!="impression"
++                or [r["ref"] for r in b["linked"]]!=[n[0] for n in owner["nodes"]]):
++            return None
++        rows={}
++        for source,tid,revision in [(ref,native,version),*owner["nodes"]]:
++            row=j.get("workset",tid)
++            if (not self.eligible(row) or row.version!=revision
++                    or not image_recall_current(j,source,tid,self.scope)):
++                return None
++            rows[source]=row
++        parents,targets=set(),set()
++        if not 1<=len(b["paths"])<=memory.MULTIHOP_LINKED:
++            return None
++        for path in b["paths"]:
++            origin,target=path["source"],path["target"]
++            depth,relation=path["hop"],path["relation"]
++            if (origin not in rows or target not in rows or target==ref
++                    or target in targets or relation not in ("supports","challenges")):
++                return None
++            if depth==1 and origin==ref:
++                if relation=="supports":
++                    parents.add(target)
++            elif not (depth==2 and path.get("via_claim")==origin
++                      and origin in parents and relation=="supports"):
++                return None
++            claim=current_impression(j,rows[origin],self.scope)
++            if not claim or target not in claim[relation]:
++                return None
++            targets.add(target)
++        if targets!=set(rows)-{ref}:
++            return None
++        return {"bundle":b,"recall_cue":owner["cue"],"revision":version,
++                "source_versions":{item:row.version for item,row in rows.items()}}
++
++    @staticmethod
++    def covered(source):
++        coord=source["coordinate"]
++        owner=coord[4]
++        return {coord[1],*(n[0] for n in owner["nodes"])} if isinstance(owner,dict) else {coord[1]}
++
+     def current(self,kind,coordinate,*,thread=None,role="monolith"):
+         root,ref,version,native,owner=coordinate
+         j=self.j
+@@ -208,6 +270,8 @@ class NativeProducers:
+             if w.ref==ref and w.version==version and t.data["state"]!="archived" and cs:
+                 return dict(last=cs[-1],revision=version)
+         if kind=="recall":
++            if isinstance(owner,dict):
++                return self.bundle_current(coordinate,thread,role)
+             cue=self.recall_cue()
+             row=j.get("workset",native)
+             if (root in (key("native-recall",native),key("native-impression",native))
+@@ -297,7 +361,7 @@ class NativeProducers:
+                 saved.update(fair_ref=fair_ref,fair_pool=pool,
+                              fair_carry={self.age_id(s):carry[self.age_id(s)] for s in pool.values()
+                                          if self.age_id(s) in carry})
+-            signed_sources={s["coordinate"][1] for s in (*used.values(),*pool.values())}
++            signed_sources={ref for s in (*used.values(),*pool.values()) for ref in self.covered(s)}
+             if fair_ref:
+                 signed_sources.add(fair_ref)
+             return j.emit("workspace.selected",[change("cursor",self.id,prior,saved)],
+@@ -309,7 +373,7 @@ class NativeProducers:
+         event=self.j.events[head.ref]
+         selected={root:(version,card["body"]) for unit in m["decision"]["selected"]
+                   for (root,version),card in zip(unit["roots"],unit["cards"],strict=True)}
+-        refs={s["coordinate"][1] for s in (*m["sources"].values(),*m.get("fair_pool",{}).values())}
++        refs={ref for s in (*m["sources"].values(),*m.get("fair_pool",{}).values()) for ref in self.covered(s)}
+         if m.get("fair_ref"):
+             refs.add(m["fair_ref"])
+         fair_ok=("fair_pool" not in m or (set(m["fair_pool"])==set(m["decision"]["native_eligible"])
+@@ -375,14 +439,30 @@ class NativeProducers:
+         return change("cursor",self.fair_id,old,
+                       dict(debt=updated,request=e["request"],decision=head.ref))
+
+-    def projected_live(self,head,projected,envelope):
++    def projected_live(self,head,projected,envelope,card_ids=None):
+         if not self.signed(head) or not self.eligible(head):
+             return False
++        if card_ids is not None:
++            selected={u["id"]:head.data["sources"][u["roots"][0][0]]
++                      for u in head.data["decision"]["selected"]}
++            if (type(card_ids) is not list or not card_ids
++                    or len(card_ids)!=len(set(card_ids)) or not set(card_ids)<=selected.keys()):
++                return False
++            shown=[selected[ident] for ident in card_ids]
++            return (projected==set().union(*(self.covered(source) for source in shown))
++                    and all(self.current(source["channel"],source["coordinate"],
++                                         thread=envelope["thread"],role=envelope["role"]) is not None
++                            for source in shown))
+         # A single signed Workspace event can change multiple native rows.
+         # Preserve all IDs carrying that reference, never last-write-wins.
+         sources={}
+         for source in head.data["sources"].values():
+-            sources.setdefault(source["coordinate"][1],[]).append(source)
++            covered=self.covered(source)
++            if source["coordinate"][1] in projected and not covered<=projected:
++                return False
++            if covered<=projected:
++                for ref in covered:
++                    sources.setdefault(ref,[]).append(source)
+         return bool(projected and projected<=sources.keys() and all(
+             self.current(source["channel"],source["coordinate"],
+                          thread=envelope["thread"],role=envelope["role"]) is not None
+@@ -403,7 +483,7 @@ class NativeProducers:
+         return bool(head and ref==head.ref and set(part["domains"])==set(self.scope)
+                     and head.data["epoch"]==envelope["epoch"]==self.j.epoch
+                     and head.data["grant"]==envelope["grant"]==self.j.grant
+-                    and self.projected_live(head,set(part["refs"])-{ref},envelope))
++                    and self.projected_live(head,set(part["refs"])-{ref},envelope,part.get("common_cards")))
+
+     def frame(self,gate,inv,profile):
+         j=self.j
+@@ -434,10 +514,19 @@ class NativeProducers:
+                 src=m["sources"][root]
+                 live=eligible[root]
+                 ref=src["coordinate"][1]
+-                refs.add(ref)
++                covered=self.covered(src)
++                refs.update(covered)
+                 if src["channel"]=="recall":
+                     recall_sources[ref]=src["coordinate"][3]
+-                    if "impression" in live:
++                    if "bundle" in live:
++                        recall_claims[ref]=src["coordinate"][3]
++                        for source,tid,_ in src["coordinate"][4]["nodes"]:
++                            recall_sources[source]=tid
++                        for path in live["bundle"]["paths"]:
++                            if path["hop"]==2:
++                                bridge=path["via_claim"]
++                                recall_claims[bridge]=recall_sources[bridge]
++                    elif "impression" in live:
+                         recall_claims[ref]=src["coordinate"][3]
+                     elif live["truncated"] is False:
+                         recalls[ref]=src["coordinate"][3]
+@@ -447,7 +536,10 @@ class NativeProducers:
+                 deps.update((name,gate.inbox.deps.version(name)) for name in live.get("effects",()))
+                 body=dict(value=live,source_version=version,generation=m["generation"],digest=m["digest"])
+                 cards.append(dict(id=unit["id"],kind="native_"+src["channel"],scope=unit["scope"],
+-                                  refs=[ref],body=body))
++                                  refs=sorted(covered),body=body))
+                 if src["channel"] in ("world","body"):
+                     native_cards.append(dict(id=src["coordinate"][3],ref=ref,hash=hashed(body)))
+-            return dict(cards=cards,refs=sorted(refs),event=head.ref,dependencies=deps,native_cards=native_cards,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims,background=background)
++            result=dict(cards=cards,refs=sorted(refs),event=head.ref,dependencies=deps,native_cards=native_cards,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims,background=background)
++            if self.archive and self.archive.linked:
++                result["common_cards"]=[card["id"] for card in cards]
++            return result
+diff --git a/contrib/pisces-h01/tests/test_archive_bundle_budget_fence.py b/contrib/pisces-h01/tests/test_archive_bundle_budget_fence.py
+new file mode 100644
+index 0000000..f9ebd8d
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_archive_bundle_budget_fence.py
+@@ -0,0 +1,147 @@
++"""Native capacity must omit a complete bundle without creating fairness credit."""
++from dataclasses import replace
++
++from continuity_fixture import AsyncCase, Provider, invoke, message
++from pisces_h01.codec import Rejected, hashed
++from pisces_h01.config import Control
++from pisces_h01.continuity.journal import uuid4
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.policy import Backend, MIXED, Scheduling
++from pisces_h01.continuity.providers.increment import read
++from pisces_h01.continuity.providers.tariff import companion
++from pisces_h01.continuity.threads import Threads
++from sandbox.native import Native
++
++
++class BundleBudgetFence(AsyncCase):
++    def test_full_provider_omission_keeps_age_and_bridge_scope_retraction_refuses_receipt(self):
++        native=Native(self.home/"native-bundle-fence",personal=True)
++        self.addCleanup(native.stop)
++        self.control=Control.create(self.home/"native-bundle-control",native.id,native.root,
++                                    {"h01_enabled":True})
++
++        async def run(j,tid,gate,p):
++            threads=Threads(j)
++            outside=threads.open("Narrow cue outside activity")
++            leaf=threads.open("Old meter",delta={"note":"Signed distant endpoint reads north."})
++            leaf_ref=threads.get(leaf)[1].ref
++            bridge=threads.open("Independent bridge",delta={"note":"Supply context."})
++            def claim(name,query,ref):
++                material=dict(cue=query,statement="Interpretation from signed local history.",
++                              assessment="tentative",supports=[ref],challenges=[])
++                return threads.revise(name,1,{"impression":material},impression_refs=[ref])
++            bridge_ref=claim(bridge,"Calibration",leaf_ref)
++            seed=threads.open("Signed seed")
++            seed_ref=claim(seed,"Fenwick aquifer",bridge_ref)
++            hidden=threads.open("Private revised source",delta={"note":"Hidden support marker."},
++                                domains=("private",))
++            private=threads.get(hidden)[1].ref
++            gate.image_cognition.use_bounded_archive(p.profile,hashed("scoped signed bundle"),linked=True)
++            for i in range(1,8):
++                await gate.inbox.receive(message(tid,i,f"Ordinary gauge event number {i}."))
++            await gate.inbox.receive(message(tid,8,"Fenwick aquifer"))
++            producer=gate.native_producers
++            wanted={seed_ref,bridge_ref,leaf_ref}
++            for round_idx in range(1,4):
++                got=await gate.submit(invoke(tid))
++                self.assertTrue(got.usable)
++                packet,wire=p.calls[-1]
++                self.assertFalse(wanted&set(packet.manifest["refs"]))
++                self.assertFalse(any(c["body"]["value"].get("bundle")
++                                    for c in read(wire["messages"][-1])["image_workspace"]))
++                head=j.get("cursor",producer.id)
++                source,=[s for s in head.data["fair_pool"].values() if s["coordinate"][1]==seed_ref]
++                age=producer.age_id(source)
++                self.assertEqual(j.get("cursor",producer.fair_id).data["debt"][age],round_idx)
++
++            # Find the first native max_input boundary from the real compiler.
++            # Dry compiling consumes neither a permit nor presentation credit.
++            id_before=j.get("cursor",producer.fair_id).ref
++            narrow=None
++            for size in range(9000,15801,128):
++                inv=invoke(tid,body="z"*size)
++                binding=gate.sessions.bind(inv)
++                frame=gate.image_cognition.frame(inv,p.profile)
++                self.assertTrue(wanted<=set(frame["refs"]))
++                try:
++                    candidate,_=gate.compiler.compile(inv,binding,uuid4(),gate.ledger.remaining(),
++                                                       image_frame=frame)
++                except Rejected:
++                    continue
++                if dict(kind="image_workspace",why="capacity") in candidate.manifest["omitted"]:
++                    narrow=inv
++                    break
++            self.assertIsNotNone(narrow)
++            omit=await gate.submit(narrow)
++            self.assertTrue(omit.usable)
++            packet,wire=p.calls[-1]
++            clipped=read(wire["messages"][-1])
++            self.assertNotIn("image_workspace",clipped)
++            self.assertFalse(wanted&set(packet.manifest["refs"]))
++            self.assertNotIn("Signed distant endpoint",str(clipped))
++            self.assertEqual(j.get("cursor",producer.fair_id).ref,id_before)
++
++            fresh=await gate.submit(invoke(tid))
++            self.assertTrue(fresh.usable)
++            packet,wire=p.calls[-1]
++            actual=read(wire["messages"][-1])
++            carrier,=[c for c in actual["image_workspace"] if c["body"]["value"].get("bundle")]
++            self.assertEqual(set(carrier["refs"]),wanted)
++            manifest,=[part for part in packet.manifest["included"] if part["kind"]=="image_workspace"]
++            self.assertEqual(set(manifest["common_cards"]),
++                             {card["id"] for card in actual["image_workspace"]})
++            self.assertIn(carrier["id"],manifest["common_cards"])
++            self.assertIn("Signed distant endpoint",str(carrier))
++            self.assertNotIn(age,j.get("cursor",producer.fair_id).data["debt"])
++            # Cue-incompatible thread in the same synthetic scope sees no bundle.
++            another=await gate.submit(invoke(outside))
++            self.assertTrue(another.usable)
++            packet,_=p.calls[-1]
++            self.assertFalse(wanted&set(packet.manifest["refs"]))
++
++            # Reduce the observation load so the bundle is selected without
++            # aging. Then taint an intermediate source after the real compile.
++            for i in range(1,4):
++                await gate.inbox.receive(replace(message(tid,i,"retired"),revision=2,phase="deleted"))
++            failures=[]
++            async def intercept(packet,activity):
++                try:
++                    before=activity.sending()
++                    self.assertTrue(wanted<=set(packet.manifest["refs"]))
++                    self.assertIn("Signed distant endpoint",str(before))
++                    t,_=threads.get(bridge)
++                    threads.revise(bridge,t.version,{"note":"Bridge scope narrowed."},refs=[private])
++                    self.assertIn("private",threads.get(bridge)[1].domains)
++                    with self.assertRaisesRegex(Rejected,"stale_common_election"):
++                        await activity.present(packet.envelope["payload_hash"])
++                    return bound_receipt(packet,"rejected",reason="changed_before_send",calls=0,
++                                         activity=None,usage=None)
++                except Exception as exc:
++                    failures.append(exc)
++                    raise
++            original=p.run
++            p.run=intercept
++            old=j.get("cursor",producer.fair_id)
++            stale=await gate.submit(invoke(tid))
++            if failures:
++                raise failures[0]
++            self.assertFalse(stale.usable)
++            self.assertIsNone(j.get("unit",stale.id).data.get("presented"))
++            self.assertEqual(j.get("cursor",producer.fair_id),old)
++            p.run=original
++            successor=await gate.submit(invoke(tid))
++            self.assertTrue(successor.usable)
++            successor_packet,safe_wire=p.calls[-1]
++            self.assertFalse((wanted|{private})&set(successor_packet.manifest["refs"]))
++            safe_frame=read(safe_wire["messages"][-1])
++            self.assertNotIn("Signed distant endpoint",str(safe_frame))
++            self.assertTrue(any("Ordinary gauge event" in str(c)
++                                for c in safe_frame["image_workspace"]))
++
++        self.drive(run,profile=Backend("codex","gpt-offline-terra","codex_ephemeral",15,
++                                      ("synthetic",),max_input=16000,max_output=2048),
++                   calls=15,paired_dm=True,policy_version=MIXED,
++                   scheduling=Scheduling(image_cognition=True),
++                   options=dict(workspace=True,synthetic_common_election=True,
++                                synthetic_candidate_fairness=True),
++                   extra=(Provider(companion(8,"synthetic")),))
+diff --git a/contrib/pisces-h01/tests/test_archive_signed_paths.py b/contrib/pisces-h01/tests/test_archive_signed_paths.py
+index 9378c13..ab9817d 100644
+--- a/contrib/pisces-h01/tests/test_archive_signed_paths.py
++++ b/contrib/pisces-h01/tests/test_archive_signed_paths.py
+@@ -1,14 +1,21 @@
+ """Cross-shard two-hop search in the opt-in signed history broker."""
+
+-from continuity_fixture import AsyncCase, Provider
++from continuity_fixture import AsyncCase, Provider, invoke, message
+
+-from pisces_h01.codec import hashed
++from pisces_h01.codec import Rejected, hashed
+ from pisces_h01.config import Control
+ from pisces_h01.continuity.cognition_archive import BoundedArchive
+ from pisces_h01.continuity.cognition_memory import MAX_RECORDS
++from pisces_h01.continuity.ledger import bound_receipt
+ from pisces_h01.continuity.policy import MIXED, Scheduling
++from pisces_h01.continuity.providers.increment import read
+ from pisces_h01.continuity.providers.tariff import companion
+-from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.synthetic_nomination import (
++    EvidenceHead,
++    Nominations,
++    Proposal,
++)
++from pisces_h01.continuity.threads import Threads, image_impression_sources
+ from sandbox.native import Native
+
+
+@@ -20,7 +27,7 @@ class ArchiveSignedPaths(AsyncCase):
+             self.home / "links-control", native.id, native.root, {"h01_enabled": True}
+         )
+
+-        async def run(j, _, gate, provider):
++        async def run(j, tid, gate, provider):
+             ts = Threads(j)
+             source = ts.open("Old log", delta={"note": "East gauge records three."})
+             endpoint = ts.get(source)[1].ref
+@@ -90,9 +97,109 @@ class ArchiveSignedPaths(AsyncCase):
+             self.assertNotIn(private_ref, str(hit))
+             self.assertNotIn(untrusted, str(hit))
+
+-            # Current content under a new signed version cannot be substituted
+-            # just to make an old provenance chain appear complete.
+-            ts.revise(source, 1, {"note": "East gauge reading retracted."})
++            gate.image_cognition.use_bounded_archive(
++                provider.profile, options["binding"], linked=True
++            )
++            await gate.inbox.receive(message(tid, 1, "Fenwick aquifer"))
++            selected = await gate.submit(invoke(tid))
++            self.assertTrue(selected.usable, selected.receipt.reason)
++            packet, wire = provider.calls[-1]
++            frame = read(wire["messages"][-1])
++            (carrier,) = [
++                c for c in frame["image_workspace"] if c["body"]["value"].get("bundle")
++            ]
++            self.assertEqual(set(carrier["refs"]), {seed, middle, endpoint})
++            self.assertEqual(carrier["body"]["value"]["bundle"], hit)
++            self.assertEqual(
++                carrier["body"]["value"]["source_versions"],
++                {seed: 2, middle: 2, endpoint: 1},
++            )
++            unit = j.get("unit", selected.id).data
++            self.assertTrue(unit["presented"])
++            self.assertFalse(
++                {seed, middle, endpoint} & image_impression_sources(j, unit)
++            )
++            board = gate.native_producers
++            head = j.get("cursor", board.id)
++            part = next(
++                p for p in packet.manifest["included"] if p["kind"] == "image_workspace"
++            )
++            self.assertIn(carrier["id"], part["common_cards"])
++            self.assertTrue(
++                board.projected_live(
++                    head, {seed, middle, endpoint}, packet.envelope, [carrier["id"]]
++                )
++            )
++            self.assertFalse(
++                board.projected_live(
++                    head, {seed, middle}, packet.envelope, [carrier["id"]]
++                )
++            )
++
++            self.assertTrue(board.live(packet.envelope, packet.manifest))
++            self.assertFalse(
++                board.projected_live(head, {seed, middle}, packet.envelope)
++            )
++
++            # Same signed carrier body, one seat and two byte budgets. Neither
++            # an excerpt nor its bridge can consume a seat independently.
++            coord = next(
++                row["coordinate"]
++                for row in head.data["sources"].values()
++                if row["coordinate"][1] == seed
++            )
++            root, ref, version, _, binding = coord
++            budget = Nominations({"archive": "recall"})
++            budget.update(
++                "archive",
++                1,
++                (
++                    Proposal(
++                        "bundle",
++                        ((root, version, {"ref": ref, "owner_ref": binding}),),
++                        0.68,
++                    ),
++                ),
++            )
++            verified = {root: EvidenceHead(version, ("synthetic",))}
++            self.assertEqual(
++                budget.elect(1, verified, slots=1, byte_cap=128).decision["selected"],
++                [],
++            )
++            self.assertEqual(
++                len(
++                    budget.elect(2, verified, slots=1, byte_cap=4096).decision[
++                        "selected"
++                    ]
++                ),
++                1,
++            )
++
++            seen = []
++
++            def retract():
++                ts.revise(source, 1, {"note": "East gauge reading retracted."})
++
++            async def paused(packet, activity):
++                retract()
++                with self.assertRaisesRegex(Rejected, "stale_before_dispatch"):
++                    activity.sending()
++                seen.append("rejected_before_wire")
++                return bound_receipt(
++                    packet,
++                    "rejected",
++                    reason="changed_before_send",
++                    calls=0,
++                    activity=None,
++                    usage=None,
++                )
++
++            provider.run = paused
++            rejected = await gate.submit(invoke(tid))
++            self.assertFalse(rejected.usable)
++            self.assertEqual(seen, ["rejected_before_wire"])
++            self.assertIsNone(j.get("unit", rejected.id).data.get("presented"))
++
+             (after,) = trial.shared_notes(("synthetic",), "Fenwick aquifer")
+             self.assertEqual(after["seed"]["ref"], seed)
+             self.assertEqual([r["ref"] for r in after["linked"]], [middle])

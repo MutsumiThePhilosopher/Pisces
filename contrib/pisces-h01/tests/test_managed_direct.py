@@ -7,11 +7,13 @@ import os
 from pathlib import Path
 import secrets
 import tempfile
+from unittest.mock import patch
 
 from continuity_fixture import AsyncCase, message
 from native import Native
 from pisces_h01.codec import Rejected, canonical
 from pisces_h01.config import Control, write_private
+from pisces_h01.continuity.actions import Job
 from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.journal import replay
@@ -119,7 +121,7 @@ class Direct(AsyncCase):
                 self.assertEqual(g.arbiter.snapshot(),j.get("focus",j.grant).data)
                 self.assertEqual(owner.arbiter.snapshot(),j.get("focus","period").data)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),
+        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),
                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                    scheduling=Scheduling(projection_ms=60000))
 
@@ -189,7 +191,7 @@ class Direct(AsyncCase):
                 self.assertEqual(len(j.items("action")),2)
                 self.assertGreater(g.ledger.report()["providers"]["codex"]["known"]["out_tok"],15001)
                 self.assertFalse(any(m=="chat.postMessage" for m,_ in self.web.calls))
-        self.drive(scenario,paired_dm=True,rounds=2,options=dict(workspace=True),receive=15000,
+        self.drive(scenario,paired_dm=True,rounds=2,rest_ms=300_000,options=dict(workspace=True),receive=15000,
                    clock=dict(now=clock,monotonic=mono),journal=journal,duration=660000,
                    scheduling=Scheduling(projection_ms=60000))
 
@@ -294,6 +296,17 @@ class Direct(AsyncCase):
         self.drive(scenario,paired_dm=True)
 
     def test_M02_M04_M06_C01_C02_C03_C04_C10_complete_native_timeline(self):
+        # Hold a real read response in transit until the simultaneous DM is handled.
+        # A fixed sleep can expire during the 50 durable ingests on slower disks.
+        reading, resume = asyncio.Event(), asyncio.Event()
+        job_tool = Job.job_tool
+        async def delayed_read(job, request):
+            result = await job_tool(job, request)
+            if request["op"]=="read":
+                reading.set()
+                await asyncio.wait_for(resume.wait(),35)
+            return result
+
         async def scenario(j,t,g,p):
             b = Threads(j).open("A different subject")
             x,y = secrets.token_hex(4),secrets.token_hex(4)
@@ -317,7 +330,7 @@ class Direct(AsyncCase):
                 material = json.loads(q["messages"][-1]["content"].split("\n",1)[1])
                 self.assertEqual(material["focus"]["workset"]["material"]["open"],[x,y])
                 if len(calls)==1:
-                    return bash("sleep 12\ncat book")
+                    return bash("continuity read >/dev/null\ncat book")
                 self.assertIn(color,pkt.raw.decode())
                 # The provider reads random workset material and the real observation.
                 observations=[r["content"] for r in material["deltas"] if r["source"]=="paired.dm"]
@@ -333,16 +346,18 @@ class Direct(AsyncCase):
             async with Host(g,self.native) as h:
                 dm=Paired(h,self.store,self.start,route=lambda _:((t,),("reading",)))
                 research=asyncio.create_task(h.step(t,dependencies=("reading",)))
-                await until(lambda:any(r.data["state"]=="running" for r in j.items("action").values()))
+                await asyncio.wait_for(reading.wait(),25)
+                self.assertTrue(any(r.data["state"]=="running" for r in j.items("action").values()))
                 other=asyncio.create_task(h.step(b))
-                await asyncio.wait_for(trip.wait(),9)
+                await asyncio.wait_for(trip.wait(),15)
                 msg="The condition is "+color
                 token=self.post(msg)
                 try:
                     await dm.poll()
                     await g.inbox.ingest([message(b,i,"other") for i in range(50)])
                     handling=asyncio.create_task(dm.respond())
-                    await until(lambda:g.queue,5)
+                    handling.add_done_callback(lambda _: resume.set())
+                    await until(lambda:g.queue,10)
                     self.assertEqual(g.active.e["thread"],b)
                     self.assertEqual(len(g.inbox.rows()),51)
                     self.assertFalse(self.native.rows("reply_claim"))
@@ -384,7 +399,8 @@ class Direct(AsyncCase):
                                   input_hash=u.envelope["payload_hash"]) for u,_ in p.calls])
                     (Path(os.environ["H01_EVIDENCE"])/"native-continuity.json").write_text(
                         json.dumps(data,indent=2)+"\n")
-        self.drive(scenario,paired_dm=True,tool_seconds=25)
+        with patch.object(Job,"job_tool",delayed_read):
+            self.drive(scenario,paired_dm=True,tool_seconds=45)
 
     def test_C11_C15_no_reply_disabled_history_gap_not_silence(self):
         async def run(j,t,g,p):

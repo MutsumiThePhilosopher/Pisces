@@ -14,7 +14,6 @@ from pisces_h01.config import private, write_private
 from . import interval, night_review, vault
 
 SECONDS=3*3600
-REST=300
 SUBMISSIONS=180
 ROUNDS=36
 # Time to create the protected workspace, complete one provider request and
@@ -239,9 +238,9 @@ def status(slot,*,detailed=False,original=False):
         from .connected import status as connected_status
         return connected_status(slot,detailed=detailed)
     header=fields(interval.read(path,"grant"),("start","until","real","limit","previous","requests","rest_seconds"))
+    limits.round_rest(header["rest_seconds"])
     require(path.name==f'period-{header["previous"]:02}' and 200<=header["until"]-header["start"]<=SECONDS
             and number(header["requests"],1,SUBMISSIONS,integer=True)
-            and number(header["rest_seconds"],REST,SECONDS,integer=True)
             and type(header["real"]) is bool,"period_grant")
     number(header["limit"],1,ROUNDS,integer=True)
     with private(path/"grant").open("rb") as fd:
@@ -321,7 +320,7 @@ def brief(state):
     if "start" not in state:
         return "没有连续运行时段。"
     if state["active"]:
-        label="本轮执行中" if state["pending"] else "轮间休息中"
+        label="本轮执行中" if state["pending"] else ("轮间休息中" if state["rest_seconds"] else "等待下一轮")
     elif state["closed"]:
         label="已结束"
     else:

@@ -234,7 +234,8 @@ def settle_verified(state,proposal,now,outcome,refs=(),*,completed=False):
     updated=replace(current,attempts=current.attempts+int(known),
                     useful=current.useful+int(known and outcome=="useful"),
                     until=max(current.until,now+60),feedback=feedback,
-                    tried_pair=current.tried_pair or (completed and proposal.reason=="explore_grounded_relation"))
+                    tried_pair=current.tried_pair or (completed and (proposal.reason=="explore_grounded_relation" or
+                               proposal.kind=="probe" and known)))
     return replace(state,history=tuple(x for x in state.history if
                    (x.scope,x.id)!=(current.scope,current.id))+(updated,))
 

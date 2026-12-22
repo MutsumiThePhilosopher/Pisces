@@ -533,7 +533,7 @@ def _segment(base,state,path,*,detailed,priority):
                 200<=config["until"]-config["start"]<=focus.SECONDS,"priority_grant")
         number(config["previous"],1,vault.classic_limit(base)-1,integer=True)
         number(config["requests"],1,focus.SUBMISSIONS,integer=True)
-        number(config["rest_seconds"],focus.REST,focus.SECONDS,integer=True)
+        limits.round_rest(config["rest_seconds"])
         number(config["limit"],1,focus.ROUNDS,integer=True)
         head=dict(continued=config["start"],completed=0,reserved=0,until=config["until"])
         state=dict(**config,direct=True,rounds=[],reserved=0,totals=dict.fromkeys(

@@ -1,0 +1,210 @@
+diff --git a/contrib/pisces-h01/tests/test_synthetic_common_fair.py b/contrib/pisces-h01/tests/test_synthetic_common_fair.py
+new file mode 100644
+index 0000000..568a5c0
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_synthetic_common_fair.py
+@@ -0,0 +1,204 @@
++"""Trusted presentation-driven candidate age over actual native scheduling."""
++from dataclasses import replace
++import json
++
++from continuity_fixture import AsyncCase, invoke, message
++from pisces_h01.continuity.ledger import bound_receipt
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.scheduler import Scheduling
++from pisces_h01.continuity.threads import Threads
++from test_common_inquiry_producer import prepare
++
++
++class NativeFair(AsyncCase):
++    def test_same_scope_unread_inquiry_waits_then_wins_and_native_receipt_is_atomic(self):
++        self.scenario(enabled=True)
++
++    def test_control_fairness_off_leaves_inquiry_unserved(self):
++        self.scenario(enabled=False)
++
++    def test_coenabled_local_projection_cannot_advance_fair_age_or_provider_ledger(self):
++        self.scenario(enabled=True, local_resource=True)
++
++    def scenario(self,*,enabled,local_resource=False):
++        cfg={"calls":10,"receive":1024,"scheduling":Scheduling(image_cognition=True),
++             "options":{"workspace":True,"synthetic_common_election":True,
++                        "synthetic_candidate_fairness":enabled}}
++        if local_resource:
++            from pisces_h01 import meter
++            from pisces_h01.codec import hashed
++            from pisces_h01.continuity.policy import Backend, window
++            from pisces_h01.continuity.resource_compute import Demand, Rate
++            profile=window(Backend("codex","gpt-offline-terra","codex_ephemeral",10,
++                                   ("synthetic",),max_output=1024),meter.TARGETS[0])
++            cfg["profile"]=profile
++            cfg["scheduling"]=Scheduling(image_cognition=True,context_bytes=meter.INPUT_FRAME)
++            cfg["options"]["compute_rates"]={"codex":Rate(
++                hashed(vars(profile)),"test",100_000,1_000,2_000)}
++
++        async def run(j,tid,gate,provider):
++            ts=Threads(j)
++            outsider=ts.open("Same domain without this inquiry")
++            prepare(ts,tid)
++            loop=gate.image_cognition
++            loop.inquiry_trial=loop.feedback_trial=True
++            self.assertEqual(loop.idle(),tid)
++            for n in range(8):
++                await gate.inbox.receive(replace(message(tid,n,f"Instrument observation {n}."),
++                                                  threads=(tid,outsider)))
++            fair=gate.native_producers
++            inquiry=fair.inquiry()
++            self.assertIsNotNone(inquiry)
++            age_key=fair.age_id(dict(channel="inquiry",coordinate=inquiry[0]))
++            def read_debt():
++                head=j.get("cursor",fair.fair_id)
++                return head.data["debt"] if head else {}
++
++            async def admission(inv):
++                if local_resource:
++                    return await gate.submit_compute(inv,Demand(600,500,1000))
++                return await gate.submit(inv)
++
++            async def local_refresh_is_not_a_vote():
++                if not local_resource:
++                    return
++                previous=j.get("cursor",fair.fair_id)
++                report=gate.ledger.report()
++                units=j.items("unit")
++                count=len(provider.calls)
++                for _ in range(2):
++                    await gate.project_local()
++                current=j.get("cursor",fair.fair_id)
++                self.assertEqual(current.ref if current else None,
++                                 previous.ref if previous else None)
++                self.assertEqual(gate.ledger.report(),report)
++                self.assertEqual(j.items("unit"),units)
++                self.assertEqual(len(provider.calls),count)
++
++            def card_kinds():
++                packet,wire=provider.calls[-1]
++                frame=json.loads(wire["messages"][-1]["content"].split("\n",1)[1])
++                return [card["kind"] for card in frame["image_workspace"]]
++
++            # An actual complete presentation to a same-domain, non-target
++            # thread cannot age the hidden inquiry or its alternative.
++            await local_refresh_is_not_a_vote()
++            other=await admission(invoke(outsider))
++            self.assertTrue(other.usable)
++            self.assertNotIn("native_inquiry",card_kinds())
++            self.assertEqual(read_debt(),{})
++
++            # A serialized frame may never be presented. This one must not
++            # increase debt even though the target would have seen its winners.
++            original=provider.run
++            async def no_delivery(packet,activity):
++                activity.sending()
++                return bound_receipt(packet,"rejected",reason="changed_before_send",
++                                     calls=0,activity=None,usage=None)
++            provider.run=no_delivery
++            no=await admission(invoke(tid))
++            self.assertFalse(no.usable)
++            self.assertEqual(read_debt(),{})
++            provider.run=original
++
++            wins=[]
++            presented_ids=[other.id]
++            for i in range(4):
++                await local_refresh_is_not_a_vote()
++                outcome=await admission(invoke(tid))
++                self.assertTrue(outcome.usable,outcome)
++                presented_ids.append(outcome.id)
++                wins.append("native_inquiry" in card_kinds())
++                debt=read_debt()
++                if enabled and i<3:
++                    self.assertEqual(debt.get(age_key),i+1)
++                    latest=j.get("cursor",fair.fair_id,required=True)
++                    self.assertEqual(j.events[latest.ref]["kind"],"input.presented")
++                    self.assertEqual(latest.data["request"],outcome.id)
++                    self.assertEqual(replay(self.control).get("cursor",fair.fair_id).data,latest.data)
++                if not enabled or i==3:
++                    self.assertNotIn(age_key,debt)
++            self.assertEqual(wins,[False,False,False,enabled])
++            if local_resource:
++                signed=replay(self.control)
++                actual=[signed.detail(ref)["facts"]["request"] for ref in signed.order
++                        if signed.events[ref]["kind"]=="input.presented"]
++                self.assertEqual(actual,presented_ids)
++                self.assertNotIn(no.id,actual)
++                self.assertEqual(signed.checksum(),j.checksum())
++                self.assertEqual(gate.ledger.remaining(),4)  # Four watched + outsider + withdrawal.
++
++            if enabled:
++                packet,_=provider.calls[-1]
++                self.assertIn("background_plan",packet.manifest)
++                self.assertEqual(len(j.get("cursor",fair.id).data["fair_pool"]),9)
++        self.drive(run,**cfg)
++
++    def test_source_revision_discards_prior_wait_and_same_snapshot_reader_does_not_vote(self):
++        async def run(j,tid,gate,provider):
++            ts=Threads(j)
++            ts.revise(tid,1,{"continuations":["First signed draft."]})
++            events=[message(tid,n,f"Instrument observation {n}.") for n in range(8)]
++            for e in events:
++                await gate.inbox.receive(e)
++            producer=gate.native_producers
++            before=producer.tick()
++            keyone=producer.age_id(dict(channel="continuation",
++                    coordinate=producer.coordinates("continuation")[0]))
++            for _ in range(3):
++                self.assertEqual(producer.frame(gate,invoke(tid),provider.profile)["event"],before)
++                self.assertIsNone(j.get("cursor",producer.fair_id))
++            first=await gate.submit(invoke(tid))
++            self.assertTrue(first.usable)
++            self.assertEqual(j.get("cursor",producer.fair_id).data["debt"][keyone],1)
++            ts.revise(tid,2,{"continuations":["Revised signed draft."]})
++            second=await gate.submit(invoke(tid))
++            self.assertTrue(second.usable)
++            keytwo=producer.age_id(dict(channel="continuation",
++                    coordinate=producer.coordinates("continuation")[0]))
++            self.assertNotEqual(keyone,keytwo)
++            self.assertEqual(j.get("cursor",producer.fair_id).data["debt"],{keytwo:1})
++            ts.revise(tid,3,{"continuations":[]})
++            third=await gate.submit(invoke(tid))
++            self.assertTrue(third.usable)
++            self.assertEqual(j.get("cursor",producer.fair_id).data["debt"],{})
++            proof=j.get("cursor",producer.fair_id)
++            self.assertIsNotNone(replay(self.control).get("cursor",producer.fair_id))
++            self.assertEqual(proof.data["request"],third.id)
++        self.drive(run,calls=8,receive=1024,scheduling=Scheduling(image_cognition=True),
++                   options=dict(workspace=True,synthetic_common_election=True,
++                                synthetic_candidate_fairness=True))
++
++    def test_cold_journal_resume_keeps_only_current_exact_candidate_age(self):
++        import asyncio
++        from pisces_h01.continuity.journal import Journal
++
++        async def scenario():
++            options=dict(calls=9,receive=1024,scheduling=Scheduling(image_cognition=True),
++                         options=dict(workspace=True,synthetic_common_election=True,
++                                      synthetic_candidate_fairness=True))
++            async with self.env(**options) as (j,tid,gate,_):
++                ts=Threads(j)
++                ts.revise(tid,1,{"continuations":["One retained candidate."]})
++                for n in range(8):
++                    await gate.inbox.receive(message(tid,n,f"Instrument observation {n}."))
++                producer=gate.native_producers
++                one=producer.age_id(dict(channel="continuation",
++                        coordinate=producer.coordinates("continuation")[0]))
++                self.assertTrue((await gate.submit(invoke(tid))).usable)
++                self.assertTrue((await gate.submit(invoke(tid))).usable)
++                self.assertEqual(j.get("cursor",producer.fair_id).data["debt"],{one:2})
++                old_epoch=j.epoch
++                fair_ref=j.get("cursor",producer.fair_id).ref
++            journal=Journal(self.control)
++            async with self.env(journal=journal,**options) as (j,_,gate,provider):
++                producer=gate.native_producers
++                self.assertNotEqual(old_epoch,j.epoch)
++                self.assertEqual(j.get("cursor",producer.fair_id).ref,fair_ref)
++                self.assertTrue((await gate.submit(invoke(tid))).usable)
++                self.assertEqual(j.get("cursor",producer.fair_id).data["debt"],{one:3})
++                self.assertTrue((await gate.submit(invoke(tid))).usable)
++                _,wire=provider.calls[-1]
++                self.assertIn("native_continuation",str(wire))
++                self.assertNotIn(one,j.get("cursor",producer.fair_id).data["debt"])
++        asyncio.run(scenario())

@@ -14,6 +14,15 @@ def initiative_used(j):
                 x.data["purpose"]=="share" and x.data["grant"]==j.grant})
 
 
+def pending(j, thread, version):
+    from .feedback import live
+    rows=[r for r in j.items("reply").values() if r.data["grant"]==j.grant
+          and r.data["epoch"]==j.epoch and r.data["state"]=="queued"
+          and r.data["version"]==version and r.data.get("author")==thread]
+    if len(rows)==1 and live(j,rows[0].data):
+        return rows[0]
+
+
 def offer(g, j, inv, remaining, version, *, tools=False):
     """A description of options. Never an authority."""
     if not g.paired_dm:
@@ -27,7 +36,11 @@ def offer(g, j, inv, remaining, version, *, tools=False):
                      "newline and one line of initial reply text requests a follow-up. ")
         op = "reply"
     elif inv.role=="monolith":
-        if entry:
+        if g.scheduling.unified_agency and pending(j,inv.thread,version):
+            op = "reply"
+            text = ("First reply to the current paired message. You may use tools before replying. "
+                    "A literal body of NO_REPLY declines without delivery. ")
+        elif entry:
             if not (g.followups and entry.data["state"]=="running" and
                     entry.data["grant"]==j.grant and entry.data["version"]==version
                     and not any(r.data["purpose"]=="answer" and r.data["thread"]==inv.thread
@@ -36,6 +49,10 @@ def offer(g, j, inv, remaining, version, *, tools=False):
             op = "answer"
             text = "Follow-up for the question and initial reply in focus. "
         elif g.permits_initiative(initiative_used(j)):
+            if g.scheduling.unified_agency and any(
+                    r.data["grant"]==j.grant and r.data["state"] in ("queued","composing","composed","delivering")
+                    for r in j.items("reply").values()):
+                return None
             op = "share"
             from sandbox.slack_gate import REPEAT
             text = ("Sharing is optional. This offer does not mean a message is awaiting reply. "
@@ -52,7 +69,7 @@ def offer(g, j, inv, remaining, version, *, tools=False):
         text += "Separate up to "+str(parts)+" distinct parts with [[next]] alone on a line. "
     text += ("Paired DM only. Plain text up to 1600 characters and 3900 UTF-8 bytes per message. "
              "No links, addresses, angle brackets, commands, mentions or credentials.")
-    return dict(operation=op, version=version, owner="responder", options=text)
+    return dict(operation=op, version=version, owner="monolith" if g.scheduling.unified_agency else "responder", options=text)
 
 
 def parse_product(text, count, *, defer=False, reply=False):
@@ -75,7 +92,7 @@ def parse_product(text, count, *, defer=False, reply=False):
 
 
 def literal(op, text):
-    require(op in ("answer","share") and text and text==text.strip()
+    require(op in ("answer","share","reply") and text and text==text.strip()
             and "MESSAGE" not in text.splitlines(), "literal_message")
     return "continuity "+op+" <<'MESSAGE'\n"+text+"\nMESSAGE"
 

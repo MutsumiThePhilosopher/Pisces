@@ -1,0 +1,737 @@
+diff --git a/contrib/pisces-h01/experiments/h03_attention/test_long_history_inquiry_lifecycle.py b/contrib/pisces-h01/experiments/h03_attention/test_long_history_inquiry_lifecycle.py
+new file mode 100644
+index 0000000..ff0b0b1
+--- /dev/null
++++ b/contrib/pisces-h01/experiments/h03_attention/test_long_history_inquiry_lifecycle.py
+@@ -0,0 +1,192 @@
++"""Long source history, fixed present task, native owner foreground/idle handoff."""
++import asyncio
++import time
++from dataclasses import replace
++from unittest.mock import patch
++
++from deep_fixture import HTTP, call, chat, profile
++from test_common_inquiry_producer import prepare
++from test_native_sources import AsyncCase, Scheduling, Threads, invoke, message
++from test_prediction import event, forecast, result
++from pisces_h01.codec import key
++from pisces_h01.continuity import cognition_feedback as feedback
++from pisces_h01.continuity.actions import Job, Result
++from pisces_h01.continuity.cognitiond import Cognition
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.native import Host
++from pisces_h01.continuity.providers.deepseek import DeepSeek
++from pisces_h01.runtime import session
++
++
++class LongHistoryInquiryLifecycle(AsyncCase):
++    def exercise(self, *, inquiry_enabled):
++        offset = 0
++        schedule = Scheduling(image_cognition=True)
++
++        async def scenario(j, tid, gate, offline):
++            nonlocal offset
++            threads = Threads(j)
++            refs = []
++            # Record both evidence acquisition receipts through the actual
++            # Gateway, then sign the fixture's local interpretation.
++            for index, text in enumerate(("Shortwave trace shows a warm peak.",
++                                         "Independent shortwave reference shows a cool peak.")):
++                src = threads.open()
++                obs = await gate.inbox.receive(message(src, index, text))
++                acquisition = await gate.submit(invoke(src))
++                self.assertTrue(acquisition.usable)
++                unit = j.get("unit", acquisition.id, required=True)
++                self.assertIn(obs, unit.data["manifest"]["shown"])
++                threads.revise(src, 1, {"note": text},
++                               refs=[j.get("inbox", obs, required=True).ref, unit.ref])
++                s, w = threads.get(src)
++                refs.append(w.ref)
++                threads.transition(src, s.version, "archived", "retain acquired evidence")
++            supporting, opposing = refs
++            distractor = threads.open("Separate log")
++            for rev in range(1, 102):
++                threads.revise(distractor, rev, {"note": f"Unrelated inventory entry {rev}."})
++            threads.transition(distractor, 102, "archived", "irrelevant history retained")
++            self.assertGreater(j.events[threads.get(distractor)[1].ref]["seq"] -
++                               j.events[opposing]["seq"], 100)
++
++            # Event forecasts cannot be pre-resolved by the host's passive
++            # file sampling while it is serving the earlier foreground turn.
++            with session(self.control, now=j.clock) as r:
++                pending = forecast(r, event("shortwave", value="warm"), .99, horizon=600_000)
++
++            tentative = {"cue": "shortwave", "statement": "The two measurements may agree.",
++                         "assessment": "tentative", "supports": [supporting], "challenges": []}
++            threads.revise(tid, 1, {"impression": tentative},
++                           refs=[pending], impression_refs=[supporting])
++            disputed = dict(tentative, assessment="contested", challenges=[opposing])
++            threads.revise(tid, 2, {"impression": disputed}, impression_refs=[opposing])
++            threads.transition(tid, 3, "dormant", "ready for an idle opportunity")
++            before = threads.get(tid)[1]
++            loop = gate.image_cognition
++            loop.inquiry_trial = loop.feedback_trial = inquiry_enabled
++            entered, unblock = asyncio.Event(), asyncio.Event()
++
++            async def answer(calls):
++                if len(calls) == 1:
++                    entered.set()
++                    await asyncio.wait_for(unblock.wait(), 20)
++                return chat(tools=[call("sandbox_job", "FINAL=''")])
++
++            http = HTTP(answer)
++            gate.providers["deepseek"] = DeepSeek(offline.profile, http)
++            async def no_effect_worker(job, _stage, _output, code):
++                # This runner cannot start nested namespaces. Replace only
++                # the empty-FINAL child process, not Host, Gateway, owner,
++                # action audit, settlement or restoration logic.
++                self.assertIn("FINAL=''", code)
++                await job.audit("dispatching", attempts=1)
++                await job.audit(started=j.clock())
++                return Result(0, final="")
++
++            with patch.object(Job, "launch", no_effect_worker):
++                async with Host(gate, self.native) as host:
++                    owner = Cognition(host)
++                    host.authorize = owner.authorize
++                    await gate.inbox.project(owner.route)
++                    self.assertFalse(list(gate.inbox.relevant(tid)))
++                    self.assertEqual(owner.candidates()[1], 0)
++                    await owner.opportunity()
++                    try:
++                        await asyncio.wait_for(entered.wait(), 15)
++                        _, marker, _ = loop._idle_state()
++                        planned = marker.get("inquiry")
++                        self.assertEqual(bool(planned), inquiry_enabled)
++                        self.assertEqual(gate.active.packet.manifest["shown"], [])
++                        wire = str(http.calls[-1])
++                        self.assertEqual("native_inquiry" in wire, inquiry_enabled)
++                        self.assertEqual("Independent shortwave reference shows a cool peak." in wire,
++                                         inquiry_enabled)
++                        self.assertNotIn("Unrelated inventory entry 101.", wire)
++                        unrelated = await gate.inbox.receive(message(
++                            distractor, 3, "Independent inventory item arrives."))
++                        await gate.inbox.project(owner.route)
++                        self.assertFalse(gate.active.stopped)
++                        if not inquiry_enabled:
++                            return
++                        incoming = message(tid, 4, "A relevant third shortwave reading arrives.")
++                        related = await gate.inbox.receive(incoming)
++                        await gate.inbox.project(owner.route)
++                        self.assertTrue(gate.active.stopped)
++                        self.assertNotIn(related, gate.active.packet.manifest["shown"])
++                    finally:
++                        unblock.set()
++                        first = await asyncio.wait_for(owner.foreground, 15)
++                        await owner.finish()
++                    self.assertEqual(first.finish, "yield")
++                    _, marker, state = loop._idle_state()
++                    self.assertIsNone(marker["active"])
++                    self.assertEqual([d.inquiry_id for d in state.deferred], [planned])
++
++                    offset += gate.grant.rest_ms / 1000 + 1
++                    await owner.opportunity()
++                    foreground = await asyncio.wait_for(owner.foreground, 15)
++                    await owner.finish()
++                    unit = j.get("unit", foreground.units[0], required=True)
++                    self.assertEqual(foreground.finish, "local_final", foreground)
++                    self.assertIn(related, unit.data["manifest"]["shown"])
++                    self.assertNotIn(unrelated, unit.data["manifest"]["shown"])
++                    self.assertNotIn("background_plan", unit.data["manifest"])
++                    _, saved, state = loop._idle_state()
++                    self.assertEqual([d.inquiry_id for d in state.deferred], [planned])
++                    persisted = replay(self.control).get("cursor", key("image-dmn", j.control.root), required=True)
++                    self.assertEqual(persisted.data, saved)
++                    self.assertEqual(threads.get(tid)[1], before)
++
++                    # When the relevant foreground stimulus is withdrawn, the
++                    # exact prior inquiry is again eligible for an idle admission.
++                    await gate.inbox.receive(replace(incoming, revision=2, phase="deleted", content="withdrawn"))
++                    await gate.inbox.project(owner.route)
++                    current, _ = threads.get(tid)
++                    if current.data["state"] != "dormant":
++                        threads.transition(tid, current.version, "dormant", "foreground stimulus retired")
++                    offset += max(gate.grant.rest_ms, gate.cfg.idle_ms) / 1000 + 1
++                    await owner.opportunity()
++                    resumed = await asyncio.wait_for(owner.foreground, 15)
++                    await owner.finish()
++                    resumed_unit = j.get("unit", resumed.units[0], required=True).data
++                    self.assertIn("background_plan", resumed_unit["manifest"])
++                    self.assertEqual(resumed_unit["manifest"]["background_plan"]["sources"],
++                                     [before.ref, supporting, opposing])
++                    self.assertIn("native_inquiry", str(http.calls[-1]))
++                    self.assertFalse(gate.ledger.pending())
++                    _, marker, remaining = loop._idle_state()
++                    self.assertIsNone(marker["active"])
++                    self.assertEqual(remaining.deferred, ())
++
++            # Treat this verified local sample as directional evidence, not
++            # appraisal of the model output. It follows the resumed plan's
++            # real receipt and changes priority against a fresh rival.
++            with session(self.control, now=j.clock) as r:
++                sample = r.signal("result", "shortwave", "warm")
++                observed = result(r, pending)
++            self.assertEqual(observed["status"], "verified")
++            current, _ = threads.get(tid)
++            threads.revise(tid, current.version, {"note": "Independent evidence attached."},
++                           refs=[sample, observed["id"]])
++            current, _ = threads.get(tid)
++            if current.data["state"] != "dormant":
++                threads.transition(tid, current.version, "dormant", "idle inquiry is now eligible")
++            rival = threads.open("Competing interest")
++            prepare(threads, rival)
++            self.assertEqual(feedback.utilities(loop, {tid, rival}, {"synthetic"}), {})
++            credit = feedback.accept(loop, resumed.units[0], pending)
++            self.assertIn(credit, j.events)
++            self.assertEqual(feedback.utilities(loop, {tid, rival}, {"synthetic"}), {tid: 1 / 3})
++            self.assertEqual(loop.idle(), tid)
++
++        self.drive(scenario, profile=profile(buffer_seconds=900), scheduling=schedule,
++                   options={"workspace": True, "synthetic_common_election": True},
++                   clock={"monotonic": lambda: time.monotonic() + offset},
++                   duration=1_800_000, rounds=3)
++
++    def test_long_history_inquiry_survives_completed_foreground_stretch(self):
++        self.exercise(inquiry_enabled=True)
++
++    def test_flag_ablation_retains_old_work_without_inquiry(self):
++        self.exercise(inquiry_enabled=False)
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+index baefaac..3b35924 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_archive.py
+@@ -48,24 +48,6 @@ class ArchiveFragments:
+         return row
+
+
+-def current_impression(j, row, domains):
+-    """Return a typed judgment only while all named sources remain visible/current."""
+-    from .threads import impression_stale
+-
+-    claim = row.data["material"].get("impression") if row else None
+-    if not claim:
+-        return None
+-    scope = set(domains)
+-    for ref in (*claim["supports"], *claim["challenges"]):
+-        event = j.events.get(ref)
+-        if not event or not set(event["domains"]) <= scope:
+-            return None
+-        source = j.get("workset", j.detail(ref)["facts"]["thread"])
+-        if not source or not set(source.domains) <= scope:
+-            return None
+-    return None if impression_stale(j, claim) else claim
+-
+-
+ class BoundedArchive:
+     """Use the signed archive and native ranker without editing native state or prompts."""
+
+@@ -115,7 +97,7 @@ class BoundedArchive:
+     def __call__(self, authorized, query, *, _common=False):
+         from . import cognition_memory
+         from .recall import experiences
+-        from .threads import image_recall_current
++        from .threads import current_impression, image_recall_current
+
+         domains = self.domains.intersection(authorized)
+         cursor = {"limit": self.page_rows, "page_bytes": self.page_bytes}
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+index 8a196b8..e3f4abc 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/cognition_loop.py
+@@ -12,7 +12,7 @@ from . import cognition_memory as memory
+ from . import cognition_motivation as motivation
+ from .cognition_attention import Codelet, DEBT_CAP, fanout, select
+ from .journal import change, safe
+-from .threads import Threads, impression_stale
++from .threads import Threads, current_impression
+
+ LANES = (
+     Codelet("sensor", frozenset(("observation","body"))),
+@@ -78,8 +78,8 @@ class CognitiveLoop:
+                 trust = tuple(dict(ref=ref,kind="workset",relation=kind)
+                               for kind in ("supports","challenges") for ref in claim[kind])
+                 candidates.append(dict(ref=w.ref,kind="impression",text=claim["cue"]+" "+claim["statement"],
+-                                       links=list(trust),status=("superseded" if impression_stale(j,claim)
+-                                                                 else claim["assessment"]),
++                                       links=list(trust),status=(claim["assessment"] if current_impression(j,w,authorized)
++                                                                 else "superseded"),
+                                        when=event["ingested"]))
+                 domains[(w.ref,"impression")] = set(w.domains)
+         from .threads import image_recall_current
+@@ -89,8 +89,7 @@ class CognitiveLoop:
+                 return False
+             if kind=="impression":
+                 record=j.get("workset",versions[ref])
+-                claim=record.data["material"].get("impression")
+-                return bool(claim and not impression_stale(j,claim))
++                return bool(current_impression(j,record,authorized))
+             return True
+         return memory.propose(candidates, query, authorize=current,
+                               encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2)
+@@ -352,7 +351,7 @@ class CognitiveLoop:
+                 if not row or row.ref!=ref or j.get("followup",tid):
+                     return False
+                 claim=row.data["material"].get("impression")
+-                if claim and impression_stale(j,claim):
++                if claim and not current_impression(j,row,allowed):
+                     return False
+         return True
+
+@@ -561,7 +560,10 @@ class CognitiveLoop:
+         v=old.get("active")
+         if not v:
+             deferred=next((d for d in state.deferred if d.thread==thread),None)
+-            if not completed or deferred is None:
++            # A normal foreground completion on this thread is not evidence
++            # that a specifically deferred inquiry was re-elected and shown.
++            # Its resume must enter through idle() and the common election.
++            if not completed or deferred is None or deferred.inquiry_id:
+                 return
+             proposal=motivation.Proposal("resume",deferred.scope,thread,
+                                          refs=deferred.refs,cost=deferred.cost)
+@@ -573,7 +575,7 @@ class CognitiveLoop:
+             proposal=motivation.Proposal(**dict(v,refs=tuple(v["refs"])))
+         allowed=self.g.grant.backends[self.g.grant.primary].domains
+         inquiry_id=old.get("inquiry")
+-        if inquiry_id and self.g.native_producers:
++        if inquiry_id:
+             # A same-thread foreground stretch may finish without the inquiry
+             # ever making it into a provider request. Such a loss is deferral,
+             # not a semantic attempt and not a feedback event.
+@@ -581,7 +583,11 @@ class CognitiveLoop:
+             for unit_id in signed.data.get("units",()):
+                 unit=j.get("unit",unit_id)
+                 plan=unit.data["manifest"].get("background_plan") if unit else None
+-                if unit and unit.data["presented"] and plan and plan["ref"]==row.ref:
++                if (unit and unit.data["presented"] and unit.data["state"]=="completed"
++                        and unit.data["thread"]==thread and unit.data["role"]=="monolith"
++                        and unit.data["segment"]==signed.data["segment"]
++                        and unit.data["epoch"]==j.epoch and unit.data["grant"]==j.grant
++                        and plan and plan["ref"]==row.ref and tuple(plan["sources"])==proposal.refs):
+                     shown=True
+                     break
+             interrupted=interrupted or not shown
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/gateway.py b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+index 1b02b62..145194e 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/gateway.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/gateway.py
+@@ -115,7 +115,7 @@ class Activity:
+ class Gateway:
+     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+                  workspace=None, horizon=None, synthetic_common_election=False,
+-                 compute_rates=None):
++                 compute_rates=None, synthetic_candidate_fairness=False):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
+@@ -153,6 +153,7 @@ class Gateway:
+             workspace = Workspace(self)
+             horizon = workspace.horizon
+         self.compiler = Compiler(journal, controls, self.inbox, workspace=workspace, horizon=horizon)
++        require(not synthetic_candidate_fairness or synthetic_common_election,"synthetic_fairness_requires_common")
+         self.native_producers = None
+         if synthetic_common_election:
+             require(self.image_cognition and workspace and self.grant.purpose=="synthetic"
+@@ -160,7 +161,7 @@ class Gateway:
+                     and not mirror and all(p.external is False for p in providers.values()),
+                     "common_election_synthetic_only")
+             from .synthetic_common import NativeProducers
+-            self.native_producers = NativeProducers(self)
++            self.native_producers = NativeProducers(self,fair=synthetic_candidate_fairness)
+         self.sessions = Sessions(journal, controls, providers)
+         prior = journal.get("focus", self.grant.id)
+         self.arbiter = Arbiter(self.cfg, prior.data if prior else None)
+@@ -231,7 +232,10 @@ class Gateway:
+         with self.j._mutex:
+             require(self.native_producers.live(packet.envelope,packet.manifest),
+                     "stale_common_election")
+-            return self.ledger.start(packet,candidates,inbox,wire_hash,ticket=ticket)
++            fair=self.native_producers.presentation_change(packet)
++            if fair is None:
++                return self.ledger.start(packet,candidates,inbox,wire_hash,ticket=ticket)
++            return self.ledger.start(packet,candidates,inbox,wire_hash,ticket=ticket,common_fair=fair)
+
+     def valid(self, e, *, allow_pending=False, effect=True):
+         role = e["role"]
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/ledger.py b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+index c3c3094..84140d0 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/ledger.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/ledger.py
+@@ -235,7 +235,7 @@ class Ledger:
+         return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"]])),
+                            dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
+
+-    def start(self, packet, candidates, inbox, wire_hash, *, ticket=None):
++    def start(self, packet, candidates, inbox, wire_hash, *, ticket=None, common_fair=None):
+         """Provider accepted bytes for delivery. This does not imply semantic use."""
+         e, m = packet.envelope, packet.manifest
+         before = self.j.get("unit", e["request"], required=True)
+@@ -251,6 +251,8 @@ class Ledger:
+         changes.extend(presentations(self.j, e, m))
+         from . import feedback
+         changes.extend(feedback.presentations(self.j,e,m))
++        if common_fair is not None:
++            changes.append(common_fair)
+         return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
+                            received_by_adapter=now, inputs=m["shown"], hash=wire_hash))
+
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+index bc7c541..0433c6c 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_common.py
+@@ -1,12 +1,11 @@
+ """Synthetic native Inbox, Threads and Workspace publishers."""
+ from heapq import nlargest
+
+-from pisces_h01.codec import hashed, key, Rejected
++from pisces_h01.codec import hashed, key, Rejected, require
+ from . import cognition_memory as memory
+-from .cognition_archive import current_impression
+ from pisces_h01.continuity.journal import change, safe
+ from pisces_h01.continuity.scope import RETRACTIONS
+-from pisces_h01.continuity.threads import Threads, image_recall_current
++from pisces_h01.continuity.threads import Threads, current_impression, image_recall_current
+
+ from .synthetic_nomination import EvidenceHead, Nominations, Proposal
+ from .synthetic_select import fingerprint, project
+@@ -17,17 +16,20 @@ CHANNELS={"observation":"perception","continuation":"continuation","world":"perc
+ PRIORITY={"observation":.82,"continuation":.73,"world":.78,"body":.35,"recall":.68,"inquiry":.75}
+ WORLD={"belief","forecast","contradiction","prediction_error","prediction_confirmation","coverage_gap"}
+ LIMIT=8
++FAIR_CAP=8
+
+
+ class NativeProducers:
+     fence_schema=SCHEMA
+
+-    def __init__(self,gate):
++    def __init__(self,gate,*,fair=False):
+         self.j,self.scope=gate.j,("synthetic",)
+         if any(p.external for p in gate.providers.values()):
+             raise ValueError("synthetic local producers only")
+         self.gate=gate
+         self.id=key("native-producer-election",SCHEMA,self.j.control.root,*self.scope)
++        self.fair=fair
++        self.fair_id=key("native-common-fair",self.id)
+         self.board=Nominations(CHANNELS)
+         self.signatures={}
+         self.rebuilds={kind:0 for kind in CHANNELS}
+@@ -177,6 +179,8 @@ class NativeProducers:
+                     or head.data["phase"] not in ("final","edited")):
+                 return None
+             value=row.data["observation"]
++            if self.fair and not value["content"].strip():
++                return None
+             if (key("segment",value["source"],value["segment"])!=root
+                     or thread is not None and thread not in value["threads"]):
+                 return None
+@@ -259,19 +263,40 @@ class NativeProducers:
+                     proposals.append(Proposal(native,((root,version,{"ref":ref,"owner_ref":owner}),),PRIORITY[kind]))
+                 self.channels[kind]=sources
+                 self.board.update(kind,self.rebuilds[kind],proposals)
+-            if not dirty and prior:
++            fairness=j.get("cursor",self.fair_id) if self.fair else None
++            if not self.eligible(fairness):
++                fairness=None
++            fair_ref=fairness.ref if fairness else None
++            if (not dirty and prior and bool(prior.data.get("fair_pool") is not None)==self.fair
++                    and (not self.fair or prior.data.get("fair_ref")==fair_ref)):
+                 return prior.ref
+             generation=prior.data["generation"]+1 if prior else 1
+             sources={r:s for b in self.channels.values() for r,s in b.items()}
++            pool={self.unit_id(s):s for s in sources.values()} if self.fair else {}
++            known={self.age_id(s) for s in prior.data.get("fair_pool",{}).values()} if prior else set()
++            owed=fairness.data["debt"] if fairness else {}
++            carry={self.age_id(s):owed[self.age_id(s)] for s in pool.values()
++                   if self.age_id(s) in known and self.age_id(s) in owed}
+             elected=self.board.elect(generation,
+                 {r:EvidenceHead(s["coordinate"][2],self.scope) for r,s in sources.items()},
+-                slots=8,byte_cap=4096)
++                slots=8,byte_cap=4096,
++                priority_age={u:carry.get(self.age_id(s),0) for u,s in pool.items()}
++                    if self.fair else None)
++            if self.fair:
++                pool={u:pool[u] for u in elected.decision["native_eligible"]}
+             used={r:sources[r] for u in elected.decision["selected"] for r,_ in u["roots"]}
+             saved=dict(schema=SCHEMA,epoch=j.epoch,grant=j.grant,generation=generation,
+                        decision=elected.decision,digest=elected.digest,
+                        producer_versions=elected.producer_versions,sources=used)
++            if self.fair:
++                saved.update(fair_ref=fair_ref,fair_pool=pool,
++                             fair_carry={self.age_id(s):carry[self.age_id(s)] for s in pool.values()
++                                         if self.age_id(s) in carry})
++            signed_sources={s["coordinate"][1] for s in (*used.values(),*pool.values())}
++            if fair_ref:
++                signed_sources.add(fair_ref)
+             return j.emit("workspace.selected",[change("cursor",self.id,prior,saved)],
+-                          sorted({s["coordinate"][1] for s in used.values()}),
++                          sorted(signed_sources),
+                           facts=dict(experiment=SCHEMA,generation=generation,dirty=dirty),domains=self.scope)
+
+     def signed(self,head):
+@@ -279,15 +304,72 @@ class NativeProducers:
+         event=self.j.events[head.ref]
+         selected={root:(version,card["body"]) for unit in m["decision"]["selected"]
+                   for (root,version),card in zip(unit["roots"],unit["cards"],strict=True)}
+-        return (m["schema"]==SCHEMA and event["kind"]=="workspace.selected"
++        refs={s["coordinate"][1] for s in (*m["sources"].values(),*m.get("fair_pool",{}).values())}
++        if m.get("fair_ref"):
++            refs.add(m["fair_ref"])
++        fair_ok=("fair_pool" not in m or (set(m["fair_pool"])==set(m["decision"]["native_eligible"])
++                 and all(u==self.unit_id(s) for u,s in m["fair_pool"].items())))
++        return (fair_ok and m["schema"]==SCHEMA and event["kind"]=="workspace.selected"
+                 and self.j.detail(head.ref)["facts"].get("experiment")==SCHEMA
+                 and m["digest"]==fingerprint([m["generation"],m["producer_versions"],m["decision"]])
+-                and set(event["refs"])=={s["coordinate"][1] for s in m["sources"].values()}
++                and set(event["refs"])==refs
+                 and set(selected)==set(m["sources"])
+                 and all(root==s["coordinate"][0] and selected[root]==(
+                     s["coordinate"][2],{"ref":s["coordinate"][1],"owner_ref":s["coordinate"][4]})
+                     for root,s in m["sources"].items()))
+
++    @staticmethod
++    def unit_id(source):
++        return fingerprint([source["channel"],source["coordinate"][3]])
++
++    @staticmethod
++    def age_id(source):
++        # Revision, native item, authoritative route/board/cue, and generation
++        # source are bound by the exact coordinate, independent of display text.
++        return fingerprint([source["channel"],source["coordinate"]])
++
++    def presentation_change(self,packet):
++        if not self.fair or set(packet.manifest["domains"])!=set(self.scope):
++            return None
++        j,e=self.j,packet.envelope
++        head=j.get("cursor",self.id)
++        manifest=next((p for p in packet.manifest["included"]
++                       if p["kind"]=="image_workspace" and head and head.ref in p["refs"]),None)
++        if not manifest:
++            return None
++        from .providers.increment import read
++        profile=self.gate.grant.backends[e["provider"]]
++        raw=packet.validate(profile)
++        cards=read(raw["messages"][-1]).get("image_workspace",[])
++        require(bool(cards) and hashed(cards)==manifest["hash"],"common_fair_wire")
++        served={card["id"] for card in cards}
++        pool=head.data["fair_pool"]
++        require(served<=pool.keys(),"common_fair_selection")
++        old=j.get("cursor",self.fair_id)
++        if old and old.data.get("request")==e["request"]:
++            return None
++        if old and old.data.get("decision")==head.ref:
++            old_debt=old.data["debt"]
++        else:
++            old_debt=head.data["fair_carry"]
++        updated={}
++        for uid,source in pool.items():
++            kind,coord=source["channel"],source["coordinate"]
++            if self.current(kind,coord) is None:
++                continue
++            k=self.age_id(source)
++            if uid in served:
++                continue
++            owed=old_debt.get(k,0)
++            if self.current(kind,coord,thread=e["thread"],role=e["role"]) is not None:
++                owed=min(FAIR_CAP,owed+1)
++            if owed:
++                updated[k]=owed
++        if updated==(old.data["debt"] if old else {}):
++            return None
++        return change("cursor",self.fair_id,old,
++                      dict(debt=updated,request=e["request"],decision=head.ref))
++
+     def projected_live(self,head,projected,envelope):
+         if not self.signed(head) or not self.eligible(head):
+             return False
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
+index 01a581e..bd50ad4 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_nomination.py
+@@ -61,7 +61,7 @@ class Nominations:
+                       p.priority,p.parent) for p in sorted(proposals,key=lambda p:p.id))
+         self._state[producer]=(revision,frozen)
+
+-    def elect(self, generation, heads, *, slots, byte_cap, debt=None, candidate_debt=None):
++    def elect(self, generation, heads, *, slots, byte_cap, debt=None, candidate_debt=None, priority_age=None):
+         if type(generation) is not int or generation<1 or (
+                 self._elections and generation<max(self._elections)):
+             raise ValueError("stale selection generation")
+@@ -85,7 +85,7 @@ class Nominations:
+                     self._lanes[producer],priority,fingerprint([producer,parent]) if parent else None,
+                     fingerprint(subset)))
+         versions=tuple((p,rev) for p,(rev,_) in sorted(self._state.items()))
+-        decision=select(cards,units,live,slots=slots,byte_cap=byte_cap,debt=debt,candidate_debt=candidate_debt)
++        decision=select(cards,units,live,slots=slots,byte_cap=byte_cap,debt=debt,candidate_debt=candidate_debt,priority_age=priority_age)
+         packed=encode([generation,versions,decision])
+         root=sha256(packed).hexdigest()
+         if generation in self._elections and root!=self._elections[generation]:
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/synthetic_select.py b/contrib/pisces-h01/pisces_h01/continuity/synthetic_select.py
+index 6e5b2b4..6d57d9e 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/synthetic_select.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/synthetic_select.py
+@@ -45,7 +45,7 @@ def has_material(body):
+     return body is not None  # numeric observations and false may be evidence
+
+
+-def select(cards, units, live, *, slots, byte_cap, debt=None, candidate_debt=None):
++def select(cards, units, live, *, slots, byte_cap, debt=None, candidate_debt=None, priority_age=None):
+     if type(slots) is not int or type(byte_cap) is not int or min(slots,byte_cap)<0:
+         raise ValueError("invalid capacity")
+     index={c["id"]:c for c in cards}
+@@ -105,9 +105,10 @@ def select(cards, units, live, *, slots, byte_cap, debt=None, candidate_debt=Non
+         occupied.update(roots)
+         versions[u.id]=(u.scope,candidate_version(u.scope,u.lane,u.roots))
+
++    rank_age=priority_age or {}
+     def rank(u):
+         lane_wait=debt.get(lane_key(u),0)
+-        wait=candidate_debt.get(versions.get(u.id),0)
++        wait=max(candidate_debt.get(versions.get(u.id),0),rank_age.get(u.id,0))
+         return (-max(lane_wait if lane_wait>=3 else 0,wait if wait>=3 else 0),
+                 -wait if wait>=3 else 0,-u.factor,u.id)
+     ordered=sorted((by_id[i] for i in pending if not by_id[i].parent),key=rank)
+@@ -131,6 +132,10 @@ def select(cards, units, live, *, slots, byte_cap, debt=None, candidate_debt=Non
+             reasons[u.id]="selected"
+     # Detach the output from mutable input objects before it can be projected.
+     result=dict(selected=selected,reasons=reasons,eligible=sorted(eligible))
++    if priority_age is not None:
++        result["native_eligible"]=sorted(u.id for u in units
++            if not u.parent and u.id in pending and len(pending[u.id])<=slots
++            and len(encode(pending[u.id]))<=byte_cap)
+     if candidate_enabled:
+         result["candidate_eligible"]=sorted(versions.values())
+     return json.loads(encode(result))
+diff --git a/contrib/pisces-h01/pisces_h01/continuity/threads.py b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+index a727f18..99b1d2e 100644
+--- a/contrib/pisces-h01/pisces_h01/continuity/threads.py
++++ b/contrib/pisces-h01/pisces_h01/continuity/threads.py
+@@ -87,6 +87,22 @@ def impression_stale(j, claim):
+     return False
+
+
++def current_impression(j, row, domains):
++    """Return a typed judgment only while all named sources remain visible/current."""
++    claim = row.data["material"].get("impression") if row else None
++    if not claim:
++        return None
++    scope = set(domains)
++    for ref in (*claim["supports"], *claim["challenges"]):
++        event = j.events.get(ref)
++        if not event or not set(event["domains"]) <= scope:
++            return None
++        source = j.get("workset", j.detail(ref)["facts"]["thread"])
++        if not source or not set(source.domains) <= scope:
++            return None
++    return None if impression_stale(j, claim) else claim
++
++
+ def image_recall_current(j, ref, tid, domains):
+     row = j.get("workset", tid)
+     return bool(row and row.ref == ref and set(row.domains) <= set(domains)
+@@ -102,8 +118,7 @@ def image_recall_live(j, domains, sources, claims):
+             if sources.get(ref)!=tid:
+                 return False
+             row=j.get("workset",tid)
+-            claim=row.data["material"].get("impression") if row and row.ref==ref else None
+-            if not claim or impression_stale(j,claim):
++            if row.ref!=ref or not current_impression(j,row,domains):
+                 return False
+         return True
+
+diff --git a/contrib/pisces-h01/tests/test_common_fragment_cue.py b/contrib/pisces-h01/tests/test_common_fragment_cue.py
+index 95b4ffd..4a6a612 100644
+--- a/contrib/pisces-h01/tests/test_common_fragment_cue.py
++++ b/contrib/pisces-h01/tests/test_common_fragment_cue.py
+@@ -4,12 +4,13 @@ import json
+ from dataclasses import replace
+
+ from continuity_fixture import AsyncCase, Provider, invoke, message
++
+ from pisces_h01.codec import hashed
+ from pisces_h01.config import Control
+ from pisces_h01.continuity.cognition_archive import BoundedArchive
+ from pisces_h01.continuity.policy import MIXED, Scheduling
+ from pisces_h01.continuity.providers.tariff import companion
+-from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.threads import Threads, image_impression_sources
+ from sandbox.native import Native
+
+
+@@ -62,6 +63,8 @@ class CommonFragmentCue(AsyncCase):
+             self.assertTrue(j.get("unit", first.id).data["presented"])
+             cards = {c["kind"]: c for c in wire["image_workspace"]}
+             self.assertEqual(cards["native_recall"]["refs"], [old])
++            self.assertTrue(cards["native_recall"]["body"]["value"]["truncated"])
++            self.assertNotIn(old, image_impression_sources(j, j.get("unit", first.id).data))
+             self.assertIn("native_observation", cards)
+             self.assertNotIn(private_ref, str(packet.manifest))
+             self.assertNotIn("private marker", str(wire))
+diff --git a/contrib/pisces-h01/tests/test_impression_scope_retraction.py b/contrib/pisces-h01/tests/test_impression_scope_retraction.py
+new file mode 100644
+index 0000000..36fa242
+--- /dev/null
++++ b/contrib/pisces-h01/tests/test_impression_scope_retraction.py
+@@ -0,0 +1,62 @@
++"""Signed observation scope changes may retire impressions without text edits."""
++
++from continuity_fixture import AsyncCase
++
++from pisces_h01.codec import Rejected
++from pisces_h01.continuity.policy import Scheduling
++from pisces_h01.continuity.threads import (
++    Threads,
++    current_impression,
++    image_recall_live,
++    impression_stale,
++)
++
++
++class ImpressionScopeRetraction(AsyncCase):
++    def test_same_text_source_scope_expansion_retires_public_impression(self):
++        async def run(j, _, gate, _provider):
++            ts = Threads(j)
++            source = ts.open("Gauge", delta={"note": "Gambrel reservoir low"})
++            claim_thread = ts.open("Reading")
++            private = ts.open(
++                "Private test",
++                delta={"note": "Restricted explanation"},
++                domains=("private",),
++            )
++            raw = ts.get(source)[1].ref
++            hidden = ts.get(private)[1].ref
++            claim = {
++                "cue": "Gambrel",
++                "statement": "Gambrel reservoir may be low",
++                "assessment": "tentative",
++                "supports": [raw],
++                "challenges": [],
++            }
++            with self.assertRaisesRegex(Rejected, "impression_unseen"):
++                ts.revise(claim_thread, 1, {"impression": claim})
++            claim_ref = ts.revise(
++                claim_thread, 1, {"impression": claim}, impression_refs=(raw,)
++            )
++            claims = {claim_ref: claim_thread}
++            domains = ("synthetic",)
++            self.assertEqual(
++                current_impression(j, ts.get(claim_thread)[1], domains), claim
++            )
++            self.assertTrue(image_recall_live(j, domains, claims, claims))
++            before = gate.image_cognition._memory(set(domains), "Gambrel")
++            self.assertTrue(any(x["seed"]["ref"] == claim_ref for x in before))
++            # Keep identical note text; only attach a newly private causal source.
++            ts.revise(source, 1, {"note": "Gambrel reservoir low"}, refs=(hidden,))
++            self.assertIn("private", ts.get(source)[1].domains)
++            self.assertEqual(ts.get(claim_thread)[1].ref, claim_ref)
++            self.assertFalse(impression_stale(j, claim))
++            self.assertIsNone(current_impression(j, ts.get(claim_thread)[1], domains))
++            self.assertFalse(image_recall_live(j, domains, claims, claims))
++            after = gate.image_cognition._memory(set(domains), "Gambrel")
++            self.assertFalse(any(x["seed"]["ref"] == claim_ref for x in after))
++
++        self.drive(
++            run,
++            scheduling=Scheduling(image_cognition=True),
++            options={"workspace": True},
++        )

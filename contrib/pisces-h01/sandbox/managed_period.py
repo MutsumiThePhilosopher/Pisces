@@ -22,7 +22,7 @@ from pisces_h01 import limits, native_model
 from pisces_h01.codec import canonical, hashed, millis, one, parse, require, uid
 from pisces_h01.config import private, write_private
 from pisces_h01.continuity.journal import integer, uuid4
-from pisces_h01.continuity.policy import Backend, Grant, MIXED
+from pisces_h01.continuity.policy import Backend, Grant, MIXED, UNLIMITED
 from pisces_h01.continuity.providers.codex_session import Codex
 from . import (archive_policy, connected, managed_slots, night_review, period_grant,
                period_service, sealed, slack_pair, vault, web_gate)
@@ -407,9 +407,18 @@ def ownership(base,guard,admission):
 
 def receipts(path):
     """Verify persisted proof against the two durable reservations. No retry path."""
+    from .period_pair import ORIGINAL
     frame=read(path/"drained")
     details=read(path/"grant")
     g=Grant.load(details["authority"])
+    carry=details.get("carry",{})
+    if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry
+                                 or g.initiative_limit==UNLIMITED or carry.get("material")==ORIGINAL):
+        from .period_epoch import check_agency
+        folder=private(path.parent/("span-"+uid(carry.get("span"))),True)
+        record=read(folder/"authority")
+        require(record["stamp"]==carry.get("authority")==hashed(record["terms"]),"agency_authority")
+        check_agency(record["terms"],carry,g)
     require(frame["root"]==details["root"] and frame["grant"]==g.id
             and path.name=="v2-"+g.id and (g.purpose=="synthetic" and
                 g.profiles[0].model==native_model.SIMULATED or
@@ -433,6 +442,7 @@ def receipts(path):
     for i,h in enumerate(proof,1):
         r=read(path/f"receipt-{i:03}")
         b=read(path/f"reservation-{i:03}")
+        require(not g.scheduling.unified_agency or b.get("role")!="responder","unified_author")
         require(b["ordinal"]==i and b["policy"]==g.fingerprint and b["grant"]==g.id
                 and r["request"] not in seen and hashed(r)==h and
                 all(b[k]==r[k] for k in ("request","epoch","grant","provider","model")),
