@@ -129,6 +129,12 @@ def timeout_result(*, web=False):
 
 
 def timeout_proof(action,raw):
+    if action.get("refusals")==["tool_expired"]:
+        # A local expiry and the supervisor closing the same worker are one
+        # timeout. Bind both observations. Never reinterpret an older proof.
+        return dict(schema="pisces.channel-timeout/1",hash=hashed(raw),
+                    binding=hashed([[action[k] for k in TIMEOUT_BINDING],
+                                    action["effects"],action["refusals"],raw]))
     if action.get("effects"):
         return dict(schema="pisces.web-timeout/1",hash=hashed(raw),
                     binding=hashed([[action[k] for k in TIMEOUT_BINDING],action["effects"],raw]))
@@ -146,7 +152,7 @@ def _closed_timeout(a):
             and type(a.get("started")) is int and type(a.get("ended")) is int
             and 0<a["started"]<=a["ended"] and a.get("rc",False) is None
             and a.get("result",False) is None and a.get("pending",False) is None
-            and a.get("refusals")==[]
+            and a.get("refusals") in ([],["tool_expired"])
             and not any(a.get(k) for k in ("partial","published","denial")))
 
 

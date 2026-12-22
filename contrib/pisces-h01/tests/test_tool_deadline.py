@@ -3,6 +3,7 @@
 import asyncio
 import json
 import secrets
+import time
 import unittest
 from unittest.mock import patch
 
@@ -18,6 +19,65 @@ from pisces_h01.continuity.providers.deepseek import DeepSeek, verified_results
 
 
 class Deadline(AsyncCase):
+    def test_expired_on_first_socket_request_is_still_one_closed_timeout(self):
+        offset = 0
+        job = call("sandbox_job", "touch staged\ncontinuity conversation")
+        tail = call("sandbox_job", "touch skipped")
+        submit = Job.submit
+
+        async def late(worker, raw):
+            nonlocal offset
+            offset += 16  # Time elapsed before the first local channel request.
+            return await submit(worker, raw)
+
+        async def scenario(j, t, g, p):
+            link = HTTP(
+                [chat(tools=[job, tail]), chat(bash("FINAL='Stopped waiting.'"))]
+            )
+            g.providers["deepseek"] = DeepSeek(p.profile, link)
+            async with Host(g, self.native) as host:
+                with patch.object(Job, "submit", late):
+                    stretch = await host.step(t)
+                if link.failure:
+                    raise link.failure
+                first = j.get("action", stretch.jobs[0]).data
+                self.assertEqual(first["reason"], "tool_timeout")
+                self.assertEqual(first["refusals"], ["tool_expired"])
+                self.assertFalse(first.get("effects") or first.get("pending"))
+                self.assertEqual((stretch.finish, stretch.errors), ("local_final", []))
+                self.assertEqual(len(link.calls), 2)
+                result, skipped = [
+                    json.loads(m["content"])
+                    for m in link.calls[-1]["messages"]
+                    if m["role"] == "tool"
+                ]
+                self.assertEqual((result["rc"], result["stdout"]), (124, ""))
+                self.assertTrue(verified_timeout(first, result))
+                for flags in (
+                    [],
+                    ["denied"],
+                    ["tool_expired"] * 2,
+                    ["other", "tool_expired"],
+                ):
+                    self.assertFalse(
+                        verified_timeout(dict(first, refusals=flags), result)
+                    )
+                self.assertEqual(
+                    skipped, {"executed": False, "reason": "prior_tool_timeout"}
+                )
+                self.assertFalse(
+                    any((self.native.work / f).exists() for f in ("staged", "skipped"))
+                )
+                self.assertEqual(j.checksum(), replay(self.control).checksum())
+
+        self.drive(
+            scenario,
+            profile=profile(buffer_seconds=900),
+            tool_seconds=15,
+            duration=720000,
+            clock={"monotonic": lambda: time.monotonic() + offset},
+        )
+
     def test_timeout_is_an_observation_without_replay_or_staged_output(self):
         marker = "private-" + secrets.token_hex(8)
         bad = call("sandbox_job", "printf " + marker + "; printf staged > unpublished\nsleep 12")
@@ -95,6 +155,7 @@ class Deadline(AsyncCase):
                     dict(effects=other["effects"]),
                     dict(pending={"effect": 1}),
                     dict(refusals=["denied"]),
+                    {"refusals": ["tool_expired"]},
                     dict(attempts=2),
                     dict(attempts=True),
                     dict(partial=True),
