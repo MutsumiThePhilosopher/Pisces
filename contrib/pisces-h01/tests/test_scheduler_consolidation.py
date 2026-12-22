@@ -70,7 +70,7 @@ class DecisionEquivalence(TestCase):
         ledger=SimpleNamespace(remaining=lambda:1,report=lambda:dict(providers={"codex":{"left":1}}))
         obj=SimpleNamespace(controls=controls,done=None,dm=dm,
                   cfg=SimpleNamespace(unified_agency=unified,exploration=explore),
-                  grant=SimpleNamespace(terra_spent=None,rounds=1),started=int(rounds),
+                  grant=SimpleNamespace(terra_spent=None,rounds=1,event_dm=False),started=int(rounds),
                   g=SimpleNamespace(draining=False,active=None,admitting=False,ledger=ledger),
                   h=SimpleNamespace(launches={}),foreground=None,j=None,until_rest=1 if rest else 0,
                   candidates=lambda:([1] if eligible else [],int(eligible)),
@@ -86,6 +86,24 @@ class DecisionEquivalence(TestCase):
                 self.assertEqual(Cognition.stop_reason(obj),legacy_stop_reason(obj),facts)
                 count+=1
         self.assertEqual(count,65536)
+
+    def test_event_inbox_cannot_extend_the_author_or_require_a_reply(self):
+        # A paired event gives the ordinary author new information. No
+        # responder capacity, activity or queued input can buy another turn.
+        def unexpected_mail_check():
+            self.fail("event mode consulted an independent reply queue")
+
+        count=0
+        with patch.object(cognitiond,"needs_reconciliation",return_value=False):
+            for facts in product((False,True),repeat=14):
+                obj=self.fixture(True,False,*facts)
+                obj.grant.event_dm=True
+                room,_,stopped,_,rounds=facts[:5]
+                expected=("time_margin" if not room else "monolith_stopped" if stopped
+                          else "rounds" if rounds else None)
+                self.assertEqual(Cognition.stop_reason(obj,unexpected_mail_check),expected,facts)
+                count+=1
+        self.assertEqual(count,16384)
 
     def test_real_stop_precedence_not_weakened_by_mail(self):
         for case in ("control","drain","active","reconciliation","budget","terra_budget","done"):
