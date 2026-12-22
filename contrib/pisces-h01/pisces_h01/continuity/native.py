@@ -475,19 +475,25 @@ class Launch:
         if op=="gap":
             require(self.run in (None, uid(args[0])) and not body, "run_changed")
             self.run = args[0]
-            t, _ = Threads(self.j).get(self.thread)
-            if not self.g.controls.room("monolith"):
-                self.finish = "time_margin"
-                return dict(stop=True)
             previous=self.latest.get("monolith")
-            if previous and not self.g.ledger.report()["providers"][previous["provider"]]["left"]:
+            account=None
+            if previous:
+                account=await self.g.provider_at_gap(previous["provider"], self.role)
+                self.check(self.role)
+            t, _ = Threads(self.j).get(self.thread)
+            if self.g.draining:
+                self.finish = "drain"
+            elif not self.g.controls.room("monolith"):
+                self.finish = "time_margin"
+            elif not self.g.ledger.remaining() or (account and account["units"]>=account["limit"]):
                 self.finish="budget"
-                return dict(stop=True)
-            stop = self.g.draining or not self.g.ledger.remaining() or t.data["state"] != "runnable"
-            if stop:
-                self.finish = "drain" if self.g.draining else (
-                    "budget" if not self.g.ledger.remaining() else "yield")
-            return dict(stop=stop)
+            elif account and not account["left"]:
+                self.finish="yield" if account["unsettled"] else "budget"
+            elif t.data["state"] != "runnable":
+                self.finish="yield"
+            else:
+                return dict(stop=False)
+            return dict(stop=True)
         if op=="unparsed":
             # Only shellm's own parser can mark an unaccepted response. Neither
             # the returned text nor an arbitrary exit 78 authorizes this yield.

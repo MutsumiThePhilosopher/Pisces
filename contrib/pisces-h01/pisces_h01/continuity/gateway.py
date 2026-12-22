@@ -156,7 +156,8 @@ class Gateway:
         self.arbiter = Arbiter(self.cfg, prior.data if prior else None)
         self.queue, self.active, self.runner = [], None, None
         self.wake, self.mutations = asyncio.Event(), asyncio.Lock()
-        self.closing = self.admitting = self.draining = False
+        self.closing = self.draining = False
+        self._dispatching: Pending | None = None
         self.drain_requested = asyncio.Event()
         self.detached = set()
         self.control_log = []
@@ -275,6 +276,37 @@ class Gateway:
     async def submit(self, invocation):
         return await self.enqueue(invocation)
 
+    @property
+    def admitting(self):
+        return self._dispatching is not None
+
+    async def provider_at_gap(self, provider, role):
+        """A live reservation can temporarily close a metered provider.
+
+        Wait only for the dispatch that owns that exact reservation, including
+        the interval between a transport result and durable settlement. This
+        neither queues a request nor grants a permit. Admission still rechecks.
+        """
+        while True:
+            item = self._dispatching
+            with self.j._mutex:
+                report = self.ledger.report()
+                lane = report["providers"][provider]
+                if (lane["left"] or not item or lane["unsettled"] != 1 or report["pending"] != [item.id]
+                        or not report["remaining"] or lane["units"] >= lane["limit"]):
+                    return lane
+                u = self.j.get("unit", item.id, required=True).data
+                if not (u["provider"] == provider and u["grant"] == self.grant.id
+                        and u["epoch"] == self.j.epoch and u["accounting"] == "reserved"
+                        and u["state"] in ("reserved", "running")):
+                    return lane
+            while self._dispatching is item:
+                if (item.future.done() or self.draining or self.controls.status(role)
+                        or not self.controls.room(role)):
+                    return lane
+                # Never propagate a cancelled gap check to someone else's request.
+                await asyncio.wait((item.future,), timeout=.1)
+
     def _pick(self):
         first = {}
         for x in self.queue[:]:
@@ -304,11 +336,11 @@ class Gateway:
                     continue
                 self.queue.remove(item)
                 try:
-                    self.admitting = True
+                    self._dispatching = item
                     try:
                         result = await self._dispatch(item, plan)
                     finally:
-                        self.admitting = False
+                        self._dispatching = None
                     if not item.future.done():
                         item.future.set_result(result)
                 except (Fault, Rejected) as exc:
