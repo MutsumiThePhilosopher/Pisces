@@ -121,6 +121,7 @@ def observation(j, service, allowed, start):
             read = effect.get("read")
             if not (
                 read
+                and "failure" not in read
                 and read["ref"] in parents(event, j.detail(a.ref))
                 and effect.get("receipt")
                 and read.get("value")

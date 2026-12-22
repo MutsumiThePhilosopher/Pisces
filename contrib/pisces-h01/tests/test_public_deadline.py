@@ -29,7 +29,8 @@ from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.providers.deepseek import DeepSeek
-from pisces_h01.continuity.public import ReadLease
+from pisces_h01.continuity.providers.increment import confirmed, read
+from pisces_h01.continuity.public import ReadLease, timed_out_pages
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.runtime import session
 from sandbox import managed_slots, sealed
@@ -129,7 +130,10 @@ class PublicDeadline(AsyncCase):
         self.addCleanup(case.doCleanups)
         self.exercise(managed=True, permission=case.grant())
 
-    def exercise(self, *, lost=False, managed=False, permission=None):
+    def test_denial_is_a_known_read_outcome_without_a_body(self):
+        self.exercise(denied=True)
+
+    def exercise(self, *, lost=False, managed=False, permission=None, denied=False):
         offset = 0
         lookups = []
         token = "remote_data_is_not_a_command"
@@ -138,7 +142,9 @@ class PublicDeadline(AsyncCase):
             queries.append(command("open", url="https://example.org/moon"))
         request = call(
             "sandbox_job",
-            "printf early > staged\n" + "\n".join(queries) + "\ntouch late",
+            "printf early > staged\nprintf partial_worker_data\n"
+            + "\n".join(queries)
+            + "\ntouch late",
         )
         tail = call("sandbox_job", "touch skipped")
         next_call = call(
@@ -155,6 +161,8 @@ class PublicDeadline(AsyncCase):
                 if len(lookups) == len(queries):
                     offset += 16  # Past the 15 second command budget.
                     time.sleep(2.4)  # Deliberately exceed the worker teardown grace.
+                if denied:
+                    return {"status": "denied", "untrusted": True}
                 return {
                     "status": "ok",
                     "untrusted": True,
@@ -242,6 +250,61 @@ class PublicDeadline(AsyncCase):
                 )
                 self.assertIn("web", raw["stderr"])
                 self.assertNotIn(token, receipt["content"])
+                self.assertNotIn("partial_worker_data", receipt["content"])
+                # The worker result is a timeout. Only the authenticated,
+                # structured broker observations accompany the next decision.
+                data = read(confirmed(wire.calls[1]["messages"]))
+                received = data["public_observations"]
+                self.assertEqual(len(received["pages"]), len(queries))
+                self.assertTrue(all(p["untrusted"] for p in received["pages"]))
+                if denied:
+                    self.assertEqual(
+                        received["pages"], [{"status": "denied", "untrusted": True}]
+                    )
+                else:
+                    self.assertEqual(
+                        [p["text"] for p in received["pages"]], [token] * len(queries)
+                    )
+                self.assertNotIn("partial_worker_data", json.dumps(received))
+                self.assertEqual(received["worker"], "timed_out")
+                self.assertNotIn("partial_worker_data", json.dumps(state))
+                later = j.get("unit", stretch.units[-1]).data
+                (entry,) = [
+                    v
+                    for v in later["manifest"]["included"]
+                    if v["kind"] == "public_observations"
+                ]
+                self.assertIn(j.get("action", stretch.jobs[0]).ref, entry["refs"])
+                self.assertTrue(
+                    all(e["read"]["ref"] in entry["refs"] for e in state["effects"])
+                )
+                self.assertEqual(timed_out_pages(state, entry["refs"]), received)
+                self.assertIsNone(timed_out_pages(state, []))
+                self.assertIsNone(
+                    timed_out_pages(dict(state, timeout=None), entry["refs"])
+                )
+                observed = state["web_observations"]
+                for bad in (
+                    observed + observed,
+                    [],
+                    [dict(observed[0], remaining=999), *observed[1:]],
+                    [
+                        dict(observed[0], web=dict(observed[0]["web"], text="fake")),
+                        *observed[1:],
+                    ],
+                    [dict(observed[0], extra="untrusted"), *observed[1:]],
+                ):
+                    self.assertIsNone(
+                        timed_out_pages(
+                            dict(state, web_observations=bad), entry["refs"]
+                        )
+                    )
+                if len(observed) == 2:
+                    self.assertIsNone(
+                        timed_out_pages(
+                            dict(state, web_observations=observed[::-1]), entry["refs"]
+                        )
+                    )
                 self.assertEqual(
                     json.loads(skipped["content"]),
                     {"executed": False, "reason": "prior_tool_timeout"},

@@ -439,6 +439,23 @@ class Compiler:
                 del data["recent_activity"]
                 if not rows:
                     omitted.append(dict(kind="recent_activity",why="capacity"))
+        if primary and inv.prior_jobs and not probe and g.web_reads:
+            # Only the immediately preceding action in this verified wake
+            # may contribute public evidence. Never revive a killed worker.
+            last=j.get("action",inv.prior_jobs[-1],required=True)
+            if last.data.get("web_observations"):
+                from .public import timed_out_pages
+                observed=timed_out_pages(last.data,j.events[last.ref]["refs"])
+                if observed:
+                    data["public_observations"]=observed
+                    if fits():
+                        proof=[last.ref,*(e["read"]["ref"] for e in last.data["effects"])]
+                        refs.update(proof)
+                        included.append(dict(kind="public_observations",refs=proof,
+                                             hash=hashed(observed),domains=list(last.domains)))
+                    else:
+                        del data["public_observations"]
+                        omitted.append(dict(kind="public_observations",why="capacity"))
         if image_frame and image_frame["cards"] and not probe:
             candidate=image_frame["cards"]
             data["image_workspace"]=candidate

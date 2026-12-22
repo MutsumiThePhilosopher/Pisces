@@ -89,7 +89,9 @@ def read_public(req):
     require(len(raw) <= 2048, "read_size")
     with socket.socket(fileno=os.dup(int(os.environ["HEADLONG_H01_APPEND_FD"]))) as fd:
         require(fd.type == socket.SOCK_SEQPACKET, "read_transport")
-        fd.settimeout(10)
+        # Privacy checks, transport and the durable receipt share one worker
+        # deadline. Do not lose the channel five seconds before the supervisor.
+        fd.settimeout(15)
         fd.sendall(raw)
         obj = parse(fd.recv(web.MAX_RESPONSE+1), web.MAX_RESPONSE)
     if "refused" in obj:

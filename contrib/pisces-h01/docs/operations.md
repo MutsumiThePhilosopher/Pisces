@@ -222,6 +222,17 @@ a valid month, sequence width and optional version pass the numeric identifier
 check. Search terms and query parameters still use the full filter. A match for
 the normalized paper number in local private material blocks the read.
 
+The public-read channel waits up to the worker's 15-second ceiling. Neither
+the channel nor receipt settlement can extend execution. When the supervisor
+confirms teardown and all effects were acknowledged public reads, a timeout
+still returns code 124 with empty worker output. The signed terminal action
+retains the independent broker observations. The next Monolith input of the
+same wake can present them as untrusted `public_observations` if they fit.
+It checks the ordered receipt digests and parent references before presentation.
+Denials have a status and no body. A missing receipt never authorizes recovery.
+No shell fragment, staged change, new network access or automatic retry is
+part of this handoff. See [the timeout tests](../tests/test_public_deadline.py).
+
 No browser profile, cookies, JavaScript, forms, authenticated pages, local addresses,
 IP literals, proxy configuration or non-HTTPS ports. All DNS answers are checked
 at every hop, direct IPv4 connections are pinned with normal TLS hostname checks.

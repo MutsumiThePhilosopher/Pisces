@@ -172,8 +172,11 @@ def web_timeout_eligible(action):
             digest(item["receipt"])
             when=integer(item["at"],when,action["ended"])
             when=integer(item["committed"],when,action["ended"])
-            read=fields(item["read"],("ref","value"))
+            read=fields(item["read"],("ref","value"),("failure",))
             digest(read["value"])
+            if "failure" in read:
+                from ..public_read import failure
+                require(read["value"]==hashed(failure(read["failure"])),"web_failure")
             seen.add(uid(read["ref"]))
     except Rejected:
         return False
@@ -339,6 +342,7 @@ class Job:
         self.started = self.j.clock()
         self.dispatch_by = self.deadline = None
         self.settling_read = None
+        self.web_observations = []
         self.feedback = self.expired_output = None
         self.denial = None
         self.product = None
@@ -514,8 +518,13 @@ class Job:
                 self.pending = None
                 raise
             self.receipt(hashed(result))
-            if self.g.native_reflections and result["web"]["status"]=="ok":
+            if self.g.native_reflections:
                 self.effects[-1]["read"]=dict(ref=result["id"],value=hashed(result["web"]))
+                if result["web"]["status"]!="ok":
+                    self.effects[-1]["read"]["failure"]=result["web"]["status"]
+                # Keep the broker's exact envelope, before adding per-block
+                # counters. Never take a page from Bash output or a file.
+                self.web_observations.append(dict(result))
             from ..public_read import UNLIMITED
             left = 2-sum(e["operation"]=="web" for e in self.effects)
             result["block_remaining"] = (left if result["remaining"] == UNLIMITED
@@ -734,6 +743,8 @@ class Job:
                         self.u["provider"]=="deepseek" and self.u["mode"]=="tools"):
                     raw_timeout=timeout_result(web=bool(action["effects"]))
                     proof["timeout"]=timeout_proof(action,raw_timeout)
+                    if action["effects"] and self.web_observations:
+                        proof["web_observations"]=self.web_observations
             receipt = await self.audit(state,**outcome,**proof)
         if "timeout" in proof:
             return self.checked_result(receipt, raw_timeout)
