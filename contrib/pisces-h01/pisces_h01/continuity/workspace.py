@@ -138,6 +138,13 @@ def sensitive_card(item, *, verified_probe=False):
         require(uid(item["data"]["step"])==item["refs"][0] and
                 item["target"]==key("native","recent",item["data"]),"recent_pointer")
         item=dict(item,refs=["source"],target="recent",data=dict(item["data"],step="source"))
+    elif (item["kind"] in (*PARTS, "library") and len(item["refs"]) == 1
+          and item["target"] == key("native", item["kind"], item["data"])):
+        # optional() derives the target from the entire payload. Only the
+        # single typed source and that generated target are scan metadata.
+        # The original row, including every author field, remains intact.
+        uid(item["refs"][0])
+        item = dict(item, refs=["source"], target="native")
     elif item["kind"] in ("belief","contradiction","episode","forecast","prediction_error",
                           "coverage_gap","observation","relation","soma"):
         # Reuse the native attention schema on a scan-only copy. Only typed
