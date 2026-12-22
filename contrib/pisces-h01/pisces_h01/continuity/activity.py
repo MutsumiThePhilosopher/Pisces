@@ -9,7 +9,7 @@ from .. import library
 from ..codec import Fault, hashed, key, public_data
 
 KINDS=("shelf_pages","shelf_catalog","history","work_read","workspace_change",
-       "memory","world_query","conversation_history","public_read","recorded","sandbox")
+       "memory","world_query","conversation_history","public_read","public_request","recorded","sandbox")
 # Old signed grants only. Window grants use the current owner, lease and event time.
 AGE=15*60*1000
 LIMIT=5
@@ -187,7 +187,58 @@ def enrich(c,x,reading,seen,*,wide=False):
     public_data(reading)
 
 
-def classify(x):
+def recent_actions(j, grant):
+    """Caller holds the journal mutex. Bound both summaries to one owner and grant."""
+    remaining = 32
+    for (kind, _), row in reversed(j.records.items()):
+        if kind != "action":
+            continue
+        x = row.data
+        if x["epoch"] != j.epoch or x["grant"] != grant.id or not remaining:
+            break
+        remaining -= 1
+        if x["role"] == "monolith" and not j.get("followup", x["thread"]):
+            yield row
+
+
+def recent_public(j, grant, inv, backend):
+    """Broker statuses from previous wakes. Do not copy URLs, queries or page text."""
+    from .public import read_outcomes
+
+    if not (grant.web_reads and grant.paired_dm and j.grant == grant.id
+            and inv.role == "monolith" and not j.get("followup", inv.thread)
+            and j.control.identity.name == "pisces"
+            and j.control.cfg["identity_scope"] == "single_user"):
+        return None
+    counts, refs, domains = Counter(), [], set()
+    with j._mutex:
+        for row in recent_actions(j, grant):
+            x = row.data
+            event = j.events[row.ref]
+            if not (event["kind"] == "action.terminal" and event["boot"] == j.boot
+                    and set(row.domains) <= set(backend.domains)
+                    and any(e["operation"] == "web" for e in x.get("effects", ()))):
+                continue
+            unit = j.get("unit", x["request"])
+            if not unit or unit.data["segment"] == inv.segment:
+                continue
+            observed = read_outcomes(x, event["refs"])
+            if observed:
+                counts.update(observed.values())
+                domains.update(row.domains)
+                refs.extend((row.ref, *observed))
+    if counts:
+        marker = dict(
+            outcomes=dict(counts),
+            scope="Verified public requests in earlier wakes among the last 32 actions of this period. "
+                  "ok means the broker received data. Model visibility and understanding are unknown. "
+                  "No page content or permission follows from these counts.",
+        )
+        return marker, refs, sorted(domains)
+    return None
+
+
+def classify(x, parents=()):
     effects={e.get("operation") for e in x.get("effects",[])}
     if (x.get("state")!="finished" or x.get("rc")!=0 or not x.get("result") or x.get("pending")
             or x.get("refusals") or x.get("partial") or "slack" in effects):
@@ -195,7 +246,10 @@ def classify(x):
     if "publish" in effects and x.get("published"):
         return dict(kind="workspace_change")
     if "web" in effects:
-        return dict(kind="public_read")
+        from .public import read_outcomes
+        statuses=list(read_outcomes(x, parents).values())
+        return dict(kind="public_read" if "ok" in statuses else "public_request",
+                    outcomes=statuses)
     if "append" in effects:
         return dict(kind="recorded")
     if x["capability"] in ("memory_read","world_query"):
@@ -218,8 +272,8 @@ def order_relevant(rows, query, limit=LIMIT):
     def terms(row):
         item = row[0]
         bits = [item.get("book", "")]
-        for key in ("passage", "writing", "entry"):
-            val = item.get(key)
+        for field in ("passage", "writing", "entry"):
+            val = item.get(field)
             if isinstance(val, dict):
                 bits.extend(val.get(k, "") for k in ("file", "text"))
         return _terms(" ".join(x for x in bits if isinstance(x, str)))
@@ -288,7 +342,7 @@ def records(j,g,inv,backend):
                     now>=event["ingested"] and elapsed>=event["elapsed_ms"] and
                     (g.native_history or now-event["ingested"]<=AGE and elapsed-event["elapsed_ms"]<=AGE)):
                 continue
-            reading=classify(x)
+            reading=classify(x,event["refs"])
             if not reading:
                 continue
             u=j.get("unit",x["request"],required=True).data

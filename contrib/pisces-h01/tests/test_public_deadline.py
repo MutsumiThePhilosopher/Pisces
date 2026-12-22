@@ -31,7 +31,7 @@ from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.providers.increment import confirmed, read
-from pisces_h01.continuity.public import ReadLease, timed_out_pages
+from pisces_h01.continuity.public import ReadLease, read_outcomes, timed_out_pages
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.runtime import session
 from sandbox import managed_slots, sealed
@@ -243,6 +243,7 @@ class PublicDeadline(AsyncCase):
                 self.assertFalse(verified_timeout(state, timeout_result()))
                 if lost:
                     self.assertEqual(state["state"], "unknown")
+                    self.assertFalse(read_outcomes(state, ()))
                     self.assertEqual(gate.controls.reason, "force")
                     self.assertTrue(state["pending"])
                     self.assertNotIn("timeout", state)
@@ -299,6 +300,11 @@ class PublicDeadline(AsyncCase):
                     all(e["read"]["ref"] in entry["refs"] for e in state["effects"])
                 )
                 self.assertEqual(timed_out_pages(state, entry["refs"]), received)
+                self.assertEqual(
+                    list(read_outcomes(state, entry["refs"]).values()),
+                    [page["status"] for page in received["pages"]],
+                )
+                self.assertFalse(read_outcomes(state, []))
                 self.assertIsNone(timed_out_pages(state, []))
                 self.assertIsNone(
                     timed_out_pages(dict(state, timeout=None), entry["refs"])
@@ -318,6 +324,9 @@ class PublicDeadline(AsyncCase):
                         timed_out_pages(
                             dict(state, web_observations=bad), entry["refs"]
                         )
+                    )
+                    self.assertFalse(
+                        read_outcomes(dict(state, web_observations=bad), entry["refs"])
                     )
                 if len(observed) == 2:
                     self.assertIsNone(

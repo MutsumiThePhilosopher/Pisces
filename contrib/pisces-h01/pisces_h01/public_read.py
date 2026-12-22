@@ -104,10 +104,12 @@ def validate(req):
     return req
 
 
+FAILURES = ("denied", "unreachable", "unsupported", "timeout", "no_results",
+            "page_unavailable", "http_error", "over_limit", "offline")
+
+
 def failure(code):
-    return dict(status=one(code, ("denied", "unreachable", "unsupported", "timeout", "no_results",
-                                  "page_unavailable", "http_error", "over_limit", "offline")),
-                untrusted=True)
+    return dict(status=one(code, FAILURES), untrusted=True)
 
 
 def result(data):

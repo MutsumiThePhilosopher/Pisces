@@ -201,6 +201,8 @@ def recent_checks(j, grant, inv, binding, backend, version):
     Only the same active pair and incoming revision qualify. Reading older
     pages or attempting a command does not establish a check of the head.
     """
+    from .activity import recent_actions
+
     if not (grant.paired_dm and binding and inv.role == "monolith"
             and j.control.identity.name == "pisces"
             and j.control.cfg["identity_scope"] == "single_user"
@@ -213,16 +215,10 @@ def recent_checks(j, grant, inv, binding, backend, version):
     with j._mutex:
         refs = []
         latest = None
-        recent = 0
-        for (kind, _), row in reversed(j.records.items()):
-            if kind != "action":
-                continue
+        for row in recent_actions(j, grant):
             x = row.data
-            if x["epoch"] != j.epoch or x["grant"] != grant.id or recent == 32:
-                break
-            recent += 1
             check = x.get("conversation_check")
-            if not check or x["role"] != "monolith" or j.get("followup", x["thread"]):
+            if not check:
                 continue
             if check["version"] != version or latest and check != latest:
                 break

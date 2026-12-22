@@ -178,6 +178,7 @@ def timeout_eligible(a):
 
 def web_timeout_eligible(action):
     """Only acknowledged, read-only effects with distinct durable observations."""
+    from .public import read_status
     effects=action.get("effects")
     if type(effects) is not list or not 1<=len(effects)<=2 or not _closed_timeout(action):
         return False
@@ -193,12 +194,8 @@ def web_timeout_eligible(action):
             digest(item["receipt"])
             when=integer(item["at"],when,action["ended"])
             when=integer(item["committed"],when,action["ended"])
-            read=fields(item["read"],("ref","value"),("failure",))
-            digest(read["value"])
-            if "failure" in read:
-                from ..public_read import failure
-                require(read["value"]==hashed(failure(read["failure"])),"web_failure")
-            seen.add(uid(read["ref"]))
+            read_status(item["read"])
+            seen.add(item["read"]["ref"])
     except Rejected:
         return False
     return len(seen)==len(ids)==len(effects)

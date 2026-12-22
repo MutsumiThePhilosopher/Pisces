@@ -457,21 +457,27 @@ class Compiler:
                         del data["public_observations"]
                         omitted.append(dict(kind="public_observations",why="capacity"))
         if primary and g.paired_dm and self.pair_digest and not probe:
+            from .activity import recent_public
             from .feedback import recent_checks
             checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION))
-            if checked:
-                marker,proof,domains=checked
+            public=(recent_public(j,g,inv,b)
+                    if data["orientation"].get("available",{}).get("public_limit") else None)
+            for section,summary in (("conversation_check",checked),("recent_public_requests",public)):
+                if not summary:
+                    continue
+                marker,proof,domains=summary
                 b.allows(domains,inv.role)
-                data["conversation_check"]=marker
+                data[section]=marker
                 if fits():
-                    keys.add(CONVERSATION)
+                    if section=="conversation_check":
+                        keys.add(CONVERSATION)
                     labels.update(domains)
                     refs.update(proof)
-                    included.append(dict(kind="conversation_check",refs=proof,
+                    included.append(dict(kind=section,refs=proof,
                                          hash=hashed(marker),domains=domains))
                 else:
-                    del data["conversation_check"]
-                    omitted.append(dict(kind="conversation_check",why="capacity"))
+                    del data[section]
+                    omitted.append(dict(kind=section,why="capacity"))
         if image_frame and image_frame["cards"] and not probe:
             candidate=image_frame["cards"]
             data["image_workspace"]=candidate
