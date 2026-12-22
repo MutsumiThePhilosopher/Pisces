@@ -140,7 +140,7 @@ def world_bindings(manifest):
     return refs
 
 
-def world_live(gate, refs, envelope=None):
+def world_live(gate, refs, envelope=None, *, retained=False):
     if not refs:
         return True
     if getattr(gate,"compiler",None) is None or gate.compiler.workspace is None:
@@ -152,7 +152,18 @@ def world_live(gate, refs, envelope=None):
     with j._mutex:
         for ident, ref in refs.items():
             row=j.get("workspace",ident)
-            if not row or row.ref!=ref or not gate.compiler.workspace.alive(row,ident):
+            if not row or row.ref!=ref:
+                return False
+            if row.data.get("listing"):
+                from ..workspace import same_listing
+                if not same_listing(j,row.data):
+                    return False
+                # Only a previously delivered immutable listing may stay in
+                # its exact prefix. New input still needs a live board card.
+                if retained and envelope and envelope.get("role")=="monolith" and (
+                        envelope.get("grant")==j.grant and envelope.get("epoch")==j.epoch):
+                    continue
+            if not gate.compiler.workspace.alive(row,ident):
                 return False
     return True
 

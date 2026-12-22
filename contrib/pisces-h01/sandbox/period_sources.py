@@ -44,7 +44,7 @@ def validate(activity,previous):
         require(activity.e["provider"]=="deepseek" and
                 set(previous["domains"])<=set(activity.profile.domains),"image_domains")
         return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],previous.get("intentions",{})),
-                world_live(gate,previous["world"],activity.e))
+                world_live(gate,previous["world"],activity.e,retained=True))
 
 
 async def respond(remote,packet,activity,row):

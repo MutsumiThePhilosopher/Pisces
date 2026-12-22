@@ -11,7 +11,7 @@ import threading
 from collections import Counter
 
 from .. import attention, candidates, experience, library, meter, soma
-from ..codec import Rejected, canonical, hashed, key, parse, require, uid, number
+from ..codec import Fault, Rejected, canonical, hashed, key, parse, require, uid, number
 from ..runtime import session
 from ..store import rows, value
 from . import association
@@ -243,13 +243,40 @@ def fragments(r, raw, now, *, wide=False, paired=None):
                        {"promise":.48, "recap":.23, "memory":.24, "goal":.22}.get(kind,.09))
 
 
+def shelf_notice(book):
+    obj = {k:book[k] for k in ("draft_status","pages","book") if k in book}
+    obj["read"] = "pisces-h01 shelf info"
+    obj["scope"] = "Untrusted private reading, no permission to disclose"
+    return obj
+
+
 def shelf(r, now):
     book = library.context(r)
     if book:
-        obj = {k:book[k] for k in ("draft_status","pages","book") if k in book}
-        obj["read"] = "pisces-h01 shelf info"
-        obj["scope"] = "Untrusted private reading, no permission to disclose"
-        yield optional("library", obj, [book["ref"]], now, .3)
+        candidate = optional("library", shelf_notice(book), [book["ref"]], now, .3)
+        # Pin the complete operator offer without sending its private digest
+        # or the internal mounting number to a model.
+        meta = r.store.adapter.original(r.db, book["ref"])["payload"]
+        candidate["listing"] = hashed([book["ref"], meta])
+        yield candidate
+
+
+def same_listing(j, data):
+    """Revalidate a past catalogue observation, never renew its board lease."""
+    item = data["content"]
+    if (item["kind"]!="library" or not data.get("listing") or len(item["refs"])!=1
+            or data["dependencies"] or data["boot"]!=j.boot or data["epoch"]!=j.epoch
+            or data["at"]>j.clock() or j.control.identity.name!="pisces"):
+        return False
+    try:
+        folder = j.control.identity/"library"
+        meta = library.shelf_record(folder)
+        visible = library.draft_view(library.shelf_catalogue(meta))
+        return (hashed([item["refs"][0], meta])==data["listing"]
+                and shelf_notice(visible)==item["data"]
+                and association.page_current(j,meta["draft"]["sha256"]))
+    except (Fault, Rejected, OSError, UnicodeError, KeyError, TypeError, ValueError):
+        return False
 
 
 def impressions(j, *, live_sources=False):
@@ -704,6 +731,8 @@ class Workspace:
                             proposed.update(version=version,epoch=j.epoch,boot=j.boot,at=now,
                                             expiry=expires,score=c["score"],next=now+cooldown,
                                             dependencies=dependencies,scope="identity")
+                            if c["kind"]=="library" and c.get("listing"):
+                                proposed["listing"]=c["listing"]
                             if self.cfg.common_projection:
                                 # Immutable narrow certificate; no row changes. Only the
                                 # existing atomic board commit can authorize this coordinate.
