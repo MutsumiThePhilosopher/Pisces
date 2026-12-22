@@ -44,7 +44,10 @@ def boundary():
         return rejection(lambda: Gateway(None, controls, providers, mirror=mirror))
 
     private = ("private", "workspace", "slack", "public")
+    # A legacy, non-image private grant retains its own five-minute
+    # cadence. Do not copy the synthetic runner's zero-delay default.
     paired = replace(grant, profiles=(replace(terra, domains=private), companion(4, "private")),
+                     rest_ms=300_000,
                      scheduling=Scheduling(), purpose="private", paired_dm=True,
                      policy_version=MIXED)
     return {
