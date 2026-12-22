@@ -130,6 +130,9 @@ def covered_probe_feedback(j,row,active,marker,service,check_refs,allowed,deck):
 
 
 def feedback_ref_current(j,ref,allowed):
+    if j.events.get(ref,{}).get("kind")=="focus.yielded":
+        from .native_reading import current
+        return current(j,ref,allowed)
     if observation(j,ref,allowed):return True
     deck=j.get("cursor",key("image-probe-deck",j.control.root))
     return bool(deck and deck.ref==ref and set(deck.domains)<=set(allowed))

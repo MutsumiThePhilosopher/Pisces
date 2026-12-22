@@ -401,13 +401,16 @@ def next_grant(prior,balance,ident,start,end,controls,*,live,output=None,target=
     b=verified_terra(b,terra_verified)
     schedule=prior.scheduling.window(target) if target else prior.scheduling
     require(owl is None or owl==OWL and target==524288,"owl_authority")
-    from .period_epoch import EVENTS, UNIFIED
-    require(agency is None or agency in (UNIFIED, EVENTS) and owl==OWL,"agency_authority")
-    schedule=replace(schedule,image_cognition=owl==OWL,shared_mind=agency==UNIFIED,
-                     unified_agency=agency==UNIFIED)
+    from .period_epoch import EVENTS, UNIFIED, JOINED
+    require(agency is None or agency in (UNIFIED, EVENTS, JOINED) and owl==OWL,"agency_authority")
+    joined=agency==JOINED
+    events=joined or agency==EVENTS
+    schedule=replace(schedule,image_cognition=owl==OWL,shared_mind=agency==UNIFIED or joined,
+                     unified_agency=agency==UNIFIED,common_projection=joined,
+                     h02_dynamics=joined,measured_routing=joined)
     return replace(prior,scheduling=schedule,id=uid(ident),until_ms=(end-limits.COMMIT_SECONDS)*1000,
-             event_dm=agency==EVENTS, followups=False if agency==EVENTS else prior.followups,
-             coalesce_ms=0 if agency==EVENTS else prior.coalesce_ms,
+             event_dm=events, followups=False if events else prior.followups,
+             coalesce_ms=0 if events else prior.coalesce_ms,
              duration_ms=(end-start-limits.COMMIT_SECONDS)*1000,calls=calls,
              profiles=(b,flash),receive=receive,rounds=controls.shared_rounds,
              initiative_limit=balance.terms(unlimited=unlimited)["initiatives"],
@@ -654,6 +657,7 @@ def run(slot,base,guard,report,raw,check):
         g=p.continuity.grant
         if check:
             return dict(period_pair.describe(g),unified_agency=g.scheduling.unified_agency,event_dm=g.event_dm,
+                        research_inbox=g.research_inbox,
                         span_until=s.obj["until"],span_start=s.start,rest_ms=g.rest_ms,
                         terra_spent=s.balance.terra,terra_limit=TERRA_TOTAL,terra_hold=TERRA_HOLD,
                         previous_submitted=s.balance.submitted,previous_unsubmitted=s.balance.unsubmitted)

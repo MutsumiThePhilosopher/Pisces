@@ -56,9 +56,20 @@ PENDING = {"unit": 1, "unmetered": 1, "action": 0, "migration": 0, "part": 0, "r
 NOTES_PREFIX = "935c4a5f9a1b506877c8433a6ce2ddef8528d78db374b592c65278f4824dc603"
 NOTES_TERRA = 7011093
 NOTES_PAID = 22159202
+JOIN_PREFIX = "df54a5dc527bc334105151b335022847914973559e2ee0ebcb8687a6fa0a6017"
+JOIN_TERRA = 8011093
+JOIN_PAID = 24561608
 
 
 def explicit(obj):
+    if obj.get("allow") == review.JOIN_ALLOW:
+        a = review.JOIN
+        return (review.for_terms(obj) is a and obj.get("schema") == SCHEMA
+                and obj.get("id") == key("reviewed-restart", a.proof)
+                and obj.get("until") == a.until and obj.get("prefix") == JOIN_PREFIX
+                and obj.get("terra_spent") == JOIN_TERRA and obj.get("paid_micro_cny") == JOIN_PAID
+                and obj.get("initiatives") == UNLIMITED and obj.get("reading") is not None
+                and obj.get("owl") == OWL and "refresh" not in obj)
     if obj.get("allow") == review.NOTES_ALLOW:
         return (review.for_terms(obj) is review.NOTES and obj.get("schema") == SCHEMA
                 and obj.get("id") == key("reviewed-restart", review.NOTES.proof)
@@ -102,11 +113,11 @@ def inbox_start(started, block):
 
 
 def public_hold(obj):
-    return explicit(obj) and obj["allow"] in (RECAP, review.ALLOW, review.NOTES_ALLOW)
+    return explicit(obj) and obj["allow"] in (RECAP, review.ALLOW, review.NOTES_ALLOW, review.JOIN_ALLOW)
 
 
 def matches(obj, proof):
-    if obj.get("allow") in (review.ALLOW, review.NOTES_ALLOW):
+    if obj.get("allow") in (review.ALLOW, review.NOTES_ALLOW, review.JOIN_ALLOW):
         return explicit(obj) and review.for_proof(proof) == review.for_terms(obj)
     return (explicit(obj) and type(proof) is dict and proof.get("schema") == PROOF
             and "responder" not in proof and "notes" not in proof
@@ -125,8 +136,9 @@ def inherited(obj, parent, started):
     from .period_epoch import FIXED
 
     approval = review.for_terms(obj)
-    if approval is review.NOTES:
-        return (window(obj, started) and public_read.explicit(parent)
+    if approval is review.NOTES or approval is review.JOIN:
+        return (window(obj, started) and (public_read.explicit(parent) if approval is review.NOTES
+                else explicit(parent) and review.for_terms(parent) is review.NOTES)
                 and hashed(parent) == approval.parent
                 and obj["predecessor_span"] == parent["id"] != obj["id"]
                 and parent["generation"] + 1 == obj["generation"]
@@ -165,6 +177,10 @@ def inherited(obj, parent, started):
 
 
 def parent_matches(generation, state, grant, authority, receipt):
+    if generation == review.JOIN.generation:
+        a = review.JOIN
+        return (authority == a.parent and receipt == a.receipt
+                and hashed([generation, state, grant, a.epoch, receipt]) == a.anchor)
     if generation == review.NOTES.generation:
         return (authority == review.NOTES.parent and receipt == review.NOTES.receipt
                 and hashed([generation, state, grant, review.NOTES.epoch, receipt]) == review.NOTES.anchor)
@@ -228,6 +244,45 @@ def retry_history(view, units, report):
     )
 
 
+def joined_history(view, units):
+    """The reviewed interruption followed two inbox observations and no send."""
+    if len(units) != 54:
+        return False
+    def owned(kind):
+        return [r.data for r in view.items(kind).values() if r.data.get("grant")==view.grant]
+    jobs, replies = owned("action"), owned("reply")
+    if len(jobs)!=49 or len(replies)!=2 or owned("part") or owned("followup"):
+        return False
+    dropped, failed = replies
+    empty, withdrawn, last = units[46], units[52], units[53]
+    metered = units[:52]
+    completed = {u["request"] for u in metered if u["state"]=="completed"}
+    return (
+        len(completed)==51 and all(u["role"]=="monolith" and u["provider"]=="deepseek"
+            and u["epoch"]==view.epoch for u in units[:-1])
+        and all(u["accounting"]=="known" and u.get("presented") and u["receipt"].get("usage")
+                and u["receipt"]["remote_end"] and u["receipt"]["harness_end"]
+                and u["receipt"]["calls"]==1 for u in metered)
+        and empty["state"]=="rejected" and empty["receipt"]["reason"]=="empty_response"
+        and withdrawn["state"]=="rejected" and withdrawn["accounting"]=="withdrawn"
+        and not withdrawn.get("presented") and withdrawn["receipt"].get("calls")==0
+        and withdrawn["receipt"].get("reason")=="changed_before_send"
+        and len({a["request"] for a in jobs})==49
+        and all(a["request"] in completed and a["state"]=="finished" and a.get("rc")==0
+                and a.get("result") and not a.get("refusals") and not a.get("partial")
+                and not a.get("pending") for a in jobs)
+        and dropped["state"]=="dropped" and dropped.get("reason")=="superseded"
+        and not dropped.get("lease") and not dropped.get("unit")
+        and failed["state"]=="failed" and failed.get("reason")=="no_completion"
+        and failed.get("unit")==last["request"] and failed.get("lease") and failed.get("ended")
+        and last["role"]=="responder" and interrupted_response(last)
+        and len({t["source"] for t in replies})==2
+        and all(t["epoch"]==view.epoch and t["source"] in last["manifest"]["shown"]
+                and not any(t.get(k) for k in ("out","notice","delivered","parts","partial",
+                                               "pending","result")) for t in replies)
+    )
+
+
 def response_history(view, units, report):
     """Only a closed, failed reply with no output or attempt can be isolated."""
     last = units[-1]
@@ -236,6 +291,9 @@ def response_history(view, units, report):
     receipt = hashed(last["receipt"])
     anchor = hashed([report["generation"], report["continuity_digest"], view.grant,
                      view.epoch, receipt])
+    if report["generation"] == review.JOIN.generation:
+        return (view.epoch == review.JOIN.epoch and receipt == review.JOIN.receipt
+                and anchor == review.JOIN.anchor and joined_history(view, units))
     if not any(a.generation == report["generation"] and a.epoch == view.epoch
                and a.receipt == receipt and a.anchor == anchor for a in review.APPROVED):
         return False
@@ -331,6 +389,8 @@ def finding(view, report):
     retry = retry_history(view, units, report)
     responder = response_history(view, units, report)
     notes = notes_history(view, units, report)
+    if report["generation"] == review.JOIN.generation and not responder:
+        return None
     if report["generation"] == review.NOTES.generation and not notes:
         return None
     recap = idle_recap(u) or retry
@@ -372,7 +432,8 @@ def finding(view, report):
     }
     if hashed(posts) != report["confirmed_hash"] or not parent_matches(
         report["generation"], report["continuity_digest"], view.grant,
-        review.NOTES.parent if notes else PARENT, hashed(r)
+        review.NOTES.parent if notes else review.JOIN.parent
+        if report["generation"] == review.JOIN.generation else PARENT, hashed(r)
     ):
         return None
     result = evidence(
@@ -448,7 +509,8 @@ def verify(path, info, frame, seal, proof):
         gen == info["previous"] + 1 == parent["generation"] + carry["block"]
         and auth["stamp"] == carry["authority"] == hashed(parent)
         and parent["id"] == carry["span"]
-        and parent["until"] == end["until"] == carry["until"] == (approval.until if notes else UNTIL)
+        and parent["until"] == end["until"] == carry["until"] == (
+            approval.until if notes or approval is review.JOIN else UNTIL)
         and (public_read.explicit(parent) if notes else sharing.explicit(parent) if gen == GENERATION else
              explicit(parent) or (cadence.explicit(parent) and g.rest_ms == 0))
         and parent_matches(gen, seal["digest"], g.id, auth["stamp"], hashed(rec))
@@ -509,6 +571,19 @@ def verify(path, info, frame, seal, proof):
                 and hashed(ticket) == "2cd6dffaa46ffee8de27f043a4e252faa40f5c67d2e47ff88ee4b1cb82c520dd"
                 and hashed(attempts) == "73954aaa5ee08444f19fb94a69ad6baeda660d2e4b33245b01d08a914c49867c",
                 "hold_notes")
+    elif gen == review.JOIN.generation:
+        require(approval is review.JOIN and seal["epoch"] == approval.epoch
+                and hashed(parent) == approval.parent and public_hold(parent)
+                and review.for_terms(parent) is review.NOTES and end["ended"] == approval.closed
+                and hashed([info, frame, seal, auth, end]) == approval.outer
+                and seal["compatibility"]["prefix"]["sha256"] == JOIN_PREFIX
+                and hashed(rec) == approval.receipt and response_notice(rec)
+                and ticket["role"] == "responder" and n == 54 and s["started"] == 4
+                and carry["isolated_tokens"] == approval.prior_holds * TERRA_HOLD
+                and carry["inbox_start"] == public_read.INBOX
+                and [i for i, x in enumerate(rows, 1) if x["withdrawn"]] == [53]
+                and not attempts and not m["sent"] and not any(path.glob("mail-receipt-*"))
+                and hashed(ticket) == "182209d9faba45ba7815be910bd9465c7268f80da85775267a8e13df8a307c6b", "hold_research")
     elif "responder" in proof:
         require(approval and gen == approval.generation and seal["epoch"] == approval.epoch
                 and hashed(parent) == approval.parent and public_hold(parent)
@@ -612,6 +687,8 @@ def stage(view, report, grant):
              and grant.web_reads == UNLIMITED)
         and (approval is not review.NOTES or grant.terra_spent == NOTES_TERRA
              and grant.flash_paid_micro == NOTES_PAID and grant.native_history)
+        and (approval is not review.JOIN or grant.terra_spent == JOIN_TERRA
+             and grant.flash_paid_micro == JOIN_PAID and grant.research_inbox)
         and (not p.get("recap") or grant.terra_spent >= 2 * TERRA_HOLD)
         and (hashed(p) != RETRY_PROOF or grant.terra_spent >= 3 * TERRA_HOLD)
         and grant.id != view.grant

@@ -52,13 +52,17 @@ class Sessions:
                 and e["generation"]==target["generation"] and e["epoch"]==target["epoch"]
                 and e["segment"]==plan["probe"] and e["revision"]==plan["revision"])
 
-    def bind(self, inv):
+    def bind(self, inv, *, owner_choice=None):
         with self.j._mutex:
-            return self._bind(inv)
+            return self._bind(inv,owner_choice=owner_choice)
 
-    def _bind(self, inv):
+    def _bind(self, inv, *, owner_choice=None):
         j, g = self.j, self.controls.grant
         migration = j.get("migration", inv.thread)
+        if owner_choice is not None:
+            require(g.research_inbox and not migration and inv.preferred_backend is None
+                    and inv.role=="monolith" and not j.get("session",session_key(inv.thread,inv.role))
+                    and owner_choice in g.backends, "compute_route_owner")
         t, w = Threads(j).get(inv.thread)
         if migration and migration.data["state"]=="prepared":
             m = migration.data
@@ -71,13 +75,13 @@ class Sessions:
             return dict(target, read_test=True, abbreviated=m["abbreviated"])
         k = session_key(inv.thread, inv.role)
         old = j.get("session", k)
-        backend = old.data["provider"] if old else g.primary
+        backend = old.data["provider"] if old else owner_choice or g.primary
         if inv.preferred_backend is not None:
             require(g.scheduling.image_cognition and g.purpose=="synthetic" and inv.role=="monolith"
                     and (old is None or inv.preferred_backend==old.data["provider"]),
                     "compute_route_owner")
             backend=inv.preferred_backend
-        if not old and inv.preferred_backend is None and g.policy_version==MIXED and inv.role=="monolith":
+        if not old and owner_choice is None and inv.preferred_backend is None and g.policy_version==MIXED and inv.role=="monolith":
             admitted=j.get("runtime",g.id)
             if (admitted and admitted.data.get("flash_exploration")==inv.thread and
                     admitted.data["subject"]==inv.thread and not j.get("followup",inv.thread)):

@@ -150,6 +150,7 @@ class NativeReflection(AsyncCase):
                     await cog.finish()
                     return j.get("service", stretch.id)
 
+                before_work = Threads(j).get(t)[1].ref
                 first = await turn()
                 self.assertEqual(native_reading.previous(j, t), first)
                 ts = Threads(j)
@@ -195,6 +196,18 @@ class NativeReflection(AsyncCase):
                 self.assertEqual(h.useful, int(expected == "useful"))
                 self.assertEqual(j.get("queue", t).data["observation"], expected)
                 self.assertEqual(cog.comparisons, int(expected != "unknown"))
+                # The research adapter must independently verify two immutable
+                # receipts. A changed work revision cannot inherit the result.
+                from pisces_h01.continuity.dynamics import Node,State
+                from pisces_h01.continuity.dynamics_owner import DynamicsOwner
+                adapter=DynamicsOwner(g)
+                observations,roots,_=adapter.native_feedback(State((Node(t,(before_work,)),)),{"synthetic"})
+                if expected=="unknown":
+                    self.assertFalse(observations or roots)
+                else:
+                    self.assertEqual([x.kind for x in observations],["gain" if expected=="useful" else "repeat"])
+                    self.assertEqual(list(roots.values()),[pair])
+                self.assertFalse(adapter.native_feedback(State((Node(t,(ts.get(t)[1].ref,)),)),{"synthetic"})[0])
                 self.assertEqual(
                     cog.board.weight(t), 1 if expected == "unchanged" else 2
                 )

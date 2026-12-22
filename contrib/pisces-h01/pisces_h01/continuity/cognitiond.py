@@ -188,6 +188,9 @@ class Cognition:
         self.failures = []
         self.mail_version=None
         self.last_exploration=self.revisits=self.comparisons=0
+        # Joined mode uses the common election for background opportunities.
+        # Do not enable the separate reflection board or count it twice.
+        self.can_revisit=self.g.reflections or self.grant.research_inbox
         self.previous = host.authorize
         self.done = None
         self.last_view = None
@@ -247,7 +250,7 @@ class Cognition:
         return dict(phase=phase, control_reason=self.controls.reason or code,
                     grant=self.grant.id, epoch=self.j.epoch,unanswered=unheard,
                     **(dict(nominations=self.board.nominees,reflections=self.revisits,
-                            comparisons=self.comparisons) if self.g.reflections else {}),
+                            comparisons=self.comparisons) if self.can_revisit else {}),
                     controller_ms=self.controls.left(), rest_ms=max(0,int((self.until_rest-now)*1000)),
                     started=self.started, ended=self.ended, exploratory=self.opened,
                     role=active.e["role"] if active else None, mailbox=self.dm.mailbox_count() if self.dm else 0,
@@ -357,7 +360,7 @@ class Cognition:
     def room_for_background(self, tickets):
         """Offer a board selection during backlog, preserving input and due turns."""
         a=self.arbiter
-        if (not self.g.reflections or not self.cfg.exploration or not tickets or
+        if (not self.can_revisit or not self.cfg.exploration or not tickets or
                 self.started-self.last_exploration<2 or self.g.ledger.remaining()<=1 or
                 self.g.active or self.g.admitting or self.g.queue or a.burst>=self.cfg.urgent):
             return False
@@ -537,7 +540,7 @@ class Cognition:
             assigned=await self.dm.assign(tid)
             if assigned is None:
                 return
-        if self.g.reflections and origin!="ordinary" and decision["reason"]=="interaction":
+        if self.can_revisit and origin!="ordinary" and decision["reason"]=="interaction":
             decision["reason"]="workspace"
         wake = self.started+1
         previous = self.j.get("runtime",self.grant.id)
@@ -550,7 +553,7 @@ class Cognition:
                                     if self.started and previous else None)
         if exploration:
             row["flash_exploration"]=exploration
-        if self.g.reflections:
+        if self.can_revisit:
             row["opportunity"]=origin
         await asyncio.to_thread(self.j.emit,"focus.arbitration",
               [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
@@ -568,7 +571,7 @@ class Cognition:
             self.done="drain"
             return
         self.arbiter.commit(decision)
-        if self.g.reflections and origin!="ordinary":
+        if self.can_revisit and origin!="ordinary":
             self.last_exploration=wake
             self.revisits+=int(origin=="reflection")
         if assign_mail:

@@ -140,8 +140,15 @@ class Gateway:
             require(self.grant.purpose=="synthetic" and (local_read_trials or not self.grant.paired_dm)
                     and all(p.domains==("synthetic",) for p in self.grant.profiles)
                     and all(p.external is False for p in providers.values()),"reflection_scope")
-        self.native_reflections=type(self.grant) is PublicGrant or local_read_trials
-        self.reflections=self.native_reflections or (multi_reflections and not common_attention)
+        joined=self.grant.research_inbox
+        if joined:
+            require(common_attention and workspace is True and not local_read_trials
+                    and not multi_reflections and memory_encoder is None
+                    and self._paired_image_transport(opening=True), "research_scope")
+            from .local_concepts import encode
+            memory_encoder=encode
+        self.native_reflections=type(self.grant) is PublicGrant or local_read_trials or joined
+        self.reflections=(self.native_reflections or multi_reflections) and not common_attention
         require(not self.reflections or workspace is True and self.cfg.image_cognition
                 and self.cfg.broadcast and self.cfg.exploration,"reflection_scope")
         require(type(common_attention) is bool and (not self.cfg.common_projection or common_attention),"common_scope")
@@ -152,7 +159,7 @@ class Gateway:
                               and all(p.domains==("synthetic",) for p in self.grant.profiles)
                               and self.grant.backends["codex"].model==native_model.SIMULATED
                               and self._paired_image_transport(opening=True))
-            require(self.grant.purpose=="synthetic" and self.j._domain==self.grant.purpose
+            require(joined or self.grant.purpose=="synthetic" and self.j._domain==self.grant.purpose
                     and self.cfg.image_cognition and self.cfg.broadcast
                     and (not self.grant.paired_dm or self.cfg.common_projection and self.cfg.shared_mind)
                     and (mirror is None or managed_common) and workspace is True
@@ -163,7 +170,7 @@ class Gateway:
         require(type(multi_reflections) is bool and (not multi_reflections or self.reflections or common_attention
                 and not self.grant.paired_dm and all(set(p.profile.domains)=={"synthetic"} for p in providers.values())),
                 "multi_reflection_scope")
-        require(not self.cfg.h02_dynamics or common_attention and multi_reflections,"h02_scope")
+        require(not self.cfg.h02_dynamics or common_attention and (multi_reflections or joined),"h02_scope")
         # Both boards can rank multiple candidates. Only the original
         # receipt board can use real paired public-read feedback, and
         # common attention performs its own single capacity election.
@@ -490,10 +497,13 @@ class Gateway:
                     if self.cfg.measured_routing and not offer:
                         from .cognition_compute import route_profile
                         routing=route_profile(self,inv)
-                    if self.image_cognition and not self.grant.managed_image and inv.preferred_backend is None:
+                    if (self.image_cognition and (not self.grant.managed_image or self.grant.research_inbox)
+                            and inv.preferred_backend is None):
                         from .cognition_compute import choose_owner_backend
                         preferred=choose_owner_backend(self,inv,profile=routing["footprint"] if routing else None,audit=routing)
                         if preferred is not None:
+                            if self.grant.research_inbox:
+                                return inv,self.sessions.bind(inv,owner_choice=preferred)
                             chosen=replace(inv,preferred_backend=preferred)
                     return chosen,self.sessions.bind(chosen)
             inv,binding=await asyncio.to_thread(bind_owner)
@@ -502,6 +512,8 @@ class Gateway:
             if hasattr(service,"replace_scope"):
                 service.replace_scope(binding["replaces"],binding["id"])
         if self.compiler.workspace and inv.role=="monolith" and not binding.get("read_test") and not loan:
+            if self.grant.research_inbox:
+                await asyncio.to_thread(self.dynamics.tick,"unknown")
             if self.common_attention and self.cfg.image_recall:
                 await self.compiler.workspace.update(reader=inv.thread)
             else:
@@ -519,11 +531,13 @@ class Gateway:
                 and (not self.cfg.common_projection or inv.role=="monolith")):
             profile=self.grant.backends[binding["provider"]]
             render["image_frame"]=await asyncio.to_thread(self.image_cognition.frame,inv,profile)
-        if self.cfg.shared_mind and (inv.role=="responder" or self.cfg.unified_agency and inv.role=="monolith") and not binding.get("read_test"):
+        if (self.cfg.shared_mind and (inv.role=="responder" or
+                (self.cfg.unified_agency or self.grant.research_inbox) and inv.role=="monolith")
+                and not binding.get("read_test")):
             from .cognitive_view import project
             profile=self.grant.backends[binding["provider"]]
             render["shared_view"]=await asyncio.to_thread(project,j,self.grant,inv,profile,
-                                                          self.compiler.workspace)
+                                                          self.compiler.workspace,frame=render.get("image_frame"))
         if loan:render["side_draft"]=loan.proof()
         render["allow_provisional"]=bool(not loan and self.grant.purpose=="synthetic" and self._local_image_transport())
         p, candidates = self.compiler.compile(inv, binding, item.id, self.ledger.remaining(), **render)

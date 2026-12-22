@@ -185,7 +185,7 @@ def verify(path, info, frame, seal, proof):
 
 def inbox_boundary(policy, terms, started, block):
     # A same-window continuation preserves the already reviewed poll boundary.
-    if resume.review.for_terms(terms) is resume.review.NOTES:
+    if resume.review.for_terms(terms) in (resume.review.NOTES, resume.review.JOIN):
         return public_read.inbox_start(started, block)
     return policy.inbox_start(started, block)
 

@@ -48,7 +48,9 @@ def terms(report, book, now):
                previous=report["last_grant"], generation=report["generation"],
                prefix=report["prefix"]["sha256"], until=approval.until,
                reviewed=approval.proof)
-    if not notes:
+    if approval is review.JOIN:
+        obj.update(allow=review.JOIN_ALLOW, agency=review.JOIN_MODE)
+    elif not notes:
         debit = studies(approval.closed, now, book.receipt)
         obj.update(study=debit["trials"][-1], refresh=debit)
     balance = refresh.charged(book.spent(parent), obj)
@@ -81,6 +83,8 @@ def run(slot, base, guard, report, *, check, binding=None):
                 and not result["new_calls"] and not result["new_effects"]
                 and result["paired_only"] and result["owl"] and result["rest_ms"] == 0
                 and result["initiative_limit"] == result["public_reads"] == UNLIMITED
+                and (approval is not review.JOIN or result.get("research_inbox") is True
+                     and result.get("event_dm") is True and result.get("unified_agency") is False)
                 and result["span_until"] == approval.until
                 and result["paid_micro_cny"] == obj["paid_micro_cny"]
                 and result["terra_spent"] == obj["terra_spent"], "restart_admission")

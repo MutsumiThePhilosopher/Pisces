@@ -537,7 +537,7 @@ class CognitiveLoop:
             return label
 
     def h02_probes(self,t,w,allowed,*,admission=True):
-        if not self.g.cfg.h02_dynamics or not t or not w:
+        if not self.g.cfg.h02_dynamics or self.g.grant.research_inbox or not t or not w:
             return ()
         j=self.j
         deck=j.get("cursor",key("image-probe-deck",j.control.root))
@@ -577,7 +577,7 @@ class CognitiveLoop:
         selected, hypothesis, probes = {}, (), ()
         from .grounded_intention import eligible as intention_eligible, source as intention_source, possible as intention_possible
         checked_intentions=0
-        if self.g.reflections:
+        if self.g.reflections or self.g.grant.research_inbox:
             from .sessions import session_key
             providers=self.g.ledger.report()["providers"]
             blocked={x.data["thread"] for x in j.items("action").values()
@@ -588,7 +588,7 @@ class CognitiveLoop:
                     j.get("followup",tid) or j.get("migration",tid) or
                     not set(w.domains+t.domains)<=allowed):
                 continue
-            if self.g.reflections:
+            if self.g.reflections or self.g.grant.research_inbox:
                 pinned=j.get("session",session_key(tid,"monolith"))
                 if (tid in blocked or t.data.get("eligible_at") and j.clock()<t.data["eligible_at"]
                         or pinned and providers.get(pinned.data["provider"],{}).get("left",0)<=0):
@@ -624,7 +624,7 @@ class CognitiveLoop:
             if len(wanders)>=SCOPED_LIMIT:
                 break
         deck=j.get("cursor",key("image-probe-deck",j.control.root))
-        if deck and set(deck.domains)<=allowed:
+        if not self.g.grant.research_inbox and deck and set(deck.domains)<=allowed:
             refs=deck.data["refs"]
             if self.fresh_refs(refs,allowed):
                 viewers.update(refs)

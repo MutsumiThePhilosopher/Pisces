@@ -64,7 +64,7 @@ class PendingTicket(unittest.IsolatedAsyncioTestCase):
         g = Box(
             inbox=Box(deps=Box(valid=Mock(return_value=True))),
             cfg=Box(unified_agency=False),
-            grant=Box(managed_image=True, policy_version=MIXED),
+            grant=Box(managed_image=True, policy_version=MIXED, event_dm=False),
         )
         self.dm = Box(
             error=None,
@@ -78,6 +78,13 @@ class PendingTicket(unittest.IsolatedAsyncioTestCase):
             queued=asyncio.Event(),
             ready=Mock(return_value=[]),
         )
+
+    async def test_event_inbox_never_reauthorizes_a_reply(self):
+        self.dm.g.grant.event_dm=True
+        with self.assertRaisesRegex(Rejected,"event_dm_scope"):
+            await Paired.reauthorize(self.dm)
+        self.dm.j.emit.assert_not_called()
+        self.assertFalse(self.dm.queued.is_set())
 
     async def test_unified_agency_cannot_enter_legacy_reply_catchup(self):
         self.dm.g.cfg.unified_agency = True

@@ -162,6 +162,7 @@ class Compiler:
         require(g.id == j.grant and binding["thread"] == inv.thread, "grant_scope")
         self.control.check(inv.role)
         primary = inv.role == "monolith"
+        probe = bool(binding.get("read_test"))
         b = g.backends[binding["provider"]]
         options = g.choices(b.provider, inv.role)
         wide=g.native_history
@@ -206,6 +207,14 @@ class Compiler:
                     "Incoming messages are ordinary observations. No reply is due. "
                     "You can continue your work, stay silent or choose an available share. "
                     "Only a delivery receipt establishes that you sent anything.")
+        if primary and not probe and g.research_inbox:
+            data["orientation"]["research"] = (
+                "You are the current author. Shared workspace and H02 estimates are context, not duties. "
+                "If a check repeats without new evidence, you may change the question, try a public source, "
+                "make something, or set it aside. Local semantic recall uses a limited bilingual lexicon. "
+                "pisces-h01 help describes world propose, belief revise, imagine, episode link, relation propose "
+                "and predict register/list. Predictions need a measurable target. Link the returned prediction "
+                "id as work artifact evidence for later calibration. Hypotheses are not observations.")
         wake_actions = []
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
@@ -245,7 +254,6 @@ class Compiler:
             b.allows(labels,inv.role)
             included.append(dict(kind="tool_feedback",refs=[refused.ref],hash=hashed(message),
                                  domains=sorted(refused.domains)))
-        probe = bool(binding.get("read_test"))
         first=None
         if g.paired_dm and not probe:
             from .communication import CONVERSATION, offer
@@ -547,7 +555,8 @@ class Compiler:
                 del data["image_workspace"]
                 data.pop("image_recall_citations",None)
                 omitted.append(dict(kind="image_workspace",why="capacity"))
-        if shared_view and not probe and (inv.role=="responder" or first):
+        if shared_view and not probe and (inv.role=="responder" or first
+                                          or g.research_inbox and primary and "image_workspace" in data):
             from .cognitive_view import SCHEMA, workspace_carrier
             view_fields=(("work","shared_working_memory"),("focus","shared_focus"),
                          ("workspace","shared_workspace"))

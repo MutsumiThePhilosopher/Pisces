@@ -96,19 +96,51 @@ def activity(j, tid):
     return result,proofs
 
 
-def project(j, grant, inv, backend, board):
-    """Only the threads named by this signed paired message can contribute."""
+def selected_subject(j,grant,reader,backend,board,card,reference):
+    """A continuation selected for this reader is the only non-reply bridge."""
+    from .common_workspace import eligible,publication,shared_reader
+    if not (board and board.g.grant==grant and board.j is j and shared_reader(board,reader)
+            and grant.backends.get(backend.provider)==backend):
+        return None
+    selected=j.get("cursor","board")
+    row=j.get("workspace",card)
+    if not (selected and card in selected.data["selected"] and row
+            and row.data["content"]["kind"]=="common_continuation"
+            and eligible(board,card,row,reader,"monolith",backend.domains)):
+        return None
+    target=row.data["content"]["target"]
+    proof=publication(board,card,row,reader)
+    if target!=reader and proof and proof[0]==reference and not j.get("migration",target):
+        return target
+
+
+def project(j, grant, inv, backend, board, *, frame=None):
+    """Follow a signed paired request or one elected, visible continuation."""
     with j._mutex:
-        auth=authorized_reply(j,grant,inv,backend)
-        if auth is None:
-            return {}
-        ident,reply,obs=auth
+        if grant.research_inbox:
+            if inv.role!="monolith" or not frame or not frame.get("common_projection"):
+                return {}
+            for item in frame["native_cards"]:
+                subject=selected_subject(j,grant,inv.thread,backend,board,item["id"],item["ref"])
+                if subject:
+                    anchor=dict(election=item["id"],publication=item["ref"])
+                    subjects=[subject]
+                    base=[item["ref"]]
+                    break
+            else:
+                return {}
+        else:
+            auth=authorized_reply(j,grant,inv,backend)
+            if auth is None:
+                return {}
+            ident,reply,obs=auth
+            anchor=dict(reply=ident,observation=obs.ref)
+            subjects=[tid for tid in obs.data["observation"]["threads"] if tid!=reply.data["thread"]]
+            base=[reply.ref,obs.ref]
         allowed=set(backend.domains)
         revoked=retired_steps(j)
-        subjects=[tid for tid in obs.data["observation"]["threads"] if tid!=reply.data["thread"]]
         items=dict(work=[],focus=[],workspace=[])
         own_refs={}
-        base=[reply.ref,obs.ref]
         for tid in subjects:
             t,w=j.get("thread",tid),j.get("workset",tid)
             if not t or not w or j.get("followup",tid):
@@ -119,7 +151,7 @@ def project(j, grant, inv, backend, board):
             # Reserving this request changes its own service state immediately.
             if tid!=inv.thread and sources_in(j,proofs,allowed,revoked):
                 items["focus"].append(dict(value=focus,refs=base+proofs,
-                    binding=dict(reply=ident,observation=obs.ref,thread=tid,
+                    binding=dict(**anchor,thread=tid,
                                  thread_ref=t.ref,focus=focus,focus_proofs=proofs)))
             deps=w.data["versions"]
             all_sources=[*w.data["coverage"],*w.data["origins"],*w.data["receipts"]]
@@ -145,10 +177,11 @@ def project(j, grant, inv, backend, board):
             proof=list(dict.fromkeys([*base,t.ref,w.ref,*all_sources,*claim_refs]))
             own_refs[w.ref]=(tid,t.ref,proof)
             items["work"].append(dict(value=value,refs=proof,dependencies=list(deps),
-                binding=dict(reply=ident,observation=obs.ref,thread=tid,thread_ref=t.ref,
+                binding=dict(**anchor,thread=tid,thread_ref=t.ref,
                              work_ref=w.ref,impression=bool(claim))))
         cursor=j.get("cursor","board")
-        if board and cursor and board.cfg.broadcast:
+        # Joined readers already have the exact elected image on their wire.
+        if board and cursor and board.cfg.broadcast and not grant.research_inbox:
             for bid in cursor.data["selected"]:
                 row=j.get("workspace",bid)
                 if not row or not board.alive(row,bid):
@@ -174,7 +207,7 @@ def project(j, grant, inv, backend, board):
                     value=dict(id=bid,ref=coordinate,kind=card["kind"],data=card["data"]),
                     refs=list(dict.fromkeys([*basis,coordinate,*reported])),
                     dependencies=list(row.data["dependencies"]),
-                    binding=dict(reply=ident,observation=obs.ref,thread=tid,thread_ref=thread_ref,
+                    binding=dict(**anchor,thread=tid,thread_ref=thread_ref,
                                  work_ref=match,card=bid,card_ref=coordinate)))
         for entries in items.values():
             for item in entries:
@@ -244,13 +277,20 @@ def live(j, e, part, board):
     with j._mutex:
         p=part["view"]
         domains=set(part["domains"])
-        reply=j.get("reply",p["reply"])
-        obs=j.get("inbox",reply.data["source"]) if reply else None
-        if not (reply and obs and obs.ref==p["observation"] and
-                reply.data["grant"]==e["grant"]==j.grant and reply.data["epoch"]==e["epoch"] and
-                reply.data.get("author" if e["role"]=="monolith" else "thread")==e["thread"] and feedback.live(j,reply.data)
-                and p["thread"] in obs.data["observation"]["threads"]):
-            return False
+        if "election" in p:
+            if (not board or e["role"]!="monolith" or e["grant"]!=j.grant or e["epoch"]!=j.epoch
+                    or p.get("publication") not in part["refs"] or "reply" in p
+                    or selected_subject(j,board.g.grant,e["thread"],board.g.grant.backends[e["provider"]],
+                                        board,p["election"],p["publication"])!=p["thread"]):
+                return False
+        else:
+            reply=j.get("reply",p["reply"])
+            obs=j.get("inbox",reply.data["source"]) if reply else None
+            if not (reply and obs and obs.ref==p["observation"] and
+                    reply.data["grant"]==e["grant"]==j.grant and reply.data["epoch"]==e["epoch"] and
+                    reply.data.get("author" if e["role"]=="monolith" else "thread")==e["thread"] and feedback.live(j,reply.data)
+                    and p["thread"] in obs.data["observation"]["threads"]):
+                return False
         t,w=j.get("thread",p["thread"]),j.get("workset",p["thread"])
         if not t or not w or j.get("followup",p["thread"]):
             return False

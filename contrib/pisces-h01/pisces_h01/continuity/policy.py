@@ -248,19 +248,20 @@ class Grant:
             integer(self.web_reads, 0, MAX_READS)
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
-        require(not self.scheduling.h02_dynamics or self.purpose=="synthetic" and not self.paired_dm
+        joined = self.research_inbox
+        require(joined or not self.scheduling.h02_dynamics or self.purpose=="synthetic" and not self.paired_dm
                 and self.scheduling.image_cognition and self.scheduling.broadcast
                 and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles),
                 "h02_scope")
-        require(not self.scheduling.measured_routing or self.purpose=="synthetic"
+        require(joined or not self.scheduling.measured_routing or self.purpose=="synthetic"
                 and self.scheduling.image_cognition and not self.paired_dm
                 and all(set(p.domains)=={"synthetic"} for p in self.profiles),"measured_routing_scope")
         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
         require(not self.event_dm or (self.paired_dm and not self.scheduling.unified_agency
                 and not self.followups and not self.coalesce_ms), "event_dm_scope")
-        require(not self.scheduling.common_projection or self.purpose=="synthetic" and (not self.paired_dm or self.scheduling.shared_mind)
+        require(joined or not self.scheduling.common_projection or self.purpose=="synthetic" and (not self.paired_dm or self.scheduling.shared_mind)
                 and all(set(p.domains)<=PUBLIC for p in self.profiles),"common_projection_scope")
-        require(not (self.scheduling.common_projection and self.scheduling.image_recall)
+        require(joined or not (self.scheduling.common_projection and self.scheduling.image_recall)
                 or (self.purpose=="synthetic" and self.paired_dm and self.scheduling.shared_mind
                     and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles)),
                 "common_projection_scope")
@@ -341,6 +342,19 @@ class Grant:
                         p.provider=="codex" and p.target in meter.TERRA_PROFILES) for p in self.profiles)
                 and self.scheduling.background==3 and self.scheduling.broadcast
                 and self.receive in FLASH_STREAMS and self.effort=="max")
+
+    @property
+    def research_inbox(self):
+        """One exact, signed feature set. No independent paired experiment switches."""
+        cfg = self.scheduling
+        return (self.event_dm and not self.followups and not self.coalesce_ms
+                and cfg.h02_dynamics and cfg.measured_routing and cfg.shared_mind
+                and cfg.common_projection and not cfg.unified_agency
+                and cfg.exploration and cfg.worksets and not cfg.h02_local_only
+                and self.managed_image and not self.steering and not self.auxiliary
+                and len(self.profiles)==2
+                and (self.purpose=="private" and type(self) is PublicGrant
+                     or self.purpose=="synthetic" and all(p.domains==("synthetic",) for p in self.profiles)))
 
     @property
     def native_history(self):

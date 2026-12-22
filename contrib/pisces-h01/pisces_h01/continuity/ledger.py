@@ -415,12 +415,20 @@ class Ledger:
             if read_loan:
                 read_loan.check(read_loan.owner.g,envelope=e,manifest=m)
             history_refs=[]
-            if routing is not None and g.scheduling.measured_routing and set(m["domains"])=={"synthetic"}:
+            if (routing is not None and g.scheduling.measured_routing and
+                    (set(m["domains"])=={"synthetic"} or g.research_inbox
+                     and set(m["domains"])<=set(b.domains))):
                 current,work=Threads(self.j).get(e["thread"])
                 if routing["guard"]==dict(thread=current.ref,workset=work.ref):
                     entry["routing"]={k:v for k,v in routing.items() if k!="guard"}
                     update[0]=change("unit",e["request"],None,entry)
                     history_refs=[ref for v in routing.get("observed",{}).values() for ref in v["refs"]]
+                    if g.research_inbox and any(not set(self.j.events[ref]["domains"])<=set(m["domains"])
+                                                for ref in history_refs):
+                        # Do not import another domain's evidence into this reservation.
+                        entry["routing"].pop("observed",None)
+                        history_refs=[]
+                        update[0]=change("unit",e["request"],None,entry)
             return self.j.emit("compute.reserved", update, list(dict.fromkeys([t.ref, *m["refs"],*history_refs])),
                                dict(request=e["request"], arbitration=arbitration), domains=m["domains"])
 

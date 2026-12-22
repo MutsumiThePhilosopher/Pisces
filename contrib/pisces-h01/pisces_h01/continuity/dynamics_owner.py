@@ -1,4 +1,4 @@
-"""Opt-in synthetic H02 owner adapter. One existing journal, no independent timer."""
+"""Opt-in H02 owner adapter. One existing journal, no independent timer."""
 from dataclasses import asdict, replace
 from ..codec import key
 from .journal import change
@@ -34,15 +34,20 @@ class DynamicsOwner:
         allowed=g.grant.backends[g.grant.primary].domains
         nodes=[]
         links=[]
+        # A newly opened subject can have an empty workset. Its signed work
+        # revision is enough for its own resource view, not for a nomination.
+        runtime=j.get("runtime",j.grant) if g.grant.research_inbox else None
+        subject=runtime.data.get("subject") if runtime else None
         # Bounded current-source graph only, not a history scan.
         def admitted(k,r):
             w=j.get("workset",k)
             material=w.data["material"] if w else {}
             return (r.data["state"] in ("runnable","dormant") and w and
                     set(r.domains+w.domains)<=set(allowed) and not j.get("migration",k) and
-                    not j.get("followup",k) and any(material.get(f) for f in
-                    ("impression","goal","note","next_action","questions","open","continuations")))
-        ids=sorted(k for (c,k),r in j.records.items() if c=="thread" and admitted(k,r))
+                    not j.get("followup",k) and (k==subject or any(material.get(f) for f in
+                    ("impression","goal","note","next_action","questions","open","continuations"))))
+        ids=sorted((k for (c,k),r in j.records.items() if c=="thread" and admitted(k,r)),
+                   key=lambda k:(k!=subject,k))
         for tid in ids[:g.cfg.queue*2]:
             t,w=j.get("thread",tid),j.get("workset",tid)
             if (not t or not w or t.data["state"] not in ("runnable","dormant")
@@ -51,7 +56,7 @@ class DynamicsOwner:
                 continue
             material=w.data["material"]
             im=material.get("impression",{})
-            if not im and not any(material.get(k) for k in
+            if tid!=subject and not im and not any(material.get(k) for k in
                           ("goal","note","next_action","questions","open","continuations")):
                 continue
             roots=tuple(dict.fromkeys((w.ref,*im.get("supports",()),*im.get("challenges",()))))
@@ -74,6 +79,8 @@ class DynamicsOwner:
         # UNKNOWN and self-reported success do not generate observations.
         j,g=self.j,self.g
         allowed=g.grant.backends[g.grant.primary].domains
+        if g.grant.research_inbox:
+            return self.native_feedback(s,allowed)
         row,_,history=g.image_cognition._idle_state()
         if not row or not set(row.domains)<=set(allowed):
             return (),{},None
@@ -105,6 +112,44 @@ class DynamicsOwner:
                                           gain=1. if outcome=="useful" else 0.),roots)
         rows=sorted(entries.items())[:MAX_FEEDBACK]
         return tuple(x[1][0] for x in rows),{seq:x[1] for seq,x in rows},row.ref
+
+    def native_feedback(self,s,allowed):
+        """Only independently comparable signed service pairs can change saturation."""
+        from .native_reading import compare
+        j=self.j
+        entries={}
+        for node in s.nodes:
+            row=j.get("queue",node.id)
+            if not row or not set(row.domains)<=set(allowed):
+                continue
+            data=row.data
+            refs=data.get("observed_services",())
+            if len(refs)!=2 or data.get("observation") not in ("unchanged","useful"):
+                continue
+            a,b=refs
+            seq=j.events[b]["seq"]
+            if (seq<=s.watermark or j.events[a]["seq"]<j.events[node.refs[0]]["seq"]
+                    or j.events[row.ref]["kind"]!="runtime.clock"
+                    or j.events[row.ref]["seq"]<=seq):
+                continue
+            # Recover exact ids from immutable changes, not from incoming text.
+            previous=[c["id"] for c in j.detail(a)["changes"] if c["collection"]=="service"]
+            if len(previous)!=1:
+                continue
+            before=j.get("service",previous[0])
+            after=j.get("service",data["through"])
+            if not (before and after and after.data["thread"]==node.id
+                    and before.ref==a and after.ref==b):
+                continue
+            label,verified=compare(j,before,after,allowed)
+            if verified!=(a,b) or label!=data["observation"]:
+                continue
+            changed=label=="useful"
+            entries[seq]=(Observation(seq,b,node=node.id,kind="gain" if changed else "repeat",
+                                      gain=float(changed)),(a,b),row.ref)
+        rows=sorted(entries.items())[:MAX_FEEDBACK]
+        return (tuple(x[0] for _,x in rows),{seq:x[1] for seq,x in rows},
+                rows[-1][1][2] if rows else None)
 
     def permitted(self):
         g=self.g

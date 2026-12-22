@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 from deep_fixture import call, chat
 from native import BASE
+from pisces_h01 import limits
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.communication import literal
 from pisces_h01.continuity.journal import uuid4
@@ -62,7 +63,16 @@ class InboxPeriod(unittest.TestCase):
     def test_arrival_then_one_explicit_share(self):
         self.exercise(True)
 
-    def exercise(self, share):
+    def test_joined_inbox_competes_without_forcing_reply(self):
+        self.exercise(False, joined=True)
+
+    def test_joined_author_can_volunteer_one_share(self):
+        self.exercise(True, joined=True)
+
+    def test_joined_new_subject_uses_second_lane_without_moving_first(self):
+        self.exercise(False, joined=True, cross=True)
+
+    def exercise(self, share, *, joined=False, cross=False):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp).resolve()
             slot = base/"slot"
@@ -85,10 +95,15 @@ class InboxPeriod(unittest.TestCase):
             seen = []
             received = asyncio.Event()
             def configure(window):
-                simulate(window)
+                simulate(window,rounds=5 if cross else 1)
                 g = window.grant
                 self.assertTrue(g.managed_image and g.purpose=="synthetic")
-                window.grant = replace(g, event_dm=True, coalesce_ms=0, followups=False)
+                cfg = g.scheduling
+                if joined:
+                    cfg = replace(cfg, shared_mind=True, common_projection=True,
+                                  measured_routing=True, h02_dynamics=True)
+                window.grant = replace(g, event_dm=True, coalesce_ms=0, followups=False, scheduling=cfg)
+                self.assertEqual(window.grant.research_inbox, joined)
             def transport(period, stack):
                 fake = store(period, stack)
                 original = fake.rpc
@@ -113,7 +128,9 @@ class InboxPeriod(unittest.TestCase):
             def model(raw):
                 marker = read(confirmed(json.loads(raw)["messages"]))
                 seen.append(marker)
-                if len(seen)==1:
+                if cross and len(seen)==1:
+                    code = """printf %s '{"goal":"Compare the two shores","next_action":"Sketch the west bank"}' | continuity keep"""
+                elif len(seen)==1:
                     code = "printf '%s' lake > shore"
                 elif len(seen)==2 and share:
                     code = literal("share", "The water is calm.")
@@ -128,7 +145,8 @@ class InboxPeriod(unittest.TestCase):
                     started.append(request)
                     await asyncio.wait_for(received.wait(), 30)
                 return await exchange(service, request, body, profile, opts, fence, submit, feed)
-            with (patch.object(owner.Window, "simulation", configure),
+            with (patch.object(limits, "operator", return_value=limits.Limits(rest_seconds=0 if cross else 300)),
+                  patch.object(owner.Window, "simulation", configure),
                   patch.object(owner, "offline_store", transport),
                   patch.object(period_flash.Service, "exchange", during),
                   patch.object(period_mail.Mailbox, "arrived", accept)):
@@ -139,25 +157,57 @@ class InboxPeriod(unittest.TestCase):
             self.assertTrue(result["replay_matches"])
             self.assertFalse(result["external"] or result["charged"] or result["provider_turns"])
             self.assertFalse(result["mail"]["sent"] or result["mail"]["unknown"])
-            self.assertEqual(result["mail"]["simulated"], int(share))
+            # The stock offline-codex peer explicitly emits one share when
+            # first offered that capability. The silent Flash fixture does not.
+            expected=int(share or cross)
+            self.assertEqual(result["mail"]["simulated"], expected)
             self.assertEqual(result["mail"]["received"], 1)
-            self.assertEqual(len(seen), 2+int(share))
+            if not cross:
+                self.assertEqual(len(seen), 2+int(share))
             self.assertFalse(seen[0]["deltas"])
+            if joined:
+                self.assertIn("predict register", seen[0]["orientation"]["research"])
+                self.assertTrue(any("h02_state" in x for x in seen))
+                first_id=owner.read(path/"reservation-001")["request"]
+                complete=[row["data"] for row in changes(slot,2,"unit")
+                          if row["data"]["grant"]==drained["grant"] and row["data"]["state"]=="completed"]
+                initial,=[row for row in complete if row["request"]==first_id]
+                self.assertEqual(initial.get("routing",{}).get("basis"),"first_exploration",
+                                 [("routing" in x,x["request"]==first_id) for x in complete])
+                same=[x for x in complete if x["thread"]==initial["thread"] and x["role"]=="monolith"]
+                self.assertTrue(all("routing" not in x for x in same if x["request"]!=first_id))
+                self.assertEqual({x["provider"] for x in same},{"deepseek"})
+                if cross:
+                    fresh=[x for x in complete if x["thread"]!=initial["thread"] and x["role"]=="monolith"]
+                    self.assertTrue(any(x["provider"]=="codex" and x.get("routing",{}).get("basis")=="quota"
+                                        for x in fresh), [(x["role"],x["provider"]) for x in complete])
+                    self.assertTrue(any(part["kind"]=="image_workspace" and part.get("common_projection")
+                                        for x in complete for part in x["manifest"]["included"]))
+                    sent=[row["data"] for row in changes(slot,2,"part")
+                          if row["data"]["grant"]==drained["grant"] and row["data"]["state"]=="simulated"]
+                    self.assertEqual([x["purpose"] for x in sent],["share"])
+                    self.assertTrue(any(x["provider"]=="codex" and x["request"]==sent[0]["request"]
+                                        for x in fresh))
+                    evidence=[part["kind"] for x in fresh for part in x["manifest"]["included"]]
+                    self.assertIn("shared_working_memory",evidence)
+                    self.assertIn("shared_focus",evidence)
             self.assertEqual([x["content"] for x in seen[1]["deltas"] if x["source"]=="paired.dm"],
                              ["Compare the endings."])
             self.assertEqual(seen[1]["communication"]["operation"], "share")
             self.assertFalse(any(row["data"]["grant"]==drained["grant"]
                                  for row in changes(slot, 2, "reply")))
             reservations = [owner.read(p) for p in sorted(path.glob("reservation-*"))]
-            self.assertEqual([x["role"] for x in reservations], ["monolith"]*len(seen))
-            self.assertEqual([x["provider"] for x in reservations], ["deepseek"]*len(seen))
-            self.assertEqual(len(list(path.glob("mail-attempt-*"))), int(share))
+            self.assertFalse(any(x["role"] in ("responder","notes") for x in reservations))
+            if not cross:
+                self.assertEqual([x["role"] for x in reservations], ["monolith"]*len(seen))
+                self.assertEqual([x["provider"] for x in reservations], ["deepseek"]*len(seen))
+            self.assertEqual(len(list(path.glob("mail-attempt-*"))), expected)
             self.assertTrue(private_log(slot,2).startswith(before))
             self.assertEqual(guard, (slot/"guard").read_bytes())
             stats = launch("status")
             self.assertTrue(stats["archived"] and not stats["unresolved"])
             self.assertEqual(stats["messages"]["reply"], 0)
-            self.assertEqual(stats["messages"]["share"], int(share))
+            self.assertEqual(stats["messages"]["share"], expected)
             after = launch("preflight")
             self.assertTrue(after["ready"])
             self.assertEqual((after["root"], after["continuity_digest"]), (root, result["digest"]))

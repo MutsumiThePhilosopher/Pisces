@@ -536,10 +536,11 @@ def funded_boundary(folder,auth,info,g,older,seal):
     if epoch.resume.public_hold(obj):
         require("terminal" in auth and crossing == first, "recap_hold")
         approval=epoch.resume.review.for_terms(obj)
-        if approval is epoch.resume.review.NOTES:
+        if approval in (epoch.resume.review.NOTES, epoch.resume.review.JOIN):
             require(carry.get("isolated_tokens")== (approval.prior_holds+1)*span.TERRA_HOLD,
                     "notes_hold")
-        expected=(epoch.resume.review.NOTES_ALLOW if approval is epoch.resume.review.NOTES
+        expected=(epoch.resume.review.JOIN_ALLOW if approval is epoch.resume.review.JOIN
+                  else epoch.resume.review.NOTES_ALLOW if approval is epoch.resume.review.NOTES
                   else epoch.resume.review.ALLOW if approval else epoch.resume.RECAP)
     if policy is epoch.public_read:
         require("terminal" in auth and crossing==first and

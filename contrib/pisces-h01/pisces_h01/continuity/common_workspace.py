@@ -1,4 +1,4 @@
-"""Scoped synthetic proof of one native Workspace election, not another board.
+"""Scoped proof of one native workspace election.
 
 Only the existing Workspace publisher ranks and signs. This module nominates
 native source coordinates before its capacity cut, then filters that one
@@ -317,6 +317,19 @@ def pool(board, items, now, cap, reader=None, audit=None):
     return result
 
 
+def shared_reader(board,thread):
+    """Only the currently admitted author on the signed research channel."""
+    g,j=board.g,board.j
+    if not (thread and g.grant.research_inbox and g.grant.id==j.grant
+            and j.control.identity.name=="pisces" and j.control.cfg["identity_scope"]=="single_user"
+            and g._paired_image_transport()):
+        return False
+    runtime=j.get("runtime",j.grant)
+    return bool(runtime and runtime.data.get("epoch")==j.epoch
+                and runtime.data.get("state")=="admitted" and runtime.data.get("subject")==thread
+                and not j.get("migration",thread) and not j.get("followup",thread))
+
+
 def source_current(board, item, thread=None):
     """For native additions, verify the exact current source and recipient."""
     j,g=board.j,board.g
@@ -341,7 +354,8 @@ def source_current(board, item, thread=None):
         t,w=j.get("thread",target),j.get("workset",target)
         if (not in_scope(g,t) or not in_scope(g,w) or t.data["state"]=="archived"
                 or j.get("followup",target) or j.get("migration",target)
-                or thread not in (None,target) or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
+                or thread not in (None,target) and not shared_reader(board,thread)
+                or item["refs"]!=list(dict.fromkeys([w.ref,t.ref]))):
             return False
         intent=saved_intention(t,w)
         return bool(intent and item["data"]==intent)
@@ -502,6 +516,8 @@ def carrier(ident,row,thread,proof=None):
         body=dict(hit,match=reader["match"],source_refs=evidence)
     else:
         body=dict(item["data"],source_refs=item["refs"])
+        if item["kind"]=="common_continuation" and item["target"]!=thread:
+            body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
         if kind=="explore":
             # Wire readout is a compact estimate, not exact source storage.
             # Avoid rendering long decimal runs as card-like text.
@@ -529,15 +545,21 @@ def frame(board, inv, profile, slots, byte_cap):
         cards,origins,deps=[],[],{}
         recalls,recall_sources,recall_claims,recall_intentions={},{},{},{}
         background=None
+        shared=False
         for ident in selected.data["selected"]:
             row=j.get("workspace",ident)
             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
+                continue
+            item=row.data["content"]
+            other=item["kind"]=="common_continuation" and item["target"]!=inv.thread
+            if other and shared:
                 continue
             card,origin=carrier(ident,row,inv.thread,publication(board,ident,row,inv.thread) if g.cfg.common_projection else None)
             if len(cards)>=slots or charge([*cards,card])>byte_cap:
                 # Local packing/filtering only. Never choose an unelected replacement.
                 continue
             cards.append(card)
+            shared=shared or other
             origins.append(origin)
             deps.update(row.data["dependencies"])
             if row.data["content"]["kind"]=="common_reflection":

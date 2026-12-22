@@ -25,6 +25,7 @@ from . import period_cadence as cadence
 
 UNIFIED="pisces.unified-agency/1"
 EVENTS="pisces.inbox-events/1"
+JOINED=resume.review.JOIN_MODE
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
@@ -50,8 +51,10 @@ def check_agency(terms,carry,grant):
                 and grant.initiative_limit==terms.get("initiatives")==UNLIMITED,
                 "initiative_authority")
     if grant.scheduling.unified_agency or grant.event_dm:
-        expected = EVENTS if grant.event_dm else UNIFIED
+        expected = JOINED if grant.research_inbox else EVENTS if grant.event_dm else UNIFIED
         require(grant.managed_image and terms.get("schema") in SCHEMAS
+                and (expected!=JOINED or resume.explicit(terms)
+                     and resume.review.for_terms(terms) is resume.review.JOIN)
                 and terms.get("owl")==carry.get("owl")==OWL
                 and terms.get("agency")==carry.get("agency")==expected,"agency_authority")
     else:
@@ -79,10 +82,14 @@ def metered(obj,balance):
 
 
 def same_scope(obj,parent):
-    """Only a new funding approval can change display or sharing scope."""
-    if "agency" in obj and (obj["agency"] not in (UNIFIED, EVENTS) or obj.get("owl")!=OWL):
+    """Keep the original display and sharing scope across a reviewed mode change."""
+    if "agency" in obj and (obj["agency"] not in (UNIFIED, EVENTS, JOINED) or obj.get("owl")!=OWL):
         return False
-    if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
+    transition=(resume.review.for_terms(obj) is resume.review.JOIN and resume.explicit(obj)
+                and hashed(parent)==resume.review.JOIN.parent)
+    if obj.get("agency")==JOINED and not transition:
+        return False
+    if obj["schema"]!=NEW and not transition and obj.get("agency")!=parent.get("agency"):
         return False
     unlimited=obj["initiatives"]==UNLIMITED
     if unlimited and obj.get("owl")!=OWL:

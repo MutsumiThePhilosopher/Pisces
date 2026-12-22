@@ -9,6 +9,8 @@ from ..codec import hashed
 
 ALLOW = "reviewed-response-same-funds"
 NOTES_ALLOW = "reviewed-notes-same-window"
+JOIN_ALLOW = "reviewed-inbox-same-window"
+JOIN_MODE = "pisces.research-inbox/1"
 
 
 @dataclass(frozen=True)
@@ -50,7 +52,23 @@ NOTES = Review(
 )
 
 
+JOIN = Review(
+    generation=77, epoch=35, closed=1797939563, authorized=1797942578,
+    until=1797948000, prior_holds=5,
+    parent="93c703f4e1dc085a7a11ed7449b80c9aab1316fb137279b3095e56fab4a94047",
+    outer="11304dd3ab0e4d4643ec29c24b9ed264ec7ba15a92a89ce071e7449d8edda64e",
+    anchor="30b5427424bd238f63b6dc0a10cea51e311ff46947b4b7f2cd3df288bd035cae",
+    receipt="772122098ebc089b0fdb1d0061f0652b4b3d8066fd24938f9ae6de549c47aae6",
+    proof="e3ce4a1ecd376354f549faeabcc90481d0d1a017290539f08c40ae859545e0a9",
+)
+
+
 def for_terms(obj):
+    if obj.get("allow") == JOIN_ALLOW:
+        if (type(obj.get("generation")) is int and obj["generation"] == JOIN.generation
+                and obj.get("reviewed") == JOIN.proof and obj.get("agency") == JOIN_MODE):
+            return JOIN
+        return None
     if obj.get("allow") == NOTES_ALLOW:
         if (type(obj.get("generation")) is int and obj["generation"] == NOTES.generation
                 and obj.get("reviewed") == NOTES.proof):
@@ -71,5 +89,5 @@ def for_proof(proof):
     if not isinstance(proof, dict) or proof.get("responder") is not True:
         return None
     fingerprint = hashed(proof)
-    return next((a for a in APPROVED if fingerprint == a.proof
+    return next((a for a in (*APPROVED, JOIN) if fingerprint == a.proof
                  and proof.get("receipt") == a.receipt and proof.get("epoch") == a.epoch), None)

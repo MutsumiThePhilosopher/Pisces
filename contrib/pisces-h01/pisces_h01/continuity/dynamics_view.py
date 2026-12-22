@@ -1,4 +1,4 @@
-"""Compact per-thread, explicitly synthetic H02 snapshot provenance.
+"""Compact per-thread H02 snapshot provenance.
 
 No state mutation, new source authority or effect permission. Dynamic numeric
 changes after capture do not invalidate the historical observed snapshot.
@@ -61,7 +61,10 @@ def live(g,part,thread,allowed):
         return False
 
 def present(g,thread,allowed):
-    if not g.dynamics or g.dynamics.degraded or set(allowed)!={"synthetic"}:
+    if not g.dynamics or g.dynamics.degraded:
+        return None
+    if set(allowed)!={"synthetic"} and not (g.grant.research_inbox
+            and g.j._domain=="private" and set(allowed)==set(g.grant.profiles[0].domains)):
         return None
     row=g.j.get("cursor",g.dynamics.id)
     if not row:return None
