@@ -1,0 +1,49 @@
+#!/usr/bin/python3 -ISB
+"""Local administrative readout of one stored provider field. No listener."""
+
+import argparse
+import os
+import resource
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sandbox.developer_view import execute
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("slot")
+    parser.add_argument("--generation", type=int, help="Defaults to the current or last sealed generation")
+    command = parser.add_mutually_exclusive_group(required=True)
+    for action in ("enable", "disable", "status", "list"):
+        command.add_argument("--" + action, dest="mode", action="store_const", const=action)
+    command.add_argument("--read", type=int, metavar="N", help="Write exactly one complete UTF-8 field")
+    command.add_argument(
+        "--partial", type=int, metavar="N", help="Write just the current streaming snapshot"
+    )
+    args = parser.parse_args()
+    mode = args.mode
+    n = None
+    if args.read is not None:
+        mode, n = "read", args.read
+    if args.partial is not None:
+        mode, n = "partial", args.partial
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.umask(0o077)
+    try:
+        # Model text is untrusted. Keep unescaped terminal control sequences off a tty.
+        if n is not None and sys.stdout.isatty():
+            sys.stderr.write("Pipe the provider field to a trusted text reader.\n")
+            return 2
+        data = execute(args.slot, mode, generation=args.generation, n=n)
+        sys.stdout.buffer.write(data)
+        sys.stdout.buffer.flush()
+        return 0
+    except Exception:  # noqa: BLE001 - never include record data or paths on stderr.
+        sys.stderr.write("Developer view unavailable or access denied.\n")
+        return 4
+
+
+if __name__ == "__main__":
+    sys.exit(main())
