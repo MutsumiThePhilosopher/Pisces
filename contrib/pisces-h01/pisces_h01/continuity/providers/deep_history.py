@@ -140,11 +140,14 @@ def world_bindings(manifest):
     return refs
 
 
-def world_live(gate, refs):
+def world_live(gate, refs, envelope=None):
     if not refs:
         return True
     if getattr(gate,"compiler",None) is None or gate.compiler.workspace is None:
         return False
+    if getattr(getattr(gate,"cfg",None),"common_projection",False):
+        from ..common_workspace import published_world_live
+        return published_world_live(gate.compiler.workspace,envelope,refs)
     j=gate.j
     with j._mutex:
         for ident, ref in refs.items():

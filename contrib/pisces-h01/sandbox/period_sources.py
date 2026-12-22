@@ -36,7 +36,7 @@ def validate(activity,previous):
             activity.sending()
         except Rejected:
             return False,False,False
-        if not world_live(gate,current):
+        if not world_live(gate,current,activity.e):
             return False,False,False
         if previous is None:
             return True,True,True
@@ -44,7 +44,7 @@ def validate(activity,previous):
         require(activity.e["provider"]=="deepseek" and
                 set(previous["domains"])<=set(activity.profile.domains),"image_domains")
         return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],previous.get("intentions",{})),
-                world_live(gate,previous["world"]))
+                world_live(gate,previous["world"],activity.e))
 
 
 async def respond(remote,packet,activity,row):

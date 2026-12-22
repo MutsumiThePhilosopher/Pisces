@@ -63,8 +63,15 @@ for line in sys.stdin:
             elif op=="reply" and marker["role"]=="monolith":
                 assert "Compare the endings." in str(marker["deltas"])
                 assert marker["communication"]["owner"]=="monolith"
+                # The initial paired question cannot itself be a public
+                # board nomination. Give the next call a genuine workset
+                # revision through the same local tool as the managed owner.
                 code=("continuity reply <<'MESSAGE'\nThere are two endings.\n[[next]]\nBoth include the letter.\nMESSAGE"
-                      if "two chapters" in req else "printf 'two chapters'")
+                      if "two chapters" in req else
+                      """continuity keep <<'INPUT'
+{"continuations":["Check which chapter contains the letter."]}
+INPUT
+printf 'two chapters'""")
                 body=chr(96)*3+"bash\n"+code+"\n"+chr(96)*3
             elif op=="reply":
                 body=("The preceding chapter has another ending." if "Consider the earlier chapter as well." in req

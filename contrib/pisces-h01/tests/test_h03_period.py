@@ -107,6 +107,10 @@ class SealedUnified(unittest.TestCase):
             if common:
                 self.assertTrue(projection_parts,"signed common projection was not actually presented")
                 self.assertTrue(all("common_board" not in p for p in projection_parts))
+                self.assertTrue(any(p["native_cards"] and p["refs"] for p in projection_parts))
+                from test_period_vault import changes
+                self.assertTrue(any(r["data"]["content"]["kind"]=="common_continuation"
+                                    and r["data"].get("publication") for r in changes(slot,2,"workspace")))
             self.assertEqual(len(start),1)
             self.assertEqual(len(ack),2)
             self.assertTrue(first_inputs)

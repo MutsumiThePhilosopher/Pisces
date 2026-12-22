@@ -44,6 +44,14 @@ class PairedCommonProjection(AsyncCase):
                 publication=cursor.data["publications"][common["id"]]
                 image,=[x for x in pkt.manifest["included"] if x["kind"]=="image_workspace"]
                 self.assertTrue(image["common_projection"])
+                from pisces_h01.continuity.providers.deep_history import world_bindings,world_live
+                roots=world_bindings(pkt.manifest)
+                self.assertEqual(roots[common["id"]],publication)
+                self.assertTrue(world_live(g,roots,pkt.envelope))
+                self.assertFalse(world_live(g,roots))
+                self.assertFalse(world_live(g,roots,dict(pkt.envelope,thread=other)))
+                self.assertFalse(world_live(g,roots,dict(pkt.envelope,epoch=j.epoch+1)))
+                self.assertFalse(world_live(g,{common["id"]:j.get("workspace",common["id"]).ref},pkt.envelope))
                 self.assertEqual(j.get("access",seen(t,common["id"])).data["ref"],publication)
                 self.assertIn("Shareable current gauge marker",canonical(intended))
                 self.assertNotIn("Private source marker",canonical(wire))

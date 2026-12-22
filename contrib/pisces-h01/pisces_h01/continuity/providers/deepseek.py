@@ -100,7 +100,7 @@ class DeepSeek:
                 reason="feedback_incomplete"
             elif not (witness.recalls if witness else old.recall_live(getattr(gate,"j",None))):
                 reason="recall_source_revised"
-            elif not (witness.world if witness else world_live(gate,old.world_sources)):
+            elif not (witness.world if witness else world_live(gate,old.world_sources,e)):
                 reason="world_source_revised"
             elif old.age_limit is not None and time.monotonic()>=old.age_limit:
                 reason="segment_age"
@@ -208,8 +208,8 @@ class DeepSeek:
                         and (not self.external or self.approved(activity.gate.grant))
                         and (witness.matches(segment) if witness else
                              segment.recall_live(getattr(activity.gate,"j",None))
-                             and world_live(activity.gate,segment.world_sources)
-                             and world_live(activity.gate,current_world))
+                             and world_live(activity.gate,segment.world_sources,e)
+                             and world_live(activity.gate,current_world,e))
                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
                              and messages[:-1]==segment.messages))
                         and inspect(body,self.profile,**options)==wire,"egress_changed")

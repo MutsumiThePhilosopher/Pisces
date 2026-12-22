@@ -230,6 +230,13 @@ class MixedScopeBoundary(AsyncCase):
                 self.assertEqual(j.get("access",seen(b,ca["id"])).data["ref"],npub)
                 self.assertEqual(j.get("access",seen(b,cb["id"])).data["ref"],wpub)
                 self.assertTrue(g.valid(pkt.envelope));self.assertTrue(g.valid(bp.envelope))
+                from pisces_h01.continuity.providers.deep_history import world_bindings,world_live
+                narrow=world_bindings(pkt.manifest)
+                broad=world_bindings(bp.manifest)
+                self.assertTrue(world_live(g,narrow,pkt.envelope))
+                self.assertTrue(world_live(g,broad,bp.envelope))
+                self.assertFalse(world_live(g,broad,pkt.envelope))
+                self.assertFalse(world_live(g,{ca["id"]:n.ref},pkt.envelope))
                 # Crash orphan: same exact signed body and scope, different ref;
                 # no row mutation and no pin, actual old proof still authorized.
                 orphan=j.emit("workspace.proposed",refs=n.data["content"]["refs"],facts=j.detail(npub)["facts"])
@@ -238,6 +245,7 @@ class MixedScopeBoundary(AsyncCase):
                 self.assertEqual(j.get("workspace",ca["id"]).ref,n.ref)
                 self.assertTrue(g.valid(pkt.envelope));self.assertTrue(g.valid(bp.envelope))
                 bad=deepcopy(part);bad["native_cards"][0]["ref"]=orphan;bad["refs"]=[orphan]
+                self.assertFalse(world_live(g,{ca["id"]:orphan},pkt.envelope))
                 self.assertFalse(common.live(board,pkt.envelope,bad))
                 forged=deepcopy(part);forged["native_cards"][0].update(id=cb["id"],ref=wpub)
                 self.assertFalse(common.live(board,pkt.envelope,forged))
@@ -247,8 +255,11 @@ class MixedScopeBoundary(AsyncCase):
                 await board.update()
                 self.assertNotEqual(j.get("cursor","board").ref,cursor.ref)
                 self.assertTrue(g.valid(pkt.envelope));self.assertFalse(g.valid(bp.envelope))
+                self.assertTrue(world_live(g,narrow,pkt.envelope))
+                self.assertFalse(world_live(g,broad,bp.envelope))
                 ts.revise(t,2,{"note":"Current source revised."})
                 self.assertFalse(g.valid(pkt.envelope))
+                self.assertFalse(world_live(g,narrow,pkt.envelope))
                 self.assertFalse(j.items("action") or g.ledger.pending())
                 self.assertEqual(replay(self.control).checksum(),j.checksum())
         flash=Backend("deepseek","deepseek-flash","text",4,("synthetic","public"),max_output=1024)

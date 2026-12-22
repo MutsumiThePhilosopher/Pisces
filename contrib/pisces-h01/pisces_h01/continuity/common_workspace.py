@@ -558,6 +558,41 @@ def frame(board, inv, profile, slots, byte_cap):
                     native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims,recall_intentions=recall_intentions)
 
 
+def reader_scope(board,e):
+    """Reconstruct the signed reader's current domain ceiling under the journal lock."""
+    j,g=board.j,board.g
+    if not (e and g.common_attention and g.cfg.common_projection and e.get("role")=="monolith"
+            and e.get("epoch")==j.epoch and e.get("grant")==j.grant
+            and e.get("provider") in g.grant.backends and e.get("thread") and e.get("request")):
+        return None
+    t,w=j.get("thread",e["thread"]),j.get("workset",e["thread"])
+    unit=j.get("unit",e["request"])
+    if not t or not w or not unit or any(k not in e or unit.data.get(k)!=e[k] for k in
+            ("epoch","grant","thread","role","provider","session")):
+        return None
+    native=[x for x in unit.data["manifest"]["included"] if x["kind"]=="native"]
+    if len(native)!=1:
+        return None
+    authorized=set(t.domains+w.domains)|set(native[0]["domains"])
+    return authorized if authorized<=set(g.grant.backends[e["provider"]].domains) else None
+
+
+def published_world_live(board,e,refs):
+    """A retained projection binds the reader-specific publication, never the private row."""
+    with board.j._mutex:
+        allowed=reader_scope(board,e)
+        if not allowed:
+            return False
+        for ident,coordinate in refs.items():
+            row=board.j.get("workspace",ident)
+            if not eligible(board,ident,row,e["thread"],e["role"],allowed):
+                return False
+            proof=publication(board,ident,row,e["thread"])
+            if not proof or proof[0]!=coordinate:
+                return False
+        return True
+
+
 def live(board,e,part):
     """Same common generation and the exact authorized selected carriers."""
     j,g=board.j,board.g
@@ -571,16 +606,8 @@ def live(board,e,part):
             return False
         allowed=set(part["domains"])
         if scoped:
-            profile=g.grant.backends[e["provider"]]
-            t,w=j.get("thread",e["thread"]),j.get("workset",e["thread"])
-            unit=j.get("unit",e["request"])
-            if not t or not w or not unit:
-                return False
-            native=[x for x in unit.data["manifest"]["included"] if x["kind"]=="native"]
-            if len(native)!=1:
-                return False
-            authorized=set(t.domains+w.domains)|set(native[0]["domains"])
-            if not allowed<=authorized<=set(profile.domains):
+            authorized=reader_scope(board,e)
+            if not authorized or not allowed<=authorized:
                 return False
         seen,expected=set(),set()
         for proof in part["native_cards"]:

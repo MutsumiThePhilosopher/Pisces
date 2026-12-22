@@ -230,8 +230,13 @@ class PairedIntentionCross(AsyncCase):
                 out=await g.submit(invoke(a,preferred_backend="codex"));self.assertTrue(out.usable)
                 pkt,wire=p.calls[-1]
                 self.assertTrue(any(x["kind"]=="recall" and x["body"]["seed"]["ref"]==ref for x in continuity(wire)["image_workspace"]))
+                from pisces_h01.continuity.providers.deep_history import world_bindings,world_live
+                retained=world_bindings(pkt.manifest)
+                self.assertTrue(retained)
+                self.assertTrue(world_live(g,retained,pkt.envelope))
                 Revisions.edit(self,msg,"Different phoneme")
                 await dm.poll()
+                self.assertFalse(world_live(g,retained,pkt.envelope))
                 edited,=dm.ready()
                 self.assertEqual(j.get("reply",token).data["reason"],"edited")
                 self.assertFalse(g.valid(pkt.envelope))
