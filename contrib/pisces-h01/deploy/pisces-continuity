@@ -41,6 +41,8 @@ HELP="""pisces-continuity MODE SLOT
   --offline-owl     sealed synthetic paired rehearsal with Owl source checks
   --check-until     verify one foreground span against sealed receipts, no execution
   --allow-until     original private identity until an absolute deadline, one admission
+  --check-restart   validate a reviewed interruption and print its binding, no execution
+  --allow-restart   start once with the exact checked binding on stdin, same prior budget
   --check-dual      validate separate data and price grant for a closed period's remainder
   --allow-dual      use that remainder once, never resets the deadline or the shared cap
   --extend-image    opt one stopped 96-snapshot slot into 65,536 entries and 256 MiB per image
@@ -67,7 +69,8 @@ def main(args):
         return period_controller.entry(args[1:])
     if args[0]=="--supervise":
         return period_service.supervise(args[1:])
-    gated=("--check-terra","--allow-terra","--check-dual","--allow-dual","--check-until","--allow-until")
+    gated=("--check-terra","--allow-terra","--check-dual","--allow-dual","--check-until","--allow-until",
+           "--check-restart","--allow-restart")
     ops=("--status","--drain-quiet","--drain","--halt")
     internal=args[0]=="--sealed"
     if internal:
@@ -82,8 +85,12 @@ def main(args):
     raw=None
     if mode in gated:
         require(not internal and not os.geteuid(),"operator_only")
-        raw=sys.stdin.buffer.read(2049)
-        require(0<len(raw)<=2048,"policy_size")
+        if mode!="--check-restart":
+            raw=sys.stdin.buffer.read(2049)
+            require(0<len(raw)<=2048,"policy_size")
+            if mode=="--allow-restart":
+                raw=raw.removesuffix(b"\n")
+                require(len(raw)==64,"restart_binding")
     if not os.geteuid():
         lab=runpy.run_path(str(BASE/"deploy/sealed-lab"))
         if internal:

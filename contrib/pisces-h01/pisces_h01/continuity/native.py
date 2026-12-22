@@ -361,11 +361,15 @@ class Launch:
             from ..codec import hashed
             from .ledger import RECAP_UNTIL_MS, interrupted_recap, quarantined, recap_input
             fingerprint = hashed(prompt)
-            holds = [row.data for row in self.j.items("unit").values()
-                     if row.data.get("role") == "recap" and quarantined(row.data)]
+            from .restart_review import for_proof
+            reviewed = [row.data for row in self.j.items("unit").values()
+                        if row.data.get("state") == "quarantined" and quarantined(row.data)]
+            holds = [u for u in reviewed if u.get("role") == "recap"]
+            pause_until = max([RECAP_UNTIL_MS] + [
+                a.until * 1000 for u in reviewed if (a := for_proof(u["quarantine"]))])
             # Two consecutive failed optional rollups on this paired window.
             # Keep the existing summaries and leave all foreground roles alone.
-            paused = (self.g.grant.paired_dm and self.g.grant.until_ms <= RECAP_UNTIL_MS
+            paused = (self.g.grant.paired_dm and self.g.grant.until_ms <= pause_until
                       and len(holds) >= 2 and any(interrupted_recap(u) for u in holds))
             if paused or any(recap_input(u) == fingerprint for u in holds):
                 return dict(role="recap", boundary="unconfirmed_recap")

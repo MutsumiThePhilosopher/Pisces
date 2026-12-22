@@ -9,21 +9,27 @@ from pisces_h01.codec import fields,hashed,require,uid,unique_ids
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import digest,integer
 from pisces_h01.continuity.policy import OWL,PAIRED_OUTPUT
+from pisces_h01.continuity import restart_review
 from pisces_h01.continuity.providers.tariff import estimates
 
 SCHEMA="pisces.paired.until/11"
 ALLOW="one-checked-study-after-feedback-same-funds"
 
 
+def required(obj):
+    return obj["schema"] == SCHEMA or restart_review.for_terms(obj) is not None
+
+
 def fee(obj):
-    require(("refresh" in obj)==(obj["schema"]==SCHEMA),"study_scope")
-    if obj["schema"]!=SCHEMA:
+    require(("refresh" in obj)==required(obj),"study_scope")
+    if not required(obj):
         return 0
     x=fields(obj["refresh"],("boundary","trials","receipts","peak_micro"))
     digest(x["boundary"])
     digest(x["receipts"])
     trials=unique_ids(x["trials"],minimum=1)
-    require(trials[-1]==obj["study"] and obj["allow"]==ALLOW,"study_scope")
+    expected=ALLOW if obj["schema"]==SCHEMA else restart_review.ALLOW
+    require(trials[-1]==obj["study"] and obj["allow"]==expected,"study_scope")
     return integer(x["peak_micro"],1,len(trials)*2_000_000)
 
 
@@ -126,5 +132,8 @@ def evidence(trials,issued,started,boundary):
 
 def verify(obj,started,boundary):
     fee(obj)
-    require(obj["refresh"]==evidence(obj["refresh"]["trials"],obj["funding"]["issued"],
+    approval=restart_review.for_terms(obj)
+    # Earlier studies are already charged in the verified parent ledger.
+    since=approval.closed if approval else obj["funding"]["issued"]
+    require(obj["refresh"]==evidence(obj["refresh"]["trials"],since,
                                     started,boundary),"study_evidence")

@@ -220,9 +220,9 @@ def reconcile(base,guard,report,now):
         else:
             started=None
             policy=clock_policy(terms)
-            if terms["schema"]==refresh.SCHEMA or policy:
+            if refresh.required(terms) or policy:
                 started=owner.read(private(base/("span-"+uid(terms["id"])),True)/"authority")["started"]
-            if terms["schema"]==refresh.SCHEMA:
+            if refresh.required(terms):
                 old=before(total,points[terms["previous"]])
                 refresh.verify(terms,started,boundary(base,terms["previous"],old,parent))
             require(continuation(terms,end) and parent["schema"] in SCHEMAS
@@ -304,7 +304,9 @@ def bind(obj,report,template,book,now,target,pair):
         require(prior.rest_ms==gap and prior.initiative_limit==UNLIMITED
                 and book.isolated_tokens>=span.TERRA_HOLD
                 and carry.get("isolated_tokens")==book.isolated_tokens,"round_cadence")
-    until=integer(obj["until"],now+span.MINIMUM,policy.UNTIL if policy else issued+span.MAXIMUM)
+    approval=resume.review.for_terms(obj)
+    ceiling=approval.until if approval else policy.UNTIL if policy else issued+span.MAXIMUM
+    until=integer(obj["until"],now+span.MINIMUM,ceiling)
     requested=span.requested_window(obj)
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
@@ -333,7 +335,7 @@ def bind(obj,report,template,book,now,target,pair):
                 and terms["schema"] in SCHEMAS and obj.get("owl")==terms.get("owl") and
                 refresh.inherited(obj,terms,now)
                 and obj["id"]!=funding["id"] and issued<=book.inbox<until,"no_extension")
-        if obj["schema"]==refresh.SCHEMA:
+        if refresh.required(obj):
             refresh.verify(obj,now,book.receipt)
         balance=refresh.charged(book.spent(obj),obj)
         inbox=book.inbox

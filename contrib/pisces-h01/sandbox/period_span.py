@@ -182,7 +182,7 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             folder=private(base/("span-"+uid(carry["span"])),True)
             record=owner.read(folder/"authority")
             terms=record["terms"]
-            if terms["schema"]==refresh.SCHEMA or "study_debit" in carry:
+            if refresh.required(terms) or "study_debit" in carry:
                 require(record["stamp"]==carry["authority"]==hashed(terms)
                         and terms["id"]==carry["span"] and terms["previous"]==carry["previous"]
                         and refresh.fee(terms)==integer(carry.get("study_debit"),1),"study_carry")
@@ -430,7 +430,7 @@ class Span:
             self.prior,info=template
             self.origin=self.inbox_start
             self.isolated=book.isolated_tokens+(TERRA_HOLD if resume.explicit(o) else 0)
-            prior_spent=book.spent(o) if o["schema"]==refresh.SCHEMA else self.balance
+            prior_spent=book.spent(o) if refresh.required(o) else self.balance
             self.opening=period_epoch.before(book.total,prior_spent)
         elif o["schema"]==period_window.SCHEMA:
             ancestor,self.window,self.inbox_start=period_window.evidence(base,report,self.start)
@@ -574,7 +574,7 @@ class Span:
             require(self.terminal and self.terminal["epoch"]==report["epoch"] and self.funded
                     and g.managed_image and period_terminal.matches(o,self.terminal),"revision_owner")
             report["unanswered"]=p.carry["unanswered"]=uid(self.terminal["incoming"])
-        if o["schema"]==refresh.SCHEMA:
+        if refresh.required(o):
             p.carry["study_debit"]=refresh.fee(o)
         if not self.index and self.crossing:
             require(self.crossing["epoch"]==report["epoch"] and self.funded and g.managed_image,

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from ..codec import Rejected, fields, hashed, name, one, require, uid
 from .journal import change, integer, uuid4
 from .threads import Threads
+from . import restart_review
 
 PENDING = ("reserved", "running", "cancelling", "unknown")
 USAGE_KEYS = ("in_tok", "out_tok", "think_tok", "cached", "uncached", "cache_write")
@@ -28,7 +29,7 @@ RETRY_PROOF = "77eabb0b3a49b6588985a3c342c961e6ebf208124426af83f86364fb6793976a"
 RECAP_UNTIL_MS = 1797897600000
 
 
-def _empty_recap(r, reason, notices):
+def _empty_terra(r, reason, notices):
     """Check an acknowledged, output-free cold Terra submission."""
     if not isinstance(r, dict):
         return False
@@ -50,11 +51,11 @@ def _empty_recap(r, reason, notices):
 
 
 def recap_timeout(r):
-    return _empty_recap(r, "idle_timeout", 0)
+    return _empty_terra(r, "idle_timeout", 0)
 
 
 def retry_notice(r):
-    return (_empty_recap(r, "provider_internal_retry", 1) and hashed(r) == RETRY_RECEIPT
+    return (_empty_terra(r, "provider_internal_retry", 1) and hashed(r) == RETRY_RECEIPT
             and r["protocol"]["capacity"].get("effective_tokens") == 400000)
 
 
@@ -67,20 +68,30 @@ def recap_input(u):
     return None
 
 
-def _recap(u, check):
+def _auxiliary(u, check, role="recap"):
     r = u.get("receipt")
-    return bool(u.get("role") == "recap" and check(r) and recap_input(u)
+    return bool(u.get("role") == role and check(r) and recap_input(u)
                 and u.get("inactivity_ms") == 63000 and u.get("receive") == 2048
                 and u.get("effort") == "high" and u.get("retry_of") is None
                 and u["manifest"].get("capacity") == r["protocol"]["capacity"])
 
 
 def idle_recap(u):
-    return _recap(u, recap_timeout)
+    return _auxiliary(u, recap_timeout)
 
 
 def interrupted_recap(u):
-    return _recap(u, retry_notice) and u.get("cancel_at") is None
+    return _auxiliary(u, retry_notice) and u.get("cancel_at") is None
+
+
+def response_notice(r):
+    return (_empty_terra(r, "provider_internal_retry", 1)
+            and r["protocol"]["capacity"].get("effective_tokens") == 400000)
+
+
+def interrupted_response(u):
+    return (_auxiliary(u, response_notice, "responder") and u.get("cancel_at") is None
+            and not any(u.get(k) for k in ("response", "partial", "tools")))
 
 
 def quarantined(u):
@@ -93,7 +104,9 @@ def quarantined(u):
     return bool(u.get("accounting") == "unknown" and type(q) is dict
                 and q.get("schema") == "pisces.terra-hold/1" and q.get("hold") == TERRA_HOLD
                 and q.get("receipt") == hashed(r)
-                and (lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
+                and (interrupted_response(u) and restart_review.for_proof(q) is not None
+                     if "responder" in q else
+                     lost_terra(r) and u.get("role") == "monolith" and "recap" not in q
                      or (idle_recap(u) or interrupted_recap(u) and hashed(q) == RETRY_PROOF)
                      and q.get("recap") is True and q.get("sent") == 0)
                 and all(u.get(k) == q.get(k) == r.get(k) for k in ("grant", "epoch", "request"))

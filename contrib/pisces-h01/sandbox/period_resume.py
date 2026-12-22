@@ -6,13 +6,16 @@ seal, original unknown receipt and missing usage remain immutable.
 
 import os
 
-from pisces_h01.codec import hashed, require, uid
+from pisces_h01.codec import hashed, key, require, uid
 from pisces_h01.config import private
 from pisces_h01.continuity.journal import change, digest, integer
+from pisces_h01.continuity import restart_review as review
 from pisces_h01.continuity.ledger import (
     RETRY_PROOF,
     idle_recap,
     interrupted_recap,
+    interrupted_response,
+    response_notice,
     lost_terra,
     quarantined,
     recap_timeout,
@@ -47,11 +50,14 @@ RETRY_OUTER = "05539d9774e2ca7a6cc0ec0c5b11a8ed15187f3360d01e277be473135085d6a9"
 EARLIEST = 1797839691
 UNTIL = sharing.UNTIL
 INBOX = sharing.INBOX
-inbox_start = sharing.inbox_start
 PENDING = {"unit": 1, "unmetered": 1, "action": 0, "migration": 0, "part": 0, "reply": 0}
 
 
 def explicit(obj):
+    if obj.get("allow") == review.ALLOW:
+        return (review.for_terms(obj) is not None and obj.get("schema") == SCHEMA
+                and obj.get("initiatives") == UNLIMITED and obj.get("reading") is not None
+                and obj.get("owl") == OWL and "refresh" in obj and "agency" not in obj)
     return (
         obj.get("schema") == SCHEMA
         and (obj.get("allow") == ALLOW or obj.get("allow") == RECAP
@@ -66,15 +72,32 @@ def explicit(obj):
 
 
 def window(obj, started):
+    approval = review.for_terms(obj)
+    if approval:
+        return (explicit(obj) and type(started) is int
+                and approval.authorized <= started < obj["until"] == approval.until)
     return explicit(obj) and type(started) is int and EARLIEST <= started < obj["until"] == UNTIL
 
 
+def inbox_start(started, block):
+    # Expired windows never bring their Slack polling range into a fresh grant.
+    if started < UNTIL:
+        return sharing.inbox_start(started, block)
+    from .period_span import MAXIMUM
+    require(any(a.authorized <= started <= block < a.until for a in review.APPROVED),
+            "response_inbox")
+    return max(started, block + 10800 - MAXIMUM)
+
+
 def public_hold(obj):
-    return explicit(obj) and obj["allow"] == RECAP
+    return explicit(obj) and obj["allow"] in (RECAP, review.ALLOW)
 
 
 def matches(obj, proof):
+    if obj.get("allow") == review.ALLOW:
+        return explicit(obj) and review.for_proof(proof) == review.for_terms(obj)
     return (explicit(obj) and type(proof) is dict and proof.get("schema") == PROOF
+            and "responder" not in proof
             and (proof.get("recap") is True if public_hold(obj) else "recap" not in proof))
 
 
@@ -89,6 +112,17 @@ def inherited(obj, parent, started):
     from . import period_cadence as cadence
     from .period_epoch import FIXED
 
+    approval = review.for_terms(obj)
+    if approval:
+        return (window(obj, started) and public_hold(parent)
+                and obj["id"] == key("reviewed-restart", approval.proof)
+                and hashed(parent) == approval.parent and parent["until"] <= started
+                and obj["predecessor_span"] == parent["id"] != obj["id"]
+                and parent["generation"] < obj["generation"]
+                and obj["study"] != parent["study"] and obj.get("reading") == parent.get("reading")
+                and obj["terra_spent"] >= parent["terra_spent"] + TERRA_HOLD
+                and obj["paid_micro_cny"] >= parent["paid_micro_cny"]
+                and all(obj[k] == parent[k] for k in (*FIXED, "funding", "context", "pair", "owl")))
     initial = obj["generation"] == GENERATION
     # The first idle-timeout disposition was a sole auxiliary request.
     initial_recap = (cadence.explicit(parent) and parent["allow"] == cadence.READ
@@ -118,7 +152,8 @@ def parent_matches(generation, state, grant, authority, receipt):
     )
 
 
-def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent, *, recap=False):
+def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent, *,
+             recap=False, responder=False):
     proof = {
         "schema": PROOF,
         "grant": uid(grant),
@@ -133,6 +168,9 @@ def evidence(generation, state, grant, epoch, request, receipt, confirmed, sent,
     if recap:
         require(not sent and confirmed == hashed({}) and generation > GENERATION, "recap_evidence")
         proof["recap"] = True
+    if responder:
+        require(not recap and not sent and confirmed == hashed({}), "response_evidence")
+        proof["responder"] = True
     return proof
 
 
@@ -163,6 +201,47 @@ def retry_history(view, units, report):
     )
 
 
+def response_history(view, units, report):
+    """Only a closed, failed reply with no output or attempt can be isolated."""
+    last = units[-1]
+    if not interrupted_response(last):
+        return False
+    receipt = hashed(last["receipt"])
+    anchor = hashed([report["generation"], report["continuity_digest"], view.grant,
+                     view.epoch, receipt])
+    if not any(a.generation == report["generation"] and a.epoch == view.epoch
+               and a.receipt == receipt and a.anchor == anchor for a in review.APPROVED):
+        return False
+
+    def owned(kind):
+        return [r.data for r in view.items(kind).values() if r.data.get("grant") == view.grant]
+
+    prior = units[:-1]
+    requests = {u["request"] for u in prior}
+    actions, tickets = owned("action"), owned("reply")
+    if len(tickets) != 1 or owned("part") or owned("followup"):
+        return False
+    ticket = tickets[0]
+    return (
+        ticket.get("state") == "failed" and ticket.get("reason") == "no_completion"
+        and ticket.get("epoch") == view.epoch and ticket.get("unit") == last["request"]
+        and ticket.get("ended") is not None and ticket.get("lease") is not None
+        and not any(ticket.get(k) for k in ("composed", "delivered", "partial", "pending", "parts", "result"))
+        and len(requests) == len(prior) == len(actions)
+        and last["request"] not in requests
+        and all(u["role"] == "monolith" and u["provider"] == "deepseek"
+                and u["epoch"] == view.epoch and u["state"] == "completed"
+                and u["accounting"] == "known" and u.get("presented") and not u.get("cancel_at")
+                and u["receipt"]["state"] == "completed" and u["receipt"]["calls"] == 1
+                and u["receipt"]["remote_end"] and u["receipt"]["harness_end"]
+                and u["receipt"].get("usage") for u in prior)
+        and {a["request"] for a in actions} == requests
+        and all(a.get("role") == "monolith" and a.get("state") == "finished"
+                and a.get("result") is not None and not a.get("pending")
+                and not a.get("partial") for a in actions)
+    )
+
+
 def finding(view, report):
     """Read-only verification on the isolated copy. A count alone never identifies the unit."""
     from .continuity_vault import unsettled
@@ -181,6 +260,7 @@ def finding(view, report):
     u = units[-1]
     r, req = u["receipt"], u["request"]
     retry = retry_history(view, units, report)
+    responder = response_history(view, units, report)
     recap = idle_recap(u) or retry
     if recap and not retry and (len(units) != 1 or report["generation"] <= GENERATION
                   or any(x.data.get("grant") == view.grant
@@ -188,7 +268,8 @@ def finding(view, report):
                          for x in view.items(kind).values())):
         return None
     if not (
-        (recap or lost_terra(r) and u["role"] == "monolith")
+        (recap or responder or lost_terra(r) and u["role"] == "monolith")
+        and not any(x for k, x in pending.items() if k not in ("unit", "unmetered"))
         and pending["unit"] == pending["unmetered"] == [req]
         and u["epoch"] == view.epoch == report["epoch"]
         and u["state"] == u["accounting"] == "unknown"
@@ -197,7 +278,7 @@ def finding(view, report):
         and u.get("presented")
         and u.get("ended_at")
         and u["reserved_at"] <= u["presented"] <= u["ended_at"]
-        and (retry or u.get("cancel_at") and u["presented"] <= u["cancel_at"] <= u["ended_at"])
+        and (retry or responder or u.get("cancel_at") and u["presented"] <= u["cancel_at"] <= u["ended_at"])
         and all(r[k] == u[k] for k in ("grant", "epoch", "request", "generation", "model", "provider"))
         and not any(
             x.data.get("request") == req or x.data.get("pending") or x.data.get("partial")
@@ -231,7 +312,10 @@ def finding(view, report):
         hashed(posts),
         len(posts),
         recap=recap,
+        responder=responder,
     )
+    if responder and review.for_proof(result) is None:
+        return None
     return result if not retry or hashed(result) == RETRY_PROOF else None
 
 
@@ -333,7 +417,17 @@ def verify(path, info, frame, seal, proof):
         "hold_closed",
     )
     recap = proof.get("recap") is True
-    if recap:
+    approval = review.for_proof(proof)
+    if "responder" in proof:
+        require(approval and gen == approval.generation and seal["epoch"] == approval.epoch
+                and hashed(parent) == approval.parent and public_hold(parent)
+                and hashed([info, frame, seal, auth, end]) == approval.outer
+                and end["ended"] == approval.closed and response_notice(rec)
+                and hashed(rec) == approval.receipt and ticket["role"] == "responder"
+                and carry.get("isolated_tokens", 0) == approval.prior_holds * TERRA_HOLD
+                and not any(x["withdrawn"] for x in rows) and not any(path.glob("mail-receipt-*")),
+                "hold_response")
+    elif recap:
         if retry_notice(rec):
             require(
                 gen == RETRY_GENERATION and hashed(parent) == RETRY_PARENT
@@ -347,11 +441,12 @@ def verify(path, info, frame, seal, proof):
         else:
             require(cadence.explicit(parent) and parent["allow"] == cadence.READ
                     and n == 1 and s["started"] == 1 and recap_timeout(rec), "hold_recap")
+    if recap or approval:
         require(
             type(g) is PublicGrant and g.rest_ms == 0 and g.web_reads == UNLIMITED
             and carry.get("reading") == parent.get("reading") and parent.get("reading")
             and not attempts and not m["sent"]
-            and not s.get("web") and ticket["role"] == "recap"
+            and not s.get("web") and ticket["role"] == ("recap" if recap else "responder")
             and ticket["effort"] == "high" and ticket["receive"] == 2048
             and ticket["inactivity_ms"] == 63000 and ticket["policy"] == g.fingerprint,
             "hold_recap",
@@ -375,6 +470,7 @@ def verify(path, info, frame, seal, proof):
             frame["confirmed_hash"],
             m["sent"],
             recap=recap,
+            responder=bool(approval),
         ),
         "hold_binding",
     )
@@ -408,6 +504,7 @@ def stage(view, report, grant):
             if x.data["grant"] == view.grant
         ],
     )
+    approval = review.for_proof(p)
     require(
         grant.purpose == "private"
         and grant.managed_image
@@ -415,7 +512,10 @@ def stage(view, report, grant):
         and grant.policy_version == MIXED
         and grant.initiative_limit == UNLIMITED
         and grant.terra_spent >= TERRA_HOLD
-        and (type(grant) is PublicGrant) == (p.get("recap") is True)
+        and (type(grant) is PublicGrant) == (p.get("recap") is True or bool(approval))
+        and (not approval or grant.terra_spent >= (approval.prior_holds + 1) * TERRA_HOLD
+             and grant.until_ms <= approval.until * 1000 and grant.rest_ms == 0
+             and grant.web_reads == UNLIMITED)
         and (not p.get("recap") or grant.terra_spent >= 2 * TERRA_HOLD)
         and (hashed(p) != RETRY_PROOF or grant.terra_spent >= 3 * TERRA_HOLD)
         and grant.id != view.grant

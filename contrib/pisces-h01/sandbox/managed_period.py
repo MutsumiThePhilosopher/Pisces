@@ -627,6 +627,10 @@ def entry(action,slot,raw=None):
         report=status(base,guard,shadow=action=="shadow")
         if action in ("shadow","preflight"):
             return dict(report,ok=report["ready"],mode=action)
+        if action in ("check-restart","allow-restart"):
+            from . import period_restart
+            return period_restart.run(slot,base,guard,report,
+                                      check=action=="check-restart",binding=raw)
         if action in ("check-until","allow-until"):
             from . import period_span
             return period_span.run(slot,base,guard,report,raw,action=="check-until")
