@@ -81,7 +81,8 @@ def describe(grant):
                 configured_profiles=[dict(provider=p.provider,target_tokens=p.target,
                      verified_window_tokens=getattr(p,"verified_window_tokens",None),
                      mode=p.mode,output_ceiling=p.max_output) for p in grant.profiles],
-                roles={k:grant.choices("codex",k) for k in ("responder","monolith")},
+                roles={k:grant.choices("codex",k) for k in ("responder","monolith")
+                       if k in grant.enabled_roles("codex")},
                 public_reads=grant.web_reads,reply_parts=grant.reply_parts,followups=grant.followups,
                 initiative_limit=grant.initiative_limit,paired_only=True,started=False,
                 new_calls=0,new_effects=0,network_checked=False,ok=True,automatic_resume=False)

@@ -19,6 +19,17 @@ def live(j,x):
     return head.data["id"]==x["source"] and head.data["phase"] in ("final","edited")
 
 
+def received(j, ident, row, binding, private):
+    """Only live observations from the verified pair are history entries."""
+    from .inbox import event_scope
+    data = row.data
+    if "received_version" not in data:
+        return False
+    obs = data["observation"]
+    return (event_scope(obs, binding, private)
+            and live(j, dict(segment=obs["segment"], source=ident)))
+
+
 def step(r,ref,kind):
     m=r.store.ref(ref)
     require(m["kind"]==kind and m["branch"]==r.control.root,"exchange_origin")
@@ -123,6 +134,22 @@ def material(j,grant,pending):
         for ident,first,tail,refs in pending:
             entry=dict(id=ident,parts=[])
             address=None
+            if first and "received_version" in first.data:
+                # This is an observation without any reply product. An
+                # optional later share has its own independent proof.
+                obs = first.data["observation"]
+                step_id = obs["refs"][-1]
+                message = step(r, step_id, "message")
+                require(not tail and message["source"]=="chat" and message["to"]=="pisces"
+                        and hashed(message["from"])==obs["pair_digest"]
+                        and message["content"]==obs["content"]
+                        and value(r.db, "SELECT 1 FROM messages WHERE step=? AND account=?",
+                                  (step_id, experience.account_id(network, message["from"]))),
+                        "feedback_account")
+                entry.update(source=ident, incoming=step_id, received=message["content"],
+                             kind="received_event", received_version=first.data["received_version"])
+                items.append((entry,refs,domains))
+                continue
             if first:
                 x=first.data
                 incoming=step(r,x["incoming"],"message")
@@ -156,7 +183,10 @@ def recall(j,grant,binding,data=None):
     private=grant.purpose=="private"
     terminal={"sent" if private else "simulated","skipped","no_reply","failed","unknown","dropped"}
     with j._mutex:
-        items=j.items("reply").items()
+        items=list(j.items("reply").items())
+        if grant.event_dm:
+            items.extend((ident, row) for ident,row in j.items("inbox").items()
+                         if received(j,ident,row,binding,private))
         tails={}
         for obj in j.items("part").values():
             p=obj.data
@@ -168,6 +198,12 @@ def recall(j,grant,binding,data=None):
         selected=[]
         for ident,record in sorted(items,key=lambda it:j.events[it[1].ref]["seq"],reverse=True):
             x=record.data
+            if "received_version" in x:
+                if j.events[record.ref]["seq"] < before:
+                    selected.append((ident, record, [], [record.ref]))
+                    if len(selected)>limit:
+                        break
+                continue
             if x.get("grouped_into") and not (grant.scheduling.unified_agency and
                     x["state"]=="dropped" and x.get("reason")=="grouped"):
                 continue
@@ -183,6 +219,8 @@ def recall(j,grant,binding,data=None):
                 break
     history=dict(scope="Paired history, newest first. Only sent confirms delivery. "
                        "simulated=offline, skipped=not sent, unknown=unconfirmed. No send authority.",exchanges=[])
+    if grant.event_dm:
+        history["scope"] += " A received_event creates no reply task. Shares are separate."
     refs=[]
     last=None
     for entry,sources,domains in material(j,grant,selected[:limit]):
@@ -235,11 +273,15 @@ def recent_checks(j, grant, inv, binding, backend, version, *, workset_change=No
                     and check["receipt"] in event.get("refs", ()) and set(row.domains) <= allowed):
                 continue
             if latest is None:
-                reply = j.get("reply", check["reply"])
+                inbox_entry = check.get("event") is True and grant.event_dm
+                reply = j.get("inbox" if inbox_entry else "reply", check["reply"])
                 if not reply or reply.ref != check["receipt"] or not set(reply.domains) <= allowed:
                     return None
                 r = reply.data
-                if not (live(j, r) and not r.get("grouped_into")
+                if inbox_entry:
+                    if not received(j, check["reply"], reply, binding, grant.purpose=="private"):
+                        return None
+                elif not (live(j, r) and not r.get("grouped_into")
                         and r["ticket"]["real"] == (grant.purpose == "private")
                         and hashed(r["ticket"]["address"]) == binding
                         and r["state"] in (*ACK, "no_reply", "skipped", "dropped", "failed", "unknown")):
@@ -249,7 +291,7 @@ def recent_checks(j, grant, inv, binding, backend, version, *, workset_change=No
                 if not unit or not unit.data.get("segment"):
                     return None
                 current = unit.data["segment"] == inv.segment
-                status = r["state"]
+                status = "not_requested" if inbox_entry else r["state"]
                 domain.update(reply.domains)
                 refs.append(reply.ref)
             domain.update(row.domains)
@@ -267,6 +309,10 @@ def recent_checks(j, grant, inv, binding, backend, version, *, workset_change=No
                       "History gives no pending task. Only sent confirms delivery. "
                       "See paired_feedback for separate shares.",
             )
+            if inbox_entry:
+                data["received_version"] = r["received_version"]
+                data["scope"] = ("History check of an incoming event. No reply was assigned. "
+                                 "Any separate share has its own delivery receipt.")
             if (workset_change and type(version) is int and type(reply_version) is int
                     and workset_change["current"] == version == reply_version):
                 data["workset_change"] = "checked_at_current_version"

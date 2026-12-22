@@ -412,7 +412,7 @@ def receipts(path):
     details=read(path/"grant")
     g=Grant.load(details["authority"])
     carry=details.get("carry",{})
-    if g.purpose=="private" and (g.scheduling.unified_agency or "agency" in carry
+    if g.purpose=="private" and (g.scheduling.unified_agency or g.event_dm or "agency" in carry
                                  or g.initiative_limit==UNLIMITED or carry.get("material")==ORIGINAL):
         from .period_epoch import check_agency
         folder=private(path.parent/("span-"+uid(carry.get("span"))),True)
@@ -443,6 +443,7 @@ def receipts(path):
         r=read(path/f"receipt-{i:03}")
         b=read(path/f"reservation-{i:03}")
         require(not g.scheduling.unified_agency or b.get("role")!="responder","unified_author")
+        require(not g.event_dm or b.get("role") not in ("responder","notes"),"event_dm_scope")
         require(b["ordinal"]==i and b["policy"]==g.fingerprint and b["grant"]==g.id
                 and r["request"] not in seen and hashed(r)==h and
                 all(b[k]==r[k] for k in ("request","epoch","grant","provider","model")),
@@ -465,6 +466,7 @@ def receipts(path):
                     and (result["status"]!="delivered" or g.purpose=="private")
                     and (result["status"]!="simulated" or g.purpose=="synthetic")
                     and record["purpose"] in ("reply","answer","share")
+                    and (not g.event_dm or record["purpose"]=="share")
                     and 1<=record["index"]<=g.reply_parts,"mail_receipt")
             status[key]=result["status"]
         confirmed={k:("sent" if v=="delivered" else v) for k,v in status.items()

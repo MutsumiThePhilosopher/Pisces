@@ -339,6 +339,7 @@ class Authority:
                 and e["retry_of"] is None and e["role"] in b.roles and
                 self.counts[b.provider]<b.limit and not p.manifest.get("read_test"), "outer_binding")
         require(not self.grant.scheduling.unified_agency or e["role"]!="responder","unified_author")
+        require(not self.grant.event_dm or e["role"] not in ("responder","notes"),"event_dm_scope")
         expected=self.grant.choices(e["provider"],e["role"])
         require(all(e[k]==v for k,v in expected.items() if k!="receive") and
                 e["receive"]<=expected["receive"],"outer_limits")

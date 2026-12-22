@@ -201,6 +201,11 @@ class Compiler:
                 "retrieves untrusted native material, not factual citations. Both continuity history tools accept "
                 "the returned next object unchanged as JSON on stdin; signed record fragments use character offsets. "
                 "Impressions require supplied signed work source refs.")
+            if g.event_dm:
+                data["orientation"]["paired_messages"] = (
+                    "Incoming messages are ordinary observations. No reply is due. "
+                    "You can continue your work, stay silent or choose an available share. "
+                    "Only a delivery receipt establishes that you sent anything.")
         wake_actions = []
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
@@ -354,8 +359,9 @@ class Compiler:
             size=measure()
             return size["fits"] and size.get("cold_wire_bytes",0)<=b.wire_bytes
 
+        events = (self.pair_digest, g.purpose=="private") if primary and g.event_dm else None
         candidates=[] if probe or inv.role not in ("monolith","responder") else list(
-            self.inbox.relevant(inv.thread,interaction=inv.role=="responder"))
+            self.inbox.relevant(inv.thread,interaction=inv.role=="responder",events=events))
         if first:
             source=first.data["source"]
             current=j.get("inbox",source,required=True)
@@ -374,7 +380,15 @@ class Compiler:
                 # Preserve the observed revision and receipt without quoting it twice.
                 item.pop("content")
                 item.update(content_in="last conversation message",step_id=inv.dialogue_trigger)
-            keys.update(o["effects"])
+            if "received_version" in r.data:
+                # Another arrival leaves this observation valid. A correction
+                # or withdrawal still invalidates it. The separate share
+                # offer is checked against the exact inbox revision at send.
+                from .scope import RETRACTIONS
+                keys.add(RETRACTIONS)
+                item["received_version"] = r.data["received_version"]
+            else:
+                keys.update(o["effects"])
             b.allows(r.domains,inv.role)
             rows.append((ident,r,item))
 
@@ -438,6 +452,7 @@ class Compiler:
                                  domains=list(r.domains)))
         if exchanges:
             from .communication import CONVERSATION
+            from .scope import RETRACTIONS
             require(primary and not probe and g.paired_dm, "feedback_scope")
             for _,_,domains in exchanges:
                 b.allows(domains,inv.role)
@@ -465,7 +480,7 @@ class Compiler:
                         continue
                 labels.update(domains)
                 refs.update(proof)
-                keys.add(CONVERSATION)
+                keys.add(RETRACTIONS if g.event_dm else CONVERSATION)
                 included.append(dict(kind="paired_feedback",id=item["id"],refs=proof,
                                      hash=hashed(item),domains=domains,complete=complete))
         if (self.workspace and g.paired_dm and not probe and
@@ -638,7 +653,12 @@ class Compiler:
                 b.allows(domains,inv.role)
                 data[section]=marker
                 if fits():
-                    if section=="conversation_check":
+                    # In ordinary mode the record describes an earlier read.
+                    # A new observation can retire this hint on the next turn
+                    # without invalidating unrelated work in flight.
+                    if g.event_dm and section in ("conversation_check","repeated_observation"):
+                        keys.add(RETRACTIONS)
+                    elif section=="conversation_check":
                         keys.add(CONVERSATION)
                     elif section=="repeated_observation":
                         keys.update((CONVERSATION,RETRACTIONS))

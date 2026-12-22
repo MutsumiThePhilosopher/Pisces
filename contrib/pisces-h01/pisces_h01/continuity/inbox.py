@@ -54,6 +54,29 @@ class PendingRevision(Rejected):
     """The compiler cannot take a consistent snapshot before admission."""
 
 
+@dataclass(frozen=True, kw_only=True)
+class PairedEvent(Observation):
+    """Verified private input. It has no author, reply ticket or work thread."""
+    pair_digest: str
+
+    def __post_init__(self):
+        from .communication import CONVERSATION
+        from .journal import digest
+        super().__post_init__()
+        digest(self.pair_digest)
+        require(self.source == "paired.dm" and self.domain in ("slack", "synthetic")
+                and not self.threads and self.effects == (CONVERSATION,)
+                and ((self.phase in ("final", "edited") and len(self.refs) == 2)
+                     or (self.phase in ("deleted", "gap") and self.coverage == "missing")),
+                "event_dm_scope")
+
+
+def event_scope(observation, binding, private):
+    return bool(binding and observation.get("pair_digest") == binding
+                and observation["source"] == "paired.dm"
+                and observation["domain"] == ("slack" if private else "synthetic"))
+
+
 class Dependencies:
     """Use durable version clocks plus a pending-write fence before any I/O."""
     def __init__(self, journal):
@@ -96,7 +119,8 @@ class Inbox:
 
     async def ingest(self, observations):
         require(0 < len(observations) <= self.cfg.batch and
-                all(type(o) is Observation for o in observations), "input_batch")
+                (all(type(o) is Observation for o in observations)
+                 or len(observations)==1 and type(observations[0]) is PairedEvent), "input_batch")
         # Fence relevant effects *before* queueing behind a slow disk commit.
         dirty = {k for o in observations for k in o.effects}
         from .scope import retires, RETRACTIONS
@@ -155,6 +179,8 @@ class Inbox:
             ordinal += 1
             row = dict(ordinal=ordinal, received=received, observation=data,
                        previous=latest["id"] if latest else None)
+            if type(obs) is PairedEvent:
+                row["received_version"] = self.deps.version(obs.effects[0]) + 1
             streams[stream] = dict(id=ident, phase=obs.phase, revision=obs.revision)
             entries[ident] = row
             updates.append(change("inbox", ident, None, row))
@@ -190,12 +216,19 @@ class Inbox:
                 break
         return result
 
-    def relevant(self, tid, *, interaction=False):
+    def relevant(self, tid, *, interaction=False, events=None):
         """Partial segments are provisional. No automatic textual relevance inference."""
         ack = self.j.get("cursor", "shown."+tid)
         prior = set(ack.data["exceptions"]) if ack else set()
         for ident, record in self.rows(current=True):
             data = record.data
+            if "received_version" in data:
+                # The next eligible ordinary input may belong to a different
+                # thread. A successful presentation consumes only this version.
+                if (events and event_scope(data["observation"], *events)
+                        and not self.j.get("access", "received."+ident)):
+                    yield ident, record
+                continue
             if ack and data["ordinal"] <= ack.data["through"] and ident not in prior:
                 continue
             intervention = self.j.get("access","steer."+tid+"."+ident)
@@ -262,6 +295,13 @@ class Inbox:
         from ..meter import PROTOCOL_ROWS
         require(len(skipped) <= PROTOCOL_ROWS, "context_backlog")
         return change("cursor", "shown."+tid, old, dict(through=through, exceptions=skipped))
+
+    def event_presentations(self, request, submitted, candidates):
+        visible = set(submitted)
+        for ident, row in candidates:
+            if "received_version" in row.data and ident in visible:
+                yield change("access", "received."+ident, None,
+                             dict(request=request, source=row.ref, state="presented"))
 
     async def project(self, handle, *, consumer="routing"):
         """Cursor moves only after idempotent processing. Yield to control after bounded work."""

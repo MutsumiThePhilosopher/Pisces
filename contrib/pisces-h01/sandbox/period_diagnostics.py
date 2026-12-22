@@ -61,7 +61,8 @@ def current(data,op):
             witnesses=[r for r in evidence if r["state"]=="completed"]
             ds=key=="deepseek"
             personal=g.purpose=="private"
-            lane=dict(model=b.model,mode=b.mode,roles=list(b.roles),domains=list(b.domains),
+            roles=g.enabled_roles(key)
+            lane=dict(model=b.model,mode=b.mode,roles=list(roles),domains=list(b.domains),
                 adapter=DeepSeek.version if ds else Ephemeral.version if b.mode=="codex_ephemeral"
                         else Codex.version,
                 reference="migration/deepseek-catalog.json" if ds else "migration/codex-schema.json",
@@ -73,7 +74,7 @@ def current(data,op):
                 completed=len(witnesses),evidence=("measured_private" if personal else "synthetic")
                     if witnesses else "unobserved",effort_acknowledged=sum(r.get("effort_basis")
                     in ("verified","request_ack") for r in witnesses),
-                requested={role:g.choices(key,role) for role in b.roles},
+                requested={role:g.choices(key,role) for role in roles},
                 stream_observed=bool(ds and any((r.get("protocol") or {}).get("counts",{}).get("frames",0)>1
                                                  for r in witnesses)),
                 tool_feedback_observed=bool(ds and any((r.get("protocol") or {}).get("manifest",{}).get("tools",0)

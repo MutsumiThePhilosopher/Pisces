@@ -521,6 +521,8 @@ class Job:
                         and deps.valid({CONVERSATION:version})):
                     self.conversation_check=dict(reply=result["exchanges"][0]["id"],
                                                  receipt=refs[0],version=version)
+                    if grant.event_dm and result["exchanges"][0].get("kind")=="received_event":
+                        self.conversation_check["event"]=True
             elif isinstance(data,dict) and data.get("kind")=="native":
                 from .native_recall import native
                 self.check()

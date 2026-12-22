@@ -47,6 +47,7 @@ class CoalitionRuntime(AsyncCase):
 
             old = replace(g.grant, scheduling=Scheduling())
             before = asdict(old)
+            self.assertIs(before.pop("event_dm"), False)
             for field in ("terra_spent", "flash_paid_micro", "initiative_limit",
                           "followups", "reply_parts", "coalesce_ms"):
                 before.pop(field)

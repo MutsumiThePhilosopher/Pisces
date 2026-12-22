@@ -287,7 +287,7 @@ def usage_rows(path,g):
             sample.update(rebuilt=reason)
         provider=one(b["provider"],g.backends)
         profile=g.backends[provider]
-        require(b["model"]==profile.model and role in profile.roles and
+        require(b["model"]==profile.model and role in g.enabled_roles(provider) and
                 b.get("held")==profile.price(profile.max_input,b["receive"]),"provider_receipt")
         charge=0 if withdrawn and profile.tariff else None
         if resolved and {"in_tok","out_tok","cached"}<=counts.keys():

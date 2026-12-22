@@ -138,6 +138,37 @@ class Epoch(unittest.TestCase):
         self.assertNotEqual(g.fingerprint,replace(g,scheduling=replace(g.scheduling,
             unified_agency=False)).fingerprint)
 
+    def test_ordinary_events_require_matching_explicit_terms_and_no_legacy_upgrade(self):
+        stated = dict(owl=epoch.OWL, agency=epoch.EVENTS)
+        digest, spent, _ = self.bind(**stated)
+        terms = dict(self.obj, **stated)
+        self.assertEqual(digest, hashed(terms))
+        self.assertLessEqual(len(canonical(terms).encode()), 2048)
+        prior = dict(self.obj, owl=epoch.OWL)
+        self.assertFalse(epoch.same_scope(dict(terms, schema=epoch.CONTINUE), prior))
+        self.assertFalse(epoch.same_scope(dict(prior, schema=epoch.CONTINUE), terms))
+        with self.assertRaises(Rejected):
+            self.bind(agency=epoch.EVENTS)
+        args = (self.template[0], spent, uuid4(), self.now, self.now+10800, self.c.c)
+        opts = dict(output=FLASH_LONG, target=meter.TARGET, live=False)
+        active = span.next_grant(*args, **opts, **stated)
+        old = span.next_grant(*args, **opts, owl=epoch.OWL)
+        self.assertTrue(active.event_dm and active.paired_dm)
+        self.assertFalse(active.scheduling.unified_agency or active.coalesce_ms or active.followups)
+        from sandbox import period_pair
+        self.assertEqual(list(period_pair.describe(active)["roles"]), ["monolith"])
+        self.assertTrue({"responder", "notes"}.isdisjoint(active.enabled_roles("codex")))
+        self.assertIn("responder", old.enabled_roles("codex"))
+        self.assertEqual(active.scheduling.policy(), old.scheduling.policy())
+        self.assertEqual(Grant.load(json.loads(canonical(asdict(active)))), active)
+        self.assertNotEqual(active.fingerprint, old.fingerprint)
+        epoch.check_agency(terms, stated, active)
+        for signed, carried, grant in ((prior, stated, active), (terms, {}, active),
+                                        (terms, stated, old), (prior, {}, active),
+                                        (terms, dict(stated, agency=epoch.UNIFIED), active)):
+            with self.assertRaises(Rejected):
+                epoch.check_agency(signed, carried, grant)
+
     def test_checked_terra_subwindow_keeps_owl_and_flash_scope(self):
         context=dict(self.obj["context"],terra_verified_tokens=262144)
         self.bind(context=context,owl=epoch.OWL)

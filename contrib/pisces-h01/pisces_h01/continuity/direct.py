@@ -24,13 +24,14 @@ IN_FLIGHT = ("composing","composed","delivering")
 DEAD = ("failed","dropped","unknown","no_reply","simulated","sent","skipped")
 
 
-def origin(n, c, g, body):
+def origin(n, c, g, body, *, event=False):
     """Recover each durable stage before moving the Slack transport cursor."""
     with session(c) as r:
         r.drain()
         require(r.control.identity.name=="pisces" and r.cfg["identity_scope"]=="single_user" and
                 not experience.quarantined(r.db), "inbox_scope")
-        anchor = r.signal(native.transport(g)+".reply",g["address"],"reserved",
+        anchor = r.signal(native.transport(g)+(".incoming" if event else ".reply"),
+                          g["address"],"received" if event else "reserved",
                           instance=g["instance"])
     def messages():
         return [x for x in n.rows("message") if x.get("key")=="slack."+anchor]
@@ -92,6 +93,9 @@ class Paired:
         self.thread = key("operator.private",self.c.root,self.j.instance)
         self.private = bool(any(v.data.get("grant")==self.j.grant
                                 for v in self.j.items("reply").values()))
+        if self.g.grant.event_dm:
+            self.private |= any("received_version" in v.data and self.j.events[v.ref]["grant"] == self.j.grant
+                                for v in self.j.items("inbox").values())
         self.error = None
         self.polls = 0
         self.pending_dm = False
@@ -152,7 +156,7 @@ class Paired:
                 self.pending_dm = False
                 if self.unanswered:
                     await self.reauthorize()
-                if result or self.ready() or self.outbound.ready():
+                if not self.g.grant.event_dm and (result or self.ready() or self.outbound.ready()):
                     self.queued.set()
                 return result
             except (Fault,Rejected) as e:
@@ -179,6 +183,42 @@ class Paired:
             except TimeoutError:
                 pass
 
+    async def receive_event(self, grant, text, when, state):
+        """Acknowledge storage at the normal input boundary. No reply lease."""
+        from .inbox import PairedEvent
+        from sandbox.slack_changes import DELETE, UNAVAILABLE
+        binding = hashed(grant["address"])
+        if not self.real and self.g.compiler.pair_digest is None:
+            self.g.compiler.pair_digest = binding
+        require(binding == self.g.compiler.pair_digest, "feedback_pairing")
+        phase, segment = state["phase"], state["segment"]
+        private = "slack" if self.real else "synthetic"
+        keys = (CONVERSATION,)
+        deps = self.g.inbox.deps
+        deps.begin(keys)
+        try:
+            if phase in ("deleted", "gap"):
+                old = self.j.get("stream", key("segment", "paired.dm", segment))
+                require(phase != "deleted" or old, "unseen_tombstone")
+                body = DELETE if phase == "deleted" else UNAVAILABLE
+                if old and old.data["revision"] == state["revision"]:
+                    # Preserve the original causal edge on a repeated input.
+                    prior = self.j.get("inbox", old.data["id"], required=True)
+                    refs = tuple(prior.data["observation"]["refs"])
+                else:
+                    refs = (old.ref,) if old else ()
+            else:
+                body = api.safe_text(text)
+                anchor, row = await asyncio.to_thread(origin, self.n, self.c, grant, body, event=True)
+                refs = (anchor, row["step_id"])
+            obs = PairedEvent("paired.dm", segment, state["revision"], when, body, private,
+                              phase=phase, effects=keys, refs=refs, pair_digest=binding,
+                              coverage="missing" if phase in ("deleted","gap") else "sample")
+            await self.g.inbox.receive(obs)
+            return grant["instance"]
+        finally:
+            deps.end(keys)
+
     async def ingest(self, ticket, text, when, state=None):
         self.allowed()
         grant = slack.ticket(ticket,self.real)
@@ -189,6 +229,8 @@ class Paired:
                 (phase in ("edited","deleted","gap") and ident!=segment and state["revision"]>1),
                 "revision")
         self.private = True
+        if self.g.grant.event_dm:
+            return await self.receive_event(grant, text, when, state)
         threads, effects = self.route(grant["instance"])
         keys = tuple(dict.fromkeys([CONVERSATION,*effects]))
         deps = self.g.inbox.deps
@@ -271,6 +313,7 @@ class Paired:
 
     async def reauthorize(self):
         """One failed pre-dispatch composition. Never resume a draft or a delivery lease."""
+        require(not self.g.grant.event_dm, "event_dm_scope")
         require(not self.g.cfg.unified_agency,"legacy_reply_catchup")
         from .policy import MIXED
         if self.error or self.pending_dm:
@@ -410,6 +453,7 @@ class Paired:
             return latest["version"]
 
     async def respond(self):
+        require(not self.g.grant.event_dm, "event_dm_scope")
         require(not self.g.cfg.unified_agency,"unified_author")
         async with self.acting:
             self.allowed()

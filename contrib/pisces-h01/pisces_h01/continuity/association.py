@@ -30,18 +30,34 @@ def current(j, sid):
             return bool(stream and stream.data["id"]==row.data["source"] and
                         stream.data["phase"] in ("final","edited") and
                         row.data["state"] in ("no_reply","sent","simulated"))
+    # Event inbox messages have no reply row. They require a positive
+    # binding, so they cannot fall through to the pre-v2 compatibility path.
+    for row in j.items("inbox").values():
+        if "received_version" in row.data and sid in row.data["observation"]["refs"]:
+            return False
     # A pre-v2 message still needs a native operator attestation and visible account.
     return True
+
+
+def bound_messages(j, binding, private):
+    from .feedback import live, received
+    from ..codec import hashed
+    sources = {x.data["incoming"] for x in j.items("reply").values()
+               if hashed(x.data["ticket"]["address"])==binding
+               and x.data["state"] in ("no_reply","sent","simulated") and live(j,x.data)}
+    if private is not None:
+        sources.update(row.data["observation"]["refs"][-1]
+                       for ident, row in j.items("inbox").items()
+                       if received(j, ident, row, binding, private))
+    return sources
 
 
 def bound_current(j,sid,binding):
     if not binding:
         return current(j,sid)
-    from .feedback import live
-    from ..codec import hashed
-    return any(row.data["incoming"]==sid and hashed(row.data["ticket"]["address"])==binding
-               and row.data["state"] in ("no_reply","sent","simulated") and live(j,row.data)
-               for row in j.items("reply").values())
+    domain = getattr(j, "_domain", None)
+    private = domain=="private" if domain in ("synthetic","private") else None
+    return sid in bound_messages(j, binding, private)
 
 def material(r, sql, args):
     for row in r.db.execute(sql,args):
@@ -107,14 +123,10 @@ def prior_page(r,g,kind,before,*,binding=None):
     output=[]
     body=None
     # For exact paired explicit lookup and older automatic pages, a pre-v2
-    # source without an exact matching live reply is not silently imported.
+    # source without a matching live inbox or reply record is not imported.
     replies=None
     if kind=="conversation" and binding:
-        from .feedback import live
-        from ..codec import hashed
-        replies={x.data["incoming"] for x in g.j.items("reply").values()
-                 if hashed(x.data["ticket"]["address"])==binding
-                 and x.data["state"] in ("no_reply","sent","simulated") and live(g.j,x.data)}
+        replies=bound_messages(g.j, binding, g.grant.purpose=="private")
     for meta_row in rows[:limit]:
         sid=meta_row["id"]
         if replies is not None and sid not in replies:
@@ -144,7 +156,7 @@ def prior_page(r,g,kind,before,*,binding=None):
             except (Rejected,UnicodeError,OSError):
                 continue
         elif (row.get("source")=="chat" and row.get("to")=="pisces" and
-              type(row.get("content")) is str and current(g.j,sid)):
+              type(row.get("content")) is str and (replies is not None or current(g.j,sid))):
             output.append((kind,sid,row["content"],seq,ts,"historical_live_paired_source"))
     return output,following
 

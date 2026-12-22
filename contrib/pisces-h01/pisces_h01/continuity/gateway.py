@@ -339,6 +339,7 @@ class Gateway:
         require(type(invocation) is Invocation and self.runner and not self.runner.done()
                 and not self.closing and not self.draining, "closed")
         require(not self.cfg.unified_agency or invocation.role!="responder","unified_author")
+        require(not self.grant.event_dm or invocation.role not in ("responder","notes"),"event_dm_scope")
         self.controls.check(invocation.role)
         require(len(self.queue) < self.cfg.queue, "queue_full")
         require(self.ledger.remaining() > 0, "budget_exhausted")

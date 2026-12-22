@@ -24,6 +24,7 @@ from . import period_read_resume as public_read
 from . import period_cadence as cadence
 
 UNIFIED="pisces.unified-agency/1"
+EVENTS="pisces.inbox-events/1"
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
@@ -48,10 +49,11 @@ def check_agency(terms,carry,grant):
                 and terms.get("owl")==carry.get("owl")==OWL
                 and grant.initiative_limit==terms.get("initiatives")==UNLIMITED,
                 "initiative_authority")
-    if grant.scheduling.unified_agency:
+    if grant.scheduling.unified_agency or grant.event_dm:
+        expected = EVENTS if grant.event_dm else UNIFIED
         require(grant.managed_image and terms.get("schema") in SCHEMAS
                 and terms.get("owl")==carry.get("owl")==OWL
-                and terms.get("agency")==carry.get("agency")==UNIFIED,"agency_authority")
+                and terms.get("agency")==carry.get("agency")==expected,"agency_authority")
     else:
         require("agency" not in terms and "agency" not in carry,"agency_authority")
 
@@ -78,7 +80,7 @@ def metered(obj,balance):
 
 def same_scope(obj,parent):
     """Only a new funding approval can change display or sharing scope."""
-    if "agency" in obj and (obj["agency"]!=UNIFIED or obj.get("owl")!=OWL):
+    if "agency" in obj and (obj["agency"] not in (UNIFIED, EVENTS) or obj.get("owl")!=OWL):
         return False
     if obj["schema"]!=NEW and obj.get("agency")!=parent.get("agency"):
         return False

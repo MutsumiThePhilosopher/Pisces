@@ -21,6 +21,13 @@ def retired_steps(j):
     from .feedback import live
     lost=set()
     groups=set()
+    for ident, record in j.items("inbox").items():
+        if "received_version" not in record.data:
+            continue
+        obs = record.data["observation"]
+        if (obs["phase"] in ("final", "edited") and
+                not live(j, dict(segment=obs["segment"], source=ident))):
+            lost.add(obs["refs"][-1])
     replies=j.items("reply")
     for record in replies.values():
         row=record.data

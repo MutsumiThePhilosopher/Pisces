@@ -254,6 +254,7 @@ class Correspondence(AsyncCase):
                 default.pop(k)
             # Pre-meter grants never contained nullable balance fields.
             self.assertIsNone(default.pop("flash_paid_micro"))
+            self.assertIs(default.pop("event_dm"),False)
             self.assertIsNone(default.pop("terra_spent"))
             # The pre-meter wire predates the optional Owl switches.
             self.assertIs(default["scheduling"].pop("coalition_rank"),False)

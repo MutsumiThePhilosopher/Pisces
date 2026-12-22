@@ -203,6 +203,8 @@ async def run(home, file, channels):
                                 backend.mail=Client(backend)
                                 dm=Paired(h,None,frame["started"],link=backend.mail,real=real)
                                 dm.unanswered=admission.get("unanswered")
+                                require(not grant.event_dm or (not dm.unanswered and
+                                        (not real or g.compiler.pair_digest)), "event_dm_scope")
                                 check=admission.get("crossed_review") or admission.get("terminal_review")
                                 if dm.unanswered and check:
                                     require(real and grant.managed_image and check["grant"]==v.grant

@@ -190,7 +190,7 @@ class Mailbox:
 
     def current(self, version):
         self.permitted()
-        if self.g.scheduling.unified_agency:
+        if self.g.scheduling.unified_agency or self.g.event_dm:
             self.a.controls.check("monolith")
         require(version==self.version and not self.fault and self.ack is None and self.polls,
                 "stale_message")
@@ -209,7 +209,7 @@ class Mailbox:
             segment=uid(state["segment"])
             self.waiting.pop(segment,None)
             self.inputs.pop(segment,None)
-            if state["phase"] in ("final","edited"):
+            if not self.g.event_dm and state["phase"] in ("final","edited"):
                 self.waiting[segment]=ticket
                 self.inputs[segment]=(state["revision"],hashed(text))
             self.latest=next(reversed(self.waiting.values()),None)
@@ -276,6 +276,8 @@ class Mailbox:
         if not permission or rec.state!="completed" or not (rec.response or rec.tools):
             return
         op=permission["operation"]
+        if self.g.event_dm and op!="share":
+            return
         req=e["request"]
         version=permission["version"]
         if version!=self.version or packet.manifest["unshown_relevant"]:
@@ -329,6 +331,7 @@ class Mailbox:
             return
 
     def claim(self,ticket,request):
+        require(not self.g.event_dm, "event_dm_scope")
         if (self.latest is None and not self.received and self.last_poll and
                 ticket["instance"]==getattr(self.p,"carry",{}).get("unanswered")):
             # Only the verified unsent, unedited ticket may be re-authorized.

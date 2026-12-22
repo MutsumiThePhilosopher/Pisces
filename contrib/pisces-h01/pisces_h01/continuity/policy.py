@@ -205,6 +205,9 @@ class Grant:
     # None is the original count-bound grant. Zero is an explicit money-only grant.
     flash_paid_micro: int | None = None
     terra_spent: int | None = None
+    # Inbound transport policy, separate from the scheduling policy. A
+    # change here must not erase the arbiter's accumulated service history.
+    event_dm: bool = field(default=False, kw_only=True)
 
     def __post_init__(self):
         uid(self.id)
@@ -228,6 +231,7 @@ class Grant:
         integer(self.inactivity_ms, 1, 300000)
         integer(self.ordinary_inactivity_ms, 1, 63000)
         flag(self.paired_dm)
+        flag(self.event_dm)
         flag(self.followups)
         integer(self.reply_parts, 1, 3)
         integer(self.coalesce_ms, 0, 5000)
@@ -252,6 +256,8 @@ class Grant:
                 and self.scheduling.image_cognition and not self.paired_dm
                 and all(set(p.domains)=={"synthetic"} for p in self.profiles),"measured_routing_scope")
         require(not self.scheduling.shared_mind or self.paired_dm,"shared_mind_scope")
+        require(not self.event_dm or (self.paired_dm and not self.scheduling.unified_agency
+                and not self.followups and not self.coalesce_ms), "event_dm_scope")
         require(not self.scheduling.common_projection or self.purpose=="synthetic" and (not self.paired_dm or self.scheduling.shared_mind)
                 and all(set(p.domains)<=PUBLIC for p in self.profiles),"common_projection_scope")
         require(not (self.scheduling.common_projection and self.scheduling.image_recall)
@@ -347,6 +353,8 @@ class Grant:
     @property
     def fingerprint(self):
         fields = asdict(self)
+        if not self.event_dm:
+            fields.pop("event_dm")
         if self.terra_spent is None:
             fields.pop("terra_spent")
         if self.flash_paid_micro is None:
@@ -366,10 +374,17 @@ class Grant:
             fields["scheduling"].pop("image_recall")
         return hashed(fields)
 
+    def enabled_roles(self, backend):
+        roles = self.backends[one(backend, self.backends)].roles
+        if self.event_dm:
+            return tuple(role for role in roles if role not in ("responder", "notes"))
+        return roles
+
     def choices(self, backend, role):
         one(role, ROLES)
         b = self.backends[one(backend, self.backends)]
-        require(role in b.roles, "backend_role")
+        require(role in self.enabled_roles(backend),
+                "event_dm_scope" if self.event_dm and role in b.roles else "backend_role")
         reflective = role == "monolith"
         effort = self.effort if reflective else self.ordinary_effort
         one(effort, b.efforts, "unsupported_effort")
@@ -481,6 +496,8 @@ class Controls:
         return idle+1000*(self.grant.tool_seconds+2)
 
     def room(self, role):
+        if self.grant.event_dm and role in ("responder", "notes"):
+            return False
         return self.left()>self.margin(role)
 
     def status(self, role=None):

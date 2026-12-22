@@ -207,7 +207,7 @@ class Cognition:
         if self.previous:
             self.previous(thread,role)
         if role in ("responder","notes"):
-            require(self.dm and thread==self.dm.thread,"unpaired")
+            require(self.dm and not self.grant.event_dm and thread==self.dm.thread,"unpaired")
         else:
             require(self.foreground is not None and self.current and thread==self.current[0]
                     or self.dm and thread==self.dm.outbound.working
@@ -750,11 +750,11 @@ class Cognition:
                 and not self.dm.acting.locked()):
             return "monolith_stopped"
         monolith_room=self.controls.room("monolith")
-        responder_open=bool(self.dm and (not self.cfg.unified_agency or not monolith_room)
+        responder_open=bool(self.dm and not self.grant.event_dm and (not self.cfg.unified_agency or not monolith_room)
                             and not self.controls.status("responder"))
         if not monolith_room and (not responder_open or not self.controls.room("responder")):
             return "time_margin"
-        if self.cfg.unified_agency:
+        if self.cfg.unified_agency or self.grant.event_dm:
             if self.controls.status("monolith"):
                 return "monolith_stopped"
             if not monolith_room:
@@ -795,7 +795,7 @@ class Cognition:
                 require(not any(r.data["state"]=="unknown" for r in self.j.items("reply").values()),
                         "reply_reconciliation")
                 self.collecting = asyncio.create_task(self.dm.collect())
-                if not self.cfg.unified_agency:
+                if not self.cfg.unified_agency and not self.grant.event_dm:
                     self.delivering = asyncio.create_task(self.dm.serve())
                 if self.grant.followups:
                     self.research = asyncio.create_task(self.dm.research())
@@ -828,7 +828,7 @@ class Cognition:
                 if self.foreground or self.h.launches or (self.projection and not self.projection.done()):
                     await self.wait_for_event(.1)
                 else:
-                    final_role="responder" if (self.dm and not self.cfg.unified_agency and
+                    final_role="responder" if (self.dm and not self.cfg.unified_agency and not self.grant.event_dm and
                                                 not self.controls.status("responder")) else "monolith"
                     pauses = [self.cfg.projection_ms/1000,
                               max(.02,(self.controls.left()-self.controls.margin(final_role))/1000)]
@@ -849,7 +849,7 @@ class Cognition:
         g = self.g
         await g.drain()
         self.g.inbox.changed.set()
-        if self.dm:
+        if self.dm and not self.grant.event_dm:
             self.dm.queued.set()
             self.dm.outbound_event.set()
         # Finish a receipt already under way. Operator revocation bypasses this grace.

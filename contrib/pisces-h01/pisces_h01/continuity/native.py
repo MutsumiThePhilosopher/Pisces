@@ -283,6 +283,7 @@ class Host:
     async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=()):
         """Issue one local native stretch. Never directly process a model-provided role."""
         require(not reply or not self.g.cfg.unified_agency,"unified_author")
+        require(not reply or not self.g.grant.event_dm,"event_dm_scope")
         role = "responder" if reply else "monolith"
         try:
             self.g.controls.check(role)
@@ -412,7 +413,7 @@ class Launch:
                       and len(holds) >= 2 and any(interrupted_recap(u) for u in holds))
             if paused or any(recap_input(u) == fingerprint for u in holds):
                 return dict(role="recap", boundary="unconfirmed_recap")
-        if role=="monolith" and self.g.cfg.unified_agency:
+        if role=="monolith" and (self.g.cfg.unified_agency or self.g.grant.event_dm):
             # Update only the native system instruction, never past messages.
             prompt["system"]=prompt["system"].replace(
                 "Only the responder handles immediate replies.",

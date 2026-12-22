@@ -28,6 +28,8 @@ def offer(g, j, inv, remaining, version, *, tools=False):
     if not g.paired_dm:
         return None
     entry = j.get("followup", inv.thread)
+    if g.event_dm and (inv.role != "monolith" or entry):
+        return None
     parts = g.reply_parts
     if inv.role=="responder":
         text = "Reply text or NO_REPLY. "
@@ -69,7 +71,7 @@ def offer(g, j, inv, remaining, version, *, tools=False):
         text += "Separate up to "+str(parts)+" distinct parts with [[next]] alone on a line. "
     text += ("Paired DM only. Plain text up to 1600 characters and 3900 UTF-8 bytes per message. "
              "No links, addresses, angle brackets, commands, mentions or credentials.")
-    return dict(operation=op, version=version, owner="monolith" if g.scheduling.unified_agency else "responder", options=text)
+    return dict(operation=op, version=version, owner="monolith" if g.scheduling.unified_agency or g.event_dm else "responder", options=text)
 
 
 def parse_product(text, count, *, defer=False, reply=False):

@@ -42,6 +42,7 @@ class Outbound:
 
     def check(self, u, op, version):
         self.d.allowed()
+        require(not self.g.grant.event_dm or op=="share", "event_dm_scope")
         require(not self.g.draining and self.current(version) and self.g.valid(u),"stale_message")
         manifest = self.j.get("unit",u["request"],required=True).data["manifest"]
         actual = manifest.get("communication")
