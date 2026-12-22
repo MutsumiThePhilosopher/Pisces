@@ -131,8 +131,16 @@ class GroundedIntent(AsyncCase):
         self.drive(run,journal=self.journal(),**self.case_options())
 
     def test_revision_revokes_active_plan_and_no_deferred_replay(self):
+        self.revoke_plan()
+
+    def test_numeric_thread_id_does_not_hide_plan_before_revocation(self):
+        self.revoke_plan("cdefabcd-1234-4321-8987-eeeeffffeeee")
+
+    def revoke_plan(self, tid=None):
         async def run(j,t,g,p):
             ts=Threads(j)
+            if tid:
+                t=ts.open("Synthetic plan",tid=tid)
             await self.keep(j,g,t,dict(next_action="Check the old plan",status="dormant",reason="pause"))
             with patch.object(g.compiler.workspace,"_collect",return_value=([],"normal",8,8000,[],0)):
                 await g.compiler.workspace.update()

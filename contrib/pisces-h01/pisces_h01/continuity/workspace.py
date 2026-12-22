@@ -82,6 +82,22 @@ def sensitive_card(item):
     elif item["kind"]=="impression":
         require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"impression_pointer")
         item=dict(item, refs=["source"]*len(item["refs"]), target="workset")
+    elif item["kind"] in ("common_reflection","common_observation"):
+        # These pointers are assigned by reflection_board.nominations. A
+        # numeric UUID must not make an otherwise eligible plan disappear.
+        # Keep the actual evidence and every free-text field unchanged.
+        refs,data=item["refs"],item["data"]
+        require(uid(item["target"]) and type(refs) is list and refs
+                and all(uid(ref) for ref in refs) and type(data) is dict,"nomination_pointer")
+        if item["kind"]=="common_reflection":
+            sources=data.get("refs")
+            require(data.get("thread")==item["target"] and type(sources) is list and sources
+                    and all(ref in refs for ref in sources)
+                    and (data.get("kind")=="resume" and data.get("id")==""
+                         or data.get("kind")=="wander" and uid(data.get("id"))),
+                    "nomination_pointer")
+            data=dict(data,thread="thread",refs=["source"]*len(sources),id="nomination")
+        item=dict(item,refs=["source"]*len(refs),target="target",data=data)
     elif item["kind"]=="recent" and "step" in item["data"]:
         require(uid(item["data"]["step"])==item["refs"][0] and
                 item["target"]==key("native","recent",item["data"]),"recent_pointer")
@@ -654,7 +670,7 @@ class Workspace:
         """Deterministic association and prediction subscriptions with different cursors."""
         require(name in ("association","expectation"),"subscriber")
         j = self.j
-        for ref,rows,ordinal in self._events(name):
+        for ref,entries,ordinal in self._events(name):
             with j._mutex:
                 before = j.get("cursor",name)
                 if before and before.data["through"]>=ordinal:
@@ -662,7 +678,7 @@ class Workspace:
                 updates, matched, changed = [], [], []
                 if name=="association":
                     threads = j.items("thread")
-                    for ident,r in rows:
+                    for ident,r in entries:
                         data = r.data["content"]
                         if data["kind"] not in INTEREST or not self.alive(r,ident):
                             continue
@@ -689,7 +705,7 @@ class Workspace:
                                               reason="linked_material",revision=t.version+1)))
                                 changed.append(tid)
                 else:
-                    for ident,r in rows:
+                    for ident,r in entries:
                         data = r.data["content"]
                         if data["kind"] not in ("forecast","prediction_error","coverage_gap"):
                             continue

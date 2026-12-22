@@ -23,6 +23,29 @@ def continuity(q):
 
 
 class Board(AsyncCase):
+    def test_generated_pointers_in_nominations_do_not_hide_author_fields(self):
+        from pisces_h01.continuity.workspace import sensitive_card
+        from pisces_h01.codec import Rejected
+        ref="cdefabcd-1234-4321-8987-eeeeffffeeee"
+        target="abccefdd-3456-4211-8811-ebcbcccccddd"
+        for kind,data in (
+            ("common_observation",dict(pending=True)),
+            ("common_reflection",dict(kind="wander",thread=target,id=ref,refs=[ref])),
+            ("common_reflection",dict(kind="resume",thread=target,id="",refs=[ref])),
+        ):
+            item=dict(kind=kind,refs=[ref],target=target,changed=1000,data=data)
+            before=canonical(item)
+            self.assertFalse(sensitive_card(item))
+            self.assertEqual(canonical(item),before)
+            for value in (ref,"1234-4321-8987"):
+                self.assertTrue(sensitive_card(dict(item,data=dict(data,reason=value))))
+            with self.assertRaises(Rejected):
+                sensitive_card(dict(item,refs=["1234-4321-8987"]))
+            if kind=="common_reflection":
+                for attrs in (dict(thread=ref),dict(refs=[target]),dict(id="1234-4321-8987")):
+                    with self.assertRaises(Rejected):
+                        sensitive_card(dict(item,data=dict(data,**attrs)))
+
     def test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data(self):
         from pisces_h01.continuity.workspace import sensitive_card
         from pisces_h01.codec import Rejected
