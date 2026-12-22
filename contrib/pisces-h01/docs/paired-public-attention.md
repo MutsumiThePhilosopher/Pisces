@@ -16,6 +16,18 @@ limits remain. New paired correspondence closes the read lease for this block.
 The grant and its parent, owner, catalog and public slot are verified on the
 operator side. A consumed request is never retried by the adapter.
 
+When a Bash deadline expires, the controller terminates the worker and
+requires confirmation of exit and both output drains within two seconds.
+If only an admitted public read remains, the broker has up to twelve more
+seconds to record its receipt. This adds no execution time to Bash.
+With one or two successful public reads, distinct recorded observations
+and no other effect, refusal or pending work, the controller can return
+a redacted timeout to the model. The receipt binds the job and all read
+effects. The model receives no partial output. Staged files and later
+commands in the batch are discarded. A missing exit, unfinished read or
+failed receipt write still blocks continuation. This rule does not
+reclassify historical actions or authorize a new request.
+
 ## Workspace
 
 The port uses OWL's fifth integrated tree 59e9ad35 and GWT tree 32469aee

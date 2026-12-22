@@ -248,7 +248,7 @@ class Controller:
                             reply.cancel()
                             await asyncio.gather(reply,return_exceptions=True)
                         result.close()
-                        await confirm_timeout(tasks[:-1])
+                        await confirm_timeout(tasks[:-1],settling_read=job.settling_read)
                     await asyncio.wait([t for t in tasks if not t.done()],timeout=.04)
                     for t in tasks:
                         if t.done() and t.exception():

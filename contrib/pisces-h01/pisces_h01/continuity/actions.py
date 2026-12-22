@@ -25,7 +25,7 @@ from ..codec import (Fault, Rejected, canonical, fields, hashed, key, one, parse
 from ..runtime import session
 from .context import Invocation
 from .inbox import Observation
-from .journal import change, integer, uuid4
+from .journal import change, digest, integer, uuid4
 from .stage import Stage, stamp
 from .threads import Threads, prose, validate_delta
 
@@ -104,27 +104,39 @@ TIMEOUT_BINDING=("id","request","call","code","run","thread","grant","epoch","le
                  "revision","fence","started","ended")
 
 
-async def confirm_timeout(tasks):
-    # Cleanup has its own short bound. Never grant more work time. A detached
-    # writer, failed pipe, unfinished append or missing namespace exit is fatal.
+async def confirm_timeout(tasks, *, settling_read=None):
+    # Keep the original deadline for the worker, namespace and both drains.
+    # Only an already-running public broker may finish writing its receipt,
+    # after *every* worker-side task proved a clean close.
     _,pending=await asyncio.wait(tasks,timeout=2)
+    if (settling_read is not None and pending=={settling_read} and
+            all(not t.cancelled() and t.exception() is None
+                for t in tasks if t is not settling_read)):
+        _,pending=await asyncio.wait(pending,timeout=12)
     require(not pending and all(not t.cancelled() and t.exception() is None
                                 for t in tasks),"unconfirmed_worker")
     raise ClosedTimeout("tool_timeout")
 
 
-def timeout_result():
+def timeout_result(*, web=False):
     # Supervisor status only. No worker exit code or partial output is inferred.
+    if web:
+        return Result(124,stderr="tool_timeout: the sandbox worker was stopped. "
+                      "Public web reading completed. Output was discarded. "
+                      "No staged files were committed. Do not retry automatically.").raw()
     return Result(124,stderr="tool_timeout: the sandbox worker was stopped. "
                   "No changes were committed. Output was discarded. No automatic retry.").raw()
 
 
 def timeout_proof(action,raw):
+    if action.get("effects"):
+        return dict(schema="pisces.web-timeout/1",hash=hashed(raw),
+                    binding=hashed([[action[k] for k in TIMEOUT_BINDING],action["effects"],raw]))
     return dict(schema="pisces.tool-timeout/1",hash=hashed(raw),
                 binding=hashed([[action[k] for k in TIMEOUT_BINDING],raw]))
 
 
-def timeout_eligible(a):
+def _closed_timeout(a):
     return (a.get("state")=="cancelled" and a.get("reason")=="tool_timeout"
             and a.get("role")=="monolith" and a.get("capability")=="staged_local"
             and a.get("reconciliation")=="effect_receipts_no_retry"
@@ -134,12 +146,43 @@ def timeout_eligible(a):
             and type(a.get("started")) is int and type(a.get("ended")) is int
             and 0<a["started"]<=a["ended"] and a.get("rc",False) is None
             and a.get("result",False) is None and a.get("pending",False) is None
-            and a.get("effects")==[] and a.get("refusals")==[]
+            and a.get("refusals")==[]
             and not any(a.get(k) for k in ("partial","published","denial")))
 
 
+def timeout_eligible(a):
+    """The original no-effect proof, including sealed history for older periods."""
+    return _closed_timeout(a) and a.get("effects")==[]
+
+
+def web_timeout_eligible(action):
+    """Only acknowledged, read-only effects with distinct durable observations."""
+    effects=action.get("effects")
+    if type(effects) is not list or not 1<=len(effects)<=2 or not _closed_timeout(action):
+        return False
+    seen=set()
+    ids=set()
+    when=action["started"]
+    try:
+        for item in effects:
+            fields(item,("operation","id","intent","at","receipt","committed","read"))
+            require(item["operation"]=="web","not_web")
+            ids.add(uid(item["id"]))
+            digest(item["intent"])
+            digest(item["receipt"])
+            when=integer(item["at"],when,action["ended"])
+            when=integer(item["committed"],when,action["ended"])
+            read=fields(item["read"],("ref","value"))
+            digest(read["value"])
+            seen.add(uid(read["ref"]))
+    except Rejected:
+        return False
+    return len(seen)==len(ids)==len(effects)
+
+
 def _timeout_matches(action,raw):
-    return bool(action.get("timeout") and timeout_eligible(action) and raw==timeout_result()
+    return bool(action.get("timeout") and (timeout_eligible(action) or web_timeout_eligible(action))
+                and raw==timeout_result(web=bool(action["effects"]))
                 and action["timeout"]==timeout_proof(action,raw))
 
 
@@ -295,6 +338,7 @@ class Job:
         self.recalled_experiences = set()
         self.started = self.j.clock()
         self.deadline = None
+        self.settling_read = None
         self.feedback = self.expired_output = None
         self.denial = None
         self.product = None
@@ -445,6 +489,7 @@ class Job:
             require(not self.pending and sum(e["operation"]=="web" for e in self.effects)<2,
                     "per_block_web_limit")
             await self.begin("web", hashed(obj))
+            self.settling_read = asyncio.current_task()
             from .public import BeforeRead
             try:
                 result = await self.b.public.request(obj, self.u, self.run, self.check)
@@ -495,6 +540,12 @@ class Job:
             except Exception:
                 self.cancelled = True
                 reply = dict(refused="unavailable")
+            finally:
+                self.settling_read = None
+            if self.deadline is not None and self.g.controls.monotonic() >= self.deadline:
+                # The worker may already be gone. A closed reply link must
+                # never turn a durable broker receipt into an unknown effect.
+                return
             data = canonical(reply).encode()
             for part in packets(data,BLOCK_FRAME if self.g.grant.native_history else 65536):
                 await loop.sock_sendall(sock,part)
@@ -534,7 +585,7 @@ class Job:
                             raise Rejected("job_cancelled")
                         if self.g.controls.monotonic() >= self.deadline:
                             await terminate(proc)
-                            await confirm_timeout(tasks)
+                            await confirm_timeout(tasks,settling_read=self.settling_read)
                         await asyncio.wait([t for t in tasks if not t.done()], timeout=.05)
                         for t in tasks:
                             if t.done() and t.exception():
@@ -664,12 +715,13 @@ class Job:
                     and self.g.valid(self.u)):
                 action=dict(self.j.get("action",self.id,required=True).data,state=state,
                             effects=self.effects,pending=self.pending,**outcome)
-                if timeout_eligible(action) and (action["call"] is None or
+                if (timeout_eligible(action) or web_timeout_eligible(action)) and (action["call"] is None or
                         self.u["provider"]=="deepseek" and self.u["mode"]=="tools"):
-                    proof["timeout"]=timeout_proof(action,timeout_result())
+                    raw_timeout=timeout_result(web=bool(action["effects"]))
+                    proof["timeout"]=timeout_proof(action,raw_timeout)
             receipt = await self.audit(state,**outcome,**proof)
         if "timeout" in proof:
-            return self.checked_result(receipt, timeout_result())
+            return self.checked_result(receipt, raw_timeout)
         if "denial" in proof:
             return self.checked_result(receipt, self.denial)
         if self.expired_output:
