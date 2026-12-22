@@ -1,6 +1,7 @@
 """Durable permits, immutable receipts and conservative reservations. No implicit retries."""
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass
 
 from ..codec import Rejected, fields, hashed, name, one, require, uid
@@ -287,21 +288,35 @@ class Ledger:
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.admit = admit
 
+    def _units(self):
+        # Journal reduction replaces frozen records. Snapshot references once,
+        # without materializing every historical manifest at each admission.
+        # As in View.items(), callers making a decision hold the journal lock.
+        return {k: row for (kind, k), row in self.j.records.copy().items() if kind == "unit"}
+
+    @staticmethod
+    def _pending(u):
+        # Unsettled units from older grants must still block admission.
+        return u["state"] in PENDING or u["state"] == "quarantined" and not quarantined(u)
+
     def current(self):
-        return {k: r for k, r in self.j.items("unit").items() if r.data["grant"] == self.grant.id}
+        return {k: deepcopy(r) for k, r in self._units().items() if r.data["grant"] == self.grant.id}
 
     def remaining(self):
-        return self.grant.calls-len(self.current())
+        used = sum(r.data["grant"] == self.grant.id for r in self._units().values())
+        return self.grant.calls-used
 
     def pending(self):
-        return {k: r for k, r in self.j.items("unit").items() if r.data["state"] in PENDING
-                or r.data["state"] == "quarantined" and not quarantined(r.data)}
+        return {k: deepcopy(r) for k, r in self._units().items() if self._pending(r.data)}
 
     def report(self):
-        rows = self.current()
+        snapshot = self._units()
+        rows = [r.data for r in snapshot.values() if r.data["grant"] == self.grant.id]
+        remaining = self.grant.calls-len(rows)
+        pending = [k for k, r in snapshot.items() if self._pending(r.data)]
         providers = {}
         for k, b in self.grant.backends.items():
-            units = [v.data for v in rows.values() if v.data["provider"] == k]
+            units = [u for u in rows if u["provider"] == k]
             meters = [u["receipt"]["usage"] or {} for u in units if u.get("receipt")]
             providers[k] = dict(limit=b.limit, units=len(units), left=b.limit-len(units),
                                 unsettled=sum(u["accounting"] not in ("known","withdrawn") for u in units),
@@ -326,13 +341,13 @@ class Ledger:
                 lane=providers[k]
                 lane["prior"]=self.grant.flash_paid_micro
                 lane["committed"]+=lane["prior"]
-                lane["left"]=min(self.remaining(),lane["left"])
+                lane["left"]=min(remaining,lane["left"])
                 if (lane["unsettled"] or
                         lane["committed"]+b.price(b.max_input,b.max_output)>b.cost_cap):
                     lane["left"]=0
                     lane["money_blocked"]=True
         return dict(grant=self.grant.id, limit=self.grant.calls, used=len(rows),
-                    remaining=self.remaining(), pending=list(self.pending()), providers=providers)
+                    remaining=remaining, pending=pending, providers=providers)
 
     def capacity(self, provider, receive=None):
         """Shared current feasibility; no reservation or refund is made here.
@@ -354,7 +369,8 @@ class Ledger:
 
     def rate_ready(self,provider):
         b=self.grant.backends[provider]
-        last=[r.data["reserved_at"] for r in self.current().values() if r.data["provider"]==provider]
+        last=[r.data["reserved_at"] for r in self._units().values()
+              if r.data["grant"]==self.grant.id and r.data["provider"]==provider]
         return not last or not b.minimum_interval_ms or self.j.clock()>=max(last)+b.minimum_interval_ms
 
     def reserve(self, packet, arbitration, scheduler_state, *, read_loan=None,routing=None):
