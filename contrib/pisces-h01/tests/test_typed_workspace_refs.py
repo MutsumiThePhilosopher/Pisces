@@ -16,6 +16,31 @@ def item(kind, value):
 
 
 class TypedWorkspaceReferences(AsyncCase):
+    def test_confirmations_scan_arguments_but_not_native_receipt_ids(self):
+        prediction = "cdefabcd-1234-5321-8987-eeeeffffeeee"
+        target = dict(matcher="event/v1", topic="result", object="gauge", value="east")
+        data = dict(prediction=prediction, target=target, actual="yes",
+                    status="verified", reason="observed")
+        row = dict(kind="prediction_confirmation", target=prediction, changed=1000,
+                   refs=[SOURCE, key("observation")], data=data)
+        original = canonical(row)
+        self.assertTrue(CARD.search(original))
+        self.assertFalse(sensitive_card(row))
+        self.assertEqual(canonical(row), original)
+        # A caller's argument remains subject to the same check, even for
+        # an instance that happens to look like a controller-generated ID.
+        for field in ("object", "topic", "value", "instance"):
+            with self.subTest(field=field):
+                supplied = dict(target, **{field: SOURCE})
+                self.assertTrue(sensitive_card(dict(row, data=dict(data, target=supplied))))
+        self.assertTrue(sensitive_card(dict(row, data=dict(data, actual=SOURCE))))
+        self.assertTrue(sensitive_card(dict(row, extra=SOURCE)))
+        for altered in (dict(row, target=key("different")), dict(row, refs=[SOURCE]),
+                        dict(row, refs=[SOURCE, "1234-4321-8987"]),
+                        dict(row, data=dict(data, status="invalid"))):
+            with self.assertRaises(Rejected):
+                sensitive_card(altered)
+
     def test_only_exact_native_coordinates_get_structural_treatment(self):
         for kind in (*PARTS, "library"):
             with self.subTest(kind=kind):

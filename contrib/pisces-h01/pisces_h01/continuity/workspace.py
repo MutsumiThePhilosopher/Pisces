@@ -145,6 +145,18 @@ def sensitive_card(item, *, verified_probe=False):
         # The original row, including every author field, remains intact.
         uid(item["refs"][0])
         item = dict(item, refs=["source"], target="native")
+    elif item["kind"] == "prediction_confirmation":
+        # confirmations() supplies a prediction, its current outcome and
+        # one or two evidence IDs. Scan the full authored target (including
+        # instance) and the observed value, without changing the source row.
+        data, refs = item["data"], item["refs"]
+        require(type(data) is dict and data.get("status") == "verified"
+                and data.get("reason") == "observed"
+                and uid(data.get("prediction")) == item["target"]
+                and type(refs) is list and 2 <= len(refs) <= 3
+                and all(uid(ref) for ref in refs), "confirmation_pointer")
+        item = dict(item, refs=["source"] * len(refs), target="prediction",
+                    data=dict(data, prediction="prediction"))
     elif item["kind"] in ("belief","contradiction","episode","forecast","prediction_error",
                           "coverage_gap","observation","relation","soma"):
         # Reuse the native attention schema on a scan-only copy. Only typed

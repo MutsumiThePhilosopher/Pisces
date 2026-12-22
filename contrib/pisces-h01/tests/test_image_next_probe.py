@@ -103,18 +103,33 @@ class NextProbe(AsyncCase):
 
 
     def test_unrelated_early_event_does_not_withdraw_confirmation(self):
-        import uuid
+        self.check_other_instance()
+
+    def test_confirmation_with_digit_groups_in_native_observation_id(self):
+        self.check_other_instance("cdefabcd-1234-4321-8987-eeeeffffeeee")
+
+    def check_other_instance(self, observation_id=None):
         case=fixture.WorldFeedback()
         case.setUp()
         try:
             journal=case.setup_run()
-            instance=str(uuid.uuid4())
+            # Instance is an authored forecast argument. Keep it independent
+            # of the generated observation ID under test.
+            instance="cdefabcd-abcd-4abc-8def-eeeeffffeeee"
             marker="synthetic-gauge"
             with case.open() as r:
                 began=case.clock()
                 pid=forecast(r,event(marker,value="east",instance=instance),.99,horizon=1000)
                 case.clock.advance(25)
-                r.signal("result",marker,"east",instance=instance)
+                if observation_id is None:
+                    r.signal("result",marker,"east",instance=instance)
+                else:
+                    ref=r.record("observation.recorded","observer",dict(
+                        matcher="event/v1",object=marker,covered=True,
+                        detail=dict(topic="result",value="east",instance=instance)),
+                        eid=observation_id)
+                    self.assertEqual(ref,observation_id)
+                    self.assertIn(ref,result(r,pid)["evidence"])
                 self.assertEqual(result(r,pid)["status"],"verified")
 
             async def run(j,t,g,p):
@@ -134,7 +149,8 @@ class NextProbe(AsyncCase):
                 self.assertTrue(any(k.startswith("revision.") for k in packet.envelope["readset"]))
                 with case.open() as r:
                     # Late arrival, but this observation belongs to a different instance.
-                    r.signal("result",marker,"west",occurred_at=began-1,instance=str(uuid.uuid4()))
+                    r.signal("result",marker,"west",occurred_at=began-1,
+                             instance="cdefabcd-abcd-4abc-8def-eeeeffffeeef")
                     state=result(r,pid)["status"]
                 # The matcher above is instance-specific; another event must not
                 # disturb this prediction, even if it would otherwise be early.
