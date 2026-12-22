@@ -211,6 +211,7 @@ class CognitiveLoop:
         candidates, authorized, revisions = [], set(), {}
         nominated=set()
         origins={}
+        presented=set()
         def add(kind, refs, body, priority, question=None, dependency=None):
             refs=tuple(dict.fromkeys(refs))
             scope_of=set()
@@ -249,6 +250,7 @@ class CognitiveLoop:
                                pending=bool(self.g.ledger.pending())),.1)
 
         if self.g.compiler.workspace:
+            from .workspace import seen
             # Any provider can rebuild from cold after compilation. Keep
             # still-elected world rows eligible; a presentation receipt
             # cannot prove the previous prefix survives this request.
@@ -257,9 +259,19 @@ class CognitiveLoop:
                 d=r.data["content"]
                 if d["kind"] in WORLD_KINDS:
                     body=dict(d["data"],source_refs=d["refs"])
-                    cid=add(d["kind"],[r.ref],body,.72,dependency=r.data["dependencies"])
+                    # A receipt is a tie-breaker, not a reason to hide the row
+                    # on a cold request. Under pressure let new measurements
+                    # compete before a previously shown result or impression.
+                    previous_card=j.get("access",seen(inv.thread,native_id))
+                    shown=(previous_card and previous_card.data["ref"]==r.ref
+                           and previous_card.data.get("consumer")==inv.role
+                           and previous_card.data.get("state")=="presented")
+                    priority=.70 if shown else .71 if d["kind"]=="impression" else .72
+                    cid=add(d["kind"],[r.ref],body,priority,dependency=r.data["dependencies"])
                     if cid:
                         origins[cid]=dict(id=native_id,ref=r.ref,hash=hashed(body))
+                        if shown:
+                            presented.add(cid)
 
         from .peer_relay import live, ticket
         peer=ticket(j,inv.thread) if inv.role=="monolith" and self.g.cfg.image_recall else None
@@ -271,6 +283,9 @@ class CognitiveLoop:
             add("impression",[src.ref],dict(cue=claim["cue"],statement=claim["statement"],
                 assessment=claim["assessment"],peer=True),.82,dependency={dep:self.g.inbox.deps.version(dep)})
             relay_ref=src.ref
+        fair=key("image-fair",space)
+        acknowledged=j.get("cursor",fair)
+        delivered=set(acknowledged.data.get("recents",())) if acknowledged else set()
         hits=self._memory(allowed,query[:512]) if self.g.cfg.image_recall and query.strip() else ()
         for hit in hits:
             refs=[hit["seed"]["ref"],*(v["ref"] for v in hit["linked"])]
@@ -282,7 +297,13 @@ class CognitiveLoop:
             # A consolidated answer with its evidence ranks above presenting
             # the same source notes as separate new recalls.
             strength=.68 if hit["seed"]["kind"]=="impression" else .64
-            add("recall",refs,hit,strength,dependency=deps)
+            # A prior synthesis can cover several notes. Let a new source
+            # compete before re-presenting any covering set already delivered
+            # in this thread, role and authorization scope.
+            known=delivered.issuperset(refs)
+            cid=add("recall",refs,hit,strength-.08 if known else strength,dependency=deps)
+            if known and cid:
+                presented.add(cid)
             if len(set(refs))>1:
                 scope_text=",".join(scope)
                 opt=motivation.Wander(key("reflection",*refs),scope_text,inv.thread,1.0,tuple(refs))
@@ -339,8 +360,6 @@ class CognitiveLoop:
                 cid=add("continuation",[w.ref],dict(last=continuation[-1],version=w.version),.8)
                 if cid:
                     deferred.append(dict(kind="continuation",id=cid,ref=w.ref))
-        fair=key("image-fair",space)
-        acknowledged=j.get("cursor",fair)
         debt=acknowledged.data["debt"] if acknowledged else {}
         pools=[iter(codelet.propose(candidates,authorized)) for codelet in LANES]
         projected=[]
@@ -357,7 +376,7 @@ class CognitiveLoop:
                         break
             pools=remaining
         election=select({},projected,trusted_refs=authorized,slots=slots,
-                        bytes_budget=byte_cap,lane_age=debt,native=origins)
+                        bytes_budget=byte_cap,lane_age=debt,native=origins,presented=presented)
         groups=fanout(election,{inv.role:allowed})[inv.role]
         cards=[card for group in groups for card in group["cards"]]
         refs=sorted({ref for card in cards for ref in card["refs"]})
@@ -894,8 +913,13 @@ class CognitiveLoop:
                 served=set(claim["served"])
                 debt={k:min(DEBT_CAP,previous.get(k,0)+1)
                       for k in claim["eligible"] if k not in served}
+                # Only references from the accepted signed frame count.
+                # Revisions have distinct coordinates. Bound retention even
+                # across repeated recompilations and long-running threads.
+                prior=old.data.get("recents",()) if old else ()
+                delivered=list(dict.fromkeys([*part.get("recall_sources",{}),*prior]))[:SCOPED_LIMIT]
                 updates.append(change("cursor",claim["id"],old,
-                                      dict(debt=debt,request=e["request"])))
+                                      dict(debt=debt,request=e["request"],recents=delivered)))
             refs=list(dict.fromkeys([unit.ref,*(part or {}).get("refs",()),
                                      *(r for x in shared for r in x["refs"])]))
             j.emit("workspace.consumed",updates,refs,

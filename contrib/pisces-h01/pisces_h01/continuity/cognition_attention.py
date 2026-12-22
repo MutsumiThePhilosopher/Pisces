@@ -34,7 +34,8 @@ def lane(card):
     return kind+":"+ ",".join(sorted(card["scope"]))
 
 
-def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=None, native=None):
+def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=None, native=None,
+           presented=()):
     """Select independent groups with the same evidence scope."""
     # A signed workspace update can atomically publish unrelated conclusions.
     # Row coordinates are supplied by the verified owner, never by a card.
@@ -81,6 +82,10 @@ def select(wait_age, candidates, *, trusted_refs, slots, bytes_budget, lane_age=
         if len(group)>slots or charge(group)>bytes_budget:
             continue
         for card in group:
+            # Cold reconstruction still needs current evidence. Only a
+            # waiting, unseen card can earn or collect a lane's priority.
+            if card["id"] in presented:
+                continue
             code=lane(card)
             eligible.add(code)
             if age.get(code,0)>=DEBT_DUE:

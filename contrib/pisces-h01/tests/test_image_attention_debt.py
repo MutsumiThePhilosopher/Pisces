@@ -17,6 +17,19 @@ def card(i,kind,priority,ref=None):
 
 
 class FixedSeat(unittest.TestCase):
+    def test_presented_fact_can_rebuild_but_cannot_claim_wait_for_a_fresh_one(self):
+        old=card("old","belief",.72)
+        other=card("new","prediction_confirmation",.71)
+        sensor=card("arrival","observation",.95)
+        def board(*items):
+            return select({},items,trusted_refs={"old","new","arrival"},slots=1,bytes_budget=1400,
+                          lane_age={lane(old):8},presented={"old"})
+        self.assertIn(lane(old),board(old)["served"])
+        self.assertNotIn(lane(old),board(old,sensor)["eligible"])
+        self.assertEqual(board(old,sensor)["served"],[lane(sensor)])
+        self.assertEqual(board(old,other,sensor)["served"],[lane(other)])
+        self.assertEqual(board(old,other,sensor)["decisions"]["new"],"selected")
+
     def test_fresh_sensor_traffic_cannot_exclude_persistent_independent_lanes(self):
         low=[card(i,i,s) for i,s in (("continuation",.8),("belief",.72),
              ("recall",.64),("reflect",.49),("body",.1))]
@@ -43,6 +56,41 @@ class FixedSeat(unittest.TestCase):
 
 
 class NativeJournal(AsyncCase):
+    def test_only_a_delivered_revision_gives_way_to_an_unseen_note(self):
+        async def run(j,t,g,p):
+            threads=Threads(j)
+            cue="Pressure gauge"
+            source=threads.open(cue,delta={"note":cue+" measurement A"})
+            first=threads.get(source)[1].ref
+            reader=threads.open(cue)
+            profile=g.grant.backends[g.grant.primary]
+            def preview(who):
+                return g.image_cognition.frame(invoke(who),profile,slots=1)
+            initial=preview(reader)
+            self.assertIn(first,initial["recalls"])
+            key=initial["fair"]["id"]
+            self.assertIsNone(j.get("cursor",key))
+            self.assertEqual(preview(reader)["fair"],initial["fair"])
+            out=await g.submit(invoke(reader))
+            self.assertTrue(out.usable)
+            actual=j.get("cursor",key)
+            self.assertEqual(actual.data["recents"],[first])
+            self.assertIn(first,preview(reader)["recalls"])
+            self.assertNotIn("recall:synthetic",preview(reader)["fair"]["eligible"])
+            other=threads.open(cue)
+            self.assertIn("recall:synthetic",preview(other)["fair"]["eligible"])
+            second=threads.open(cue,delta={"note":cue+" independent measurement B"})
+            fresh=threads.get(second)[1].ref
+            self.assertIn(fresh,preview(reader)["recalls"])
+            self.assertEqual(j.get("cursor",key),actual)
+            threads.revise(source,1,dict(note=cue+" corrected measurement A"))
+            revised=threads.get(source)[1].ref
+            update=g.image_cognition.frame(invoke(reader),profile)
+            self.assertIn(revised,update["recalls"])
+            self.assertNotIn(first,update["recalls"])
+            self.assertEqual(replay(self.control).get("cursor",key),actual)
+        self.drive(run,scheduling=Scheduling(image_cognition=True),options=dict(workspace=True))
+
     def test_acknowledged_frames_repay_wait_and_survive_replay_under_pressure(self):
         async def run(j,t,g,p):
             threads=Threads(j)
