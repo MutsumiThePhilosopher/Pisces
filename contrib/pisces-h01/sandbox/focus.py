@@ -59,7 +59,8 @@ class Period:
             capacity=archive_policy.limit(base,info)
         self.capacity=capacity
         self.seq=vault.generation(base/"checkpoints",capacity)
-        self.controls = limits.operator()
+        self.controls = (limits.operator(simulated=True)
+                         if not real and not continuity else limits.operator())
         self.requests = self.controls.shared_requests
         self.rest = self.controls.rest_seconds
         self.limit=min(self.controls.shared_rounds,capacity-self.seq)

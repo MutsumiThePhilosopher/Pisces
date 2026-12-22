@@ -139,10 +139,12 @@ def for_recovery(current, until, raw):
     return replace(current, **data)
 
 
-def operator():
+def operator(*, simulated=False):
     """Read only from the operator process. No access from HOME, env or a proposal."""
     if os.geteuid() or not os.path.lexists(PATH):
-        return Limits()
+        # A standalone simulation has no live cadence to inherit. Keep the
+        # legacy default for real callers and for incomplete operator files.
+        return Limits(rest_seconds=0) if simulated else Limits()
     for parent in PATH.parents:
         st = parent.lstat()
         require(parent.resolve(strict=True) == parent and not st.st_uid and not st.st_mode & 0o022,
