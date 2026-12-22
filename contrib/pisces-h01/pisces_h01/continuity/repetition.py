@@ -65,6 +65,43 @@ def observation(x, parents, public):
     return None
 
 
+def wake_review(actions):
+    """Describe the verified tail of one launch, even when every observation differs."""
+    if len(actions) < 6:
+        return None
+    reads = 0
+    last_write = None
+    for step, x in enumerate(actions, 1):
+        if (x.get("state") != "finished" or x.get("rc") != 0
+                or any(x.get(k) for k in ("pending", "partial", "refusals", "denial", "timeout"))):
+            reads = 0
+            continue
+        effects = x.get("effects", ())
+        if x.get("published") and any(e.get("operation") == "publish" and e.get("receipt")
+                                     for e in effects if isinstance(e, dict)):
+            last_write = step
+        if effects or any(x.get(k) for k in ("entries", "published", "explicit")):
+            reads = 0
+            continue
+        try:
+            # Use the same receipt evidence as equality checks, never the
+            # command string, a keyword in stdout or a model's stated plan.
+            digest(x["code"])
+            digest(x["result"])
+            if x.get("sizes", {}).get("truncated") or not observation(x, (), False):
+                reads = 0
+                continue
+        except (KeyError, TypeError, ValueError, AttributeError):
+            reads = 0
+            continue
+        reads += 1
+    if reads >= 6:
+        return dict(consecutive_observations=reads, last_confirmed_file_change_step=last_write,
+                    scope="This wake only, steps start at 1. Different results may be useful. "
+                          "What would one more check distinguish? You can use the evidence, "
+                          "leave an uncertainty open or change direction. No need to write or send.")
+
+
 def repeated(j, grant, inv, backend, *, public):
     """A bounded historical hint only. Stop at edits, ambiguous jobs and changed values."""
     if not (grant.paired_dm and j.grant == grant.id and inv.role == "monolith"

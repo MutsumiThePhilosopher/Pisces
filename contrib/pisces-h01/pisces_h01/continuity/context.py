@@ -201,6 +201,7 @@ class Compiler:
                 "retrieves untrusted native material, not factual citations. Both continuity history tools accept "
                 "the returned next object unchanged as JSON on stdin; signed record fragments use character offsets. "
                 "Impressions require supplied signed work source refs.")
+        wake_actions = []
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
@@ -216,6 +217,7 @@ class Compiler:
                 b.allows(act.domains,inv.role)
                 refs.add(act.ref)
                 labels.update(act.domains)
+                wake_actions.append(x)
                 recent.append(dict(step=act.ref,status=x["state"],exit=x.get("rc"),
                                    effects=len(x.get("effects",()))))
             data["current_wake"]=dict(actions_so_far=len(inv.prior_jobs),recent=recent)
@@ -646,6 +648,15 @@ class Compiler:
                 else:
                     del data[section]
                     omitted.append(dict(kind=section,why="capacity"))
+            # Reuse the launcher's signed action coordinates. This optional
+            # summary cannot displace context, grant permission or end a run.
+            if wake_actions and len(set(inv.prior_jobs)) == len(wake_actions):
+                from .repetition import wake_review
+                review = wake_review(wake_actions)
+                if review:
+                    data["current_wake"]["review"] = review
+                    if not fits():
+                        del data["current_wake"]["review"]
         raw = serialize()
         readset = self.inbox.deps.snapshot(keys)
         direct = hashlib.sha256(raw).hexdigest()
