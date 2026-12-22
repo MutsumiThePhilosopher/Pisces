@@ -226,4 +226,9 @@ class DualConsent(unittest.TestCase):
         self.assertIs(original["scheduling"].pop("shared_mind"),False)
         self.assertIs(original["scheduling"].pop("unified_agency"),False)
         self.assertIs(original["scheduling"].pop("common_projection"),False)
+        # These opt-ins also postdate the original billing wire. Assert each
+        # default before comparing the independently reconstructed shape.
+        for field in ("measured_routing","h02_dynamics","h02_local_only"):
+            self.assertIs(original["scheduling"].pop(field),False)
         self.assertEqual(grant.fingerprint,hashed(original))
+        self.assertEqual(Grant.load(json.loads(json.dumps(original))),grant)
