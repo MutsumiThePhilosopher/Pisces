@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -12,11 +13,46 @@ from deep_fixture import call, chat
 from native import BASE
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.communication import literal
+from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.providers.increment import confirmed, read
 from sandbox import managed_period as owner, period_flash, period_mail, sealed
 from test_dual_vault import old_checkout, run
 from test_period_mail import private_log
 from test_period_vault import changes
+
+
+class InputReceipts(unittest.IsolatedAsyncioTestCase):
+    async def test_only_exact_repeat_may_acknowledge_same_revision(self):
+        # A listener can have persisted an event while the reader has not
+        # managed to advance the transport cursor. It is still no reply lease.
+        revision = 1
+        async def send(*args, **kwargs):
+            box.ack[2].set_result(revision)
+        box = SimpleNamespace(ack=None, g=SimpleNamespace(event_dm=True, id=uuid4()),
+                              epoch=3, a=SimpleNamespace(port=SimpleNamespace(send=send)),
+                              loop=asyncio.get_running_loop(), version=0,
+                              waiting={}, inputs={}, received=0, latest=None, event_receipt=None)
+        ticket = dict(instance=uuid4())
+        state = dict(segment=ticket["instance"], phase="final", revision=1)
+        async def arrive(t=ticket, text="First input", when=101, meta=state):
+            await period_mail.Mailbox.arrived(box, uuid4(), t, text, when, meta)
+        await arrive()
+        await arrive()
+        for change in (dict(t=dict(instance=uuid4())), dict(text="Different input"),
+                       dict(when=102), dict(meta=dict(state, revision=2, phase="edited"))):
+            with self.assertRaisesRegex(Rejected, "inbound_version"):
+                await arrive(**change)
+            self.assertIsNone(box.ack)
+            self.assertEqual((box.received, box.version), (1, 1))
+        revision = 2
+        updated = dict(t=dict(instance=uuid4()), meta=dict(state, revision=2, phase="deleted"),
+                       when=203, text="")
+        await arrive(**updated)
+        await arrive(**updated)
+        self.assertEqual((box.received, box.version), (2, 2))
+        self.assertFalse(box.latest or box.waiting or box.claimed)
+        with self.assertRaisesRegex(Rejected, "inbound_version"):
+            await arrive()
 
 
 class InboxPeriod(unittest.TestCase):
@@ -65,6 +101,11 @@ class InboxPeriod(unittest.TestCase):
                 return fake
             async def accept(box, *args):
                 await arrive(box, *args)
+                if not share:
+                    # The durable write succeeded but the cursor did not.
+                    version = box.version
+                    await arrive(box, *args)
+                    self.assertEqual((box.received, box.version), (1, version))
                 self.assertFalse(box.waiting or box.claimed or box.latest or box.leases)
                 with self.assertRaisesRegex(Rejected, "event_dm_scope"):
                     box.claim(args[1], args[0])

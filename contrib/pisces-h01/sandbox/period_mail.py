@@ -170,6 +170,7 @@ class Mailbox:
         self.version=integer(authority.admission.get("conversation_version",0))
         self.reader,self.writer=slack.Inbox(),slack.Inbox()
         self.ack=self.latest=self.claimed=self.deferred=None
+        self.event_receipt=None
         self.waiting={}
         self.inputs={}
         self.presented_first=None
@@ -202,11 +203,18 @@ class Mailbox:
             await self.a.port.send("mail.input",id=ident,grant=self.g.id,epoch=self.epoch,
                                    ticket=ticket,text=text,occurred=when,state=state)
             version=await asyncio.wait_for(self.ack[2],45)
+            # A durable receipt can precede the transport cursor. An ordinary
+            # event owns no reply ticket, even on a repeated delivery. Match
+            # all authenticated input fields, excluding the transient poll ID.
+            receipt=hashed([ticket,text,when,state]) if self.g.event_dm else None
             require(integer(version,1)==self.version+1 or
-                    (version==self.version and ticket==self.latest),"inbound_version")
+                    (version==self.version and
+                     (receipt==self.event_receipt if self.g.event_dm else ticket==self.latest)),
+                    "inbound_version")
+            segment=uid(state["segment"])
+            self.event_receipt=receipt
             self.received+=int(version!=self.version)
             self.version=version
-            segment=uid(state["segment"])
             self.waiting.pop(segment,None)
             self.inputs.pop(segment,None)
             if not self.g.event_dm and state["phase"] in ("final","edited"):
