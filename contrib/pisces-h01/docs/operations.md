@@ -229,7 +229,9 @@ still returns code 124 with empty worker output. The signed terminal action
 retains the independent broker observations. The next Monolith input of the
 same wake can present them as untrusted `public_observations` if they fit.
 It checks the ordered receipt digests and parent references before presentation.
-Denials have a status and no body. A missing receipt never authorizes recovery.
+Denials have a status and no body. If any request failed, the timeout message
+lists the broker outcomes in request order. Both receipt references survive a
+long subsequent local history lookup. A missing receipt never authorizes recovery.
 No shell fragment, staged change, new network access or automatic retry is
 part of this handoff. See [the timeout tests](../tests/test_public_deadline.py).
 

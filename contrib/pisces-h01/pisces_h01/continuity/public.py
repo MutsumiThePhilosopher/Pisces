@@ -14,10 +14,10 @@ class BeforeRead(Rejected):
 
 def timed_out_pages(action, parents):
     """Return only exact, ordered broker data from a closed read-only timeout."""
-    from .actions import _timeout_matches, timeout_result
+    from .actions import confirmed_timeout_packet
 
     observations = action.get("web_observations")
-    if not observations or not _timeout_matches(action, timeout_result(web=True)):
+    if not observations or not confirmed_timeout_packet(action):
         return None
     effects = action["effects"]
     if type(observations) is not list or len(effects) != len(observations):

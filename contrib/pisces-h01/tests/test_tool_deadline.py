@@ -19,6 +19,65 @@ from pisces_h01.continuity.providers.deepseek import DeepSeek, verified_results
 
 
 class Deadline(AsyncCase):
+    def test_expiry_while_recording_dispatch_does_not_start_the_worker(self):
+        offset = 0
+        job = call("sandbox_job", "touch never_started")
+        tail = call("sandbox_job", "touch skipped")
+        audit = Job.audit
+
+        async def delayed(worker, state="running", **details):
+            nonlocal offset
+            ref = await audit(worker, state, **details)
+            if state == "dispatching" and not offset:
+                offset += 16
+            return ref
+
+        async def scenario(j, t, g, p):
+            wire = HTTP([chat(tools=[job, tail]), chat(bash("FINAL='Done.'"))])
+            g.providers["deepseek"] = DeepSeek(p.profile, wire)
+            async with Host(g, self.native) as host:
+                with patch.object(Job, "audit", delayed):
+                    stretch = await host.step(t)
+                if wire.failure:
+                    raise wire.failure
+                first = j.get("action", stretch.jobs[0]).data
+                self.assertEqual(first["reason"], "tool_expired")
+                self.assertNotIn("started", first)
+                self.assertFalse(first.get("effects") or first.get("pending"))
+                self.assertEqual((stretch.finish, stretch.errors), ("local_final", []))
+                self.assertEqual(len(wire.calls), 2)
+                result, skipped = [
+                    json.loads(m["content"])
+                    for m in wire.calls[-1]["messages"]
+                    if m["role"] == "tool"
+                ]
+                self.assertEqual((result["rc"], result["stdout"]), (124, ""))
+                self.assertIn("never started", result["stderr"])
+                self.assertTrue(verified_timeout(first, result))
+                for change in (
+                    {"started": first["ended"]},
+                    {"reason": "tool_timeout"},
+                    {"effects": [{"operation": "slack"}]},
+                    {"pending": {"operation": "web"}},
+                    {"refusals": ["tool_expired"]},
+                    {"attempts": 2},
+                    {"checked": first["checked"] + 1},
+                    {"lease": uuid4()},
+                    {"timeout": None},
+                ):
+                    self.assertFalse(verified_timeout(dict(first, **change), result))
+                self.assertEqual(
+                    skipped, {"executed": False, "reason": "prior_tool_timeout"}
+                )
+                self.assertFalse(any((self.native.work / f).exists()
+                                     for f in ("never_started", "skipped")))
+                self.assertEqual(j.checksum(), replay(self.control).checksum())
+
+        self.drive(
+            scenario, profile=profile(buffer_seconds=900), tool_seconds=15,
+            duration=720000, clock={"monotonic": lambda: time.monotonic() + offset},
+        )
+
     def test_expired_on_first_socket_request_is_still_one_closed_timeout(self):
         offset = 0
         job = call("sandbox_job", "touch staged\ncontinuity conversation")
@@ -201,21 +260,28 @@ class Deadline(AsyncCase):
         self.drive(scenario, profile=profile())
 
     def test_timeout_label_without_a_confirmed_exit_is_not_feedback(self):
+        self.unproven("tool_timeout")
+
+    def test_expiry_label_alone_never_confirms_non_dispatch(self):
+        self.unproven("tool_expired")
+
+    def unproven(self, reason):
         async def scenario(j, t, g, p):
             wire = HTTP([chat(tools=[call("sandbox_job", "true")])])
             g.providers["deepseek"] = DeepSeek(p.profile, wire)
 
             async def incomplete(worker, *args):
                 await worker.audit("dispatching", attempts=1)
-                await worker.audit(started=j.clock())
-                raise Rejected("tool_timeout")
+                if reason == "tool_timeout":
+                    await worker.audit(started=j.clock())
+                raise Rejected(reason)
 
             async with Host(g, self.native) as host:
                 with patch.object(Job, "launch", incomplete):
                     result = await host.step(t)
                 first = j.get("action", result.jobs[0]).data
                 self.assertEqual(result.errors, ["unverified_tool"])
-                self.assertEqual((len(wire.calls), first["reason"]), (1, "tool_timeout"))
+                self.assertEqual((len(wire.calls), first["reason"]), (1, reason))
                 self.assertNotIn("timeout", first)
 
         self.drive(scenario, profile=profile())

@@ -100,8 +100,13 @@ class ClosedTimeout(Rejected):
     """The supervisor exceeded the deadline and confirmed worker teardown."""
 
 
+class DispatchExpired(Rejected):
+    """The dispatch intent was recorded, but the command never crossed the boundary."""
+
+
 TIMEOUT_BINDING=("id","request","call","code","run","thread","grant","epoch","lease",
                  "revision","fence","started","ended")
+DISPATCH_BINDING=tuple(k for k in TIMEOUT_BINDING if k!="started")+("proposed","checked")
 
 
 async def confirm_timeout(tasks, *, settling_read=None):
@@ -118,17 +123,23 @@ async def confirm_timeout(tasks, *, settling_read=None):
     raise ClosedTimeout("tool_timeout")
 
 
-def timeout_result(*, web=False):
+def timeout_result(*, web=False, statuses=()):
     # Supervisor status only. No worker exit code or partial output is inferred.
     if web:
+        # Preserve the exact packet for already sealed, successful reads.
+        summary=("Public web request outcomes in order: "+", ".join(statuses)+". "
+                 if statuses else "Public web reading completed. ")
         return Result(124,stderr="tool_timeout: the sandbox worker was stopped. "
-                      "Public web reading completed. Output was discarded. "
+                      +summary+"Output was discarded. "
                       "No staged files were committed. Do not retry automatically.").raw()
     return Result(124,stderr="tool_timeout: the sandbox worker was stopped. "
                   "No changes were committed. Output was discarded. No automatic retry.").raw()
 
 
 def timeout_proof(action,raw):
+    if action.get("reason")=="tool_expired":
+        return dict(schema="pisces.dispatch-timeout/1",hash=hashed(raw),
+                    binding=hashed([[action[k] for k in DISPATCH_BINDING],raw]))
     if action.get("refusals")==["tool_expired"]:
         # A local expiry and the supervisor closing the same worker are one
         # timeout. Bind both observations. Never reinterpret an older proof.
@@ -142,18 +153,22 @@ def timeout_proof(action,raw):
                 binding=hashed([[action[k] for k in TIMEOUT_BINDING],raw]))
 
 
-def _closed_timeout(a):
-    return (a.get("state")=="cancelled" and a.get("reason")=="tool_timeout"
+def _cancelled_attempt(a):
+    return (a.get("state")=="cancelled"
             and a.get("role")=="monolith" and a.get("capability")=="staged_local"
             and a.get("reconciliation")=="effect_receipts_no_retry"
-            and all(k in a for k in TIMEOUT_BINDING)
             and type(a.get("attempts")) is int and a["attempts"]==1
             and _bound_proposal(a)
-            and type(a.get("started")) is int and type(a.get("ended")) is int
-            and 0<a["started"]<=a["ended"] and a.get("rc",False) is None
+            and type(a.get("ended")) is int and a.get("rc",False) is None
             and a.get("result",False) is None and a.get("pending",False) is None
-            and a.get("refusals") in ([],["tool_expired"])
             and not any(a.get(k) for k in ("partial","published","denial")))
+
+
+def _closed_timeout(a):
+    return (_cancelled_attempt(a) and a.get("reason")=="tool_timeout"
+            and all(k in a for k in TIMEOUT_BINDING)
+            and type(a["started"]) is int and 0<a["started"]<=a["ended"]
+            and a.get("refusals") in ([],["tool_expired"]))
 
 
 def timeout_eligible(a):
@@ -189,10 +204,33 @@ def web_timeout_eligible(action):
     return len(seen)==len(ids)==len(effects)
 
 
+def _timeout_packet(action):
+    if timeout_eligible(action):
+        return timeout_result()
+    if web_timeout_eligible(action):
+        reads=[item["read"] for item in action["effects"]]
+        statuses=[r.get("failure","ok") for r in reads] if any("failure" in r for r in reads) else ()
+        return timeout_result(web=True,statuses=statuses)
+    if (_cancelled_attempt(action) and action.get("reason")=="tool_expired"
+            and all(k in action for k in DISPATCH_BINDING) and "started" not in action
+            and type(action["proposed"]) is int and type(action["checked"]) is int
+            and 0<action["proposed"]<=action["checked"]<=action["ended"]
+            and action.get("effects")==[] and action.get("refusals")==[]):
+        return Result(124,stderr="tool_timeout: dispatch expired. The command never started. "
+                      "No changes were committed. No automatic retry.").raw()
+    return None
+
+
+def confirmed_timeout_packet(action):
+    if action.get("timeout"):
+        packet=_timeout_packet(action)
+        if packet is not None and action["timeout"]==timeout_proof(action,packet):
+            return packet
+    return None
+
+
 def _timeout_matches(action,raw):
-    return bool(action.get("timeout") and (timeout_eligible(action) or web_timeout_eligible(action))
-                and raw==timeout_result(web=bool(action["effects"]))
-                and action["timeout"]==timeout_proof(action,raw))
+    return raw is not None and raw==confirmed_timeout_packet(action)
 
 
 def verified_timeout(action,raw):
@@ -389,6 +427,11 @@ class Job:
 
     async def audit(self, state="running", **details):
         refs=self.refs[-16:]
+        # At most two public receipts can precede a large local history lookup.
+        # Retain those parents even when the ordinary reference tail rolls over.
+        for effect in self.effects:
+            if effect["operation"]=="web" and "read" in effect and effect["read"]["ref"] in self.refs:
+                refs.append(effect["read"]["ref"])
         if details.get("conversation_check"):
             refs.append(details["conversation_check"]["receipt"])
         return await self.b.record(self.id, state, refs=tuple(dict.fromkeys(refs)),
@@ -405,7 +448,8 @@ class Job:
         await self.audit("dispatching", attempts=1)
         self.check()
         now = self.g.controls.monotonic()
-        require(now < prepare_until, "tool_expired")
+        if now >= prepare_until:
+            raise DispatchExpired("tool_expired")
         # This is the only worker clock. Every part, including a slow durable
         # reservation, must still be admitted before it expires.
         self.deadline = self.cutoff(now)
@@ -720,7 +764,7 @@ class Job:
                     state = "finished"
                 else:
                     reason = "command_error"
-        except ClosedTimeout as exc:
+        except (ClosedTimeout, DispatchExpired) as exc:
             # Reaching this handler also requires successful disposal of the stage.
             state,reason,closed_timeout="cancelled",str(exc),True
         except (Rejected, Fault) as exc:
@@ -758,9 +802,9 @@ class Job:
                     and self.g.valid(self.u)):
                 action=dict(self.j.get("action",self.id,required=True).data,state=state,
                             effects=self.effects,pending=self.pending,**outcome)
-                if (timeout_eligible(action) or web_timeout_eligible(action)) and (action["call"] is None or
+                raw_timeout=_timeout_packet(action)
+                if raw_timeout is not None and (action["call"] is None or
                         self.u["provider"]=="deepseek" and self.u["mode"]=="tools"):
-                    raw_timeout=timeout_result(web=bool(action["effects"]))
                     proof["timeout"]=timeout_proof(action,raw_timeout)
                     if action["effects"] and self.web_observations:
                         proof["web_observations"]=self.web_observations

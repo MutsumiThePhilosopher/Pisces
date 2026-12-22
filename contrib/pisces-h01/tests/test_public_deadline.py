@@ -19,6 +19,7 @@ from test_public_tools import command
 from pisces_h01 import library
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.actions import (
+    Job,
     confirm_timeout,
     timeout_eligible,
     timeout_result,
@@ -39,6 +40,23 @@ from sandbox.period_controller import renew_shelf
 
 
 class WorkerBoundary(unittest.IsolatedAsyncioTestCase):
+    async def test_history_after_public_read_keeps_both_receipt_parents(self):
+        async def record(ident, state, *, refs, **details):
+            return refs
+
+        broker = SimpleNamespace(
+            j=SimpleNamespace(clock=lambda: 1), c=None, record=record,
+            g=SimpleNamespace(grant=SimpleNamespace(native_history=True)),
+        )
+        job = Job(broker, "job", None, None, None)
+        job.effects = [
+            {"operation": "web", "read": {"ref": ref}} for ref in ("first", "second")
+        ]
+        job.refs = ["first", "second", *(str(i) for i in range(24))]
+        refs = await job.audit("cancelled")
+        self.assertEqual(len(refs), len(set(refs)))
+        self.assertEqual(set(refs), {"first", "second", *job.refs[-16:]})
+
     async def test_no_extra_time_for_missing_exit_failed_drains_or_an_unrelated_read(
         self,
     ):
@@ -258,6 +276,8 @@ class PublicDeadline(AsyncCase):
                 self.assertEqual(len(received["pages"]), len(queries))
                 self.assertTrue(all(p["untrusted"] for p in received["pages"]))
                 if denied:
+                    self.assertIn("denied", raw["stderr"])
+                    self.assertNotIn("reading completed", raw["stderr"])
                     self.assertEqual(
                         received["pages"], [{"status": "denied", "untrusted": True}]
                     )
