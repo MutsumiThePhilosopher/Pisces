@@ -11,7 +11,8 @@ from pisces_h01.config import private
 from pisces_h01.continuity import restart_review as review
 from pisces_h01.continuity.policy import TERRA_HOLD, UNLIMITED
 from . import managed_period as owner, period_epoch as epoch, period_refresh as refresh
-from . import period_resume as resume, period_service, period_span as span
+from . import period_resume as resume
+from . import period_read_resume as public_read, period_service, period_span as span
 
 
 def studies(since, now, boundary):
@@ -32,6 +33,8 @@ def studies(since, now, boundary):
 
 def terms(report, book, now):
     proof = report.get("terminal_review")
+    if public_read.for_proof(proof):
+        return public_read.terms(report, book, now)
     approval = review.for_proof(proof)
     parent = book.prior
     require(approval and report["generation"] == approval.generation
@@ -58,11 +61,13 @@ def run(slot, base, guard, report, *, check, binding=None):
             and report.get("personal") and not report["ready"]
             and not any(report.get(k) for k in ("old_incomplete", "pending_periods", "automatic_resume",
                                                  "new_calls", "new_effects")), "restart_owner")
-    approval = review.for_proof(report.get("terminal_review"))
+    proof = report.get("terminal_review")
+    approval = review.for_proof(proof) or public_read.for_proof(proof)
     require(approval is not None, "restart_not_reviewed")
     now = int(time.time())
     book, _ = epoch.reconcile(base, guard, report, now)
     obj = terms(report, book, now)
+    require(len(canonical(obj).encode()) <= 2048, "restart_scope")
     fingerprint = hashed(obj)
     require(not os.path.lexists(base / ("span-" + obj["id"])), "span_used")
     if not check:
@@ -78,5 +83,5 @@ def run(slot, base, guard, report, *, check, binding=None):
                 and result["terra_spent"] == obj["terra_spent"], "restart_admission")
         result.update(binding=fingerprint, generation=approval.generation,
                       study_micro=refresh.fee(obj),
-                      isolated_tokens=(approval.prior_holds + 1) * TERRA_HOLD)
+                      isolated_tokens=book.isolated_tokens + (TERRA_HOLD if resume.explicit(obj) else 0))
     return result

@@ -23,6 +23,7 @@ from . import period_grant,period_pair,period_status,period_service,period_revie
 from .native import BASE
 from . import period_refresh as refresh
 from . import period_resume as resume
+from . import period_read_resume as public_read
 
 SCHEMA="pisces.paired.until/1"
 WINDOW_SCHEMA="pisces.paired.until/7"
@@ -118,6 +119,7 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
         stamp=owner.read(path/"sealed")
         mail_fault=frame["mail"]["fault"]
         isolated=None
+        read_reviewed=False
         if not stamp["ok"] and mail_fault:
             require(window and not clock_checked,"closed_history")
             terms,proof=period_window.inspect(path,info,frame,stamp)
@@ -125,7 +127,8 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
             clock_checked=True
         elif not stamp["ok"] and stamp["reason"]==period_late.PHASE:
             require(window and period_late.verify(path,info,frame,stamp),"feedback_history")
-        elif not stamp["ok"] and g.managed_image and stamp["reason"] in ("segment_failed",resume.PHASE):
+        elif not stamp["ok"] and g.managed_image and (
+                stamp["reason"] in ("segment_failed",resume.PHASE) or public_read.parent_seal(stamp)):
             require(window and (period_crossed.linked(path,info,frame,stamp,child) if child else
                     period_terminal.verify(path,info,frame,stamp,report["terminal_review"])
                     if report.get("terminal_review") else
@@ -135,6 +138,9 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
                 require(stamp["pending"]==resume.PENDING and len(frame["report"]["pending"])==1,
                         "hold_pending")
                 isolated=uid(frame["report"]["pending"][0])
+            elif stamp["reason"]==public_read.PHASE:
+                # Only an acknowledged web action may remain. Compute must fully settle.
+                read_reviewed=public_read.parent_seal(stamp)
         elif not stamp["ok"] and os.path.lexists(path/"drain"):
             require(window and not queue_checked and
                     (period_queue.linked(path,info,frame,stamp,child) if child else
@@ -154,7 +160,7 @@ def account(base,guard,report,*,review=None,window=None,checkpoints=None):
                 info["original_guard"]==hashed(guard)==report["guard_digest"] and
                 stamp["digest"]==frame["digest"]==tail and stamp["stopped"]
                 and stamp["replay_matches"] and not stamp["automatic_resume"]
-                and (isolated or not any(stamp["pending"].values())) and
+                and (isolated or read_reviewed or not any(stamp["pending"].values())) and
                 not frame["mail"]["unknown"] and (not mail_fault or not stamp["ok"]) and
                 (isolated or not frame["report"]["pending"]),"closed_history")
         if template is None:
@@ -482,6 +488,11 @@ class Span:
             info,frame=owner.receipts(path)
             return period_late.verify(path,info,frame,stamp)
         if proof:
+            if terminal and terminal.get("schema")==public_read.PROOF:
+                return bool(self.funded and self.index==0 and not self.crossing
+                    and public_read.eligible(report,self.obj) and terminal==report.get("terminal_review")
+                    and self.stamp==hashed(self.obj) and self.prior.id==terminal["grant"]
+                    and public_read.parent_seal(stamp) and stamp["digest"]==terminal["state"])
             if terminal and terminal.get("schema")==resume.PROOF:
                 return bool(self.funded and self.index==0 and resume.eligible(report,self.obj)
                     and terminal==report.get("terminal_review") and not self.crossing
@@ -564,7 +575,7 @@ class Span:
         policy=period_epoch.clock_policy(o)
         if policy:
             p.carry["inbox_start"]=policy.inbox_start(self.start,p.started)
-        if not self.index and policy is resume:
+        if not self.index and policy in (resume,public_read):
             require(self.funded and resume.eligible(report,o) and self.terminal==report["terminal_review"],
                     "hold_authority")
             report["isolate"]=o["reviewed"]

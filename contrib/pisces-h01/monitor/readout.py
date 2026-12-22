@@ -510,7 +510,8 @@ def funded_boundary(folder,auth,info,g,older,seal):
     funding=obj["funding"]
     reviewed=not new and "reviewed" in obj
     crossing=(reviewed and first and not seal["ok"] and
-              seal["reason"]==(epoch.resume.PHASE if obj["schema"]==epoch.resume.SCHEMA else "segment_failed"))
+              (epoch.public_read.parent_seal(seal) if obj["schema"]==epoch.public_read.SCHEMA else
+               seal["reason"]==(epoch.resume.PHASE if obj["schema"]==epoch.resume.SCHEMA else "segment_failed")))
     renewed=obj["schema"]==refresh.SCHEMA
     policy=epoch.clock_policy(obj)
     timed=bool(policy)
@@ -534,7 +535,11 @@ def funded_boundary(folder,auth,info,g,older,seal):
     if epoch.resume.public_hold(obj):
         require("terminal" in auth and crossing == first, "recap_hold")
         expected=epoch.resume.review.ALLOW if epoch.resume.review.for_terms(obj) else epoch.resume.RECAP
-    if policy is epoch.cadence or epoch.resume.public_hold(obj):
+    if policy is epoch.public_read:
+        require("terminal" in auth and crossing==first and
+                carry.get("isolated_tokens")==epoch.public_read.APPROVED.prior_holds*span.TERRA_HOLD,
+                "read_parent")
+    if policy in (epoch.cadence,epoch.public_read) or epoch.resume.public_hold(obj):
         require(g.rest_ms==0,"round_cadence")
         epoch.cadence.match(obj,g)
     if sharing:
@@ -612,7 +617,8 @@ def prior_periods(current):
                     period_crossed.linked if prior.managed_image else linked)(prev,older,frame,seal,info)) and
                 seal["replay_matches"] and seal["stopped"] and
                 (not any(seal["pending"].values()) or not seal["ok"] and prior.managed_image
-                 and seal["reason"]==period_epoch.resume.PHASE and seal["pending"]==period_epoch.resume.PENDING)
+                 and (seal["reason"]==period_epoch.resume.PHASE and seal["pending"]==period_epoch.resume.PENDING
+                      or period_epoch.public_read.parent_seal(seal)))
                 and not frame["mail"]["unknown"] and
                 older["start"]<=info["start"]<info["end"],"predecessor")
         if "span" in carry:

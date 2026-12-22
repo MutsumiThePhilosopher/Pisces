@@ -31,6 +31,7 @@ from pisces_h01.continuity.policy import (
 )
 
 from . import period_sharing as sharing
+from . import period_read_resume as public_read
 
 SCHEMA = "pisces.paired.until/16"
 ALLOW = "same-budget-after-isolated-terra-loss"
@@ -321,6 +322,8 @@ def finding(view, report):
 
 def eligible(report, obj):
     """Do not change the global preflight result or unlock any other kind of launch."""
+    if obj.get("schema") == public_read.SCHEMA:
+        return public_read.eligible(report, obj)
     p = report.get("terminal_review")
     return (
         matches(obj, p)
@@ -492,6 +495,8 @@ def stage(view, report, grant):
     from .period_controller import posts
 
     p = report.get("terminal_review")
+    if p and p.get("schema") == public_read.PROOF:
+        return public_read.stage(view, report, grant)
     if not (p and p.get("schema") == PROOF):
         require(not any(unsettled(view).values()), "not_quiescent")
         return None
@@ -529,6 +534,8 @@ def stage(view, report, grant):
 def record(journal, proof):
     if proof is None:
         return
+    if proof.get("schema") == public_read.PROOF:
+        return public_read.record(journal, proof)
     row = journal.get("unit", proof["request"], required=True)
     data = dict(row.data, state="quarantined", quarantine=proof)
     require(

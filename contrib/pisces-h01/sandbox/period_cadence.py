@@ -10,6 +10,7 @@ from pisces_h01.continuity.policy import (
 )
 
 from . import period_resume as resume
+from . import period_read_resume as public_read
 from . import period_tail as tail
 
 SCHEMA = "pisces.paired.until/17"
@@ -76,18 +77,18 @@ def inherited(obj, parent, started):
 
 
 def public(terms):
-    return (explicit(terms) and terms["allow"] == READ) or resume.public_hold(terms)
+    return (explicit(terms) and terms["allow"] == READ) or resume.public_hold(terms) or public_read.explicit(terms)
 
 
 def authorize(terms, grant):
     """Run after epoch binding. An installed operator floor always wins."""
     reading = public(terms)
-    require(not resume.public_hold(terms) or type(grant) is PublicGrant, "public_handoff")
+    require(not (resume.public_hold(terms) or public_read.explicit(terms)) or type(grant) is PublicGrant, "public_handoff")
     require(type(grant) is not PublicGrant or reading, "public_handoff")
     if not explicit(terms) and grant.rest_ms:
         return grant
     require(
-        (explicit(terms) or resume.explicit(terms))
+        (explicit(terms) or resume.explicit(terms) or public_read.explicit(terms))
         and not os.path.lexists(limits.PATH)
         and grant.rest_ms in (0, 300_000)
         and grant.managed_image

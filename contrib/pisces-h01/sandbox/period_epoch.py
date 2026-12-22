@@ -20,13 +20,14 @@ from . import period_delivery as delivery
 from . import period_revision as revision
 from . import period_sharing as sharing
 from . import period_resume as resume
+from . import period_read_resume as public_read
 from . import period_cadence as cadence
 
 NEW="pisces.paired.until/8"
 CONTINUE="pisces.paired.until/9"
 RESIZE="pisces.paired.until/10"
 RAISE_OUTPUT="one-drained-successor-50000-same-funds"
-SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA,resume.SCHEMA,cadence.SCHEMA)
+SCHEMAS=(NEW,CONTINUE,RESIZE,refresh.SCHEMA,timeout.SCHEMA,delivery.SCHEMA,revision.SCHEMA,sharing.SCHEMA,resume.SCHEMA,cadence.SCHEMA,public_read.SCHEMA)
 ALLOW="one-new-budget-after-closed-expiry"
 FOLLOW="one-drained-successor-no-new-budget"
 KEYS=span.KEYS+span.EXTRA+("context","funding","pair")
@@ -42,7 +43,7 @@ def clock_policy(obj):
 
 
 def unbounded_sharing(obj):
-    return sharing.explicit(obj) or resume.explicit(obj) or cadence.explicit(obj)
+    return sharing.explicit(obj) or resume.explicit(obj) or cadence.explicit(obj) or public_read.explicit(obj)
 
 
 def metered(obj,balance):
@@ -101,7 +102,7 @@ def closed(base,report,now):
     end=owner.read(folder/"closed")
     stamp=owner.read(path/"sealed")
     policy=clock_policy(obj)
-    if policy is cadence or resume.public_hold(obj):
+    if policy in (cadence, public_read) or resume.public_hold(obj):
         require(bound.rest_ms==0 and bound.initiative_limit==UNLIMITED,"round_cadence")
         cadence.match(obj,bound)
     if policy:
@@ -249,6 +250,8 @@ def boundary(base,grant,total,parent):
 
 
 def continuation(obj,end):
+    if obj["schema"]==public_read.SCHEMA:
+        return end==public_read.PHASE and public_read.explicit(obj)
     if obj["schema"]==cadence.SCHEMA:
         required=period_late.PHASE if obj.get("allow")==cadence.tail.ALLOW else "drain"
         return end==required and cadence.explicit(obj)
@@ -290,7 +293,7 @@ def bind(obj,report,template,book,now,target,pair):
     funding=fields(obj["funding"],FUNDS)
     issued=integer(funding["issued"],1,now)
     policy=clock_policy(obj)
-    if resume.public_hold(obj):
+    if resume.public_hold(obj) or policy is public_read:
         cadence.match(terms,prior)
         require(prior.managed_image and prior.rest_ms == 0 and prior.web_reads == UNLIMITED
                 and prior.initiative_limit == UNLIMITED
@@ -311,7 +314,8 @@ def bind(obj,report,template,book,now,target,pair):
     prior_limit=getattr(prior.backends["codex"],"verified_window_tokens",None)
     require(prior_limit is None or span.terra_bound(obj) is not None,"missing_terra_window")
     terminal=report.get("terminal_review")
-    if book.end in ("segment_failed",resume.PHASE):
+    if book.end in ("segment_failed",resume.PHASE,public_read.PHASE):
+        require((book.end==public_read.PHASE)==(policy is public_read),"read_reason")
         require((book.end==resume.PHASE)==(policy is resume),"hold_reason")
         proof=terminal or report.get("crossed_review")
         require(proof and (period_terminal.matches(obj,terminal) and not report.get("crossed_review")
@@ -348,17 +352,17 @@ def bind(obj,report,template,book,now,target,pair):
             and obj["previous"]==prior.id==report["last_grant"]
             and obj["guard"]==report["guard_digest"] and obj["prefix"]==report["prefix"]["sha256"]
             and integer(obj["generation"],1)==report["generation"]
-            and (resume.eligible(report,obj) if policy is resume else report["ready"])
+            and (resume.eligible(report,obj) if policy in (resume,public_read) else report["ready"])
             and report["personal"] and report["owner"]=="continuity" and report["remaining_snapshots"]>0
             and not report.get("queue_review") and not report.get("fault_review")
             and obj["wide"] is report["wide_archive"] is True
             and prior.policy_version==MIXED and prior.mode=="active" and prior.purpose=="private"
             and prior.paired_dm and prior.terra_spent is not None and prior.flash_paid_micro is not None
             and (prior.rest_ms==300000 or prior.rest_ms==0 and
-                 (policy is resume and (cadence.explicit(terms) or resume.explicit(terms))
+                 (policy in (resume,public_read) and (cadence.explicit(terms) or resume.explicit(terms))
                   or policy is cadence and obj["allow"] in (cadence.tail.ALLOW,cadence.READ)
                   and cadence.explicit(terms)))
-            and bool(prior.web_reads)==resume.public_hold(obj) and prior.max_outstanding==1
+            and bool(prior.web_reads)==(resume.public_hold(obj) or policy is public_read) and prior.max_outstanding==1
             and prior.inactivity_ms==300000 and prior.ordinary_inactivity_ms==63000
             and prior.effort=="max" and prior.ordinary_effort=="high" and prior.ordinary_receive==2048
             and prior.receive==prior.backends["codex"].max_output==terms["max_output"]

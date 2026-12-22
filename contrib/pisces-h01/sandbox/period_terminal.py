@@ -15,6 +15,7 @@ from pisces_h01.continuity.policy import Grant, MIXED
 from . import period_delivery as delivery
 from . import period_revision as revision
 from . import period_resume as resume
+from . import period_read_resume as public_read
 from . import period_timeout as timeout
 
 PROOF = "pisces.closed-text/1"
@@ -35,6 +36,8 @@ def plain_stop(r):
 
 
 def finding(view, report):
+    if not report["ready"] and report.get("pending") == public_read.PENDING:
+        return public_read.finding(view, report)
     if not view.grant or not report["ready"] or not report["proofs"]:
         return None
     services = [x.data for x in view.items("service").values() if x.data["owner"] == view.epoch]
@@ -108,6 +111,8 @@ def finding(view, report):
 def verify(path, info, frame, seal, proof):
     from . import managed_period as owner, period_epoch as epoch, period_service, period_status
     require(type(proof) is dict, "terminal_review_required")
+    if proof.get("schema") == public_read.PROOF:
+        return public_read.verify(path, info, frame, seal, proof)
     if proof.get("schema") == resume.PROOF:
         return resume.verify(path, info, frame, seal, proof)
     revised = proof.get("schema") == revision.PROOF
@@ -213,7 +218,7 @@ def linked(path, info, frame, seal, child, auth):
 
 def finite(obj):
     return {timeout.SCHEMA: timeout, delivery.SCHEMA: delivery, revision.SCHEMA: revision,
-            resume.SCHEMA: resume}.get(obj["schema"])
+            resume.SCHEMA: resume, public_read.SCHEMA: public_read}.get(obj["schema"])
 
 
 def allowed(obj):
@@ -225,6 +230,6 @@ def allowed(obj):
 
 def matches(obj, proof):
     policy = finite(obj)
-    if policy is resume:
-        return resume.matches(obj, proof)
+    if policy in (resume, public_read):
+        return policy.matches(obj, proof)
     return (allowed(obj) and type(proof) is dict and proof.get("schema") == (policy.PROOF if policy else PROOF))
