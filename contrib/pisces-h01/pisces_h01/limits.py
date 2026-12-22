@@ -131,9 +131,15 @@ def read(raw):
     return Limits(**fields(parse(raw, 2048), (), asdict(Limits())))
 
 
-def for_recovery(current, until, raw):
+def _operator_defaults(simulated):
+    require(type(simulated) is bool, "scope")
+    return Limits(rest_seconds=0) if simulated else Limits()
+
+
+def for_recovery(current, until, raw, *, simulated=False):
     """One explicit foreground invocation. Never override an installed operator policy."""
-    require(current == Limits() and (os.geteuid() or not os.path.lexists(PATH)), "installed_policy")
+    require(current == _operator_defaults(simulated) and (os.geteuid() or not os.path.lexists(PATH)),
+            "installed_policy")
     data = fields(parse(raw, 512), ("until", "shared_max_output", "shared_timeout"))
     require(number(data.pop("until"), 1, 2**53, integer=True) == until, "wrong_period")
     return replace(current, **data)
@@ -144,7 +150,7 @@ def operator(*, simulated=False):
     if os.geteuid() or not os.path.lexists(PATH):
         # A standalone simulation has no live cadence to inherit. Keep the
         # legacy default for real callers and for incomplete operator files.
-        return Limits(rest_seconds=0) if simulated else Limits()
+        return _operator_defaults(simulated)
     for parent in PATH.parents:
         st = parent.lstat()
         require(parent.resolve(strict=True) == parent and not st.st_uid and not st.st_mode & 0o022,

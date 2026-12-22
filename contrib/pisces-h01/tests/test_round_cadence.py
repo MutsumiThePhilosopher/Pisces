@@ -18,6 +18,83 @@ import test_scheduler_consolidation as fixtures
 
 
 class Policy(TestCase):
+    def test_explicit_window_matches_only_the_originating_default(self):
+        from unittest.mock import patch
+        from pisces_h01.codec import canonical
+
+        settings = dict(until=950000, shared_max_output=10000, shared_timeout=300)
+        raw = canonical(settings).encode()
+        with patch.object(limits.os, "geteuid", return_value=1000):
+            for simulated, rest in ((False, 300), (True, 0)):
+                with self.subTest(simulated=simulated):
+                    original = limits.operator(simulated=simulated)
+                    self.assertEqual(original.rest_seconds, rest)
+
+                    def check(current=original, end=950000, request=raw, mode=simulated):
+                        return limits.for_recovery(current, end, request, simulated=mode)
+
+                    self.assertEqual(check(), replace(original, shared_max_output=10000, shared_timeout=300))
+                    with self.assertRaisesRegex(Rejected, "installed_policy"):
+                        check(mode=not simulated)
+                    with self.assertRaisesRegex(Rejected, "installed_policy"):
+                        check(current=original.narrow(max_output=1800))
+                    with self.assertRaisesRegex(Rejected, "wrong_period"):
+                        check(end=950001)
+                    for key in ("rest_seconds", "simulated", "shared_requests"):
+                        with self.assertRaises(Rejected):
+                            check(request=canonical({**settings, key: 0}).encode())
+            with self.assertRaisesRegex(Rejected, "installed_policy"):
+                limits.for_recovery(limits.operator(simulated=True), 950000, raw)
+            with self.assertRaises(Rejected):
+                limits.for_recovery(limits.Limits(rest_seconds=0), 950000, raw, simulated=1)
+        with (patch.object(limits.os, "geteuid", return_value=0),
+              patch.object(limits.os.path, "lexists", return_value=True)):
+            for mode, rest in ((False, 300), (True, 0)):
+                with self.assertRaisesRegex(Rejected, "installed_policy"):
+                    limits.for_recovery(limits.Limits(rest_seconds=rest), 950000, raw, simulated=mode)
+
+    def test_explicit_offline_connected_window_keeps_zero_rest(self):
+        from contextlib import nullcontext
+        from pathlib import Path
+        import tempfile
+        import time
+        from unittest.mock import patch
+        from pisces_h01.codec import canonical
+        from sandbox import connected
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "slot"
+            (base / "checkpoints" / "v1").mkdir(parents=True)
+            marker = Path(tmp) / "slot.interval" / "closed"
+            marker.parent.mkdir()
+            marker.touch()
+            end = int(time.time()) + 3600
+            raw = canonical(dict(previous=1, until=end, shared_timeout=300,
+                                 shared_max_output=10000)).encode()
+            # No credentials or real identity. Exercise the original Period
+            # constructor, the explicit time window and the check-only path.
+            with (patch.object(connected.vault, "locked", return_value=nullcontext((base, {}))),
+                  patch.object(connected.focus, "status", return_value={}),
+                  patch.object(connected.night_review, "authorize_dialog") as authorize):
+                state = connected.start(str(base), False, None, None, check=True, window_raw=raw)
+                self.assertEqual((state["until"], state["shared_timeout"], state["shared_max_output"]),
+                                 (end, 300, 10000))
+                self.assertTrue(state["verified"])
+                self.assertFalse(state["started"] or state["slack_checked"])
+                authorize.assert_called_once_with(str(base), False, 1)
+                self.assertFalse(list(base.glob("period-*")))
+                period = connected.Connected(str(base), base, {}, real=False, priority=True, fresh=True)
+                self.assertEqual((period.controls.rest_seconds, period.rest), (0, 0))
+                # A resumption can retain the original, slower cadence.
+                period.rest = 300
+                period.apply_window(end, canonical(dict(until=end, shared_timeout=300,
+                                                        shared_max_output=10000)).encode())
+                self.assertEqual((period.controls.rest_seconds, period.rest), (0, 300))
+                with self.assertRaises(Rejected):
+                    connected.start(str(base), False, None, None, check=True,
+                                    window_raw=canonical(dict(json.loads(raw), simulated=True)).encode())
+                authorize.assert_called_once_with(str(base), False, 1)
+
     def test_zero_default_legacy_grants_and_explicit_operator_setting(self):
         f=grants.ForegroundGrant()
         f.setUp()

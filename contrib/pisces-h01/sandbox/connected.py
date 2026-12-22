@@ -207,6 +207,12 @@ class Connected(focus.Period):
         self.rehearsed=int(bool(first))
         self.polls=0
 
+    def apply_window(self, until, raw):
+        # Use the mode selected by the owner. The request cannot change
+        # the policy source or the rest inherited from an older period.
+        self.controls = limits.for_recovery(self.controls, until, raw,
+                                            simulated=self.real is False)
+
     def allowed(self,seq):
         # A last permitted request is allowed to finish, never to start another request.
         require(self.active and self.cause() in ("","requests") and self.left()>10 and
@@ -382,7 +388,7 @@ def join(slot,real,wake,emit,*,priority=False,resume=False,recover=False,check=F
         period = Connected(slot,base,info,real=real,priority=priority,resume=resume,recover=recover)
         if window_raw is not None:
             require(recover, "not_recovery")
-            period.controls=limits.for_recovery(period.controls,period.until,window_raw)
+            period.apply_window(period.until, window_raw)
         if check:
             require(recover and not period.cause() and period.left()>=DM_MARGIN and
                     period.used+native_model.CALLS<=period.requests, "period_stopped")
@@ -402,7 +408,7 @@ def continue_projection(slot,real,wake,emit,raw,*,check=False):
         require(number(policy.pop("previous"),1,47,integer=True)==p.seq and
                 number(policy.pop("reserved"),1,180,integer=True)==p.used==p.abandoned,
                 "different_loss")
-        p.controls=limits.for_recovery(p.controls,p.until,focus.canonical(policy).encode())
+        p.apply_window(p.until, focus.canonical(policy).encode())
         issue=interval.read(p.path.parent,"interruption")
         require(p.controls.shared_max_output<=issue["max_output"] and
                 p.controls.autonomous_effort==issue["requested_effort"] and not p.cause()
@@ -426,7 +432,7 @@ def continue_presentation(slot, real, wake, emit, raw, *, check=False):
         require(number(policy.pop("previous"),1,47,integer=True)==seq and
                 number(policy.pop("reserved"),1,180,integer=True)==p.used,
                 "different_prefix")
-        p.controls=limits.for_recovery(p.controls,p.until,focus.canonical(policy).encode())
+        p.apply_window(p.until, focus.canonical(policy).encode())
         state=focus.status(slot,detailed=True)
         prior=state["last"]["boundary"]
         require(not p.cause() and p.left()>=DM_MARGIN and p.requests-p.used>=native_model.CALLS
@@ -453,7 +459,7 @@ def start(slot,real,wake,emit,*,check=False,window_raw=None):
             require(number(policy.pop("previous"),1,p.capacity,integer=True)==p.seq,
                     "wrong_checkpoint")
             end=number(policy["until"],p.started+DM_MARGIN,p.until,integer=True)
-            p.controls=limits.for_recovery(p.controls,end,focus.canonical(policy).encode())
+            p.apply_window(end, focus.canonical(policy).encode())
             p.until=p.initial["until"]=end
             p.deadline=min(p.deadline,p.elapsed()+end-p.clock())
         require(not os.path.lexists(p.path) and p.left()>=DM_MARGIN and
