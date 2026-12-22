@@ -625,7 +625,8 @@ class Compiler:
             from .feedback import recent_checks
             from .repetition import repeated
             from .scope import RETRACTIONS
-            checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION))
+            checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION),
+                                  workset_change=data.get("changed_since_workset",{}).get(CONVERSATION))
             enabled=data["orientation"].get("available",{}).get("public_limit")
             public=recent_public(j,g,inv,b) if enabled else None
             repeat=repeated(j,g,inv,b,public=bool(enabled))

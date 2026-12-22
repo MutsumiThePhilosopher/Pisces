@@ -196,6 +196,31 @@ class Generality(unittest.TestCase):
     def marker(self):
         return self.summary()[0]
 
+    def test_check_of_earlier_terminal_reply_does_not_cover_a_new_arrival(self):
+        from pisces_h01.codec import key
+
+        j = self.j
+        self.grant.purpose = "synthetic"
+        domain = ("synthetic",)
+        ticket = dict(real=False, address="pair")
+        previous = dict(version=1, state="simulated", source="event", segment="old", ticket=ticket)
+        j.records["stream", key("segment", "paired.dm", "old")] = Record(
+            1, "source", domain, dict(id="event", phase="final"))
+        j.records["reply", "old"] = Record(1, "receipt", domain, previous)
+        j.records["reply", "fresh"] = Record(1, "pending", domain, dict(
+            version=2, state="queued", source="new", segment="fresh", ticket=ticket))
+        self.add(conversation_check=dict(reply="old", receipt="receipt", version=2))
+        j.events["action-1"]["refs"].append("receipt")
+
+        marker, refs, _ = recent_checks(
+            j, self.grant, self.inv, hashed("pair"), self.backend, 2,
+            workset_change=dict(previous=1, current=2))
+        self.assertEqual((marker["checked_at_version"], marker["direct_reply_version"]), (2, 1))
+        self.assertNotIn("workset_change", marker)
+        self.assertNotIn("predates", marker["scope"])
+        self.assertEqual(refs, ["receipt", "action-1"])
+        self.assertIsNone(recent_checks(j, self.grant, self.inv, hashed("pair"), self.backend, 3))
+
     def test_interleaved_sources_cannot_hide_a_new_version(self):
         for kind in ("memory_read", "world_query"):
             with self.subTest(kind=kind):

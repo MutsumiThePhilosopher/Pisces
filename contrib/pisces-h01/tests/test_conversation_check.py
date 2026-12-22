@@ -27,6 +27,7 @@ class ConversationCheck(AsyncCase):
         private = direct.nonce(8)
         answer = direct.nonce(8)
         reads = []
+        versions = []
 
         async def scenario(j, thread, gate, provider):
             async def respond(packet, activity, body):
@@ -39,6 +40,9 @@ class ConversationCheck(AsyncCase):
                         return "A fresh answer." if reads else "I found " + answer + "."
                     return "No additions."
                 reads.append(previous)
+                versions.append((packet.envelope["readset"].get(CONVERSATION),
+                                 data["communication"]["version"],
+                                 data.get("changed_since_workset", {}).get(CONVERSATION)))
                 if previous:
                     self.assertNotIn(private, json.dumps(previous))
                     self.assertNotIn(answer, json.dumps(previous))
@@ -50,6 +54,7 @@ class ConversationCheck(AsyncCase):
                     ]
                     self.assertEqual(len(markers), 1)
                     self.assertEqual(len(markers[0]["refs"]), previous["checks"] + 1)
+                    self.assertEqual(markers[0]["hash"], hashed(previous))
                     self.assertEqual(data["communication"]["operation"], "share")
                 if len(reads) in (1, 2):
                     return bash("continuity conversation")
@@ -66,6 +71,9 @@ class ConversationCheck(AsyncCase):
                         self.store, j.instance, self.store.verify()["binding"]
                     )
                 self.assertTrue(gate.compiler.pair_digest)
+                other = Threads(j).open("A separate job")
+                Threads(j).revise(other, 1, dict(note="Earlier work"),
+                                  versions={CONVERSATION: gate.inbox.deps.version(CONVERSATION)})
                 self.post("A question about " + private)
                 await dm.poll()
                 await dm.respond()
@@ -77,7 +85,6 @@ class ConversationCheck(AsyncCase):
                 self.assertTrue(all(reads[1:]))
                 self.assertEqual([x["checks"] for x in reads[1:]], [1, 2])
                 self.assertEqual(reads[2]["last_check"], "this_wake")
-                other = Threads(j).open("A separate job")
                 inv = SimpleNamespace(role="monolith", thread=other, segment=result.id)
                 version = gate.inbox.deps.version(CONVERSATION)
                 binding = gate.compiler.pair_digest
@@ -92,6 +99,17 @@ class ConversationCheck(AsyncCase):
                 self.assertEqual((await host.step(other)).finish, "local_final")
                 self.assertEqual(reads[-1]["last_check"], "earlier_wake")
                 self.assertEqual(reads[-1]["checks"], 2)
+                for marker, (rev, offered, _) in zip(reads[1:], versions[1:]):
+                    self.assertEqual(marker.get("checked_at_version"), version)
+                    self.assertEqual(marker.get("direct_reply_version"), version)
+                    self.assertEqual((rev, offered), (version, version))
+                self.assertNotIn("workset_change", reads[1])
+                # The saved work predates the DM, but the latest history
+                # check already used the updated revision.
+                delta = versions[-1][2]
+                self.assertEqual(delta["current"], version)
+                self.assertLess(delta["previous"], version)
+                self.assertEqual(reads[-1]["workset_change"], "checked_at_current_version")
                 fresh = self.post("A fresh question")
                 await dm.poll()
                 self.assertIsNone(check(revision=gate.inbox.deps.version(CONVERSATION)))

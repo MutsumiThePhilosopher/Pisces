@@ -200,7 +200,7 @@ def recall(j,grant,binding,data=None):
     return finish(history,data,offset),refs
 
 
-def recent_checks(j, grant, inv, binding, backend, version):
+def recent_checks(j, grant, inv, binding, backend, version, *, workset_change=None):
     """Keep the disposition of a verified history lookup across working threads.
 
     Only the same active pair and incoming revision qualify. Reading older
@@ -255,13 +255,23 @@ def recent_checks(j, grant, inv, binding, backend, version):
             domain.update(row.domains)
             refs.append(row.ref)
         if latest:
+            # A history read can return an older terminal exchange while a
+            # newer one is queued. Keep its revision separate from the
+            # revision at which the lookup succeeded.
+            reply_version = r.get("version")
             data = dict(
                 checks=len(refs)-1, direct_reply=status,
+                checked_at_version=version, direct_reply_version=reply_version,
                 last_check="this_wake" if current else "earlier_wake",
-                scope="Recent checks of the same latest direct exchange at this inbox revision. "
-                      "Historical only. No pending task follows from a history entry. "
-                      "Only sent confirms delivery. See paired_feedback for separate shares.",
+                scope="Checks of the latest terminal direct exchange at this inbox revision. "
+                      "History gives no pending task. Only sent confirms delivery. "
+                      "See paired_feedback for separate shares.",
             )
+            if (workset_change and type(version) is int and type(reply_version) is int
+                    and workset_change["current"] == version == reply_version):
+                data["workset_change"] = "checked_at_current_version"
+                data["scope"] += (" The paired.conversation change predates the latest check. "
+                                  "This delta alone gives no evidence of a newer message.")
             return data, refs, sorted(domain)
     return None
 
