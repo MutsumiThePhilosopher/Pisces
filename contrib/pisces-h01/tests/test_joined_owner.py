@@ -116,3 +116,33 @@ class JoinedOwner(AsyncCase):
         self.assertFalse(cognitive_view.live(j,envelope,part,board))
         self.assertFalse(cognitive_view.project(j,gate.grant,inv,backend,board,frame=frame))
         self.assertFalse(j.items("unit") or j.items("reply") or j.items("part") or gate.runner)
+
+    def test_initial_withdrawal_clock_is_current_until_first_change(self):
+        from pisces_h01.continuity.scope import RETRACTIONS
+        gate=self.open_owner()
+        j=gate.j
+        ts=Threads(j)
+        reader,other=ts.open(),ts.open()
+        deps=gate.inbox.deps.snapshot([RETRACTIONS])
+        self.assertEqual(deps,{RETRACTIONS:0})
+        ts.revise(other,1,dict(goal="Explore",next_action="Study the shore"),versions=deps)
+        runtime=dict(schema="pisces.period/2",epoch=j.epoch,subject=reader,state="admitted",flash_exploration=reader)
+        j.emit("focus.arbitration",[change("runtime",j.grant,None,runtime)],[ts.get(reader)[0].ref])
+        board=gate.compiler.workspace
+        inv=invoke(reader)
+        backend=gate.grant.backends["deepseek"]
+        asyncio.run(board.update(reader=reader))
+        frame=gate.image_cognition.frame(inv,backend)
+        def project():
+            return cognitive_view.project(j,gate.grant,inv,backend,board,frame=frame)
+        rows=project()["work"]
+        self.assertEqual([x["value"]["thread"] for x in rows],[other])
+        row,=rows
+        self.assertIn(RETRACTIONS,row["dependencies"])
+        part=dict(view=row["binding"],domains=row["domains"],refs=row["refs"])
+        envelope=dict(grant=j.grant,role="monolith",thread=reader,provider=backend.provider,epoch=j.epoch)
+        self.assertTrue(cognitive_view.live(j,envelope,part,board))
+        j.emit("input.used",[change("dependency",RETRACTIONS,None,dict(version=1))])
+        self.assertFalse(cognitive_view.live(j,envelope,part,board))
+        self.assertFalse(project().get("work"))
+        self.assertFalse(j.items("unit") or j.items("reply") or gate.runner)

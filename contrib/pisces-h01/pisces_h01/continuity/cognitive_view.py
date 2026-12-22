@@ -51,6 +51,17 @@ def sources_in(j, refs, domains, retired):
                set(j.events[r]["domains"])<=domains for r in refs)
 
 
+def current_versions(j, versions, domains, retired):
+    """Dependencies.snapshot records 0 until the first signed change."""
+    for resource, version in versions.items():
+        row=j.get("dependency",resource)
+        if type(version) is not int or version!=(row.version if row else 0):
+            return False
+        if row and not sources_in(j,[row.ref],domains,retired):
+            return False
+    return True
+
+
 def activity(j, tid):
     """Label only proven activity. An active service need not be doing compute."""
     row=j.get("thread",tid)
@@ -155,9 +166,8 @@ def project(j, grant, inv, backend, board, *, frame=None):
                                  thread_ref=t.ref,focus=focus,focus_proofs=proofs)))
             deps=w.data["versions"]
             all_sources=[*w.data["coverage"],*w.data["origins"],*w.data["receipts"]]
-            if not (sources_in(j,all_sources,allowed,revoked) and all(
-                    (row:=j.get("dependency",k)) and row.version==v and
-                    sources_in(j,[row.ref],allowed,revoked) for k,v in deps.items())):
+            if not (sources_in(j,all_sources,allowed,revoked) and
+                    current_versions(j,deps,allowed,revoked)):
                 continue
             portable=Threads(j).portable(tid)
             material={k:portable["workset"]["material"][k] for k in MATERIAL
@@ -294,13 +304,13 @@ def live(j, e, part, board):
         t,w=j.get("thread",p["thread"]),j.get("workset",p["thread"])
         if not t or not w or j.get("followup",p["thread"]):
             return False
-        if not sources_in(j,part["refs"],domains,retired_steps(j)):
+        retired=retired_steps(j)
+        if not sources_in(j,part["refs"],domains,retired):
             return False
         if p.get("work_ref"):
             if w.ref!=p["work_ref"] or t.ref!=p["thread_ref"]:
                 return False
-            if any(not (dep:=j.get("dependency",k)) or dep.version!=ver
-                   for k,ver in w.data["versions"].items()):
+            if not current_versions(j,w.data["versions"],domains,retired):
                 return False
         if p.get("impression"):
             claim=w.data["material"].get("impression")
