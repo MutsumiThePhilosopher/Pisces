@@ -37,6 +37,11 @@ for line in sys.stdin:
         assert p["threadId"]=="synthetic" and p["outputSchema"]["required"]==["response"]
         (root/"turn.json").write_text(line)
         send(id=ident,result=dict(turn=dict(id="turn")))
+        if answer.get("retry_notice"):
+            with (root/"retry-count").open("a") as out:
+                out.write("1")
+            send(method="error",params=dict(threadId="synthetic",turnId="turn",willRetry=True))
+            continue
         if answer.get("on_interrupt"):
             continue
     elif m=="turn/interrupt":
