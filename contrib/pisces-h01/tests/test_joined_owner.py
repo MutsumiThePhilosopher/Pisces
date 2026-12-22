@@ -119,6 +119,110 @@ class JoinedOwner(AsyncCase):
         self.assertFalse(g.ledger.pending() or j.items("reply") or j.items("part") or g.runner)
         self.assertEqual(j.checksum(),replay(self.control).checksum())
 
+    def test_mid_turn_arrival_shared_draft_and_edit_across_fresh_owners(self):
+        """Use both real context compilers and receipts, without a model or transport."""
+        from pisces_h01.continuity.communication import CONVERSATION
+        from pisces_h01.continuity.inbox import PairedEvent
+        from pisces_h01.continuity.journal import replay, uuid4
+        from pisces_h01.continuity.ledger import bound_receipt
+        from pisces_h01.continuity.scheduler import Ready
+        from pisces_h01.continuity.scope import RETRACTIONS
+
+        g = self.open_owner()
+        j, board = g.j, g.compiler.workspace
+        threads = Threads(j)
+        first, other, segment = threads.open(), threads.open(), uuid4()
+
+        def arrive(text, revision=1):
+            ref = j.emit("input.used", facts={"sample": True})
+            row = j.emit("input.used", refs=[ref], facts={"sample": True})
+            event = PairedEvent("paired.dm", segment, revision, j.clock(), text, "slack",
+                                phase="final" if revision == 1 else "edited",
+                                effects=(CONVERSATION,), refs=(ref, row),
+                                pair_digest=g.compiler.pair_digest)
+            asyncio.run(g.inbox.receive(event))
+            return event.id
+
+        def prepare(tid, lane):
+            runtime = dict(schema="pisces.period/2", epoch=j.epoch, state="admitted",
+                           subject=tid, flash_exploration=first)
+            j.emit("focus.arbitration",
+                   [change("runtime", j.grant, j.get("runtime", j.grant), runtime)],
+                   [threads.get(tid)[0].ref])
+            self.assertIsNotNone(g.dynamics.tick())
+            board.refresh(reader=tid)
+            inv = invoke(tid)
+            backend = g.grant.backends[lane]
+            route = route_profile(g, inv)
+            choice = (choose_owner_backend(g, inv, profile=route["footprint"], audit=route)
+                      if route else choose_owner_backend(g, inv))
+            self.assertEqual(choice, lane if route else None)
+            binding = g.sessions.bind(inv, owner_choice=choice)
+            self.assertEqual(binding["provider"], lane)
+            frame = g.image_cognition.frame(inv, backend)
+            shared = cognitive_view.project(j, g.grant, inv, backend, board, frame=frame)
+            packet, rows = g.compiler.compile(inv, binding, uuid4(), g.ledger.remaining(),
+                                              image_frame=frame, shared_view=shared)
+            packet.validate(backend)
+            self.assertFalse(packet.manifest.get("first_reply"))
+            self.assertIn(RETRACTIONS, packet.envelope["readset"])
+            self.assertNotIn(CONVERSATION, packet.envelope["readset"])
+            return packet, rows, route
+
+        def finish(packet, rows, route):
+            tid = packet.envelope["thread"]
+            plan = g.arbiter.decide([Ready(tid)])
+            g.ledger.reserve(packet, plan, g.arbiter.commit(plan), routing=route)
+            g.ledger.start(packet, rows, g.inbox, packet.envelope["payload_hash"])
+            receipt = bound_receipt(packet, "completed", effective=packet.envelope["effort"],
+                                    activity=uuid4(), response="Synthetic result.",
+                                    usage=dict(in_tok=150, out_tok=20, cached=80, uncached=70),
+                                    remote_end=True, harness_end=True)
+            g.arbiter.settle(tid, 175)
+            settled = g.ledger.settle(receipt, 175, g.arbiter.snapshot())
+            self.assertEqual(settled.data["state"], "completed")
+            self.assertFalse(g.ledger.pending())
+
+        before = prepare(first, "deepseek")
+        self.assertEqual(before[2]["basis"], "first_exploration")
+        self.assertFalse(before[0].manifest["shown"])
+        incoming = arrive("The original trail")
+        versions = before[0].envelope["readset"]
+        self.assertTrue(g.inbox.deps.valid(versions))
+        finish(*before)
+        threads.revise(first, 1, dict(goal="Explore", next_action="Study the shore",
+                                     note="At the base of a rock"),
+                       unit=before[0].envelope["request"], versions=versions)
+        preview = prepare(first, "deepseek")
+        self.assertEqual(preview[0].manifest["shown"], [incoming])
+        self.assertIsNone(preview[2])
+        self.assertIsNone(j.get("access", "received." + incoming))
+
+        selected = prepare(other, "codex")
+        self.assertEqual(selected[2]["basis"], "quota")
+        packet = selected[0]
+        self.assertEqual(packet.manifest["shown"], [incoming])
+        kinds = {item["kind"] for item in packet.manifest["included"]}
+        self.assertLessEqual({"shared_working_memory", "shared_focus",
+                              "image_workspace", "h02_state"}, kinds)
+        for text in ("The original trail", "At the base of a rock", "Study the shore"):
+            self.assertIn(text, str(packet.raw))
+        finish(*selected)
+        self.assertEqual(j.get("access", "received." + incoming).data["request"],
+                         packet.envelope["request"])
+        self.assertFalse(prepare(first, "deepseek")[0].manifest["shown"])
+        edited = arrive("The corrected trail", 2)
+        self.assertFalse(g.inbox.deps.valid(packet.envelope["readset"]))
+        updated = prepare(other, "codex")[0]
+        self.assertEqual(updated.manifest["shown"], [edited])
+        self.assertIn("The corrected trail", str(updated.raw))
+        for text in ("The original trail", "At the base of a rock", "Study the shore"):
+            self.assertNotIn(text, str(updated.raw))
+        self.assertEqual(len(j.items("unit")), 2)
+        self.assertEqual(len(j.items("inbox")), 2)
+        self.assertFalse(j.items("reply") or j.items("part") or j.items("action") or g.runner)
+        self.assertEqual(j.checksum(), replay(self.control).checksum())
+
     def test_shared_focus_withdrawn_on_revision_without_reply_ticket(self):
         gate=self.open_owner()
         j=gate.j

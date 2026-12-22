@@ -8,11 +8,11 @@ import time
 from types import SimpleNamespace
 import uuid
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from native import BASE
 from pisces_h01 import attention,library,native_model,soma
-from pisces_h01.codec import Fault,Rejected,canonical,parse
+from pisces_h01.codec import Fault,Rejected,canonical,hashed,parse
 from pisces_h01.config import write_private
 from sandbox import (connected,focus,night_review,projection_stop,shelf,slack_operator,slack_pair,
                      vault,wake,web_gate)
@@ -109,8 +109,18 @@ class LowContext(unittest.TestCase):
                 self.assertTrue(library.matches_listing(dict(edition=number),number,meta))
                 self.assertFalse(library.matches_listing(dict(edition=number-1),number,meta))
                 self.assertFalse(library.matches_listing(shown,number+1,meta))
-                with patch.object(library,"context",return_value=dict(shown,ref=str(uuid.uuid4()))):
-                    row,=workspace.shelf(None,123)
+                # The public label can stay unchanged while the board pins a
+                # different original catalogue event on each offer.
+                ref=str(uuid.uuid4())
+                original=Mock(return_value={"payload":library.shelf_record(folder)})
+                reader=SimpleNamespace(db=object(),store=SimpleNamespace(
+                    adapter=SimpleNamespace(original=original)))
+                with patch.object(library,"context",return_value=dict(shown,ref=ref)):
+                    row,=workspace.shelf(reader,123)
+                original.assert_called_once_with(reader.db,ref)
+                self.assertEqual(row["refs"],[ref])
+                self.assertEqual(row["listing"],hashed([ref,meta]))
+                self.assertNotIn(row["listing"],canonical(row["_data"]))
                 self.assertNotIn("edition",row["_data"])
                 self.assertEqual(row["_data"]["draft_status"],shown["draft_status"])
                 visible.append((shown,row["id"],row["_data"]))
