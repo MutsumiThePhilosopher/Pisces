@@ -348,6 +348,7 @@ class Job:
         self.product = None
         self.refusals = []
         self.recalled_conversation=False
+        self.conversation_check = None
         self.output_limit=meter.FIELD if self.g.grant.native_history else OUTPUT
         self.final_limit=meter.OUTPUT_FRAME if self.g.grant.native_history else FINAL
         self.request_limit=BLOCK_FRAME if self.g.grant.native_history else MAX_REQUEST
@@ -381,7 +382,10 @@ class Job:
         return raw
 
     async def audit(self, state="running", **details):
-        return await self.b.record(self.id, state, refs=tuple(self.refs[-16:]),
+        refs=self.refs[-16:]
+        if details.get("conversation_check"):
+            refs.append(details["conversation_check"]["receipt"])
+        return await self.b.record(self.id, state, refs=tuple(dict.fromkeys(refs)),
                     effects=list(self.effects), pending=self.pending, **details)
 
     def cutoff(self, now):
@@ -456,8 +460,15 @@ class Job:
             grant.backends[self.u["provider"]].allows(
                 ("slack","private") if grant.purpose=="private" else ("synthetic",),"monolith")
             if op=="conversation":
+                from .communication import CONVERSATION
+                deps=self.g.inbox.deps
+                version=deps.version(CONVERSATION)
                 result,refs=await asyncio.to_thread(recall,self.j,grant,self.g.compiler.pair_digest,data)
                 self.recalled_conversation=self.recalled_conversation or bool(refs)
+                if (not (data or {}).get("before") and result["exchanges"] and refs
+                        and deps.valid({CONVERSATION:version})):
+                    self.conversation_check=dict(reply=result["exchanges"][0]["id"],
+                                                 receipt=refs[0],version=version)
             else:
                 from .recall import experiences
                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
@@ -723,6 +734,8 @@ class Job:
                                              self.recalled_conversation)
                 if note:
                     proof["activity"]=note
+                if self.conversation_check:
+                    proof["conversation_check"]=self.conversation_check
                 if self.entries:
                     proof["entries"]=self.entries
                 elif self.explicit:

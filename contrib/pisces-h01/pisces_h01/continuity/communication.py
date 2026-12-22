@@ -38,7 +38,8 @@ def offer(g, j, inv, remaining, version, *, tools=False):
         elif g.permits_initiative(initiative_used(j)):
             op = "share"
             from sandbox.slack_gate import REPEAT
-            text = "Initiative subject to a "+str(REPEAT)+" second interval between groups. "
+            text = ("Sharing is optional. This offer does not mean a message is awaiting reply. "
+                    "Initiative subject to a "+str(REPEAT)+" second interval between groups. ")
         else:
             return None
         text += ("One sandbox_job.code without fences or other calls, or a standalone fenced Bash block. "

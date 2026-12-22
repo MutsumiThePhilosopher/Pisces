@@ -7,7 +7,7 @@ copy is persisted in the presentation record and no reply right is created.
 from __future__ import annotations
 
 from .. import experience
-from ..codec import canonical, hashed, key, require, uid
+from ..codec import hashed, key, require, uid
 from ..runtime import session
 from ..store import value
 from .communication import ACK
@@ -193,6 +193,71 @@ def recall(j,grant,binding,data=None):
     if "next" in history:
         history["older_omitted"]=True
     return finish(history,data,offset),refs
+
+
+def recent_checks(j, grant, inv, binding, backend, version):
+    """Keep the disposition of a verified history lookup across working threads.
+
+    Only the same active pair and incoming revision qualify. Reading older
+    pages or attempting a command does not establish a check of the head.
+    """
+    if not (grant.paired_dm and binding and inv.role == "monolith"
+            and j.control.identity.name == "pisces"
+            and j.control.cfg["identity_scope"] == "single_user"
+            and grant.id == j.grant and not j.get("followup", inv.thread)):
+        return None
+    domain = {"private", "slack"} if grant.purpose == "private" else {"synthetic"}
+    allowed = set(backend.domains)
+    if not domain <= allowed:
+        return None
+    with j._mutex:
+        refs = []
+        latest = None
+        recent = 0
+        for (kind, _), row in reversed(j.records.items()):
+            if kind != "action":
+                continue
+            x = row.data
+            if x["epoch"] != j.epoch or x["grant"] != grant.id or recent == 32:
+                break
+            recent += 1
+            check = x.get("conversation_check")
+            if not check or x["role"] != "monolith" or j.get("followup", x["thread"]):
+                continue
+            if check["version"] != version or latest and check != latest:
+                break
+            event = j.events[row.ref]
+            if not (event["kind"] == "action.terminal" and x["state"] == "finished"
+                    and x["rc"] == 0 and not x.get("refusals") and x.get("result")
+                    and check["receipt"] in event["refs"] and set(row.domains) <= allowed):
+                continue
+            if latest is None:
+                reply = j.get("reply", check["reply"])
+                if not reply or reply.ref != check["receipt"] or not set(reply.domains) <= allowed:
+                    return None
+                r = reply.data
+                if not (live(j, r) and not r.get("grouped_into")
+                        and r["ticket"]["real"] == (grant.purpose == "private")
+                        and hashed(r["ticket"]["address"]) == binding
+                        and r["state"] in (*ACK, "no_reply", "skipped", "dropped", "failed", "unknown")):
+                    return None
+                latest = check
+                current = j.get("unit", x["request"], required=True).data["segment"] == inv.segment
+                status = r["state"]
+                domain.update(reply.domains)
+                refs.append(reply.ref)
+            domain.update(row.domains)
+            refs.append(row.ref)
+        if latest:
+            data = dict(
+                checks=len(refs)-1, direct_reply=status,
+                last_check="this_wake" if current else "earlier_wake",
+                scope="Recent checks of the same latest direct exchange at this inbox revision. "
+                      "Historical only. No pending task follows from a history entry. "
+                      "Only sent confirms delivery. See paired_feedback for separate shares.",
+            )
+            return data, refs, sorted(domain)
+    return None
 
 
 def presentations(j,e,m):

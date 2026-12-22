@@ -456,6 +456,22 @@ class Compiler:
                     else:
                         del data["public_observations"]
                         omitted.append(dict(kind="public_observations",why="capacity"))
+        if primary and g.paired_dm and self.pair_digest and not probe:
+            from .feedback import recent_checks
+            checked=recent_checks(j,g,inv,self.pair_digest,b,self.inbox.deps.version(CONVERSATION))
+            if checked:
+                marker,proof,domains=checked
+                b.allows(domains,inv.role)
+                data["conversation_check"]=marker
+                if fits():
+                    keys.add(CONVERSATION)
+                    labels.update(domains)
+                    refs.update(proof)
+                    included.append(dict(kind="conversation_check",refs=proof,
+                                         hash=hashed(marker),domains=domains))
+                else:
+                    del data["conversation_check"]
+                    omitted.append(dict(kind="conversation_check",why="capacity"))
         if image_frame and image_frame["cards"] and not probe:
             candidate=image_frame["cards"]
             data["image_workspace"]=candidate
