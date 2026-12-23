@@ -129,8 +129,8 @@ def _prepare_publish(g,m,refs):
                 "cwm_observer_prior_signed")
     # A handover retains stream ordering, never the old owner's display
     # authority. A new explicit citation needs its own signed notice.
-    from .cwm_scope import current_notice, reading
-    same = prior is not None and (m.domain == "synthetic" or current_notice(j, prior))
+    from .cwm_scope import current_epoch, reading
+    same = prior is not None and (m.domain == "synthetic" or current_epoch(j, prior))
     # No native observation is made: drain/index existing signed trajectory.
     # Runtime session lock MUST close before waiting for ordinary Journal write.
     try:

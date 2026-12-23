@@ -49,9 +49,39 @@ def segment(thread, subject):
     return key("cwm.source", thread, subject)
 
 
-def current_notice(j, record):
+def current_epoch(j, record):
     event = j.events.get(record.ref)
     return bool(event and (event["grant"], event["epoch"]) == (j.grant, j.epoch))
+
+
+def _current_sources(g, thread, versions):
+    """An updated local receipt may refresh this thread's next read.
+
+    Preserve every pending-write and unrelated-source fence. Never change
+    the workset versions or an existing request's exact execution readset.
+    """
+    j = g.j
+    for resource, version in g.inbox.deps.snapshot(versions).items():
+        if versions[resource] == version:
+            continue
+        if version < versions[resource] or not resource.startswith("cwm."):
+            return False
+        stream = resource.removeprefix("cwm.")
+        revision = j.get("dependency", resource)
+        for source in (OBSERVER, REPORT):
+            head = j.get("stream", key("segment", source, stream))
+            if not head or not revision or head.ref != revision.ref:
+                continue
+            row = j.get("inbox", head.data["id"])
+            if row and row.ref == head.ref and current_epoch(j, row):
+                obs = row.data["observation"]
+                if (obs["source"] == source and obs["segment"] == stream and obs["domain"] == "private"
+                        and obs["threads"] == [thread] and obs["effects"] == [resource]
+                        and obs["phase"] in ("final", "edited")):
+                    break
+        else:
+            return False
+    return True
 
 
 def check_worker_citations(job, refs, *, finished=False):
@@ -67,7 +97,7 @@ def check_worker_citations(job, refs, *, finished=False):
     j, u = job.j, job.u
     record = j.get("action", job.id, required=True)
     action = record.data
-    require(j is owner.g.j and current_notice(j, record)
+    require(j is owner.g.j and current_epoch(j, record)
             and action["thread"] == u["thread"] and action["run"] == job.run
             and action["request"] == u["request"] and u["role"] == "monolith"
             and action["attempts"] == 1 and not action.get("pending") and not action.get("partial")
@@ -114,7 +144,7 @@ class Owner:
         domains = tuple(sorted(set(t.domains + w.domains)))
         require(t.data["state"] != "archived" and "private" in domains
                 and not j.get("followup", thread) and not j.get("migration", thread)
-                and g.inbox.deps.valid(w.data["versions"]), "cwm_workset")
+                and _current_sources(g, thread, w.data["versions"]), "cwm_workset")
         for profile in g.grant.profiles:
             profile.allows(domains, "monolith")
         # Same citation order and bound as dynamics_prediction.read_samples.
@@ -147,7 +177,7 @@ class Owner:
     def visible(self, record):
         """Old grants and unrelated work never feed the live announcement queue."""
         obs = record.data["observation"]
-        if (not current_notice(self.g.j, record) or obs["domain"] != "private"
+        if (not current_epoch(self.g.j, record) or obs["domain"] != "private"
                 or len(obs["threads"]) != 1):
             return False
         try:

@@ -8,7 +8,7 @@ from ..codec import Rejected, canonical, hashed, key, public_data, require
 from .cwm_attributed_knowledge import NativeAttributedRead
 from .cwm_compiler_filter import _Bound
 from .cwm_read_service import NativeCWMRead
-from .cwm_scope import OBSERVER, REPORT, current_notice, reading
+from .cwm_scope import OBSERVER, REPORT, current_epoch, reading
 from .cwm_situation import NativeSituationRead, SituationSource
 from .cwm_sources import collect
 from .h04_inquiry_review import read_review
@@ -71,7 +71,7 @@ def live(owner, thread, pins):
         with reading(j) as r:
             for pin in pins["snapshots"]:
                 row = j.get("inbox", pin["id"])
-                if not row or row.ref != pin["ref"] or not current_notice(j, row):
+                if not row or row.ref != pin["ref"] or not current_epoch(j, row):
                     return False
                 obs = row.data["observation"]
                 head = j.get("stream", key("segment", OBSERVER, obs["segment"]))
@@ -188,7 +188,7 @@ class Bound(_Bound):
             o = rec.data["observation"]
             head = j.get("stream", key("segment", o["source"], o["segment"]))
             require(head and j.get("inbox", head.data["id"]) == rec and
-                    current_notice(j, rec), "cwm_stream")
+                    current_epoch(j, rec), "cwm_stream")
             with reading(j) as r:
                 reader = self._reader(r, self.reader.inv, self.reader.binding)
                 _, _, profile = reader._context()

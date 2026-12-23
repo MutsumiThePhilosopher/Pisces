@@ -17,6 +17,7 @@ from pisces_h01.continuity.actions import Job
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.cwm_selected_stage_forecast import match
 from pisces_h01.continuity.gateway import Pending
+from pisces_h01.continuity.inbox import Observation
 from pisces_h01.continuity.ledger import bound_receipt
 from pisces_h01.continuity.scheduler import Ready
 from pisces_h01.continuity.stage import Stage, stamp
@@ -127,9 +128,10 @@ class PairedSources(AsyncCase):
 
     def worker(self, code):
         self.now = millis()
-        budget.create(self.control.directory, "offline-h01", max_calls=3, max_output=512, max_seconds=120)
         broker = self.host.broker
-        broker.n = self.native
+        if broker.n is None:
+            budget.create(self.control.directory, "offline-h01", max_calls=8, max_output=512, max_seconds=300)
+            broker.n = self.native
         self.project()
         packet, _, rows = self.packet()
         job = self.complete(packet, rows, code)
@@ -144,21 +146,40 @@ class PairedSources(AsyncCase):
         return "printf '%s' '" + canonical(request) + "' | pisces-h01 predict register"
 
     def test_native_bash_can_keep_its_registration_and_read_back_the_measurement(self):
-        result, action = self.worker(
-            "set -o pipefail\n"
-            "version=$(" + self.register("version", 1) + " | jq -er .id)\n"
-            "rule=$(" + self.register("rule", "changed") + " | jq -er .id)\n"
-            "jq -nc --arg v \"$version\" --arg r \"$rule\" "
-            "'{note:\"Compare the reading\",evidence:[$v,$r]}' | continuity keep")
-        self.assertEqual(result["rc"], 0, result)
-        self.assertEqual(action["state"], "finished")
-        first, second = (e["receipt"] for e in action["effects"])
-        self.assertEqual(self.g.cwm.basis(self.tid).refs, (first, second))
-        self.project()
-        _, data, _ = self.packet()
-        self.assertEqual([d["source"] for d in data["deltas"]], [OBSERVER])
-        self.assertEqual({x["prediction"]: x["status"] for x in data["cwm_review"]["measurements"]},
-                         {first: "verified", second: "contradicted"})
+        deps = self.g.inbox.deps
+        for version in (1, 2, 3):
+            result, action = self.worker(
+                "set -o pipefail\n"
+                "version=$(" + self.register("version", version) + " | jq -er .id)\n"
+                "rule=$(" + self.register("rule", "changed" + str(version)) + " | jq -er .id)\n"
+                "jq -nc --arg v \"$version\" --arg r \"$rule\" "
+                "'{note:\"Compare the reading\",evidence:[$v,$r]}' | continuity keep")
+            self.assertEqual(result["rc"], 0, result)
+            self.assertEqual(action["state"], "finished")
+            first, second = (e["receipt"] for e in action["effects"])
+            self.assertEqual(self.g.cwm.basis(self.tid).refs[:2], (first, second))
+            self.project()
+            packet, data, _ = self.packet()
+            self.assertEqual([d["source"] for d in data["deltas"]], [OBSERVER])
+            outcomes = {x["prediction"]: x["status"] for x in data["cwm_review"]["measurements"]}
+            self.assertEqual(outcomes[first], "verified" if version == 1 else "contradicted")
+            self.assertEqual(outcomes[second], "contradicted")
+            resource = "cwm." + data["deltas"][0]["segment"]
+            self.assertEqual(packet.envelope["readset"][resource], version)
+            if version > 1:
+                self.assertFalse(deps.valid(action["readset"]))
+                self.assertTrue(deps.valid(packet.envelope["readset"]))
+        deps.begin([resource])
+        try:
+            self.assertIsNone(self.g.cwm.active())
+        finally:
+            deps.end([resource])
+        self.assertTrue(self.g.cwm.active())
+        # A matching key prefix alone never authorizes a new read.
+        other = Observation("another.input", "example", 1, self.now, "updated", "private",
+                            threads=(self.tid,), effects=(resource,), refs=(self.control.root,))
+        self.runner.run(self.g.inbox.receive(other))
+        self.assertIsNone(self.g.cwm.active())
         self.assertEqual(self.j.checksum(), replay(self.control).checksum())
 
     def test_keep_rejects_unrelated_receipts_and_unknown_ids_before_native_lookup(self):
