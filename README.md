@@ -2,6 +2,8 @@
 
 [中文](README.zh-CN.md) | English
 
+> **Current development branch:** [`maintenance/checked-handoff`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff) · validated source snapshot [`17032d7`](https://github.com/MutsumiThePhilosopher/Pisces/commit/17032d777e9412b23ada44d8d596d79c992ee8be) (2026-12-23). This is the integrated H01/H02/H03 runtime with H04/H06-CWM components, including V4.6. The integration run reported 1,203 passing offline tests; live operation is pending. The GitHub default branch `main` serves as this project index and preserves the early prototype. Start with the [current source checkout](#41-current-h-series-runtime) below.
+
 **A cognitive architecture research project for persistent artificial agency.**
 
 What happens to an intelligent agent after a conversation ends? Can it remember past experiences, take an interest in things it does not yet understand, revise its beliefs in response to new observations, and continue developing its own train of thought during periods without external input?
@@ -24,7 +26,7 @@ A conventional request-driven agent starts when given a task and ends its comput
 | Non-textual cognition | Can continuously maintained neural states retain experience and support useful internal computation without new external input or intermediate language generation? |
 | Intersubjectivity and action learning | Can an agent get to know others over time, adapt its behavior to observed consequences, and transfer experience to unfamiliar digital environments? |
 
-These questions cover the main domains of the original PS-01 through PS-28 requirements. The H01 [implementation and evidence tracking matrix](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/contrib/pisces-h01/docs/tracking.md) documents the existing mechanisms and the tests still required for each objective.
+These questions cover the main domains of the original PS-01 through PS-28 requirements. The H01 [implementation and evidence tracking matrix](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/docs/tracking.md) documents the existing mechanisms and the tests still required for each objective.
 
 ## 2. Architecture
 
@@ -63,20 +65,19 @@ flowchart TD
 
 ## 3. Development roadmap and versions
 
-Different Pisces branches preserve different research paths. They can be examined and reproduced independently.
+The integrated H-series branch is the current development entry point. The other branches retain independent experiments and earlier milestones.
 
-| Version / branch | Research theme | Current evidence |
-|---|---|---|
-| [`main`](https://github.com/MutsumiThePhilosopher/Pisces/tree/main) | Early digital perception and experience-learning prototype | Independently runnable experiments in sound, screen changes, observation matching, prior predictions, and action measurement; source in `contrib/pisces/` |
-| [`pisces/h01`](https://github.com/MutsumiThePhilosopher/Pisces/tree/pisces/h01) | Continuous experience, revisable beliefs, and internal/external events built on Headlong | Native loops, repeated offline trials, bounded world representations, and recovery mechanisms; long-term open-ended behavior still requires evaluation |
-| [`pisces/h01-dual`](https://github.com/MutsumiThePhilosopher/Pisces/tree/pisces/h01-dual) and [`owl/h01-dual-integration`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h01-dual-integration) | Two model backends, one identity, cross-turn worksets, memory, and context management | Runtime mechanisms, offline evidence, and some real-backend evidence; complete matched comparisons of backend, context, and long-term behavior remain outstanding |
-| H02 | Interoception, intrinsic motivation, and continuous internal dynamics | H-series precursor mechanisms include resource monitoring, prediction errors, information gain, and activity candidates. Standalone H02 development has not begun. |
-| [`H03-alpha.1`](https://github.com/MutsumiThePhilosopher/Pisces/tree/H03-alpha.1), [`codex/h03-alpha.2`](https://github.com/MutsumiThePhilosopher/Pisces/tree/codex/h03-alpha.2), and [`owl/h03-alpha.3`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3) | Shared cognitive views, unified cognition and expression, a bounded workspace, and attention | Offline regressions cover shared context, first replies, source revocation, interrupted activity, cognitive candidates, and recovery. Concurrent scheduling, real dual-backend effectiveness, and the broader roadmap remain under evaluation. The current development branch includes review-only candidate patches. A focused integrated regression returned 39 passes and five pre-existing failures, all reproduced on the corresponding parent revisions; complete native acceptance remains open. The latest scheduler deduplication candidate (public review commit c11f63c) reduced both foreground weight computations and mailbox readiness reads from two to one in controlled offline tests, while preserving authorization boundaries. |
-| H04 | Subsequent research into long-term agency and coordination | No complete, independently validated H04 release is available. |
-| [`owl/h05-p0`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0/contrib/pisces-h01/experiments/h05) | Neural Continuity Research Harness | Reproducible isolated CPU experiments, a neural-state interface, closed readouts, baselines, and upstream mechanism probes |
-| [`owl/h05-p0.1`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0.1/contrib/pisces-h01/experiments/h05/p01) | Learning Foundation: learned memory, state updating, latent computation, and fast weights | Stage-level isolated CPU results and comparisons; published at commit [`0a581fb`](https://github.com/MutsumiThePhilosopher/Pisces/commit/0a581fbc68f9d3210bbba6fdeeaded1fd695e2a1). Not integrated into the official Pisces runtime. |
+| Version / branch | Research theme and status |
+|---|---|
+| **[`maintenance/checked-handoff`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff)** | **Current H-series integration.** H02 internal dynamics, H03 cognitive workspace and dual-model runtime, H04/H06-CWM source-bound observation, belief, prediction, evidence revision, and experience adoption. The integration acceptance recorded 1,203/1,203 offline passes and an independent release-package check; live validation remains pending. |
+| [`owl/h04-h06-cwm-v4.6`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h04-h06-cwm-v4.6) | Original CWM V4.6 offline research candidate: 27/27 archived fixture cases, source-bound observations and forecasts, explicit adoption of verified experiences, typed inquiry criteria. Integrated into the current branch; the isolated original is retained for reproduction. |
+| [`owl/h03-h02-source-rc`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-h02-source-rc) | H02/H03 source release candidate: continuous internal dynamics, intrinsic motivation, attention, shared workspace and recovery. Its offline acceptance is preserved independently. |
+| [`pisces/h01`](https://github.com/MutsumiThePhilosopher/Pisces/tree/pisces/h01), [`pisces/h01-dual`](https://github.com/MutsumiThePhilosopher/Pisces/tree/pisces/h01-dual), [`owl/h01-dual-integration`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h01-dual-integration) | Headlong-based continuous experience, dual-backend cognition, context and memory foundations. |
+| [`H03-alpha.1`](https://github.com/MutsumiThePhilosopher/Pisces/tree/H03-alpha.1), [`codex/h03-alpha.2`](https://github.com/MutsumiThePhilosopher/Pisces/tree/codex/h03-alpha.2), [`owl/h03-alpha.3`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3) | Historical shared-workspace, unified cognition and attention development milestones. |
+| [`owl/h05-p0`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0/contrib/pisces-h01/experiments/h05), [`owl/h05-p0.1`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0.1/contrib/pisces-h01/experiments/h05/p01) | Isolated local neural-continuity research: bounded memory, learning, latent deliberation and fast-weight experiments. Public evidence remains separate from the service runtime. |
+| [`main`](https://github.com/MutsumiThePhilosopher/Pisces/tree/main) | Repository landing page and archived early digital perception and experience-learning prototype in `contrib/pisces/`. |
 
-Later H02 and H03 stages and H05 research can proceed in parallel, each with its own acceptance criteria. An experimental branch is not a stable release. Early designs remain as a record of the project's history. The current H05 approach preserves the existing language models and does not require a rewrite of the H03 runtime.
+H04/H06-CWM brings observations, provenance, conflicting reports, prediction settlement, and accepted experience into the cognitive path. The next major capability is open semantic world learning: acquire new concepts and relations from ordinary experience, revise them as evidence changes, and apply them to unfamiliar real tasks. H05 separately investigates learned neural state and non-textual cognition.
 
 ### H05: selected research results
 
@@ -99,13 +100,51 @@ Research code, data-generation protocols, pinned parameters, and result indexes 
 
 For an initial introduction, run the offline tests in a clean directory. These do not require accounts, online inference services, personal chat records, or a GPU.
 
-### 4.1 Early prototype (default branch: `main`)
+### 4.1 Current H-series runtime
+
+Clone the current development branch. To reproduce the December 23 acceptance snapshot, check out `17032d7` explicitly:
+
+```bash
+git clone --branch maintenance/checked-handoff --single-branch \
+  https://github.com/MutsumiThePhilosopher/Pisces.git Pisces-H
+cd Pisces-H
+# For the fixed acceptance snapshot:
+git checkout --detach 17032d777e9412b23ada44d8d596d79c992ee8be
+git rev-parse HEAD
+cd contrib/pisces-h01
+admin/headlong-h01-lab preflight
+parent=$(mktemp -d)
+examples/offline.sh "$parent/trial"
+export HEADLONG_H01_CONTROL="$parent/trial/private"
+bin/pisces-h01 status
+bin/pisces-h01 doctor
+```
+
+The offline example uses a synthetic identity and a model stand-in to exercise a complete loop of hypothesis, prediction, observation, native cognition, and reconstructible projections. It finishes with the budget paused and extensions disabled.
+
+Recommended requirements: Linux, an ordinary user account, Python 3.12, Git, Bash, SQLite 3.38+ (with JSON support), jq, Perl, GNU coreutils, util-linux, Bubblewrap, libseccomp2, openssl, and working unprivileged user and network namespaces. See the [operations guide](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/docs/operations.md) for precise dependencies, limitations, and rollback procedures.
+
+Run the independent regressions from the same directory:
+
+```bash
+export H01_EVIDENCE="$(mktemp -d)"
+export PYTHONPATH=.:tests
+python3 -B tests/reap.py python3 -B -m unittest -v \
+  test_h03_shared_mind test_h03_compare test_h03_unified test_h03_mailbox \
+  test_h03_period test_period_epoch test_period_pair test_readout_epoch
+```
+
+For full test paths, evidence files, and runtime requirements, see the [verification record](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/docs/verification.md) and [unified cognition and expression](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/docs/h03-alpha.2-unified-agency.md). Real model backends and messaging channels are enabled separately within an explicitly authorized test identity. Do not let two controllers operate the same official identity simultaneously.
+
+See the [CWM V4.6 research record](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/experiments/cwm-v4.6/README.md) and [dual-backend runtime guide](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/contrib/pisces-h01/docs/dual.md) for mechanisms and reproduction conditions.
+
+### 4.2 Archived early prototype (`main`)
 
 Linux and Python 3.12:
 
 ```bash
-git clone https://github.com/MutsumiThePhilosopher/Pisces.git
-cd Pisces
+git clone --branch main --single-branch https://github.com/MutsumiThePhilosopher/Pisces.git Pisces-early
+cd Pisces-early
 python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
@@ -126,40 +165,6 @@ python3 reap.py unshare --user --map-root-user --net \
 
 This requires Bash, jq, flock, Bubblewrap, and util-linux. Full audio, vision, or browser experiments have additional dependencies. Tests requiring unavailable private histories or external samples explicitly skip those cases.
 
-### 4.2 Continuous cognition and multiple backends (H series)
-
-Use a separate clean checkout and select a particular version, for example H03-alpha.3:
-
-```bash
-git clone --branch owl/h03-alpha.3 --single-branch \
-  https://github.com/MutsumiThePhilosopher/Pisces.git Pisces-H03
-cd Pisces-H03
-git rev-parse HEAD
-cd contrib/pisces-h01
-admin/headlong-h01-lab preflight
-parent=$(mktemp -d)
-examples/offline.sh "$parent/trial"
-export HEADLONG_H01_CONTROL="$parent/trial/private"
-bin/pisces-h01 status
-bin/pisces-h01 doctor
-```
-
-The offline example uses a synthetic identity and a model stand-in to exercise a complete loop of hypothesis, prediction, observation, native cognition, and reconstructible projections. It finishes with the budget paused and extensions disabled.
-
-Recommended requirements: Linux, an ordinary user account, Python 3.12, Git, Bash, SQLite 3.38+ (with JSON support), jq, Perl, GNU coreutils, util-linux, Bubblewrap, libseccomp2, openssl, and working unprivileged user and network namespaces. See the [operations guide](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/contrib/pisces-h01/docs/operations.md) for precise dependencies, limitations, and rollback procedures.
-
-Run the independent regressions from the same directory:
-
-```bash
-export H01_EVIDENCE="$(mktemp -d)"
-export PYTHONPATH=.:tests
-python3 -B tests/reap.py python3 -B -m unittest -v \
-  test_h03_shared_mind test_h03_compare test_h03_unified test_h03_mailbox \
-  test_h03_period test_period_epoch test_period_pair test_readout_epoch
-```
-
-For full test paths, evidence files, and runtime requirements, see the [verification record](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/contrib/pisces-h01/docs/verification.md) and [unified cognition and expression](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/contrib/pisces-h01/docs/h03-alpha.2-unified-agency.md). Real model backends and messaging channels are enabled separately within an explicitly authorized test identity. Do not let two controllers operate the same official identity simultaneously.
-
 ### 4.3 Local neural research (H05)
 
 ```bash
@@ -179,14 +184,14 @@ Choose the entry point corresponding to the branch you are studying.
 | Directory or file | Purpose |
 |---|---|
 | [`contrib/pisces/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/main/contrib/pisces) | Early experiments in digital perception, prediction, experience learning, observation, and action |
-| [`bin/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/bin), [`thinkers/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/thinkers) | Native Headlong trajectory, context, thought loop, memory, model, and tool mechanisms |
-| [`contrib/pisces-h01/pisces_h01/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/contrib/pisces-h01/pisces_h01) | Events, world representations, beliefs, predictions, resources, experience, and continuous cognition |
-| [`continuity/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/contrib/pisces-h01/pisces_h01/continuity) | Workspace, cognitive scheduling, sessions and model backends, incoming and outgoing messages, permissions, and receipts |
-| [`contrib/pisces-h01/docs/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/contrib/pisces-h01/docs) | H-series operations guides, verification records, design descriptions, and requirements tracing |
-| [`contrib/pisces-h01/tests/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/contrib/pisces-h01/tests) | Runtime regressions, model stand-ins, recovery, permissions, workspace, and context comparisons |
+| [`bin/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/bin), [`thinkers/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/thinkers) | Native Headlong trajectory, context, thought loop, memory, model, and tool mechanisms |
+| [`contrib/pisces-h01/pisces_h01/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/contrib/pisces-h01/pisces_h01) | Events, world representations, beliefs, predictions, resources, experience, and continuous cognition |
+| [`continuity/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/contrib/pisces-h01/pisces_h01/continuity) | Workspace, cognitive scheduling, sessions and model backends, incoming and outgoing messages, permissions, and receipts |
+| [`contrib/pisces-h01/docs/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/contrib/pisces-h01/docs) | H-series operations guides, verification records, design descriptions, and requirements tracing |
+| [`contrib/pisces-h01/tests/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/contrib/pisces-h01/tests) | Runtime regressions, model stand-ins, recovery, permissions, workspace, and context comparisons |
 | [`contrib/pisces-h01/experiments/h05/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0/contrib/pisces-h01/experiments/h05) | H05 isolated CPU studies, pinned data, training, ablation, and closed readout |
 | [`contrib/pisces-h01/experiments/h05/p01/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h05-p0.1/contrib/pisces-h01/experiments/h05/p01) | P0.1 learning-foundation mechanisms, independent protocols, and research evidence |
-| [`design/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/owl/h03-alpha.3/design), [`CHARTER.md`](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/CHARTER.md) | Upstream Headlong architecture and engineering rules |
+| [`design/`](https://github.com/MutsumiThePhilosopher/Pisces/tree/maintenance/checked-handoff/design), [`CHARTER.md`](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/CHARTER.md) | Upstream Headlong architecture and engineering rules |
 
 ## 6. Evaluating progress
 
@@ -202,18 +207,16 @@ The public repository primarily contains code, test protocols, publishable summa
 
 ## 7. Next steps
 
-1. Develop H02's interoception, internal dynamics, and intrinsic motivation experiments, alongside H03's low-coupling scheduling, workspace, and unified cognition.
-2. Extend H05's experimentally validated learned memory, state-conditioned writes, and fast weights. Test generalization across more complex combinations, longer histories, unseen rules, and real semantic environments.
-3. Compare differing amounts of internal computation against matched-compute non-recurrent baselines. Identify mechanisms that can improve later judgments and actions during periods without new external input.
-4. Once isolated experiments meet their acceptance criteria, investigate how the local neural core can complement H02 dynamics, the H03 workspace, and language-model capabilities, while preserving original experience records, permission boundaries, and independent evaluation.
-
-The ultimate research question concerns a general agent that can learn continuously, revise itself in light of real consequences, and develop independent activity within its environment, rather than a collection of unrelated high-scoring experiments.
+1. Validate the integrated H02/H03/H04/H06 observation, workspace, prediction, and experience feedback paths in independently authorized real operation.
+2. Develop open semantic world learning: discover new concepts and relations from actual experience, revise old knowledge, and transfer to new tasks. Compare with same-budget raw-episode and retrieval baselines.
+3. Simplify runtime scheduling with explicit transitions and local fault containment; measure workspace competition, intrinsic motivation, and cognitive continuation across periods.
+4. Continue H05 learned-memory and latent-deliberation experiments under matched-state and matched-compute controls. Evaluate integration once independent capability gates are met.
 
 ## 8. Contributing and acknowledgments
 
 Architecture discussions, counterexamples, and reproducible experiment proposals are welcome in [Issues](https://github.com/MutsumiThePhilosopher/Pisces/issues). Improvements can be submitted through [Pull Requests](https://github.com/MutsumiThePhilosopher/Pisces/pulls). Please specify the base branch and commit, expected behavior, and test results; preserve existing evidence and avoid introducing unrelated changes into an experimental branch.
 
-Pisces builds on the work of [Headlong](https://github.com/laude-institute/headlong). The default branch retains some native components from the [pinned Headlong revision 5948e8e](https://github.com/laude-institute/headlong/tree/5948e8eb9f56a50a0db58ffb427a06090552fd47/bin) and its [Apache-2.0 license](https://github.com/MutsumiThePhilosopher/Pisces/blob/main/bin/LICENSE). The full upstream tree in the H series retains its [root Apache-2.0 license](https://github.com/MutsumiThePhilosopher/Pisces/blob/owl/h03-alpha.3/LICENSE); the licensing and attribution of each relevant file apply. The default branch currently has no separate root license, and the project maintainer has yet to clarify a unified license for Pisces-specific additions. External papers, data, models, and research code retain their respective licenses, as documented in the corresponding experiment manifests.
+Pisces builds on the work of [Headlong](https://github.com/laude-institute/headlong). The default branch retains some native components from the [pinned Headlong revision 5948e8e](https://github.com/laude-institute/headlong/tree/5948e8eb9f56a50a0db58ffb427a06090552fd47/bin) and its [Apache-2.0 license](https://github.com/MutsumiThePhilosopher/Pisces/blob/main/bin/LICENSE). The full upstream tree in the H series retains its [root Apache-2.0 license](https://github.com/MutsumiThePhilosopher/Pisces/blob/maintenance/checked-handoff/LICENSE); the licensing and attribution of each relevant file apply. The default branch currently has no separate root license, and the project maintainer has yet to clarify a unified license for Pisces-specific additions. External papers, data, models, and research code retain their respective licenses, as documented in the corresponding experiment manifests.
 
 H05 draws on Sakana AI's [Continuous Thought Machines](https://github.com/SakanaAI/continuous-thought-machines), [Continuous Memory Machines](https://github.com/SakanaAI/continuous-memory-machines), and [Plastic RNNs](https://github.com/SakanaAI/plastic-rnns), as well as research on recurrent networks, content-addressed memory, fast weights, and continual learning. Pisces-specific experiments and upstream reproductions are recorded separately. We thank the open research community for the foundations on which this work builds.
 
