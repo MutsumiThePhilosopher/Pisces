@@ -202,6 +202,20 @@ class PairedSources(AsyncCase):
         self.assertNotIn("observed_snapshot", str(data.get("image_workspace")))
         self.assertFalse(self.j.items("unit") or self.j.items("reply") or self.g.runner)
 
+    def test_legacy_paired_grant_cannot_use_cwm(self):
+        from pisces_h01.continuity.common_workspace import policy_bound
+        signed = self.g.grant
+        old = replace(signed, scheduling=replace(signed.scheduling, measured_routing=False,
+                      common_projection=False, h02_dynamics=False, shared_mind=False))
+        self.assertFalse(old.research_inbox)
+        policy_bound(signed, dict(included=[dict(common_projection=True)]))
+        policy_bound(old, dict(included=[]))
+        for manifest in (dict(included=[dict(kind="cwm_review")]),
+                         dict(included=[], cwm_witnesses={"reports": [], "snapshots": []})):
+            policy_bound(signed, manifest)
+            with self.assertRaisesRegex(Rejected, "cwm_owner_scope"):
+                policy_bound(old, manifest)
+
     def test_local_observation_does_not_preempt_the_active_author(self):
         with self.session() as r:
             define(r, "open_state")
