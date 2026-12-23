@@ -1,5 +1,9 @@
 # H04/H06-CWM V4.6 offline review candidate
 
+This directory documents OWL's original offline candidate. The service branch
+connects its paired owner through [the managed inbox](../../docs/dual.md).
+These fixtures stay in the development checkout and are excluded from releases.
+
 Parent: 99b19e8dbdacf0d74b586c7df6b8ea98ec454344. The 20 source paths in this candidate were reconstructed from the archived V4.6 unified patch (SHA-256 cf130ed35c29717d7929cc22b3588efed02b5b7681cacdb4ad11f5a101f63290). All 116 pinned parent files and 127 resulting component files were independently compared byte for byte. Candidate integration remains disabled by default. This branch is a review candidate, not an installed runtime.
 
 ## Scope

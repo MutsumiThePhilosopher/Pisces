@@ -1,5 +1,5 @@
 """Optional attributed claim + observed knowledge read, original signed
-Workspace only. Synthetic-owner scope, no writes, truth promotion, semantic
+Workspace only. Bound owner scope, no writes, truth promotion, semantic
 regex, added rules or arbitrary actor refs. Grounded inference is held unless
 a future adapter can verify every native rule/ground dependency. Ungrounded
 model proposals are also held: signed approval is not permission to read the
@@ -91,7 +91,8 @@ class NativeAttributedRead:
         require(type(max_records)is int and 1<=max_records<=24 and type(max_bytes)is int and 512<=max_bytes<=16384,
                 "cwm_claim_budget")
         j,g,profile=self.reader._context()
-        require(j._owner and j._owner[1]==j.grant==g.grant.id and j._domain==g.grant.purpose=="synthetic","cwm_claim_owner")
+        from .cwm_scope import checked
+        checked(g, self.reader.inv.thread)
         require(all(m.thread==self.reader.inv.thread and m.domain==j._domain and m.domain in profile.domains for m in self.sources),
                 "cwm_claim_scope")
         with j._mutex:

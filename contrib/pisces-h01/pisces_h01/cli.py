@@ -1,8 +1,6 @@
 """Read-only projection queries and narrow, schema-checked model proposals."""
 from __future__ import annotations
 
-from contextlib import closing, contextmanager
-import json
 import os
 from pathlib import Path
 import shutil
@@ -14,11 +12,10 @@ import uuid
 from . import (ALGORITHM, VERSION, attention, belief, budget, channel, events,
                experience, predict, soma)
 from .adapter import Adapter, TRAJ
-from .codec import (Fault, Rejected, canonical, fields, name, parse, public_data, require, text,
-                    uid, unique_ids)
+from .codec import (Fault, Rejected, canonical, fields, name, parse, public_data, require, uid, unique_ids)
 from .config import Control
-from .runtime import describe, proposal, replay, session
-from .store import connect, lock, state_digest, value
+from .runtime import describe, proposal, reading, replay, session
+from .store import lock, state_digest, value
 
 HELP = """Pisces H01 v1.0. UTF-8 JSON on stdin. All times are UTC milliseconds.
 Read: status | doctor | world query | belief explain UUID | predict list [STATE]
@@ -98,18 +95,6 @@ class View:
         self.trajectories = Path(os.environ["TRAJ_DIR"])
         self.view = Path(os.environ["HEADLONG_H01_VIEW"])
         self.cfg = {"h01_enabled": True}
-
-
-@contextmanager
-def reading(c, diagnostic=False):
-    with closing(connect(c.view, read_only=True)) as db:
-        db.execute("BEGIN")
-        require(value(db, "SELECT v FROM metadata WHERE k='identity'") == c.root and
-                value(db, "SELECT v FROM metadata WHERE k='algorithm'") == ALGORITHM, "identity_or_version")
-        if not diagnostic:
-            require(c.cfg["h01_enabled"], "disabled")
-            require(not experience.quarantined(db), "identity_quarantined")
-        yield db
 
 
 def status(c):

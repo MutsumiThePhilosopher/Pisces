@@ -1,5 +1,5 @@
 """Bounded multi-source native situation read, existing sole Workspace only.
-Synthetic owner opt-in. No scheduler, authority, store, model or fact write.
+Owner-only. No scheduler, authority, store, model or fact write.
 Each mapping explicitly configured by trusted owner, never actor query JSON.
 `observed_source` means its selected signed carrier was admitted for read;
 it does NOT mean every fact is known or that the world model is complete.
@@ -22,8 +22,7 @@ class SituationSource:
     thread:str
     def __post_init__(self):
         name(self.source);name(self.segment);uid(self.thread)
-        # Only this existing native research scope has been validated.
-        require(self.domain=="synthetic","cwm_situation_fixture_scope")
+        require(self.domain in ("synthetic", "private"), "cwm_situation_scope")
 
 def _unknown(reason):return dict(schema=SCHEMA,status="unavailable",reason=reason,authority=None,
                                  presented=False,dispatch_authorized=False)
@@ -38,7 +37,8 @@ class NativeSituationRead:
     def _read(self,max_facts,max_bytes):
         require(type(max_facts)is int and 1<=max_facts<=32 and type(max_bytes)is int and 512<=max_bytes<=16384,"cwm_situation_budget")
         j,g,profile=self.reader._context()
-        require(j._owner and j._owner[1]==j.grant==g.grant.id and j._domain==g.grant.purpose=="synthetic","cwm_situation_owner")
+        from .cwm_scope import checked
+        checked(g, self.reader.inv.thread)
         require(all(s.thread==self.reader.inv.thread and s.domain==j._domain and s.domain in profile.domains for s in self.sources),
                 "cwm_situation_scope")
         with j._mutex:

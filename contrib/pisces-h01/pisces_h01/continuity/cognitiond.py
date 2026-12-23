@@ -93,7 +93,7 @@ def measure(j, tid):
                    t.data["next_action"],w.data["material"]])
 
 
-def maintenance(j, cfg, controls, cwm_mapping=None):
+def maintenance(j, cfg, controls, cwm_mapping=None, *, owner=None, basis=None):
     """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
     controls.check_projection()
     with session(j.control,now=j.clock) as r:
@@ -112,6 +112,10 @@ def maintenance(j, cfg, controls, cwm_mapping=None):
         if cwm_mapping is not None:
             from .cwm_observer_producer import select_maintenance_refs
             result["cwm_actual_refs"]=select_maintenance_refs(r,cwm_mapping,captured)
+        elif owner is not None and basis is not None:
+            from .cwm_sources import prepare
+            result["cwm_plan"] = prepare(r, owner, basis)
+            result["watermark"] = value(r.db, "SELECT n FROM cursor")
         return result
 
 
@@ -326,10 +330,21 @@ class Cognition:
                 except Rejected:
                     self.controls.check_projection()  # propagate real lifecycle stop
                     mapping=None  # optional invalid config declines locally
-            result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls,mapping) if mapping is not None else await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
+            owner = getattr(self.g, "cwm", None)
+            basis = owner.active() if owner is not None else None
+            if basis:
+                result = await asyncio.to_thread(maintenance, self.j, self.cfg, self.controls,
+                                                 owner=owner, basis=basis)
+            elif mapping is not None:
+                result = await asyncio.to_thread(maintenance, self.j, self.cfg, self.controls, mapping)
+            else:
+                result = await asyncio.to_thread(maintenance, self.j, self.cfg, self.controls)
             self.frontier = result["watermark"]
             if not result["backlog"]:
-                if mapping is not None:
+                if basis:
+                    from .cwm_sources import publish
+                    await publish(owner, result.get("cwm_plan"))
+                elif mapping is not None:
                     from .cwm_observer_producer import publish_maintenance
                     await publish_maintenance(self.g,mapping,result)  # Runtime session has closed
                 if self.g.dynamics:

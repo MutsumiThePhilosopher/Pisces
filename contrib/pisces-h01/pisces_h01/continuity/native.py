@@ -154,6 +154,10 @@ class Host:
     def __init__(self, gateway, native, *, public=None, guard=None):
         self.g, self.n, self.c = gateway, native, gateway.j.control
         self.broker = Broker(gateway, native, public=public)
+        if gateway.grant.research_inbox and gateway.grant.purpose == "private":
+            from .cwm_scope import Owner
+            gateway.cwm = gateway.compiler.cwm_filter = gateway.inbox.cwm = Owner(gateway)
+            self.broker.h04_history_observer = gateway.cwm.history
         self.outer = self.g.mirror
         self.old_guard = self.g.controls.guard
         self.lifecycle = self.g.controls.lifecycle

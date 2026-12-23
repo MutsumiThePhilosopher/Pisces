@@ -35,8 +35,8 @@ def read_review(reader,packet,*,budget=4096):
                 not packet["dispatch_authorized"],"h04_inquiry_current")
         native=reader.reader
         j,g,profile=native._context()
-        require(j._owner and j._owner[1]==j.grant==g.grant.id and
-                j._domain==g.grant.purpose=="synthetic","h04_inquiry_owner")
+        from .cwm_scope import checked
+        checked(g, native.inv.thread)
         groups={}
         for source in current["sources"]:
             if source["status"]!="admitted_carrier":continue

@@ -156,24 +156,12 @@ def _branch_slice(file, start, end=None, limit=128):
     return items, {"start": start, "stop": file.tell(), "proof": hashed(digests)}
 
 
-class Store:
-    def __init__(self, adapter, db, project):
+class References:
+    """Same visibility and branch rules for the writer and read-only views."""
+    def __init__(self, adapter, db):
         self.adapter = adapter
         self.control = adapter.control
         self.db = db
-        self.project = project
-        # Refuse an older projection before attempting any schema additions.
-        if value(db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='metadata'"):
-            for k, expected in (("algorithm", ALGORITHM), ("identity", self.control.root)):
-                found = value(db, "SELECT v FROM metadata WHERE k=?", (k,))
-                if found is not None and found != expected:
-                    raise Fault("projection_version_or_identity")
-        db.executescript(SCHEMA + project.schema)
-        with db:
-            for k, v in (("algorithm", ALGORITHM), ("identity", self.control.root)):
-                db.execute("INSERT OR IGNORE INTO metadata VALUES(?,?)", (k, v))
-                if value(db, "SELECT v FROM metadata WHERE k=?", (k,)) != v:
-                    raise Fault("projection_version_or_identity")
 
     def ref(self, sid, actual=True):
         row = self.db.execute("SELECT * FROM steps WHERE id=?", (uid(sid),)).fetchone()
@@ -188,6 +176,24 @@ class Store:
             require(value(self.db, "SELECT mode FROM events WHERE id=?", (sid,)) == "actual",
                     "imagined_ref")
         return row
+
+
+class Store(References):
+    def __init__(self, adapter, db, project):
+        super().__init__(adapter, db)
+        self.project = project
+        # Refuse an older projection before attempting any schema additions.
+        if value(db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='metadata'"):
+            for k, expected in (("algorithm", ALGORITHM), ("identity", self.control.root)):
+                found = value(db, "SELECT v FROM metadata WHERE k=?", (k,))
+                if found is not None and found != expected:
+                    raise Fault("projection_version_or_identity")
+        db.executescript(SCHEMA + project.schema)
+        with db:
+            for k, v in (("algorithm", ALGORITHM), ("identity", self.control.root)):
+                db.execute("INSERT OR IGNORE INTO metadata VALUES(?,?)", (k, v))
+                if value(db, "SELECT v FROM metadata WHERE k=?", (k,)) != v:
+                    raise Fault("projection_version_or_identity")
 
     def _visible(self, sid):
         db = self.db

@@ -52,13 +52,23 @@ class NativeCWMRead:
         # observer_source is trusted configured existing observer label, not
         # arbitrary LLM input or caller-granted permission.
     def _context(self):
-        b,j,g=self.board,self.board.j,self.board.g
+        j,g=self.board.j,self.board.g
         require(self.r.store.control is j.control and self.controls.grant is g.grant and g.grant.id==j.grant and
                 self.binding["thread"]==self.inv.thread and self.inv.role=="monolith" and
                 g.common_attention and g.cfg.common_projection,"cwm_owner_invocation")
         self.controls.check(self.inv.role)
         profile=g.grant.backends[self.binding["provider"]]
+        if j._domain != "synthetic":
+            from .cwm_scope import checked
+            checked(g, self.inv.thread)
         return j,g,profile
+    def authorize(self, obs):
+        j = self.board.j
+        if j._domain != "synthetic":
+            from .cwm_scope import checked
+            from .cwm_sources import collect
+            sources, _ = collect(self.r, checked(self.board.g, self.inv.thread))
+            require(sources.permits(obs), "cwm_source_scope")
     def _coordinate(self,j,frame_event):
         # Internal freshness binding; does not authorize arbitrary source IDs.
         return dict(identity=j.control.root,native_cursor=int(self.r.store.db.execute("SELECT n FROM cursor").fetchone()[0]),
@@ -75,6 +85,7 @@ class NativeCWMRead:
             if not rec:continue
             o=rec.data["observation"]
             if o["source"]!=self.observer_source:continue
+            self.authorize(o)
             # The ordinary native source_current/eligible/carrier chain already
             # controls election, current thread and permitted provider export.
             if not common.eligible(self.board,origin["id"],row,self.inv.thread,self.inv.role,set(profile.domains)):continue

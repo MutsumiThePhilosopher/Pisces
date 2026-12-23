@@ -546,7 +546,9 @@ class Job:
                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
             if op=="experience" and result.get("kind")=="native" and getattr(self.b,"h04_history_observer",None) is not None:
                 from .h04_owner_history_hook import offer_returned_history
-                offer_returned_history(self,result,refs)
+                history = offer_returned_history(self,result,refs)
+                if history:
+                    result = dict(result, history_review=history)
             self.refs.extend(refs)
             return result
         if op=="read":
@@ -731,6 +733,11 @@ class Job:
         if changes:
             async with self.b.committing:
                 await self.prepublish(stage.validate, changes)
+                forecast = None
+                if getattr(self.g, "cwm", None) and any(
+                        "prospective" in part for part in self.u["manifest"]["included"]):
+                    from .cwm_selected_stage_forecast import match
+                    forecast = await asyncio.to_thread(match, self.g.cwm, self.u, stage, changes)
                 await self.begin("publish", hashed([item.receipt() for item in changes]))
                 committed = []
                 try:
@@ -739,7 +746,11 @@ class Job:
                 finally:
                     if committed:
                         self.receipt(hashed(committed))
-                        await self.audit(published=committed, partial=len(committed)!=len(changes))
+                        complete = len(committed) == len(changes)
+                        evidence = {}
+                        if complete and forecast and any(hashed(p) == forecast["plan"] for p in committed):
+                            evidence["measurement_plan"] = forecast
+                        await self.audit(published=committed, partial=not complete, **evidence)
                     else:
                         self.pending = None
 

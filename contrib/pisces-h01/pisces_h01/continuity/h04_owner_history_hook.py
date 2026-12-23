@@ -1,4 +1,4 @@
-"""Feature-off local owner hook for already authorized Job native history.
+"""Local owner hook for already authorized Job native history.
 Trusted owner may opt in to a synchronous data-only callback. No new source
 read, action permission, manifest mutation, scheduling, persistence or model
 call. Callback must not implement external effects or long-running work."""
@@ -19,9 +19,16 @@ def offer_returned_history(job,result,refs):
                       meaning="observed_read_result_not_verified_work_or_skill")
     except Exception:
         envelope=None
+    advisory = None
     if envelope is not None:
         job.check()
-        try:observer(envelope)
-        except Exception:pass # optional local advisory failure cannot stop ordinary work
+        try:
+            value = observer(envelope)
+            # A diagnostic hook cannot inject an arbitrary model response.
+            owner = getattr(job.g, "cwm", None)
+            if owner is not None and observer == owner.history:
+                advisory = value
+        except Exception:
+            pass  # optional local advisory failure cannot stop ordinary work
     job.check()
-    return None
+    return advisory

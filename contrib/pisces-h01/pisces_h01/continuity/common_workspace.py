@@ -20,6 +20,8 @@ def policy_bound(grant,manifest):
     """Wire markers must agree with the exact signed grant; never opt in from a packet."""
     projected=grant.scheduling.common_projection
     for part in manifest["included"]:
+        if part["kind"] == "cwm_review":
+            require(grant.research_inbox and grant.purpose == "private", "cwm_owner_scope")
         if "common_projection" in part:
             require(projected and part["common_projection"] is True and "common_board" not in part,
                     "common_projection_scope")
@@ -198,7 +200,7 @@ def nominations(board, now, reader=None, audit=None):
             if not in_scope(g,head) or head.data["phase"] not in ("final","edited"):
                 continue
             row=j.get("inbox",head.data["id"])
-            if not in_scope(g,row):
+            if not in_scope(g,row) or not g.inbox.visible(row):
                 continue
             obs=row.data["observation"]
             expiry=row.data["received"]+g.cfg.fresh_ms
@@ -351,7 +353,7 @@ def source_current(board, item, thread=None):
         if not in_scope(g,head) or head.data["phase"] not in ("final","edited"):
             return False
         row=j.get("inbox",head.data["id"])
-        if not in_scope(g,row) or item["refs"]!=[row.ref]:
+        if not in_scope(g,row) or item["refs"]!=[row.ref] or not g.inbox.visible(row):
             return False
         o=row.data["observation"]
         return (o["source"]!="paired.dm" and bool(o["threads"]) and

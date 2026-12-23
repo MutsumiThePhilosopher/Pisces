@@ -6,7 +6,7 @@ read-only, not another fact source; late revision removes/replaces old error.
 import json
 from dataclasses import replace
 from ..codec import hashed,Rejected
-from ..runtime import session
+from ..runtime import reading, session
 from .dynamics import State,Observation,assimilate
 
 PREDICTION_LIMIT=8
@@ -78,9 +78,11 @@ def current(j,refs):
     """Effect-free check of the same latest native adjudications, not a rescan."""
     if len(refs)%2 or len(refs)>2*PREDICTION_LIMIT:
         return False
-    with session(j.control,now=j.clock) as r:
+    # This fence is also called *inside* execute._submit's native writer.
+    # Reacquiring its exclusive lock there would deadlock on our own write.
+    with reading(j.control) as db:
         for pid,oid in zip(refs[::2],refs[1::2]):
-            row=r.db.execute("""SELECT d.last_ref,d.status FROM decisions d JOIN predictions p
+            row=db.execute("""SELECT d.last_ref,d.status FROM decisions d JOIN predictions p
                                ON p.id=d.prediction WHERE d.prediction=? AND p.branch=?""",
                                (pid,j.control.root)).fetchone()
             if not row or row["last_ref"]!=oid or row["status"] not in ("verified","contradicted"):

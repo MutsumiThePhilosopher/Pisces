@@ -2,7 +2,6 @@
 No new grant, writer, scheduler, facts, or post-serialization mutation.
 Scope: canonical supported file snapshot from one configured native observer.
 """
-from dataclasses import replace
 from ..codec import Rejected,canonical,parse,require,key,public_data
 from .journal import parents
 from .cwm_read_service import NativeCWMRead,_source
@@ -29,6 +28,7 @@ class _Bound:
         """Existing authorized candidate/card only, never a caller-provided arbitrary ref."""
         try:
             j,g,profile=self.reader._context();o=rec.data["observation"]
+            self.reader.authorize(o)
             stream=key("segment",o["source"],o["segment"])
             head=j.get("stream",stream)
             require(head and head.data=={"id":head.data["id"],"phase":o["phase"],"revision":o["revision"]}and

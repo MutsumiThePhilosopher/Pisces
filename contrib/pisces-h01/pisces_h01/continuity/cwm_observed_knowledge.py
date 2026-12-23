@@ -23,6 +23,7 @@ def _accepted(j,profile,reader,card,origin,source):
     if not rec:return None
     o=rec.data["observation"]
     if o["source"]!=source:return None
+    reader.authorize(o)
     require(common.eligible(reader.board,origin["id"],row,reader.inv.thread,reader.inv.role,set(profile.domains)),"cwm_observed_carrier_scope")
     proof=common.publication(reader.board,origin["id"],row,reader.inv.thread)
     require(proof and common.carrier(origin["id"],row,reader.inv.thread,proof)==(card,origin),"cwm_observed_carrier")

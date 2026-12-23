@@ -14,7 +14,8 @@ def lineage(n):
     return hashed([n["id"],n["refs"],n.get("feedback_refs",()),n.get("prediction_refs",())])
 
 def scope_binding(manifest):
-    return [part["lineage"] for part in manifest.get("included",()) if part["kind"]=="h02_state"]
+    return [part["lineage"] if part["kind"]=="h02_state" else part["hash"]
+            for part in manifest.get("included",()) if part["kind"] in ("h02_state", "cwm_review")]
 
 def payload(j,ref,thread,allowed):
     e=j.events.get(ref)

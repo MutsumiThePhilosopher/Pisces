@@ -209,6 +209,7 @@ class Gateway:
         self.drain_requested = asyncio.Event()
         self.detached = set()
         self.control_log = []
+        self.cwm = None
         self.dynamics=None
         if self.cfg.h02_dynamics:
             from .dynamics_owner import DynamicsOwner
@@ -288,6 +289,12 @@ class Gateway:
         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
             return False
         for part in unit.data["manifest"]["included"]:
+            if part["kind"] == "cwm_review":
+                try:
+                    if not self.cwm or self.cwm.basis(e["thread"]).work != part["workset"]:
+                        return False
+                except Rejected:
+                    return False
             if part["kind"]=="prior_side_draft":
                 if not self._local_image_transport():
                     return False
@@ -554,7 +561,14 @@ class Gateway:
             from .cognition_compute import admit, ComputeNeed
             presented=any(row["kind"]=="image_workspace" for row in p.manifest["included"])
             frame=render.get("image_frame") or {}
-            admit(self,inv,p,ComputeNeed(evidence=tuple(frame.get("refs",())) if presented else (),
+            evidence = tuple(frame.get("refs", ())) if presented else ()
+            dropped = {m["id"] for m in p.manifest["omitted"] if m["kind"] == "cwm_card"}
+            if presented and dropped and frame.get("common_projection"):
+                # Only actually packed publications constitute required evidence.
+                # Preserve the full pre-filter revision fence, including omissions.
+                evidence = tuple(sorted({ref for card, origin in zip(frame["cards"], frame["native_cards"], strict=True)
+                                         if origin["id"] not in dropped for ref in card["refs"]}))
+            admit(self,inv,p,ComputeNeed(evidence=evidence,
                        versions=tuple(frame.get("dependencies",{}).items()) if presented else ()))
         e = p.envelope
         self.controls.check(inv.role,e["fence"])

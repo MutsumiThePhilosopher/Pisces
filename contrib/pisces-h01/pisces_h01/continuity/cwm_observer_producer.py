@@ -1,7 +1,7 @@
 """Optional owner-side trusted snapshot producer; no new observer, probe,
 scheduler, grant or store. Accepts already-recorded actual authorized refs.
 Use serially by the existing owner after its Runtime session has closed.
-Initially only synthetic owner mapping is validated and supported.
+Private mappings also require the paired Host and current cited receipts.
 """
 from dataclasses import dataclass
 from ..codec import Rejected,canonical,require,key,public_data,name,uid
@@ -22,7 +22,7 @@ class SourceMapping:
     def __post_init__(self):
         name(self.source);name(self.segment);probes.relative(self.object)
         uid(self.thread);name(self.effect,160)
-        require(self.domain=="synthetic","cwm_producer_fixture_scope")
+        require(self.domain in ("synthetic", "private"), "cwm_producer_scope")
 
 def _absence(r,ref,obj):
     row=r.store.ref(ref);raw=events.verify(r.store.control,r.store.adapter.original(r.db,ref))
@@ -95,6 +95,12 @@ def _current(r,m,refs,prior=None):
 
 def _assert_owner(g,m):
     j=g.j
+    if m.domain == "private":
+        from .cwm_scope import checked, segment, OBSERVER
+        require(j._domain == "private" and checked(g, m.thread) and m.source == OBSERVER
+                and m.segment == segment(m.thread, m.object) and m.effect == "cwm." + m.segment,
+                "cwm_observer_owner_scope")
+        return j
     require(j._owner and j._owner[0]==j.instance and j._owner[1]==j.grant==g.grant.id and
             j._domain==m.domain==g.grant.purpose=="synthetic","cwm_observer_owner_scope")
     g.controls.check("monolith")
@@ -124,8 +130,15 @@ def _prepare_publish(g,m,refs):
     # No native observation is made: drain/index existing signed trajectory.
     # Runtime session lock MUST close before waiting for ordinary Journal write.
     try:
-        with runtime.session(j.control,now=j.clock)as r:
-            r.drain()
+        from .cwm_scope import reading
+        with (reading(j) if m.domain == "private" else runtime.session(j.control,now=j.clock)) as r:
+            if m.domain == "private":
+                from .cwm_sources import collect
+                sources, _ = collect(r, g.cwm.basis(m.thread))
+                require(sources.permits(dict(source=m.source, segment=m.segment, domain=m.domain,
+                                             threads=[m.thread], refs=list(refs))), "cwm_source_not_cited")
+            else:
+                r.drain()
             occurred,text,coverage=_current(r,m,refs,prior)
     except Rejected:
         return dict(status="unavailable",published=False)

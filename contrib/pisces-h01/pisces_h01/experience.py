@@ -4,8 +4,8 @@ from __future__ import annotations
 import json
 
 from . import world, events, probes
-from .codec import (Rejected, array, canonical, fields, flag, hashed, key, name, public_data, require,
-                    text, timestamp, uid, unique_ids, one)
+from .codec import (array, canonical, fields, flag, hashed, key, name, public_data, require,
+                    text, uid, unique_ids, one)
 from .store import rows, value
 
 SCHEMA = """
@@ -259,6 +259,10 @@ def link(db, b, seq):
 def adoption_data(store, source):
     """Read only an exact accepted signed root observation, never arbitrary raw text."""
     require(store.control.cfg["identity_scope"]=="informed_test", "isolated_adoption_scope")
+    return _observation(store, source)
+
+
+def _observation(store, source):
     require(not quarantined(store.db), "identity_quarantined")
     row=store.ref(source)
     require(row["branch"]==store.control.root and row["kind"]=="h01", "adoption_source")
@@ -281,6 +285,9 @@ def adoption_data(store, source):
 def adopt(store,b,seq):
     """Existing replay reducer only. Persist an index, not a second fact."""
     p=b["payload"]
+    if p.get("schema") == "experience.adopted/paired/1":
+        from .continuity.cwm_experience import reduce_adoption
+        return reduce_adoption(store, b, seq)
     if p.get("schema")=="experience.adopted/prediction-measurement/1":
         return adopt_prediction_measurement(store,b,seq)
     fields(p,["schema","source_ref","source_hash","source_class","scope","actor","goal","source_time"])
@@ -289,12 +296,16 @@ def adopt(store,b,seq):
             and b["branch_id"]==store.control.root and b["causal_refs"]==[source]
             and b["event_id"]==events.event_id(store.control.root,"experience.adopted",source)
             and p==adoption_data(store,source), "adoption_binding")
-    db=store.db
+    _index_observation(store.db, b["event_id"], p, seq)
+
+
+def _index_observation(db, eid, p, seq):
+    source = p["source_ref"]
     db.execute("INSERT INTO episodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-               (b["event_id"],p["source_time"],p["source_time"],canonical([source]),
+               (eid,p["source_time"],p["source_time"],canonical([source]),
                 canonical(["observed_file_probe"]),canonical([]),canonical([]),
                 canonical([]),canonical([]),"observer_adopted",seq,"owner_local"))
-    db.execute("INSERT INTO episode_steps VALUES(?,?)",(source,b["event_id"]))
+    db.execute("INSERT INTO episode_steps VALUES(?,?)",(source,eid))
 
 def _adopted_row(store,eid,source):
     """Current exact owner-local metadata; ordinary episodes() hides this row."""
@@ -331,6 +342,10 @@ def _verified_native(store,ref,kind,producer,source_allowed=None):
 def prediction_adoption_data(store,resolution,source_allowed=None):
     """ONLY published direct independent file measurement, no inference."""
     require(store.control.cfg["identity_scope"]=="informed_test","isolated_adoption_scope")
+    return _measurement(store, resolution, source_allowed)
+
+
+def _measurement(store, resolution, source_allowed=None, *, cited_prediction=None):
     require(not quarantined(store.db),"identity_quarantined")
     db=store.db
     rs,b=_verified_native(store,resolution,"prediction.resolved","engine",source_allowed)
@@ -349,16 +364,26 @@ def prediction_adoption_data(store,resolution,source_allowed=None):
     ps,reg=_verified_native(store,pid,"prediction.registered","model",source_allowed)
     os,ob=_verified_native(store,obs,"observation.recorded","observer",source_allowed)
     require(ps["seq"]<os["seq"]<rs["seq"],"prediction_adoption_time")
-    # Fixture v1 supports direct root-anchored registration and measurement only.
-    # The accepted request is not a model action or outcome, just provenance.
-    require(len(reg["causal_refs"])==2 and store.control.root in reg["causal_refs"]
-            and ob["causal_refs"]==[store.control.root],"prediction_adoption_complex_source")
-    request=next(x for x in reg["causal_refs"] if x!=store.control.root)
+    causes = reg["causal_refs"]
+    require(len(causes) == 2 or (cited_prediction is not None and len(causes) == 3
+            and causes[-1] == store.control.root), "prediction_adoption_complex_source")
+    request, anchor = causes[:2]
+    if cited_prediction is None:
+        require(anchor == store.control.root and ob["causal_refs"] == [anchor],
+                "prediction_adoption_complex_source")
+    else:
+        # The live boundary probes only pending commitments. The accepted
+        # registration came from the ordinary run-bound proposal channel.
+        require(pid == cited_prediction and ob["causal_refs"] == [pid],
+                "prediction_adoption_uncited")
+        parent = store.ref(anchor)
+        require(parent["branch"] == store.control.root and
+                (anchor == store.control.root and len(causes) == 2 or parent["kind"] == "shellm-run"),
+                "prediction_adoption_anchor")
     # The stock reducer verified the native request, then bound the signed
     # registration receipt to its pending row. No raw request is read here.
-    require(reg["causal_refs"]==[request,store.control.root],"prediction_adoption_request")
     _permit(request,source_allowed)
-    _permit(store.control.root,source_allowed)
+    _permit(anchor,source_allowed)
     rq=store.ref(request)
     rr=db.execute("SELECT receipt,status FROM requests WHERE id=?",(request,)).fetchone()
     require(rq["kind"]=="h01.request" and rq["branch"]==store.control.root
@@ -416,14 +441,17 @@ def adopt_prediction_measurement(store,b,seq):
             and p==prediction_adoption_data(store,source),"prediction_adoption_binding")
     # Same hidden source tag so existing model and candidate guards remain
     # authoritative. Distinct semantic class in signed payload and fixed topic.
-    steps=[p["registration_ref"],p["observation_ref"],source]
-    db=store.db
+    _index_measurement(store.db, b["event_id"], p, seq)
+
+
+def _index_measurement(db, eid, p, seq):
+    steps=[p["registration_ref"],p["observation_ref"],p["source_ref"]]
     db.execute("INSERT INTO episodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-               (b["event_id"],p["started"],p["source_time"],canonical(steps),
+               (eid,p["started"],p["source_time"],canonical(steps),
                 canonical(["reported_prediction_measurement"]),canonical([]),canonical([]),
                 canonical([]),canonical([]),"observer_adopted",seq,"owner_local"))
     for ref in steps:
-        db.execute("INSERT INTO episode_steps VALUES(?,?)",(ref,b["event_id"]))
+        db.execute("INSERT INTO episode_steps VALUES(?,?)",(ref,eid))
 
 def _prediction_adopted_row(store,eid,resolution,source_allowed=None):
     _permit(eid,source_allowed)

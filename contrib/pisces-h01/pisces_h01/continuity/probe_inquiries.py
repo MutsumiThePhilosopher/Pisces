@@ -13,6 +13,31 @@ OBJECTIVE="current_measurement_question"
 TERMINAL="independent_native_binary_observation"
 MAX=8
 
+
+def cited_criteria(owner, basis, forecasts):
+    """Private analogue of a declared question, from a signed precommitment.
+
+    Do not import a synthetic deck, guess a probability, or grant a probe.
+    A measurement that never arrives is unknown.
+    """
+    require(owner.basis(basis.thread) == basis, "inquiry_stale_work")
+    g = owner.g
+    questions = []
+    for item in forecasts:
+        end = item["deadline"]
+        if not (item["id"] in basis.refs and item["status"] == "pending"
+                and g.j.clock() < end <= g.grant.until_ms):
+            continue
+        try:
+            target = _target(json.loads(item["target"]))
+        except Rejected:
+            continue
+        questions.append(dict(prediction=item["id"], target=target, objective=OBJECTIVE,
+                              terminal=TERMINAL, expires_at=end, missing="unknown"))
+        if len(questions) == MAX:
+            break
+    return questions
+
 def _owner(loop):
     g=loop.g;j=loop.j
     require(j._domain=="synthetic" and j._owner and g.j is j and

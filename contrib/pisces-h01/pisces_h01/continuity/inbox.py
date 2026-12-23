@@ -111,8 +111,14 @@ class Inbox:
     """Only trusted observers construct observations. Claims occur after a durable receive."""
     def __init__(self, journal, deps, cfg):
         self.j, self.deps, self.cfg = journal, deps, cfg
+        self.cwm = None
         self.lock = asyncio.Lock()
         self.changed = asyncio.Event()
+
+    def visible(self, record):
+        from .cwm_scope import OBSERVER, REPORT
+        return (record.data["observation"]["source"] not in (OBSERVER, REPORT)
+                or self.cwm is not None and self.cwm.visible(record))
 
     async def receive(self, obs):
         return (await self.ingest([obs]))[0]
@@ -240,7 +246,8 @@ class Inbox:
                     continue
             obs = data["observation"]
             if tid in obs["threads"] or (interaction and obs["source"] == "paired.dm"):
-                yield ident, record
+                if self.visible(record):
+                    yield ident, record
 
     def intervention(self, tid, ident, request, state, old=None, proof=None):
         k = "steer."+tid+"."+ident

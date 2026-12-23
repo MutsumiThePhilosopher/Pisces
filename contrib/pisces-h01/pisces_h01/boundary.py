@@ -7,10 +7,10 @@ from pathlib import Path
 import sys
 
 from . import attention, budget, experience, soma
-from .codec import Fault, Rejected, number, require, uid
+from .codec import Fault, Rejected, number, require
 from .config import Control
 from .runtime import session
-from .store import rows, value
+from .store import rows
 
 
 def probe_pending(r, *, capture_object=None):

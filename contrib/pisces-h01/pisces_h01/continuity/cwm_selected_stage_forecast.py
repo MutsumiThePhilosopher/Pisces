@@ -1,4 +1,4 @@
-"""Prospective scoped Stage measurement suggestion, synthetic owner only.
+"""Prospective scoped Stage measurement suggestion and paired-plan match.
 No automatic registration in production; no Worker, scheduler, probe,
 model prompting or fact store. Existing Stage plan and selected native
 observation supply actual before/desired after hash; this is NOT causal
@@ -6,12 +6,87 @@ Worker proof or an inferred action law.
 """
 from ..codec import Rejected,canonical,hashed,key,require
 from .. import predict,probes
+import json
 from .stage import Stage,Plan
 
 SCHEMA="pisces.cwm.selected-stage-forecast/1"
 def _no(reason):return dict(schema=SCHEMA,status="unknown",reason=reason,authority=None,
                             dispatch_authorized=False,worker_attribution="UNKNOWN")
 def _sha(x):return type(x)is str and len(x)==64 and all(c in "0123456789abcdef"for c in x)
+
+
+def _target(stage, plan, obj, before):
+    probes.relative(obj)
+    expected = (stage.c.work / stage.c.cfg["probe_dir"] / obj).relative_to(stage.c.identity)
+    require(type(stage) is Stage and type(plan) is Plan and plan.key == expected
+            and _sha(plan.before) and _sha(plan.after) and plan.before == before
+            and plan.after != plan.before, "cwm_forecast_exact_selected_change")
+    return dict(matcher="file/v1", object=obj, test="sha256", equals=plan.after)
+
+
+def declared(reader, forecasts, shown):
+    """Match a selected before-image to a real, already registered prior."""
+    candidates = [p for p in forecasts if json.loads(p["target"]).get("test") == "sha256"]
+    if not candidates:
+        return None
+    snapshot = reader.read()
+    if (snapshot["status"] != "current_observed_snapshot"
+            or snapshot["pointer_chain"][1] not in shown):
+        return None
+    j, g, _ = reader._context()
+    for row in candidates:
+        t = json.loads(row["target"])
+        if (t["object"] == snapshot["object"] and t["equals"] != snapshot["source_sha"]
+                and j.clock() < row["deadline"] <= g.grant.until_ms):
+            return dict(prediction=row["id"], source_refs=snapshot["source_refs"],
+                        target=t, before=snapshot["source_sha"], expires_at=row["deadline"],
+                        probability_yes=json.loads(row["probabilities"])[0],
+                        meaning="pending file measurement only", worker_attribution="unknown")
+
+
+def match(owner, unit, stage, changes):
+    """After Stage.compare and Stage.validate, before the existing publish.
+
+    No new probe, proposal, inventory scan, or fixture prior. Match only
+    the exact signed source and pending prediction shown to this job.
+    """
+    from .cwm_scope import reading
+    from .cwm_read_service import _source
+    from .cwm_sources import collect
+    g = owner.g
+    try:
+        part = next((p for p in unit["manifest"]["included"]
+                     if p["kind"] == "cwm_review" and "prospective" in p), None)
+        if not part or type(stage) is not Stage or stage.c is not g.j.control:
+            return None
+        basis = owner.basis(unit["thread"])
+        q = part["prospective"]
+        require(unit["grant"] == g.j.grant and unit["epoch"] == g.j.epoch and
+                basis.work == part["workset"] and q["prediction"] in basis.refs
+                and set(q["source_refs"]) <= set(part["refs"]), "cwm_plan_scope")
+        plan = next((p for p in changes if p.before == q["before"] and p.after == q["target"]["equals"]
+                     and p.key == (stage.c.work / stage.c.cfg["probe_dir"] /
+                                   q["target"]["object"]).relative_to(stage.c.identity)), None)
+        if not plan:
+            return None
+        target = _target(stage, plan, q["target"]["object"], q["before"])
+        with reading(g.j) as r:
+            sources, _ = collect(r, basis)
+            row = next((p for p in sources.forecasts if p["id"] == q["prediction"]), None)
+            require(row and json.loads(row["target"]) == target == q["target"]
+                    and json.loads(row["probabilities"])[0] == q["probability_yes"]
+                    and g.j.clock() < row["deadline"] == q["expires_at"] <= g.grant.until_ms,
+                    "cwm_plan_prediction")
+            for ref, field in zip(q["source_refs"], ("version", "rule"), strict=True):
+                witness = _source(r, ref, field)
+                require(witness["object"] == target["object"] and witness["file_sha"] == plan.before,
+                        "cwm_plan_before")
+        return dict(prediction=q["prediction"], plan=hashed(plan.receipt()),
+                    status="planned_measurement", worker_attribution="unknown")
+    except (Rejected, KeyError, TypeError, ValueError):
+        return None
+
+
 def suggest(reader,stage,plan,*,p_yes,horizon_ms):
     """Read-only owner fixture preview. Trusted local Stage/Plan object from
     actual existing Stage.compare; never accept model-supplied path/plan.
@@ -26,16 +101,11 @@ def suggest(reader,stage,plan,*,p_yes,horizon_ms):
                 "cwm_forecast_fixture_prior")
         snapshot=reader.read()
         require(snapshot["status"]=="current_observed_snapshot","cwm_forecast_selected_source")
-        obj=snapshot["object"];probes.relative(obj)
-        expected=(stage.c.work/stage.c.cfg["probe_dir"]/obj).relative_to(stage.c.identity)
-        require(plan.key==expected and _sha(plan.before)and _sha(plan.after)and
-                plan.before==snapshot["source_sha"]and plan.after!=plan.before,
-                "cwm_forecast_exact_selected_change")
+        target = _target(stage, plan, snapshot["object"], snapshot["source_sha"])
         # Use actual existing Stage plan verification (read-only). The future
         # effect has NOT occurred: before remains the actual live hash.
         plans=stage.compare();require(plan in plans,"cwm_forecast_stage_plan")
         stage.validate(plans)
-        target=dict(matcher="file/v1",object=obj,test="sha256",equals=plan.after)
         data=dict(target=target,outcomes=["yes","no"],probabilities=[p_yes,1-p_yes],
                   horizon_ms=horizon_ms,condition_refs=[],belief_refs=[])
         predict.validate("register",data)

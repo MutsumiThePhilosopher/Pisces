@@ -1,7 +1,7 @@
 """Pure H04 readout of already-authorized native owner results.
 No db, ID resolution, permission issuance, model-call route or source read.
 Caller must be existing trusted owner after its existing current guard."""
-import hashlib,json
+import hashlib
 from pisces_h01.codec import Rejected,canonical
 def require(x,m):
     if not x:raise Rejected(m)

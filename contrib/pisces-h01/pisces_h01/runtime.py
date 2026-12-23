@@ -4,12 +4,11 @@ from __future__ import annotations
 from contextlib import contextmanager, closing
 import json
 from pathlib import Path
-import sqlite3
 
-from . import attention, belief, events, experience, issues, logic, predict, probes, soma, world
+from . import ALGORITHM, attention, belief, events, experience, issues, logic, predict, probes, soma, world
 from .adapter import Adapter
 from .codec import (Fault, Rejected, canonical, fields, hashed, key, millis, name,
-                    flag, number, one, public_data, require, text, timestamp, uid, unique_ids)
+                    flag, one, public_data, require, text, timestamp, uid, unique_ids)
 from .store import Store, connect, lock, state_digest, value
 
 
@@ -122,6 +121,19 @@ def replay(control, destination=":memory:"):
         while store.consume(512):
             pass
         return dict(describe(db), digest=state_digest(db))
+
+
+@contextmanager
+def reading(c, diagnostic=False):
+    """Single committed snapshot. Safe even inside a submitter's writer fence."""
+    with closing(connect(c.view, read_only=True)) as db:
+        db.execute("BEGIN")
+        require(value(db, "SELECT v FROM metadata WHERE k='identity'") == c.root and
+                value(db, "SELECT v FROM metadata WHERE k='algorithm'") == ALGORITHM, "identity_or_version")
+        if not diagnostic:
+            require(c.cfg["h01_enabled"], "disabled")
+            require(not experience.quarantined(db), "identity_quarantined")
+        yield db
 
 
 @contextmanager
