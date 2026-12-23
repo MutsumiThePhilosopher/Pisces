@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import json
 
-from . import world
-from .codec import (Rejected, array, canonical, fields, flag, key, name, public_data, require,
+from . import world, events, probes
+from .codec import (Rejected, array, canonical, fields, flag, hashed, key, name, public_data, require,
                     text, timestamp, uid, unique_ids, one)
 from .store import rows, value
 
@@ -199,6 +199,7 @@ def validate_episode(data):
 
 
 def _accessible(db, row):
+    require(row["source"]!="observer_adopted", "owner_local_experience")
     for account in json.loads(row["participants"]):
         require_visible(db, account)
 
@@ -254,12 +255,208 @@ def link(db, b, seq):
         db.execute("INSERT INTO episode_steps VALUES(?,?)", (ref, b["event_id"]))
 
 
+
+def adoption_data(store, source):
+    """Read only an exact accepted signed root observation, never arbitrary raw text."""
+    require(store.control.cfg["identity_scope"]=="informed_test", "isolated_adoption_scope")
+    require(not quarantined(store.db), "identity_quarantined")
+    row=store.ref(source)
+    require(row["branch"]==store.control.root and row["kind"]=="h01", "adoption_source")
+    b=events.verify(store.control,store.adapter.original(store.db,source))
+    require(b["kind"]=="h01.observation.recorded" and b["producer"]=="observer"
+            and b["mode"]=="actual" and b["branch_id"]==store.control.root, "adoption_observation")
+    # Closure checked under existing native Store.ref, not a model supplied claim.
+    for ref in b["causal_refs"]:
+        store.ref(ref)
+    p=b["payload"]
+    require(p.get("matcher")=="file/v1" and p.get("covered") is True
+            and type(p.get("detail")) is dict and type(p["detail"].get("exists")) is bool,
+            "adoption_covered_file_observation")
+    require(value(store.db,"SELECT 1 FROM observations WHERE id=? AND covered", (source,)),
+            "adoption_accepted_observation")
+    return dict(schema="experience.adopted/1",source_ref=source,source_hash=hashed(b),
+                source_class="observed",scope="owner_local",actor="unassigned",
+                goal="unknown",source_time=b["observed_at"])
+
+def adopt(store,b,seq):
+    """Existing replay reducer only. Persist an index, not a second fact."""
+    p=b["payload"]
+    if p.get("schema")=="experience.adopted/prediction-measurement/1":
+        return adopt_prediction_measurement(store,b,seq)
+    fields(p,["schema","source_ref","source_hash","source_class","scope","actor","goal","source_time"])
+    source=p["source_ref"]
+    require(b["producer"]=="operator" and b["mode"]=="actual"
+            and b["branch_id"]==store.control.root and b["causal_refs"]==[source]
+            and b["event_id"]==events.event_id(store.control.root,"experience.adopted",source)
+            and p==adoption_data(store,source), "adoption_binding")
+    db=store.db
+    db.execute("INSERT INTO episodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+               (b["event_id"],p["source_time"],p["source_time"],canonical([source]),
+                canonical(["observed_file_probe"]),canonical([]),canonical([]),
+                canonical([]),canonical([]),"observer_adopted",seq,"owner_local"))
+    db.execute("INSERT INTO episode_steps VALUES(?,?)",(source,b["event_id"]))
+
+def _adopted_row(store,eid,source):
+    """Current exact owner-local metadata; ordinary episodes() hides this row."""
+    p=adoption_data(store,source)
+    row=store.db.execute("SELECT * FROM episodes WHERE id=? AND source='observer_adopted' AND access_scope='owner_local'",(eid,)).fetchone()
+    require(row and json.loads(row["steps"])==[source],"adoption_index")
+    adopted=events.verify(store.control,store.adapter.original(store.db,eid))
+    require(adopted["kind"]=="h01.experience.adopted" and adopted["producer"]=="operator"
+            and adopted["causal_refs"]==[source] and adopted["payload"]==p,"adoption_index_binding")
+    return dict(id=eid,source_ref=source,source_class="observed",source_hash=p["source_hash"],
+                source_time=p["source_time"],scope="owner_local",actor="unassigned",goal="unknown")
+
+def owner_adoption(store,eid,source,source_allowed):
+    """Trusted fixture owner-only reader; callback is not model-facing or stored."""
+    require(callable(source_allowed) and source_allowed(source),"adoption_current_scope")
+    out=_adopted_row(store,eid,source)
+    require(source_allowed(source),"adoption_current_scope")
+    return out
+
+def _permit(ref,source_allowed):
+    if source_allowed is not None:
+        require(callable(source_allowed) and source_allowed(ref),"adoption_current_scope")
+
+def _verified_native(store,ref,kind,producer,source_allowed=None):
+    _permit(ref,source_allowed)
+    s=store.ref(ref)
+    require(s["branch"]==store.control.root and s["kind"]=="h01","prediction_adoption_source")
+    b=events.verify(store.control,store.adapter.original(store.db,ref))
+    require(b["kind"]=="h01."+kind and b["producer"]==producer
+            and b["mode"]=="actual" and b["branch_id"]==store.control.root
+            and b["event_id"]==ref,"prediction_adoption_source")
+    return s,b
+
+def prediction_adoption_data(store,resolution,source_allowed=None):
+    """ONLY published direct independent file measurement, no inference."""
+    require(store.control.cfg["identity_scope"]=="informed_test","isolated_adoption_scope")
+    require(not quarantined(store.db),"identity_quarantined")
+    db=store.db
+    rs,b=_verified_native(store,resolution,"prediction.resolved","engine",source_allowed)
+    p=b["payload"]
+    require(p.get("reason")=="observed" and (p.get("status"),p.get("actual")) in
+            (("verified","yes"),("contradicted","no")),"prediction_not_direct_measurement")
+    # Initial narrow experiment: no conditional/basis inference or later revision.
+    require(not p.get("conditions") and not p.get("basis") and p.get("previous") in (None,p.get("prediction")),
+            "prediction_adoption_complex_basis")
+    evidence=p.get("evidence")
+    require(type(evidence) is list and len(evidence)==1,"prediction_adoption_evidence")
+    obs=evidence[0];pid=p["prediction"]
+    # Require each newly disclosed child before fetching its row or original.
+    _permit(pid,source_allowed)
+    _permit(obs,source_allowed)
+    ps,reg=_verified_native(store,pid,"prediction.registered","model",source_allowed)
+    os,ob=_verified_native(store,obs,"observation.recorded","observer",source_allowed)
+    require(ps["seq"]<os["seq"]<rs["seq"],"prediction_adoption_time")
+    # Fixture v1 supports direct root-anchored registration and measurement only.
+    # The accepted request is not a model action or outcome, just provenance.
+    require(len(reg["causal_refs"])==2 and store.control.root in reg["causal_refs"]
+            and ob["causal_refs"]==[store.control.root],"prediction_adoption_complex_source")
+    request=next(x for x in reg["causal_refs"] if x!=store.control.root)
+    # The stock reducer verified the native request, then bound the signed
+    # registration receipt to its pending row. No raw request is read here.
+    require(reg["causal_refs"]==[request,store.control.root],"prediction_adoption_request")
+    _permit(request,source_allowed)
+    _permit(store.control.root,source_allowed)
+    rq=store.ref(request)
+    rr=db.execute("SELECT receipt,status FROM requests WHERE id=?",(request,)).fetchone()
+    require(rq["kind"]=="h01.request" and rq["branch"]==store.control.root
+            and rr and rr["receipt"]==pid and rr["status"]=="accepted"
+            and reg["payload"].get("op")=="register"
+            and pid==events.event_id(store.control.root,"receipt",request),"prediction_adoption_request")
+    require(b["causal_refs"] and b["causal_refs"][0]==obs
+            and set(b["causal_refs"])=={obs,pid},"prediction_adoption_closure")
+    # Stock engine effect publishing verifies expected spec before marking published.
+    fx=db.execute("SELECT origin,published FROM effects WHERE id=?",(resolution,)).fetchone()
+    require(fx and fx["published"]==1 and fx["origin"]==obs
+            and resolution==events.event_id(store.control.root,"prediction.resolved",obs,p),"prediction_adoption_unpublished")
+    pr=db.execute("SELECT * FROM predictions WHERE id=?",(pid,)).fetchone()
+    d=db.execute("SELECT * FROM decisions WHERE prediction=?",(pid,)).fetchone()
+    o=db.execute("SELECT * FROM outcomes WHERE id=?",(resolution,)).fetchone()
+    require(pr and d and o and pr["branch"]==store.control.root and pr["seq"]==ps["seq"]
+            and d["last_ref"]==resolution and d["status"]==o["status"]==p["status"]
+            and d["sample_at"]==o["sample_at"]==p["sample_at"]==ob["occurred_at"]
+            and o["prediction"]==pid and o["actual"]==p["actual"] and o["reason"]=="observed"
+            and json.loads(o["evidence"])==evidence and p["commitment"]==pr["digest"],
+            "prediction_adoption_index")
+    require(not json.loads(pr["conditions"]) and not json.loads(pr["basis"]),"prediction_adoption_complex_basis")
+    target=json.loads(pr["target"])
+    q=ob["payload"]
+    oq=db.execute("SELECT * FROM observations WHERE id=?",(obs,)).fetchone()
+    require(oq and oq["branch"]==store.control.root and oq["seq"]==os["seq"]
+            and oq["matcher"]==q["matcher"] and oq["object"]==q["object"]
+            and json.loads(oq["detail"])==q["detail"] and oq["covered"]==1
+            and oq["occurred"]==ob["occurred_at"] and oq["observed"]==ob["observed_at"],
+            "prediction_adoption_observation_index")
+    require(reg["payload"]["target"]==target and target["matcher"]==pr["matcher"]==q["matcher"]=="file/v1"
+            and target["object"]==pr["object"]==q["object"] and q["covered"] is True
+            and pr["start"]<=ob["occurred_at"]<=pr["deadline"]
+            and probes.classify(target,q["detail"])==p["actual"],"prediction_adoption_measurement")
+    # Verify immediate causal dependencies for every cited source using native
+    # existing Store.ref. Exact read permit later must authorize these too.
+    refs=list(dict.fromkeys([resolution,pid,obs,*reg["causal_refs"],*ob["causal_refs"]]))
+    require(len(refs)<=32,"prediction_adoption_ref_cap")
+    for ref in refs:
+        _permit(ref,source_allowed)
+        store.ref(ref)
+    return dict(schema="experience.adopted/prediction-measurement/1",source_ref=resolution,
+                source_hash=hashed(b),registration_ref=pid,registration_hash=hashed(reg),
+                observation_ref=obs,observation_hash=hashed(ob),source_refs=refs,
+                source_class="reported_prediction_measurement",scope="owner_local",
+                actor="unassigned",goal="unknown",source_time=b["observed_at"],
+                measurement_time=ob["occurred_at"],measurement_observed_at=ob["observed_at"],
+                prediction_status=p["status"],actual=p["actual"],started=reg["observed_at"])
+
+def adopt_prediction_measurement(store,b,seq):
+    p=b["payload"];source=p["source_ref"]
+    require(b["producer"]=="operator" and b["mode"]=="actual"
+            and b["branch_id"]==store.control.root and b["causal_refs"]==p["source_refs"]
+            and b["event_id"]==events.event_id(store.control.root,"experience.adopted",source)
+            and p==prediction_adoption_data(store,source),"prediction_adoption_binding")
+    # Same hidden source tag so existing model and candidate guards remain
+    # authoritative. Distinct semantic class in signed payload and fixed topic.
+    steps=[p["registration_ref"],p["observation_ref"],source]
+    db=store.db
+    db.execute("INSERT INTO episodes VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+               (b["event_id"],p["started"],p["source_time"],canonical(steps),
+                canonical(["reported_prediction_measurement"]),canonical([]),canonical([]),
+                canonical([]),canonical([]),"observer_adopted",seq,"owner_local"))
+    for ref in steps:
+        db.execute("INSERT INTO episode_steps VALUES(?,?)",(ref,b["event_id"]))
+
+def _prediction_adopted_row(store,eid,resolution,source_allowed=None):
+    _permit(eid,source_allowed)
+    p=prediction_adoption_data(store,resolution,source_allowed)
+    row=store.db.execute("SELECT * FROM episodes WHERE id=? AND source='observer_adopted' AND access_scope='owner_local'",(eid,)).fetchone()
+    require(row and json.loads(row["steps"])==[p["registration_ref"],p["observation_ref"],resolution]
+            and json.loads(row["topics"])==["reported_prediction_measurement"],"prediction_adoption_index")
+    _,adopted=_verified_native(store,eid,"experience.adopted","operator",source_allowed)
+    require(eid==events.event_id(store.control.root,"experience.adopted",resolution)
+            and adopted["causal_refs"]==p["source_refs"] and adopted["payload"]==p,"prediction_adoption_index_binding")
+    return dict(id=eid,source_ref=resolution,source_class="reported_prediction_measurement",
+                registration_ref=p["registration_ref"],measurement_ref=p["observation_ref"],
+                source_refs=p["source_refs"],source_time=p["source_time"],scope="owner_local",
+                prediction_status=p["prediction_status"],actual=p["actual"],
+                measurement_time=p["measurement_time"],measurement_observed_at=p["measurement_observed_at"],
+                actor="unassigned",goal="unknown")
+
+def owner_prediction_adoption(store,eid,resolution,source_allowed):
+    require(callable(source_allowed),"adoption_current_scope")
+    _permit(eid,source_allowed)
+    _permit(resolution,source_allowed)
+    out=_prediction_adopted_row(store,eid,resolution,source_allowed)
+    for ref in [eid,*out["source_refs"]]:
+        _permit(ref,source_allowed)
+    return out
+
+
 def episodes(db, q, *, original=None):
     fields(q, [], ["id", "topic", "step", "account", "original"])
     require(not quarantined(db), "identity_quarantined")
     if flag(q.get("original", False)):
         require(original and ("id" in q or "step" in q), "explicit_original")
-    clauses, params = [], []
+    clauses, params = ["source!='observer_adopted'"], []
     for k, condition, check in (
         ("id", "id=?", uid),
         ("topic", "? IN (SELECT value FROM json_each(topics))", text),
@@ -275,7 +472,7 @@ def episodes(db, q, *, original=None):
         for k in ("steps", "topics", "participants", "basis", "goals", "linked"):
             e[k] = json.loads(e[k])
         e["later_links"] = [r[0] for r in db.execute(
-            "SELECT id FROM episodes WHERE ? IN (SELECT value FROM json_each(linked)) ORDER BY seq",
+            "SELECT id FROM episodes WHERE source!='observer_adopted' AND ? IN (SELECT value FROM json_each(linked)) ORDER BY seq",
             (e["id"],))]
         for basis in e["basis"]:
             basis["later"] = rows(db, """

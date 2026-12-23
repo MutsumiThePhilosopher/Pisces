@@ -53,6 +53,8 @@ class Projection:
             predict.observe(db, b, seq)
         elif kind == "episode.linked":
             experience.link(db, b, seq)
+        elif kind == "experience.adopted":
+            experience.adopt(store, b, seq)
         elif kind == "relation.changed":
             changed = experience.relation(db, b)
         elif kind == "authority.changed":
@@ -350,11 +352,37 @@ class Runtime:
                                 detail=dict(topic=name(topic), interval_start=start)),
                            unique_ids(list(refs), minimum=1), occurred_at=end)
 
-    def probe(self, path, field=None, refs=()):
+    def probe(self, path, field=None, refs=(), *, adopt=False):
         if not self.sync():
             raise Fault("backlog")
         reading = probes.file(self.control, path, field)
-        return self.record("observation.recorded", "observer", reading, refs, occurred_at=self.now())
+        source = self.record("observation.recorded", "observer", reading, refs, occurred_at=self.now())
+        if adopt and reading["covered"]:
+            try:
+                self.adopt_observation(source)
+            except Rejected:
+                pass  # ordinary optional adoption cannot erase accepted observation
+        return source
+
+    def adopt_observation(self, source):
+        """Trusted isolated owner only. Reconcile one explicit accepted source."""
+        self.drain()
+        p = experience.adoption_data(self.store, source)
+        eid = events.event_id(self.control.root, "experience.adopted", source)
+        if value(self.db, "SELECT 1 FROM events WHERE id=?", (eid,)):
+            experience._adopted_row(self.store, eid, source)
+            return eid
+        return self.record("experience.adopted", "operator", p, [source], eid=eid)
+
+    def adopt_prediction_measurement(self, resolution):
+        """Trusted isolated owner only; no default automatic adoption."""
+        self.drain()
+        p = experience.prediction_adoption_data(self.store, resolution)
+        eid = events.event_id(self.control.root, "experience.adopted", resolution)
+        if value(self.db, "SELECT 1 FROM events WHERE id=?", (eid,)):
+            experience._prediction_adopted_row(self.store, eid, resolution)
+            return eid
+        return self.record("experience.adopted", "operator", p, p["source_refs"], eid=eid)
 
     def resource(self, metric, refs=()):
         detail = soma.resource(self, metric)

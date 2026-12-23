@@ -274,13 +274,14 @@ def current_run(control, ident):
 
 
 class Broker:
-    def __init__(self, gate, native, *, public=None):
+    def __init__(self, gate, native, *, public=None, h04_history_observer=None):
         self.g, self.j, self.n, self.c = gate, gate.j, native, gate.j.control
         self.workers = asyncio.Semaphore(gate.grant.max_actions)
         self.committing = asyncio.Lock()
         self.running = {}
         self.public = public
         self.messenger = None
+        self.h04_history_observer = h04_history_observer  # trusted owner only; default off
 
     def check(self, unit):
         require(unit["role"]=="monolith" and self.g.valid(unit), "action_stale")
@@ -543,6 +544,9 @@ class Job:
             self.check()
             if op=="experience" and result.get("kind") not in ("intention","native"):
                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
+            if op=="experience" and result.get("kind")=="native" and getattr(self.b,"h04_history_observer",None) is not None:
+                from .h04_owner_history_hook import offer_returned_history
+                offer_returned_history(self,result,refs)
             self.refs.extend(refs)
             return result
         if op=="read":

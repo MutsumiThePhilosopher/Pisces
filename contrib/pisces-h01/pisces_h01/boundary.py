@@ -13,7 +13,8 @@ from .runtime import session
 from .store import rows, value
 
 
-def probe_pending(r):
+def probe_pending(r, *, capture_object=None):
+    captured=[] if capture_object is not None else None
     # At most one successful reading per target in a window. Observer errors
     # leave the forecast open. Each boundary has a global work allowance.
     now = r.now()
@@ -29,9 +30,12 @@ def probe_pending(r):
             continue
         seen.add(item)
         if p["matcher"] == "file/v1":
-            r.probe(p["object"], target.get("field"), [p["id"]])
+            ref=r.probe(p["object"], target.get("field"), [p["id"]])
+            if captured is not None and p["object"]==capture_object:
+                captured.append((target.get("field"),ref))
         else:
             r.resource(p["object"], [p["id"]])
+    return captured
 
 
 def step(r, phase, ref, delay=0, success=True):

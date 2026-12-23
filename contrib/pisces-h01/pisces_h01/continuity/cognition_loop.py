@@ -737,7 +737,7 @@ class CognitiveLoop:
                               refs=refs,image_cursor=(current,saved))
         return outcome.thread
 
-    def register_probes(self, hypotheses, probes):
+    def register_probes(self, hypotheses, probes, *, inquiry_criteria=()):
         """Trusted test/operator input; values are hypotheses, never actions."""
         j=self.j
         self.g.controls.check("monolith")
@@ -759,6 +759,9 @@ class CognitiveLoop:
         k=key("image-probe-deck",j.control.root)
         prior=j.get("cursor",k)
         saved=dict(hypotheses=hs,probes=ps,refs=refs)
+        if inquiry_criteria:
+            from .probe_inquiries import bind_criteria
+            saved['inquiries']=bind_criteria(self,ps,inquiry_criteria)
         if self.g.cfg.h02_dynamics and prior:
             from ..codec import canonical
             if canonical(prior.data)==canonical(saved): return prior.ref
