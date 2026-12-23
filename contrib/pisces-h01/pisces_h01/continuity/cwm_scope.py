@@ -5,7 +5,6 @@ The caller never supplies an account, permission, path, or a list of raw ids.
 """
 from contextlib import contextmanager
 from dataclasses import dataclass
-
 from types import SimpleNamespace
 
 from ..adapter import Adapter
@@ -53,6 +52,39 @@ def segment(thread, subject):
 def current_notice(j, record):
     event = j.events.get(record.ref)
     return bool(event and (event["grant"], event["epoch"]) == (j.grant, j.epoch))
+
+
+def check_worker_citations(job, refs, *, finished=False):
+    """Only this worker's own, already acknowledged file registrations.
+
+    The signed action receipt is checked before consulting any supplied ID.
+    Operator reports and independent samples remain host-only inputs.
+    """
+    from .. import events, experience
+    owner = getattr(job.g, "cwm", None)
+    require(refs and type(owner) is Owner and owner.g is job.g, "workset_proposal")
+    owner.check()
+    j, u = job.j, job.u
+    record = j.get("action", job.id, required=True)
+    action = record.data
+    require(j is owner.g.j and current_notice(j, record)
+            and action["thread"] == u["thread"] and action["run"] == job.run
+            and action["request"] == u["request"] and u["role"] == "monolith"
+            and action["attempts"] == 1 and not action.get("pending") and not action.get("partial")
+            and (action["state"] == "finished" and action["rc"] == 0 if finished
+                 else action["state"] == "running"), "workset_proposal")
+    acknowledged = {e["receipt"] for e in action["effects"] if e["operation"] == "append"}
+    require(set(refs) <= acknowledged, "workset_proposal")
+    with reading(j) as r:
+        for ref in refs:
+            _, reg = experience._verified_native(r.store, ref, "prediction.registered", "model")
+            causes = reg["causal_refs"]
+            require(len(causes) == 3 and causes[1:] == [job.run, j.control.root]
+                    and ref == events.event_id(j.control.root, "receipt", causes[0])
+                    and r.db.execute("""SELECT 1 FROM predictions p JOIN requests q ON q.receipt=p.id
+                            WHERE p.id=? AND p.branch=? AND p.matcher='file/v1'
+                            AND p.basis='[]' AND p.conditions='[]' AND q.id=? AND q.status='accepted'""",
+                            (ref, j.control.root, causes[0])).fetchone(), "workset_proposal")
 
 
 class Owner:

@@ -426,6 +426,7 @@ class Job:
 
     async def audit(self, state="running", **details):
         refs=self.refs[-16:]
+        refs.extend(self.delta.get("evidence", ()))
         # At most two public receipts can precede a large local history lookup.
         # Retain those parents even when the ordinary reference tail rolls over.
         for effect in self.effects:
@@ -501,8 +502,11 @@ class Job:
         if op=="keep":
             require(not self.delta, "duplicate_delta")
             delta = validate_delta(data)
-            require("evidence" not in delta and delta.get("status")!="archived" and
+            require(delta.get("status")!="archived" and
                     ("reason" not in delta or delta.get("status")=="dormant"),"workset_proposal")
+            if "evidence" in delta:
+                from .cwm_scope import check_worker_citations
+                check_worker_citations(self, delta["evidence"])
             # Validate first. Even if the caller catches a refusal later in
             # this block, refused fields must not survive as staged updates.
             self.delta = delta
@@ -880,6 +884,9 @@ class Job:
             if self.delta:
                 await self.b.validate_evidence(self.u)
                 self.check()
+                if "evidence" in self.delta:
+                    from .cwm_scope import check_worker_citations
+                    check_worker_citations(self, self.delta["evidence"], finished=True)
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
                     self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"],
                     handoff=handoff, impression_refs=self.recalled_experiences)

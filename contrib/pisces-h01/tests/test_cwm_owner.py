@@ -11,7 +11,7 @@ from test_prediction import file, forecast, spec
 from test_world import atom, define
 
 from pisces_h01 import budget, events, experience, runtime
-from pisces_h01.codec import Rejected, canonical, hashed
+from pisces_h01.codec import Rejected, canonical, hashed, millis
 from pisces_h01.continuity import cognitive_view
 from pisces_h01.continuity.actions import Job
 from pisces_h01.continuity.cognitiond import Cognition
@@ -91,7 +91,7 @@ class PairedSources(AsyncCase):
         data = read(packet.validate(profile)["messages"][-1])
         return packet, data, rows
 
-    def complete(self, packet, rows):
+    def complete(self, packet, rows, code="true"):
         g = self.g
         e = packet.envelope
         plan = g.arbiter.decide([Ready(self.tid)])
@@ -104,7 +104,7 @@ class PairedSources(AsyncCase):
         unit = g.ledger.settle(receipt, 175, g.arbiter.snapshot()).data
         self.assertTrue(g.valid(unit))
         run = self.native.append("shellm-run", source="monolith")
-        ident = self.runner.run(self.host.broker.propose(e["request"], run, "true"))
+        ident = self.runner.run(self.host.broker.propose(e["request"], run, code))
         return Job(self.host.broker, ident, unit, run, None)
 
     def test_job_history_review_keeps_only_already_returned_native_ids(self):
@@ -125,8 +125,69 @@ class PairedSources(AsyncCase):
         with self.assertRaises(Rejected):
             self.runner.run(job.job_tool(req))
 
+    def worker(self, code):
+        self.now = millis()
+        budget.create(self.control.directory, "offline-h01", max_calls=3, max_output=512, max_seconds=120)
+        broker = self.host.broker
+        broker.n = self.native
+        self.project()
+        packet, _, rows = self.packet()
+        job = self.complete(packet, rows, code)
+        directory = self.native.home / "tmp" / ("shellm-run." + job.run)
+        directory.mkdir()
+        result = self.runner.run(broker.execute(job.id, job.run, code, directory, "set +x\n"+code+"\nset +x\n"))
+        self.now = millis() + 20
+        return result, self.j.get("action", job.id).data
+
+    def register(self, field, equals):
+        request = spec(file(self.path.name, test="field", field=field, equals=equals), horizon=60000)
+        return "printf '%s' '" + canonical(request) + "' | pisces-h01 predict register"
+
+    def test_native_bash_can_keep_its_registration_and_read_back_the_measurement(self):
+        result, action = self.worker(
+            "set -o pipefail\n"
+            "version=$(" + self.register("version", 1) + " | jq -er .id)\n"
+            "rule=$(" + self.register("rule", "changed") + " | jq -er .id)\n"
+            "jq -nc --arg v \"$version\" --arg r \"$rule\" "
+            "'{note:\"Compare the reading\",evidence:[$v,$r]}' | continuity keep")
+        self.assertEqual(result["rc"], 0, result)
+        self.assertEqual(action["state"], "finished")
+        first, second = (e["receipt"] for e in action["effects"])
+        self.assertEqual(self.g.cwm.basis(self.tid).refs, (first, second))
+        self.project()
+        _, data, _ = self.packet()
+        self.assertEqual([d["source"] for d in data["deltas"]], [OBSERVER])
+        self.assertEqual({x["prediction"]: x["status"] for x in data["cwm_review"]["measurements"]},
+                         {first: "verified", second: "contradicted"})
+        self.assertEqual(self.j.checksum(), replay(self.control).checksum())
+
+    def test_keep_rejects_unrelated_receipts_and_unknown_ids_before_native_lookup(self):
+        other = self.threads.open()
+        ids = self.predict()
+        self.threads.revise(other, self.threads.get(other)[0].version, dict(evidence=ids))
+        forged = uuid4()
+        code = ""
+        for ref in (ids[0], forged):
+            code += "printf '%s' '" + canonical(dict(evidence=[ref])) + "' | continuity keep || true\n"
+        # Neither refused proposal is staged. An ordinary proposal still works.
+        result, action = self.worker(code + """printf '%s' '{"note":"ordinary note"}' | continuity keep""")
+        self.assertEqual(result["rc"], 0, result)
+        self.assertEqual(action["refusals"], ["workset_proposal"] * 2)
+        self.assertFalse(self.g.cwm.basis(self.tid).refs)
+        self.assertEqual(self.threads.get(self.tid)[1].data["material"]["note"], "ordinary note")
+
+    def test_failed_worker_never_commits_the_staged_citation(self):
+        result, action = self.worker(self.register("version", 1) +
+                                     " | jq -ce '{evidence:[.id]}' | continuity keep\nexit 9")
+        self.assertEqual(result["rc"], 9, result)
+        self.assertEqual(action["state"], "failed")
+        self.assertFalse(action["refusals"] or self.g.cwm.basis(self.tid).refs)
+        self.project()
+        with self.session() as r:
+            self.assertEqual(r.db.execute("SELECT count(*) FROM predictions").fetchone()[0], 1)
+            self.assertFalse(r.db.execute("SELECT 1 FROM episodes").fetchone())
+
     def test_real_submit_run_anchor_and_successive_measurements(self):
-        from pisces_h01.codec import millis
         self.now = millis()
         budget.create(self.control.directory, "offline-h01", max_calls=3, max_output=512, max_seconds=120)
         self.host.broker.n = self.native
