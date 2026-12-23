@@ -15,6 +15,35 @@ from .h04_inquiry_review import read_review
 from .probe_inquiries import cited_criteria
 
 SCHEMA = "pisces.cwm.review/1"
+REVIEW_BYTES = 4096
+
+
+def _bounded(review):
+    """Keep whole claims and their conflicts together under pressure.
+
+    Give each other collection one turn before taking a second item. A
+    shortened review does not imply that the missing evidence is negative.
+    """
+    def fits(value):
+        return len(canonical(value).encode()) <= REVIEW_BYTES
+
+    if fits(review):
+        return review
+    result = {k: review[k] for k in ("schema", "workset", "authority", "goal_outcome")}
+    result["partial"] = True
+    for group in (("reports", "conflicts"), ("prospective",)):
+        candidate = {**result, **{k: review[k] for k in group if k in review}}
+        if fits(candidate):
+            result = candidate
+    names = ("measurements", "questions", "observations")
+    for index in range(max(len(review.get(k, ())) for k in names)):
+        for name in names:
+            rows = review.get(name, ())
+            if index < len(rows):
+                candidate = {**result, name: rows[:index + 1]}
+                if fits(candidate):
+                    result = candidate
+    return result if any(k in result for k in (*names, "prospective", "reports")) else None
 
 
 def _shown(data):
@@ -211,11 +240,18 @@ class Bound(_Bound):
                 return None
             result.update(schema=SCHEMA, workset=basis.work, authority=None, goal_outcome="unknown")
             public_data(result)
-            require(len(canonical(result).encode()) <= 4096 and self.owner.basis(inv.thread) == basis,
-                    "cwm_local_review")
-            refs = {basis.work, *records}
-            refs.update(ref for o in records.values() for ref in o["refs"])
-            for row in measured:
+            result = _bounded(result)
+            if not result:
+                return None
+            require(self.owner.basis(inv.thread) == basis, "cwm_local_review")
+            prospective = result.get("prospective")
+            refs = {basis.work}
+            refs.update(x["source_ref"] for x in result.get("reports", ()))
+            refs.update(x["ref"] for x in result.get("observations", ()))
+            if prospective:
+                refs.update(prospective["source_refs"])
+            refs.update({ref for ref, o in records.items() if not refs.isdisjoint(o["refs"])})
+            for row in result.get("measurements", ()):
                 refs.update((row["prediction"], row["measurement"], row["resolution"]))
             refs.update(x["prediction"] for x in result.get("questions", ()))
             if prospective:
@@ -232,6 +268,7 @@ class Bound(_Bound):
 def validate(part, data, envelope):
     review = data["cwm_review"]
     require(review["schema"] == SCHEMA and envelope["role"] == "monolith"
+            and len(canonical(review).encode()) <= REVIEW_BYTES
             and part["thread"] == data["thread"] == envelope["thread"]
             and part["workset"] == review["workset"] and part["workset"] in part["refs"]
             and part.get("prospective") == review.get("prospective")

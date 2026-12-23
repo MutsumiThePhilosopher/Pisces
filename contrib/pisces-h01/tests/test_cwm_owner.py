@@ -391,6 +391,40 @@ class PairedSources(AsyncCase):
             self.assertEqual(self.j.checksum(), replay(self.control).checksum())
         self.assertFalse(self.j.items("unit") or self.j.items("part") or self.j.items("reply"))
 
+    def test_busy_board_preserves_conflicting_pairs_and_only_pins_presented_evidence(self):
+        measurements = self.predict()
+        reports = []
+        with self.session() as r:
+            define(r, "open_state")
+            for place in ("north", "south"):
+                prop = atom("open_state", place)
+                reports.append(r.report(prop, self.control.root, "logbook", "recorded",
+                                        source_class="document_claim"))
+                reports.append(r.report(prop, self.control.root, "timetable", "reported", polarity=False))
+            checks = [forecast(r, file(self.path.name, test="field", field=k, equals="written"),
+                               horizon=10000) for k in ("room", "test", "report")]
+        self.cite(*measurements, *reports, *checks)
+        self.project()
+        with self.session() as r:
+            desired = forecast(r, file(self.path.name, test="sha256", equals=stamp(b"changed")),
+                               horizon=8000)
+        self.cite(desired)
+        self.g.compiler.workspace.refresh(reader=self.tid)
+        packet, data, _ = self.packet()
+        review = data["cwm_review"]
+        self.assertTrue(review["partial"])
+        self.assertLessEqual(len(canonical(review).encode()), 4096)
+        self.assertEqual(len(review["conflicts"]), 2)
+        self.assertEqual({x for c in review["conflicts"] for x in c["refs"]}, set(reports))
+        self.assertEqual(packet.manifest["cwm_witnesses"]["reports"], sorted(reports))
+        self.assertEqual(review["prospective"]["prediction"], desired)
+        self.assertTrue(review["observations"] and review["measurements"] and review["questions"])
+        part, = (p for p in packet.manifest["included"] if p["kind"] == "cwm_review")
+        presented = {q["prediction"] for q in review["questions"]}
+        self.assertLess(presented, set(checks))
+        self.assertEqual(set(part["refs"]) & set(checks), presented)
+        self.assertIn(dict(kind="cwm_review", why="capacity"), packet.manifest["omitted"])
+
     def test_reports_remain_attributed_and_conflicts_require_both_live_claims(self):
         with self.session() as r:
             define(r, "open_state")

@@ -738,6 +738,8 @@ class Compiler:
                     labels.update(part["domains"])
                     refs.update(part["refs"])
                     included.append(part)
+                    if data["cwm_review"].get("partial"):
+                        omitted.append(dict(kind="cwm_review", why="capacity"))
                 else:
                     del data["cwm_review"]
                     omitted.append(dict(kind="cwm_review", why="capacity"))
