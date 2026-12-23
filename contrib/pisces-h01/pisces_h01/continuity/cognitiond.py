@@ -279,6 +279,12 @@ class Cognition:
 
     async def route(self, ident, record):
         obs = record.data["observation"]
+        from .cwm_scope import OBSERVER, REPORT
+        if obs["source"] in (OBSERVER, REPORT):
+            # Self-observation is context for the next boundary. It must not
+            # interrupt a running author or turn into an independent wake.
+            self.h.wake.set()
+            return
         if (obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and
                 self.g.image_cognition and self.g.active):
             a=self.g.active

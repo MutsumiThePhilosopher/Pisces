@@ -15,6 +15,7 @@ from pisces_h01.continuity import cognitive_view
 from pisces_h01.continuity.actions import Job
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.cwm_selected_stage_forecast import match
+from pisces_h01.continuity.gateway import Pending
 from pisces_h01.continuity.ledger import bound_receipt
 from pisces_h01.continuity.scheduler import Ready
 from pisces_h01.continuity.stage import Stage, stamp
@@ -170,6 +171,107 @@ class PairedSources(AsyncCase):
             _, data, _ = self.packet()
             self.assertNotIn("cwm_review", data)
             self.assertNotIn("observed_snapshot", str(data))
+
+    def test_deepseek_admission_checks_only_presented_frames_without_transport(self):
+        """Reach Gateway._dispatch and the wire verifier. Stop before reservation."""
+        self.cite(*self.predict())
+        self.project()
+        g = self.g
+        captured = []
+
+        class Captured(Exception):
+            pass
+
+        def stop(packet, *_args, **_kwargs):
+            captured.append(packet)
+            raise Captured
+
+        async def offer():
+            item = Pending(uuid4(), invoke(self.tid), asyncio.get_running_loop().create_future(), self.j.clock())
+            plan = g.arbiter.decide([Ready(self.tid)])
+            with patch.object(g.ledger, "reserve", side_effect=stop), self.assertRaises(Captured):
+                await g._dispatch(item, plan)
+            await g.compiler.workspace.drain()
+
+        self.runner.run(offer())
+        packet, = captured
+        self.assertEqual(packet.envelope["provider"], "deepseek")
+        data = read(packet.validate(g.grant.backends["deepseek"])["messages"][-1])
+        self.assertEqual([d["source"] for d in data["deltas"]], [OBSERVER])
+        self.assertEqual(len(data["cwm_review"]["measurements"]), 2)
+        self.assertNotIn("observed_snapshot", str(data.get("image_workspace")))
+        self.assertFalse(self.j.items("unit") or self.j.items("reply") or self.g.runner)
+
+    def test_local_observation_does_not_preempt_the_active_author(self):
+        with self.session() as r:
+            define(r, "open_state")
+            report = r.report(atom("open_state", "west"), self.control.root, "chart", "entry")
+        self.cite(report, *self.predict())
+        self.project()
+        g, j = self.g, self.j
+        idle = dict(activation=dict(grant=j.grant, epoch=j.epoch), active=dict(thread=self.tid))
+        pending = SimpleNamespace(e=dict(role="monolith", thread=self.tid), presented=True,
+                                  stopped=False, steered=set(), packet=SimpleNamespace(manifest=dict(shown=[])))
+        with patch.object(g, "active", pending), patch.object(g.image_cognition, "_idle_state",
+                return_value=(None, idle, None)), patch.object(g, "_interrupt") as interrupt, \
+                patch.object(g, "steer") as steer:
+            while self.runner.run(g.inbox.project(self.loop.route)):
+                pass
+            interrupt.assert_not_called()
+            steer.assert_not_called()
+        self.assertEqual({row.data["observation"]["source"] for _, row in g.inbox.relevant(self.tid)},
+                         {OBSERVER, REPORT})
+        self.assertFalse(j.items("unit") or j.items("reply"))
+
+    def test_retracted_report_cannot_still_authorize_a_tool(self):
+        with self.session() as r:
+            define(r, "open_state")
+            source = r.report(atom("open_state", "west"), self.control.root, "chart", "entry")
+        self.cite(source)
+        self.project()
+        packet, data, rows = self.packet()
+        self.assertEqual(data["cwm_review"]["reports"][0]["source_ref"], source)
+        job = self.complete(packet, rows)
+        with self.session() as r:
+            r.contract([source], "withdrawn")
+        self.assertFalse(self.g.valid(job.u))
+        self.assertFalse(self.g.controls.status())
+        self.assertFalse(self.j.items("reply") or self.j.items("part"))
+
+    def test_a_new_uncited_measurement_fences_the_old_snapshot_only(self):
+        self.cite(*self.predict())
+        self.project()
+        packet, _, rows = self.packet()
+        job = self.complete(packet, rows)
+        self.path.write_text('{"version": 2, "rule": "new"}')
+        with self.session() as r:
+            r.probe(self.path.name, "version")
+        self.assertFalse(self.g.valid(job.u))
+        self.assertFalse(self.g.controls.status())
+        _, data, _ = self.packet()
+        self.assertNotIn("observed_snapshot", str(data))
+
+    def test_partial_observation_invalidates_without_guessing_the_other_field(self):
+        with self.session() as r:
+            a = r.probe(self.path.name, "version")
+            b = r.probe(self.path.name, "rule")
+        self.cite(a, b)
+        self.project()
+        self.path.write_text('{"version": 3, "rule": "private-unseen"}')
+        with self.session() as r:
+            c = r.probe(self.path.name, "version")
+        self.cite(c)
+        self.project()
+        self.project()
+        _, data, _ = self.packet()
+        self.assertEqual(len(self.j.items("inbox")), 2)
+        self.assertIn("snapshot_invalidated", str(data["deltas"]))
+        self.assertNotIn("observed_snapshot", str(data))
+        self.assertNotIn("private-unseen", str(data))
+        with self.session() as r:
+            self.assertEqual(r.db.execute("SELECT count(*) FROM episodes WHERE source='observer_adopted'").fetchone()[0], 3)
+            r.drain()
+            self.assertEqual(state_digest(r.db), runtime.replay(self.control)["digest"])
 
     def test_unanswered_criterion_expires_without_inventing_a_result(self):
         with self.session() as r:

@@ -288,6 +288,11 @@ class Gateway:
             return False
         if not allow_pending and effect and unit.data["manifest"]["unshown_relevant"]:
             return False
+        pins = unit.data["manifest"].get("cwm_witnesses")
+        if pins:
+            from .cwm_context import live as cwm_live
+            if not cwm_live(self.cwm, e["thread"], pins):
+                return False
         for part in unit.data["manifest"]["included"]:
             if part["kind"] == "cwm_review":
                 try:

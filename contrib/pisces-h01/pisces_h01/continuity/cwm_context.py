@@ -17,6 +17,55 @@ from .probe_inquiries import cited_criteria
 SCHEMA = "pisces.cwm.review/1"
 
 
+def _shown(data):
+    shown = {d["ref"] for d in data["deltas"]}
+    shown.update(ref for card in data.get("image_workspace", ())
+                 for ref in card["body"].get("source_refs", ()))
+    return shown
+
+
+def _reports(data):
+    return sorted(x["source_ref"] for x in data.get("cwm_review", {}).get("reports", ()))
+
+
+def live(owner, thread, pins):
+    """Recheck only displayed current witnesses at the existing tool fence.
+
+    A later field probe retires the previous latest witness. Dated readings,
+    unknowns and historical measurements deliberately do not pin current state.
+    """
+    if not owner:
+        return False
+    try:
+        basis = owner.basis(thread)
+        j = owner.g.j
+        with reading(j) as r:
+            for pin in pins["snapshots"]:
+                row = j.get("inbox", pin["id"])
+                if not row or row.ref != pin["ref"]:
+                    return False
+                obs = row.data["observation"]
+                head = j.get("stream", key("segment", OBSERVER, obs["segment"]))
+                if (obs["source"] != OBSERVER or obs["threads"] != [thread] or not head
+                        or head.data["id"] != pin["id"] or len(obs["refs"]) != 2):
+                    return False
+                for ref in obs["refs"]:
+                    if not r.db.execute("""SELECT 1 FROM evidence WHERE id=? AND ref_step=? AND created_ref=?
+                            AND owner='observer' AND class='instrumented_observation'
+                            AND access_scope='identity' AND active""",
+                            (key(ref, "latest", "file.field"), ref, ref)).fetchone():
+                        return False
+            for ref in pins["reports"]:
+                if ref not in basis.refs or not r.db.execute("""SELECT 1 FROM evidence
+                        WHERE id=? AND created_ref=? AND active AND owner='operator'
+                        AND class IN ('document_claim','external_report') AND access_scope='identity'""",
+                        (ref, ref)).fetchone():
+                    return False
+        return True
+    except Rejected:
+        return False
+
+
 def _summarize(board, r, controls, inv, binding, mappings):
     observed = tuple(m for m in mappings if m.source == OBSERVER)
     reports = tuple(m for m in mappings if m.source == REPORT)
@@ -81,6 +130,21 @@ class Bound(_Bound):
         self.g = owner.g
         super().__init__(self._reader(None, inv, binding), OBSERVER)
         self.accepted = {}
+        self.selected = set()
+
+    def frame(self, frame, actual_deltas):
+        if frame and frame.get("common_projection"):
+            self.selected = {ref for card in frame["cards"] for ref in card["body"].get("source_refs", ())}
+        return super().frame(frame, actual_deltas)
+
+    def witnesses(self, data):
+        shown = _shown(data)
+        snapshots = [dict(id=key("input", o["source"], o["segment"], o["revision"]), ref=ref)
+                     for ref, o in self.accepted.items() if ref in shown
+                     and o["source"] == OBSERVER and o["coverage"] == "sample"]
+        reports = _reports(data)
+        if snapshots or reports:
+            return dict(snapshots=snapshots, reports=reports)
 
     def _reader(self, r, inv, binding):
         return NativeCWMRead(self.g.compiler.workspace, r, self.g.controls, inv, binding,
@@ -125,9 +189,7 @@ class Bound(_Bound):
             basis = self.owner.basis(inv.thread)
             if not basis.refs:
                 return None
-            shown = {d["ref"] for d in data["deltas"]}
-            shown.update(ref for card in data.get("image_workspace", ())
-                         for ref in card["body"].get("source_refs", ()))
+            shown = _shown(data) & self.selected
             records = {k: v for k, v in self.accepted.items() if k in shown}
             sources = tuple(SituationSource(o["source"], o["segment"], o["domain"], inv.thread)
                             for o in records.values())
@@ -175,3 +237,9 @@ def validate(part, data, envelope):
             and part.get("prospective") == review.get("prospective")
             and review["authority"] is None and review["goal_outcome"] == "unknown"
             and hashed(review) == part["hash"], "cwm_review_binding")
+
+
+def validate_witnesses(pins, data):
+    shown = _shown(data)
+    require(pins["reports"] == _reports(data) and
+            all(pin["ref"] in shown for pin in pins["snapshots"]), "cwm_input_witness")

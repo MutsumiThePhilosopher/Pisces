@@ -100,6 +100,13 @@ class Packet:
         for item in m["included"]:
             require(set(item["domains"]) <= set(m["domains"]), "domain_manifest")
         result = parse(self.raw, backend.wire_bytes)
+        if "cwm_witnesses" in m:
+            from .cwm_context import validate_witnesses
+            from .providers.increment import read
+            try:
+                validate_witnesses(m["cwm_witnesses"], read(result["messages"][-1]))
+            except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                raise Rejected("cwm_input_witness") from None
         for part in m["included"]:
             if part["kind"] == "cwm_review":
                 from .cwm_context import validate as validate_review
@@ -742,6 +749,10 @@ class Compiler:
                         broadcast_bytes=len(canonical(data["broadcast"]).encode()) if data["broadcast"] else 0,
                         system_hash=hashed(system), work_revision=w.version,
                         unshown_relevant=any(v["kind"] == "delta" for v in omitted))
+        if cwm is not None and hasattr(cwm, "witnesses"):
+            pins = cwm.witnesses(data)
+            if pins:
+                manifest["cwm_witnesses"] = pins
         if shared_workspace_proofs:
             manifest["shared_workspace_proofs"]=shared_workspace_proofs
         if "image_workspace" in data:

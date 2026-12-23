@@ -19,6 +19,8 @@ class BackgroundNotSelected(Rejected):
 def policy_bound(grant,manifest):
     """Wire markers must agree with the exact signed grant; never opt in from a packet."""
     projected=grant.scheduling.common_projection
+    if "cwm_witnesses" in manifest:
+        require(grant.research_inbox and grant.purpose == "private", "cwm_owner_scope")
     for part in manifest["included"]:
         if part["kind"] == "cwm_review":
             require(grant.research_inbox and grant.purpose == "private", "cwm_owner_scope")
