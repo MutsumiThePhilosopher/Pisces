@@ -1,3 +1,20 @@
+# Pisces · Integrated H-series runtime
+
+[Project overview / English](https://github.com/MutsumiThePhilosopher/Pisces/blob/main/README.md) | [项目介绍 / 中文](https://github.com/MutsumiThePhilosopher/Pisces/blob/main/README.zh-CN.md)
+
+This branch, `maintenance/checked-handoff`, is the current integrated development line for Pisces. It brings together the Headlong-based H01/H02/H03 runtime and the H04/H06-CWM V4.6 research components. The accepted source snapshot is [`17032d7`](https://github.com/MutsumiThePhilosopher/Pisces/commit/17032d777e9412b23ada44d8d596d79c992ee8be) (2026-12-23); the integration acceptance recorded 1,203 offline tests passing. Live validation remains pending.
+
+当前分支为 Pisces H 系列整合开发主线。项目目标、各研究分支、当前源码检出方式和复现指南详见上方中英文项目介绍；`main` 保留早期原型与项目导航。
+
+- [Runtime operations guide](contrib/pisces-h01/docs/operations.md)
+- [Dual-backend cognition](contrib/pisces-h01/docs/dual.md)
+- [CWM V4.6 original research record](contrib/pisces-h01/experiments/cwm-v4.6/README.md)
+- [Requirements and evidence tracking](contrib/pisces-h01/docs/tracking.md)
+
+## Upstream Headlong documentation
+
+The original Headlong documentation is retained below for reference.
+
 ```
 ██  ██ █████  ████  █████  ██     ████  ██  ██  ████               ██
 ██  ██ ██    ██  ██ ██  ██ ██    ██  ██ ███ ██ ██           ██   ██
