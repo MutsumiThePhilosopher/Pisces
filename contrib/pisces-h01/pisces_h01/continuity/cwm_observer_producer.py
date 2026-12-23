@@ -127,10 +127,13 @@ def _prepare_publish(g,m,refs):
         require(evt and evt["kind"]=="inbox.ingested"and evt["mode"]=="actual"and evt["branch"]==j.control.root and
                 parents(evt,detail)==po["refs"]and len(exact)==1 and exact[0]["expected"]==0 and exact[0]["data"]==prior.data,
                 "cwm_observer_prior_signed")
+    # A handover retains stream ordering, never the old owner's display
+    # authority. A new explicit citation needs its own signed notice.
+    from .cwm_scope import current_notice, reading
+    same = prior is not None and (m.domain == "synthetic" or current_notice(j, prior))
     # No native observation is made: drain/index existing signed trajectory.
     # Runtime session lock MUST close before waiting for ordinary Journal write.
     try:
-        from .cwm_scope import reading
         with (reading(j) if m.domain == "private" else runtime.session(j.control,now=j.clock)) as r:
             if m.domain == "private":
                 from .cwm_sources import collect
@@ -139,7 +142,7 @@ def _prepare_publish(g,m,refs):
                                              threads=[m.thread], refs=list(refs))), "cwm_source_not_cited")
             else:
                 r.drain()
-            occurred,text,coverage=_current(r,m,refs,prior)
+            occurred,text,coverage=_current(r,m,refs,prior if same else None)
     except Rejected:
         return dict(status="unavailable",published=False)
     _assert_owner(g,m)
@@ -151,7 +154,7 @@ def _prepare_publish(g,m,refs):
                 "cwm_observer_mapping_conflict")
         # Only exact witness identity can duplicate. A new signed same-value
         # probe supersedes the former latest evidence, so still publish it.
-        if po["refs"]==list(refs)and po["content"]==text and po["coverage"]==coverage:
+        if same and po["refs"]==list(refs)and po["content"]==text and po["coverage"]==coverage:
             return dict(status="unchanged",published=False,ref=prior.ref,revision=po["revision"])
         require(occurred>=po["occurred"],"cwm_observer_time")
     revision=1 if old is None else old.data["revision"]+1

@@ -8,7 +8,7 @@ import json
 
 from .. import experience
 from ..codec import Rejected, canonical, require
-from .cwm_scope import OBSERVER, REPORT, segment
+from .cwm_scope import OBSERVER, REPORT, current_notice, segment
 
 
 @dataclass(frozen=True)
@@ -128,8 +128,10 @@ async def publish(owner, plan):
     head = g.j.get("stream", notice.stream)
     if head:
         from dataclasses import replace
-        old = g.j.get("inbox", head.data["id"], required=True).data["observation"]
-        if old["refs"] == list(refs) or old["phase"] not in ("final", "edited"):
+        prior = g.j.get("inbox", head.data["id"], required=True)
+        old = prior.data["observation"]
+        if (old["phase"] not in ("final", "edited")
+                or current_notice(g.j, prior) and old["refs"] == list(refs)):
             return
         notice = replace(notice, phase="edited", revision=head.data["revision"] + 1)
     await g.inbox.receive(notice)

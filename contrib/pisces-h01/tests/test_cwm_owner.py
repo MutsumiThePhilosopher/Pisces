@@ -1,5 +1,6 @@
 """Private-shaped paired Host, temporary identity, inert ports and local H01."""
 import asyncio
+from contextlib import ExitStack
 from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -30,16 +31,21 @@ from pisces_h01.store import state_digest
 class PairedSources(AsyncCase):
     open_owner = test_joined_owner.JoinedOwner.open_owner
 
-    def setUp(self):
-        test_joined_owner.JoinedOwner.setUp(self)
-        self.g = g = self.open_owner()
+    def attach_owner(self):
+        self.tenure = self.enterContext(ExitStack())
+        with patch.object(self, "enterContext", self.tenure.enter_context):
+            self.g = g = self.open_owner()
         self.j = j = g.j
-        self.now = g.controls.now() + 100
+        self.now = max(getattr(self, "now", 0) + 50, g.controls.now() + 100)
         j.clock = lambda: self.now
         self.threads = Threads(j)
-        self.tid = self.threads.open()
         self.host = g.mirror.__self__
         self.loop = Cognition(self.host, direct=SimpleNamespace(host=self.host))
+
+    def setUp(self):
+        test_joined_owner.JoinedOwner.setUp(self)
+        self.attach_owner()
+        self.tid = self.threads.open()
         self.runner = self.enterContext(asyncio.Runner())
         self.focus(self.tid)
         folder = self.control.work / self.control.cfg["probe_dir"]
@@ -156,6 +162,36 @@ class PairedSources(AsyncCase):
         _, data, _ = self.packet()
         self.assertEqual({x["prediction"] for x in data["cwm_review"]["measurements"]}, {first, second})
         self.assertEqual([d["source"] for d in data["deltas"]], [OBSERVER])
+
+    def test_new_owner_requires_new_citation_without_duplicating_experience(self):
+        ids = self.predict()
+        with self.session() as r:
+            define(r, "open_state")
+            report = r.report(atom("open_state", "port"), self.control.root, "schedule", "report")
+        self.cite(report, *ids)
+        self.project()
+        with self.session() as r:
+            adopted = {row[0] for row in r.db.execute("SELECT id FROM episodes WHERE source='observer_adopted'")}
+        self.assertEqual(len(adopted), 4)
+        previous = self.j.epoch
+        self.tenure.close()
+        self.attach_owner()
+        self.assertGreater(self.j.epoch, previous)
+        self.focus(self.tid)
+        self.project()
+        self.assertFalse(list(self.g.inbox.relevant(self.tid)))
+        self.assertFalse(self.g.cwm.basis(self.tid).refs)
+        self.cite(report, *ids)
+        self.project()
+        self.project()
+        self.assertEqual(len(self.j.items("inbox")), 4)
+        _, data, _ = self.packet()
+        self.assertEqual({d["source"] for d in data["deltas"]}, {OBSERVER, REPORT})
+        self.assertEqual([x["source_ref"] for x in data["cwm_review"]["reports"]], [report])
+        with self.session() as r:
+            self.assertEqual({row[0] for row in r.db.execute(
+                "SELECT id FROM episodes WHERE source='observer_adopted'")}, adopted)
+        self.assertEqual(self.j.checksum(), replay(self.control).checksum())
 
     def test_prior_grant_or_inactive_owner_cannot_display_a_snapshot(self):
         self.cite(*self.predict())

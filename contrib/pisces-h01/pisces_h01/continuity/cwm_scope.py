@@ -50,6 +50,11 @@ def segment(thread, subject):
     return key("cwm.source", thread, subject)
 
 
+def current_notice(j, record):
+    event = j.events.get(record.ref)
+    return bool(event and (event["grant"], event["epoch"]) == (j.grant, j.epoch))
+
+
 class Owner:
     """One instance per authenticated Host, no evolving state or new store."""
     def __init__(self, gate):
@@ -110,9 +115,8 @@ class Owner:
     def visible(self, record):
         """Old grants and unrelated work never feed the live announcement queue."""
         obs = record.data["observation"]
-        event = self.g.j.events.get(record.ref)
-        if (not event or event["epoch"] != self.g.j.epoch or event["grant"] != self.g.j.grant
-                or obs["domain"] != "private" or len(obs["threads"]) != 1):
+        if (not current_notice(self.g.j, record) or obs["domain"] != "private"
+                or len(obs["threads"]) != 1):
             return False
         try:
             return bool(self.basis(obs["threads"][0]).refs)
