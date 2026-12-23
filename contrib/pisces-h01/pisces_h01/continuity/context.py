@@ -156,6 +156,7 @@ class Compiler:
         self.cfg = controls.grant.scheduling
         self.workspace, self.horizon = workspace, horizon
         self.pair_digest = None
+        self.cwm_filter = None  # explicit trusted local opt-in, default off
 
     def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None, side_draft=None, allow_provisional=False):
         j, g = self.j, self.control.grant
@@ -342,9 +343,16 @@ class Compiler:
             current=j.get("inbox",source,required=True)
             require(first.data["incoming"] in current.data["observation"]["refs"],"reply_input")
             candidates=[(source,current)]+[(i,r) for i,r in candidates if i!=source]
+        cwm = self.cwm_filter.bind(self, inv, binding) if self.cwm_filter is not None else None
         rows=[]
         for ident,r in candidates:
             o=r.data["observation"]
+            if cwm is not None:
+                b.allows(r.domains,inv.role)  # preserve ordinary export check
+                if not cwm.delta(r):
+                    keys.update(o["effects"])  # preserve original dependency fence
+                    omitted.append(dict(kind="cwm_snapshot",id=ident,why="local_source_unavailable"))
+                    continue  # retained in candidates, never falsely marked shown
             item=dict(id=ident,ref=r.ref,source=o["source"],phase=o["phase"],
                       revision=o["revision"],segment=o["segment"],content=o["content"],
                       coverage=o["coverage"],occurred=o["occurred"],received=r.data["received"])
@@ -468,6 +476,11 @@ class Compiler:
                 del data["recent_activity"]
                 if not rows:
                     omitted.append(dict(kind="recent_activity",why="capacity"))
+        if cwm is not None:
+            prior_frame = image_frame
+            image_frame = cwm.frame(image_frame, data["deltas"])
+            if prior_frame is not None and image_frame is not prior_frame:
+                keys.update(prior_frame["dependencies"])  # preserve original frame fence even if empty
         if image_frame and image_frame["cards"] and not probe:
             candidate=image_frame["cards"]
             data["image_workspace"]=candidate
@@ -539,6 +552,10 @@ class Compiler:
                 # the shared choice, even if this frame ran out of room.
                 if (self.cfg.image_cognition and inv.role=="monolith"
                         and image_frame is not None and r.data["content"]["kind"] in WORLD_KINDS):
+                    continue
+                if cwm is not None and not cwm.broadcast(ident,r,data["deltas"]):
+                    keys.update(r.data["dependencies"])
+                    omitted.append(dict(kind="cwm_broadcast",id=ident,why="source_unavailable_or_duplicate"))
                     continue
                 item = dict(id=ident, ref=r.ref, value=r.data["content"], until=r.data["until"])
                 data["broadcast"].append(item)

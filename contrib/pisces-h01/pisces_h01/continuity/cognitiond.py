@@ -87,7 +87,7 @@ def measure(j, tid):
                    t.data["next_action"],w.data["material"]])
 
 
-def maintenance(j, cfg, controls):
+def maintenance(j, cfg, controls, cwm_mapping=None):
     """Trusted real observations. Neither an elapsed timer nor silence creates coverage."""
     controls.check_projection()
     with session(j.control,now=j.clock) as r:
@@ -98,11 +98,15 @@ def maintenance(j, cfg, controls):
         require(not experience.quarantined(r.db),"identity_quarantined")
         controls.check_projection()
         soma.sample(r)
-        boundary.probe_pending(r)
+        captured=boundary.probe_pending(r, capture_object=cwm_mapping.object) if cwm_mapping is not None else boundary.probe_pending(r)
         r.tick()
         deadline=value(r.db,"SELECT min(p.deadline) FROM predictions p JOIN decisions d "
                        "ON d.prediction=p.id WHERE d.status='pending' AND p.deadline>?",(r.now(),))
-        return dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+        result=dict(backlog=False,deadline=deadline,watermark=value(r.db,"SELECT n FROM cursor"))
+        if cwm_mapping is not None:
+            from .cwm_observer_producer import select_maintenance_refs
+            result["cwm_actual_refs"]=select_maintenance_refs(r,cwm_mapping,captured)
+        return result
 
 
 def _settled_local_command_failure(gate, stretch, service, units):
@@ -165,6 +169,7 @@ class Cognition:
         self.dm, self.notify, self.displayed = direct, notify, displayed
         self.controls, self.grant = self.g.controls,self.g.grant
         self.board = self.g.compiler.workspace
+        self.cwm_observer_mapping=None  # trusted owner opt-in only; not actor/config JSON
         self.pauses = self.wait_for_event if wait is None else wait
         require(self.board and self.grant.mode=="active" and
                 self.grant.paired_dm==(direct is not None) and
@@ -302,9 +307,19 @@ class Cognition:
 
     async def project(self):
         try:
-            result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
+            mapping=self.cwm_observer_mapping
+            if mapping is not None:
+                from .cwm_observer_producer import check_mapping
+                try:check_mapping(self.g,mapping)  # configured synthetic owner before actual maintenance
+                except Rejected:
+                    self.controls.check_projection()  # propagate real lifecycle stop
+                    mapping=None  # optional invalid config declines locally
+            result = await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls,mapping) if mapping is not None else await asyncio.to_thread(maintenance,self.j,self.cfg,self.controls)
             self.frontier = result["watermark"]
             if not result["backlog"]:
+                if mapping is not None:
+                    from .cwm_observer_producer import publish_maintenance
+                    await publish_maintenance(self.g,mapping,result)  # Runtime session has closed
                 if self.g.dynamics:
                     await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
                             else "unknown" if self.foreground or self.h.launches else "idle")

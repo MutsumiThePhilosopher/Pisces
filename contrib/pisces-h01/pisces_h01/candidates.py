@@ -136,6 +136,7 @@ def _gather(r, now):
                    created=a["updated"], expires=detail["prop"]["valid_to"], data=detail,
                    info=.65 if detail["derived"] else .45, base=.35)
     for e in rows(db, """SELECT e.* FROM episodes e LEFT JOIN exposure x ON x.target=e.id
+                         WHERE e.source!='observer_adopted'
                          ORDER BY IFNULL(x.shown,0),e.seq DESC LIMIT 10"""):
         yield dict(kind="episode", target=e["id"], refs=[e["id"], *json.loads(e["steps"])[:3]],
                    created=e["ended"], data=dict(topics=json.loads(e["topics"]),
