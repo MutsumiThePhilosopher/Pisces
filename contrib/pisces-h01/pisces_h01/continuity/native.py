@@ -151,9 +151,10 @@ def terminal_limit(u):
 
 
 class Host:
-    def __init__(self, gateway, native, *, public=None, guard=None):
+    def __init__(self, gateway, native, *, public=None, guard=None, desktop_bridge=None):
         self.g, self.n, self.c = gateway, native, gateway.j.control
         self.broker = Broker(gateway, native, public=public)
+        self.desktop_bridge=desktop_bridge
         if gateway.grant.research_inbox and gateway.grant.purpose == "private":
             from .cwm_scope import Owner
             gateway.cwm = gateway.compiler.cwm_filter = gateway.inbox.cwm = Owner(gateway)
@@ -201,6 +202,8 @@ class Host:
         self.g.mirror = self.before
         self.g.controls.lifecycle = self.permitted
         self.watcher = asyncio.create_task(self.watch())
+        if self.desktop_bridge is not None:
+            self.desktop_bridge.start()
         return self
 
     def _hint(self):
@@ -324,6 +327,8 @@ class Host:
 
     async def __aexit__(self, typ, value, tb):
         self.closed = True
+        if self.desktop_bridge is not None:
+            await self.desktop_bridge.stop()
         if self.watcher:
             self.watcher.cancel()
             await asyncio.gather(self.watcher, return_exceptions=True)

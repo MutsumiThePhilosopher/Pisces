@@ -27,6 +27,8 @@ _SELECTOR=re.compile(
 
 def operation(item):
     value=item["value"].strip()
+    if item["name"]=="desktop_io":
+        return "desktop operation "+hashed(value)[:12]
     if item["name"] in ("world_query","memory_read"):
         return value
     if (len(value.encode())<=192 and ".." not in value and _SELECTOR.fullmatch(value)):
@@ -103,7 +105,10 @@ async def execute(launch,unit,item):
     code=value if kind=="sandbox_job" else canonical(dict(query=kind,argument=value))
     ident=await b.propose(unit["request"],launch.run,code,call_id=item["id"])
     launch.jobs.append(ident)
-    if kind=="sandbox_job":
+    if kind=="desktop_io":
+        from .desktop_bridge import execute as execute_desktop
+        receipt=await execute_desktop(launch,unit,item,ident)
+    elif kind=="sandbox_job":
         with tempfile.TemporaryDirectory(dir=b.n.home/"tmp",prefix="shellm-run.") as directory:
             script=tool_script(code)
             receipt=await b.execute(ident,launch.run,code,directory,script)
