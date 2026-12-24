@@ -1,0 +1,342 @@
+--- a/pisces_h01/continuity/gateway.py
++++ b/pisces_h01/continuity/gateway.py
+@@ -127,7 +127,7 @@
+ class Gateway:
+     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+                  workspace=None, horizon=None, multi_reflections=False, local_read_trials=False,
+-                 common_attention=False, memory_encoder=None):
++                 common_attention=False, memory_encoder=None, care_reviews=None):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
+@@ -176,6 +176,12 @@
+         # common attention performs its own single capacity election.
+         self.multi_reflections=multi_reflections or self.native_reflections
+         self.common_attention=common_attention
++        self.care_reviews=care_reviews
++        if care_reviews is not None:
++            from .care_candidate import active as care_active
++            require(callable(care_reviews) and care_active(self) and workspace is True
++                    and not local_read_trials and not multi_reflections and mirror is None,
++                    "care_candidate_scope")
+         self.image_cognition = self.peer_relay = None
+         require(memory_encoder is None or self.cfg.image_cognition and callable(memory_encoder),"local_memory_encoder")
+         if self.cfg.image_cognition:
+--- a/pisces_h01/continuity/common_workspace.py
++++ b/pisces_h01/continuity/common_workspace.py
+@@ -303,6 +303,8 @@
+     from .association import common_pointer
+     result=[]
+     for c in items:
++        if c["kind"]=="common_care_concern":
++            continue
+         if c["kind"]=="association":
+             # The one permitted native-root exception. Do not relabel a raw
+             # UUID as a signed workset, recall, belief or reflection.
+@@ -315,6 +317,9 @@
+         elif c["refs"] and all(ref in j.events and set(j.events[ref]["domains"])<=scope(g) for ref in c["refs"]):
+             result.append(c)
+     result+=nominations(board,now,reader,audit)
++    if cap:
++        from .care_candidate import candidates as care_candidates
++        result+=care_candidates(board,now)
+     require(len(result)<=POOL_LIMIT,"common_nomination_limit")
+     return result
+ 
+@@ -345,6 +350,9 @@
+     kind,target=item["kind"],item["target"]
+     if not g.common_attention:
+         return False
++    if kind=="common_care_concern":
++        from .care_candidate import current
++        return current(board,item,thread)
+     if kind=="association":
+         from .association import common_pointer
+         return common_pointer(g,item)
+@@ -529,6 +537,9 @@
+         body=dict(hit,match=reader["match"],source_refs=evidence)
+     else:
+         body=dict(item["data"],source_refs=item["refs"])
++        if item["kind"]=="common_care_concern":
++            body=dict(goal=item["data"]["goal"],source_refs=item["refs"],
++                      state="internal_candidate_only")
+         if item["kind"]=="common_continuation" and item["target"]!=thread:
+             body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
+         if kind=="explore":
+--- a/pisces_h01/continuity/workspace.py
++++ b/pisces_h01/continuity/workspace.py
+@@ -71,7 +71,12 @@
+     Validate generated commands and typed projection references independently.
+     Preserve all author fields and validate the unmodified item with journal.safe.
+     """
+-    if item["kind"]=="association":
++    if item["kind"]=="common_care_concern":
++        require(uid(item["target"]) and all(uid(r) for r in item["refs"])
++                and set(item["data"])=={"goal","review_digest"},"care_candidate_pointer")
++        item=dict(item,refs=["source"]*len(item["refs"]),target="reader",
++                  data=dict(goal=item["data"]["goal"],review_digest="verified-review"))
++    elif item["kind"]=="association":
+         refs=item["refs"]
+         data=item["data"]
+         require(len(refs)==2 and all(uid(x) for x in refs)
+@@ -447,7 +452,10 @@
+         j, data = self.j, row.data
+         now = j.clock()
+         item=data["content"]
+-        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection"):
++        if item["kind"]=="common_care_concern" and ident!=key(
++                "native-care-candidate",item["data"].get("review_digest")):
++            return False
++        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern"):
+             if self.g.common_attention:
+                 from .common_workspace import source_current
+                 if not source_current(self,item):
+@@ -495,6 +503,9 @@
+                 continue
+             if not self.alive(row,ident) or not set(row.domains)<=set(backend.domains):
+                 continue
++            if row.data["content"]["kind"]=="common_care_concern" and (
++                    role!="monolith" or row.data["content"]["target"]!=tid):
++                continue
+             if role == "responder":
+                 # History in the Paired channel is scoped by the native responder.
+                 # No internal thought, reading, or unrelated person's data enters here.
+@@ -729,6 +740,18 @@
+                             reason = "token_limit"
+                         else:
+                             dependencies = {}
++                            if c["kind"]=="common_care_concern":
++                                from .scope import RETRACTIONS
++                                from .care_candidate import current as care_current
++                                if not care_current(self,data):
++                                    decision.append(dict(id=i,kind=c["kind"],score=c["score"],
++                                        reason="expired",revision=version,source=refs_[0],inputs={}))
++                                    continue
++                                dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
++                                if not self.g.inbox.deps.valid(dependencies):
++                                    decision.append(dict(id=i,kind=c["kind"],score=c["score"],
++                                        reason="expired",revision=version,source=refs_[0],inputs={}))
++                                    continue
+                             if self.wide and self.g.grant.paired_dm and c["kind"] in PARTS:
+                                 from .scope import RETRACTIONS
+                                 dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
+--- /dev/null
++++ b/pisces_h01/continuity/care_candidate.py
+@@ -0,0 +1,113 @@
++"""Default-off synthetic native nomination adapter, not production authority."""
++from dataclasses import dataclass
++from math import isfinite
++from ..codec import key,hashed,uid,Rejected,parse
++from .grounded_motivation import observation
++
++KIND="common_care_concern"
++SOURCE="synthetic.care-observation"
++MAX=16
++
++@dataclass(frozen=True)
++class CareReview:
++    thread:str
++    subject:str
++    scope:str
++    goal:str
++    refs:tuple
++    content_hashes:tuple
++    priority:float
++    expires_at:int
++
++def active(g):
++    return bool(getattr(g,"care_reviews",None) is not None and
++                g.j.control.cfg["identity_scope"]=="informed_test" and
++                g.grant.purpose=="synthetic" and g.j._domain=="synthetic" and
++                g.j.grant==g.grant.id and g.common_attention and
++                not g.cfg.common_projection and not g.grant.paired_dm and
++                not g.grant.research_inbox and not g.grant.managed_image and
++                all(p.external is False and p.profile.domains==("synthetic",)
++                    for p in g.providers.values()))
++
++def _label(value,limit=160):
++    return type(value) is str and 0<len(value)<=limit and value.isprintable()
++
++def _one(board,review,now):
++    from .workspace import optional
++    j,g=board.j,board.g
++    if (type(review) is not CareReview or not all(_label(x) for x in
++            (review.subject,review.scope,review.goal)) or
++            type(review.refs) is not tuple or type(review.content_hashes) is not tuple or
++            not 1<=len(review.refs)<=32 or len(review.refs)!=len(review.content_hashes) or
++            type(review.priority) not in (int,float) or not isfinite(review.priority) or
++            not 0<review.priority<=1 or type(review.expires_at) is not int or
++            not now<review.expires_at):
++        return None
++    uid(review.thread)
++    for ref in review.refs: uid(ref)
++    if len(set(review.refs))!=len(review.refs):return None
++    t=j.get("thread",review.thread)
++    if (not t or set(t.domains)!={"synthetic"} or t.data["state"]=="archived"
++            or j.get("migration",review.thread) or j.get("followup",review.thread)):
++        return None
++    valid_until=[]
++    for ref,digest in zip(review.refs,review.content_hashes,strict=True):
++        if not _label(digest,64):return None
++        live=observation(j,ref,{"synthetic"})
++        if not live:return None
++        raw,parents=live
++        e=j.events[ref]
++        if (e.get("mode")!="actual" or e["ingested"]>now
++                or raw["source"]!=SOURCE or raw["domain"]!="synthetic" or
++                raw["threads"]!=[review.thread] or raw["refs"] or raw["effects"]
++                or parents!={j.control.root} or hashed(raw["content"])!=digest):
++            return None
++        packet=parse(raw["content"],8192)
++        if (type(packet) is not dict or set(packet)!={"schema","sample"} or
++            packet["schema"]!="pisces.care.synthetic-observation/1" or
++            type(packet["sample"]) is not dict):return None
++        sample=packet["sample"]
++        if (set(sample)!={"subject","scope","key","value","valid_until","confidence"}
++                or sample["subject"]!=review.subject or sample["scope"]!=review.scope
++                or not _label(sample["key"]) or sample["value"] is not None and
++                    (type(sample["value"]) is not str or len(sample["value"])>4096)
++                or type(sample["confidence"]) not in (float,int)
++                or not isfinite(sample["confidence"]) or not 0<=sample["confidence"]<=1):
++            return None
++        expiry=sample["valid_until"]
++        if expiry is not None:
++            if type(expiry) is not int or expiry<=now:return None
++            valid_until.append(expiry)
++    changed=max(j.events[r]["ingested"] for r in review.refs)
++    expires=min(review.expires_at,min(j.events[r]["ingested"]+g.cfg.fresh_ms
++                for r in review.refs),*valid_until)
++    if expires<=now:return None
++    proof=hashed([j.grant,j.epoch,review.thread,review.subject,review.scope,review.goal,
++                  list(review.refs),list(review.content_hashes),review.expires_at])
++    data=dict(goal=review.goal,review_digest=proof)
++    item=optional(KIND,data,list(review.refs),changed,review.priority)
++    item.update(id=key("native-care-candidate",proof),target=review.thread,expires_at=expires)
++    return item
++
++def candidates(board,now):
++    g=board.g
++    if not active(g):return []
++    try:
++        reviews=g.care_reviews()
++        if type(reviews) is not tuple or len(reviews)>MAX:return []
++        out={}
++        for review in reviews:
++            try:row=_one(board,review,now)
++            except (Rejected,ValueError,TypeError,KeyError,AttributeError):continue
++            if row:
++                if row["id"] in out:return []
++                out[row["id"]]=row
++        return list(out.values())
++    except Exception:return []
++
++def current(board,item,thread=None):
++    if (item["kind"]!=KIND or thread is not None and item["target"]!=thread
++            or not active(board.g)):return False
++    return any(item==dict(kind=c["kind"],refs=c["refs"],target=c["target"],
++                          changed=c["changed"],data=c["_data"])
++               for c in candidates(board,board.j.clock()))
+--- /dev/null
++++ b/experiments/care_loop/test_native_workspace_candidate.py
+@@ -0,0 +1,101 @@
++"""Recovered candidate positive test with actual native fake-wire runtime."""
++from dataclasses import replace
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import hashed
++from pisces_h01.continuity.care_candidate import CareReview,KIND
++from pisces_h01.continuity.journal import replay
++from pisces_h01.continuity.threads import Threads
++from pisces_h01.continuity.inbox import Observation
++from test_workspace import continuity
++from .contracts import ConcernEvent,Opportunity
++from .native_projection import TypedSample, BoundSample, SOURCE, encode_sample, read_native_projection
++from .concerns import nominations,reduce
++from . import test_native_workspace_path as fixtures
++
++class SafeCandidate(AsyncCase):
++    settings={"identity_scope":"informed_test"}
++    opts=fixtures.NativeWorkspaceBoundary.opts
++
++    def test_current_scoped_and_withdrawn_even_before_refresh(self):
++        reviews=[]
++        opts=self.opts()
++        opts["options"]["care_reviews"]=lambda:tuple(reviews)
++        async def run(j,thread,g,p):
++            sample=TypedSample("fixture-owner","care-scope","draft-status",None)
++            content=encode_sample(sample)
++            raw=Observation(SOURCE,"care.candidate",1,self.clock(),content,"synthetic",
++                            phase="final",coverage="covered",threads=(thread,))
++            await g.inbox.receive(raw)
++            ref=j.get("inbox",raw.id,required=True).ref
++            binding=BoundSample(ref,sample)
++            other=Threads(j).open("Independent cognition",delta={
++                "continuations":["Independent reading"]})
++            o=Observation("instrument","other",1,self.clock(),"Independent sensor",
++                          "synthetic",phase="final",coverage="covered",threads=(other,))
++            await g.inbox.receive(o)
++            other_ref=j.get("inbox",o.id,required=True).ref
++            typed=read_native_projection(self.control,bindings=(binding,),
++                    subject=sample.subject,scope=sample.scope,thread=thread,
++                    now=self.clock(),allowed_refs={ref})
++            obs=ConcernEvent("concern",self.clock(),sample.scope,"observe",
++                        Opportunity("draft",sample.subject,sample.scope,
++                                    "Check missing draft status",(ref,),1,1,1,1,self.clock()))
++            card,=nominations(reduce((obs,),sample.scope,self.clock(),typed.allowed_refs),
++                              allowed_refs=typed.allowed_refs)
++            review=CareReview(thread,sample.subject,sample.scope,card["body"]["goal"],
++                              card["refs"],(hashed(content),),card["priority"],
++                              self.clock()+10000)
++            board=g.compiler.workspace
++            reviews.extend((replace(review,thread=other),replace(review,content_hashes=("0"*64,)),
++                            replace(review,refs=(other_ref,)),replace(review,scope="unrelated-scope"),
++                            replace(review,subject="wrong-subject")))
++            await board.update(reader=thread)
++            await board.drain()
++            self.assertFalse(any(j.get("workspace",i).data["content"]["kind"]==KIND
++                                 for i in j.get("cursor","board").data["selected"]))
++            reviews[:]=[review]
++            await board.update(reader=thread)
++            await board.drain()
++            current=j.get("cursor","board")
++            cid,=[i for i in current.data["selected"]
++                  if j.get("workspace",i).data["content"]["kind"]==KIND]
++            row=j.get("workspace",cid)
++            self.assertTrue(board.alive(row,cid))
++            self.assertTrue(any(j.get("workspace",i).data["content"]["refs"]==[other_ref]
++                                for i in current.data["selected"]))
++            good=await g.submit(invoke(thread,preferred_backend="codex"))
++            self.assertTrue(good.usable)
++            pkt,wire=p.calls[-1]
++            seen,=[x for x in continuity(wire).get("image_workspace",[]) if x["kind"]==KIND]
++            self.assertEqual(seen["body"]["goal"],review.goal)
++            self.assertNotIn("review_digest",seen["body"])
++            self.assertTrue(g.valid(pkt.envelope))
++            peer=g.providers["deepseek"]
++            independent=await g.submit(invoke(other,preferred_backend="deepseek"))
++            self.assertTrue(independent.usable)
++            self.assertFalse(any(x["kind"]==KIND for x in
++                                  continuity(peer.calls[-1][1]).get("image_workspace",[])))
++            reviews.clear()
++            self.assertFalse(board.alive(row,cid))
++            reviews[:]=[review]
++            self.assertTrue(board.alive(row,cid))
++            before=[]
++            async def revoke(pkt,activity,wire):
++                self.assertTrue(any(x["kind"]==KIND for x in
++                                    continuity(wire).get("image_workspace",[])))
++                self.assertTrue(g.valid(pkt.envelope,allow_pending=True))
++                await g.inbox.receive(replace(raw,revision=2,phase="deleted",coverage="missing"))
++                self.assertIn(cid,j.get("cursor","board").data["selected"])
++                self.assertFalse(board.alive(row,cid))
++                self.assertFalse(g.valid(pkt.envelope,allow_pending=True))
++                before.append(pkt)
++                return "Synthetic result no effect permitted"
++            p.respond=revoke
++            stopped=await g.submit(invoke(thread,preferred_backend="codex"))
++            self.assertEqual(len(before),1)
++            self.assertFalse(stopped.usable)
++            self.assertFalse(g.valid(before[0].envelope))
++            self.assertFalse(j.items("action"))
++            self.assertFalse(g.ledger.pending())
++            self.assertEqual(replay(self.control).checksum(),j.checksum())
++        self.drive(run,**opts)

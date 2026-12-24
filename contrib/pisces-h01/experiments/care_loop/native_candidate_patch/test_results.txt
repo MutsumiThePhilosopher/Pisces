@@ -1,0 +1,17 @@
+test_current_scoped_and_withdrawn_even_before_refresh (experiments.care_loop.test_native_workspace_candidate.SafeCandidate.test_current_scoped_and_withdrawn_even_before_refresh) ... ok
+test_unmodified_native_workspace_and_unsupported_candidate_probe (experiments.care_loop.test_native_workspace_path.NativeWorkspaceBoundary.test_unmodified_native_workspace_and_unsupported_candidate_probe) ... ok
+test_common_generation_drives_two_distinct_backend_packets (test_common_board_native.NativeCommonBoard.test_common_generation_drives_two_distinct_backend_packets) ... ok
+test_common_mode_rejects_paired_instead_of_bypassing_it (test_common_board_native.NativeCommonBoard.test_common_mode_rejects_paired_instead_of_bypassing_it) ... ok
+test_default_keeps_legacy_request_elections (test_common_board_native.NativeCommonBoard.test_default_keeps_legacy_request_elections) ... ok
+test_mixed_inbox_cursor_never_downgrades_a_later_revision (test_common_board_native.NativeCommonBoard.test_mixed_inbox_cursor_never_downgrades_a_later_revision) ... ok
+test_different_question_does_not_create_a_second_vote (test_cognition_attention.AttentionTest.test_different_question_does_not_create_a_second_vote) ... ok
+test_duplicate_and_atomic_group (test_cognition_attention.AttentionTest.test_duplicate_and_atomic_group) ... ok
+test_loser_waiting_age_and_byte_budget (test_cognition_attention.AttentionTest.test_loser_waiting_age_and_byte_budget) ... ok
+test_scope_and_read_only_projection (test_cognition_attention.AttentionTest.test_scope_and_read_only_projection) ... ok
+test_concrete_counterevidence_is_presented_after_canonical_belief_revision (test_image_world_feedback.WorldFeedback.test_concrete_counterevidence_is_presented_after_canonical_belief_revision) ... ok
+test_silence_remains_coverage_gap_not_prediction_error_in_next_request (test_image_world_feedback.WorldFeedback.test_silence_remains_coverage_gap_not_prediction_error_in_next_request) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 39.322s
+
+OK
