@@ -165,3 +165,79 @@ class QueuedObservation(AsyncCase):
             self.assertEqual(journal.checksum(), replay(self.control).checksum())
 
         self.drive(run, **opts())
+
+    def exercise_split_append(self, *, cancel):
+        async def run(journal, subject, gate, provider):
+            primary, independent, envelope = await self.present(journal, subject, gate, provider)
+            first = replace(primary, phase="edited", revision=2, content="Gauge east")
+            previous = journal.get("inbox", independent.id, required=True)
+            second = replace(independent, phase="edited", revision=2, content="Gauge south",
+                             refs=(previous.ref,))
+            third = replace(first, revision=3, content="Gauge north")
+            start = journal.get("cursor", "inbox", required=True).data["watermark"]
+            first_stream, second_stream = stream_fence(first.stream), stream_fence(second.stream)
+            entered = {edit.id: Event() for edit in (second, third)}
+            release = {edit.id: Event() for edit in (second, third)}
+            append = gate.inbox._append
+            batches = []
+
+            def hold_batch(batch, received):
+                ids = [edit.id for edit in batch]
+                batches.append(ids)
+                for ident in ids:
+                    if ident in entered:
+                        entered[ident].set()
+                        if not release[ident].wait(15):
+                            raise TimeoutError("Fixture did not release the append")
+                return append(batch, received)
+
+            with patch.object(gate.inbox, "_append", hold_batch):
+                split = asyncio.create_task(gate.inbox.ingest([first, second]))
+                tasks = [split]
+                try:
+                    await until(entered[second.id].is_set)
+                    self.assertEqual(batches, [[first.id], [second.id]])
+                    self.assertIsNotNone(journal.get("inbox", first.id))
+                    self.assertIsNone(journal.get("inbox", second.id))
+                    queued = asyncio.create_task(gate.inbox.receive(third))
+                    tasks.append(queued)
+                    await until(lambda: gate.inbox.deps.pending.get(first_stream) == 2)
+                    if cancel:
+                        split.cancel()
+                        with self.assertRaises(asyncio.CancelledError):
+                            await split
+                    self.assertFalse(entered[third.id].is_set())
+                    self.assertEqual(gate.inbox.deps.pending, {first_stream: 2, second_stream: 1})
+                    self.assertFalse(gate.valid(envelope))
+                    release[second.id].set()
+                    if not cancel:
+                        self.assertEqual(await split, [first.id, second.id])
+                    await until(entered[third.id].is_set)
+                    self.assertIsNotNone(journal.get("inbox", second.id))
+                    self.assertIsNone(journal.get("inbox", third.id))
+                    self.assertEqual(gate.inbox.deps.pending, {first_stream: 1})
+                    release[third.id].set()
+                    self.assertEqual(await queued, third.id)
+                finally:
+                    for event in release.values():
+                        event.set()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+
+            self.assertEqual(batches, [[first.id], [second.id], [third.id]])
+            self.assertFalse(gate.inbox.deps.pending)
+            self.assertFalse(gate.valid(envelope))
+            self.assertFalse(journal.items("action"))
+            replayed = replay(self.control)
+            self.assertEqual(journal.checksum(), replayed.checksum())
+            self.assertEqual([replayed.get("inbox", edit.id, required=True).data["ordinal"]
+                              for edit in (first, second, third)], [start + 1, start + 2, start + 3])
+            self.assertEqual(replayed.get("stream", first.stream, required=True).data["id"], third.id)
+            self.assertEqual(replayed.get("stream", second.stream, required=True).data["id"], second.id)
+
+        self.drive(run, **opts())
+
+    def test_split_append_cancellation_preserves_batch_and_queued_revision(self):
+        self.exercise_split_append(cancel=True)
+
+    def test_split_append_completion_preserves_batch_and_queued_revision(self):
+        self.exercise_split_append(cancel=False)
