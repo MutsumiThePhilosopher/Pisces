@@ -35,7 +35,7 @@ def stage(archive, checkout, revision):
             if relative.parts[1:3] != ("nc", "ni"):
                 raise ValueError(f"Unexpected overlay path: {member}")
             dest = checkout.joinpath(*relative.parts[1:])
-            if not dest.resolve().is_relative_to(checkout) or dest.is_symlink():
+            if dest.resolve() != dest:
                 raise ValueError(f"Invalid checkout path: {dest}")
             if dest.exists():
                 if dest.read_bytes() != data:

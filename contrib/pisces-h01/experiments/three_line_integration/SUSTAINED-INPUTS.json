@@ -46,6 +46,8 @@
   },
   "runtime": {
     "base_runtime_lock": "v2-runtime.json",
+    "isolated_python_receipt": "SUSTAINED-RUNTIME.json",
+    "isolated_python_receipt_sha256": "4e963f58cbed43470f846adc634dc36ca5ee6412c561f0562291ad56c23ba3b7",
     "desktop_python_lock": "desktop-playwright.requirements.txt",
     "desktop_pty_lock": "desktop-pty.requirements.lock",
     "libseccomp2": "2.6.0-2",

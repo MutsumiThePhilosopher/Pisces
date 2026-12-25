@@ -1,0 +1,38 @@
+{
+  "greenlet": {
+    "installed_record_sha256": "0de5c39b7d75cbd8721edc75f4d31a72af459bfa4fe06d751417bf4431ce096e",
+    "version": "3.5.5"
+  },
+  "numpy": {
+    "installed_record_sha256": "6b617ed2ee8397bdd738aa4e7d9985308d9481f21e372c0cfb657679a3288a9c",
+    "version": "2.3.5"
+  },
+  "pexpect": {
+    "installed_record_sha256": "108c38047a7dda41f47c6667f34929ba66a0685366dd59c5e565bc46cfac3782",
+    "version": "4.9.0"
+  },
+  "playwright": {
+    "installed_record_sha256": "270829399c161be8d91833bbb7adfc7b92c0060585f2783c4c9e50fc1f64d61d",
+    "version": "1.62.0"
+  },
+  "ptyprocess": {
+    "installed_record_sha256": "d109a74aa457aaba9c4d54718775e6c08bf12c0a595868477757569abacb8db7",
+    "version": "0.7.0"
+  },
+  "pyee": {
+    "installed_record_sha256": "01012b166abcd0f3a197e1ae6922272df6b482f38892a46cc1c9e848611845bf",
+    "version": "13.0.1"
+  },
+  "pyte": {
+    "installed_record_sha256": "07dfde7fe4f28003acf8eefc01b8d34387e1881583187fd750a4ce5cbee5519d",
+    "version": "0.8.2"
+  },
+  "typing_extensions": {
+    "installed_record_sha256": "78f74ed46a377d6e1debed78b3e994ff9cfe02a529d393d7c8ab80989bd25079",
+    "version": "4.16.0"
+  },
+  "wcwidth": {
+    "installed_record_sha256": "5dd56eda9b2bca739b959422709ea4c9fedcca59767d69e8b8143a15948089d0",
+    "version": "0.2.13"
+  }
+}

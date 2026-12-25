@@ -30,6 +30,7 @@ from pisces_h01.continuity.desktop_bridge import DesktopBridge, Permit
 from pisces_h01.continuity.inbox import Observation
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.threads import Threads
 
 
 class SustainedAdvisory(SyntheticFixture, AsyncCase):
@@ -59,22 +60,30 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
                                  row, "request")
         return trial, scorer, state["probabilities"][row][ni5_shadow.LABELS.index("request")]
 
-    def exercise(self, enabled):
+    def exercise(self, enabled, *, revise=False):
         self.clock.t = millis()
         forecast_name = "route.json"
         cwm_source = "synthetic.route-measurement"
-        destination = "reviewed-route.json"
         source = self.native.work / self.control.cfg["probe_dir"]
         source.mkdir()
         (source / forecast_name).write_text('{"version": 2, "rule": "east"}', encoding="utf-8")
         reviews = []
-        evidence = {}
+        evidence = {"stages": []}
+        directions = ("east", "west") if revise else ("east",)
 
         async def run(journal, thread, gate, provider):
-            with self.open() as runtime:
-                forecasts = [forecast(runtime, file(forecast_name, "field", field=field, equals=value), horizon=60000)
-                             for field, value in (("version", 2), ("rule", "east"))]
-            self.clock.advance(5)
+            forecasts = []
+            threads = Threads(journal)
+
+            def expect(version):
+                with self.open() as runtime:
+                    forecasts[:] = [forecast(runtime, file(forecast_name, "field", field=field, equals=value),
+                                             horizon=60000) for field, value in (("version", version), ("rule", "east"))]
+                current, _ = threads.get(thread)
+                threads.revise(thread, current.version, {"evidence": list(forecasts)})
+                self.clock.advance(5)
+
+            expect(2)
             sample = TypedSample("fixture-peer", "route-review", "current route", None)
             content = encode_sample(sample)
             observed = Observation(SOURCE, "care.route-review", 1, journal.clock(), content, "synthetic",
@@ -98,15 +107,25 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
 
             async def respond(packet, _activity, wire):
                 nonlocal advisory
+                if packet.envelope["role"] == "recap":
+                    return canonical(dict(summary="A route review was recorded.", themes=[], step_ids=[]))
+                stage = len(evidence["stages"])
                 frame = continuity(wire)
                 review, = [card for card in frame.get("image_workspace", ()) if card["kind"] == KIND]
                 self.assertEqual(review["body"]["goal"], goal)
                 row, = [row for row in frame["deltas"] if row["source"] == cwm_source]
                 current = json.loads(row["content"])
-                self.assertEqual((current["status"], current["version"]), ("observed_snapshot", 2))
+                self.assertEqual((current["status"], current["version"]), ("observed_snapshot", stage + 2))
                 self.assertIn(row["id"], packet.manifest["shown"])
                 self.assertNotIn("ni5_advisory", canonical(frame))
-                self.assertTrue(any(delta["source"] == "desktop.sensor" for delta in frame["deltas"]))
+                dynamics = gate.dynamics.read()
+                node, = [node for node in dynamics.nodes if node.id == thread]
+                self.assertTrue(set(forecasts).intersection(node.prediction_refs))
+                evidence["h02"] = journal.get("cursor", gate.dynamics.id, required=True).ref
+                if not stage:
+                    self.assertTrue(any(delta["source"] == "desktop.sensor" for delta in frame["deltas"]))
+                else:
+                    self.assertEqual(frame["focus"]["workset"]["material"]["note"], "Reviewed east")
                 before = set(journal.items("inbox"))
                 signal.touch()
 
@@ -127,11 +146,45 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
                     ref, score = advisory
                     self.assertEqual((score["status"], score["authority"]), ("scored", None))
                     self.assertAlmostEqual(score["probability"], expected_score, places=6)
-                    self.assertIn(row["ref"], journal.events[ref]["refs"])
+                    if not stage:
+                        self.assertIn(row["ref"], journal.events[ref]["refs"])
+                    else:
+                        self.assertNotIn(row["ref"], journal.events[ref]["refs"])
                 data = quote(canonical({"direction": current["rule"]}))
                 evidence.update(cwm_ref=row["ref"], care_ref=support, provider_request=packet.envelope["request"])
-                return bash(f"printf %s {data} > {quote(str((source / destination).relative_to(self.native.work)))}"
+                destination = source / f"reviewed-route-{stage + 1}.json"
+                note = quote(canonical({"note": "Reviewed " + current["rule"]}))
+                return bash(f"printf %s {note} | continuity keep"
+                            f"\nprintf %s {data} > {quote(str(destination.relative_to(self.native.work)))}"
                             "\nFINAL='Recorded the measured route.'")
+
+            async def verify_effect(stretch, ended):
+                self.assertEqual(stretch.finish, "local_final")
+                job, = stretch.jobs
+                action = journal.get("action", job, required=True)
+                self.assertEqual((action.data["state"], action.data["attempts"]), ("finished", 1))
+                self.assertEqual(action.data["request"], evidence["provider_request"])
+                shell, = [row for row in self.native.rows("shell-output") if row.get("run_id") == stretch.run]
+                self.clock.advance(5)
+                destination = f"reviewed-route-{ended}.json"
+                desired = directions[ended - 1]
+                with self.open() as runtime:
+                    readback = runtime.probe(destination, "direction", refs=(shell["step_id"],))
+                    outcomes = [runtime.db.execute("SELECT status FROM decisions WHERE prediction=?", (ref,))
+                                .fetchone()["status"] for ref in forecasts]
+                self.assertEqual(outcomes, ["verified", "verified" if ended == 1 else "contradicted"])
+                self.assertEqual(json.loads((source / destination).read_text()), {"direction": desired})
+                _, work = threads.get(thread)
+                self.assertEqual(work.data["material"]["note"], f"Reviewed {desired}")
+                evidence["stages"].append(dict(action=action.ref, readback=readback, direction=desired,
+                                                forecasts=list(forecasts), outcomes=outcomes,
+                                                care_ref=evidence["care_ref"], cwm_ref=evidence["cwm_ref"],
+                                                desktop=evidence["desktop_during_model"], workset=work.ref,
+                                                h02=evidence["h02"]))
+                if ended < len(directions):
+                    (source / forecast_name).write_text('{"version": 3, "rule": "west"}', encoding="utf-8")
+                    self.clock.advance(300)
+                    expect(3)
 
             provider.respond = respond
             desktop = self.home / "desktop"
@@ -151,39 +204,31 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
                                            guard=lambda: True, projector=view)
                     self.assertTrue(await bridge.sample())
                     async with Host(gate, self.native, desktop_bridge=bridge) as host:
-                        owner = Cognition(host, ni5_trial=trial if enabled else None)
+                        owner = Cognition(host, displayed=verify_effect, ni5_trial=trial if enabled else None)
                         owner.cwm_observer_mapping = SourceMapping(cwm_source, "route", forecast_name, "synthetic",
                                                                    thread, "route.measurement")
                         status = await owner.run()
-            self.assertEqual((status["phase"], status["ended"], status["failures"]), ("rounds", 1, []))
-            self.assertEqual(len(provider.calls), 1)
+            self.assertEqual((status["phase"], status["ended"], status["failures"]),
+                             ("rounds", len(directions), []))
+            self.assertEqual(sum(packet.envelope["role"] == "monolith" for packet, _ in provider.calls),
+                             len(directions))
             self.assertFalse(gate.ledger.pending())
-            action, = journal.items("action").values()
-            self.assertEqual((action.data["state"], action.data["attempts"]), ("finished", 1))
-            self.assertEqual(action.data["request"], evidence["provider_request"])
-            shell, = self.native.rows("shell-output")
-            self.clock.advance(5)
-            with self.open() as runtime:
-                readback = runtime.probe(destination, "direction", refs=(shell["step_id"],))
-                decision = runtime.db.execute("SELECT status FROM decisions WHERE prediction IN (?, ?)",
-                                              forecasts).fetchall()
-                self.assertEqual([row["status"] for row in decision], ["verified", "verified"])
-            self.assertEqual(json.loads((source / destination).read_text()), {"direction": "east"})
+            self.assertEqual(len(journal.items("action")), len(directions))
             self.assertEqual(audit(), advisory)
             self.assertEqual(replay(self.control).checksum(), journal.checksum())
-            evidence.update(action=action.ref, readback=readback, score_ref=advisory[0] if advisory else None,
+            evidence.update(score_ref=advisory[0] if advisory else None,
                             score=advisory[1] if advisory else None, corpus=trial.corpus, replay=journal.checksum())
 
         options = settings()
         options["options"].update(care_reviews=lambda: tuple(reviews))
         options["scheduling"] = replace(options["scheduling"], h02_dynamics=True, workspace_tokens=6400,
-                                         exploration=False, listen_when_idle=True)
+                                         exploration=False, listen_when_idle=True, projection_ms=250)
         self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
 
         def monotonic():
             return self.clock() / 1000
 
-        self.drive(run, rounds=1, duration=600_000, rest_ms=0,
+        self.drive(run, rounds=len(directions), duration=600_000, rest_ms=0,
                    journal=Journal(self.control, clock=self.clock, monotonic=monotonic),
                    clock={"now": self.clock, "monotonic": monotonic}, **options)
         record("sustained-advisory", enabled=enabled, **evidence)
@@ -193,3 +238,6 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
 
     def test_shadow_disabled_has_same_native_effect(self):
         self.exercise(False)
+
+    def test_source_revision_changes_the_next_effect_with_passive_shadow_enabled(self):
+        self.exercise(True, revise=True)
