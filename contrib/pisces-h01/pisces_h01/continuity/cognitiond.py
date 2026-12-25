@@ -181,18 +181,23 @@ def _mailbox_reader(owner):
 
 class Cognition:
     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
-    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None, parked_side=False, persist_parked_draft=False):
+    def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None, parked_side=False,
+                 persist_parked_draft=False, ni5_trial=None):
         self.h, self.g = host, host.g
         self.j, self.cfg = self.g.j, self.g.cfg
         self.dm, self.notify, self.displayed = direct, notify, displayed
         self.controls, self.grant = self.g.controls,self.g.grant
         self.board = self.g.compiler.workspace
         self.cwm_observer_mapping=None  # trusted owner opt-in only; not actor/config JSON
+        self.ni5_audit = None
         self.pauses = self.wait_for_event if wait is None else wait
         require(self.board and self.grant.mode=="active" and
                 self.grant.paired_dm==(direct is not None) and
                 (not direct or direct.host is host) and
                 (wait is None or self.grant.purpose=="synthetic"),"period_configuration")
+        if ni5_trial is not None:
+            from .ni5_shadow import Audit
+            self.ni5_audit = Audit(self.g, ni5_trial)
         self.until_rest = self.next_tick = self.controls.monotonic()
         self.next_open = self.until_rest
         self.current = None
@@ -366,16 +371,27 @@ class Cognition:
                 result = await asyncio.to_thread(maintenance, self.j, self.cfg, self.controls)
             self.frontier = result["watermark"]
             if not result["backlog"]:
+                cwm_ref = None
                 if basis:
                     from .cwm_sources import publish
                     await publish(owner, result.get("cwm_plan"))
                 elif mapping is not None:
                     from .cwm_observer_producer import publish_maintenance
-                    await publish_maintenance(self.g,mapping,result)  # Runtime session has closed
+                    notice = await publish_maintenance(self.g,mapping,result)
+                    cwm_ref = notice.get("ref")
                 if self.g.dynamics:
                     await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
                             else "unknown" if self.foreground or self.h.launches else "idle")
                 await self.board.update()
+                if self.ni5_audit and (self.cwm_observer_mapping is None or cwm_ref):
+                    dynamics = self.j.get("cursor", self.g.dynamics.id)
+                    board = self.j.get("cursor", "board")
+                    if dynamics and board:
+                        refs = [dynamics.ref, board.ref]
+                        if cwm_ref:
+                            refs.append(cwm_ref)
+                        if all(self.j.events[ref]["epoch"] == self.j.epoch for ref in refs):
+                            self.ni5_audit.start(refs, self.h.wake)
         except ScopedProjectionDeclined as exc:
             # Only the exact local admission refusal may decline this tick.
             # An independently failed global guard is handled by stop_reason;
@@ -859,6 +875,8 @@ class Cognition:
                     self.research = asyncio.create_task(self.dm.research())
             self.inputs = asyncio.create_task(self.project_inputs())
             while True:
+                if self.ni5_audit:
+                    await self.ni5_audit.collect()
                 await self.finish_side()
                 if self.foreground and self.foreground.done() and not self.side_task:
                     await self.finish()
@@ -906,6 +924,8 @@ class Cognition:
         """No new work. Resolve acknowledged operations. Never infer success from cancellation."""
         g = self.g
         await g.drain()
+        if self.ni5_audit:
+            await self.ni5_audit.close()
         self.g.inbox.changed.set()
         if self.dm and not self.grant.event_dm:
             self.dm.queued.set()

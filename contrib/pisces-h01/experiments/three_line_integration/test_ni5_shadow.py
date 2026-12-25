@@ -22,7 +22,7 @@ from pisces_h01.continuity.workspace import seen, sensitive_card
 from pisces_h01.runtime import replay as replay_prediction
 from pisces_h01.store import state_digest
 
-from experiments.three_line_integration import ni5_shadow as seam
+from pisces_h01.continuity import ni5_shadow as seam
 
 
 def record(test, **evidence):
@@ -214,6 +214,13 @@ class Numeric(SyntheticFixture, unittest.IsolatedAsyncioTestCase):
         with patch.object(seam, "SCORER", self.path):
             rejected = await seam.read_shadow(request, self.fixture / "revisions.json", enabled=True)
         self.assertEqual(rejected, seam.baseline("invalid_query"))
+
+    async def test_owner_pinned_batch_mismatch_never_starts_the_scorer(self):
+        request = request_for(revision=self.revisions["observed"])
+        with patch.object(seam.asyncio, "create_subprocess_exec") as create:
+            rejected = await seam.read_shadow(request, self.query, enabled=True, query_sha256="0" * 64)
+        self.assertEqual(rejected, seam.baseline("artifact_integrity"))
+        create.assert_not_called()
 
 
 class Native(SyntheticFixture, AsyncCase):

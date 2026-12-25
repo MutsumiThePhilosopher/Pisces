@@ -28,6 +28,13 @@
     "original_examples_archive_sha256": "da638ba6b702eb52ed08bfb254805de58473f6f6a9aa031132da728044df8cfa",
     "original_examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
     "original_examples_byte_identity": "VERIFIED",
+    "prospective_shadow_archive_sha256": "75c8397bda4b1a9de3f00c33f70611622448fee2537c672a1c52eb27ab82903f",
+    "prospective_shadow_report_sha256": "d886456b89eff0962addfb76e281547a076641ed42f112011b1efe13c529b398",
+    "prospective_shadow_results": {
+      "multiwoz": "PASS",
+      "sgd": "FAIL",
+      "joint_utility": "FAIL"
+    },
     "independent_comparison": {
       "fixture_query_targets_states_and_brier_match": true,
       "byte_identical": false,

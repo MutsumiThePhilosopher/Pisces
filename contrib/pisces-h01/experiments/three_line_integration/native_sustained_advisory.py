@@ -1,0 +1,195 @@
+"""CWM measurements, Care review and a passive NI-5 score in one native owner."""
+import asyncio
+from dataclasses import replace
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+from shlex import quote
+import sys
+from unittest.mock import patch
+
+from continuity_fixture import AsyncCase
+from test_managed_native import bash
+from test_multi_reflections import settings
+from test_prediction import file, forecast
+from test_workspace import continuity
+
+from experiments.care_loop.native_projection import TypedSample, encode_sample
+from experiments.cd.native_ae_e import APP, until
+from experiments.text_desktop.desktop import Application
+from experiments.text_desktop.device_client import Client
+from experiments.text_desktop.perception import view
+from .test_ni5_shadow import SyntheticFixture, record
+from pisces_h01.codec import canonical, hashed, millis
+from pisces_h01.continuity import ni5_shadow
+from pisces_h01.continuity.care_candidate import CareReview, KIND, SOURCE
+from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.cwm_observer_producer import SourceMapping
+from pisces_h01.continuity.desktop_bridge import DesktopBridge, Permit
+from pisces_h01.continuity.inbox import Observation
+from pisces_h01.continuity.journal import Journal, replay
+from pisces_h01.continuity.native import Host
+
+
+class SustainedAdvisory(SyntheticFixture, AsyncCase):
+    settings = {"identity_scope": "informed_test"}
+
+    def trial(self):
+        published = os.environ.get("PISCES_NI5_FIXED_EXAMPLES")
+        if not published:
+            trial = ni5_shadow.Trial("synthetic-fixture", "a" * 40, 101, "observed",
+                                     self.revisions["observed"], self.query,
+                                     sha256(self.query.read_bytes()).hexdigest(), 0, "request")
+            return trial, self.path, .7310586
+
+        cases = Path(published).read_bytes()
+        self.assertEqual(sha256(cases).hexdigest(), "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e")
+        scorer = ni5_shadow.SCORER
+        release = scorer.with_name("NI5-DIALOGUE-RELEASE.json").read_bytes()
+        self.assertEqual(sha256(release).hexdigest(), "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa")
+        case, = [case for case in json.loads(cases)["cases"] if case["fixture"]["corpus"] == "multiwoz"]
+        source = json.loads(release)["origins"]["multiwoz"]
+        row = json.loads((scorer.parent / "PREREG/NI5-native-preview.json").read_text())["row_index"]
+        state = case["states"]["observed"]
+        query = self.home / "ni5-query.json"
+        query.write_text(canonical(case["query"]), encoding="utf-8")
+        trial = ni5_shadow.Trial("multiwoz", source["source_commit"], 101, "observed",
+                                 state["state_revision"], query, sha256(query.read_bytes()).hexdigest(),
+                                 row, "request")
+        return trial, scorer, state["probabilities"][row][ni5_shadow.LABELS.index("request")]
+
+    def exercise(self, enabled):
+        self.clock.t = millis()
+        forecast_name = "route.json"
+        cwm_source = "synthetic.route-measurement"
+        destination = "reviewed-route.json"
+        source = self.native.work / self.control.cfg["probe_dir"]
+        source.mkdir()
+        (source / forecast_name).write_text('{"version": 2, "rule": "east"}', encoding="utf-8")
+        reviews = []
+        evidence = {}
+
+        async def run(journal, thread, gate, provider):
+            with self.open() as runtime:
+                forecasts = [forecast(runtime, file(forecast_name, "field", field=field, equals=value), horizon=60000)
+                             for field, value in (("version", 2), ("rule", "east"))]
+            self.clock.advance(5)
+            sample = TypedSample("fixture-peer", "route-review", "current route", None)
+            content = encode_sample(sample)
+            observed = Observation(SOURCE, "care.route-review", 1, journal.clock(), content, "synthetic",
+                                   coverage="covered", threads=(thread,))
+            await gate.inbox.receive(observed)
+            support = journal.get("inbox", observed.id, required=True).ref
+            goal = "Check the current route before recording it"
+            reviews.append(CareReview(thread, sample.subject, sample.scope, goal, (support,),
+                                      (hashed(content),), 1.0, journal.clock() + 60_000))
+            trial, scorer, expected_score = self.trial()
+            advisory = None
+
+            def audit():
+                for ref in reversed(journal.order):
+                    event = journal.events[ref]
+                    if event["kind"] != "runtime.clock":
+                        continue
+                    facts = journal.detail(ref)["facts"].get("ni5_advisory")
+                    if facts:
+                        return ref, facts
+
+            async def respond(packet, _activity, wire):
+                nonlocal advisory
+                frame = continuity(wire)
+                review, = [card for card in frame.get("image_workspace", ()) if card["kind"] == KIND]
+                self.assertEqual(review["body"]["goal"], goal)
+                row, = [row for row in frame["deltas"] if row["source"] == cwm_source]
+                current = json.loads(row["content"])
+                self.assertEqual((current["status"], current["version"]), ("observed_snapshot", 2))
+                self.assertIn(row["id"], packet.manifest["shown"])
+                self.assertNotIn("ni5_advisory", canonical(frame))
+                self.assertTrue(any(delta["source"] == "desktop.sensor" for delta in frame["deltas"]))
+                before = set(journal.items("inbox"))
+                signal.touch()
+
+                async def new_screen():
+                    for ident, entry in journal.items("inbox").items():
+                        current_observation = entry.data["observation"]
+                        if ident not in before and current_observation["source"] == "desktop.sensor":
+                            event = json.loads(current_observation["content"])
+                            if event["kind"] == "screen" and event["window"] == desktop_window:
+                                return entry.ref
+
+                evidence["desktop_during_model"] = await until(new_screen)
+                if enabled:
+                    async with asyncio.timeout(5):
+                        while advisory is None:
+                            advisory = audit()
+                            await asyncio.sleep(.025)
+                    ref, score = advisory
+                    self.assertEqual((score["status"], score["authority"]), ("scored", None))
+                    self.assertAlmostEqual(score["probability"], expected_score, places=6)
+                    self.assertIn(row["ref"], journal.events[ref]["refs"])
+                data = quote(canonical({"direction": current["rule"]}))
+                evidence.update(cwm_ref=row["ref"], care_ref=support, provider_request=packet.envelope["request"])
+                return bash(f"printf %s {data} > {quote(str((source / destination).relative_to(self.native.work)))}"
+                            "\nFINAL='Recorded the measured route.'")
+
+            provider.respond = respond
+            desktop = self.home / "desktop"
+            desktop.mkdir()
+            signal, receipt = desktop / "repaint", desktop / "receipt"
+            app = Application("route-view", (sys.executable, "-u", "-c", APP, str(signal), str(receipt)))
+            with patch.object(ni5_shadow, "SCORER", scorer):
+                async with Client(desktop, [app]) as device:
+                    desktop_window = await asyncio.to_thread(device.open, "route-view")
+
+                    async def ready():
+                        state = await asyncio.to_thread(device.observe)
+                        return "Fixture ready" in str(state["screen"]["rows"])
+
+                    await until(ready)
+                    bridge = DesktopBridge(gate, device, Permit(gate.grant.id, thread, ("route-view",)),
+                                           guard=lambda: True, projector=view)
+                    self.assertTrue(await bridge.sample())
+                    async with Host(gate, self.native, desktop_bridge=bridge) as host:
+                        owner = Cognition(host, ni5_trial=trial if enabled else None)
+                        owner.cwm_observer_mapping = SourceMapping(cwm_source, "route", forecast_name, "synthetic",
+                                                                   thread, "route.measurement")
+                        status = await owner.run()
+            self.assertEqual((status["phase"], status["ended"], status["failures"]), ("rounds", 1, []))
+            self.assertEqual(len(provider.calls), 1)
+            self.assertFalse(gate.ledger.pending())
+            action, = journal.items("action").values()
+            self.assertEqual((action.data["state"], action.data["attempts"]), ("finished", 1))
+            self.assertEqual(action.data["request"], evidence["provider_request"])
+            shell, = self.native.rows("shell-output")
+            self.clock.advance(5)
+            with self.open() as runtime:
+                readback = runtime.probe(destination, "direction", refs=(shell["step_id"],))
+                decision = runtime.db.execute("SELECT status FROM decisions WHERE prediction IN (?, ?)",
+                                              forecasts).fetchall()
+                self.assertEqual([row["status"] for row in decision], ["verified", "verified"])
+            self.assertEqual(json.loads((source / destination).read_text()), {"direction": "east"})
+            self.assertEqual(audit(), advisory)
+            self.assertEqual(replay(self.control).checksum(), journal.checksum())
+            evidence.update(action=action.ref, readback=readback, score_ref=advisory[0] if advisory else None,
+                            score=advisory[1] if advisory else None, corpus=trial.corpus, replay=journal.checksum())
+
+        options = settings()
+        options["options"].update(care_reviews=lambda: tuple(reviews))
+        options["scheduling"] = replace(options["scheduling"], h02_dynamics=True, workspace_tokens=6400,
+                                         exploration=False, listen_when_idle=True)
+        self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
+
+        def monotonic():
+            return self.clock() / 1000
+
+        self.drive(run, rounds=1, duration=600_000, rest_ms=0,
+                   journal=Journal(self.control, clock=self.clock, monotonic=monotonic),
+                   clock={"now": self.clock, "monotonic": monotonic}, **options)
+        record("sustained-advisory", enabled=enabled, **evidence)
+
+    def test_shadow_score_has_no_decision_or_effect_authority(self):
+        self.exercise(True)
+
+    def test_shadow_disabled_has_same_native_effect(self):
+        self.exercise(False)

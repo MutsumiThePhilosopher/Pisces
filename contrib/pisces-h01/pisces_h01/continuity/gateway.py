@@ -183,8 +183,10 @@ class Gateway:
                 "care_generation_scope")
         if care_reviews is not None:
             from .care_candidate import active as care_active
+            # The synthetic H02 configuration uses the same common board for Care and reflection.
+            shared_election = self.cfg.h02_dynamics and common_attention and not self.reflections
             require(callable(care_reviews) and care_active(self) and workspace is True
-                    and not local_read_trials and not multi_reflections and mirror is None,
+                    and not local_read_trials and (not multi_reflections or shared_election) and mirror is None,
                     "care_candidate_scope")
         self.image_cognition = self.peer_relay = None
         require(memory_encoder is None or self.cfg.image_cognition and callable(memory_encoder),"local_memory_encoder")

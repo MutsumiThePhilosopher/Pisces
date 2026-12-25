@@ -26,12 +26,30 @@ python3 -B tests/reap.py python3 -B -m unittest -v \
   experiments.three_line_integration.native_sustained_desktop
 ```
 
+在同一个原生调度器下，联合用例将 Care R6 的合成关切、经 CWM 核对的文件信息和实际文字桌面事件交给工作空间。桌面重绘发生在离线模型请求还在执行时。工具将基于 CWM 当前证据的选择写入文件，另由 H01 探针读回。NI-5 开关两臂均完成相同效果。启用时，既有 Journal 记录一次与 H02、H03 和 CWM 引用绑定的影子分数。仅捕获评分时正在使用的投影引用，概率继续留在审计记录。没有额外动作或外部模型调用。
+
+联合用例使用同一个支持 NumPy 及 PTY 依赖的 Python。默认运行可复建的合成数值用例。如需验证固定公开模型，从仓库根目录将锁定的 seed 101 公开复跑包放入干净检出，再指定三号原字节样例。
+
+```sh
+python3 -B contrib/pisces-h01/experiments/three_line_integration/stage_ni5_release.py \
+  /path/to/Pisces-NI5-seed101-public-replay.zip "$PWD" <full-commit>
+cd contrib/pisces-h01
+export SHELLM_ENV=local PYTHONPATH=.:tests:/path/to/desktop-deps
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export PISCES_NI5_FIXED_EXAMPLES=/path/to/NI5-fixed-public-examples.json
+export PISCES_NI5_EVIDENCE=/path/to/output/sustained-advisory.jsonl
+python3 -B tests/reap.py python3 -B -m unittest -v \
+  experiments.three_line_integration.native_sustained_advisory
+```
+
 ## 固定工件证据
 
 - 二号归档的 20 组、110 项和 81 条原始效果已离线复算。通过同一原生压力场景复现旧缺陷后，直接增量提交 `da412af13ded971f357b41923b0da936c0da48b0` 通过双臂。普通观测压力下去重窗占用由 32 变为 1，合格的文件测量压力达到上限 32 时保留既有唤醒路径。后续验收归档核算补丁通过六项证据引用检查。
 - 三号固定 NI-5 公开数值重建在 `da412af` 的干净隔离工作树复跑四臂，SGD Brier 为 `0.716855743998`，MultiWOZ 为 `0.005360019524`，开启广播时存在签名呈现，关闭时为零，四臂原生行动数均为零。正式 CWM 使用及完整运行联合轨迹待验收。
 - v4 整合包独立核验了 110 项、81 条效果、PA/SG 各 48 个世界的 672 条决策与 240 条活动，以及正式台账旁列的 171 个合成分支。正式验收十项保持原记录。
 - 三号补交的 NI-5 原样例已与发布摘要、固定公开语料的 32 条记录和模型状态逐项核对。独立重建样例具有相同的批次、查询、标签、状态指纹、概率和 Brier，原样例另有父验收回执字段。两个 JSON 使用各自的摘要和比较结果。
+- 三号事前封存的效用复验共核验 216 次封闭读出。MultiWOZ 单来源通过，SGD 与联合效用门为 `FAIL`。联合运行中的 NI-5 保持默认关闭，显式启用时仅做只读审计。
+- 48 个 PA 世界的相关选择率在冻结回放中，相比关闭经历差值为 0.7396。48 个 SG 世界在同读取时点和同次数的仪器轮换对照下，Brier 差为 −0.02688，正确结案率差为 0.3125。均由离线固定世界独立评分。此前 PA 的神经 Delta 非劣验收和自主课程效用负结果继续按原口径保存。
 
 ## 正式验收
 
