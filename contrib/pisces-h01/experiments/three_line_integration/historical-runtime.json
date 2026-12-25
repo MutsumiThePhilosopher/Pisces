@@ -1,0 +1,15 @@
+{
+  "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "local_desktop_packages": {
+    "greenlet": "3.5.5",
+    "pexpect": "4.9.0",
+    "playwright": "1.62.0",
+    "pyee": "13.0.1",
+    "pyte": "0.8.2"
+  },
+  "machine": "x86_64",
+  "platform": "Linux",
+  "process_cpus": 5,
+  "python": "3.12.14",
+  "sqlite": "3.53.1"
+}

@@ -76,7 +76,7 @@ class CombinedNoteLineage(AsyncCase):
                 self.assertTrue(threads.focus(derived).get("note_withheld"),
                                 "A same-text correction retired the original but left its descendant current.")
                 restored = replay(self.control)
-                self.assertTrue(Threads(restored).focus(derived)["note_withheld"])
+                self.assertTrue(Threads(restored).portable(derived)["note_withheld"])
                 self.assertEqual(restored.checksum(), journal.checksum())
                 self.assertFalse(gate.ledger.pending())
 
