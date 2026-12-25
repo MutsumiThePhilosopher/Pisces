@@ -11,6 +11,7 @@ from test_managed_native import until
 from test_workspace import continuity
 
 from pisces_h01.continuity.inbox import Observation, stream_fence
+from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.threads import Threads
 
 
@@ -119,5 +120,48 @@ class QueuedObservation(AsyncCase):
                       if card["kind"] == "observation" and card["body"]["source_refs"] == [current.ref]]
             self.assertEqual(len(linked), 1)
             self.assertTrue(gate.valid(packet.envelope))
+
+        self.drive(run, **opts())
+
+    def test_lost_append_acknowledgment_keeps_only_the_affected_source_fenced(self):
+        async def run(journal, subject, gate, provider):
+            primary, unrelated, envelope = await self.present(journal, subject, gate, provider)
+            edited = replace(primary, phase="edited", revision=2, content="Gauge east")
+            independent = replace(unrelated, phase="edited", revision=2, content="Gauge south")
+            resource = stream_fence(edited.stream)
+            entered, release = Event(), Event()
+            append = gate.inbox._append
+
+            def lose_acknowledgment(*args):
+                entered.set()
+                if not release.wait(15):
+                    raise TimeoutError("Fixture did not release the append")
+                append(*args)
+                raise OSError("Synthetic loss of append acknowledgment")
+
+            with patch.object(gate.inbox, "_append", lose_acknowledgment):
+                task = asyncio.create_task(gate.inbox.receive(edited))
+                try:
+                    await until(entered.is_set)
+                    task.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await task
+                    self.assertFalse(gate.valid(envelope))
+                    self.assertTrue(gate.inbox.lock.locked())
+                finally:
+                    release.set()
+                    await asyncio.gather(task, return_exceptions=True)
+                await until(lambda: not gate.inbox.lock.locked())
+            self.assertEqual(gate.inbox.deps.pending, {resource: 1})
+            self.assertFalse(gate.valid(envelope))
+            # A cold replay gives a separate view of what the native append signed.
+            committed = replay(self.control).get("inbox", edited.id, required=True)
+            self.assertEqual(journal.get("inbox", edited.id, required=True).ref, committed.ref)
+            self.assertFalse(journal.items("action"))
+            await gate.inbox.receive(independent)
+            self.assertIsNotNone(journal.get("inbox", independent.id))
+            self.assertEqual(gate.inbox.deps.pending, {resource: 1})
+            self.assertFalse(gate.valid(envelope))
+            self.assertEqual(journal.checksum(), replay(self.control).checksum())
 
         self.drive(run, **opts())
