@@ -1,0 +1,57 @@
+from score import save
+import sys,json,time,hashlib,resource
+from pathlib import Path
+sys.path.insert(0,'../frozen')
+from common import *
+assert torch.version.cuda is None
+def usage():return {'cpu':time.process_time(),'rss':resource.getrusage(0).ru_maxrss}
+def load(k):
+    p=Path('../frozen/models')/(k+'101.npz')
+    d=json.loads(p.with_suffix('.json').read_text())
+    assert hashlib.sha256(p.read_bytes()).hexdigest()==d['model']
+    m=Frozen(weights(200000 if k=='pre' else 0))
+    h=hashlib.sha256()
+    for n,t in sorted(m.w.items()):h.update(n.encode());h.update(t.numpy().tobytes())
+    assert h.hexdigest()==d['frozen_before']==d['frozen_after']
+    return m.eval()
+@torch.no_grad()
+def run(m,x,keys):
+    s=m.init(len(x))
+    for row in torch.tensor(x.reshape(len(x),-1,6)).unbind(1):s=m.tick(s,F.pad(row,(0,1)))
+    s=m.tick(s,torch.ones(len(x),7))
+    h=tuple(t.repeat_interleave(2,0) for t in s)
+    for row in torch.tensor(keys.reshape(-1,3,6)).unbind(1):h=m.tick(h,F.pad(row,(0,1)))
+    h=m.tick(h,torch.ones(len(x)*2,7))
+    out=[]
+    for _ in range(3):
+        h=m.tick(h,torch.zeros(len(x)*2,7))
+        out.append(m.linear('output_proj',h[-1]))
+    return torch.stack(out,1).reshape(len(x),2,3,6).numpy()
+r=np.random.default_rng(46200000)
+w=np.stack([r.choice(2**18,70,replace=False) for _ in range(16)])
+c=((w[:,:,None]>>np.arange(18))&1).astype('f').reshape(16,70,3,6).repeat(2,0)
+a=c[:,:4].copy()
+a[1::2,1::2]=c[1::2,3:0:-2]
+assert (a[::2].sum(1)==a[1::2].sum(1)).all()
+p=c[:,4:68]
+runs=dict(clean=a,after32=np.concatenate((a,p),1),before32=np.concatenate((p,a),1),alone=p,after16=np.concatenate((a,p[:,:32]),1))
+raw=dict(words=w)
+rows=[]
+idx=np.random.default_rng(710).integers(16,size=(10000,16))
+for k in ['pre','init']:
+    m=load(k)
+    for tag,x in runs.items():
+        if k=='init' and tag not in ('clean','after32'):continue
+        z=run(m,x,a[:,::2])
+        assert np.isfinite(z).all()
+        raw[k+'_'+tag]=z
+        ok=((z>0)==a[:,1::2]).all((2,3))
+        v=ok.reshape(16,4).mean(1)
+        if tag=='clean':base=v
+        drop=base-v
+        lo,hi=np.percentile(drop[idx].mean(1),[2.5,97.5])
+        rows.append(dict(model=k,condition=tag,exact=ok.mean(),first=ok[:,0].mean(),both=(ok[::2]&ok[1::2]).mean(),drop=drop.mean(),lo=lo,hi=hi))
+        print(k,tag,usage(),flush=True)
+save('native.csv',rows)
+np.savez_compressed('native.npz',**raw)
+print(usage())
