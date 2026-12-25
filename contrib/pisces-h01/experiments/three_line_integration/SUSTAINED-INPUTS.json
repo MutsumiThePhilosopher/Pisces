@@ -1,0 +1,42 @@
+{
+  "schema": "pisces.sustained-integration.inputs/1",
+  "integration_branch": "codex/pisces-ni5-shadow",
+  "starting_commit": "58fa31cd299695dc5992b3949b6865960ada0dc0",
+  "inbox_admission_commit": "da412af13ded971f357b41923b0da936c0da48b0",
+  "inbox_source_sha256": "ad44298616f23a41eca55916f5bd2252b5d7396dce9580019a7a07855ac90d6e",
+  "care_r6_fixture_commit": "b662ffc6fabc1e1a752ede30cb1047f38c16968c",
+  "second_line": {
+    "archive_108_sha256": "e5ced9825e33069029d7a75cf4a2a1ed26cfe92a16a1e379da1c9f2c116f229c",
+    "archive_110_sha256": "67ea108b3ce635afc8b3f568de9e08ad33db74fc16b043c21c914baec6b569f5",
+    "candidate_110_diff_sha256": "349bb5a516fe7645f1f3e8bd30c788cb3f8c1d85e3cd39d363b3123fbefd164a",
+    "inbox_admission_diff_sha256": "1b549ad158a4370d06df43291053e425b259b7a8529cbbbc4764a633ad47947c",
+    "formal_ledger_update_archive_sha256": "49a8445f93f19086454c98d13c2e9d77bd55c01c51fd748f3e4f42d8290d95bd",
+    "archived_native_groups": 20,
+    "archived_native_tests": 110,
+    "archived_independently_observed_effects": 81,
+    "formal_ae": "NOT_RUN"
+  },
+  "third_line": {
+    "published_native_base": "f649baf84928ea6a967d872681ca6c10470141f6",
+    "milestone_audit_archive_sha256": "40a42a6a939f07501f42e511853a68df4d439852c9480f217c2dfd8e3f3d54d3",
+    "release_manifest_sha256": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
+    "local_public_replay_archive_sha256": "5b1ad27f0f6b76041173315ccf619763155b5d4d14661b5aed9bbc6e725e1676",
+    "independently_regenerated_examples_sha256": "8f73c6324a722d709b53e1977112890a534394706f1a37003b17dd4e08cf9928",
+    "original_examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
+    "original_examples_byte_identity": "NOT_VERIFIED",
+    "seed": 101,
+    "formal_cwm": "NOT_RUN"
+  },
+  "runtime": {
+    "base_runtime_lock": "v2-runtime.json",
+    "desktop_python_lock": "desktop-playwright.requirements.txt",
+    "desktop_pty_lock": "desktop-pty.requirements.lock",
+    "libseccomp2": "2.6.0-2",
+    "numpy": "2.3.5",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "external_provider_calls": 0,
+    "max_concurrent_native_runs": 2,
+    "ni5_threads_per_library": 1
+  }
+}

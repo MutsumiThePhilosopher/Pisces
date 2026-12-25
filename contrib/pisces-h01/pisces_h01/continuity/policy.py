@@ -267,6 +267,7 @@ class Grant:
                 "common_projection_scope")
         require(self.rest_ms or self.purpose=="synthetic" or
                 self.managed_image and self.initiative_limit==UNLIMITED,"round_cadence")
+        require(not self.scheduling.listen_when_idle or self.rest_ms == 0, "round_cadence")
         require(len(self.backends) == len(self.profiles) and self.primary in self.backends,
                 "provider_binding")
         if max(self.receive,*(p.max_output for p in self.profiles))>SHARED_OUTPUT:

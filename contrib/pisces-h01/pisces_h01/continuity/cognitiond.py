@@ -831,7 +831,7 @@ class Cognition:
         if not self.dm:
             if self.until_rest-self.controls.monotonic()>=self.controls.left()/1000:
                 return "time_margin"
-            if not self.cfg.exploration and not self.eligible_threads():
+            if not (self.cfg.exploration or self.cfg.listen_when_idle) and not self.eligible_threads():
                 return "quiet"
         return None
 
