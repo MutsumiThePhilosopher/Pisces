@@ -376,24 +376,36 @@ class Inbox:
         if (fingerprint not in samples.get("fingerprints", ()) or samples["context"] != self.sample_context(tid)):
             return False
         ref, = record.data["observation"]["refs"]
+        return ref in self.file_sample_refs([ref])
+
+    def file_sample_refs(self, refs):
         from .. import events
         from ..adapter import Adapter
         from ..runtime import reading
         from ..store import References
         control = self.j.control
-        # A caller-provided parent is not proof that this was an actual instrument sample.
+        verified = set()
+        if not refs:
+            return verified
         try:
             with reading(control) as db:
                 adapter = Adapter(control)
-                row = References(adapter, db).ref(ref)
-                if row["kind"] != "h01" or row["branch"] != control.root:
-                    return False
-                body = events.verify(control, adapter.original(db, ref))
+                references = References(adapter, db)
+                for ref in dict.fromkeys(refs):
+                    try:
+                        row = references.ref(ref)
+                        if row["kind"] != "h01" or row["branch"] != control.root:
+                            continue
+                        body = events.verify(control, adapter.original(db, ref))
+                    except Rejected:
+                        continue
+                    if (body["kind"] == "h01.observation.recorded" and body["producer"] == "observer"
+                            and body["mode"] == "actual" and body["branch_id"] == control.root
+                            and body["payload"]["matcher"] == "file/v1" and body["payload"]["covered"]):
+                        verified.add(ref)
         except Rejected:
-            return False
-        return (body["kind"] == "h01.observation.recorded" and body["producer"] == "observer"
-                and body["mode"] == "actual" and body["branch_id"] == self.j.control.root
-                and body["payload"]["matcher"] == "file/v1" and body["payload"]["covered"])
+            return set()
+        return verified
 
     def presentation(self, tid, submitted, candidates, *, revision):
         old = self.j.get("cursor", "shown."+tid)
@@ -404,12 +416,15 @@ class Inbox:
         require(len(skipped) <= PROTOCOL_ROWS, "context_backlog")
         data = dict(through=through, exceptions=skipped)
         prior = old.data.get("covered_samples", {}) if old else {}
-        recent = [sample for ident, record in candidates if ident in visible
-                  and (sample := self.sample_fingerprint(record)) is not None]
-        if prior or recent:
+        presented = [(sample, record.data["observation"]["refs"][0]) for ident, record in candidates
+                     if ident in visible and (sample := self.sample_fingerprint(record)) is not None]
+        if prior or presented:
             context = self.sample_context(tid, revision)
             if context is None:
                 return change("cursor", "shown."+tid, old, data)
+            # Only verified measurements belong in the bounded repeat window.
+            verified = self.file_sample_refs([ref for _, ref in presented])
+            recent = [sample for sample, ref in presented if ref in verified]
             if prior.get("context") == context:
                 recent = [*prior["fingerprints"], *recent]
             if recent:
