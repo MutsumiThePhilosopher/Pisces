@@ -85,11 +85,13 @@ class Ready:
     thread: str
     priority: bool = False
     weight: int = 1
+    deferred: bool = False
 
     def __post_init__(self):
         name(self.thread)
         flag(self.priority)
         integer(self.weight, 1, 4)
+        flag(self.deferred)
 
 
 class Arbiter:
@@ -126,7 +128,13 @@ class Arbiter:
         floor = min((self.cost[k] for k in self.active if k in accepted and k in self.cost),
                     default=0)
         cost = {k: max(floor, self.cost.get(k, floor)) for k in accepted+priority}
-        choose = lambda keys: min(keys, key=lambda k: (cost[k], -gaps.get(k, 0), k))
+
+        def choose(keys):
+            # An interrupted background proposal can resume as ordinary work.
+            # If otherwise tied, let another ready thread use this boundary.
+            return min(keys, key=lambda k: (cost[k], -gaps.get(k, 0),
+                                           data[k].deferred and not data[k].priority, k))
+
         if priority and (not accepted or self.burst < self.cfg.urgent):
             winner, reason = choose(priority), "interaction"
         elif due:

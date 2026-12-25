@@ -63,13 +63,21 @@ def ordinary(j, now):
         yield tid
 
 
+def deferred_threads(j, cfg):
+    if not cfg.image_cognition:
+        return set()
+    row = j.get("cursor", key("image-dmn", j.control.root))
+    return {item["thread"] for item in row.data.get("deferred", ())} if row else set()
+
+
 def shadow(control, *, now, cfg=Scheduling()):
     """Pure read of a stopped snapshot. No writer, opener, credential, socket or step."""
     j = replay(control)
     from sandbox.continuity_vault import unsettled
     pending = unsettled(j)
     offered = list(ordinary(j,now))
-    ready = [Ready(x) for x in offered[:cfg.queue]]
+    deferred = deferred_threads(j, cfg)
+    ready = [Ready(tid, deferred=tid in deferred) for tid in offered[:cfg.queue]]
     prior = j.get("focus","period")
     policy=Arbiter(cfg).snapshot()["policy"]
     arbiter = Arbiter(cfg, prior.data if prior and prior.data.get("policy")==policy else None)
@@ -285,8 +293,10 @@ class Cognition:
             # interrupt a running author or turn into an independent wake.
             self.h.wake.set()
             return
-        if (obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and
-                self.g.image_cognition and self.g.active):
+        if obs["phase"] not in ("final", "edited") or not self.g.inbox.is_current(ident, record):
+            self.h.wake.set()
+            return
+        if obs["source"]!="paired.dm" and self.g.image_cognition and self.g.active:
             a=self.g.active
             _,idle,_=self.g.image_cognition._idle_state()
             marker=idle.get("activation",{})
@@ -296,7 +306,7 @@ class Cognition:
                     and a.e["thread"] in obs["threads"] and not a.stopped and
                     ident not in a.packet.manifest["shown"]):
                 await self.g._interrupt(a,"background_observation")
-        if obs["phase"] in ("final","edited") and obs["source"]!="paired.dm" and self.grant.steering:
+        if obs["source"]!="paired.dm" and self.grant.steering:
             a = self.g.active
             if a and a.e["thread"] in obs["threads"] and a.presented and not a.stopped:
                 if ident not in a.packet.manifest["shown"] and ident not in a.steered:
@@ -305,18 +315,27 @@ class Cognition:
                     except Rejected:
                         # Not accepted. The input remains eligible at the next safe boundary.
                         pass
-        if obs["phase"] in ("final","edited"):
-            for tid in obs["threads"]:
+        if obs["threads"]:
+            await asyncio.to_thread(self.resume_linked_input, ident, record)
+        self.h.wake.set()
+
+    def resume_linked_input(self, ident, record):
+        with self.j._mutex:
+            # The routing cursor still consumes every version. A correction
+            # can arrive while this thread is waiting to commit the wake.
+            if not self.g.inbox.is_current(ident, record):
+                return
+            for tid in record.data["observation"]["threads"]:
                 t=self.j.get("thread",tid)
                 if (t and t.data["state"]=="dormant" and not t.data.get("eligible_at")
                         and tid!=correspondence(self.j)):
+                    if t.data["reason"]=="repeated_material" and self.g.inbox.shown_sample(tid, record):
+                        continue
                     try:
-                        await asyncio.to_thread(Threads(self.j).transition,tid,t.version,
-                           "runnable","linked_input",refs=[record.ref])
+                        Threads(self.j).transition(tid,t.version,"runnable","linked_input",refs=[record.ref])
                     except Rejected as e:
                         if str(e) not in ("stale_revision","migration_frozen"):
                             raise
-        self.h.wake.set()
 
     async def project_inputs(self):
         while not self.g.draining and not self.controls.status():
@@ -391,7 +410,9 @@ class Cognition:
             ready.insert(0,preferred)
         # A local lease is a grant for one native stretch. Within that
         # stretch, permits continue to compete with other requests.
-        return [Ready(t,weight=self.board.weight(t)) for t in ready[:self.cfg.queue]], len(ready)
+        deferred = deferred_threads(self.j, self.cfg)
+        return [Ready(t,weight=self.board.weight(t),deferred=t in deferred)
+                for t in ready[:self.cfg.queue]], len(ready)
 
     def room_for_background(self, tickets):
         """Offer a board selection during backlog, preserving input and due turns."""

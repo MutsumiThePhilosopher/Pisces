@@ -425,6 +425,46 @@ class SingleSlot(AsyncCase):
             self.assertEqual(len(g.inbox.rows(current=True)), 3)
         self.drive(exercise, respond=hold)
 
+    def test_compact_input_withdrawal_fences_only_the_presented_stream(self):
+        async def exercise(j, tid, g, p):
+            for trial, condition in enumerate(("related", "unrelated", "edited")):
+                current = message(tid, trial * 2, "Trusted current reading")
+                other = message(uuid4(), trial * 2 + 1, "Separate scoped reading")
+                await g.inbox.ingest([current, other])
+                original = other if condition == "unrelated" else current
+                edit = replace(original, revision=2, phase="edited", content="Corrected ordinary reading")
+                withdrawal = replace(original, revision=2, phase="deleted", coverage="missing",
+                                     content="The reading was withdrawn.")
+                release = asyncio.Event()
+                p.started.clear()
+
+                async def respond(_packet, _activity, _wire):
+                    await release.wait()
+                    return "Based on the reading presented in this request."
+
+                p.respond = respond
+                pending = g.enqueue(invoke(tid))
+                try:
+                    await asyncio.wait_for(p.started.wait(), 5)
+                    packet, _ = p.calls[-1]
+                    self.assertIn(current.id, packet.manifest["shown"])
+                    self.assertNotIn(other.id, packet.manifest["shown"])
+                    async with g.inbox.lock:
+                        revised = asyncio.create_task(g.inbox.receive(edit if condition == "edited" else withdrawal))
+                        await asyncio.sleep(0)
+                        usable_inflight = g.valid(packet.envelope, allow_pending=True)
+                    await revised
+                finally:
+                    release.set()
+                result = await pending
+                self.assertEqual(result.state, "completed")
+                self.assertEqual(usable_inflight, condition != "related")
+                self.assertEqual(result.usable, condition != "related")
+            self.assertEqual(replay(self.control).checksum(), j.checksum())
+            self.assertFalse(j.items("action"))
+
+        self.drive(exercise, calls=6)
+
     def test_M03_M11_C10_C14_single_permit_all_roles_usage_and_retry(self):
         async def answer(p, a, q):
             return "result"

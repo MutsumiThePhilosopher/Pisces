@@ -11,7 +11,7 @@ from . import cognition_memory as memory
 from . import cognition_motivation as motivation
 from .cognition_attention import Codelet, DEBT_CAP, fanout, select
 from .journal import change, safe
-from .threads import Threads, impression_stale
+from .threads import Threads, impression_stale, note_current
 
 LANES = (
     Codelet("sensor", frozenset(("observation","body"))),
@@ -43,7 +43,7 @@ class CognitiveLoop:
             return current_intention(j,t,w,authorized)
         eligible=((tid,w) for tid,w in j.items("workset").items()
                   if set(w.domains)<=authorized and not j.get("followup",tid)
-                  and research_source_current(self.g,w)
+                  and note_current(j, w.data) and research_source_current(self.g,w)
                   and (w.data["material"].get("impression")
                        or any(w.data["material"].get(f) for f in fields)
                        or intended(tid,w)))
@@ -240,7 +240,8 @@ class CognitiveLoop:
             if dependency:
                 revisions[ident]=dependency
             return ident
-        query=" ".join(x for x in (t.data["topic"],t.data["goal"],w.data["material"].get("note")) if x)
+        note = w.data["material"].get("note") if note_current(j, w.data) else None
+        query=" ".join(x for x in (t.data["topic"],t.data["goal"],note) if x)
         for _, r in list(self.g.inbox.relevant(inv.thread,interaction=inv.role=="responder"))[-4:]:
             o=r.data["observation"]
             if o["phase"] not in ("deleted","gap"):

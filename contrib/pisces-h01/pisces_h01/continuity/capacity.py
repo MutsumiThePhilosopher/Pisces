@@ -129,7 +129,7 @@ def fit_focus(data,fits):
     for k,v in work.items():
         if k not in ("material","revision","schema"):
             fields["workset",k]=v
-    for k in ("topic","goal","next_action","waiting"):
+    for k in ("topic","goal","next_action","waiting","impression_status"):
         if k in view:
             fields["focus",k]=view[k]
     remaining=dict(view,workset=dict(work,material=dict(work["material"])))

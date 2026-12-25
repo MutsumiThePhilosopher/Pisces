@@ -16,6 +16,7 @@ from .actions import Result
 from .providers.deep_wire import TOOLS
 
 KIND="desktop_io"
+SENSOR="desktop.sensor"
 DEFINITION=("Operate an operator-enabled synthetic text desktop. First observe; "
             "then open/focus/close or send text/key using that observed generation, focus_epoch and screen revision.",
             "request", "JSON string: op=observe|open|focus|close|input. Observe has no other fields; "
@@ -41,6 +42,20 @@ class Permit:
     apps: tuple[str,...]
 
 
+def confirmed_cursor(journal, generation):
+    """Recover the device frontier from observations already committed to Inbox."""
+    prefix=f"d.{generation}."
+    cursor=0
+    for row in journal.items("inbox").values():
+        observation=row.data["observation"]
+        segment=observation["segment"]
+        if observation["source"]==SENSOR and observation["domain"]=="synthetic" and segment.startswith(prefix):
+            sequence=segment[len(prefix):]
+            if sequence.isascii() and sequence.isdecimal():
+                cursor=max(cursor,int(sequence))
+    return cursor
+
+
 class DesktopBridge:
     def __init__(self, gateway, device, permit, *, guard, projector, interval=.12):
         require(gateway.grant.purpose=="synthetic" and gateway.grant.id==permit.grant,
@@ -54,7 +69,8 @@ class DesktopBridge:
         self.g,self.device,self.permit,self.guard=gateway,device,permit,guard
         self.project=projector
         self.interval=interval
-        self.cursor=0
+        self.cursor=confirmed_cursor(gateway.j,state["generation"])
+        require(self.cursor<=state["sequence"],"desktop_cursor_regressed")
         self.task=None
         self.fault=None
         self.closed=False
@@ -121,7 +137,7 @@ class DesktopBridge:
         for n,data in records:
             if not self.allowed():
                 return ids
-            record=Observation("desktop.sensor",f"d.{obs['generation']}.{n}",1,self.g.j.clock(),
+            record=Observation(SENSOR,f"d.{obs['generation']}.{n}",1,self.g.j.clock(),
                                canonical(data),"synthetic",threads=(self.permit.thread,),
                                coverage="missing" if data["kind"]=="gap" else "sample")
             ids.append(await self.g.inbox.receive(record))

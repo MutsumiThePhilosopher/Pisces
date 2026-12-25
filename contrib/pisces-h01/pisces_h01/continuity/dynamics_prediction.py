@@ -5,8 +5,10 @@ read-only, not another fact source; late revision removes/replaces old error.
 """
 import json
 from dataclasses import replace
+from ..adapter import Adapter
 from ..codec import hashed,Rejected
-from ..runtime import reading, session
+from ..runtime import reading
+from ..store import References
 from .dynamics import State,Observation,assimilate
 
 PREDICTION_LIMIT=8
@@ -16,16 +18,17 @@ CITATION_LIMIT=32
 def read_samples(j,nodes,profile):
     if not nodes:
         return tuple(nodes)
-    with session(j.control,now=j.clock) as r:
+    with reading(j.control) as db:
         # Existing owner maintenance has already synchronized the index. Do
         # not run an independent prediction/evidence clock from this adapter.
+        refs_view=References(Adapter(j.control),db)
         out=[]
         for n in nodes:
             w=j.get("workset",n.id)
             ids=list(dict.fromkeys(ref for a in reversed(w.data["artifacts"]) for ref in a["evidence"]))[:CITATION_LIMIT] if w else []
             samples=[]
             for pid in ids:
-                row=r.db.execute("""SELECT p.*,o.id AS oid,o.status,o.reason,o.brier,o.actual,o.evidence,
+                row=db.execute("""SELECT p.*,o.id AS oid,o.status,o.reason,o.brier,o.actual,o.evidence,
                        o.sample_at,o.seq AS outcome_seq FROM predictions p JOIN decisions d ON d.prediction=p.id
                        JOIN outcomes o ON o.id=d.last_ref WHERE p.id=? AND p.branch=? AND d.status=o.status""",
                        (pid,j.control.root)).fetchone()
@@ -38,7 +41,7 @@ def read_samples(j,nodes,profile):
                 # used by the derived estimate belong to this same root.
                 refs=(pid,row["oid"],*evidence)
                 try:
-                    if any(r.store.ref(x)["branch"]!=j.control.root for x in refs): continue
+                    if any(refs_view.ref(x)["branch"]!=j.control.root for x in refs): continue
                 except Rejected:
                     continue
                 labels=json.loads(row["outcomes"])

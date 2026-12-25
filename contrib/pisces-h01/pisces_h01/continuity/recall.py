@@ -7,7 +7,7 @@ import unicodedata
 from .. import meter
 from ..codec import canonical, fields, hashed, one, require
 from .journal import integer
-from .threads import note_source, validate_work
+from .threads import note_current, note_source, validate_work
 
 SIZE=17_500
 SCAN_LIMIT=96
@@ -177,6 +177,10 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
                           material=w["material"],source=note_source(w),
                           revision_status="current" if wnow.ref==e["event"] else "historical",
                           changed=payload["facts"].get("changed",list(w["material"])))
+                if not note_current(j, w):
+                    item["material"] = {key: value for key, value in w["material"].items() if key != "note"}
+                    item["source"] = None
+                    item["note_status"] = "source_withdrawn"
                 yield e,item
                 if offset:
                     break

@@ -127,6 +127,53 @@ class NativeCommonBoard(AsyncCase):
     def test_default_keeps_legacy_request_elections(self):
         self.exercise(False)
 
+    def test_archived_only_observation_retires_without_displacing_other_readers(self):
+        async def run(j, old, g, p):
+            threads = Threads(j)
+            reader = threads.open("Current reader")
+            dormant = threads.open("Deferred reader")
+            threads.transition(dormant, 1, "dormant", "Deferred until later")
+            retired = message(old, 18, "Archived-only observation")
+            shared = replace(message(old, 19, "Shared observation"), threads=(old, reader))
+            deferred = message(dormant, 20, "Deferred observation")
+            await g.inbox.ingest([retired, shared, deferred])
+            board = g.compiler.workspace
+
+            def snapshot():
+                return j.get("cursor", "board", required=True)
+
+            def coordinate(source):
+                return key("common-native", "common_observation", source.stream)
+
+            retired_id, shared_id, deferred_id = map(coordinate, (retired, shared, deferred))
+            with patch.object(board, "_collect", return_value=([], "normal", 3, 8000, [], 0)):
+                first = await g.submit(invoke(old))
+                self.assertTrue(first.usable)
+                earlier = snapshot()
+                self.assertEqual(set(earlier.data["selected"]), {retired_id, shared_id, deferred_id})
+                self.assertEqual(
+                    {card["body"]["content"] for card in continuity(p.calls[-1][1])["image_workspace"]},
+                    {retired.content, shared.content},
+                )
+                retired_row = j.get("workspace", retired_id, required=True)
+                thread, _ = threads.get(old)
+                threads.transition(old, thread.version, "archived", "Finished receiving observations")
+                self.assertFalse(board.alive(retired_row, retired_id))
+                self.assertTrue(board.alive(j.get("workspace", shared_id), shared_id))
+                self.assertTrue(board.alive(j.get("workspace", deferred_id), deferred_id))
+                current = await g.submit(invoke(reader))
+                self.assertTrue(current.usable)
+                self.assertEqual(set(snapshot().data["selected"]), {shared_id, deferred_id})
+                cards = continuity(p.calls[-1][1])["image_workspace"]
+                self.assertEqual([card["body"]["content"] for card in cards], [shared.content])
+                self.assertTrue(j.get("unit", first.id, required=True).data["presented"])
+                self.assertIn(retired_id, j.detail(earlier.ref)["facts"]["added"])
+                self.assertEqual(replay(self.control).checksum(), j.checksum())
+        flash = Backend("deepseek", "deepseek-flash", "text", 4, ("synthetic",), max_output=1024)
+        self.drive(run, calls=8, receive=1024, extra=(Provider(flash),),
+                   scheduling=Scheduling(image_cognition=True, image_recall=False),
+                   options=dict(workspace=True, common_attention=True))
+
     def test_mixed_inbox_cursor_never_downgrades_a_later_revision(self):
         async def run(j,a,g,p):
             ts=Threads(j)

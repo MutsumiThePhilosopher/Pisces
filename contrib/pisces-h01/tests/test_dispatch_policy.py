@@ -46,6 +46,23 @@ class SchedulingTests(unittest.TestCase):
         self.assertEqual(run(True), list("aabbaabb"))
         self.assertEqual(run(False), list("abababab"))
 
+    def test_deferred_ordinary_work_only_loses_an_equal_service_tie(self):
+        arbiter = Arbiter(Scheduling(ready_gap=1, retain_focus=False))
+        offered = [Ready("a", deferred=True), Ready("b")]
+        first = arbiter.decide(offered)
+        self.assertEqual((first["winner"], first["reason"]), ("b", "service"))
+        arbiter.commit(first)
+        second = arbiter.decide(offered)
+        self.assertEqual((second["winner"], second["reason"]), ("a", "fairness_due"))
+
+        ordinary = Arbiter(Scheduling(retain_focus=False))
+        ordinary.commit(ordinary.decide(offered))
+        ordinary.settle("b", 5)
+        self.assertEqual(ordinary.decide(offered)["winner"], "a")
+
+        urgent = Arbiter().decide([Ready("a", priority=True, deferred=True), Ready("b", priority=True)])
+        self.assertEqual((urgent["winner"], urgent["reason"]), ("a", "interaction"))
+
     def test_M11_incremental_cumulative_and_missing_tail(self):
         acc = Cumulative(fresh=True)
         c = dict(in_tok=40, out_tok=30, think_tok=21)

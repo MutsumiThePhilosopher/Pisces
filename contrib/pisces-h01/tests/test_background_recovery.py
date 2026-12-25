@@ -1,4 +1,5 @@
 import asyncio
+from dataclasses import replace
 from types import SimpleNamespace
 
 from continuity_fixture import AsyncCase, invoke, message
@@ -108,6 +109,16 @@ class BackgroundRecovery(AsyncCase):
             await g.inbox.receive(unrelated)
             row=j.get("inbox",unrelated.id,required=True)
             await cog.route(unrelated.id,row)
+            self.assertFalse(p.interrupts)
+            retracted=message(t,3,"Unverified gauge report about the active task.")
+            withdrawal=replace(retracted,revision=2,phase="deleted",coverage="missing",
+                               content="The sender withdrew the report.")
+            await g.inbox.ingest([retracted,withdrawal])
+            while await g.inbox.project(cog.route):
+                pass
+            if p.interrupts:
+                arrived.set()
+                await cog.foreground
             self.assertFalse(p.interrupts)
             fresh=message(t,2,"A surge changes the near-term observation.")
             await g.inbox.receive(fresh)

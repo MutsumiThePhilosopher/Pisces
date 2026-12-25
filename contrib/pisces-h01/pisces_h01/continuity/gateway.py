@@ -294,6 +294,12 @@ class Gateway:
             if not cwm_live(self.cwm, e["thread"], pins):
                 return False
         for part in unit.data["manifest"]["included"]:
+            if effect and part["kind"] == "workset" and part.get("current_impression"):
+                from .threads import impression_stale
+                work = self.j.get("workset", e["thread"])
+                claim = work.data["material"].get("impression") if work else None
+                if not claim or work.ref not in part["refs"] or impression_stale(self.j, claim):
+                    return False
             if part["kind"] == "cwm_review":
                 try:
                     if not self.cwm or self.cwm.basis(e["thread"]).work != part["workset"]:

@@ -8,6 +8,76 @@ from test_workspace import continuity
 
 
 class CurrentImpressionScope(AsyncCase):
+    def test_focus_suspends_superseded_claim_until_acknowledged(self):
+        async def run(j, t, g, p):
+            ts = Threads(j)
+            source = ts.open("Station gauge", delta={"note": "Gauge reads west."})
+            original = ts.get(source)[1].ref
+            old = dict(cue="Gauge", statement="Use the west route.", assessment="tentative",
+                       supports=[original], challenges=[])
+            ts.revise(t, 1, {"impression": old}, impression_refs=[original])
+
+            async def focus():
+                self.assertTrue((await g.submit(invoke(t))).usable)
+                return continuity(p.calls[-1][1])["focus"]
+
+            initial = await focus()
+            self.assertEqual(initial["workset"]["material"]["impression"], old)
+            envelope = p.calls[-1][0].envelope
+            ts.revise(source, 1, {"goal": "Repeat the gauge check."})
+            self.assertTrue(g.valid(envelope))
+            unchanged = await focus()
+            self.assertEqual(unchanged["workset"]["material"]["impression"], old)
+            self.assertTrue(g.valid(p.calls[-1][0].envelope))
+
+            correction = ts.revise(source, 2, {"note": "Gauge reads east."})
+            current = await focus()
+            self.assertNotIn("impression", current["workset"]["material"])
+            self.assertNotIn(old["statement"], canonical(current))
+            self.assertEqual(current["impression_status"], dict(status="superseded", cue=old["cue"],
+                                                                 supports=[original], challenges=[]))
+            self.assertEqual(current["workset"]["material"]["open"], ["before", "after"])
+            self.assertEqual(ts.get(t)[1].data["material"]["impression"], old)
+
+            new = dict(old, statement="Use the east route.", assessment="revised", challenges=[correction])
+            ts.revise(t, 2, {"impression": new}, impression_refs=[correction])
+            resolved = await focus()
+            self.assertEqual(resolved["workset"]["material"]["impression"], new)
+            self.assertNotIn("impression_status", resolved)
+            self.assertEqual(replay(self.control).checksum(), j.checksum())
+
+        self.drive(run, calls=6, scheduling=Scheduling(broadcast=False), options=dict(workspace=True))
+
+    def test_source_revision_after_focus_presentation_fences_effect(self):
+        async def run(j, t, g, p):
+            ts = Threads(j)
+            source = ts.open("Station gauge", delta={"note": "Gauge reads west."})
+            original = ts.get(source)[1].ref
+            old = dict(cue="Gauge", statement="Use the west route.", assessment="tentative",
+                       supports=[original], challenges=[])
+            ts.revise(t, 1, {"impression": old}, impression_refs=[original])
+            received = []
+
+            async def respond(packet, _activity, wire):
+                self.assertFalse(any(part["kind"] == "image_workspace" for part in packet.manifest["included"]))
+                received.append(continuity(wire)["focus"]["workset"]["material"]["impression"])
+                metadata = ts.revise(source, 1, {"goal": "Repeat the gauge check."})
+                self.assertNotEqual(metadata, original)
+                ts.revise(source, 2, {"note": "Gauge reads east."})
+                return "Use the route from the workset."
+
+            p.respond = respond
+            outcome = await g.submit(invoke(t))
+            self.assertEqual(received, [old])
+            self.assertEqual(outcome.state, "completed")
+            self.assertFalse(outcome.usable)
+            self.assertFalse(g.valid(p.calls[-1][0].envelope))
+            self.assertFalse(j.items("action"))
+            self.assertIsNotNone(j.get("unit", outcome.id).data["presented"])
+            self.assertEqual(replay(self.control).checksum(), j.checksum())
+
+        self.drive(run, scheduling=Scheduling(broadcast=False), options=dict(workspace=True))
+
     def test_same_text_scope_expansion_invalidates_existing_actual_claim(self):
         async def run(j,_,g,p):
             ts=Threads(j)

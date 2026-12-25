@@ -6,6 +6,7 @@ from ..codec import (Rejected, array, canonical, fields, hashed, name, one,
                      public_data, require, timestamp, uid, unique_ids)
 from ..codec import key
 from .journal import change, integer, safe, uuid4
+from .scope import WITHDRAWAL_PREFIX
 
 STATES = ("runnable", "dormant", "archived")
 # Only these journal events can change lifecycle. Job, transfer, clock and
@@ -104,7 +105,8 @@ def impression_stale(j, claim):
         tid = detail["facts"]["thread"]
         current = j.get("workset", tid)
         thread = j.get("thread", tid)
-        if not current or not thread or not set(thread.domains)<=set(current.domains) or j.get("followup", tid):
+        if (not current or not thread or not note_current(j, current.data)
+                or not set(thread.domains)<=set(current.domains) or j.get("followup", tid)):
             return True
         if current.ref not in cited:
             # Identical text may now depend on a newly restricted cause.
@@ -127,7 +129,7 @@ def image_recall_current(j, ref, tid, domains):
     row = j.get("workset", tid)
     thread = j.get("thread", tid)
     return bool(row and thread and row.ref == ref and set(row.domains+thread.domains) <= set(domains)
-                and not j.get("followup", tid))
+                and not j.get("followup", tid) and note_current(j, row.data))
 
 
 def image_recall_live(j, domains, sources, claims, intentions=None):
@@ -200,12 +202,17 @@ def validate_delta(p):
 
 def validate_work(data):
     fields(data, ("schema", "revision", "coverage", "unavailable", "material", "origins",
-                  "receipts", "versions", "artifacts"))
+                  "receipts", "versions", "artifacts"), ("note_withdrawals",))
     require(data["schema"] == WORK, "workset_version")
     integer(data["revision"], 1)
     fields(data["material"], (), CONTENT)
     if data["material"]:
         validate_delta(data["material"])
+    withdrawals = data.get("note_withdrawals", {})
+    require(type(withdrawals) is dict and (not withdrawals or "note" in data["material"]), "note_withdrawals")
+    for resource, version in withdrawals.items():
+        require(resource.startswith(WITHDRAWAL_PREFIX), "note_withdrawals")
+        integer(version, 0)
     require(len(canonical(data).encode()) <= MATERIAL_LIMIT, "workset_full")
     return data
 
@@ -216,6 +223,15 @@ def note_source(work):
         return None
     latest = work["artifacts"][-1] if work["artifacts"] else {}
     return latest.get("note_source", "earlier")
+
+
+
+def note_current(j, work):
+    for resource, version in work.get("note_withdrawals", {}).items():
+        row = j.get("dependency", resource)
+        if (row.version if row else 0) != version:
+            return False
+    return True
 
 
 class Threads:
@@ -344,10 +360,20 @@ class Threads:
                                   ("artifacts", artifacts, 16)):
             if len(values) > cap:
                 lost.append(dict(section=key_, earlier=w.ref, omitted=len(values)-cap))
-        work = validate_work(dict(w.data, revision=w.version+1, material=materials,
+        work = dict(w.data, revision=w.version+1, material=materials,
                                   versions={**w.data["versions"], **(versions or {})},
                                   receipts=history[-24:], coverage=coverage[-64:],
-                                  artifacts=artifacts[-16:], unavailable=lost))
+                                  artifacts=artifacts[-16:], unavailable=lost)
+        if "note" in p:
+            # The request only pins streams it read, including a visible prior note.
+            pins = {key: version for key, version in u.data["readset"].items()
+                    if key.startswith(WITHDRAWAL_PREFIX)} if unit else {}
+            if pins:
+                work["note_withdrawals"] = pins
+                require(note_current(self.j, work), "stale_note_readset")
+            else:
+                work.pop("note_withdrawals", None)
+        validate_work(work)
         changes = [change("thread", tid, t, thread), change("workset", tid, w, work)]
         if "impression" in materials:
             dependency = "impression."+tid
@@ -399,5 +425,25 @@ class Threads:
                     work_ref=w.ref, thread_ref=t.ref, waiting=t.data["waiting"],
                     domains=sorted(set(t.domains+w.domains)))
         if not abbreviated and note_source(w.data):
-            view["note_source"] = note_source(w.data)
+            view["workset"] = {key: value for key, value in work.items() if key != "note_withdrawals"}
+            if note_current(self.j, w.data):
+                view["note_source"] = note_source(w.data)
+            else:
+                view["workset"]["material"] = {key: value for key, value in work["material"].items() if key != "note"}
+                view["note_status"] = "source_withdrawn"
         return view
+
+    def focus(self, tid, *, abbreviated=False):
+        """Show usable current material while keeping the signed claim lineage."""
+        with self.j._mutex:
+            view = self.portable(tid, abbreviated=abbreviated)
+            work = view["workset"]
+            material = work.get("material", {})
+            claim = material.get("impression")
+            if claim and impression_stale(self.j, claim):
+                current = dict(material)
+                del current["impression"]
+                view["workset"] = dict(work, material=current)
+                view["impression_status"] = dict(status="superseded", cue=claim["cue"],
+                                                 supports=claim["supports"], challenges=claim["challenges"])
+            return view
