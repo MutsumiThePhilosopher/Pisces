@@ -45,15 +45,15 @@ class Permit:
     apps: tuple[str,...]
 
 
-def confirmed_cursor(journal, thread, generation):
-    """Resume from signed samples for this worker generation and thread."""
+def confirmed_cursor(journal, generation):
+    """Resume from the committed sensor frontier for this worker generation."""
     prefix = f"d.{generation}."
     cursor = 0
     for row in journal.items("inbox").values():
         entry = row.data["observation"]
         segment = entry["segment"]
         if (entry["source"] != SENSOR or entry["domain"] != "synthetic"
-                or entry["threads"] != [thread] or entry["phase"] != "final"
+                or entry["phase"] != "final"
                 or entry["coverage"] not in ("sample", "missing") or not segment.startswith(prefix)):
             continue
         sequence = segment[len(prefix):]
@@ -78,7 +78,7 @@ class DesktopBridge:
         self.g,self.device,self.permit,self.guard=gateway,device,permit,guard
         self.project=projector
         self.interval=interval
-        self.cursor=confirmed_cursor(gateway.j, permit.thread, state["generation"])
+        self.cursor=confirmed_cursor(gateway.j, state["generation"])
         require(self.cursor <= state["sequence"], "desktop_cursor_regressed")
         self.outage_segment="d.unavailable."+uuid4()
         self.task=None
