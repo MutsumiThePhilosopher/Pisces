@@ -245,10 +245,10 @@ class Native(SyntheticFixture, AsyncCase):
                     evidence = native.signal(target["topic"], target["object"], "present", instance=identity)
                     records = predict.report(native.db)["predictions"]
                     if draft:
-                        record, = records
-                        self.assertEqual(record["id"], watched["prediction"])
-                        self.assertEqual(record["history"][-1]["evidence"], [evidence])
-                        self.assertEqual(record["history"][-1]["brier"],
+                        settlement, = records
+                        self.assertEqual(settlement["id"], watched["prediction"])
+                        self.assertEqual(settlement["history"][-1]["evidence"], [evidence])
+                        self.assertEqual(settlement["history"][-1]["brier"],
                                          round((draft["probabilities"][0] - 1) ** 2, 12))
                     else:
                         self.assertFalse(records)
