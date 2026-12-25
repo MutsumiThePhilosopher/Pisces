@@ -2,6 +2,8 @@
 
 import asyncio
 from dataclasses import replace
+from threading import Event
+from unittest.mock import patch
 
 from continuity_fixture import AsyncCase, invoke
 from test_common_intention import opts
@@ -13,23 +15,26 @@ from pisces_h01.continuity.threads import Threads
 
 
 class QueuedObservation(AsyncCase):
+    async def present(self, journal, subject, gate, provider):
+        other = Threads(journal).open("Independent station")
+        primary = Observation("synthetic.station.reading", "primary", 1, journal.clock(),
+                              "Gauge west", "synthetic", threads=(subject,), coverage="covered")
+        unrelated = replace(primary, segment="unrelated", threads=(other,))
+        await gate.inbox.receive(unrelated)
+        await gate.inbox.receive(primary)
+        original = journal.get("inbox", primary.id, required=True)
+        request = await gate.submit(invoke(subject, preferred_backend="codex"))
+        self.assertTrue(request.usable)
+        packet, wire = provider.calls[-1]
+        linked = [card for card in continuity(wire)["image_workspace"]
+                  if card["kind"] == "observation" and card["body"]["source_refs"] == [original.ref]]
+        self.assertEqual(len(linked), 1)
+        self.assertTrue(gate.valid(packet.envelope))
+        return primary, unrelated, packet.envelope
+
     def test_pending_edit_invalidates_only_the_presented_observation(self):
         async def run(journal, subject, gate, provider):
-            other = Threads(journal).open("Independent station")
-            primary = Observation("synthetic.station.reading", "primary", 1, journal.clock(),
-                                  "Gauge west", "synthetic", threads=(subject,), coverage="covered")
-            unrelated = replace(primary, segment="unrelated", threads=(other,))
-            await gate.inbox.receive(unrelated)
-            await gate.inbox.receive(primary)
-            original = journal.get("inbox", primary.id, required=True)
-            request = await gate.submit(invoke(subject, preferred_backend="codex"))
-            self.assertTrue(request.usable)
-            packet, wire = provider.calls[-1]
-            linked = [card for card in continuity(wire)["image_workspace"]
-                      if card["kind"] == "observation" and card["body"]["source_refs"] == [original.ref]]
-            self.assertEqual(len(linked), 1)
-            self.assertTrue(gate.valid(packet.envelope))
-
+            primary, unrelated, envelope = await self.present(journal, subject, gate, provider)
             async def revise(observation, *, valid_while_pending):
                 edited = replace(observation, phase="edited", revision=2, content="Gauge east")
                 pending = None
@@ -39,7 +44,7 @@ class QueuedObservation(AsyncCase):
                         await until(lambda: stream_fence(edited.stream) in gate.inbox.deps.pending)
                         self.assertIsNone(journal.get("inbox", edited.id))
                         self.assertTrue(journal.get("stream", edited.stream).data["id"] == observation.id)
-                        self.assertEqual(gate.valid(packet.envelope), valid_while_pending)
+                        self.assertEqual(gate.valid(envelope), valid_while_pending)
                 finally:
                     if pending is not None:
                         await pending
@@ -47,7 +52,61 @@ class QueuedObservation(AsyncCase):
 
             await revise(unrelated, valid_while_pending=True)
             await revise(primary, valid_while_pending=False)
-            self.assertFalse(gate.valid(packet.envelope))
+            self.assertFalse(gate.valid(envelope))
             self.assertFalse(journal.items("action"))
+
+        self.drive(run, **opts())
+
+    def test_cancelling_two_edits_before_append_releases_only_their_fences(self):
+        async def run(journal, subject, gate, provider):
+            primary, _, envelope = await self.present(journal, subject, gate, provider)
+            edits = [replace(primary, phase="edited", revision=revision) for revision in (2, 3)]
+            resource = stream_fence(primary.stream)
+            async with gate.inbox.lock:
+                queued = [asyncio.create_task(gate.inbox.receive(edit)) for edit in edits]
+                try:
+                    await until(lambda: gate.inbox.deps.pending.get(resource) == 2)
+                    self.assertFalse(gate.valid(envelope))
+                    for task, remaining in zip(queued, (1, 0), strict=True):
+                        task.cancel()
+                        with self.assertRaises(asyncio.CancelledError):
+                            await task
+                        self.assertEqual(gate.inbox.deps.pending.get(resource, 0), remaining)
+                        self.assertEqual(gate.valid(envelope), remaining == 0)
+                finally:
+                    for task in queued:
+                        task.cancel()
+                    await asyncio.gather(*queued, return_exceptions=True)
+            self.assertTrue(all(journal.get("inbox", edit.id) is None for edit in edits))
+            self.assertEqual(journal.get("stream", primary.stream).data["id"], primary.id)
+
+        self.drive(run, **opts())
+
+    def test_cancelling_await_on_started_append_keeps_the_source_fenced(self):
+        async def run(journal, subject, gate, provider):
+            primary, _, envelope = await self.present(journal, subject, gate, provider)
+            edited = replace(primary, phase="edited", revision=2)
+            started, release = Event(), Event()
+            append = gate.inbox._append
+
+            def hold_append(*args):
+                started.set()
+                if not release.wait(15):
+                    raise TimeoutError("Test did not release the append")
+                return append(*args)
+
+            with patch.object(gate.inbox, "_append", hold_append):
+                task = asyncio.create_task(gate.inbox.receive(edited))
+                try:
+                    await until(started.is_set)
+                    task.cancel()
+                    with self.assertRaises(asyncio.CancelledError):
+                        await task
+                    self.assertIsNone(journal.get("inbox", edited.id))
+                    self.assertFalse(gate.valid(envelope))
+                finally:
+                    release.set()
+                await until(lambda: journal.get("inbox", edited.id) is not None)
+            self.assertFalse(gate.valid(envelope))
 
         self.drive(run, **opts())

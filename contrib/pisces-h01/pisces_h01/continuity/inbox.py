@@ -147,8 +147,9 @@ class Inbox:
         self.deps.begin(dirty)
         received = self.j.clock()
         ids = []
-        async with self.lock:
-            try:
+        append_started = False
+        try:
+            async with self.lock:
                 batch, size = [], 0
                 started = self.j.monotonic()
                 for o in observations:
@@ -156,6 +157,7 @@ class Inbox:
                     if batch and (size+length > 58*1024 or len(batch) >= 64 or
                                   (self.j.monotonic()-started)*1000 >= self.cfg.batch_ms or
                                   o.domain != batch[0].domain or o.refs != batch[0].refs):
+                        append_started = True
                         ids.extend(await asyncio.to_thread(self._append, batch, received))
                         batch, size = [], 0
                         await asyncio.sleep(0)
@@ -163,15 +165,18 @@ class Inbox:
                     batch.append(o)
                     size += length
                 if batch:
+                    append_started = True
                     ids.extend(await asyncio.to_thread(self._append, batch, received))
-            except BaseException:
-                # An interrupted append is uncertain. Never clear the fence by assuming no write.
-                self.changed.set()
-                raise
-            else:
+        except BaseException:
+            # A cancelled waiter owns one pending count. Once append has
+            # started, its write may outlive the awaiting task.
+            if not append_started:
                 self.deps.end(dirty)
-                self.changed.set()
-                return ids
+            self.changed.set()
+            raise
+        self.deps.end(dirty)
+        self.changed.set()
+        return ids
 
     def _append(self, batch, received):
         from .scope import retirement_dependencies
