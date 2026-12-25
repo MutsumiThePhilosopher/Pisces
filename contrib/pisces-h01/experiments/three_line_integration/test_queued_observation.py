@@ -248,3 +248,67 @@ class QueuedObservation(AsyncCase):
 
     def test_split_append_completion_preserves_batch_and_queued_revision(self):
         self.exercise_split_append(cancel=False)
+
+    def exercise_uncertain_split_append(self, *, cancel):
+        async def run(journal, subject, gate, provider):
+            primary, independent, _ = await self.present(journal, subject, gate, provider)
+            last = replace(primary, segment="unsubmitted")
+            await gate.inbox.receive(last)
+            shared = "synthetic.station.shared"
+            previous = journal.get("inbox", independent.id, required=True)
+            first = replace(primary, revision=2, phase="edited", effects=(shared,))
+            second = replace(independent, revision=2, phase="edited", effects=(shared,), refs=(previous.ref,))
+            unsubmitted = replace(last, revision=2, phase="edited")
+            started = asyncio.Event()
+            release = Event()
+            loop = asyncio.get_running_loop()
+            append = gate.inbox._append
+
+            def lose_second_ack(batch, received):
+                if batch == [second]:
+                    loop.call_soon_threadsafe(started.set)
+                    if not release.wait(15):
+                        raise TimeoutError("Fixture did not release the append")
+                    append(batch, received)
+                    raise OSError("Synthetic loss of second batch acknowledgment")
+                return append(batch, received)
+
+            with (patch.object(gate.inbox, "_append", lose_second_ack),
+                  patch.object(loop, "call_exception_handler")):
+                waiting = asyncio.create_task(gate.inbox.ingest([first, second, unsubmitted]))
+                try:
+                    await asyncio.wait_for(started.wait(), 10)
+                    self.assertIsNotNone(journal.get("inbox", first.id))
+                    self.assertIsNone(journal.get("inbox", second.id))
+                    self.assertIsNone(journal.get("inbox", unsubmitted.id))
+                    if cancel:
+                        waiting.cancel()
+                        with self.assertRaises(asyncio.CancelledError):
+                            await waiting
+                    release.set()
+                    if not cancel:
+                        with self.assertRaises(OSError):
+                            await waiting
+                    await until(lambda: not gate.inbox.lock.locked())
+                finally:
+                    release.set()
+                    await asyncio.gather(waiting, return_exceptions=True)
+
+            self.assertEqual(gate.inbox.deps.pending, {stream_fence(second.stream): 1, shared: 1})
+            replayed = replay(self.control)
+            self.assertIsNotNone(replayed.get("inbox", first.id))
+            self.assertIsNotNone(replayed.get("inbox", second.id))
+            self.assertIsNone(replayed.get("inbox", unsubmitted.id))
+            self.assertEqual(journal.checksum(), replayed.checksum())
+            self.assertEqual(await gate.inbox.receive(unsubmitted), unsubmitted.id)
+            self.assertEqual(gate.inbox.deps.pending, {stream_fence(second.stream): 1, shared: 1})
+            self.assertEqual(journal.checksum(), replay(self.control).checksum())
+            self.assertFalse(journal.items("action"))
+
+        self.drive(run, **opts())
+
+    def test_uncertain_split_append_cancels_only_the_waiter(self):
+        self.exercise_uncertain_split_append(cancel=True)
+
+    def test_uncertain_split_append_retains_only_affected_dependencies(self):
+        self.exercise_uncertain_split_append(cancel=False)

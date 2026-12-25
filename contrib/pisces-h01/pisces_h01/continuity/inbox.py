@@ -17,6 +17,16 @@ def stream_fence(stream):
     return "inbox.stream." + stream
 
 
+def pending_dependencies(observations):
+    from .scope import retirement_dependencies
+
+    dirty = {resource for observation in observations for resource in observation.effects}
+    dirty.update(stream_fence(observation.stream) for observation in observations)
+    for observation in observations:
+        dirty.update(retirement_dependencies(observation))
+    return dirty
+
+
 @dataclass(frozen=True)
 class Observation:
     source: str
@@ -134,15 +144,14 @@ class Inbox:
     async def receive(self, obs):
         return (await self.ingest([obs]))[0]
 
-    def _finish_cancelled_append(self, task, dirty):
-        """Settle the fences only when the off-thread commit is confirmed."""
+    def _finish_cancelled_append(self, task, dirty, unconfirmed):
+        """Keep only this append's fences if its result is still unknown."""
         try:
-            if task.cancelled():
-                return
-            error = task.exception()
-            if error is None:
-                self.deps.end(dirty)
-            else:
+            cancelled = task.cancelled()
+            error = None if cancelled else task.exception()
+            confirmed = not cancelled and error is None
+            self.deps.end(dirty if confirmed else dirty - unconfirmed)
+            if error is not None:
                 # Report the uncertain result without logging the original input.
                 task.get_loop().call_exception_handler({
                     "message": "Inbox append failed after its waiter was cancelled",
@@ -157,11 +166,7 @@ class Inbox:
                 (all(type(o) is Observation for o in observations)
                  or len(observations)==1 and type(observations[0]) is PairedEvent), "input_batch")
         # Fence relevant effects *before* queueing behind a slow disk commit.
-        dirty = {k for o in observations for k in o.effects}
-        dirty.update(stream_fence(o.stream) for o in observations)
-        from .scope import retirement_dependencies
-        for observation in observations:
-            dirty.update(retirement_dependencies(observation))
+        dirty = pending_dependencies(observations)
         self.deps.begin(dirty)
         received = self.j.clock()
         ids = []
@@ -194,13 +199,14 @@ class Inbox:
                 self.deps.end(dirty)
             else:
                 # The append keeps the lock and fences until its result is known.
-                append.add_done_callback(lambda task: self._finish_cancelled_append(task, dirty))
+                unconfirmed = pending_dependencies(batch)
+                append.add_done_callback(lambda task: self._finish_cancelled_append(task, dirty, unconfirmed))
                 owns_lock = False
             self.changed.set()
             raise
         except BaseException:
-            if append is None:
-                self.deps.end(dirty)
+            unconfirmed = pending_dependencies(batch) if append is not None else set()
+            self.deps.end(dirty - unconfirmed)
             self.changed.set()
             raise
         else:
