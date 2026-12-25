@@ -11,14 +11,13 @@ from tempfile import TemporaryDirectory
 import time
 import unittest
 from unittest.mock import patch
-from uuid import uuid4
 
 from continuity_fixture import AsyncCase, invoke
 from pisces_h01 import predict
 from pisces_h01.codec import millis
 from pisces_h01.continuity.journal import Journal, replay as replay_journal
 from pisces_h01.continuity.scheduler import Scheduling
-from pisces_h01.continuity.workspace import seen
+from pisces_h01.continuity.workspace import seen, sensitive_card
 from pisces_h01.runtime import replay as replay_prediction
 from pisces_h01.store import state_digest
 
@@ -99,6 +98,16 @@ def request_for(view="observed", revision="b" * 64):
 
 
 class Control(unittest.IsolatedAsyncioTestCase):
+    def test_native_privacy_screen_checks_the_forecast_instance(self):
+        ident = "abcdefab-abcd-4abc-8abc-abcdefabcdef"
+        target = dict(matcher="event/v1", object="synthetic-ni5", topic="reply-behavior",
+                      value="present", instance="abca0000-fedc-4abc-9abc-abcabcabcabc")
+        card = dict(kind="forecast", refs=[ident], target=ident, changed=millis(),
+                    data=dict(target=target, start=millis(), deadline=millis() + 4_000, coverage="covered"))
+        self.assertFalse(sensitive_card(card))
+        target["instance"] = "cdefabcd-1234-4321-8987-eeeeffffeeee"
+        self.assertTrue(sensitive_card(card))
+
     async def test_disabled_outside_scope_expired_and_missing_release(self):
         with patch.object(seam.asyncio, "create_subprocess_exec",
                           side_effect=AssertionError("invalid request opened a worker")):
@@ -180,7 +189,8 @@ class Native(SyntheticFixture, AsyncCase):
     def exercise(self, broadcast, shadow):
         self.clock.t = millis()
         journal = Journal(self.control, clock=self.clock, monotonic=lambda: self.clock() / 1000)
-        identity = str(uuid4())
+        # The authored forecast instance is still screened by native attention.
+        identity = "abca0000-fedc-4abc-9abc-abcabcabcabc"
         target = dict(matcher="event/v1", object="synthetic-ni5", topic="reply-behavior",
                       value="present", instance=identity)
         watched = {}
