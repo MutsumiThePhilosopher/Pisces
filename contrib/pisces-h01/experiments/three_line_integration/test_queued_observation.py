@@ -131,6 +131,8 @@ class QueuedObservation(AsyncCase):
             resource = stream_fence(edited.stream)
             entered, release = Event(), Event()
             append = gate.inbox._append
+            loop = asyncio.get_running_loop()
+            reported = []
 
             def lose_acknowledgment(*args):
                 entered.set()
@@ -139,7 +141,8 @@ class QueuedObservation(AsyncCase):
                 append(*args)
                 raise OSError("Synthetic loss of append acknowledgment")
 
-            with patch.object(gate.inbox, "_append", lose_acknowledgment):
+            with (patch.object(gate.inbox, "_append", lose_acknowledgment),
+                  patch.object(loop, "call_exception_handler", side_effect=reported.append)):
                 task = asyncio.create_task(gate.inbox.receive(edited))
                 try:
                     await until(entered.is_set)
@@ -152,6 +155,10 @@ class QueuedObservation(AsyncCase):
                     release.set()
                     await asyncio.gather(task, return_exceptions=True)
                 await until(lambda: not gate.inbox.lock.locked())
+            self.assertEqual(reported, [{
+                "message": "Inbox append failed after its waiter was cancelled",
+                "error_type": "OSError",
+            }])
             self.assertEqual(gate.inbox.deps.pending, {resource: 1})
             self.assertFalse(gate.valid(envelope))
             # A cold replay gives a separate view of what the native append signed.

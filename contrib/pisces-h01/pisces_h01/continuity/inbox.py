@@ -137,8 +137,17 @@ class Inbox:
     def _finish_cancelled_append(self, task, dirty):
         """Settle the fences only when the off-thread commit is confirmed."""
         try:
-            if not task.cancelled() and task.exception() is None:
+            if task.cancelled():
+                return
+            error = task.exception()
+            if error is None:
                 self.deps.end(dirty)
+            else:
+                # Report the uncertain result without logging the original input.
+                task.get_loop().call_exception_handler({
+                    "message": "Inbox append failed after its waiter was cancelled",
+                    "error_type": type(error).__name__,
+                })
         finally:
             self.lock.release()
             self.changed.set()
