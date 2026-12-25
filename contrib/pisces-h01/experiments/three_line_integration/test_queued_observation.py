@@ -108,5 +108,16 @@ class QueuedObservation(AsyncCase):
                     release.set()
                 await until(lambda: journal.get("inbox", edited.id) is not None)
             self.assertFalse(gate.valid(envelope))
+            # Synchronize with the append owner before asking the board to
+            # elect the now committed observation.
+            async with gate.inbox.lock:
+                self.assertNotIn(stream_fence(edited.stream), gate.inbox.deps.pending)
+            current = journal.get("inbox", edited.id, required=True)
+            self.assertTrue((await gate.submit(invoke(subject, preferred_backend="codex"))).usable)
+            packet, wire = provider.calls[-1]
+            linked = [card for card in continuity(wire)["image_workspace"]
+                      if card["kind"] == "observation" and card["body"]["source_refs"] == [current.ref]]
+            self.assertEqual(len(linked), 1)
+            self.assertTrue(gate.valid(packet.envelope))
 
         self.drive(run, **opts())

@@ -39,6 +39,15 @@ python3 -B -m experiments.three_line_integration.rehearse_ae \
 
 来源修订与行动反馈另跑 `experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse`。可设置 `PISCES_AE_CHAIN_EVIDENCE` 指向新的 JSONL 文件，保留独立行动读回和 H02 反馈回执。
 
+逐流排队修订的四种原生派送场景可单独复验。每个场景记录实际文件是否存在、行动回执数量、独立签名读回和冷重放结果。
+
+```sh
+PISCES_QUEUED_DISPATCH_EVIDENCE=/path/to/fresh-dispatch.jsonl \
+  PYTHONPATH=.:tests SHELLM_ENV=local python3 -B tests/reap.py python3 -B -m unittest -v \
+  experiments.three_line_integration.test_queued_dispatch \
+  experiments.three_line_integration.test_queued_observation
+```
+
 ## 配对口径
 
 PA 保留同世界两段历史、同一牌序及可见范围。固定、调换历史、无关历史、经验关闭四个对照都与经验臂逐世界配对。指标为下一项查证选择的独立效用。

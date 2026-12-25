@@ -134,6 +134,15 @@ class Inbox:
     async def receive(self, obs):
         return (await self.ingest([obs]))[0]
 
+    def _finish_cancelled_append(self, task, dirty):
+        """Settle the fences only when the off-thread commit is confirmed."""
+        try:
+            if not task.cancelled() and task.exception() is None:
+                self.deps.end(dirty)
+        finally:
+            self.lock.release()
+            self.changed.set()
+
     async def ingest(self, observations):
         require(0 < len(observations) <= self.cfg.batch and
                 (all(type(o) is Observation for o in observations)
@@ -147,36 +156,51 @@ class Inbox:
         self.deps.begin(dirty)
         received = self.j.clock()
         ids = []
-        append_started = False
+        append = None
+        owns_lock = False
         try:
-            async with self.lock:
-                batch, size = [], 0
-                started = self.j.monotonic()
-                for o in observations:
-                    length = len(canonical(asdict(o)).encode())+768
-                    if batch and (size+length > 58*1024 or len(batch) >= 64 or
-                                  (self.j.monotonic()-started)*1000 >= self.cfg.batch_ms or
-                                  o.domain != batch[0].domain or o.refs != batch[0].refs):
-                        append_started = True
-                        ids.extend(await asyncio.to_thread(self._append, batch, received))
-                        batch, size = [], 0
-                        await asyncio.sleep(0)
-                        started = self.j.monotonic()
-                    batch.append(o)
-                    size += length
-                if batch:
-                    append_started = True
-                    ids.extend(await asyncio.to_thread(self._append, batch, received))
+            await self.lock.acquire()
+            owns_lock = True
+            batch, size = [], 0
+            started = self.j.monotonic()
+            for o in observations:
+                length = len(canonical(asdict(o)).encode())+768
+                if batch and (size+length > 58*1024 or len(batch) >= 64 or
+                              (self.j.monotonic()-started)*1000 >= self.cfg.batch_ms or
+                              o.domain != batch[0].domain or o.refs != batch[0].refs):
+                    append = asyncio.create_task(asyncio.to_thread(self._append, batch, received))
+                    ids.extend(await asyncio.shield(append))
+                    append = None
+                    batch, size = [], 0
+                    await asyncio.sleep(0)
+                    started = self.j.monotonic()
+                batch.append(o)
+                size += length
+            if batch:
+                append = asyncio.create_task(asyncio.to_thread(self._append, batch, received))
+                ids.extend(await asyncio.shield(append))
+                append = None
+        except asyncio.CancelledError:
+            if append is None:
+                self.deps.end(dirty)
+            else:
+                # The append keeps the lock and fences until its result is known.
+                append.add_done_callback(lambda task: self._finish_cancelled_append(task, dirty))
+                owns_lock = False
+            self.changed.set()
+            raise
         except BaseException:
-            # A cancelled waiter owns one pending count. Once append has
-            # started, its write may outlive the awaiting task.
-            if not append_started:
+            if append is None:
                 self.deps.end(dirty)
             self.changed.set()
             raise
-        self.deps.end(dirty)
-        self.changed.set()
-        return ids
+        else:
+            self.deps.end(dirty)
+            self.changed.set()
+            return ids
+        finally:
+            if owns_lock:
+                self.lock.release()
 
     def _append(self, batch, received):
         from .scope import retirement_dependencies
