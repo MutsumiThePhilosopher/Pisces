@@ -370,6 +370,9 @@ def source_current(board, item, thread=None):
         from .association import common_pointer
         return common_pointer(g,item)
     if kind=="common_observation":
+        from .inbox import stream_fence
+        if stream_fence(target) in g.inbox.deps.pending:
+            return False
         head=j.get("stream",target)
         if not in_scope(g,head) or head.data["phase"] not in ("final","edited"):
             return False
