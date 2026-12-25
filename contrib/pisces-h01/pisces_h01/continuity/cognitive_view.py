@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..codec import fields, hashed, key, require
 from . import feedback
 from .scope import retired_steps
-from .threads import Threads, impression_stale
+from .threads import Threads, impression_stale, note_live
 
 SCHEMA="pisces.shared_mind/1"
 MATERIAL=("note","page","draft","position","open","questions","hypotheses")
@@ -167,7 +167,7 @@ def project(j, grant, inv, backend, board, *, frame=None):
             deps=w.data["versions"]
             all_sources=[*w.data["coverage"],*w.data["origins"],*w.data["receipts"]]
             if not (sources_in(j,all_sources,allowed,revoked) and
-                    current_versions(j,deps,allowed,revoked)):
+                    current_versions(j,deps,allowed,revoked) and note_live(j,w.data)):
                 continue
             portable=Threads(j).portable(tid)
             material={k:portable["workset"]["material"][k] for k in MATERIAL
@@ -188,7 +188,9 @@ def project(j, grant, inv, backend, board, *, frame=None):
             own_refs[w.ref]=(tid,t.ref,proof)
             items["work"].append(dict(value=value,refs=proof,dependencies=list(deps),
                 binding=dict(**anchor,thread=tid,thread_ref=t.ref,
-                             work_ref=w.ref,impression=bool(claim))))
+                             work_ref=w.ref,impression=bool(claim),
+                             **({"bound_note": True} if "note" in material and
+                                w.data.get("note_observations") else {}))))
         cursor=j.get("cursor","board")
         # Joined readers already have the exact elected image on their wire.
         if board and cursor and board.cfg.broadcast and not grant.research_inbox:
@@ -280,7 +282,7 @@ def validate_workspace_proofs(manifest,data):
         used.add(identity)
 
 
-def live(j, e, part, board):
+def live(j, e, part, board, *, pending=()):
     """Check exact material and registered provenance rather than caller-supplied text."""
     if e["role"] not in ("responder","monolith"):
         return False
@@ -309,6 +311,8 @@ def live(j, e, part, board):
             return False
         if p.get("work_ref"):
             if w.ref!=p["work_ref"] or t.ref!=p["thread_ref"]:
+                return False
+            if not note_live(j,w.data,pending):
                 return False
             if not current_versions(j,w.data["versions"],domains,retired):
                 return False

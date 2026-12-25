@@ -129,18 +129,17 @@ class DesktopIntegration(AsyncCase):
                             raw=payload(calls)
                             self.assertEqual(raw["rc"],125)
                             self.assertIn("revoked",raw["stderr"])
-                            return chat("Browser observation verified.")
+                            return chat(bash("FINAL='Browser observation verified.'"))
                         return await reply(calls)
                     http=HTTP(serve)
                     g.providers["deepseek"]=DeepSeek(p.profile,http)
                     async with Host(g,self.native,desktop_bridge=bridge) as host:
                         segment=await host.step(tid)
                         if http.failure:raise http.failure
-                        # The native protocol may classify closed text as a terminal
-                        # local reply or proposal rejection; action closure and
-                        # provider feedback were already validated and are the
-                        # capability assessed here.
                         print("NATIVE_SEGMENT",segment.finish,segment.code)
+                        self.assertEqual((segment.finish,segment.code),("local_final",0),segment)
+                        finals=[r["content"] for r in self.native.rows("final") if r["run_id"]==segment.run]
+                        self.assertEqual(finals,["Browser observation verified."])
                         self.assertGreaterEqual(len(http.calls),9)
                         rows=[r.data for r in j.items("action").values() if r.data.get("capability")==KIND]
                         self.assertEqual(len(rows),8)

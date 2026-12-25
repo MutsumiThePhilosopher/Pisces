@@ -7,7 +7,7 @@ import unicodedata
 from .. import meter
 from ..codec import canonical, fields, hashed, one, require
 from .journal import integer
-from .threads import note_source, validate_work
+from .threads import note_source, presented_material, validate_work
 
 SIZE=17_500
 SCAN_LIMIT=96
@@ -172,11 +172,14 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
                 changes={c["collection"]:c["data"] for c in payload["changes"] if c["id"]==thread}
                 w=validate_work(changes["workset"])
                 t=changes["thread"]
+                material=presented_material(j,w)
                 item=dict(step=e["event"],thread=thread,when=e["ingested"],version=w["revision"],
                           topic=t["topic"],goal=t["goal"],next_action=t["next_action"],
-                          material=w["material"],source=note_source(w),
+                          material=material,source=note_source(w) if "note" in material else None,
                           revision_status="current" if wnow.ref==e["event"] else "historical",
                           changed=payload["facts"].get("changed",list(w["material"])))
+                if "note" in w["material"] and "note" not in material:
+                    item["note_withheld"]=True
                 yield e,item
                 if offset:
                     break

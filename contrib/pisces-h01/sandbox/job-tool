@@ -49,6 +49,8 @@ Strings: page, note, draft, position, topic, goal, next_action (last two may be 
 arguments, exceptions, questions, hypotheses, discarded, attempts, predictions, counterfactuals,
 links, continuations. entities is an array of identifiers. status is runnable or dormant
 (dormant requires reason). The staged update commits only on success and valid dependencies.
+Supply note_inputs with note to bind a current judgment to one or more covered input IDs
+shown under deltas in this request. A replacement or withdrawal hides the bound note.
 Only when paired research instructions permit it, evidence takes the ids of direct file/v1
 predictions registered in this same Bash block with default references and no conditions.
 traj append --field type=TYPE --field source=monolith --field content="$text"

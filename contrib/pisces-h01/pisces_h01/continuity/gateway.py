@@ -127,7 +127,7 @@ class Activity:
 class Gateway:
     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
                  workspace=None, horizon=None, multi_reflections=False, local_read_trials=False,
-                 common_attention=False, memory_encoder=None):
+                 common_attention=False, memory_encoder=None, care_reviews=None, care_review_epoch=False):
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.providers, self.mirror = providers, mirror
         self.cfg = self.grant.scheduling
@@ -176,6 +176,16 @@ class Gateway:
         # common attention performs its own single capacity election.
         self.multi_reflections=multi_reflections or self.native_reflections
         self.common_attention=common_attention
+        self.care_reviews=care_reviews
+        self.care_review_epoch=care_review_epoch
+        require(type(care_review_epoch) is bool and (not care_review_epoch or care_reviews is not None
+                and not self.cfg.image_recall),
+                "care_generation_scope")
+        if care_reviews is not None:
+            from .care_candidate import active as care_active
+            require(callable(care_reviews) and care_active(self) and workspace is True
+                    and not local_read_trials and not multi_reflections and mirror is None,
+                    "care_candidate_scope")
         self.image_cognition = self.peer_relay = None
         require(memory_encoder is None or self.cfg.image_cognition and callable(memory_encoder),"local_memory_encoder")
         if self.cfg.image_cognition:
@@ -194,6 +204,7 @@ class Gateway:
         self.ledger = Ledger(journal, controls, admit=lambda: not self.draining)
         self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
+        self.inbox.care_review_epoch=care_review_epoch
         if workspace is True:
             from .workspace import Workspace
             workspace = Workspace(self)
@@ -294,6 +305,16 @@ class Gateway:
             if not cwm_live(self.cwm, e["thread"], pins):
                 return False
         for part in unit.data["manifest"]["included"]:
+            if part["kind"] == "native" and part.get("note_actions"):
+                from .threads import note_actions_live
+                if not note_actions_live(self.j, part["note_actions"], self.inbox.deps.pending):
+                    return False
+            if part["kind"] == "workset" and part.get("bound_note"):
+                from .threads import note_live
+                work = self.j.get("workset", e["thread"])
+                if not work or work.ref != part["refs"][0] or not note_live(
+                        self.j, work.data, self.inbox.deps.pending):
+                    return False
             if part["kind"] == "cwm_review":
                 try:
                     if not self.cwm or self.cwm.basis(e["thread"]).work != part["workset"]:
@@ -317,7 +338,7 @@ class Gateway:
             manifest=unit.data["manifest"]
             for part in (*manifest["included"],*manifest.get("shared_workspace_proofs",())):
                 if part["kind"] in ("shared_working_memory","shared_focus","shared_workspace") and not shared_live(
-                        self.j,e,part,self.compiler.workspace):
+                        self.j,e,part,self.compiler.workspace,pending=self.inbox.deps.pending):
                     return False
         if effect and self.image_cognition:
             from .peer_relay import live, ticket
@@ -346,7 +367,7 @@ class Gateway:
                         return False
                 if not image_recall_live(self.j,part["domains"],
                         part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{}),
-                        part.get("recall_intentions",{})):
+                        part.get("recall_intentions",{}),pending=self.inbox.deps.pending):
                     return False
         return not effect or self.inbox.deps.valid(e["readset"])
 

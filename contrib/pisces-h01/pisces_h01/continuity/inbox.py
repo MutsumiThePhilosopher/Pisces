@@ -10,6 +10,10 @@ from .journal import change, integer, safe
 from .threads import prose
 
 
+def stream_fence(stream):
+    return "inbox.stream." + stream
+
+
 @dataclass(frozen=True)
 class Observation:
     source: str
@@ -116,6 +120,10 @@ class Inbox:
         self.changed = asyncio.Event()
 
     def visible(self, record):
+        if getattr(self,"care_review_epoch",False):
+            from .care_candidate import REVIEW_SOURCE
+            if record.data["observation"]["source"]==REVIEW_SOURCE:
+                return False
         from .cwm_scope import OBSERVER, REPORT
         return (record.data["observation"]["source"] not in (OBSERVER, REPORT)
                 or self.cwm is not None and self.cwm.visible(record))
@@ -129,6 +137,7 @@ class Inbox:
                  or len(observations)==1 and type(observations[0]) is PairedEvent), "input_batch")
         # Fence relevant effects *before* queueing behind a slow disk commit.
         dirty = {k for o in observations for k in o.effects}
+        dirty.update(stream_fence(o.stream) for o in observations)
         from .scope import retires, RETRACTIONS
         if any(retires(o) for o in observations):
             dirty.add(RETRACTIONS)

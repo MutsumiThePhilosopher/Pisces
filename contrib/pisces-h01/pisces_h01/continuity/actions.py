@@ -21,13 +21,13 @@ from ..adapter import plain_file
 from .. import meter
 from ..channel import MAX_REQUEST, BLOCK_FRAME, TOOL_SECONDS, packets, receive_async
 from ..codec import (Fault, Rejected, canonical, fields, hashed, key, one, parse, public_data,
-                     require, uid)
+                     require, uid, unique_ids)
 from ..runtime import session
 from .context import Invocation
 from .inbox import Observation
 from .journal import change, digest, integer, uuid4
 from .stage import Stage, stamp
-from .threads import Threads, prose, validate_delta
+from .threads import Threads, note_live, presented_note_inputs, prose, validate_delta
 
 OUTPUT = 24*1024
 FINAL = 65536
@@ -380,6 +380,7 @@ class Job:
         self.j, self.c, self.g = broker.j, broker.c, broker.g
         self.proc, self.cancelled = None, False
         self.delta, self.effects, self.sizes = {}, [], {}
+        self.note_inputs = None
         self.refs, self.pending = [], None
         self.recalled_experiences = set()
         self.started = self.j.clock()
@@ -402,6 +403,11 @@ class Job:
         require(not self.cancelled and (self.deadline is None or
                 self.g.controls.monotonic() < self.deadline), "tool_expired")
         self.b.check(self.u)
+
+    def check_publication(self):
+        self.check()
+        require(note_live(self.j, {"note_observations": self.note_inputs or {}},
+                          self.g.inbox.deps.pending), "note_inputs")
 
     def check_admitted_post(self):
         """Only for the current part of a validated, journalled Slack product."""
@@ -434,6 +440,8 @@ class Job:
                 refs.append(effect["read"]["ref"])
         if details.get("conversation_check"):
             refs.append(details["conversation_check"]["receipt"])
+        if self.note_inputs:
+            details["note_observations"] = self.note_inputs
         return await self.b.record(self.id, state, refs=tuple(dict.fromkeys(refs)),
                     effects=list(self.effects), pending=self.pending, **details)
 
@@ -501,15 +509,24 @@ class Job:
             return dict(staged=True, committed=False, job=self.id)
         if op=="keep":
             require(not self.delta, "duplicate_delta")
+            note_inputs = None
+            if isinstance(data, dict) and "note_inputs" in data:
+                data = dict(data)
+                note_inputs = unique_ids(data.pop("note_inputs"), 16, 1)
             delta = validate_delta(data)
             require(delta.get("status")!="archived" and
                     ("reason" not in delta or delta.get("status")=="dormant"),"workset_proposal")
             if "evidence" in delta:
                 from .cwm_scope import check_worker_citations
                 check_worker_citations(self, delta["evidence"])
+            if note_inputs is not None:
+                require("note" in delta, "note_inputs")
+                note_inputs, _ = presented_note_inputs(self.j, self.u, note_inputs, self.u["manifest"]["domains"],
+                                                       self.g.inbox.deps.pending)
             # Validate first. Even if the caller catches a refusal later in
             # this block, refused fields must not survive as staged updates.
             self.delta = delta
+            self.note_inputs = note_inputs
             return dict(staged=True, committed=False, job=self.id)
         if op in ("conversation","experience"):
             from .feedback import recall
@@ -744,9 +761,11 @@ class Job:
                     forecast = await asyncio.to_thread(match, self.g.cwm, self.u, stage, changes)
                 await self.begin("publish", hashed([item.receipt() for item in changes]))
                 committed = []
+                options = {"lock": self.j._mutex} if self.note_inputs else {}
                 try:
                     for item in changes:
-                        committed.append(await asyncio.to_thread(stage.publish, item, self.check))
+                        committed.append(await asyncio.to_thread(stage.publish, item, self.check_publication,
+                                                                 **options))
                 finally:
                     if committed:
                         self.receipt(hashed(committed))
@@ -786,6 +805,10 @@ class Job:
                     self.expired_output = limited(report.stdout.encode(), 4096)
                 self.check()
                 if report.rc==0:
+                    if self.note_inputs is not None:
+                        presented_note_inputs(self.j, self.u, list(self.note_inputs.values()),
+                                              self.u["manifest"]["domains"],
+                                              self.g.inbox.deps.pending)
                     if self.product:
                         require(not report.final and not self.delta and not self.effects and
                                 not await asyncio.to_thread(stage.compare),"standalone_message")
@@ -889,5 +912,7 @@ class Job:
                     check_worker_citations(self, self.delta["evidence"], finished=True)
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
                     self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"],
-                    handoff=handoff, impression_refs=self.recalled_experiences)
+                    handoff=handoff, impression_refs=self.recalled_experiences,
+                    note_inputs=list(self.note_inputs.values()) if self.note_inputs else None,
+                    pending_inputs=self.g.inbox.deps.pending)
         return report.raw()

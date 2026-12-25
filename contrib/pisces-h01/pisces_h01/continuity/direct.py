@@ -726,6 +726,10 @@ class Reply:
         if status=="unknown":
             self.d.outbound.blocked=True
             await self.g.control("force")
+        if self.g.cfg.unified_agency and status=="skipped" and not self.exchange.used:
+            # Settle the known non-delivery in the action ledger. No transport
+            # submission used this exchange.
+            return {}
         if not self.allow_notes:
             raise Rejected("send_incomplete")
         if action:

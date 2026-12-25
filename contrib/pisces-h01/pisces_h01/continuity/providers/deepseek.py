@@ -5,7 +5,7 @@ import asyncio
 from dataclasses import dataclass
 import time
 
-from ...codec import Fault, Rejected, canonical, flag, hashed, require
+from ...codec import Fault, Rejected, canonical, flag, hashed, require, unique_ids
 from ...codex_rpc import native_reply
 from ..journal import integer
 from ..policy import MIXED, FLASH_STREAMS, FLASH_OUTPUT, PAIRED_OUTPUT
@@ -14,6 +14,11 @@ from ..capacity import flash_size
 from ..context_budget import ContextBudget
 from .deep_history import Transcript, inspect, scope, summary, payload, world_bindings, world_live
 from .deep_wire import Decoder, MODELS
+
+
+def retained_sources_live(segment, gate):
+    inbox = getattr(gate, "inbox", None)
+    return segment.recall_live(getattr(gate, "j", None), pending=inbox.deps.pending if inbox else ())
 
 
 @dataclass(frozen=True)
@@ -98,7 +103,7 @@ class DeepSeek:
                 reason="expired"
             elif old.pending:
                 reason="feedback_incomplete"
-            elif not (witness.recalls if witness else old.recall_live(getattr(gate,"j",None))):
+            elif not (witness.recalls if witness else retained_sources_live(old,gate)):
                 reason="recall_source_revised"
             elif not (witness.world if witness else world_live(gate,old.world_sources,e,retained=True)):
                 reason="world_source_revised"
@@ -207,7 +212,7 @@ class DeepSeek:
                 require(not self.revoked and self.active==ident and scope(packet,self.version)==segment.bound
                         and (not self.external or self.approved(activity.gate.grant))
                         and (witness.matches(segment) if witness else
-                             segment.recall_live(getattr(activity.gate,"j",None))
+                             retained_sources_live(segment,activity.gate)
                              and world_live(activity.gate,segment.world_sources,e,retained=True)
                              and world_live(activity.gate,current_world,e))
                         and (not segment.messages or (segment.anchor==hashed(segment.messages)
@@ -330,9 +335,10 @@ class DeepSeek:
                 and e["epoch"]==gate.j.epoch and e["grant"]==gate.grant.id
                 and gate.sessions.current(e),"feedback_authority")
         rows=verified_results(gate,e,self.profile,e["manifest"]["domains"],proofs,skipped=skipped)
-        self.accept_feedback(e["session"],request,rows)
+        from ..threads import feedback_note_actions
+        self.accept_feedback(e["session"],request,rows,note_actions=feedback_note_actions(gate.j,proofs))
 
-    def accept_feedback(self,sid,request,rows):
+    def accept_feedback(self,sid,request,rows,*,note_actions=()):
         """Settle the exact group once even if its private transcript has expired.
 
         Call only with broker-verified results. Preserve the proof in the
@@ -350,7 +356,7 @@ class DeepSeek:
             if time.monotonic()>=segment.expiry:
                 self.drop(sid,segment.sequence,"expired")
             else:
-                segment.receipts(request,rows)
+                segment.receipts(request,rows,note_actions=unique_ids(list(note_actions),len(rows)))
                 if rows[-1]["content"]==SKIPPED:
                     self.drop(sid,segment.sequence)
         self.awaiting.pop(sid,None)

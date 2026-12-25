@@ -6,6 +6,7 @@ writes into a concurrent notes transaction are outside this grant.
 """
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import dataclass
 import hashlib
 import os
@@ -124,12 +125,14 @@ class Stage:
         # its output. Treat the whole initial mount as the file read set for publication.
         require(current == self.start, "file_readset_changed")
 
-    def publish(self, plan, fence):
+    def publish(self, plan, fence, *, lock=None):
         dest = self.c.identity/plan.key
         require(dest.parent.resolve(strict=True)==dest.parent, "parent_conflict")
+        guard = lock if lock is not None else nullcontext()
         if plan.after == "directory":
-            fence()
-            dest.mkdir(mode=0o700)
+            with guard:
+                fence()
+                dest.mkdir(mode=0o700)
         else:
             raw = content(self.root/plan.key)
             require(stamp(raw)==plan.after, "stage_changed")
@@ -138,12 +141,14 @@ class Stage:
             try:
                 if plan.before is None:
                     require(not os.path.lexists(dest), "create_conflict")
-                    fence()
-                    os.link(tmp, dest, follow_symlinks=False)
+                    with guard:
+                        fence()
+                        os.link(tmp, dest, follow_symlinks=False)
                 else:
                     require(stamp(content(dest))==plan.before, "file_conflict")
-                    fence()
-                    os.replace(tmp, dest)
+                    with guard:
+                        fence()
+                        os.replace(tmp, dest)
             finally:
                 tmp.unlink(missing_ok=True)
         sync(dest.parent)

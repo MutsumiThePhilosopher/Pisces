@@ -242,7 +242,10 @@ class Compiler:
         if primary and inv.prior_jobs:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
+            from .inbox import PendingRevision
+            from .threads import note_live
             recent=[]
+            note_actions=[]
             ids=inv.prior_jobs
             for ident in ids:
                 act=j.get("action",ident,required=True)
@@ -251,6 +254,10 @@ class Compiler:
                 require(u["segment"]==inv.segment and x["thread"]==inv.thread and
                         x["grant"]==g.id and x["epoch"]==j.epoch and x["run"] in inv.sources and
                         x["role"]=="monolith" and not x.get("pending"),"wake_progress")
+                if x.get("note_observations"):
+                    if not note_live(j,x,self.inbox.deps.pending):
+                        raise PendingRevision("bound_note_history")
+                    note_actions.append(ident)
                 b.allows(act.domains,inv.role)
                 refs.add(act.ref)
                 labels.update(act.domains)
@@ -261,6 +268,8 @@ class Compiler:
                         and x.get("measurement_plan") and not x.get("partial")):
                     recent[-1]["measurement_plan"] = x["measurement_plan"]
             data["current_wake"]=dict(actions_so_far=len(inv.prior_jobs),recent=recent)
+            if note_actions:
+                included[0]["note_actions"]=note_actions
         if inv.invalid_proposal:
             from .providers.deep_wire import TOOLS,correctable
             refused=j.get("unit",inv.invalid_proposal,required=True)
@@ -371,7 +380,9 @@ class Compiler:
                     included.append(dict(kind="versions", hash=hashed(changes),domains=sorted(labels),
                                          refs=[x["ref"] for x in changes.values()]))
             included.append(dict(kind="workset", refs=[w.ref, t.ref], hash=hashed(material),
-                                 domains=material["domains"]))
+                                 domains=material["domains"],
+                                 **({"bound_note": True} if w.data.get("note_observations") and
+                                    "note" in material["workset"].get("material", {}) else {})))
         else:
             omitted.append(dict(kind="workset", why="role" if not primary else "ablation"))
         data["conditions"] = dict(**options, authority="operator", owner_epoch=j.epoch)

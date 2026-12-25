@@ -31,59 +31,94 @@ def main(stdscr, args):
         ctx.route("**/*", lambda r: r.continue_() if allowed(r.request.url) and (not args.public_readonly or r.request.method in ("GET","HEAD")) else r.abort())
         page=ctx.new_page()
         top=0; status="ready"; last=None
+        navigation_failed=False
+        last_address=args.url
+
+        def committed(frame):
+            nonlocal navigation_failed, last_address, top
+            if frame == page.main_frame:
+                navigation_failed=not allowed(frame.url)
+                if not navigation_failed:
+                    last_address=frame.url
+                top=0
+
+        def request_failed(request):
+            nonlocal navigation_failed
+            if (request.is_navigation_request() and request.failure!="net::ERR_ABORTED"
+                    and request.frame == page.main_frame):
+                navigation_failed=True
+
+        page.on("framenavigated", committed)
+        page.on("requestfailed", request_failed)
         try:
             page.goto(args.url,wait_until="domcontentloaded",timeout=12000)
-        except Error as exc:
+        except Error:
             # Keep the app alive on ordinary URL/DNS failure; no implicit retry.
-            status="navigation failed: "+clean(str(exc).splitlines()[0])[:120]
+            navigation_failed=True
         navmode=False; address=""
         try:
             while True:
-                try:
-                    tree=page.locator("body").aria_snapshot(timeout=1000)
-                    focus=page.evaluate("""() => {
-                      const e = document.activeElement;
-                      return e && e !== document.body ?
-                        [e.tagName, e.getAttribute('aria-label') || e.innerText ||
-                         e.getAttribute('placeholder') || e.name || ''].join(' ') : 'page';
-                    }""")
-                    rows,cols=stdscr.getmaxyx()
-                    lines=[]
-                    for line in tree.splitlines():
-                        lines += textwrap.wrap(clean(line),max(20,cols-1),replace_whitespace=False) or [""]
-                    end=max(0,len(lines)-max(1,rows-4))
-                    top=min(top,end)
-                    frame=[f"WEB: {page.title()} | {page.url}", f"FOCUS: {clean(focus)}"]+lines[top:top+rows-4]
-                    while len(frame)<rows-2: frame.append("")
-                    frame += [("URL: "+address) if navmode else f"VIEW {top+1}/{max(1,len(lines))} {status}",
-                              "Tab/Enter/type | PgUp/PgDn | Ctrl+L URL | Ctrl+B Back | F8 image | Ctrl+Q quit"]
-                    if frame!=last:
-                        stdscr.erase()
-                        for idx,line in enumerate(frame[:rows]):
-                            try: stdscr.addnstr(idx,0,clean(line),cols-1)
-                            except curses.error: pass
-                        stdscr.refresh()
-                        last=frame
-                except Error:
-                    status="page temporarily unavailable"
+                rows,cols=stdscr.getmaxyx()
+                frame=["WEB: PAGE UNAVAILABLE", "FOCUS: unknown"]
+                footer="Observation unavailable. Use Ctrl+L to navigate or Ctrl+B to go back."
+                if not navigation_failed:
+                    try:
+                        tree=page.locator("body").aria_snapshot(timeout=1000)
+                        focus=page.evaluate("""() => {
+                          const e = document.activeElement;
+                          return e && e !== document.body ?
+                            [e.tagName, e.getAttribute('aria-label') || e.innerText ||
+                             e.getAttribute('placeholder') || e.name || ''].join(' ') : 'page';
+                        }""")
+                        title=page.title()
+                        lines=[]
+                        for line in tree.splitlines():
+                            lines += textwrap.wrap(clean(line),max(20,cols-1),replace_whitespace=False) or [""]
+                        top=min(top,max(0,len(lines)-max(1,rows-4)))
+                        if not navigation_failed:
+                            frame=[f"WEB: {title} | {page.url}", f"FOCUS: {clean(focus)}"]+lines[top:top+rows-4]
+                            footer=f"VIEW {top+1}/{max(1,len(lines))} {status}"
+                    except Error:
+                        # Render the missing view below instead of retaining the old screen.
+                        pass
+                while len(frame)<rows-2: frame.append("")
+                frame += [("URL: "+address) if navmode else footer,
+                          "Tab/Enter/type | PgUp/PgDn | Ctrl+L URL | Ctrl+B Back | F8 image | Ctrl+Q quit"]
+                if frame!=last:
+                    stdscr.erase()
+                    for idx,line in enumerate(frame[:rows]):
+                        try: stdscr.addnstr(idx,0,clean(line),cols-1)
+                        except curses.error: pass
+                    stdscr.refresh()
+                    last=frame
                 try: ch=stdscr.get_wch()
                 except curses.error: continue
                 try:
                     if ch=="\x11": break # ctrl-q
                     if navmode:
                         if ch in ("\r","\n",curses.KEY_ENTER):
-                            target=urljoin(page.url,address)
-                            if allowed(target):
-                                page.goto(target,wait_until="domcontentloaded",timeout=6000)
-                                top=0; status="navigated"
-                            else: status="origin denied"
+                            target=urljoin(last_address,address)
                             navmode=False
+                            if allowed(target):
+                                try:
+                                    page.goto(target,wait_until="domcontentloaded",timeout=6000)
+                                    status="navigated"
+                                except Error:
+                                    navigation_failed=True
+                            else: status="origin denied"
                         elif ch=="\x1b": navmode=False
                         elif ch in (curses.KEY_BACKSPACE,"\x7f","\b"): address=address[:-1]
                         elif isinstance(ch,str) and ch.isprintable() and len(address)<1024: address+=ch
                         continue
                     if ch=="\x0c": navmode=True; address=""; continue # ctrl+l
-                    if ch=="\x02": page.go_back(wait_until="domcontentloaded",timeout=6000); top=0; continue
+                    if ch=="\x02":
+                        try:
+                            page.go_back(wait_until="domcontentloaded",timeout=6000)
+                        except Error:
+                            navigation_failed=True
+                        continue
+                    if navigation_failed:
+                        continue
                     if ch==curses.KEY_F8:
                         # Local evidence only. No model access or network.
                         page.screenshot(path=args.screenshot,timeout=3000)

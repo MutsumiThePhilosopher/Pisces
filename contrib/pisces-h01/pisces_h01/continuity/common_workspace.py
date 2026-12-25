@@ -72,8 +72,9 @@ def intention_text(intent):
 
 def recall_query(g,tid,t,w,now):
     """Explicit local query; otherwise latest fresh addressed signed inbox head."""
+    from .threads import presented_material
     text=" ".join(x for x in (t.data["topic"],t.data["goal"],
-                             w.data["material"].get("note")) if x)[:512]
+                             presented_material(g.j,w.data).get("note")) if x)[:512]
     if text.strip():
         return text,None
     # Only a signed current unified author may use the paired question as a
@@ -303,6 +304,8 @@ def pool(board, items, now, cap, reader=None, audit=None):
     from .association import common_pointer
     result=[]
     for c in items:
+        if c["kind"]=="common_care_concern":
+            continue
         if c["kind"]=="association":
             # The one permitted native-root exception. Do not relabel a raw
             # UUID as a signed workset, recall, belief or reflection.
@@ -315,6 +318,9 @@ def pool(board, items, now, cap, reader=None, audit=None):
         elif c["refs"] and all(ref in j.events and set(j.events[ref]["domains"])<=scope(g) for ref in c["refs"]):
             result.append(c)
     result+=nominations(board,now,reader,audit)
+    if cap:
+        from .care_candidate import candidates as care_candidates
+        result+=care_candidates(board,now)
     require(len(result)<=POOL_LIMIT,"common_nomination_limit")
     return result
 
@@ -345,6 +351,9 @@ def source_current(board, item, thread=None):
     kind,target=item["kind"],item["target"]
     if not g.common_attention:
         return False
+    if kind=="common_care_concern":
+        from .care_candidate import current
+        return current(board,item,thread)
     if kind=="association":
         from .association import common_pointer
         return common_pointer(g,item)
@@ -529,6 +538,10 @@ def carrier(ident,row,thread,proof=None):
         body=dict(hit,match=reader["match"],source_refs=evidence)
     else:
         body=dict(item["data"],source_refs=item["refs"])
+        if item["kind"]=="common_care_concern":
+            body=dict(goal=item["data"]["goal"],source_refs=[
+                r for r in item["refs"] if r!=item["data"].get("authority_ref")],
+                state="internal_candidate_only")
         if item["kind"]=="common_continuation" and item["target"]!=thread:
             body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
         if kind=="explore":

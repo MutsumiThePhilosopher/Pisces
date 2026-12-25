@@ -104,7 +104,8 @@ def impression_stale(j, claim):
         tid = detail["facts"]["thread"]
         current = j.get("workset", tid)
         thread = j.get("thread", tid)
-        if not current or not thread or not set(thread.domains)<=set(current.domains) or j.get("followup", tid):
+        if (not current or not thread or not set(thread.domains)<=set(current.domains)
+                or j.get("followup", tid) or not note_live(j, current.data)):
             return True
         if current.ref not in cited:
             # Identical text may now depend on a newly restricted cause.
@@ -123,17 +124,71 @@ def impression_stale(j, claim):
     return False
 
 
-def image_recall_current(j, ref, tid, domains):
+def note_live(j, work, pending=()):
+    """A bound note needs the exact covered inputs selected by its author."""
+    from .inbox import stream_fence
+    for stream, ident in work.get("note_observations", {}).items():
+        head = j.get("stream", stream)
+        if not head or head.data["id"] != ident or stream_fence(stream) in pending:
+            return False
+    return True
+
+
+def note_actions_live(j, actions, pending=()):
+    """Recheck source-bound commands and their output before reusing native history."""
+    for ident in actions:
+        action = j.get("action", ident)
+        if not action or not note_live(j, action.data, pending):
+            return False
+    return True
+
+
+def feedback_note_actions(j, proofs):
+    return [ident for ident, _ in proofs if j.get("action", ident, required=True).data.get("note_observations")]
+
+
+def presented_note_inputs(j, unit, ids, domains, pending=()):
+    """Resolve model-supplied IDs in this request's signed and delivered deltas."""
+    from .cwm_scope import OBSERVER, REPORT
+    from .inbox import stream_fence
+    ids = unique_ids(ids, 16, 1)
+    manifest = unit["manifest"]
+    require(unit["role"] == "monolith" and unit["state"] == "completed"
+            and unit.get("presented") is not None and not manifest.get("side_draft")
+            and not manifest.get("read_test") and set(ids) <= set(manifest["shown"]), "note_inputs")
+    delivered = {part["id"]: part["refs"] for part in manifest["included"] if part["kind"] == "delta"}
+    bound, refs = {}, []
+    for ident in ids:
+        row = j.get("inbox", ident)
+        require(row and delivered.get(ident) == [row.ref] and set(row.domains) <= set(domains), "note_inputs")
+        obs = row.data["observation"]
+        stream = key("segment", obs["source"], obs["segment"])
+        head = j.get("stream", stream)
+        require(obs["source"] not in ("paired.dm", OBSERVER, REPORT) and obs["threads"] == [unit["thread"]]
+                and obs["phase"] in ("final", "edited") and obs["coverage"] == "covered"
+                and head and head.data["id"] == ident and stream_fence(stream) not in pending, "note_inputs")
+        bound[stream] = ident
+        refs.append(row.ref)
+    return bound, refs
+
+
+def presented_material(j, work):
+    if note_live(j, work):
+        return work["material"]
+    return {field: value for field, value in work["material"].items() if field != "note"}
+
+
+def image_recall_current(j, ref, tid, domains, pending=()):
     row = j.get("workset", tid)
     thread = j.get("thread", tid)
     return bool(row and thread and row.ref == ref and set(row.domains+thread.domains) <= set(domains)
-                and not j.get("followup", tid))
+                and not j.get("followup", tid) and note_live(j, row.data, pending))
 
 
-def image_recall_live(j, domains, sources, claims, intentions=None):
+def image_recall_live(j, domains, sources, claims, intentions=None, *, pending=()):
     """Every shown excerpt and traversed claim still has the same provenance."""
     with j._mutex:
-        if not all(image_recall_current(j,ref,tid,domains) for ref,tid in sources.items()):
+        if not all(image_recall_current(j,ref,tid,domains,pending) for ref,tid in sources.items()):
             return False
         if intentions:
             from .common_workspace import current_intention
@@ -200,12 +255,18 @@ def validate_delta(p):
 
 def validate_work(data):
     fields(data, ("schema", "revision", "coverage", "unavailable", "material", "origins",
-                  "receipts", "versions", "artifacts"))
+                  "receipts", "versions", "artifacts"), ("note_observations",))
     require(data["schema"] == WORK, "workset_version")
     integer(data["revision"], 1)
     fields(data["material"], (), CONTENT)
     if data["material"]:
         validate_delta(data["material"])
+    if "note_observations" in data:
+        bound = data["note_observations"]
+        require(type(bound) is dict and 0 < len(bound) <= 16 and "note" in data["material"], "note_observations")
+        for stream, ident in bound.items():
+            uid(stream)
+            uid(ident)
     require(len(canonical(data).encode()) <= MATERIAL_LIMIT, "workset_full")
     return data
 
@@ -259,12 +320,14 @@ class Threads:
         return tid
 
     def revise(self, tid, expected, delta, *, refs=(), unit=None, receipts=(), versions=None,
-               handoff=False, impression_refs=()):
+               handoff=False, impression_refs=(), note_observations=None, note_inputs=None, pending_inputs=()):
         """A partial material update; retain earlier versions and distinguish inference from result."""
         with self.j._mutex:
-            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs)
+            return self._revise(tid, expected, delta, refs, unit, receipts, versions, handoff,
+                                impression_refs, note_observations, note_inputs, pending_inputs)
 
-    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs):
+    def _revise(self, tid, expected, delta, refs, unit, receipts, versions, handoff, impression_refs,
+                note_observations, note_inputs, pending_inputs):
         p = validate_delta(delta)
         t, w = self.get(tid)
         if t.version != integer(expected, 1):
@@ -274,6 +337,19 @@ class Threads:
         require(t.data["state"] != "archived" and not t.data["waiting"], "thread_held")
         migration = self.j.get("migration", tid)
         require(not migration or migration.data["state"] != "prepared", "migration_frozen")
+        bound = w.data.get("note_observations", {})
+        if note_observations is not None:
+            from .grounded_motivation import observation
+            require(unit is None and not handoff and "note" in p, "note_observations")
+            note_refs = unique_ids(list(note_observations), 16)
+            bound = {}
+            for ref in note_refs:
+                sample = observation(self.j, ref, set(t.domains+w.domains))
+                require(sample and sample[0]["threads"] == [tid], "note_observations")
+                report, _ = sample
+                stream = key("segment", report["source"], report["segment"])
+                bound[stream] = key("input", report["source"], report["segment"], report["revision"])
+            refs = [*refs, *note_refs]
         shown_by_image = set()
         if unit:
             u = self.j.get("unit", uid(unit), required=True)
@@ -295,6 +371,16 @@ class Threads:
         for rid in receipts:
             event = self.j.events[uid(rid)]
             require(event["kind"] in ("action.terminal", "action.reconciled"), "not_receipt")
+        if note_inputs is not None:
+            require(unit and not handoff and "note" in p and len(receipts) == 1, "note_inputs")
+            detail = self.j.detail(receipts[0])
+            receipt = next((entry["data"] for entry in detail["changes"] if entry["collection"] == "action"), {})
+            require(receipt.get("request") == unit and receipt.get("thread") == tid
+                    and receipt.get("state") == "finished" and receipt.get("rc") == 0
+                    and not receipt.get("pending") and not receipt.get("partial"), "note_inputs")
+            bound, evidence = presented_note_inputs(self.j, u.data, list(note_inputs),
+                                                    set(t.domains+w.domains), pending_inputs)
+            refs = [*refs, *evidence]
         source = note_source(w.data)
         if handoff:
             require(unit and receipts and set(p)=={"note"}, "handoff_scope")
@@ -344,10 +430,15 @@ class Threads:
                                   ("artifacts", artifacts, 16)):
             if len(values) > cap:
                 lost.append(dict(section=key_, earlier=w.ref, omitted=len(values)-cap))
-        work = validate_work(dict(w.data, revision=w.version+1, material=materials,
-                                  versions={**w.data["versions"], **(versions or {})},
-                                  receipts=history[-24:], coverage=coverage[-64:],
-                                  artifacts=artifacts[-16:], unavailable=lost))
+        work = dict(w.data, revision=w.version+1, material=materials,
+                    versions={**w.data["versions"], **(versions or {})},
+                    receipts=history[-24:], coverage=coverage[-64:],
+                    artifacts=artifacts[-16:], unavailable=lost)
+        if bound:
+            work["note_observations"] = bound
+        else:
+            work.pop("note_observations", None)
+        validate_work(work)
         changes = [change("thread", tid, t, thread), change("workset", tid, w, work)]
         if "impression" in materials:
             dependency = "impression."+tid
@@ -392,12 +483,19 @@ class Threads:
 
     def portable(self, tid, *, abbreviated=False):
         t, w = self.get(tid)
-        work = w.data if not abbreviated else dict(page=w.data["material"].get("page"),
-                                                    missing="summary_only")
+        material = presented_material(self.j, w.data)
+        work = w.data
+        if abbreviated:
+            work = dict(page=material.get("page"), missing="summary_only")
+        elif "note_observations" in work:
+            work = dict(work, material=material)
+            del work["note_observations"]
         view = dict(thread=tid, revision=t.version, topic=t.data["topic"], goal=t.data["goal"],
                     next_action=t.data["next_action"], workset=work,
                     work_ref=w.ref, thread_ref=t.ref, waiting=t.data["waiting"],
                     domains=sorted(set(t.domains+w.domains)))
-        if not abbreviated and note_source(w.data):
+        if not abbreviated and "note" in material and note_source(w.data):
             view["note_source"] = note_source(w.data)
+        if "note" in w.data["material"] and "note" not in material:
+            view["note_withheld"] = True
         return view

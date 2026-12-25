@@ -9,10 +9,11 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
-from pisces_h01.codec import Rejected,fields,hashed,require
+from pisces_h01 import meter
+from pisces_h01.codec import Rejected,fields,hashed,require,unique_ids
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.providers.deep_history import world_bindings,world_live
-from pisces_h01.continuity.threads import image_recall_live
+from pisces_h01.continuity.threads import image_recall_live,note_actions_live
 
 
 def references(segment):
@@ -20,6 +21,7 @@ def references(segment):
         return None
     return dict(domains=list(segment.domains),sources=dict(segment.recall_sources),
                 claims=dict(segment.recall_claims),world=dict(segment.world_sources),
+                **({"note_actions":sorted(segment.note_actions)} if getattr(segment,"note_actions",()) else {}),
                 **({"intentions":dict(segment.recall_intentions)} if getattr(segment,"recall_intentions",{}) else {}))
 
 
@@ -40,10 +42,17 @@ def validate(activity,previous):
             return False,False,False
         if previous is None:
             return True,True,True
-        fields(previous,("domains","sources","claims","world"),("intentions",))
+        fields(previous,("domains","sources","claims","world"),("intentions","note_actions"))
         require(activity.e["provider"]=="deepseek" and
                 set(previous["domains"])<=set(activity.profile.domains),"image_domains")
-        return (True,image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],previous.get("intentions",{})),
+        actions=unique_ids(previous.get("note_actions",[]),meter.PROTOCOL_ROWS)
+        scoped=all((row:=gate.j.get("action",ident)) and row.data["thread"]==activity.e["thread"]
+                   and (row.data["epoch"],row.data["grant"])==(gate.j.epoch,gate.j.grant)
+                   and set(row.domains)<=set(previous["domains"]) for ident in actions)
+        pending=gate.inbox.deps.pending
+        return (True,scoped and note_actions_live(gate.j,actions,pending)
+                and image_recall_live(gate.j,previous["domains"],previous["sources"],previous["claims"],
+                                      previous.get("intentions",{}),pending=pending),
                 world_live(gate,previous["world"],activity.e,retained=True))
 
 

@@ -21,6 +21,7 @@ from pisces_h01.continuity.providers.deep_history import inspect
 from pisces_h01.continuity.providers.deepseek import (DeepSeek,HTTPResult,SKIPPED,SKIPPED_TIMEOUT,
                                                       verified_results)
 from pisces_h01.continuity.providers.tariff import companion
+from pisces_h01.continuity.threads import feedback_note_actions
 from .native import BASE
 
 
@@ -68,8 +69,10 @@ class Link:
                 record=gate.j.get("action",ident,required=True).data
                 if verified_denial(record,raw):
                     refusals.append([i,record["reason"]])
+        notes=feedback_note_actions(gate.j,proofs)
         self.remote.io.write("flash.results",request=uid(request),grant=e["grant"],
-                             epoch=e["epoch"],session=sid,rows=rows,refusals=refusals)
+                             epoch=e["epoch"],session=sid,rows=rows,refusals=refusals,
+                             **({"note_actions":notes} if notes else {}))
         self.meta[sid]["waiting"]=0
         if rows[-1]["content"]==SKIPPED or not self.checkpoint(sid):
             del self.meta[sid]
@@ -85,7 +88,7 @@ class Link:
 
 
 def feedback(authority,row):
-    fields(row,("op","request","grant","epoch","session","rows"),("refusals",))
+    fields(row,("op","request","grant","epoch","session","rows"),("refusals","note_actions"))
     require(authority.grant.policy_version==MIXED and row["grant"]==authority.grant.id
             and row["epoch"]==authority.admission["epoch"]+1 and
             type(row["rows"]) is list and row["rows"],"feedback_authority")
@@ -96,7 +99,7 @@ def feedback(authority,row):
     for msg in row["rows"]:
         fields(msg,("role","tool_call_id","content"))
         require(msg["role"]=="tool" and type(msg["content"]) is str and len(msg["content"].encode())<=limit,"feedback_content")
-    names=flash.accept_feedback(sid,uid(row["request"]),row["rows"])
+    names=flash.accept_feedback(sid,uid(row["request"]),row["rows"],note_actions=row.get("note_actions", ()))
     # Publish only the capability and exit status of matched, executed tools.
     # A missing projection never changes control flow or a provider receipt.
     with suppress(Exception):

@@ -13,9 +13,12 @@ from dataclasses import dataclass
 from ..codec import canonical, hashed, Rejected, require
 from .inbox import Observation
 from .actions import Result
+from .journal import uuid4
 from .providers.deep_wire import TOOLS
 
 KIND="desktop_io"
+OBSERVATION_UNAVAILABLE="desktop observation unavailable"
+DELIVERY_UNCONFIRMED="desktop delivery unconfirmed"
 DEFINITION=("Operate an operator-enabled synthetic text desktop. First observe; "
             "then open/focus/close or send text/key using that observed generation, focus_epoch and screen revision.",
             "request", "JSON string: op=observe|open|focus|close|input. Observe has no other fields; "
@@ -41,6 +44,23 @@ class Permit:
     apps: tuple[str,...]
 
 
+def confirmed_cursor(journal, thread, generation):
+    """Resume from signed samples for this worker generation and thread."""
+    prefix = f"d.{generation}."
+    cursor = 0
+    for row in journal.items("inbox").values():
+        entry = row.data["observation"]
+        segment = entry["segment"]
+        if (entry["source"] != "desktop.sensor" or entry["domain"] != "synthetic"
+                or entry["threads"] != [thread] or entry["phase"] != "final"
+                or entry["coverage"] not in ("sample", "missing") or not segment.startswith(prefix)):
+            continue
+        sequence = segment[len(prefix):]
+        if sequence.isascii() and sequence.isdecimal():
+            cursor = max(cursor, int(sequence))
+    return cursor
+
+
 class DesktopBridge:
     def __init__(self, gateway, device, permit, *, guard, projector, interval=.12):
         require(gateway.grant.purpose=="synthetic" and gateway.grant.id==permit.grant,
@@ -48,27 +68,42 @@ class DesktopBridge:
         require(bool(permit.apps) and len(set(permit.apps))==len(permit.apps)
                 and all(type(x) is str and x for x in permit.apps),"desktop_app_scope")
         gateway.j.get("thread",permit.thread,required=True)
+        require(not any(row.data["state"]=="unknown" and row.data.get("capability")==KIND
+                        and row.data["grant"]==permit.grant and row.data["thread"]==permit.thread
+                        for row in gateway.j.items("action").values()),"desktop_delivery_unresolved")
         state=device.observe()
         require(set(state["applications"])<=set(permit.apps)
                 and all(w["app"] in permit.apps for w in state["windows"]),"desktop_app_scope")
         self.g,self.device,self.permit,self.guard=gateway,device,permit,guard
         self.project=projector
         self.interval=interval
-        self.cursor=0
+        self.cursor=confirmed_cursor(gateway.j, permit.thread, state["generation"])
+        require(self.cursor <= state["sequence"], "desktop_cursor_regressed")
+        self.outage_segment="d.unavailable."+uuid4()
         self.task=None
         self.fault=None
         self.closed=False
         self.revoked=False
 
-    def allowed(self,unit=None):
+    def permitted(self,unit=None):
         if not self.guard():
             self.revoked=True
-        return (not self.closed and self.fault is None and not self.revoked
+        return (not self.closed and not self.revoked
                 and self.g.grant.id==self.permit.grant and self.g.grant.purpose=="synthetic"
                 and not self.g.draining
                 and (unit is None or unit["grant"]==self.permit.grant
                     and unit["thread"]==self.permit.thread and unit["role"]=="monolith"
                     and set(unit["manifest"]["domains"])=={"synthetic"}))
+
+    def allowed(self,unit=None):
+        return self.permitted(unit) and self.fault is None
+
+    def observe_device(self,**kwargs):
+        try:
+            return self.device.observe(**kwargs)
+        except (OSError,RuntimeError,ValueError):
+            # A read-side failure provides no evidence of the current screen.
+            return None
 
     def start(self):
         require(self.task is None,"desktop_sensor_started")
@@ -86,6 +121,12 @@ class DesktopBridge:
             while not self.closed:
                 if self.allowed():
                     await self.sample()
+                if self.fault in (OBSERVATION_UNAVAILABLE,DELIVERY_UNCONFIRMED):
+                    if self.permitted():
+                        content=canonical(dict(kind="unavailable",reason=self.fault,last_sequence=self.cursor))
+                        await self.g.inbox.receive(Observation("desktop.sensor",self.outage_segment,1,
+                            self.g.j.clock(),content,"synthetic",threads=(self.permit.thread,),coverage="missing"))
+                    return
                 await asyncio.sleep(self.interval)
         except asyncio.CancelledError:
             raise
@@ -97,7 +138,12 @@ class DesktopBridge:
     async def sample(self):
         if not self.allowed():
             return []
-        obs=await asyncio.to_thread(self.device.observe,since=self.cursor)
+        obs=await asyncio.to_thread(self.observe_device,since=self.cursor)
+        if not self.allowed():
+            return []
+        if obs is None:
+            self.fault=OBSERVATION_UNAVAILABLE
+            return []
         seq=obs["sequence"]
         if seq==self.cursor:
             return []
@@ -129,8 +175,11 @@ class DesktopBridge:
         return ids
 
     def dispatch(self,unit,value):
-        if not self.allowed(unit):
+        if not self.permitted(unit):
             return Result(125,stderr="desktop scope disabled or revoked").raw()
+        if self.fault:
+            reason=self.fault if self.fault in (OBSERVATION_UNAVAILABLE,DELIVERY_UNCONFIRMED) else "desktop disabled"
+            return Result(125,stderr=reason).raw()
         try:
             req=json.loads(value)
             if not isinstance(req,dict):
@@ -146,12 +195,14 @@ class DesktopBridge:
                     raise ValueError("input_shape")
             elif op not in exact or set(req)!=exact[op]:
                 raise ValueError("operation_shape")
+            state=self.observe_device()
+            if state is None:
+                self.fault=OBSERVATION_UNAVAILABLE
+                return Result(125,stderr=self.fault).raw()
             if op=="observe":
-                state=self.device.observe()
                 # Expose only operator-authorized launch labels.
                 state=dict(state,applications=[x for x in state["applications"] if x in self.permit.apps])
                 return Result(0,stdout=canonical(self.project(state))).raw()
-            state=self.device.observe()
             if req["generation"]!=state["generation"] or req["focus_epoch"]!=state["focus_epoch"]:
                 return Result(125,stderr="stale_desktop").raw()
             if not self.allowed(unit):
@@ -201,10 +252,13 @@ async def execute(launch,unit,item,ident):
         else:
             raw=bridge.dispatch(unit,item["value"])
     except DeliveryUnknown:
+        bridge.fault=DELIVERY_UNCONFIRMED
         await broker.record(ident,"unknown",reason="unconfirmed_desktop_input",ended=broker.j.clock())
         raise Rejected("desktop_delivery_unknown")
     except Exception:
         # Once dispatch entered, an unexpected exception may follow an effect.
+        if bridge is not None:
+            bridge.fault=DELIVERY_UNCONFIRMED
         await broker.record(ident,"unknown",reason="unconfirmed_desktop_worker",ended=broker.j.clock())
         raise Rejected("desktop_delivery_unknown")
     await broker.record(ident,"finished" if raw["rc"]==0 else "failed",rc=raw["rc"],

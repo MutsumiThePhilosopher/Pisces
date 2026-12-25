@@ -1,0 +1,17 @@
+test_pending_revoke_regrant_and_cold_owner_epoch (experiments.care_loop.test_review_generation.ReviewGeneration.test_pending_revoke_regrant_and_cold_owner_epoch) ... ok
+test_old_review_becomes_live_again (experiments.care_loop.test_review_generation_probe.ReviewGenerationProbe.test_old_review_becomes_live_again) ... ok
+test_current_scoped_and_withdrawn_even_before_refresh (experiments.care_loop.test_native_workspace_candidate.SafeCandidate.test_current_scoped_and_withdrawn_even_before_refresh) ... ok
+test_common_generation_drives_two_distinct_backend_packets (test_common_board_native.NativeCommonBoard.test_common_generation_drives_two_distinct_backend_packets) ... ok
+test_common_mode_rejects_paired_instead_of_bypassing_it (test_common_board_native.NativeCommonBoard.test_common_mode_rejects_paired_instead_of_bypassing_it) ... ok
+test_default_keeps_legacy_request_elections (test_common_board_native.NativeCommonBoard.test_default_keeps_legacy_request_elections) ... ok
+test_mixed_inbox_cursor_never_downgrades_a_later_revision (test_common_board_native.NativeCommonBoard.test_mixed_inbox_cursor_never_downgrades_a_later_revision) ... ok
+test_different_question_does_not_create_a_second_vote (test_cognition_attention.AttentionTest.test_different_question_does_not_create_a_second_vote) ... ok
+test_duplicate_and_atomic_group (test_cognition_attention.AttentionTest.test_duplicate_and_atomic_group) ... ok
+test_loser_waiting_age_and_byte_budget (test_cognition_attention.AttentionTest.test_loser_waiting_age_and_byte_budget) ... ok
+test_scope_and_read_only_projection (test_cognition_attention.AttentionTest.test_scope_and_read_only_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 33.172s
+
+OK
+REGRANT_NEGATIVE pre/revoke/regrant: ((True, True), (False, False), (True, True)) result_usable= True

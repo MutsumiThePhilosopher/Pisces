@@ -193,11 +193,13 @@ class Transcript:
     recall_claims: dict=field(default_factory=dict,repr=False)
     recall_intentions: dict=field(default_factory=dict,repr=False)
     world_sources: dict=field(default_factory=dict,repr=False)
+    note_actions: set=field(default_factory=set,repr=False)
 
-    def recall_live(self,journal):
-        from ..threads import image_recall_live
-        return not self.recall_sources or (journal is not None and
-            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims,self.recall_intentions))
+    def recall_live(self,journal,*,pending=()):
+        from ..threads import image_recall_live, note_actions_live
+        return not (self.recall_sources or self.note_actions) or (journal is not None and
+            image_recall_live(journal,self.domains,self.recall_sources,self.recall_claims,self.recall_intentions,
+                              pending=pending) and note_actions_live(journal,self.note_actions,pending))
 
     def delta(self,packet,native):
         e=packet.envelope
@@ -238,6 +240,12 @@ class Transcript:
         self.watermark=e["seq"]
         self.withdrawal_version=packet.manifest.get("withdrawal_version",0)
         for part in packet.manifest.get("included",()):
+            if part["kind"]=="native":
+                self.note_actions.update(part.get("note_actions",()))
+            if part["kind"]=="workset" and part.get("bound_note"):
+                self.recall_sources[part["refs"][0]]=e["thread"]
+            if part["kind"]=="shared_working_memory" and part["view"].get("bound_note"):
+                self.recall_sources[part["view"]["work_ref"]]=part["view"]["thread"]
             if part["kind"]=="image_workspace":
                 self.recall_sources.update(part.get("recall_sources",part.get("recalls",{})))
                 self.recall_claims.update(part.get("recall_claims",{}))
@@ -245,7 +253,7 @@ class Transcript:
         self.world_sources.update(world_bindings(packet.manifest))
         self.previous,self.native_versions,_=checks
 
-    def receipts(self,request,rows):
+    def receipts(self,request,rows,*,note_actions=()):
         require(self.tools and self.origin==request and self.pending and self.anchor==hashed(self.messages)
                 and tuple(v["tool_call_id"] for v in rows)==self.pending,"feedback_scope")
         updated=self.messages+rows
@@ -258,6 +266,7 @@ class Transcript:
             if item["name"]=="sandbox_job":
                 versions[key,"assistant"]=hashed(item["value"])
         self.tool_versions.update(versions)
+        self.note_actions.update(note_actions)
         self.messages=updated
         self.anchor=hashed(updated)
         self.pending=()
@@ -271,6 +280,7 @@ class Transcript:
         self.recall_claims.clear()
         self.recall_intentions.clear()
         self.world_sources.clear()
+        self.note_actions.clear()
         self.pending=()
         self.anchor=None
         if self.timer:

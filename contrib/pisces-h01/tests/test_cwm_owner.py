@@ -564,6 +564,45 @@ class PairedSources(AsyncCase):
         self.assertNotIn("conflicts", data["cwm_review"])
         self.assertEqual([x["source_ref"] for x in data["cwm_review"]["reports"]], [positive])
 
+    def test_withdrawn_reports_free_space_for_the_next_current_cited_report(self):
+        with self.session() as r:
+            define(r, "open_state")
+            reports = [r.report(atom("open_state", place), self.control.root, "schedule", "entry")
+                       for place in ("north", "south", "east", "west", "central")]
+        self.cite(*reports)
+        self.project()
+        packet, data, rows = self.packet()
+        self.assertEqual([x["source_ref"] for x in data["cwm_review"]["reports"]], reports[:4])
+        job = self.complete(packet, rows)
+
+        with self.session() as r:
+            r.contract([reports[0]], "withdrawn")
+        self.assertFalse(self.g.valid(job.u))
+        self.project()
+
+        new_packet, data, _ = self.packet()
+        self.assertEqual([x["source_ref"] for x in data["cwm_review"]["reports"]], reports[1:])
+        self.assertEqual(new_packet.manifest["cwm_witnesses"]["reports"], sorted(reports[1:]))
+        self.assertEqual(self.j.checksum(), replay(self.control).checksum())
+
+    def test_atomic_report_correction_requires_a_cited_withdrawal_parent(self):
+        with self.session() as r:
+            define(r, "open_state")
+            old = r.report(atom("open_state", "west"), self.control.root, "schedule", "entry")
+            current = r.report(atom("open_state", "east"), self.control.root, "schedule",
+                               "corrected", withdraw=[old])
+        self.cite(current)
+        self.project()
+        _, data, _ = self.packet()
+        self.assertNotIn("reports", data.get("cwm_review", {}))
+
+        self.cite(old, current)
+        self.project()
+        packet, data, _ = self.packet()
+        self.assertEqual([x["source_ref"] for x in data["cwm_review"]["reports"]], [current])
+        self.assertEqual(packet.manifest["cwm_witnesses"]["reports"], [current])
+        self.assertNotIn(old, canonical(data["cwm_review"]))
+
     def test_no_citation_and_different_focus_are_not_consent(self):
         ids = self.predict()
         other = self.threads.open()

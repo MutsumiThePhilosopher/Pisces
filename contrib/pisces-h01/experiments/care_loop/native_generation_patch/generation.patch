@@ -1,0 +1,358 @@
+--- a/pisces_h01/continuity/care_candidate.py
++++ b/pisces_h01/continuity/care_candidate.py
+@@ -1,8 +1,9 @@
+ """Default-off synthetic native nomination adapter, not production authority."""
+ from dataclasses import dataclass
+ from math import isfinite
+-from ..codec import key,hashed,uid,Rejected,parse
++from ..codec import key,hashed,uid,Rejected,parse,canonical
+ from .grounded_motivation import observation
++from .journal import parents
+ 
+ KIND="common_care_concern"
+ SOURCE="synthetic.care-observation"
+@@ -18,6 +19,7 @@
+     content_hashes:tuple
+     priority:float
+     expires_at:int
++    authority_ref:str|None=None
+ 
+ def active(g):
+     return bool(getattr(g,"care_reviews",None) is not None and
+@@ -32,6 +34,44 @@
+ def _label(value,limit=160):
+     return type(value) is str and 0<len(value)<=limit and value.isprintable()
+ 
++REVIEW_SOURCE="synthetic.care-review"
++
++def authority_coordinate(thread,subject,scope,goal):
++    segment=key("care-review",thread,subject,scope,goal)
++    return segment,"care.review."+segment
++
++def _authorization(board,review,now):
++    """Strict generation is a synthetic fixture observer, not real user permission."""
++    j,g=board.j,board.g
++    ref=uid(review.authority_ref)
++    event=j.events.get(ref)
++    if (not event or event["kind"]!="inbox.ingested" or event["mode"]!="actual"
++            or event["epoch"]!=j.epoch or event["grant"]!=j.grant
++            or set(event["domains"])!={"synthetic"} or event["ingested"]>now):
++        return None
++    detail=j.detail(ref)
++    entries=[c for c in detail["changes"] if c["collection"]=="inbox"]
++    if len(entries)!=1 or set(parents(event,detail))!={j.control.root}:return None
++    entry,=entries
++    raw=entry["data"]["observation"]
++    segment,resource=authority_coordinate(review.thread,review.subject,review.scope,review.goal)
++    row=j.get("inbox",entry["id"])
++    head=j.get("stream",key("segment",REVIEW_SOURCE,segment))
++    if (not row or row.ref!=ref or not head or head.data["id"]!=entry["id"]
++            or raw["source"]!=REVIEW_SOURCE or raw["segment"]!=segment
++            or raw["domain"]!="synthetic" or raw["phase"] not in ("final","edited")
++            or raw["coverage"]!="covered" or raw["threads"]!=[review.thread]
++            or raw["refs"] or raw["effects"]!=[resource]):
++        return None
++    generation=raw["revision"]
++    expected=dict(schema="pisces.care.synthetic-review/1",grant=j.grant,epoch=j.epoch,
++                  thread=review.thread,subject=review.subject,scope=review.scope,
++                  goal=review.goal,allowed=True,generation=generation)
++    if canonical(parse(raw["content"],8192))!=canonical(expected):return None
++    version=g.inbox.deps.version(resource)
++    if not g.inbox.deps.valid({resource:version}):return None
++    return (ref,generation,resource,version)
++
+ def _one(board,review,now):
+     from .workspace import optional
+     j,g=board.j,board.g
+@@ -82,11 +122,20 @@
+     expires=min(review.expires_at,min(j.events[r]["ingested"]+g.cfg.fresh_ms
+                 for r in review.refs),*valid_until)
+     if expires<=now:return None
++    strict=g.care_review_epoch
++    authority=_authorization(board,review,now) if strict else None
++    if strict and not authority or not strict and review.authority_ref is not None:return None
+     proof=hashed([j.grant,j.epoch,review.thread,review.subject,review.scope,review.goal,
+-                  list(review.refs),list(review.content_hashes),review.expires_at])
++                  list(review.refs),list(review.content_hashes),review.expires_at,
++                  *([authority[0],authority[1]] if authority else [])])
+     data=dict(goal=review.goal,review_digest=proof)
+-    item=optional(KIND,data,list(review.refs),changed,review.priority)
++    sources=list(review.refs)
++    if authority:
++        data.update(authority_ref=authority[0],authority_generation=authority[1])
++        sources.append(authority[0])
++    item=optional(KIND,data,sources,changed,review.priority)
+     item.update(id=key("native-care-candidate",proof),target=review.thread,expires_at=expires)
++    if authority:item["care_dependency"]={authority[2]:authority[3]}
+     return item
+ 
+ def candidates(board,now):
+--- a/pisces_h01/continuity/gateway.py
++++ b/pisces_h01/continuity/gateway.py
+@@ -127,7 +127,7 @@
+ class Gateway:
+     def __init__(self, journal, controls, providers, *, inbox=None, mirror=None,
+                  workspace=None, horizon=None, multi_reflections=False, local_read_trials=False,
+-                 common_attention=False, memory_encoder=None, care_reviews=None):
++                 common_attention=False, memory_encoder=None, care_reviews=None, care_review_epoch=False):
+         self.j, self.controls, self.grant = journal, controls, controls.grant
+         self.providers, self.mirror = providers, mirror
+         self.cfg = self.grant.scheduling
+@@ -177,6 +177,10 @@
+         self.multi_reflections=multi_reflections or self.native_reflections
+         self.common_attention=common_attention
+         self.care_reviews=care_reviews
++        self.care_review_epoch=care_review_epoch
++        require(type(care_review_epoch) is bool and (not care_review_epoch or care_reviews is not None
++                and not self.cfg.image_recall),
++                "care_generation_scope")
+         if care_reviews is not None:
+             from .care_candidate import active as care_active
+             require(callable(care_reviews) and care_active(self) and workspace is True
+@@ -200,6 +204,7 @@
+         self.ledger = Ledger(journal, controls, admit=lambda: not self.draining)
+         self.previous_feedback = None
+         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
++        self.inbox.care_review_epoch=care_review_epoch
+         if workspace is True:
+             from .workspace import Workspace
+             workspace = Workspace(self)
+--- a/pisces_h01/continuity/workspace.py
++++ b/pisces_h01/continuity/workspace.py
+@@ -73,7 +73,12 @@
+     """
+     if item["kind"]=="common_care_concern":
+         require(uid(item["target"]) and all(uid(r) for r in item["refs"])
+-                and set(item["data"])=={"goal","review_digest"},"care_candidate_pointer")
++                and set(item["data"]) in ({"goal","review_digest"},
++                    {"goal","review_digest","authority_ref","authority_generation"}),
++                "care_candidate_pointer")
++        if "authority_ref" in item["data"]:
++            require(item["data"]["authority_ref"]==item["refs"][-1],
++                    "care_authority_pointer")
+         item=dict(item,refs=["source"]*len(item["refs"]),target="reader",
+                   data=dict(goal=item["data"]["goal"],review_digest="verified-review"))
+     elif item["kind"]=="association":
+@@ -748,6 +753,7 @@
+                                         reason="expired",revision=version,source=refs_[0],inputs={}))
+                                     continue
+                                 dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
++                                dependencies.update(c.get("care_dependency",{}))
+                                 if not self.g.inbox.deps.valid(dependencies):
+                                     decision.append(dict(id=i,kind=c["kind"],score=c["score"],
+                                         reason="expired",revision=version,source=refs_[0],inputs={}))
+--- a/pisces_h01/continuity/common_workspace.py
++++ b/pisces_h01/continuity/common_workspace.py
+@@ -538,8 +538,9 @@
+     else:
+         body=dict(item["data"],source_refs=item["refs"])
+         if item["kind"]=="common_care_concern":
+-            body=dict(goal=item["data"]["goal"],source_refs=item["refs"],
+-                      state="internal_candidate_only")
++            body=dict(goal=item["data"]["goal"],source_refs=[
++                r for r in item["refs"] if r!=item["data"].get("authority_ref")],
++                state="internal_candidate_only")
+         if item["kind"]=="common_continuation" and item["target"]!=thread:
+             body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
+         if kind=="explore":
+--- a/pisces_h01/continuity/inbox.py
++++ b/pisces_h01/continuity/inbox.py
+@@ -116,6 +116,10 @@
+         self.changed = asyncio.Event()
+ 
+     def visible(self, record):
++        if getattr(self,"care_review_epoch",False):
++            from .care_candidate import REVIEW_SOURCE
++            if record.data["observation"]["source"]==REVIEW_SOURCE:
++                return False
+         from .cwm_scope import OBSERVER, REPORT
+         return (record.data["observation"]["source"] not in (OBSERVER, REPORT)
+                 or self.cwm is not None and self.cwm.visible(record))
+--- /dev/null
++++ b/experiments/care_loop/test_review_generation_probe.py
+@@ -0,0 +1,73 @@
++"""Negative fixture: signed synthetic review revoke/regrant within one native owner."""
++from dataclasses import replace
++from continuity_fixture import AsyncCase,invoke
++from pisces_h01.codec import canonical,hashed,key
++from pisces_h01.continuity.care_candidate import CareReview,KIND
++from pisces_h01.continuity.grounded_motivation import observation
++from pisces_h01.continuity.inbox import Observation
++from test_workspace import continuity
++from .native_projection import TypedSample,SOURCE,encode_sample
++from .test_native_workspace_candidate import SafeCandidate as Setup
++
++class ReviewGenerationProbe(AsyncCase):
++    settings={"identity_scope":"informed_test"}
++    opts=Setup.opts
++
++    def test_old_review_becomes_live_again(self):
++        grant_head=[None]
++        reviews=[]
++        def callback():
++            if grant_head[0] is None:return ()
++            jj=journal[0]
++            head=jj.get("stream",key("segment","synthetic.care-review","care.review"))
++            row=jj.get("inbox",head.data["id"]) if head else None
++            if not row or row.ref!=grant_head[0]:return ()
++            import json
++            return tuple(reviews) if json.loads(row.data["observation"]["content"])["allowed"] else ()
++        journal=[]
++        opts=self.opts()
++        opts["options"]["care_reviews"]=callback
++        async def run(j,thread,g,p):
++            journal.append(j)
++            sample=TypedSample("fixture-owner","care-scope","draft",None)
++            content=encode_sample(sample)
++            raw=Observation(SOURCE,"care.subject",1,self.clock(),content,"synthetic",
++                            phase="final",coverage="covered",threads=(thread,))
++            await g.inbox.receive(raw)
++            ref=j.get("inbox",raw.id).ref
++            review=CareReview(thread,sample.subject,sample.scope,"Check draft",(ref,),
++                              (hashed(content),),1,self.clock()+100000)
++            reviews.append(review)
++            def control(revision,allowed):
++                return Observation("synthetic.care-review","care.review",revision,self.clock(),
++                                   canonical(dict(allowed=allowed,generation=revision)),
++                                   "synthetic",phase="final" if revision==1 else "edited",
++                                   coverage="covered",threads=(thread,))
++            async def write(revision,allowed):
++                ctrl=control(revision,allowed)
++                await g.inbox.receive(ctrl)
++                grant_head[0]=j.get("inbox",ctrl.id).ref
++            await write(1,True)
++            board=g.compiler.workspace
++            await board.update(reader=thread);await board.drain()
++            cid,=[i for i in j.get("cursor","board").data["selected"]
++                  if j.get("workspace",i).data["content"]["kind"]==KIND]
++            row=j.get("workspace",cid)
++            observed=[]
++            async def pending(pkt,activity,wire):
++                pre=board.alive(row,cid),g.valid(pkt.envelope,allow_pending=True)
++                await write(2,False)
++                revoked=board.alive(row,cid),g.valid(pkt.envelope,allow_pending=True)
++                await write(3,True)
++                regranted=board.alive(row,cid),g.valid(pkt.envelope,allow_pending=True)
++                observed.append((pre,revoked,regranted))
++                return "Synthetic result"
++            p.respond=pending
++            result=await g.submit(invoke(thread,preferred_backend="codex"))
++            self.assertEqual(len(observed),1)
++            self.assertEqual(observed[0],((True,True),(False,False),(True,True)))
++            self.assertTrue(result.usable)
++            print("REGRANT_NEGATIVE pre/revoke/regrant:",observed[0],
++                  "result_usable=",result.usable)
++            self.assertFalse(j.items("action"))
++        self.drive(run,**opts)
+--- /dev/null
++++ b/experiments/care_loop/test_review_generation.py
+@@ -0,0 +1,109 @@
++"""Strict synthetic signed review generation and actual native epoch restart."""
++import asyncio
++from dataclasses import replace
++from continuity_fixture import AsyncCase,invoke,Provider
++from pisces_h01.codec import canonical,hashed
++from pisces_h01.continuity.care_candidate import CareReview,KIND,authority_coordinate,REVIEW_SOURCE
++from pisces_h01.continuity.journal import Journal,replay
++from pisces_h01.continuity.inbox import Observation
++from test_workspace import continuity
++from .native_projection import TypedSample,SOURCE,encode_sample
++from . import test_native_workspace_path as fixtures
++
++class ReviewGeneration(AsyncCase):
++    settings={"identity_scope":"informed_test"}
++    opts=fixtures.NativeWorkspaceBoundary.opts
++
++    def test_pending_revoke_regrant_and_cold_owner_epoch(self):
++        reviews=[]
++        def opts():
++            x=self.opts()
++            x["options"].update(care_reviews=lambda:tuple(reviews),care_review_epoch=True)
++            return x
++        def current_card(j):
++            return [(i,j.get("workspace",i)) for i in j.get("cursor","board").data["selected"]
++                    if j.get("workspace",i).data["content"]["kind"]==KIND]
++        async def grant(j,g,r,revision,allowed):
++            segment,resource=authority_coordinate(r.thread,r.subject,r.scope,r.goal)
++            data=dict(schema="pisces.care.synthetic-review/1",grant=j.grant,epoch=j.epoch,
++                      thread=r.thread,subject=r.subject,scope=r.scope,goal=r.goal,
++                      allowed=allowed,generation=revision)
++            raw=Observation(REVIEW_SOURCE,segment,revision,self.clock(),canonical(data),
++                            "synthetic",phase="final" if revision==1 else "edited",
++                            coverage="covered",threads=(r.thread,),effects=(resource,))
++            await g.inbox.receive(raw)
++            return replace(r,authority_ref=j.get("inbox",raw.id).ref)
++        async def run():
++            async with self.env(**opts()) as (j,thread,g,p):
++                sample=TypedSample("fixture-owner","care-scope","draft",None)
++                content=encode_sample(sample)
++                raw=Observation(SOURCE,"care.subject",1,self.clock(),content,"synthetic",
++                                phase="final",coverage="covered",threads=(thread,))
++                await g.inbox.receive(raw)
++                ref=j.get("inbox",raw.id).ref
++                r=CareReview(thread,sample.subject,sample.scope,"Check draft",(ref,),
++                            (hashed(content),),1,self.clock()+100000)
++                first=await grant(j,g,r,1,True)
++                reviews[:]=[first]
++                board=g.compiler.workspace
++                await board.update(reader=thread);await board.drain()
++                (cid,row),=current_card(j)
++                self.assertTrue(board.alive(row,cid))
++                ok=await g.submit(invoke(thread,preferred_backend="codex"))
++                self.assertTrue(ok.usable)
++                pkt0,wire0=p.calls[-1]
++                self.assertNotIn("pisces.care.synthetic-review/1",str(wire0))
++                self.assertNotIn(first.authority_ref,str(wire0))
++                self.assertTrue(g.valid(pkt0.envelope))
++                observed=[]
++                async def pending(pkt,activity,wire):
++                    cards=continuity(wire)["image_workspace"]
++                    c,=[c for c in cards if c["kind"]==KIND]
++                    self.assertNotIn(first.authority_ref,c["body"]["source_refs"])
++                    self.assertNotIn("pisces.care.synthetic-review/1",str(wire))
++                    self.assertTrue(g.valid(pkt.envelope,allow_pending=True))
++                    await grant(j,g,first,2,False)
++                    self.assertFalse(board.alive(row,cid))
++                    self.assertFalse(g.valid(pkt.envelope,allow_pending=True))
++                    latest=await grant(j,g,first,3,True)
++                    reviews[:]=[latest]
++                    self.assertFalse(board.alive(row,cid))
++                    self.assertFalse(g.valid(pkt.envelope,allow_pending=True))
++                    observed.append(pkt)
++                    return "Synthetic result cannot reuse old grant"
++                p.respond=pending
++                result=await g.submit(invoke(thread,preferred_backend="codex"))
++                self.assertEqual(len(observed),1)
++                self.assertFalse(result.usable)
++                self.assertFalse(g.valid(observed[0].envelope))
++                p.respond=None
++                await board.update(reader=thread);await board.drain()
++                (new_id,new_row),=current_card(j)
++                self.assertNotEqual(cid,new_id)
++                self.assertTrue(board.alive(new_row,new_id))
++                fresh=await g.submit(invoke(thread,preferred_backend="codex"))
++                self.assertTrue(fresh.usable)
++                last=p.calls[-1][0]
++                old_grant,old_epoch=j.grant,j.epoch
++                self.assertFalse(j.items("action"))
++            # A completely new Journal/owner/Grant/Gateway. Prior host review is
++            # still supplied, but its old signed epoch cannot authorize a card.
++            async with self.env(**opts()) as (j,_,g,p):
++                self.assertGreater(j.epoch,old_epoch)
++                self.assertNotEqual(j.grant,old_grant)
++                board=g.compiler.workspace
++                await board.update(reader=thread);await board.drain()
++                self.assertFalse(current_card(j))
++                self.assertFalse(g.valid(last.envelope))
++                latest=await grant(j,g,reviews[0],4,True)
++                reviews[:]=[latest]
++                await board.update(reader=thread);await board.drain()
++                (cid2,row2),=current_card(j)
++                self.assertNotEqual(new_id,cid2)
++                self.assertTrue(board.alive(row2,cid2))
++                fresh=await g.submit(invoke(thread,preferred_backend="codex"))
++                self.assertTrue(fresh.usable)
++                self.assertFalse(j.items("action"))
++                self.assertFalse(g.ledger.pending())
++                self.assertEqual(replay(self.control).checksum(),j.checksum())
++        asyncio.run(asyncio.wait_for(run(),90))

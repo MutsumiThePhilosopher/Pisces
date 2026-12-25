@@ -25,16 +25,32 @@ def _raw(r,ref):
 def _held(ref,why):
     return dict(source_ref=ref,status="held",category="unknown",reason=why,truth_verified=False)
 
-def _claim(r,ref,e,allowed):
+def _withdrawal_parents(r, ref, claim, cited):
+    """Verify cited reports withdrawn by this correction without presenting them."""
+    verified = set()
+    for parent in set(claim["payload"].get("withdraw", ())) & cited & set(claim["causal_refs"]):
+        if not r.db.execute("""SELECT 1 FROM evidence WHERE id=? AND created_ref=?
+                AND NOT active AND withdrawn_by=? AND owner='operator' AND access_scope='identity'
+                AND class IN ('external_report','document_claim')""", (parent, parent, ref)).fetchone():
+            continue
+        original = _raw(r, parent)
+        if original["kind"] == "h01.evidence.changed" and original["producer"] == "operator":
+            verified.add(parent)
+    return verified
+
+
+def _claim(r,ref,e,allowed,*,cited):
     p=e["payload"];kind=e["kind"];root=r.control.root
     if not e.get("causal_refs"):return _held(ref,"missing_causal_parent")
     if kind=="h01.evidence.changed"and e["producer"]=="operator":
         if "prop"not in p:return _held(ref,"withdrawal_operation_not_claim")
         category=p.get("class")
         require(category in ("external_report","document_claim"),"cwm_claim_class")
-        # Parent anchor either known root or another separately authorized,
-        # verified actual native source. Never export report's hidden parent.
-        if not set(e["causal_refs"])<={root,*allowed}:return _held(ref,"source_parent_not_admitted")
+        # A cited report withdrawn in the same event can verify the revision
+        # without occupying a current report slot or entering the packet.
+        missing = set(e["causal_refs"]) - {root, *allowed}
+        if missing and not missing <= _withdrawal_parents(r, ref, e, cited):
+            return _held(ref,"source_parent_not_admitted")
         who=p["source_id"]
     elif kind=="h01.belief.proposed"and e["producer"]=="model":
         if "prop"not in p:return _held(ref,"withdrawal_operation_not_claim")
@@ -92,10 +108,11 @@ class NativeAttributedRead:
                 "cwm_claim_budget")
         j,g,profile=self.reader._context()
         from .cwm_scope import checked
-        checked(g, self.reader.inv.thread)
         require(all(m.thread==self.reader.inv.thread and m.domain==j._domain and m.domain in profile.domains for m in self.sources),
                 "cwm_claim_scope")
         with j._mutex:
+            basis = checked(g, self.reader.inv.thread)
+            cited = set(basis.refs) if basis else set()
             frame=common.frame(self.reader.board,self.reader.inv,profile,slots=self.reader.slots,byte_cap=self.reader.byte_cap)
             coord=self.reader._coordinate(j,frame["event"])
             mappings={(m.source,m.segment):m for m in self.sources};admitted={}
@@ -133,7 +150,7 @@ class NativeAttributedRead:
                             remaining-=len(part["facts"])
                             items.append(dict(category="instrumented_observation",observation=part))
                         else:
-                            claim=_claim(self.reader.r,ref,e,set(verified));items.append(claim);all_claims.append(claim)
+                            claim=_claim(self.reader.r,ref,e,set(verified),cited=cited);items.append(claim);all_claims.append(claim)
                     except (Rejected,ValueError,KeyError,TypeError,AttributeError):
                         items.append(_held(ref,"local_source_unavailable"))
                 sources.append(dict(source=m.source,segment=m.segment,status="admitted_carrier",carrier=c,items=items,omitted_records=omitted))

@@ -1,0 +1,2 @@
+# Post-DEV diagnostic (not confirmatory)
+The main temporal run suppresses both arms when goal_status=handled. This may be a schema-change confound, not evidence of completion understanding. Preserve frozen main outputs. On same previously revealed DEV worlds, change only authorized later observation from goal_status=handled to goal_status=ongoing (same key/time/source/reference), and compare. If ongoing also suppresses, mark goal-completion criterion PARTIAL/FAIL: no semantic discrimination.

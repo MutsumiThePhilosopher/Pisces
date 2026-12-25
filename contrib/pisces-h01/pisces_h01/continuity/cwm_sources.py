@@ -44,7 +44,9 @@ def collect(r, basis):
             continue
         kind = event["kind"]
         if kind == "evidence.changed" and event["producer"] == "operator" and len(reports) < 4:
-            if r.db.execute("""SELECT 1 FROM evidence WHERE id=? AND owner='operator'
+            # The current carrier has four slots. A withdrawn report remains
+            # in native history and must not displace a current report.
+            if r.db.execute("""SELECT 1 FROM evidence WHERE id=? AND active AND owner='operator'
                     AND access_scope='identity' AND class IN ('external_report','document_claim')""",
                     (ref,)).fetchone() and set(json.loads(event["refs"])) <= {root, *basis.refs}:
                 reports.append((ref, event["occurred"]))

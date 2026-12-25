@@ -71,7 +71,17 @@ def sensitive_card(item, *, verified_probe=False):
     Validate generated commands and typed projection references independently.
     Preserve all author fields and validate the unmodified item with journal.safe.
     """
-    if item["kind"]=="association":
+    if item["kind"]=="common_care_concern":
+        require(uid(item["target"]) and all(uid(r) for r in item["refs"])
+                and set(item["data"]) in ({"goal","review_digest"},
+                    {"goal","review_digest","authority_ref","authority_generation"}),
+                "care_candidate_pointer")
+        if "authority_ref" in item["data"]:
+            require(item["data"]["authority_ref"]==item["refs"][-1],
+                    "care_authority_pointer")
+        item=dict(item,refs=["source"]*len(item["refs"]),target="reader",
+                  data=dict(goal=item["data"]["goal"],review_digest="verified-review"))
+    elif item["kind"]=="association":
         refs=item["refs"]
         data=item["data"]
         require(len(refs)==2 and all(uid(x) for x in refs)
@@ -447,7 +457,10 @@ class Workspace:
         j, data = self.j, row.data
         now = j.clock()
         item=data["content"]
-        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection"):
+        if item["kind"]=="common_care_concern" and ident!=key(
+                "native-care-candidate",item["data"].get("review_digest")):
+            return False
+        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern"):
             if self.g.common_attention:
                 from .common_workspace import source_current
                 if not source_current(self,item):
@@ -494,6 +507,9 @@ class Workspace:
                 # activation has its own verified path in CognitiveLoop.frame.
                 continue
             if not self.alive(row,ident) or not set(row.domains)<=set(backend.domains):
+                continue
+            if row.data["content"]["kind"]=="common_care_concern" and (
+                    role!="monolith" or row.data["content"]["target"]!=tid):
                 continue
             if role == "responder":
                 # History in the Paired channel is scoped by the native responder.
@@ -694,6 +710,16 @@ class Workspace:
                     # from the newly authorized owner, not stale broadcast
                     # authority. Their old epoch cannot consume eligibility.
                     same = False
+                care_lifetime = None
+                if (same and c["kind"] == "common_care_concern" and previous.data["epoch"] == j.epoch
+                        and previous.data["boot"] == j.boot and previous.data["at"] <= now):
+                    from .scope import RETRACTIONS
+                    previous_fence = previous.data["dependencies"].get(RETRACTIONS)
+                    if previous_fence is not None and previous_fence != self.g.inbox.deps.version(RETRACTIONS):
+                        # A global retirement fences the former publication. Recheck
+                        # the exact evidence below before issuing a current proof.
+                        care_lifetime = previous.data
+                        same = False
                 reason = c["reason"]
                 try:
                     safe(data)
@@ -721,14 +747,30 @@ class Workspace:
                             reason = "retained"
                     else:
                         until = min(now+self.cfg.broadcast_ms,c.get("expires_at") or 2**53-1)
+                        if care_lifetime is not None:
+                            until = min(until, care_lifetime["until"])
                         proposed = dict(content=data,until=until)
                         item = display(i,proposed,event)
-                        if until<=now:
+                        if (until <= now or care_lifetime is not None
+                                and int((j.monotonic() - j.zero) * 1000) >= care_lifetime["expiry"]):
                             reason = "expired"
                         elif self._charge([*snapshot,item])>capacity:
                             reason = "token_limit"
                         else:
                             dependencies = {}
+                            if c["kind"]=="common_care_concern":
+                                from .scope import RETRACTIONS
+                                from .care_candidate import current as care_current
+                                if not care_current(self,data):
+                                    decision.append(dict(id=i,kind=c["kind"],score=c["score"],
+                                        reason="expired",revision=version,source=refs_[0],inputs={}))
+                                    continue
+                                dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
+                                dependencies.update(c.get("care_dependency",{}))
+                                if not self.g.inbox.deps.valid(dependencies):
+                                    decision.append(dict(id=i,kind=c["kind"],score=c["score"],
+                                        reason="expired",revision=version,source=refs_[0],inputs={}))
+                                    continue
                             if self.wide and self.g.grant.paired_dm and c["kind"] in PARTS:
                                 from .scope import RETRACTIONS
                                 dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
@@ -750,6 +792,9 @@ class Workspace:
                             proposed.update(version=version,epoch=j.epoch,boot=j.boot,at=now,
                                             expiry=expires,score=c["score"],next=now+cooldown,
                                             dependencies=dependencies,scope="identity")
+                            if care_lifetime is not None:
+                                for key_ in ("at", "expiry", "next"):
+                                    proposed[key_] = care_lifetime[key_]
                             if c["kind"]=="library" and c.get("listing"):
                                 proposed["listing"]=c["listing"]
                             if self.cfg.common_projection:

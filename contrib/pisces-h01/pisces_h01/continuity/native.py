@@ -25,7 +25,7 @@ from .common_workspace import BackgroundNotSelected
 from .inbox import PendingRevision
 from .journal import change, integer, uuid4
 from .policy import ScopedNativeEntryDeclined, NativeSelectionDeclined
-from .threads import Threads
+from .threads import Threads, note_actions_live
 from .transport import RELAY_FD, Relay
 
 HINT = "HEADLONG_H01_HINT_FD"
@@ -533,6 +533,8 @@ class Launch:
             t, _ = Threads(self.j).get(self.thread)
             if self.g.draining:
                 self.finish = "drain"
+            elif not note_actions_live(self.j, self.jobs, self.g.inbox.deps.pending):
+                self.finish = "stale"
             elif not self.g.controls.room("monolith"):
                 self.finish = "time_margin"
             elif not self.g.ledger.remaining() or (account and account["units"]>=account["limit"]):
