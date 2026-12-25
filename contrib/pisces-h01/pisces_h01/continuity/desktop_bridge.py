@@ -152,18 +152,31 @@ class DesktopBridge:
         if obs["gap"]:
             records.append((seq,{"kind":"gap","generation":obs["generation"],"sequence":seq}))
         else:
-            # Coalesce by window. Contents of background windows do not
-            # enter cognitive context without a subsequent selected read.
+            # Focus is a desktop-wide transition, independent of window redraws.
+            # Contents of background windows require a subsequent selected read.
             windows={}
+            focus=None
             for e in obs["events"]:
-                if e["kind"] in ("screen","open","close","focus","open_error"):
+                if e["kind"]=="focus":
+                    focus=e
+                elif e["kind"] in ("screen","open","close","open_error"):
                     windows[e.get("window") or e.get("app")]=e
-            for e in sorted(windows.values(),key=lambda e:e["seq"]):
-                records.append((e["seq"],{
+            events=list(windows.values())
+            if focus is not None:
+                events.append(focus)
+            for e in sorted(events,key=lambda e:e["seq"]):
+                record={
                     "kind":e["kind"],"generation":obs["generation"],"sequence":e["seq"],
                     "window":e.get("window"),"revision":e.get("revision"),
                     "changed_rows":len(e.get("changed_rows",[])),"exited":e.get("exited"),
-                    "untrusted_application_text":True}))
+                    "untrusted_application_text":True}
+                if e["kind"]=="focus":
+                    record["focus_epoch"]=obs["focus_epoch"]
+                event_time=e.get("time_monotonic_ns")
+                if type(event_time) is int and event_time>=0:
+                    # Preserve the worker clock at full precision, separately from receipt time.
+                    record["time_monotonic_ns"]=str(event_time)
+                records.append((e["seq"],record))
         ids=[]
         for n,data in records:
             if not self.allowed():

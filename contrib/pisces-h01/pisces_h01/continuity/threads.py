@@ -114,8 +114,12 @@ def impression_stale(j, claim, pending=()):
             # evidence scope until the replacement is explicitly cited.
             if not set(current.domains)<=set(j.events[ref]["domains"]):
                 return True
-            prior = next((c["data"]["material"] for c in detail["changes"]
-                          if c["collection"] == "workset" and c["id"] == tid), None)
+            cited_work = next((c["data"] for c in detail["changes"]
+                               if c["collection"] == "workset" and c["id"] == tid), None)
+            # Equal text from a fresh observation cannot restore an older source.
+            if cited_work and not note_live(j, cited_work, pending):
+                return True
+            prior = cited_work["material"] if cited_work else None
             new = current.data["material"]
             # Ordinary metadata and later reflection on this same note do not
             # invalidate the source text the earlier judgment used.
