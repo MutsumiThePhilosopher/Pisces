@@ -1,0 +1,31 @@
+{
+  "protocol": "NI-5 read-only public dialogue shadow conformance v1",
+  "baseline": {
+    "sgd": {
+      "commit": "e852981ae34990f4358979625854259302feaa78",
+      "run_lock_sha256": "2df70c893615fe1642b974de0283f6b6a85b9a8e9bee1a83a69115b4ec09ed34",
+      "archive_sha256": "a0d32e45ae39264f0d63579e1509711094b1c614dbd832914d608dba3fc305b9",
+      "strata": ["seen_service", "unseen_service_in_seen_domain", "unseen_domain"]
+    },
+    "multiwoz": {
+      "commit": "fe0c8e65cfcd8462bd33c86e35f21addc84ca82b",
+      "run_lock_sha256": "66a5015fe052b5ca3144a0a4f95d0ebab338728dd50a66a468012ff3a5efff9d",
+      "archive_sha256": "4b3d3820806d731d8860e01084ef5e9898ea36cb276f7bca209f2f6c54a85168",
+      "strata": ["single_domain", "multiple_domains"]
+    }
+  },
+  "synthetic_release_sha256": "977cff82a6393686e6d86d00588cce3828c0fc9d7fe392fd05aa3e97b49f9faf",
+  "seeds": [101, 203, 307],
+  "batch_indexes": [0, 1],
+  "views": ["observed", "swapped"],
+  "batch": 16,
+  "dims": 512,
+  "state_bytes": 26736,
+  "label_order": ["request", "confirm", "offer", "inform", "notify", "close"],
+  "caller_budget_ms": 2200,
+  "cold_p95_cap_ms": 500,
+  "data_scope": "Use only the existing licensed pinned public SGD and MultiWOZ official test cohorts and their same-source archived states. The 0th and 1st batch of each archived stratum and all three frozen seeds and two history variants are included. Replay the original visible-prefix encoder. Verify source shard identities and original query digest. Targets and text are evaluator-side. The validated adapter accepts only the registered origin and exact state revision, plus a lazily supplied numeric batch. Cross-corpus reuse and production integration remain out of scope.",
+  "response": "Expose only delta scores as six independent Bernoulli estimates per query row in registered label order. Preserve archived floating-point probabilities exactly; do not normalize over outcomes. Independently confirm original score values and Brier on the fixed replay subset. Scores or fallback are advisory. No target labels, text, decisions or state updates through the score interface.",
+  "acceptance": "Require 60 cold requests equal archived outputs, per-group Brier equality, no mutation, rollback A/B/A for every corpus and seed, four additional CLI examples and four concurrent requests in up to two offline jobs. All accepted requests meet the deadline and cold-start P95 <=500 ms. Require exact fallback semantics for disabled, expired, out-of-scope, wrong source commit, wrong seed, unknown state, stale or cross-corpus state revision, missing or altered release, invalid control JSON, missing query, invalid feature batch, exhausted processing deadline and worker unavailable. Pre-control rejections must not request evidence or open worker files; malformed numeric input must not be delivered to the worker. No output probabilities for fallback. The local caller keeps its existing decision in all scenarios. Verify the archived synthetic interface separately before and after or by its pinned evidence.",
+  "limits": "Offline CPU only, at most two concurrent scoring processes; no new downloads, paid resources, production systems or private state."
+}

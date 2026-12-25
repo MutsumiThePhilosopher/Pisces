@@ -1,0 +1,16 @@
+{
+  "protocol": "NI-5 native async board readout in an offline test-clock envelope",
+  "repository_commit": "f649baf84928ea6a967d872681ca6c10470141f6",
+  "parent_lock_sha256": "aaac5c49aa6a41b0ba4892a7305b05d8a3bc4863c0bbc06431b91787a6265c57",
+  "parent_summary_sha256": "cbce0b362b8e9e0ba14f888501bec25368d29353843e7778b0b9064def4adfbb",
+  "parent_cases_sha256": "723c76a7712c32c1edcfee1ba0e593309ce76a23122fa7376677de81cc218de1",
+  "loop_tick_ms": 10,
+  "fixtures": {"sgd": "seen_service", "multiwoz": "single_domain"},
+  "broadcast": ["on", "off"],
+  "label": "request",
+  "provider": "H03 test Provider with external=False, ephemeral offline profile",
+  "environment": "Earlier C09 timed out awaiting workspace.refresh in the executor. The isolated runtime also showed incomplete no-timer asyncio executor/shutdown probes and an explicitly denied AF_UNIX local-socket send. Use an inert 10 ms event-loop timer only within the test runner to bound event-loop sleep, preserving the native checkout, permission boundaries, and all actual workspace/Gateway operations. Do not substitute synchronous Workspace methods or modify any production method. Timing under this runner is not a production latency measurement.",
+  "regression": "Run the exact existing C09 test case in a local process with the test loop. Require successful completion with its original assertions rather than treating the earlier no-timer timeout as a pass. Persist controls for plain asyncio, threaded asyncio with no periodic wake, threaded asyncio with the test loop, and the existing C09 regression. Bound all subprocesses.",
+  "experiment": "For each corpus and broadcast switch, reconstruct the exact parent numerical input, get one fresh shadow result, and register only the first row's request-behavior probability via the existing native proposal method in a disposable identity. Enable the real async Gateway context, use its real async Workspace update/drain and submit one normal Monolith invocation to an offline mock. The mock reads its actual broadcast packet and returns one predetermined local response if the forecast is visible and another if absent. Verify manifest, signed native presentation access, and expected deadline only with broadcast on. Do not submit tool or outbound actions. Use the original independent public label to settle via the native observer path after the mock response. Confirm active forecast and wake deadline withdraw, closed readout parity and paired Brier equality, and replay native projections and continuity logs. Record no formal CWM or live inference qualification.",
+  "limits": "Isolated CPU and serial scoring, no new data, no live/home identities, no production changes, no external providers or traffic."
+}

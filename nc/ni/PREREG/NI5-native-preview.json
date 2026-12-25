@@ -1,0 +1,21 @@
+{
+  "protocol": "NI-5 public dialogue shadow through native H01 Predict and H03 Workspace v1",
+  "repository_commit": "f649baf84928ea6a967d872681ca6c10470141f6",
+  "shadow_verified_sha256": "dfab4ae14c6a40870c36623f78493b74a7d67514b71a12c513b8a37427406cb9",
+  "shadow_lock_sha256": "8d671d8def7996fe0117317e75b1452c8e73cea0c864efaec541a758dcecbe2c",
+  "shadow_cases_sha256": "a8a1be27d217a82d11af3cb775f4876f16012aad05017867dc104a00edf6f141",
+  "fixtures": {"sgd":"seen_service","multiwoz":"single_domain"},
+  "batch": 0,
+  "seed": 101,
+  "view": "observed",
+  "row_index": 0,
+  "labels": ["request", "confirm", "offer", "inform", "notify", "close"],
+  "broadcast": ["on","off"],
+  "horizon_ms": 1000,
+  "evidence_timestamp_offset_ms": 200,
+  "delayed_delivery_offset_ms": 1001,
+  "unobserved_label": "close",
+  "design": "For each public held-out input and both H03 broadcast settings start a fresh isolated local native identity from the exact baseline and do a fresh closed NI-5 readout. Reconstruct each numeric query from the pinned original source and verify its archived digest and scores. One row is mapped to six separate native prospective yes/no forecasts. Each forecast has a registered unique result instance and independent probability p, 1-p. A local harness, separate from the shadow scorer, submits through the native proposal API and supplies independently archived labels through native observations. No external providers, model authoring, delivery, production profile, credentials, policy grants or code changes in the native base. The only H03 difference is broadcast enabled/disabled with one seat and only the first forecast committed before the first workspace update.",
+  "checks": "Exact shadow scores and six native probability pairs. Shadow scorer return or validation alone must not register anything; explicit isolated caller commits. Disabled request, expired projection and wrong echoed source do not produce plans. Exact duplicate registration below deadline and identical repeated observations are idempotent. Score all but label close from the official archived labels. Drive native clock past deadline with close withheld: expired_unobserved and no Brier. Deliver its actual event later within grace, with occurrence inside original window: append the scored resolution, preserve the previous abstention, and check metric coverage changes from 5/6 to 6/6. For each paired board setting the probabilities and Brier must agree. In the enabled setting the expectation subscriber consumes the native forecast, exposes it in one authorized native board view and schedules its registered local deadline; the disabled setting has no corresponding presentation, subscriber match or deadline. No provider call or native action is allowed. Replay the native projection and continuity journal from the temporary native trajectory and require matching digests. Persist scored numeric results and linked native outcome and board evidence, not the temporary signing keys.",
+  "limits": "CPU only, serial isolated execution, no official CWM adapter, domain evaluation, 10k load acceptance or external calls. This is a local native conformance test."
+}

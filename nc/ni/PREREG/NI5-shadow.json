@@ -1,0 +1,16 @@
+{
+  "protocol": "NI-5 offline source-impression prediction adapter and fallback v1",
+  "source_run_lock_sha256": "cc0b1864d0bac9ad64bb763f6ada504ede6fab7dda6ede18a420f870cf854b30",
+  "scope": "ni5_synthetic_source_v1",
+  "states": ["tl01-a", "tl01-b", "pi01-a", "pi01-b"],
+  "profiles": ["TL-01", "PI-01"],
+  "projection": 101,
+  "queries": 8,
+  "outcomes": 4,
+  "numeric_state_bytes": 65536,
+  "latency_budget_ms": 2200,
+  "passed_prediction_tolerance": 0.000001,
+  "cold_repeats_per_state": 12,
+  "requirements": "Every retained state must replay its archived source-holdout probability matrix in a fresh sealed subprocess within the declared probability tolerance. All required failure fixtures must return the named fallback without changing original behavior in the synthetic caller. Verify offer-only semantics, opaque release allow-list, hash-lock on both parts of the wire, fresh expiry, expected state revision and same-family binding, valid projection and exact numeric schema. Invalid or noncurrent controls must not open a query or launch a worker; bad queries must not reach a scorer; reject expired worker results. Verify A/B/A explicit restore, unchanged input artifacts, closed readout timing and no worker left running after failover. Bound wrapper inputs. Measure end-to-end cold latency and parent and child peak RSS separately. No inferred treatment of caller-reported source authenticity as a security guarantee.",
+  "status_limit": "Offline synthetic NI-5 adapter acceptance only. Existing operational H03, CWM, Journal, broker and action controller qualify through their own caller and evaluation. No connector installation, autonomous external action, state write or production deployment."
+}
