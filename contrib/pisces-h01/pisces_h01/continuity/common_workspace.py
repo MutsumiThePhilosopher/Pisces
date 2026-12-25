@@ -6,6 +6,7 @@ selection for an eligible consumer. No independent scheduler or state store.
 """
 from ..codec import Rejected, hashed, key, require
 from .cognition_attention import charge
+from .scope import withdrawal_key
 
 NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect"}
 POOL_LIMIT=256
@@ -184,6 +185,17 @@ def selected_reflection(board,thread,proposal=None):
     return False
 
 
+
+def observation_reader(g, recipients, thread=None):
+    for tid in recipients:
+        if thread is not None and thread != tid:
+            continue
+        recipient = g.j.get("thread", tid)
+        if in_scope(g, recipient) and recipient.data["state"] != "archived":
+            return True
+    return False
+
+
 def nominations(board, now, reader=None, audit=None):
     """Current sources only, no reader-specific replacement after selection."""
     from .workspace import optional
@@ -205,7 +217,7 @@ def nominations(board, now, reader=None, audit=None):
                 continue
             obs=row.data["observation"]
             expiry=row.data["received"]+g.cfg.fresh_ms
-            if obs["source"]=="paired.dm" or not obs["threads"] or expiry<=now:
+            if obs["source"]=="paired.dm" or expiry<=now or not observation_reader(g, obs["threads"]):
                 continue
             append("common_observation",row,stream,
                    dict(content=obs["content"][:360],revision=obs["revision"],phase=obs["phase"]),
@@ -365,8 +377,7 @@ def source_current(board, item, thread=None):
         if not in_scope(g,row) or item["refs"]!=[row.ref] or not g.inbox.visible(row):
             return False
         o=row.data["observation"]
-        return (o["source"]!="paired.dm" and bool(o["threads"]) and
-                (thread is None or thread in o["threads"]) and
+        return (o["source"]!="paired.dm" and observation_reader(g, o["threads"], thread) and
                 item["data"]==dict(content=o["content"][:360],revision=o["revision"],phase=o["phase"]))
     if kind=="common_continuation":
         t,w=j.get("thread",target),j.get("workset",target)
@@ -569,6 +580,7 @@ def frame(board, inv, profile, slots, byte_cap):
                 and allowed<=set(profile.domains) and inv.role=="monolith",
                 "common_scope")
         cards,origins,deps=[],[],{}
+        observation_pins={}
         recalls,recall_sources,recall_claims,recall_intentions={},{},{},{}
         background=None
         shared=False
@@ -588,6 +600,11 @@ def frame(board, inv, profile, slots, byte_cap):
             shared=shared or other
             origins.append(origin)
             deps.update(row.data["dependencies"])
+            if item["kind"] == "common_observation":
+                stream = j.get("stream", item["target"], required=True)
+                observation = j.get("inbox", stream.data["id"], required=True).data["observation"]
+                resource = withdrawal_key(observation["source"], observation["segment"])
+                observation_pins[ident] = (resource, g.inbox.deps.version(resource))
             if row.data["content"]["kind"]=="common_reflection":
                 live_row,_,active,_=reflection(board)
                 background=dict(ref=live_row.ref,sources=active["refs"])
@@ -601,7 +618,7 @@ def frame(board, inv, profile, slots, byte_cap):
                     if x["kind"]=="workset" and not x["truncated"]:
                         recalls[x["ref"]]=sources[x["ref"]]
         return dict(cards=cards,refs=sorted({x for c in cards for x in c["refs"]}),
-                    dependencies=deps,event=selected.ref,
+                    dependencies=deps,observation_pins=observation_pins,event=selected.ref,
                     **({"common_projection":True} if g.cfg.common_projection else {"common_board":selected.ref}),
                     native_cards=origins,background=background,recalls=recalls,recall_sources=recall_sources,recall_claims=recall_claims,recall_intentions=recall_intentions)
 

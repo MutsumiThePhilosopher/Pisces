@@ -7,7 +7,7 @@ import unicodedata
 from .. import meter
 from ..codec import canonical, fields, hashed, one, require
 from .journal import integer
-from .threads import note_source, presented_material, validate_work
+from .threads import note_source, note_withdrawals_current, presented_material, validate_work
 
 SIZE=17_500
 SCAN_LIMIT=96
@@ -180,6 +180,8 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
                           changed=payload["facts"].get("changed",list(w["material"])))
                 if "note" in w["material"] and "note" not in material:
                     item["note_withheld"]=True
+                    if not note_withdrawals_current(j, w):
+                        item["note_status"] = "source_withdrawn"
                 yield e,item
                 if offset:
                     break

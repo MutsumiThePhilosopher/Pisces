@@ -17,6 +17,7 @@ from .journal import uuid4
 from .providers.deep_wire import TOOLS
 
 KIND="desktop_io"
+SENSOR="desktop.sensor"
 OBSERVATION_UNAVAILABLE="desktop observation unavailable"
 DELIVERY_UNCONFIRMED="desktop delivery unconfirmed"
 DEFINITION=("Operate an operator-enabled synthetic text desktop. First observe; "
@@ -51,7 +52,7 @@ def confirmed_cursor(journal, thread, generation):
     for row in journal.items("inbox").values():
         entry = row.data["observation"]
         segment = entry["segment"]
-        if (entry["source"] != "desktop.sensor" or entry["domain"] != "synthetic"
+        if (entry["source"] != SENSOR or entry["domain"] != "synthetic"
                 or entry["threads"] != [thread] or entry["phase"] != "final"
                 or entry["coverage"] not in ("sample", "missing") or not segment.startswith(prefix)):
             continue
@@ -124,7 +125,7 @@ class DesktopBridge:
                 if self.fault in (OBSERVATION_UNAVAILABLE,DELIVERY_UNCONFIRMED):
                     if self.permitted():
                         content=canonical(dict(kind="unavailable",reason=self.fault,last_sequence=self.cursor))
-                        await self.g.inbox.receive(Observation("desktop.sensor",self.outage_segment,1,
+                        await self.g.inbox.receive(Observation(SENSOR,self.outage_segment,1,
                             self.g.j.clock(),content,"synthetic",threads=(self.permit.thread,),coverage="missing"))
                     return
                 await asyncio.sleep(self.interval)
@@ -167,7 +168,7 @@ class DesktopBridge:
         for n,data in records:
             if not self.allowed():
                 return ids
-            record=Observation("desktop.sensor",f"d.{obs['generation']}.{n}",1,self.g.j.clock(),
+            record=Observation(SENSOR,f"d.{obs['generation']}.{n}",1,self.g.j.clock(),
                                canonical(data),"synthetic",threads=(self.permit.thread,),
                                coverage="missing" if data["kind"]=="gap" else "sample")
             ids.append(await self.g.inbox.receive(record))

@@ -26,6 +26,7 @@ from ..runtime import session
 from .context import Invocation
 from .inbox import Observation
 from .journal import change, digest, integer, uuid4
+from .scope import WITHDRAWAL_PREFIX
 from .stage import Stage, stamp
 from .threads import Threads, note_live, presented_note_inputs, prose, validate_delta
 
@@ -579,7 +580,7 @@ class Job:
             from .recall import cursor, finish, page
             fields(data,(),("before","offset","page_bytes","record_hash"))
             before,offset,_,size=cursor(data,self.g.grant)
-            view=Threads(self.j).portable(self.u["thread"])
+            view=Threads(self.j).focus(self.u["thread"])
             self.g.grant.backends[self.u["provider"]].allows(view["domains"],"monolith")
             ref=view["work_ref"]
             seq=self.j.events[ref]["seq"]
@@ -910,8 +911,11 @@ class Job:
                 if "evidence" in self.delta:
                     from .cwm_scope import check_worker_citations
                     check_worker_citations(self, self.delta["evidence"], finished=True)
+                # Request-specific stream fences do not accumulate in the working set.
+                versions = {key: version for key, version in self.u["readset"].items()
+                            if not key.startswith(WITHDRAWAL_PREFIX)}
                 await asyncio.to_thread(Threads(self.j).revise, self.u["thread"], self.u["revision"],
-                    self.delta, unit=self.u["request"], receipts=(receipt,), versions=self.u["readset"],
+                    self.delta, unit=self.u["request"], receipts=(receipt,), versions=versions,
                     handoff=handoff, impression_refs=self.recalled_experiences,
                     note_inputs=list(self.note_inputs.values()) if self.note_inputs else None,
                     pending_inputs=self.g.inbox.deps.pending)

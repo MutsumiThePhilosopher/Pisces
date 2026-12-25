@@ -6,6 +6,7 @@ from ..codec import (Rejected, array, canonical, fields, hashed, name, one,
                      public_data, require, timestamp, uid, unique_ids)
 from ..codec import key
 from .journal import change, integer, safe, uuid4
+from .scope import WITHDRAWAL_PREFIX
 
 STATES = ("runnable", "dormant", "archived")
 # Only these journal events can change lifecycle. Job, transfer, clock and
@@ -96,7 +97,7 @@ def impression_revision(j, value, previous, authorized):
     return new
 
 
-def impression_stale(j, claim):
+def impression_stale(j, claim, pending=()):
     """A replacement must be acknowledged before recalling an interpretation as current."""
     cited = set(claim["supports"]) | set(claim["challenges"])
     for ref in cited:
@@ -105,7 +106,7 @@ def impression_stale(j, claim):
         current = j.get("workset", tid)
         thread = j.get("thread", tid)
         if (not current or not thread or not set(thread.domains)<=set(current.domains)
-                or j.get("followup", tid) or not note_live(j, current.data)):
+                or j.get("followup", tid) or not note_live(j, current.data, pending)):
             return True
         if current.ref not in cited:
             # Identical text may now depend on a newly restricted cause.
@@ -125,13 +126,13 @@ def impression_stale(j, claim):
 
 
 def note_live(j, work, pending=()):
-    """A bound note needs the exact covered inputs selected by its author."""
+    """Recheck exact covered inputs and request-scoped withdrawals."""
     from .inbox import stream_fence
     for stream, ident in work.get("note_observations", {}).items():
         head = j.get("stream", stream)
         if not head or head.data["id"] != ident or stream_fence(stream) in pending:
             return False
-    return True
+    return note_withdrawals_current(j, work, pending)
 
 
 def note_actions_live(j, actions, pending=()):
@@ -255,7 +256,7 @@ def validate_delta(p):
 
 def validate_work(data):
     fields(data, ("schema", "revision", "coverage", "unavailable", "material", "origins",
-                  "receipts", "versions", "artifacts"), ("note_observations",))
+                  "receipts", "versions", "artifacts"), ("note_observations", "note_withdrawals"))
     require(data["schema"] == WORK, "workset_version")
     integer(data["revision"], 1)
     fields(data["material"], (), CONTENT)
@@ -267,6 +268,11 @@ def validate_work(data):
         for stream, ident in bound.items():
             uid(stream)
             uid(ident)
+    withdrawals = data.get("note_withdrawals", {})
+    require(type(withdrawals) is dict and (not withdrawals or "note" in data["material"]), "note_withdrawals")
+    for resource, version in withdrawals.items():
+        require(resource.startswith(WITHDRAWAL_PREFIX), "note_withdrawals")
+        integer(version, 0)
     require(len(canonical(data).encode()) <= MATERIAL_LIMIT, "workset_full")
     return data
 
@@ -277,6 +283,15 @@ def note_source(work):
         return None
     latest = work["artifacts"][-1] if work["artifacts"] else {}
     return latest.get("note_source", "earlier")
+
+
+
+def note_withdrawals_current(j, work, pending=()):
+    for resource, version in work.get("note_withdrawals", {}).items():
+        row = j.get("dependency", resource)
+        if resource in pending or (row.version if row else 0) != version:
+            return False
+    return True
 
 
 class Threads:
@@ -438,6 +453,15 @@ class Threads:
             work["note_observations"] = bound
         else:
             work.pop("note_observations", None)
+        if "note" in p:
+            # Only a presented request supplies scoped withdrawal versions.
+            pins = {key: version for key, version in u.data["readset"].items()
+                    if key.startswith(WITHDRAWAL_PREFIX)} if unit else {}
+            if pins:
+                work["note_withdrawals"] = pins
+                require(note_withdrawals_current(self.j, work, pending_inputs), "stale_note_readset")
+            else:
+                work.pop("note_withdrawals", None)
         validate_work(work)
         changes = [change("thread", tid, t, thread), change("workset", tid, w, work)]
         if "impression" in materials:
@@ -487,9 +511,10 @@ class Threads:
         work = w.data
         if abbreviated:
             work = dict(page=material.get("page"), missing="summary_only")
-        elif "note_observations" in work:
-            work = dict(work, material=material)
-            del work["note_observations"]
+        elif "note_observations" in work or "note_withdrawals" in work:
+            work = {key: value for key, value in work.items()
+                    if key not in ("note_observations", "note_withdrawals")}
+            work["material"] = material
         view = dict(thread=tid, revision=t.version, topic=t.data["topic"], goal=t.data["goal"],
                     next_action=t.data["next_action"], workset=work,
                     work_ref=w.ref, thread_ref=t.ref, waiting=t.data["waiting"],
@@ -498,4 +523,21 @@ class Threads:
             view["note_source"] = note_source(w.data)
         if "note" in w.data["material"] and "note" not in material:
             view["note_withheld"] = True
+            if not note_withdrawals_current(self.j, w.data):
+                view["note_status"] = "source_withdrawn"
         return view
+
+    def focus(self, tid, *, abbreviated=False):
+        """Show usable current material while keeping the signed claim lineage."""
+        with self.j._mutex:
+            view = self.portable(tid, abbreviated=abbreviated)
+            work = view["workset"]
+            material = work.get("material", {})
+            claim = material.get("impression")
+            if claim and impression_stale(self.j, claim):
+                current = dict(material)
+                del current["impression"]
+                view["workset"] = dict(work, material=current)
+                view["impression_status"] = dict(status="superseded", cue=claim["cue"],
+                                                 supports=claim["supports"], challenges=claim["challenges"])
+            return view

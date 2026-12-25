@@ -444,7 +444,7 @@ class Ledger:
         changes = [change("unit", e["request"], before, x)]
         if not m.get("side_draft"):
             if candidates:
-                changes.append(inbox.presentation(e["thread"], m["shown"], candidates))
+                changes.append(inbox.presentation(e["thread"], m["shown"], candidates, revision=e["revision"]))
                 if self.grant.event_dm:
                     changes.extend(inbox.event_presentations(e["request"], m["shown"], candidates))
             from .workspace import presentations

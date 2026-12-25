@@ -309,12 +309,17 @@ class Gateway:
                 from .threads import note_actions_live
                 if not note_actions_live(self.j, part["note_actions"], self.inbox.deps.pending):
                     return False
-            if part["kind"] == "workset" and part.get("bound_note"):
-                from .threads import note_live
+            if part["kind"] == "workset":
+                from .threads import impression_stale, note_live
                 work = self.j.get("workset", e["thread"])
-                if not work or work.ref != part["refs"][0] or not note_live(
-                        self.j, work.data, self.inbox.deps.pending):
-                    return False
+                pending = self.inbox.deps.pending
+                if part.get("bound_note"):
+                    if not work or work.ref != part["refs"][0] or not note_live(self.j, work.data, pending):
+                        return False
+                if effect and part.get("current_impression"):
+                    claim = work.data["material"].get("impression") if work else None
+                    if not claim or work.ref not in part["refs"] or impression_stale(self.j, claim, pending):
+                        return False
             if part["kind"] == "cwm_review":
                 try:
                     if not self.cwm or self.cwm.basis(e["thread"]).work != part["workset"]:

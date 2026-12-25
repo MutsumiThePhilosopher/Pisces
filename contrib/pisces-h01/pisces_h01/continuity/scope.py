@@ -7,6 +7,11 @@ from .. import meter
 from ..codec import canonical, fields, key, parse, require, uid
 
 RETRACTIONS="source.withdrawals"
+WITHDRAWAL_PREFIX="source.withdrawal."
+
+
+def withdrawal_key(source, segment):
+    return WITHDRAWAL_PREFIX + key("segment", source, segment)
 
 
 def retires(observation):
@@ -14,6 +19,12 @@ def retires(observation):
     # replacement retires the old account utterance. A gap is not consent.
     return (observation.phase in ("deleted","gap") or
             observation.phase=="edited" and observation.source=="paired.dm")
+
+
+def retirement_dependencies(observation):
+    if not retires(observation):
+        return ()
+    return RETRACTIONS, withdrawal_key(observation.source, observation.segment)
 
 
 def retired_steps(j):

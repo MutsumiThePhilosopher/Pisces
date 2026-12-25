@@ -164,6 +164,23 @@ def native_request(block, *, extended=False):
     return block
 
 
+def recalled_note_pins(journal, cards, sources):
+    """Inherit withdrawal versions from the exact workset excerpts on the wire."""
+    pins = {}
+    for card in cards:
+        if card["kind"] != "recall":
+            continue
+        body = card["body"]
+        for excerpt in (body["seed"], *body["linked"]):
+            if excerpt["kind"] != "workset":
+                continue
+            ref = excerpt["ref"]
+            row = journal.get("workset", sources.get(ref))
+            require(row and row.ref == ref, "stale_recalled_workset")
+            pins.update(row.data.get("note_withdrawals", {}))
+    return pins
+
+
 class Compiler:
     def __init__(self, journal, controls, inbox, *, workspace=None, horizon=None):
         self.j, self.control, self.inbox = journal, controls, inbox
@@ -191,6 +208,8 @@ class Compiler:
         b.allows(labels, inv.role)
         included, omitted, refs = [], [], set(inv.sources)
         shared_workspace_proofs=[]
+        observation_pins = {}
+        recall_pins = {}
         for sid in refs:
             if sid in j.events:
                 labels.update(j.events[sid]["domains"])
@@ -360,7 +379,7 @@ class Compiler:
             included.append(dict(kind="horizon", refs=info["refs"], hash=hashed(info["values"]),
                                  domains=info["domains"]))
         if primary and self.cfg.worksets:
-            material = Threads(j).portable(inv.thread,abbreviated=bool(binding.get("abbreviated")))
+            material = Threads(j).focus(inv.thread,abbreviated=bool(binding.get("abbreviated")))
             b.allows(material["domains"], inv.role)
             data["focus"] = material
             labels.update(material["domains"])
@@ -379,10 +398,13 @@ class Compiler:
                     data["changed_since_workset"] = changes
                     included.append(dict(kind="versions", hash=hashed(changes),domains=sorted(labels),
                                          refs=[x["ref"] for x in changes.values()]))
-            included.append(dict(kind="workset", refs=[w.ref, t.ref], hash=hashed(material),
-                                 domains=material["domains"],
-                                 **({"bound_note": True} if w.data.get("note_observations") and
-                                    "note" in material["workset"].get("material", {}) else {})))
+            shown_work = material["workset"].get("material", {})
+            part = dict(kind="workset", refs=[w.ref, t.ref], hash=hashed(material), domains=material["domains"])
+            if "note" in shown_work and (w.data.get("note_observations") or w.data.get("note_withdrawals")):
+                part["bound_note"] = True
+            if shown_work.get("impression"):
+                part["current_impression"] = True
+            included.append(part)
         else:
             omitted.append(dict(kind="workset", why="role" if not primary else "ablation"))
         data["conditions"] = dict(**options, authority="operator", owner_epoch=j.epoch)
@@ -500,6 +522,9 @@ class Compiler:
             labels.update(r.domains)
             refs.add(r.ref)
             submitted.append(ident)
+            if not wide and "received_version" not in r.data and item["phase"] in ("partial", "final", "edited"):
+                from .scope import withdrawal_key
+                keys.add(withdrawal_key(item["source"], item["segment"]))
             included.append(dict(kind="delta",id=ident,refs=[r.ref],hash=hashed(item),
                                  domains=list(r.domains)))
         if exchanges:
@@ -593,10 +618,17 @@ class Compiler:
                 b.allows(cards_domains,inv.role)
                 labels.update(cards_domains)
                 keys.update(image_frame["dependencies"])
+                # A pre-filter candidate may have been omitted by the
+                # scoped reader. Only transmitted observations can bind a note.
+                pins = image_frame.get("observation_pins", {})
+                observation_pins = dict(pins[origin["id"]] for origin in image_frame["native_cards"]
+                                        if origin["id"] in pins)
+                recall_sources = image_frame.get("recall_sources", recalls)
+                recall_pins = recalled_note_pins(j, candidate, recall_sources)
                 included.append(dict(kind="image_workspace",
                                     refs=frame_refs,
                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
-                                    recall_sources=image_frame.get("recall_sources",recalls),
+                                    recall_sources=recall_sources,
                                     recall_claims=image_frame.get("recall_claims",{}),
                                     **({"recall_intentions":image_frame["recall_intentions"]} if image_frame.get("recall_intentions") else {}),
                                     fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
@@ -757,8 +789,13 @@ class Compiler:
                 else:
                     del data["cwm_review"]
                     omitted.append(dict(kind="cwm_review", why="capacity"))
+        focus = data.get("focus", {}).get("workset", {}).get("material", {})
+        note_pins = w.data.get("note_withdrawals", {}) if "note" in focus else {}
+        require(self.inbox.deps.valid(note_pins), "stale_note_readset")
+        require(self.inbox.deps.snapshot(observation_pins) == observation_pins, "stale_observation_readset")
+        require(self.inbox.deps.snapshot(recall_pins) == recall_pins, "stale_recalled_note_readset")
         raw = serialize()
-        readset = self.inbox.deps.snapshot(keys)
+        readset = {**self.inbox.deps.snapshot(keys), **note_pins, **observation_pins, **recall_pins}
         direct = hashlib.sha256(raw).hexdigest()
         manifest = dict(included=included, omitted=omitted, domains=sorted(labels),
                         bytes=len(raw), hash=direct, refs=sorted(refs), shown=submitted,read_test=probe,

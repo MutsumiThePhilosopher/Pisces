@@ -1,10 +1,43 @@
 """Actual native H01 adjudications feed only comparable cited H02 samples."""
 from dataclasses import replace
-from continuity_fixture import AsyncCase
+from unittest.mock import patch
+from continuity_fixture import AsyncCase, invoke
+from support import Case
+from test_background_recovery import setup
 from test_multi_reflections import settings
 from test_prediction import event, forecast, result
+from test_workspace import continuity
+from pisces_h01.continuity.common_workspace import nominations
 from pisces_h01.continuity.journal import Journal,replay
 from pisces_h01.continuity.threads import Threads
+from pisces_h01.continuity.workspace import optional
+
+
+class PredictionSnapshot(Case):
+    def test_sampling_uses_committed_snapshot_while_writer_is_reserved(self):
+        from uuid import uuid4
+
+        from pisces_h01.continuity.dynamics import Node, Profile
+        from pisces_h01.continuity.dynamics_prediction import read_samples
+        from pisces_h01.store import lock
+
+        with self.open() as r:
+            pid = forecast(r, event("snapshot", value="yes"), .75)
+            self.clock.advance(10)
+            r.signal("result", "snapshot", "yes")
+            oid = result(r, pid)["id"]
+
+        journal = Journal(self.control, clock=self.clock)
+        with journal.owner("sample", str(uuid4()), domain="synthetic"):
+            threads = Threads(journal)
+            thread = threads.open("Synthetic forecast")
+            threads.revise(thread, 1, dict(note="Known receipt", evidence=[pid]))
+            work = threads.get(thread)[1]
+            node = Node(thread, (work.ref,))
+            with lock(self.control):
+                sample, = read_samples(journal, (node,), Profile())
+            self.assertEqual(sample.samples, 1)
+            self.assertEqual(sample.prediction_refs, (pid, oid))
 
 class PredictionBridge(AsyncCase):
     def test_current_native_covered_outcomes_not_unknown(self):
@@ -24,6 +57,7 @@ class PredictionBridge(AsyncCase):
             self.assertIsNone(result(r,gap)["brier"])
         async def run(j,t,g,p):
             ts=Threads(j)
+            source, _ = setup(j, t)
             self.assertIsNotNone(g.dynamics.tick())
             self.assertEqual(sum(n.samples for n in g.dynamics.read().nodes),0)
             ts.revise(t,ts.get(t)[0].version,dict(note="cited forecast series",evidence=ids+[gap]))
@@ -32,8 +66,42 @@ class PredictionBridge(AsyncCase):
             self.assertGreater(n.progress,.1)
             self.assertEqual(len(n.prediction_refs),12)
             self.assertNotIn(gap,n.prediction_refs)
-            self.assertEqual(n,g.dynamics.read().nodes[0])
+            self.assertIn(n,g.dynamics.read().nodes)
             self.assertFalse(p.calls)
+            snapshot = j.get("cursor", g.dynamics.id)
+            self.assertTrue(set(ids) <= set(j.events[snapshot.ref]["refs"]))
+
+            board = g.compiler.workspace
+            full, = [item for item in nominations(board, j.clock())
+                     if item["kind"] == "common_reflection"]
+            ablated = replace(s, nodes=tuple(replace(node, progress=None) if node.id == t else node
+                                             for node in s.nodes))
+            with patch.object(g.dynamics, "read", return_value=ablated):
+                neutral, = [item for item in nominations(board, j.clock())
+                            if item["kind"] == "common_reflection"]
+            self.assertEqual(full["id"], neutral["id"])
+            self.assertGreater(full["score"] - neutral["score"], .02)
+            # Use the native board with exactly one slot and the same competitor
+            # in both arms. Its retention bonus is smaller than half the gap.
+            competitor = optional("coverage_gap", {"reading": "Unrelated covered sensor"},
+                                  [ts.get(source)[1].ref], j.clock(), (full["score"] + neutral["score"]) / 2)
+            with patch.object(board, "_collect", return_value=([competitor], "normal", 1, 8000, [], 0)):
+                with patch.object(g.dynamics, "read", return_value=ablated):
+                    await board.update()
+                    self.assertEqual(j.get("cursor", "board").data["selected"], [competitor["id"]])
+                    self.assertIsNone(g.image_cognition.idle())
+                await board.update()
+                self.assertEqual(j.get("cursor", "board").data["selected"], [full["id"]])
+                self.assertEqual(g.image_cognition.idle(), t)
+
+            receipt = await g.submit(invoke(t, preferred_backend="codex"))
+            self.assertTrue(receipt.usable)
+            packet, wire = p.calls[-1]
+            view = continuity(wire)["h02_state"]
+            part, = [item for item in packet.manifest["included"] if item["kind"] == "h02_state"]
+            self.assertEqual(part["refs"], [snapshot.ref])
+            self.assertEqual(view["source"], snapshot.ref)
+            self.assertEqual(view["current_thread"]["progress"], n.progress)
             self.assertEqual(replay(self.control).checksum(),j.checksum())
         cfg=settings()
         cfg.update(journal=Journal(self.control,clock=self.clock,monotonic=lambda:self.clock()/1000),

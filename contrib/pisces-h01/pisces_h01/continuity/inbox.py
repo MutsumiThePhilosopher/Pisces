@@ -4,10 +4,13 @@ from __future__ import annotations
 import asyncio
 from dataclasses import asdict, dataclass
 
-from ..codec import Rejected, array, canonical, key, name, one, require, unique_ids
+from ..codec import Rejected, array, canonical, hashed, key, name, one, require, unique_ids
 from . import DOMAINS
 from .journal import change, integer, safe
 from .threads import prose
+
+
+RECENT_COVERED_SAMPLES = 32
 
 
 def stream_fence(stream):
@@ -138,9 +141,9 @@ class Inbox:
         # Fence relevant effects *before* queueing behind a slow disk commit.
         dirty = {k for o in observations for k in o.effects}
         dirty.update(stream_fence(o.stream) for o in observations)
-        from .scope import retires, RETRACTIONS
-        if any(retires(o) for o in observations):
-            dirty.add(RETRACTIONS)
+        from .scope import retirement_dependencies
+        for observation in observations:
+            dirty.update(retirement_dependencies(observation))
         self.deps.begin(dirty)
         received = self.j.clock()
         ids = []
@@ -171,6 +174,7 @@ class Inbox:
                 return ids
 
     def _append(self, batch, received):
+        from .scope import retirement_dependencies
         ids, updates, streams, dirty, entries = [], [], {}, set(), {}
         cursor = self.j.get("cursor", "inbox")
         ordinal = cursor.data["watermark"] if cursor else 0
@@ -200,9 +204,7 @@ class Inbox:
             entries[ident] = row
             updates.append(change("inbox", ident, None, row))
             dirty.update(obs.effects)
-            from .scope import retires, RETRACTIONS
-            if retires(obs):
-                dirty.add(RETRACTIONS)
+            dirty.update(retirement_dependencies(obs))
         if updates:
             for stream, data in streams.items():
                 updates.append(change("stream", stream, self.j.get("stream", stream), data))
@@ -221,15 +223,17 @@ class Inbox:
         for ident, record in ordered:
             if record.data["ordinal"] <= after:
                 continue
-            if current:
-                o = record.data["observation"]
-                k = key("segment", o["source"], o["segment"])
-                if self.j.get("stream", k, required=True).data["id"] != ident:
-                    continue
+            if current and not self.is_current(ident, record):
+                continue
             result.append((ident, record))
             if limit and len(result) >= limit:
                 break
         return result
+
+    def is_current(self, ident, record):
+        observed = record.data["observation"]
+        stream = key("segment", observed["source"], observed["segment"])
+        return self.j.get("stream", stream, required=True).data["id"] == ident
 
     def relevant(self, tid, *, interaction=False, events=None):
         """Partial segments are provisional. No automatic textual relevance inference."""
@@ -303,14 +307,72 @@ class Inbox:
         return self.intervention(tid,ident,x.data["request"],"presented" if received else "missed",
                                  x,digest(proof))
 
-    def presentation(self, tid, submitted, candidates):
+    def sample_context(self, tid, revision=None):
+        with self.j._mutex:
+            thread = self.j.get("thread", tid, required=True)
+            if revision is not None and thread.version != revision:
+                return None
+            workset = self.j.get("workset", tid, required=True).data["material"]
+        return hashed([thread.data["topic"], thread.data["goal"], thread.data["next_action"],
+                       workset.get("questions"), workset.get("open")])
+
+    def sample_fingerprint(self, record):
+        obs = record.data["observation"]
+        if (obs["phase"] not in ("final", "edited") or obs["coverage"] != "covered"
+                or obs["source"] == "paired.dm" or obs["effects"] or len(obs["refs"]) != 1):
+            return None
+        return hashed([obs["source"], obs["domain"], obs["threads"], obs["content"], obs["refs"][0]])
+
+    def shown_sample(self, tid, record):
+        fingerprint = self.sample_fingerprint(record)
+        if fingerprint is None:
+            return False
+        cursor = self.j.get("cursor", "shown."+tid)
+        samples = cursor.data.get("covered_samples", {}) if cursor else {}
+        if (fingerprint not in samples.get("fingerprints", ()) or samples["context"] != self.sample_context(tid)):
+            return False
+        ref, = record.data["observation"]["refs"]
+        from .. import events
+        from ..adapter import Adapter
+        from ..runtime import reading
+        from ..store import References
+        control = self.j.control
+        # A caller-provided parent is not proof that this was an actual instrument sample.
+        try:
+            with reading(control) as db:
+                adapter = Adapter(control)
+                row = References(adapter, db).ref(ref)
+                if row["kind"] != "h01" or row["branch"] != control.root:
+                    return False
+                body = events.verify(control, adapter.original(db, ref))
+        except Rejected:
+            return False
+        return (body["kind"] == "h01.observation.recorded" and body["producer"] == "observer"
+                and body["mode"] == "actual" and body["branch_id"] == self.j.control.root
+                and body["payload"]["matcher"] == "file/v1" and body["payload"]["covered"])
+
+    def presentation(self, tid, submitted, candidates, *, revision):
         old = self.j.get("cursor", "shown."+tid)
         visible = set(submitted)
         through = max([old.data["through"] if old else 0]+[r.data["ordinal"] for _, r in candidates])
         skipped = [k for k, _ in candidates if k not in visible]
         from ..meter import PROTOCOL_ROWS
         require(len(skipped) <= PROTOCOL_ROWS, "context_backlog")
-        return change("cursor", "shown."+tid, old, dict(through=through, exceptions=skipped))
+        data = dict(through=through, exceptions=skipped)
+        prior = old.data.get("covered_samples", {}) if old else {}
+        recent = [sample for ident, record in candidates if ident in visible
+                  and (sample := self.sample_fingerprint(record)) is not None]
+        if prior or recent:
+            context = self.sample_context(tid, revision)
+            if context is None:
+                return change("cursor", "shown."+tid, old, data)
+            if prior.get("context") == context:
+                recent = [*prior["fingerprints"], *recent]
+            if recent:
+                # A new presentation refreshes recency without taking a second slot.
+                latest = list(dict.fromkeys(reversed(recent)))[:RECENT_COVERED_SAMPLES]
+                data["covered_samples"] = dict(context=context, fingerprints=list(reversed(latest)))
+        return change("cursor", "shown."+tid, old, data)
 
     def event_presentations(self, request, submitted, candidates):
         visible = set(submitted)
