@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -132,6 +133,36 @@ class Control(unittest.IsolatedAsyncioTestCase):
                         script.write_text(source)
                         response = await seam.read_shadow(request_for(), script, enabled=True)
                         self.assertEqual(response, seam.baseline(reason))
+
+    async def test_timeout_reaps_worker_when_scorer_already_exited(self):
+        start_process = asyncio.create_subprocess_exec
+        processes = []
+
+        async def capture_process(*args, **kwargs):
+            process = await start_process(*args, **kwargs)
+            processes.append(process)
+            return process
+
+        with TemporaryDirectory() as local:
+            script = Path(local, "scorer.py")
+            script.write_text("import subprocess, sys\n"
+                              "subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(20)'])\n")
+            try:
+                with (patch.object(seam, "SCORER", script),
+                      patch.object(seam.asyncio, "create_subprocess_exec", side_effect=capture_process)):
+                    response = await seam.read_shadow(request_for(), script, enabled=True)
+                self.assertEqual(response, seam.baseline("deadline"))
+                process, = processes
+                self.assertEqual(process.returncode, 0)
+                self.assertTrue(process.stdout.at_eof(), "scoring worker still owns the output pipe")
+            finally:
+                for process in processes:
+                    if not process.stdout.at_eof():
+                        try:
+                            os.killpg(process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                        await process.communicate()
 
 
 class SyntheticFixture:

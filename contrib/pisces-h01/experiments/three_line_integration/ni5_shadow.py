@@ -102,6 +102,7 @@ async def read_shadow(request, public_query_path, *, enabled=False):
     request = request.copy()
     remaining = (request["expires_at_ms"] * 1_000_000 - time.time_ns()) / 1e9
     process = None
+    finished = False
     try:
         async with asyncio.timeout(min(BUDGET_SECONDS, remaining)):
             with TemporaryDirectory(prefix="pisces-ni5-control.") as tmp:
@@ -126,13 +127,15 @@ async def read_shadow(request, public_query_path, *, enabled=False):
                 response = json.loads(raw, object_pairs_hook=unique_object)
                 if time.time_ns() >= request["expires_at_ms"] * 1_000_000:
                     return baseline("deadline")
+                finished = True
                 return validated_response(response, request)
     except TimeoutError:
         return baseline("deadline")
     except (OSError, TypeError, ValueError, RecursionError):
         return baseline("worker_failed")
     finally:
-        if process is not None and process.returncode is None:
+        if process is not None and not finished:
+            # A scorer can exit while its worker still holds the output pipe.
             try:
                 os.killpg(process.pid, signal.SIGKILL)
             except ProcessLookupError:
