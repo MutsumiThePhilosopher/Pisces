@@ -396,6 +396,13 @@ class Threads:
             bound, evidence = presented_note_inputs(self.j, u.data, list(note_inputs),
                                                     set(t.domains+w.domains), pending_inputs)
             refs = [*refs, *evidence]
+        elif unit and "note" in p:
+            recalled = {stream: ident for part in u.data["manifest"]["included"]
+                        if part["kind"] == "image_workspace"
+                        for stream, ident in part.get("note_observations", {}).items()}
+            if recalled:
+                bound = {**bound, **recalled}
+                require(note_live(self.j, {"note_observations": bound}, pending_inputs), "note_inputs")
         source = note_source(w.data)
         if handoff:
             require(unit and receipts and set(p)=={"note"}, "handoff_scope")

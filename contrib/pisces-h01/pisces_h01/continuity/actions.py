@@ -406,9 +406,9 @@ class Job:
         self.b.check(self.u)
 
     def check_publication(self):
-        self.check()
         require(note_live(self.j, {"note_observations": self.note_inputs or {}},
                           self.g.inbox.deps.pending), "note_inputs")
+        self.check()
 
     def check_admitted_post(self):
         """Only for the current part of a validated, journalled Slack product."""
@@ -804,7 +804,7 @@ class Job:
                 if report.stdout and not self.g.valid(self.u) and not self.g.controls.status():
                     # Stale output is still an observed *past* result. Mark it as untrusted data.
                     self.expired_output = limited(report.stdout.encode(), 4096)
-                self.check()
+                self.check_publication()
                 if report.rc==0:
                     if self.note_inputs is not None:
                         presented_note_inputs(self.j, self.u, list(self.note_inputs.values()),
@@ -900,14 +900,14 @@ class Job:
         # The message loop checks the full guard before every subsequent part.
         if state == "failed" or not (report.final or self.delta):
             return self.checked_result(receipt, report.raw())
-        self.check()
+        self.check_publication()
         if state=="finished":
             handoff = bool(report.final and not self.delta)
             if handoff:
                 self.delta = {"note": report.final if self.g.grant.native_history else limited(report.final.encode(),8192)}
             if self.delta:
                 await self.b.validate_evidence(self.u)
-                self.check()
+                self.check_publication()
                 if "evidence" in self.delta:
                     from .cwm_scope import check_worker_citations
                     check_worker_citations(self, self.delta["evidence"], finished=True)

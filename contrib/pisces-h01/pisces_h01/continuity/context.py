@@ -164,9 +164,9 @@ def native_request(block, *, extended=False):
     return block
 
 
-def recalled_note_pins(journal, cards, sources):
-    """Inherit withdrawal versions from the exact workset excerpts on the wire."""
-    pins = {}
+def recalled_note_lineage(journal, cards, sources):
+    """Inherit source versions from the exact signed worksets on the wire."""
+    pins, observations = {}, {}
     for card in cards:
         if card["kind"] != "recall":
             continue
@@ -178,7 +178,8 @@ def recalled_note_pins(journal, cards, sources):
             row = journal.get("workset", sources.get(ref))
             require(row and row.ref == ref, "stale_recalled_workset")
             pins.update(row.data.get("note_withdrawals", {}))
-    return pins
+            observations.update(row.data.get("note_observations", {}))
+    return pins, observations
 
 
 class Compiler:
@@ -624,12 +625,13 @@ class Compiler:
                 observation_pins = dict(pins[origin["id"]] for origin in image_frame["native_cards"]
                                         if origin["id"] in pins)
                 recall_sources = image_frame.get("recall_sources", recalls)
-                recall_pins = recalled_note_pins(j, candidate, recall_sources)
+                recall_pins, recalled_observations = recalled_note_lineage(j, candidate, recall_sources)
                 included.append(dict(kind="image_workspace",
                                     refs=frame_refs,
                                     domains=cards_domains,hash=hashed(candidate),recalls=recalls,
                                     recall_sources=recall_sources,
                                     recall_claims=image_frame.get("recall_claims",{}),
+                                    **({"note_observations": recalled_observations} if recalled_observations else {}),
                                     **({"recall_intentions":image_frame["recall_intentions"]} if image_frame.get("recall_intentions") else {}),
                                     fair=image_frame.get("fair"),native_cards=image_frame["native_cards"],
                                     **({"common_board":image_frame["common_board"]}
