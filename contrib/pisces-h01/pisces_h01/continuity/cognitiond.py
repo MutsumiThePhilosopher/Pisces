@@ -659,9 +659,6 @@ class Cognition:
         tid, prior = self.current
         task, self.foreground = self.foreground,None
         end = self.controls.monotonic()
-        prior_rest,prior_open=self.until_rest,self.next_open
-        self.until_rest = end+self.grant.rest_ms/1000
-        self.next_open = max(self.next_open,self.until_rest)
         try:
             stretch=task.result()
         except (ScopedNativeEntryDeclined,NativeSelectionDeclined) as exc:
@@ -680,7 +677,6 @@ class Cognition:
                         runtime.data["lease"]==self.started and
                         runtime.data["subject"]==tid,"native_entry_lease")
                 self.started-=1
-                self.until_rest,self.next_open=prior_rest,prior_open
                 self.arbiter.yield_focus(tid)
                 self.current=None
                 reason="role_stopped" if scoped else "stale_selection"
@@ -697,6 +693,8 @@ class Cognition:
             self.failures.append(str(exc))
             self.done="not_admitted"
             return
+        self.until_rest = end+self.grant.rest_ms/1000
+        self.next_open = max(self.next_open,self.until_rest)
         self.ended += 1
         j = self.j
         rows=[j.get("unit",u,required=True).data for u in stretch.units]

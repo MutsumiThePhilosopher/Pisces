@@ -6,11 +6,14 @@
   "inbox_source_sha256": "ad44298616f23a41eca55916f5bd2252b5d7396dce9580019a7a07855ac90d6e",
   "care_r6_fixture_commit": "b662ffc6fabc1e1a752ede30cb1047f38c16968c",
   "second_line": {
+    "archive_110_handoff_v4_sha256": "b364af3f2f64b7649df32b4f394c7cfa922da24334ca749ece69e102759e3b5a",
     "archive_108_sha256": "e5ced9825e33069029d7a75cf4a2a1ed26cfe92a16a1e379da1c9f2c116f229c",
     "archive_110_sha256": "67ea108b3ce635afc8b3f568de9e08ad33db74fc16b043c21c914baec6b569f5",
     "candidate_110_diff_sha256": "349bb5a516fe7645f1f3e8bd30c788cb3f8c1d85e3cd39d363b3123fbefd164a",
     "inbox_admission_diff_sha256": "1b549ad158a4370d06df43291053e425b259b7a8529cbbbc4764a633ad47947c",
     "formal_ledger_update_archive_sha256": "49a8445f93f19086454c98d13c2e9d77bd55c01c51fd748f3e4f42d8290d95bd",
+    "desktop_restart_review_archive_sha256": "c3a5beb682d96e0eda34754a0b8dbc8840c99c7a858729908ba5e8a3ac262dbe",
+    "desktop_restart_cursor_patch_sha256": "571c952e8e93017c951a88341f4c7e2fbfde13ce38c0d7a4c8022ad35a6a6432",
     "archived_native_groups": 20,
     "archived_native_tests": 110,
     "archived_independently_observed_effects": 81,
@@ -22,8 +25,15 @@
     "release_manifest_sha256": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
     "local_public_replay_archive_sha256": "5b1ad27f0f6b76041173315ccf619763155b5d4d14661b5aed9bbc6e725e1676",
     "independently_regenerated_examples_sha256": "8f73c6324a722d709b53e1977112890a534394706f1a37003b17dd4e08cf9928",
+    "original_examples_archive_sha256": "da638ba6b702eb52ed08bfb254805de58473f6f6a9aa031132da728044df8cfa",
     "original_examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
-    "original_examples_byte_identity": "NOT_VERIFIED",
+    "original_examples_byte_identity": "VERIFIED",
+    "independent_comparison": {
+      "fixture_query_targets_states_and_brier_match": true,
+      "byte_identical": false,
+      "same_decoded_document": false,
+      "difference": "The original has extra parent receipt fields."
+    },
     "seed": 101,
     "formal_cwm": "NOT_RUN"
   },
