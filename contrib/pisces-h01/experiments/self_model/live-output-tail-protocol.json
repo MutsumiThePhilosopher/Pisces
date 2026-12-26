@@ -1,0 +1,18 @@
+{
+  "source_sha256": "b6a73ae02f41c8fcfdfc756473636e902b21f430b4ef3ac28f7a91a0dfe8f0a9",
+  "source_protocol": "live-usage-forecast-protocol.json",
+  "hypothesis": "Recent comparable metered high output may estimate a high-usage probability more accurately than a cumulative rate. Metered unfinished requests may improve that estimate without being treated as completed requests for the existing point forecast.",
+  "history": 16,
+  "prior_high": 1,
+  "prior_low": 1,
+  "high_usage_fraction": 0.75,
+  "alert_probability": 0.25,
+  "minimum_relative_brier_gain": 0.05,
+  "minimum_winning_windows": 3,
+  "minimum_recall": 0.5,
+  "maximum_false_alert_rate": 0.1,
+  "primary": "recent_all_metered",
+  "controls": ["cumulative_all_metered", "recent_completed_only", "point_threshold"],
+  "eligible": "The existing 180 matched comparable signed records, scored in the existing 176-target chronology. An unfinished record is a measured spend for high-usage calibration, with no assumption about its unobserved completion. Only preceding calls are used. Original point forecast and scheduler stay outside this experiment.",
+  "role": "Exploratory diagnostic on the previously inspected release, never a new holdout or a scheduling authorization."
+}
