@@ -123,6 +123,9 @@ def inner(case,channels):
             require(c.root==n.root and c.identity==n.id,"identity")
             if case=="check":
                 return asyncio.run(check(n,c))
+            if case in ("autonomy-dry", "autonomy-paid"):
+                from . import deep_autonomy
+                return asyncio.run(deep_autonomy.controller(n, c, live=case=="autonomy-paid"))
             from . import deep_trial
             asyncio.run(deep_trial.controller(n,c,one(case,deep_trial.CASES_INNER)))
             return 0

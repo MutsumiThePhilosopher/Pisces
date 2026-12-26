@@ -1,0 +1,241 @@
+"""An opt-in, bounded DeepSeek window for a fresh synthetic owner."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+from contextlib import suppress
+from dataclasses import asdict, replace
+import os
+from pathlib import Path
+import resource
+import runpy
+import signal
+import sys
+import tempfile
+import time
+
+from experiments.self_model.observe_autonomy import ObservationStream
+from experiments.self_model.score_autonomy import audit
+from pisces_h01.codec import Fault, Rejected, canonical, fields, millis, parse, require, uid
+from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.gateway import Gateway
+from pisces_h01.continuity.journal import Journal, integer, sync, uuid4
+from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Controls, Grant
+from pisces_h01.continuity.providers import secure_http as wire
+from pisces_h01.continuity.providers.deepseek import DeepSeek
+from pisces_h01.continuity.scheduler import Scheduling
+from . import continuity_lab as lab, deep_trial
+from .native import BASE
+
+
+WINDOW = 7_200
+SMOKE = 20
+GRANT_MARGIN = 30
+LAUNCH_MARGIN = 75
+PEAK_CAP = 30_000_000
+NATIVE_CAPACITY = 180  # Existing Grant and sealed worker-pool capacity.
+
+
+def policy(ident, until, seconds, cap, *, live):
+    require(seconds == WINDOW or not live and seconds == SMOKE, "autonomy_duration")
+    integer(cap, 1, PEAK_CAP)
+    quote = deep_trial.config("tools", live)
+    calls = min(NATIVE_CAPACITY, cap // quote.price(quote.max_input, quote.max_output))
+    require(calls > 0, "autonomy_budget")
+    profile = replace(quote, limit=calls, cost_cap=cap)
+    return Grant(ident, until, (seconds + GRANT_MARGIN) * 1000, calls, "deepseek", (profile,),
+                 mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
+                 scheduling=Scheduling(listen_when_idle=True, projection_ms=60_000))
+
+
+async def run_owner(native, control, grant, provider, seconds, emit, ready):
+    """Use the native owner and its one Journal, with a separate finite stop timer."""
+    journal = Journal(control)
+    stream = ObservationStream(control, grant.id)
+    recording_done = asyncio.Event()
+    expiry_started = asyncio.Event()
+
+    async def record():
+        for row in await asyncio.to_thread(stream.poll):
+            emit(row)
+
+    async def observe():
+        while not recording_done.is_set():
+            await record()
+            with suppress(TimeoutError):
+                await asyncio.wait_for(recording_done.wait(), .5)
+
+    async def expire(gate):
+        await asyncio.sleep(seconds)
+        expiry_started.set()
+        await gate.control("pause")
+
+    with journal.owner("deepseek-autonomy", grant.id, domain="synthetic",
+                       policy=dict(fingerprint=grant.fingerprint)):
+        async with Gateway(journal, Controls(grant), {"deepseek": provider}, workspace=True) as gate:
+            async with Host(gate, native) as host:
+                ready()
+                monitor = asyncio.create_task(observe())
+                timer = asyncio.create_task(expire(gate))
+                owner = asyncio.create_task(Cognition(host).run())
+                try:
+                    await asyncio.wait((owner, monitor), return_when=asyncio.FIRST_COMPLETED)
+                    if monitor.done():
+                        monitor.result()
+                    report = await owner
+                finally:
+                    # Once expiry is applied, let its signed control receipt finish.
+                    if not expiry_started.is_set():
+                        timer.cancel()
+                    recording_done.set()
+                    if not owner.done():
+                        await gate.control("force")
+                    outcomes = await asyncio.gather(timer, monitor, owner, return_exceptions=True)
+                    for outcome in outcomes:
+                        if isinstance(outcome, Exception):
+                            raise outcome
+        await record()
+        result = audit(control, grant.id)
+    return dict(result, phase=report["phase"])
+
+
+async def controller(native, control, *, live):
+    source, sink = sys.stdin.buffer, sys.stdout.buffer
+    tag, raw = wire.read(source)
+    require(tag == b"G", "autonomy_grant_frame")
+    launch = fields(parse(raw), ("grant", "seconds", "cap"))
+    grant = Grant.load(launch["grant"])
+    seconds = launch["seconds"]
+    require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live),
+            "autonomy_grant_shape")
+    link = wire.Pipe(source, sink, grant, live=live)
+    result = await run_owner(native, control, grant, DeepSeek(grant.backends["deepseek"], link), seconds,
+                             lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()))
+    wire.emit(sink, b"F", result)
+    return 0
+
+
+class Authority(deep_trial.Authority):
+    """Meter each HTTPS request through the unchanged fixed DeepSeek worker."""
+
+    def __init__(self, folder, ident, seconds, cap, *, live):
+        grant = policy(ident, millis() + (seconds + GRANT_MARGIN + LAUNCH_MARGIN) * 1000,
+                       seconds, cap, live=live)
+        super().__init__(folder, grant, deep_trial.config("tools", live), live,
+                         time.monotonic() + LAUNCH_MARGIN, seed=None)
+        self.seconds, self.cap = seconds, cap
+        self.ready = False
+        self.recorded = 0
+        self.trace = folder / "autonomy.jsonl"
+
+    def validate(self, meta, body):
+        require(self.ready, "autonomy_permits")
+        require(self.credit + self.profile.price(self.profile.max_input, self.profile.max_output) <= self.cap,
+                "autonomy_money_limit")
+        return super().validate(meta, body)
+
+    def simulate(self, meta, body, number):
+        sys.path.insert(0, str(BASE / "tests"))
+        from deep_fixture import chat
+        return chat("```bash\nprintf '%s' synthetic-readback > independent.marker\nFINAL='readback fixture'\n```")
+
+    async def receive(self, reader):
+        while True:
+            tag, raw = await wire.receive(reader)
+            if tag != b"T":
+                return tag, raw
+            row = parse(raw, wire.LIMIT)
+            require(self.ready and row.get("grant") == self.grant.id and self.recorded < 12_000,
+                    "autonomy_trace_scope")
+            with self.trace.open("a", encoding="utf-8") as stream:
+                stream.write(canonical(row) + "\n")
+                stream.flush()
+                os.fsync(stream.fileno())
+            self.recorded += 1
+
+    async def run(self):
+        case = "autonomy-paid" if self.live else "autonomy-dry"
+        span = self.seconds + LAUNCH_MARGIN + GRANT_MARGIN
+        slots = min(NATIVE_CAPACITY, self.grant.calls * 4)
+        proc = await asyncio.create_subprocess_exec(*lab.command(case, span, slots),
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+                    env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True)
+        try:
+            async with asyncio.timeout(span):
+                await wire.transmit(proc.stdin, b"G", dict(grant=asdict(self.grant), seconds=self.seconds, cap=self.cap))
+                hello = await asyncio.wait_for(wire.receive(proc.stdout), LAUNCH_MARGIN)
+                require(hello == (b"A", self.grant.id.encode()), "autonomy_owner_not_ready")
+                self.deadline = time.monotonic() + self.seconds
+                self.ready = True
+                while True:
+                    tag, raw = await self.receive(proc.stdout)
+                    if tag == b"F":
+                        result = parse(raw, wire.LIMIT)
+                        break
+                    require(tag == b"M", "autonomy_unknown_frame")
+                    kind, body = await self.receive(proc.stdout)
+                    require(kind == b"B", "autonomy_missing_body")
+                    await self.relay(proc, parse(raw, 4096), body)
+                require(await proc.wait() == 0, "autonomy_controller_exit")
+                return result
+        finally:
+            proc.stdin.close()
+            if proc.returncode is None:
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                await proc.wait()
+
+
+async def session(folder, ident, seconds, cap, *, live):
+    entry = Authority(folder, ident, seconds, cap, live=live)
+    deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
+                     seconds=seconds, native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live)
+    loop = asyncio.get_running_loop()
+    task = asyncio.current_task()
+    loop.add_signal_handler(signal.SIGTERM, task.cancel)
+    result = None
+    failure = None
+    try:
+        result = await entry.run()
+    except asyncio.CancelledError:
+        failure = "operator_interrupted"
+    except (OSError, EOFError, Fault, Rejected, ValueError) as error:
+        failure = type(error).__name__
+    finally:
+        loop.remove_signal_handler(signal.SIGTERM)
+    settled = [row for row in entry.rows if row.get("status") == "terminal" and row.get("usage")]
+    completed = (result is not None and (result.get("owner_elapsed_ms") or 0) >= seconds * 1000
+                 and not result["failures"] and result["phase"] == "pause"
+                 and result["model_input_presentations"] == len(settled) > 0
+                 and len(settled) == len(entry.rows))
+    status = ("PASS" if live else "SMOKE_PASS" if seconds == SMOKE else "OFFLINE_WINDOW_PASS") if completed else "PARTIAL"
+    report = dict(status=status, seconds=seconds, live=live, result=result, failure=failure,
+                  request_reservations=len(entry.rows), settled_responses=len(settled),
+                  external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit)
+    deep_trial.store(folder / "report.json", **report)
+    print(canonical(report), flush=True)
+    return 0 if completed else 4
+
+
+def enter(args):
+    parser = argparse.ArgumentParser(description=__doc__)
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument("--offline", action="store_true")
+    group.add_argument("--offline-window", action="store_true")
+    group.add_argument("--authorize-flash-synthetic-only", nargs=2, metavar=("UUID", "MICRO_CNY"))
+    opts = parser.parse_args(args)
+    os.umask(0o077)
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    if opts.offline or opts.offline_window:
+        with tempfile.TemporaryDirectory() as folder:
+            return asyncio.run(session(Path(folder), uuid4(), WINDOW if opts.offline_window else SMOKE,
+                                       PEAK_CAP if opts.offline_window else deep_trial.CAP, live=False))
+    ident, cap = opts.authorize_flash_synthetic_only
+    require(not os.geteuid(), "autonomy_operator_required")
+    uid(ident)
+    integer(int(cap), 1, PEAK_CAP)
+    runpy.run_path(str(BASE / "deploy/sealed-lab"))["verify"]()
+    require(runpy.run_path(str(BASE / "admin/deepseek-key"))["status"](), "credential_absent")
+    folder = deep_trial.fresh_folder(ident)
+    return asyncio.run(session(folder, ident, WINDOW, int(cap), live=True))

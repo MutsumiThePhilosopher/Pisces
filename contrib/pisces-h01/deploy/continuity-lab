@@ -17,7 +17,7 @@ def main(args):
         return 0
     if args==["--offline"]:
         return subprocess.run(lab.command("check",150,5),timeout=180).returncode
-    case=one(args[1],("check","dry","paid"))
+    case=one(args[1],("check","dry","paid","autonomy-dry","autonomy-paid"))
     if args[0]=="--controller":
         return lab.inner(case,tuple(map(int,args[2:])))
     require(args[0]=="--sealed" and len(args)==4,"options")

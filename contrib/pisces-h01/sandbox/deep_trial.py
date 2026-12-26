@@ -150,14 +150,15 @@ class Authority:
         return min(self.deadline-time.monotonic(),(self.grant.until_ms-millis())/1000)
 
     def validate(self,m,body):
-        require(not self.unknown and len(self.rows)<COUNT and self.left()>1,"cap")
+        require(not self.unknown and len(self.rows)<self.grant.calls and self.left()>1,"cap")
         require(wire.verify(m,body,live=self.live)==self.profile and m["grant"]==self.grant.fingerprint
                 and m["options"]==dict(enabled=self.profile.mode=="tools",stream=self.profile.mode=="tools",
                     max_tokens=wire.OUTPUT,effort="max"),"study_authority")
         q=parse(body,wire.INPUT)
         items=q["messages"]
         held=self.profile.price(wire.INPUT,wire.OUTPUT)
-        require(self.credit+held<=CAP and m["unit"] not in self.seen,"budget_or_reuse")
+        require(self.credit+held<=self.grant.backends["deepseek"].cost_cap and m["unit"] not in self.seen,
+                "budget_or_reuse")
         self.credit+=held
         self.seen.add(m["unit"])
         a=[x for x in items if x["role"]=="assistant"]
@@ -170,6 +171,12 @@ class Authority:
         self.rows.append(row)
         return row
 
+    async def receive(self, reader):
+        return await wire.receive(reader)
+
+    def simulate(self, meta, body, number):
+        return demo(meta, body, number, self.seed)
+
     async def relay(self,ctrl,meta,body):
         row=self.validate(meta,body)
         unit=meta["unit"].encode()
@@ -179,14 +186,14 @@ class Authority:
         sent=False
         try:
             if self.live:
-                worker=await asyncio.create_subprocess_exec(*wire.unit_command(int(self.left())),
+                worker=await asyncio.create_subprocess_exec(*wire.unit_command(min(SPAN, int(self.left()))),
                     stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.DEVNULL,env={"PATH":"/usr/bin:/bin","LANG":"C.UTF-8"})
                 await wire.transmit(worker.stdin,b"M",meta)
                 await wire.transmit(worker.stdin,b"B",body)
                 require(await wire.receive(worker.stdout)==(b"R",unit),"no_tls_ready")
             await wire.transmit(ctrl.stdin,b"R",unit)
-            require(await wire.receive(ctrl.stdout)==(b"S",unit) and self.left()>0,"confirm")
+            require(await self.receive(ctrl.stdout)==(b"S",unit) and self.left()>0,"confirm")
             row["sent_at"]=millis()
             store(self.folder/("dispatch-%02d"%row["number"]),unit=meta["unit"],at=row["sent_at"])
             require(self.left()>0,"grant_over")
@@ -203,7 +210,7 @@ class Authority:
                     await wire.transmit(ctrl.stdin,b"D",raw)
                 require(await worker.wait()==0,"worker_exit")
             else:
-                raw=demo(meta,body,row["number"],self.seed)
+                raw=self.simulate(meta,body,row["number"])
                 decoder.feed(raw)
                 await wire.transmit(ctrl.stdin,b"D",raw)
                 status=dict(status=200,retry_after=None)
@@ -320,6 +327,19 @@ async def study(folder,ident,live):
     return 0 if passed else 4
 
 
+def fresh_folder(ident):
+    uid(ident)
+    for path in (*reversed(ROOT.parents),ROOT):
+        if path==ROOT:
+            path.mkdir(mode=0o700,exist_ok=True)
+        st=path.lstat()
+        require(stat.S_ISDIR(st.st_mode) and not st.st_uid and not st.st_mode&0o022,"trial_path")
+    folder=ROOT/ident
+    folder.mkdir(mode=0o700)
+    sync(ROOT)
+    return folder
+
+
 def enter(args):
     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
     os.umask(0o077)
@@ -332,12 +352,4 @@ def enter(args):
     ident=uid(args[1])
     runpy.run_path(str(BASE/"deploy/sealed-lab"))["verify"]()
     require(runpy.run_path(str(BASE/"admin/deepseek-key"))["status"](),"credential_absent")
-    for path in (*reversed(ROOT.parents),ROOT):
-        if path==ROOT:
-            path.mkdir(mode=0o700,exist_ok=True)
-        st=path.lstat()
-        require(stat.S_ISDIR(st.st_mode) and not st.st_uid and not st.st_mode&0o022,"trial_path")
-    folder=ROOT/ident
-    folder.mkdir(mode=0o700)
-    sync(ROOT)
-    return asyncio.run(study(folder,ident,True))
+    return asyncio.run(study(fresh_folder(ident),ident,True))
