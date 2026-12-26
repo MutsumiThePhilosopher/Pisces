@@ -152,6 +152,54 @@ class ResumeTests(Panel):
         self.drive(check, **self.options(lambda: (selection,) if selection else (),
                                          strict=True, dynamics=True))
 
+    def test_one_native_slot_reconsiders_the_other_topic_after_completion(self):
+        selection = None
+
+        async def check(j, thread, gate, _provider):
+            nonlocal selection
+            channels = {(topic, f): Channel(topic, f, f"slot.{topic}.{f}") for f in sorted(FIELDS)
+                        for topic in ("first", "second")}
+            selection = ResumeScope(thread, panel.SUBJECT, panel.SCOPE, tuple(channels.values()))
+            for topic in ("first", "second"):
+                await self.add(gate, thread, channels[topic, "biography"], "Reads a release index")
+                await self.add(gate, thread, channels[topic, "expected"], topic, until=self.clock() + HOUR)
+            self.clock.advance(2 * HOUR)
+            for topic in ("first", "second"):
+                await self.add(gate, thread, channels[topic, "outcome"], "covered_absent")
+            await self.add(gate, thread, channels["first", "need"], "First confirmed edition",
+                           until=self.clock() + 16 * HOUR)
+            self.clock.advance(2 * HOUR)
+            segment, resource = selection.coordinate()
+
+            async def allow(generation):
+                await gate.inbox.receive(Observation(REVIEW_SOURCE, segment, generation, self.clock(),
+                    canonical(selection.approval(j, generation)), "synthetic",
+                    phase="edited" if generation > 1 else "final", coverage="covered",
+                    threads=(thread,), effects=(resource,)))
+
+            def elected():
+                chosen = j.get("cursor", "board", required=True).data["selected"]
+                self.assertLessEqual(len(chosen), 1)
+                return [j.get("workspace", ident, required=True).data["content"]["data"].get("goal")
+                        for ident in chosen]
+
+            await allow(1)
+            board = gate.compiler.workspace
+            self.assertEqual(len(candidates(board, self.clock())), 2)
+            await board.update()
+            self.assertEqual(elected(), ["first"])
+            await self.add(gate, thread, channels["first", "phase"], "resolved")
+            await board.update()
+            self.assertNotIn("first", elected())
+            self.clock.advance(2 * HOUR)
+            await allow(2)
+            await board.update()
+            self.assertEqual(elected(), ["second"])
+
+        opts = self.options(lambda: (selection,) if selection else (), strict=True, dynamics=True)
+        opts["scheduling"] = replace(opts["scheduling"], background=1)
+        self.drive(check, **opts)
+
 
 if __name__ == "__main__":
     unittest.main()
