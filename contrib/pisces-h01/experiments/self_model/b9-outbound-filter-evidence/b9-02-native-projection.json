@@ -1,0 +1,121 @@
+{
+  "controls": [
+    {
+      "control_reason": "pause",
+      "initial_reason": "pause",
+      "reason": "pause"
+    },
+    {
+      "pending": [],
+      "remaining": 0,
+      "used": 3
+    }
+  ],
+  "delivery": [
+    {
+      "receipt_status": "verified",
+      "state": "simulated"
+    }
+  ],
+  "event_counts": {
+    "action.dispatching": 2,
+    "action.terminal": 2,
+    "compute.reserved": 3,
+    "compute.terminal": 3,
+    "focus.acquired": 1,
+    "focus.arbitration": 1,
+    "focus.yielded": 1,
+    "h01.observation.recorded": 6,
+    "inbox.ingested": 3,
+    "input.presented": 3,
+    "part.reserved": 1,
+    "part.terminal": 1,
+    "runtime.closed": 1,
+    "runtime.control": 1,
+    "runtime.opened": 1,
+    "runtime.stopped": 1,
+    "thread.created": 1
+  },
+  "outcomes": [
+    {
+      "finish": "tool_calls",
+      "hold": 163840,
+      "http": 200,
+      "number": 1,
+      "status": "terminal",
+      "usage": {
+        "cached": 768,
+        "in_tok": 3076,
+        "out_tok": 529,
+        "think_tok": 393,
+        "uncached": 2308
+      }
+    },
+    {
+      "finish": "tool_calls",
+      "hold": 163840,
+      "http": 200,
+      "number": 2,
+      "status": "terminal",
+      "usage": {
+        "cached": 3584,
+        "in_tok": 6854,
+        "out_tok": 707,
+        "think_tok": 617,
+        "uncached": 3270
+      }
+    },
+    {
+      "finish": "length",
+      "hold": 163840,
+      "http": 200,
+      "number": 3,
+      "status": "terminal",
+      "usage": {
+        "cached": 7552,
+        "in_tok": 9183,
+        "out_tok": 4096,
+        "think_tok": 4053,
+        "uncached": 1631
+      }
+    }
+  ],
+  "report": {
+    "external_completed": 3,
+    "failure": null,
+    "money": {
+      "committed_micro_cny": 57552,
+      "held_micro_cny": 0,
+      "metered_estimate_micro_cny": 57552,
+      "remaining_micro_cny": 433968,
+      "unresolved_requests": 0
+    },
+    "receipts": {
+      "findings": [],
+      "matched": 3,
+      "permits_remaining": 0,
+      "status": "MATCHED"
+    },
+    "request_reservations": 3,
+    "reserved_micro_cny": 491520,
+    "result": {
+      "activity_starts": 1,
+      "b9_flash": {
+        "opening_events": 3,
+        "signed_replay": true,
+        "transport": "simulated_local"
+      },
+      "failures": [],
+      "finished_actions": 2,
+      "model_input_presentations": 3,
+      "observed_model_labels": [
+        "deepseek-flash"
+      ],
+      "owner_elapsed_ms": 38514,
+      "phase": "pause",
+      "terminal_model_receipts": 3,
+      "verified_network_readbacks": 0
+    },
+    "status": "B9_OPENING_VERIFIED"
+  }
+}

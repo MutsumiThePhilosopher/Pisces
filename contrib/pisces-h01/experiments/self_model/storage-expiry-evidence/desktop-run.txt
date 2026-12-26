@@ -1,0 +1,13 @@
+test_replacement_before_send (experiments.self_model.desktop_presentation_trials.DesktopPresentationTrials.test_replacement_before_send) ... ok
+test_revoked_after_present (experiments.self_model.desktop_presentation_trials.DesktopPresentationTrials.test_revoked_after_present) ... ok
+test_revoked_before_send (experiments.self_model.desktop_presentation_trials.DesktopPresentationTrials.test_revoked_before_send) ... ok
+test_unchanged (experiments.self_model.desktop_presentation_trials.DesktopPresentationTrials.test_unchanged) ... ok
+test_disabled (experiments.self_model.publication_view_trials.PublicationViewTrials.test_disabled) ... ok
+test_full (experiments.self_model.publication_view_trials.PublicationViewTrials.test_full) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 82.533s
+
+OK
+Reaped 39 adopted children
+elapsed=83.053 user=57.767 sys=18.326

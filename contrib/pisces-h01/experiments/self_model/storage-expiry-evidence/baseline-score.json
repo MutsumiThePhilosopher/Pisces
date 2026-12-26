@@ -1,0 +1,26 @@
+{
+  "arms": {
+    "expires_after_present": {
+      "boundary": true,
+      "continuation": true,
+      "controls": true,
+      "setup": true,
+      "withdrawal": true
+    },
+    "expires_after_reserve": {
+      "boundary": false,
+      "continuation": false,
+      "controls": true,
+      "setup": true,
+      "withdrawal": false
+    },
+    "fresh": {
+      "boundary": true,
+      "continuation": true,
+      "controls": true,
+      "setup": true,
+      "withdrawal": true
+    }
+  },
+  "status": "FAIL"
+}

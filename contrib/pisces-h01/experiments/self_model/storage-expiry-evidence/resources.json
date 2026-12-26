@@ -1,0 +1,42 @@
+{
+  "python": "3.12.14",
+  "linux": "6.18.64 x86_64",
+  "bubblewrap": "0.12.0",
+  "tmpfs_bytes": 100663296,
+  "desktop_regression_tmpfs_bytes": 285212672,
+  "pyte": "0.8.2",
+  "wcwidth": "0.2.13",
+  "external_model_calls": 0,
+  "runs": {
+    "baseline": {
+      "wall_s": 49.141,
+      "user_s": 35.866,
+      "system_s": 10.29
+    },
+    "candidate": {
+      "wall_s": 52.584,
+      "user_s": 37.761,
+      "system_s": 11.479
+    },
+    "cold": {
+      "wall_s": 137.642,
+      "user_s": 102.091,
+      "system_s": 30.446,
+      "tests": 11
+    },
+    "desktop": {
+      "wall_s": 83.053,
+      "user_s": 57.767,
+      "system_s": 18.326,
+      "tests": 6
+    },
+    "integrated": {
+      "wall_s": 100.671,
+      "user_s": 77.052,
+      "system_s": 23.195,
+      "tests": 5,
+      "tmpfs_bytes": 285212672
+    }
+  },
+  "integrated_numpy": "2.3.5"
+}
