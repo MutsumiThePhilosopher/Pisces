@@ -1,8 +1,8 @@
-"""Estimate one new work file before publication, without entering its authority path."""
+"""Estimate one work file's storage footprint without entering its authority path."""
 import os
 
 from ..adapter import plain_file
-from ..codec import Rejected, hashed
+from ..codec import Fault, Rejected, hashed
 from .stage import FILE_SIZE, stamp, verified_publication
 
 
@@ -10,25 +10,43 @@ def estimate(stage, changes):
     if len(changes) != 1:
         return None
     plan, = changes
-    if plan.key.parts[0] != "workdir" or plan.before is not None or plan.after == "directory":
+    if plan.key.parts[0] != "workdir" or plan.after == "directory":
         return None
-    parent = (stage.c.identity / plan.key).parent
+    dest = stage.c.identity / plan.key
+    parent = dest.parent
+    prior_blocks = None
     try:
         if parent.resolve(strict=True) != parent:
             return None
         with plain_file(stage.root / plan.key) as staged:
             size = os.fstat(staged.fileno()).st_size
+        if plan.before is not None:
+            # The stage read set already checked this path's contents. Take an
+            # allocation sample without pinning the old inode during replace.
+            with plain_file(dest) as prior:
+                info = os.fstat(prior.fileno())
+                if info.st_dev != parent.stat().st_dev:
+                    return None
+                prior_blocks = info.st_blocks
         volume = os.statvfs(parent)
         block = volume.f_frsize
         if size < 0 or size > FILE_SIZE or block <= 0 or volume.f_bavail < 0:
             return None
-    except (OSError, Rejected, ValueError):
+    except (OSError, Fault, ValueError):
         return None
     available = volume.f_bavail * block
     allocated = ((size + block - 1) // block) * block
-    return dict(confidence="estimated", publication=hashed([plan.receipt()]), payload_bytes=size,
-                block_bytes=block, estimated_allocation=allocated, free_before=available,
-                estimated_free_after=available-allocated)
+    minimum = available - allocated
+    forecast = dict(confidence="estimated", publication=hashed([plan.receipt()]), payload_bytes=size,
+                    block_bytes=block, estimated_allocation=allocated, free_before=available,
+                    estimated_free_after=minimum)
+    if prior_blocks is not None:
+        # The new file is prepared while the old file still occupies storage.
+        # Other open handles can keep the old blocks allocated after replace.
+        prior_allocation = prior_blocks * 512
+        forecast.update(replacement_prior_allocation=prior_allocation,
+                        estimated_free_after_with_reclaim=minimum + prior_allocation)
+    return forecast
 
 
 def measure(stage, plan, forecast, intent_ref):
@@ -46,11 +64,14 @@ def measure(stage, plan, forecast, intent_ref):
                 != (after.st_size, after.st_blocks, after.st_mtime_ns, after.st_ctime_ns)
                 or volume.f_frsize != forecast["block_bytes"] or volume.f_bavail < 0):
             return None
-    except (OSError, Rejected, ValueError):
+    except (OSError, Fault, ValueError):
         return None
     available = volume.f_bavail * volume.f_frsize
+    lower = forecast["estimated_free_after"]
+    upper = forecast.get("estimated_free_after_with_reclaim", lower)
+    residual = max(lower - available, 0) + min(upper - available, 0)
     return dict(intent_ref=intent_ref, allocated_bytes=after.st_blocks*512, free_after=available,
-                free_space_residual=forecast["estimated_free_after"]-available,
+                free_space_residual=residual,
                 volume_residual_attribution="unattributed")
 
 
