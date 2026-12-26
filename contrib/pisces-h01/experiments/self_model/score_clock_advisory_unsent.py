@@ -35,6 +35,10 @@ def score(rows):
             continuation=(len(reserved) == (1 if stopped else 2) and row["wire_calls"] == (0 if stopped else 1)
                           and ((not carried) if stopped else (reserved[-1]["notice"] is None and carried == reserved[1:]
                               and reserved[-1]["request"] != original["request"]))),
+            scheduler=(row["resumed"] is None if stopped else
+                       bool(row["resumed"] and row["resumed"]["ref"]
+                            and row["resumed"]["kind"] == "focus.arbitration"
+                            and row["resumed"]["thread"] == row["thread"])),
             effect=(row["publications"] == row["actions"] == (0 if stopped else 1)
                     and row["observed"] == (None if stopped else "ordinary") and row["observer"] == "observer"
                     and bool(row["observation_ref"])),

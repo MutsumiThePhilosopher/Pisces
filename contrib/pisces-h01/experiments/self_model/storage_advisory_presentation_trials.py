@@ -16,6 +16,7 @@ from test_workspace import continuity
 from pisces_h01 import budget, events, soma
 from pisces_h01.codec import Rejected
 from pisces_h01.soma_cgroup import METRICS as CGROUP_SENSORS
+from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.dynamics_soma import observed
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
@@ -64,6 +65,7 @@ class AdvisoryFixture(ResearchFixture):
                 recovery = None
                 correction = None
                 refresh = None
+                resumed = None
                 stopped_before_response = False
                 refreshed = asyncio.Event()
                 release_response = asyncio.Event()
@@ -203,7 +205,18 @@ class AdvisoryFixture(ResearchFixture):
                         if correction and recovery is None:
                             recovery = sample(relieved=True, force=False)
                         if not stopped_before_response and not carried and origin["accounting"] == "withdrawn":
-                            await host.step(thread)
+                            if before_reelection:
+                                cognition = Cognition(host)
+                                host.authorize = cognition.authorize
+                                await cognition.opportunity()
+                                if cognition.foreground is not None:
+                                    focus = j.get("runtime", gate.grant.id, required=True)
+                                    resumed = dict(ref=focus.ref, kind=j.events[focus.ref]["kind"],
+                                                   thread=cognition.current[0])
+                                    await cognition.foreground
+                                    await cognition.finish()
+                            else:
+                                await host.step(thread)
                     first_result = dict(request=request, presented=bool(origin.get("presented")),
                                         accounting=origin["accounting"], calls=origin["receipt"]["calls"],
                                         reason=origin["receipt"]["reason"], actions=len(first.jobs))
@@ -231,7 +244,8 @@ class AdvisoryFixture(ResearchFixture):
                                         stopped_before_response=stopped_before_response)
                     if before_reelection:
                         evidence.update(permits_used=gate.ledger.report()["used"],
-                                        mirror_permits_used=budget.snapshot(self.control.directory)["calls_used"])
+                                        mirror_permits_used=budget.snapshot(self.control.directory)["calls_used"],
+                                        thread=thread, resumed=resumed)
                     write(evidence)
         asyncio.run(asyncio.wait_for(run(), timeout=95))
 
