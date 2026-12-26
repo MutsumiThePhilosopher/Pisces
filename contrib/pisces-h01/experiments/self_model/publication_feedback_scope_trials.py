@@ -18,7 +18,6 @@ from pisces_h01.continuity.threads import Threads
 
 from .replay import ResearchFixture, write
 from .score_publication_feedback_scope import PLAN
-from .score_publication_storage import follow_content
 from .storage_feedback_trials import preview
 from .storage_pressure_trials import filesystem
 
@@ -111,7 +110,10 @@ class PublicationFeedbackScope(ResearchFixture):
                         data = info.get("publication_storage")
                         compact = data and data["observation"]["free_space_residual"] >= PLAN["interference_bytes"] // 2
                         choice = "compact" if compact else "ordinary"
-                        return bash(f"printf %s {quote(follow_content(choice))} > {rel(path)}\nFINAL='Continued.'")
+                        filler = 512 if compact else 65536
+                        snippet = (f'import json; data = dict(payload="x" * {filler}, status={choice!r}); '
+                                   'print(json.dumps(data, separators=(",", ":")))')
+                        return bash(f"python3 -c {quote(snippet)} > {rel(path)}\nFINAL='Continued.'")
 
                     provider.respond = respond
                     response = await host.step(thread)
@@ -149,6 +151,8 @@ class PublicationFeedbackScope(ResearchFixture):
                                 gate, old_part, first_thread, allowed, before_dispatch=True)
                         except SelfSnapshotChanged:
                             traced["stale_part_refused"] = True
+                        self.clock.advance(5)
+                        self.assertIsNotNone(gate.dynamics.tick())
                         traced["fresh_first_omitted"] = show(first_thread)[0] is None
 
                     results = [await follow(host, task, path)
