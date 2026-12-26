@@ -1,0 +1,26 @@
+test_content_filter (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_content_filter) ... ok
+test_full (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_full) ... ok
+test_missing_usage (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_missing_usage) ... ok
+test_no_broadcast (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_no_interoception) ... ok
+test_single_lane (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_single_lane) ... ok
+test_uncertain_http (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_uncertain_http) ... ok
+test_board_loss_after_activation_rejects_before_reserve (test_common_intention.CommonIntention.test_board_loss_after_activation_rejects_before_reserve) ... ok
+test_board_loss_after_reservation_prevents_adapter_release (test_common_intention.CommonIntention.test_board_loss_after_reservation_prevents_adapter_release) ... ok
+test_explicit_saved_scope_question_next_action_present_on_fresh_owner (test_common_intention.CommonIntention.test_explicit_saved_scope_question_next_action_present_on_fresh_owner) ... ok
+test_force_or_role_stop_after_preview_never_activates (test_common_intention.CommonIntention.test_force_or_role_stop_after_preview_never_activates) ... ok
+test_grounded_idle_reflection_enters_same_board_and_resumes_after_interrupt (test_common_intention.CommonIntention.test_grounded_idle_reflection_enters_same_board_and_resumes_after_interrupt) ... ok
+test_idle_candidate_does_not_activate_under_board_pressure_then_runs_once (test_common_intention.CommonIntention.test_idle_candidate_does_not_activate_under_board_pressure_then_runs_once) ... ok
+test_pending_preview_does_not_block_ordinary_work_or_survive_source_change (test_common_intention.CommonIntention.test_pending_preview_does_not_block_ordinary_work_or_survive_source_change) ... ok
+test_previously_selected_unactivated_preview_can_reenter_after_displacement (test_common_intention.CommonIntention.test_previously_selected_unactivated_preview_can_reenter_after_displacement) ... ok
+test_source_revised_during_reflection_blocks_use_and_defer (test_common_intention.CommonIntention.test_source_revised_during_reflection_blocks_use_and_defer) ... ok
+test_care_is_distinct_from_tool_effects_and_self_regulation (test_monitor_autonomy.AutonomyPanelTests.test_care_is_distinct_from_tool_effects_and_self_regulation) ... ok
+test_mismatched_grant_fails_closed_and_partial_line_is_ignored (test_monitor_autonomy.AutonomyPanelTests.test_mismatched_grant_fails_closed_and_partial_line_is_ignored) ... ok
+test_only_inputs_with_a_presentation_count (test_monitor_autonomy.AutonomyPanelTests.test_only_inputs_with_a_presentation_count) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 58.949s
+
+OK
+Reaped 0 adopted children
+elapsed=59.441 user=48.856 sys=16.087

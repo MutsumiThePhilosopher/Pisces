@@ -1,0 +1,46 @@
+{
+  "arms": {
+    "expired": {
+      "actual_broadcasts": 0,
+      "after_live": false,
+      "calls": [
+        1,
+        1
+      ],
+      "new_nominations": 0
+    },
+    "no_broadcast": {
+      "actual_broadcasts": 0,
+      "after_live": false,
+      "calls": [
+        1,
+        1
+      ],
+      "new_nominations": 0
+    },
+    "recovered": {
+      "actual_broadcasts": 0,
+      "after_live": false,
+      "calls": [
+        2,
+        1
+      ],
+      "new_nominations": 0
+    },
+    "unchanged": {
+      "actual_broadcasts": 1,
+      "after_live": true,
+      "calls": [
+        1,
+        1
+      ],
+      "new_nominations": 1
+    }
+  },
+  "external_requests": 0,
+  "failures": [
+    "recovered: no independently completed recovery request"
+  ],
+  "real_model": "NOT_RUN",
+  "status": "FAIL"
+}
