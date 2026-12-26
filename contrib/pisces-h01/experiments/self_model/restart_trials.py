@@ -29,27 +29,26 @@ def record(row):
             f.write(canonical(row) + "\n")
 
 
+def dispatch_snapshot(slot, phase, prior=None, *, create=False):
+    with vault.locked(slot, "offline-h01", create) as (_, guard), sealed.scratch(slot) as (home, data):
+        env = dict(sealed.BASE_ENV, HOME=str(home), TMPDIR="/tmp")
+        cmd = sealed.controller(home, "local-resume", checkpoints=data)
+        program = "/repo/contrib/pisces-h01/experiments/self_model/restart_worker.py"
+        result = run(cmd[:cmd.index(str(sealed.PROGRAM))] + [program],
+                     {"guard": guard, "phase": phase, "prior": prior}, env)
+        if phase != "inspect":
+            run(sealed.controller(home, "local-resume", checkpoints=data, save=True), None, env)
+        return result
+
+
 class StoppedRestore(unittest.TestCase):
     def test_vault_preserves_history_and_requires_current_observations(self):
         with tempfile.TemporaryDirectory() as directory:
             slot = Path(directory).resolve() / "slot"
-            profile = "offline-h01"
-
-            def dispatch(phase, prior=None, create=False):
-                with vault.locked(slot, profile, create) as (_, guard), sealed.scratch(slot) as (home, data):
-                    env = dict(sealed.BASE_ENV, HOME=str(home), TMPDIR="/tmp")
-                    cmd = sealed.controller(home, "local-resume", checkpoints=data)
-                    program = "/repo/contrib/pisces-h01/experiments/self_model/restart_worker.py"
-                    result = run(cmd[:cmd.index(str(sealed.PROGRAM))] + [program],
-                                 {"guard": guard, "phase": phase, "prior": prior}, env)
-                    if phase != "inspect":
-                        run(sealed.controller(home, "local-resume", checkpoints=data, save=True), None, env)
-                    return result
-
-            original = dispatch("initial", create=True)
+            original = dispatch_snapshot(slot, "initial", create=True)
             prefix = logs(slot, 1)
-            inspected = dispatch("inspect")
-            result = dispatch("restore", original)
+            inspected = dispatch_snapshot(slot, "inspect")
+            result = dispatch_snapshot(slot, "restore", original)
             self.assertTrue(logs(slot, 2).startswith(prefix))
             self.assertEqual(logs(slot, 1), prefix)
             record(dict(case="restore", original=original, stopped=dict(
