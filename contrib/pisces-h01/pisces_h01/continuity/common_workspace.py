@@ -755,7 +755,7 @@ def _only_advice_retired(j, prior_ref, current, retired):
 
 
 def live(board,e,part, *, presented=None, report_snapshot_change=False):
-    """Validate selected carriers and any already presented retired sensor advice."""
+    """Validate selected carriers and settle a packet whose sampled advice retired."""
     j,g=board.j,board.g
     with j._mutex:
         selected=j.get("cursor","board")
@@ -765,7 +765,7 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
         changed = not scoped and part["common_board"] != selected.ref
         if not scoped and not (part["refs"][-1] == part["common_board"] and set(part["domains"]) == scope(g)):
             return False
-        if changed and presented is not True:
+        if changed and presented is None:
             return False
         allowed=set(part["domains"])
         if scoped:
@@ -773,13 +773,15 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
             if not authorized or not allowed<=authorized:
                 return False
         seen,expected,retired=set(),set(),set()
-        from .self_model import sampled_notice, sampled_notice_current
+        advice_changed = False
+        from .self_model import sampled_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
             retired_sample = ident not in selected.data["selected"]
-            if retired_sample and not (presented is True and row and sampled_notice(row.data["content"])
-                                       and not sampled_notice_current(g, row.data["content"])):
+            stale_sample = (row and (retired_sample or presented is False)
+                            and not sampled_notice_current(g, row.data["content"]))
+            if retired_sample and not (presented is not None and stale_sample):
                 return False
             if ident in seen or not eligible(board, ident, row, e["thread"], e["role"], allowed,
                                              check_sample=presented is None, retired_sample=retired_sample):
@@ -788,21 +790,23 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
             card, binding = carrier(ident, row, e["thread"], signed)
             if binding != proof:
                 return False
-            # Validate the exact signed carrier and its authorization first.
-            # A replacement sample can then withdraw an unsent request, while
-            # a consumed sensor advisory is historical input to its task.
-            if presented is False and not sampled_notice_current(g, row.data["content"]):
-                if report_snapshot_change:
-                    from .dynamics_view import SelfSnapshotChanged
-                    raise SelfSnapshotChanged("sampled_notice_changed")
-                return False
+            if presented is False and stale_sample:
+                advice_changed = True
             seen.add(ident)
             expected.update(card["refs"])
             if retired_sample:
                 retired.add(ident)
         if changed and not _only_advice_retired(j, part["common_board"], selected, retired):
             return False
-        return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
+        if not seen or set(part["refs"] if scoped else part["refs"][:-1]) != expected:
+            return False
+        if advice_changed:
+            # Only a fully bound snapshot can be withdrawn as displaced advice.
+            if report_snapshot_change:
+                from .dynamics_view import SelfSnapshotChanged
+                raise SelfSnapshotChanged("sampled_notice_changed")
+            return False
+        return True
 
 
 def validate(part,data):
