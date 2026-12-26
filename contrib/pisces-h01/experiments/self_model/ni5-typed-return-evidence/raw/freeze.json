@@ -1,0 +1,129 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "atomic_blend": {
+      "packages": 0.0,
+      "stdlib": 0.15
+    },
+    "background_price": 0.3333333333333333,
+    "base": "NI5-Byte-Guard-v1.json",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 684803,
+    "cache": "Reuse verified N-closed numerical packets, 64 B histories, original Byte Guard static controls and DenseAdmission checker. Two child requests under the same direction bit exercise native-return and actual donor interventions with one locked prewarm per wave and the original 32 KiB payload and compact accounting. Preserve matched swapped, zero, frozen, coordinate-shuffled, exact-literal, default-only and empty controls. Both environments use new numeric inputs and rotated public branch combinations. Use the original joint behavior gates separately from the causal audit. Report logical source sets and physical miss counts and bytes including every prewarm.",
+    "capacity_quantum": 32,
+    "design": "Hold the initial library operation, its request, all same-operation donor calls in the prefix, the public orientation bit and both downstream numeric inputs constant. Execute all prefix calls natively in every fresh child. Replace only the value passed from the first native return to the branch expression, with the first different native donor return of opposite numerical parity. A same-parity distinct native donor is the sham. In a branch-clamp arm, use the opposite donor but lock the branch to the observed actual return's branch. Repeat the four-way causal audit in both orientations. Missing donors automatically fall back to the actual return and count against coverage. Separate measured physical prefix and ordered downstream source demand. Neither audit branch nor donor returns are exposed to the sealed predictor or prewarm allocator.",
+    "donor_offsets": [
+      1,
+      2,
+      5,
+      11,
+      23,
+      47,
+      95
+    ],
+    "fallback_weights": [
+      0,
+      3000,
+      8000,
+      12000,
+      20000,
+      32000,
+      64000,
+      128000
+    ],
+    "fresh_parameter": 9771,
+    "gates": "Per environment: count opposite-parity donor availability at least 90 percent across 20 unique paired windows, same-parity donor coverage separately. Opposite-return intervention changes real downstream source sets in at least 80 percent of eligible orientation cells; sham and clamp never change source demand or downstream output; first physical prefix and independent downstream inputs exactly match. Five-point strict history gate on both foreground axes against each static zero, swap, and shuffle, positive paired lower and seed directions, 2.5 point literal noninferiority. Same posterior default-only engineering uses all four axes and inherited positive/noninferior gates. None of these supersede existing PA, PS-06, true seven-day, or formal action decisions.",
+    "index_bytes": 8,
+    "inventory_limit": 96,
+    "layout": 2,
+    "minimum_branch_divergence": 0.8,
+    "minimum_changed_source_rate": 0.8,
+    "minimum_donor_rate": 0.9,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "stage_price": 1.0,
+    "study": "NI5-Return-Intervention-v1",
+    "target_variants": [
+      9109
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "prior": {
+    "freeze.json": "7da5c3f15ec2957265e26075cfc7b5b1995c9f379098f5b3b84d05101006fb5d",
+    "plan-lock.json": "71a3c61e42659a997ef216e54e0ca6ed38253be255177ecefe19d17b0e18e678",
+    "plans.jsonl.gz": "bf705ef2c10973b6167d75e76b82c91f63a9143c9c552f914c0d872e5c4f4c24"
+  },
+  "sources": {
+    "NI5-Typed-Return-v1.json": "54641870347683fd5a969192d9b1f130b9a12322149946b41ac1cd0c28048876",
+    "audit_ni5_typed_return.py": "16e4faffe51ef3815ad56b3abd52efd1a13ebc99bbe618a6e6c678fc854b27d6",
+    "ni5_typed_return.py": "f6180947aa1259dc28ec09b11cb5f27bdff3e7a6ea90ff9ca0895e83fa35dbdd",
+    "ni5_typed_return_worker.py": "84387e2d751beb501c4eb4af00e5209a0e1151f61610abdadd7462b56cdbfd2c",
+    "verify_ni5_return_intervention.py": "5b6dd2fba569343c91dacdf4b215cc61b457d784dc225ce43584726646bab859",
+    "verify_ni5_typed_return.py": "6d735deafecb7bb06a7c9c7fd8a429b603d58a03f6baf6fe09471eeea5b8b264"
+  },
+  "study": "NI5-Typed-Return-v1"
+}

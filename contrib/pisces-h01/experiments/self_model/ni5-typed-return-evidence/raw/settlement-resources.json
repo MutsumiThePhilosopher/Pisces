@@ -1,0 +1,9 @@
+{
+  "child_cpu_s": 331.442529,
+  "child_peak_rss_kib": 66888,
+  "external_models": 0,
+  "gpu": false,
+  "parent_cpu_s": 0.912415629,
+  "wall_s": 85.00396356800047,
+  "workers": 4
+}

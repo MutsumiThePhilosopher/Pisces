@@ -1,0 +1,22 @@
+{
+  "study": "NI5-Typed-Return-v1",
+  "fresh_parameter": 9771,
+  "layout": 2,
+  "donor_offsets": [1, 2, 5, 11, 23, 47, 95],
+  "fields": {
+    "address": "query k",
+    "arithmetic": "rational numerator",
+    "calendar": "first occurrence month",
+    "configuration": "rows from TOML",
+    "ledger": "filtered count",
+    "mail": "integer in parsed message body",
+    "model": "validated number",
+    "plist": "first item",
+    "record": "converted rows",
+    "requirement": "release major version",
+    "statistics": "floor of arithmetic mean",
+    "yaml": "work amount"
+  },
+  "design": "On the same held-out native return prefixes, compare the old serialization punctuation parity and one integer selected from each public return contract. Freeze both experiment grids, selection code and all prewarm plans before observing returns. Compare first opposite actual donor, first distinct same-parity genuine donor, a gate clamp after the opposite donor, and the untouched return, in both fixed orientations. The comparison covers the existing twelve schemas at fresh numeric inputs, not unidentified return schemas.",
+  "gates": "Retain per-world donor coverage at 90%, physical source set change at 80% of eligible orientations, all sham and clamp equivalences, and exact native inputs and upstream calls. Count missing donors. Prespecify identical downstream output and trace whenever the two predicates choose the same branch. Use the original paired static history and engineering gates on actual native receipts for typed planning. Report all histories including negative controls and paid preload on both axes. Cold replay cases 0, 3, 7, 11, 15, and 19 in the first history seed, for correct and zero-count typed cache plans and every public audit arm. No new training or predictor access to the chosen field, orientation, observed return, or branch."
+}

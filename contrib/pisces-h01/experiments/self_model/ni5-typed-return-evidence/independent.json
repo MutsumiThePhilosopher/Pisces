@@ -1,0 +1,37 @@
+{
+  "cost_axes_checked": 4,
+  "coverage": {
+    "packages": {
+      "legacy_changed": 34,
+      "legacy_controls": 80,
+      "legacy_donors": 17,
+      "legacy_same": 20,
+      "lost": 0,
+      "restored": 3,
+      "typed_changed": 40,
+      "typed_controls": 80,
+      "typed_donors": 20,
+      "typed_same": 20,
+      "windows": 20
+    },
+    "stdlib": {
+      "legacy_changed": 26,
+      "legacy_controls": 80,
+      "legacy_donors": 13,
+      "legacy_same": 20,
+      "lost": 0,
+      "restored": 7,
+      "typed_changed": 40,
+      "typed_controls": 80,
+      "typed_donors": 20,
+      "typed_same": 20,
+      "windows": 20
+    }
+  },
+  "verdicts": {
+    "causal": "PASS",
+    "engineering": "FAIL",
+    "strict": "FAIL"
+  },
+  "waves": 847
+}

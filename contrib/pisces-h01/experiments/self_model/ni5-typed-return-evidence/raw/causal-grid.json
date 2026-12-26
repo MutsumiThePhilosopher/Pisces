@@ -1,0 +1,1046 @@
+{
+  "legacy": [
+    [
+      "packages",
+      0,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3420272,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      1,
+      "model",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "packages",
+      2,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3123430,
+        "symmetric_paths": 164
+      }
+    ],
+    [
+      "packages",
+      3,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      4,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3420272,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      5,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3456290,
+        "symmetric_paths": 182
+      }
+    ],
+    [
+      "packages",
+      6,
+      "model",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "packages",
+      7,
+      "model",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "packages",
+      8,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3715070,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      9,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3171796,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      10,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      11,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1172078,
+        "symmetric_paths": 98
+      }
+    ],
+    [
+      "packages",
+      12,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3382210,
+        "symmetric_paths": 172
+      }
+    ],
+    [
+      "packages",
+      13,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      14,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3171796,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      15,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1172078,
+        "symmetric_paths": 98
+      }
+    ],
+    [
+      "packages",
+      16,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1468920,
+        "symmetric_paths": 124
+      }
+    ],
+    [
+      "packages",
+      17,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3123430,
+        "symmetric_paths": 164
+      }
+    ],
+    [
+      "packages",
+      18,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1468920,
+        "symmetric_paths": 124
+      }
+    ],
+    [
+      "packages",
+      19,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3207814,
+        "symmetric_paths": 152
+      }
+    ],
+    [
+      "stdlib",
+      0,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 274372,
+        "symmetric_paths": 16
+      }
+    ],
+    [
+      "stdlib",
+      1,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 875618,
+        "symmetric_paths": 52
+      }
+    ],
+    [
+      "stdlib",
+      2,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 965900,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      3,
+      "configuration",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      4,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 379210,
+        "symmetric_paths": 22
+      }
+    ],
+    [
+      "stdlib",
+      5,
+      "mail",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      6,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 333480,
+        "symmetric_paths": 24
+      }
+    ],
+    [
+      "stdlib",
+      7,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 875618,
+        "symmetric_paths": 52
+      }
+    ],
+    [
+      "stdlib",
+      8,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 233026,
+        "symmetric_paths": 22
+      }
+    ],
+    [
+      "stdlib",
+      9,
+      "configuration",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      10,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 775164,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      11,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1129846,
+        "symmetric_paths": 64
+      }
+    ],
+    [
+      "stdlib",
+      12,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 982548,
+        "symmetric_paths": 58
+      }
+    ],
+    [
+      "stdlib",
+      13,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 775164,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      14,
+      "configuration",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      15,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1129846,
+        "symmetric_paths": 64
+      }
+    ],
+    [
+      "stdlib",
+      16,
+      "mail",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      17,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 965900,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      18,
+      "mail",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ],
+    [
+      "stdlib",
+      19,
+      "configuration",
+      {
+        "changed": 0,
+        "matched_controls": 4,
+        "opposite": false,
+        "same": true,
+        "symmetric_bytes": 0,
+        "symmetric_paths": 0
+      }
+    ]
+  ],
+  "typed": [
+    [
+      "packages",
+      0,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3420272,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      1,
+      "model",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1220444,
+        "symmetric_paths": 94
+      }
+    ],
+    [
+      "packages",
+      2,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3123430,
+        "symmetric_paths": 164
+      }
+    ],
+    [
+      "packages",
+      3,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      4,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3420272,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      5,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3456290,
+        "symmetric_paths": 182
+      }
+    ],
+    [
+      "packages",
+      6,
+      "model",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1468920,
+        "symmetric_paths": 124
+      }
+    ],
+    [
+      "packages",
+      7,
+      "model",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1220444,
+        "symmetric_paths": 94
+      }
+    ],
+    [
+      "packages",
+      8,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3715070,
+        "symmetric_paths": 190
+      }
+    ],
+    [
+      "packages",
+      9,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3171796,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      10,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      11,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1172078,
+        "symmetric_paths": 98
+      }
+    ],
+    [
+      "packages",
+      12,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3382210,
+        "symmetric_paths": 172
+      }
+    ],
+    [
+      "packages",
+      13,
+      "address",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3466594,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      14,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3171796,
+        "symmetric_paths": 160
+      }
+    ],
+    [
+      "packages",
+      15,
+      "yaml",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1172078,
+        "symmetric_paths": 98
+      }
+    ],
+    [
+      "packages",
+      16,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1468920,
+        "symmetric_paths": 124
+      }
+    ],
+    [
+      "packages",
+      17,
+      "requirement",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3123430,
+        "symmetric_paths": 164
+      }
+    ],
+    [
+      "packages",
+      18,
+      "calendar",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1468920,
+        "symmetric_paths": 124
+      }
+    ],
+    [
+      "packages",
+      19,
+      "record",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 3207814,
+        "symmetric_paths": 152
+      }
+    ],
+    [
+      "stdlib",
+      0,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 274372,
+        "symmetric_paths": 16
+      }
+    ],
+    [
+      "stdlib",
+      1,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 875618,
+        "symmetric_paths": 52
+      }
+    ],
+    [
+      "stdlib",
+      2,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 965900,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      3,
+      "configuration",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 880002,
+        "symmetric_paths": 56
+      }
+    ],
+    [
+      "stdlib",
+      4,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 379210,
+        "symmetric_paths": 22
+      }
+    ],
+    [
+      "stdlib",
+      5,
+      "mail",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 321216,
+        "symmetric_paths": 20
+      }
+    ],
+    [
+      "stdlib",
+      6,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 333480,
+        "symmetric_paths": 24
+      }
+    ],
+    [
+      "stdlib",
+      7,
+      "arithmetic",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 875618,
+        "symmetric_paths": 52
+      }
+    ],
+    [
+      "stdlib",
+      8,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 233026,
+        "symmetric_paths": 22
+      }
+    ],
+    [
+      "stdlib",
+      9,
+      "configuration",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 816510,
+        "symmetric_paths": 44
+      }
+    ],
+    [
+      "stdlib",
+      10,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 775164,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      11,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1129846,
+        "symmetric_paths": 64
+      }
+    ],
+    [
+      "stdlib",
+      12,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 982548,
+        "symmetric_paths": 58
+      }
+    ],
+    [
+      "stdlib",
+      13,
+      "statistics",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 775164,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      14,
+      "configuration",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 816510,
+        "symmetric_paths": 44
+      }
+    ],
+    [
+      "stdlib",
+      15,
+      "ledger",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 1129846,
+        "symmetric_paths": 64
+      }
+    ],
+    [
+      "stdlib",
+      16,
+      "mail",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 438318,
+        "symmetric_paths": 30
+      }
+    ],
+    [
+      "stdlib",
+      17,
+      "plist",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 965900,
+        "symmetric_paths": 50
+      }
+    ],
+    [
+      "stdlib",
+      18,
+      "mail",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 438318,
+        "symmetric_paths": 30
+      }
+    ],
+    [
+      "stdlib",
+      19,
+      "configuration",
+      {
+        "changed": 2,
+        "matched_controls": 4,
+        "opposite": true,
+        "same": true,
+        "symmetric_bytes": 863354,
+        "symmetric_paths": 48
+      }
+    ]
+  ]
+}
