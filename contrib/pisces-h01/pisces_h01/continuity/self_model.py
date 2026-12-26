@@ -79,6 +79,23 @@ def lane_health(g, profile, rows):
     return current[1:] if current else ("unknown", None)
 
 
+def desktop_capability(g):
+    """Observe the device binding and permit independently of its health."""
+    host = getattr(g, "self_model_host", None)
+    device = host.desktop_bridge if host and not host.closed and host.pin else None
+    if device is None:
+        return dict(membership="device", ownership="unknown", control="unavailable",
+                    attachment="detached", permission_state="none", available=False), None
+    allowed = device.observed_authority()
+    if allowed is None:
+        permission = "unknown"
+    else:
+        permission = "thread_scoped" if allowed else "none"
+    return dict(membership="device", ownership="unknown", control="permit_scoped",
+                attachment="attached", permission_state=permission, generation=device.generation,
+                available=allowed is True and device.fault is None), device.permit.thread
+
+
 def assess(g, opening, occupancy):
     j = g.j
     marker = (j.boot, j.epoch, j.grant)
@@ -135,14 +152,11 @@ def assess(g, opening, occupancy):
 
     host = getattr(g, "self_model_host", None)
     attached = bool(host and not host.closed and host.pin)
-    device = host.desktop_bridge if attached else None
+    desktop, desktop_scope = desktop_capability(g)
     actions = dict(local_shell=dict(membership="tool", ownership="unknown",
                                    control="scoped_broker" if attached else "unavailable",
                                    available=attached),
-                   desktop=dict(membership="device", ownership="unknown",
-                                control="permit_scoped" if device else "unavailable",
-                                available=bool(device and not device.revoked and not device.closed
-                                               and device.fault is None)))
+                   desktop=desktop)
     disk = metrics["free_bytes"]["value"]
     left = ledger["remaining"]
     primary_lane = profiles[g.grant.primary]
@@ -160,7 +174,8 @@ def assess(g, opening, occupancy):
         demand = None
     model = dict(schema=SCHEMA, metrics=metrics, profiles=profiles,
                  sensors={"native_observer":"scoped_local", "external_reports":"requires_cwm_sources"},
-                 actions=actions, latest_operation=operation, continuity=dict(membership="persistent_state", identity=j.control.root,
+                 actions=actions, desktop_scope=desktop_scope,
+                 latest_operation=operation, continuity=dict(membership="persistent_state", identity=j.control.root,
                    source=opening, ownership="unknown", control="single_journal"),
                  components={"h01":"functional", "h02":"functional", "h03":"functional",
                              "cwm":"owner_bound" if g.cwm else "no_private_owner"},

@@ -20,7 +20,7 @@ def scope_binding(manifest):
         lineage.append(hashed(manifest["cwm_witnesses"]))
     return lineage
 
-def self_snapshot(model):
+def self_snapshot(model, thread):
     """Compact capability and resource view for the authorized monolith only."""
     observed = {}
     for metric in ("cpu_affinity", "memory_available", "free_bytes", "model_health",
@@ -32,8 +32,14 @@ def self_snapshot(model):
                                   "permit_available", "health")}
         for name, lane in model["profiles"].items()}
     continuity = {k: model["continuity"][k] for k in ("membership", "ownership", "control")}
+    instruments = model["actions"].copy()
+    desktop = instruments["desktop"]
+    if desktop.get("permission_state") == "thread_scoped":
+        same_thread = model["desktop_scope"] == thread
+        instruments["desktop"] = dict(desktop, permission_state="current_thread" if same_thread else "other_thread",
+                                      available=desktop["available"] and same_thread)
     return dict(continuity=continuity, components=model["components"], providers=providers,
-                instruments=model["actions"], device=model["host"], other_subjects=model["other_subjects"],
+                instruments=instruments, device=model["host"], other_subjects=model["other_subjects"],
                 resource_readings=observed, authority=None)
 
 
@@ -75,7 +81,7 @@ def payload(j,ref,thread,allowed,*,include_self=False):
         model = cursor.get("self_model")
         if not model or model.get("schema") != "pisces.self-model/1":
             return None
-        data["self_snapshot"] = self_snapshot(model)
+        data["self_snapshot"] = self_snapshot(model, thread)
     return data,n
 
 def live(g,part,thread,allowed):
@@ -108,7 +114,14 @@ def present(g,thread,allowed,*,include_self=False):
         return None
     row=g.j.get("cursor",g.dynamics.id)
     if not row:return None
-    include_self = include_self and g.cfg.self_model and "self_model" in row.data
+    model = row.data.get("self_model")
+    include_self = include_self and g.cfg.self_model and bool(model)
+    if include_self:
+        from .self_model import desktop_capability
+        desktop, scope = desktop_capability(g)
+        # Fresh packets can still use the signed numeric H02 view while a
+        # changed device binding awaits its next signed self-model sample.
+        include_self = desktop == model["actions"]["desktop"] and scope == model.get("desktop_scope")
     x=payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
     data,n=x

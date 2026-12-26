@@ -79,7 +79,8 @@ class DesktopBridge:
         self.g,self.device,self.permit,self.guard=gateway,device,permit,guard
         self.project=projector
         self.interval=interval
-        self.cursor=confirmed_cursor(gateway.j, state["generation"])
+        self.generation=state["generation"]
+        self.cursor=confirmed_cursor(gateway.j, self.generation)
         require(self.cursor <= state["sequence"], "desktop_cursor_regressed")
         self.outage_segment="d.unavailable."+uuid4()
         self.task=None
@@ -88,15 +89,27 @@ class DesktopBridge:
         self.revoked=False
         self.late_receipts=set()
 
-    def permitted(self,unit=None):
-        if not self.guard():
-            self.revoked=True
+    def _in_scope(self,unit=None):
         return (not self.closed and not self.revoked
                 and self.g.grant.id==self.permit.grant and self.g.grant.purpose=="synthetic"
                 and not self.g.draining
                 and (unit is None or unit["grant"]==self.permit.grant
                     and unit["thread"]==self.permit.thread and unit["role"]=="monolith"
                     and set(unit["manifest"]["domains"])=={"synthetic"}))
+
+    def permitted(self,unit=None):
+        if not self.guard():
+            self.revoked=True
+        return self._in_scope(unit)
+
+    def observed_authority(self):
+        """Report the current guard without altering the dispatch latch."""
+        if not self._in_scope():
+            return False
+        try:
+            return bool(self.guard())
+        except Exception:
+            return None
 
     def allowed(self,unit=None):
         return self.permitted(unit) and self.fault is None
