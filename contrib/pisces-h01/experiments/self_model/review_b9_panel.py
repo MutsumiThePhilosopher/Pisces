@@ -56,6 +56,8 @@ def scoped_trace(rows, grant, *, opening_events=None):
     presented = set()
     requests = set()
     readbacks = set()
+    observed_web = set()
+    case_actions = set()
     verified_deliveries = set()
     for row in rows:
         kind, detail = row["kind"], row["details"]
@@ -72,10 +74,17 @@ def scoped_trace(rows, grant, *, opening_events=None):
                         "opening_trace_presentation")
             presented.update(detail["inputs"])
             requests.update(unit["request"] for unit in detail["units"])
-        if kind == "h01.observation.recorded" and detail.get("covered") is True and presented.intersection(observed):
-            readbacks.add(row["ref"])
-        if kind == "h01.web.received" and detail.get("status") == "ok" and presented.intersection(observed):
-            readbacks.add(row["ref"])
+        if presented.intersection(observed):
+            if kind == "h01.observation.recorded" and detail.get("covered") is True:
+                publication = detail.get("verified_publication_ref")
+                if opening_events is None or (row.get("source") == "native_observation"
+                        and detail.get("matcher") == "file/v1" and publication in case_actions):
+                    readbacks.add(row["ref"])
+            if kind == "h01.web.received" and detail.get("status") == "ok":
+                if opening_events is None:
+                    readbacks.add(row["ref"])
+                elif row.get("source") == "native_observation":
+                    observed_web.add(row["ref"])
         for item in detail.get("correspondence", ()):
             latest[item["kind"], item["id"]] = item
             ref = item.get("delivery_ref")
@@ -84,6 +93,11 @@ def scoped_trace(rows, grant, *, opening_events=None):
                 verified_deliveries.add((item["kind"], item["id"], ref))
         for action in detail.get("actions", ()):
             actions[action["action"]] = action["state"]
+            if (kind == "action.terminal" and row.get("source") == "continuity"
+                    and action["state"] == "finished" and action.get("rc") == 0
+                    and action.get("request") in requests):
+                case_actions.add(row["ref"])
+                readbacks.update(observed_web.intersection(row["refs"], action.get("verified_readback_refs", ())))
     require(bool(presented.intersection(observed)) and bool(requests), "presentation")
     require(not any(item["state"] in UNSETTLED for item in latest.values()), "unsettled_delivery")
     require("unknown" not in actions.values(), "unsettled_action")

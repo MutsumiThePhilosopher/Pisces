@@ -51,14 +51,14 @@ def bind(view, grant, opening):
     raise ValueError("no_opening_presentation")
 
 
-def collect(control, grant, prepared, case):
+def collect(control, grant, prepared, case, *, file_bindings=None):
     require(re.fullmatch(r"B9-(0[1-9]|1[0-8])", case) is not None, "case_number")
     manifest = json.loads((prepared / "initial-manifest.json").read_text())
     matches = [row["sha256"] for row in manifest if row["case"] == case]
     source = (prepared / "initial-input" / f"{case}.json").read_bytes()
     digest = sha256(source).hexdigest()
     require(matches == [digest], "prepared_binding")
-    observer = ObservationStream(control, grant)
+    observer = ObservationStream(control, grant, file_bindings=file_bindings)
     rows = observer.poll()
     require(rows and rows[-1]["kind"] == "runtime.stopped" and rows[-1]["details"]["pending"] == [],
             "missing_signed_stop")
@@ -73,8 +73,14 @@ if __name__ == "__main__":
     parser.add_argument("control", type=Path, help="Authorized stopped native Journal")
     parser.add_argument("grant", type=uid)
     parser.add_argument("case")
+    parser.add_argument("--file-readback", action="append", nargs=2, type=uid, default=[],
+                        metavar=("OBSERVATION", "ACTION_TERMINAL"),
+                        help="Verify an independently selected signed file observation and publication")
     args = parser.parse_args()
     try:
-        print(json.dumps(collect(Control(args.control), args.grant, args.prepared, args.case), sort_keys=True))
+        bindings = dict(args.file_readback)
+        require(len(bindings) == len(args.file_readback), "duplicate_file_readback")
+        print(json.dumps(collect(Control(args.control), args.grant, args.prepared, args.case,
+                                 file_bindings=bindings), sort_keys=True))
     except (Fault, Rejected, OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(2, "Opening binding unavailable: " + type(error).__name__ + "\n")

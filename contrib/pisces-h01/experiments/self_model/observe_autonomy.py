@@ -1,6 +1,7 @@
 """Stream a scoped read-only evidence view of a signed autonomy run."""
 import argparse
 import json
+from os import fsencode
 from pathlib import Path
 import time
 
@@ -11,6 +12,7 @@ from pisces_h01.config import Control
 from pisces_h01.continuity.feedback import confirmed_delivery
 from pisces_h01.continuity.journal import View, parents
 from pisces_h01.continuity.public import read_outcomes
+from pisces_h01.continuity.stage import stamp, verified_publication
 from pisces_h01.runtime import reading
 from pisces_h01.store import References
 
@@ -45,7 +47,7 @@ def select(data, keys):
 
 
 class ObservationStream:
-    def __init__(self, control, grant):
+    def __init__(self, control, grant, *, file_bindings=None):
         self.control = control
         self.grant = uid(grant)
         self.adapter = Adapter(control)
@@ -56,6 +58,9 @@ class ObservationStream:
         self.care = {}
         self.elected = {}
         self.web_readbacks = set()
+        self.file_bindings = {uid(observation): uid(action) for observation, action in (file_bindings or {}).items()}
+        self.expected_publications = set(self.file_bindings.values())
+        self.publications = {}
 
     def concerns(self, changes):
         for change in changes:
@@ -162,6 +167,8 @@ class ObservationStream:
                     reads = read_outcomes(action, action_parents)
                     summary["verified_readback_refs"] = sorted(
                         ref for ref, status in reads.items() if status == "ok" and ref in self.web_readbacks)
+                    if ref in self.expected_publications and verified_publication(action):
+                        self.publications[ref] = {plan["path"]: plan["after"] for plan in action["published"]}
                 actions.append(summary)
             detail = {"actions": actions}
         elif kind == "runtime.opened":
@@ -188,12 +195,25 @@ class ObservationStream:
             detail["digest"] = payload["digest"]
             if detail["status"] == "ok":
                 self.web_readbacks.add(e["event_id"])
+        publication = self.file_bindings.get(e["event_id"])
+        if publication in self.publications and e["kind"] == "h01.observation.recorded":
+            if self.matches_publication(payload, self.publications[publication]):
+                detail["verified_publication_ref"] = publication
         if payload.get("actual") in ("yes", "no"):
             detail["actual"] = payload["actual"]
         if isinstance(payload.get("detail"), dict) and "value" in payload["detail"]:
             detail["value_digest"] = hashed(payload["detail"]["value"])
         return dict(source="native_observation", kind=e["kind"], ref=e["event_id"], at_ms=e["observed_at"],
                     grant=self.grant, refs=e["causal_refs"], details=detail)
+
+    def matches_publication(self, payload, publication):
+        sample = payload.get("detail", {})
+        if (payload.get("matcher") != "file/v1" or payload.get("covered") is not True
+                or sample.get("exists") is not True or not sample.get("sha256")):
+            return False
+        path = self.control.work / self.control.cfg["probe_dir"] / payload["object"]
+        key = stamp(fsencode(path.relative_to(self.control.identity)))
+        return publication.get(key) == sample["sha256"]
 
     def poll(self):
         if self.stopped or not self.control.view.exists():
