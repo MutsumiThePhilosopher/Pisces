@@ -1,0 +1,8 @@
+native 0/5 forecasts frozen 80
+native 1/5 forecasts frozen 80
+native 0/6 forecasts frozen 80
+native 1/6 forecasts frozen 80
+320 world pairs 51598 replayed native actions {'readouts': 16, 'active_upper_b': 432}
+MATCH verified.json
+MATCH forecasts.jsonl.gz
+MATCH worlds.jsonl.gz

@@ -1,0 +1,90 @@
+{
+  "cpu_s": 19.48142,
+  "external_model_calls": 0,
+  "fixed_b": 3776,
+  "gpu": false,
+  "logical_episodes": 38400,
+  "main_peak_kib": 56716,
+  "native_actions": 51598,
+  "native_episodes": 10460,
+  "output_b": 328,
+  "probes": 6717,
+  "query_b": 24,
+  "state_b": 24,
+  "timings": {
+    "0/5": {
+      "correct": {
+        "cpu_median_ns": 144316,
+        "working_peak_b": 5961
+      },
+      "hard": {
+        "cpu_median_ns": 111910,
+        "working_peak_b": 5961
+      },
+      "literal": {
+        "cpu_median_ns": 133842,
+        "working_peak_b": 5961
+      },
+      "uniform": {
+        "cpu_median_ns": 104900,
+        "working_peak_b": 5961
+      }
+    },
+    "0/6": {
+      "correct": {
+        "cpu_median_ns": 107385,
+        "working_peak_b": 5933
+      },
+      "hard": {
+        "cpu_median_ns": 105835,
+        "working_peak_b": 5933
+      },
+      "literal": {
+        "cpu_median_ns": 97565,
+        "working_peak_b": 5933
+      },
+      "uniform": {
+        "cpu_median_ns": 101627,
+        "working_peak_b": 5933
+      }
+    },
+    "1/5": {
+      "correct": {
+        "cpu_median_ns": 131907,
+        "working_peak_b": 5961
+      },
+      "hard": {
+        "cpu_median_ns": 131782,
+        "working_peak_b": 5961
+      },
+      "literal": {
+        "cpu_median_ns": 95133,
+        "working_peak_b": 5961
+      },
+      "uniform": {
+        "cpu_median_ns": 107636,
+        "working_peak_b": 5961
+      }
+    },
+    "1/6": {
+      "correct": {
+        "cpu_median_ns": 106301,
+        "working_peak_b": 5961
+      },
+      "hard": {
+        "cpu_median_ns": 101728,
+        "working_peak_b": 5961
+      },
+      "literal": {
+        "cpu_median_ns": 94672,
+        "working_peak_b": 5961
+      },
+      "uniform": {
+        "cpu_median_ns": 109379,
+        "working_peak_b": 5961
+      }
+    }
+  },
+  "wall_s": 19.402648029001284,
+  "worker_peak_kib": 53900
+}
