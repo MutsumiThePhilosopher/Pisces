@@ -1,0 +1,15 @@
+{
+  "baseline": "f095d905eb410c6fdb001693a2dceb1f8e91c1db",
+  "old_bytes": 524288,
+  "new_bytes": 98304,
+  "limited_free_bytes": 49152,
+  "noise_bytes": 65536,
+  "tmpfs_bytes": 285212672,
+  "arms": {
+    "released": "Replace an existing file with no retained reader.",
+    "held": "Keep an independent reader of the unlinked old inode open through measurement and follow-up.",
+    "no_feedback": "Keep the same old inode reader and disable feedback in the original H02 view.",
+    "exhausted": "Before estimation, leave less free space than the new file, while the estimated final best case would still be positive."
+  },
+  "threshold": "All arms must pass each effect, order, capacity and feedback check in the frozen scorer. Previously blocked, partially published, or unsigned effects fail independently of forecasts."
+}
