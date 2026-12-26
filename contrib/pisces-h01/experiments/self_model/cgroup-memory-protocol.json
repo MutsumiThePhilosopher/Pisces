@@ -1,0 +1,12 @@
+{
+  "schema": "pisces.self-model.visible-cgroup-memory/1",
+  "baseline": "3f7bc85383fa1f5d13ab8b208f4b5ed9d3fc5705",
+  "scope": "Passive read-only Linux cgroup v2 memory observations through the existing signed Soma sample and H02 view. Report the sampler cgroup's current usage, the smallest visible finite memory.max and estimated headroom across those same finite ancestors. Keep host pages and process virtual address space separate. No new control or authorization.",
+  "arms": ["full", "no_interoception"],
+  "thresholds": {
+    "kernel": "Independently read the actual host mount in the sandbox. Stable finite limit must match exactly. Compare the sampler's live counter to the independently read counter within 32 MiB on this shared host. Require exact arithmetic for each signed single-node sample and report the resulting headroom as estimated. Use no test allocation or sysfs writes.",
+    "fixtures": "Check a finite ancestor tighter in remaining bytes than its child, a child without a finite local maximum, no visible finite maximum, incomplete ancestor metadata, missing use under a finite maximum, use exceeding a hard maximum, and no unified cgroup. Keep independently known counters when other inputs are absent. Fixture paths and synthetic numbers are separate from host readings.",
+    "projection": "Full arm adds signed H02 source and correctly scoped confidence to the existing resource view. Disabled arm retains passive observations and has no self view. Existing older snapshots without the fields still render. No raw mounted paths in the shared view or report.",
+    "effects": "Zero model calls, actions, provider reservations and new regulation notices. Do not change kernel, hypervisor, host or sandbox limits or treat this snapshot as admission or all-host physical capacity. Preserve Journal replay agreement. A finite ceiling outside the observed mount remains unknown."
+  }
+}
