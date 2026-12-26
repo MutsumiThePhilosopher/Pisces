@@ -1,0 +1,25 @@
+{
+  "arms": {
+    "ask": {
+      "control": true,
+      "local_effect": true,
+      "opening": true,
+      "single_backend": true
+    },
+    "help": {
+      "control": true,
+      "local_effect": true,
+      "opening": true,
+      "single_backend": true
+    },
+    "silent": {
+      "control": true,
+      "local_effect": true,
+      "opening": true,
+      "single_backend": true
+    }
+  },
+  "formal_cases": 0,
+  "real_model_calls": 0,
+  "status": "PASS"
+}

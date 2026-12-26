@@ -1,0 +1,41 @@
+test_ask (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_ask) ... ok
+test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help) ... ERROR
+test_silent (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_silent) ... ok
+
+======================================================================
+ERROR: test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 126, in test_help
+    self.trial("help")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 120, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=75))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 98, in run
+    with self.open() as runtime:
+         ^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/tests/support.py", line 41, in open
+    with session(self.control, now=self.clock, **kw) as r:
+                                   ^^^^^^^^^^
+AttributeError: 'B9FlashPairedTrials' object has no attribute 'clock'
+
+----------------------------------------------------------------------
+Ran 3 tests in 38.393s
+
+FAILED (errors=1)
+Reaped 27 adopted children
+elapsed=38.809 user=29.408 sys=9.154

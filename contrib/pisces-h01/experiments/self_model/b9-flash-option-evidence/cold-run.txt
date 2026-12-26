@@ -1,0 +1,10 @@
+test_ask (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_ask) ... ok
+test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help) ... ok
+test_silent (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_silent) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 42.394s
+
+OK
+Reaped 26 adopted children
+elapsed=42.960 user=32.035 sys=10.329
