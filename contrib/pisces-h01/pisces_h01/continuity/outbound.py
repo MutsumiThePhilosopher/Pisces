@@ -239,7 +239,12 @@ class Outbound:
                     require(self.g.grant.permits_initiative(initiative_used(self.j)),"initiative_spent")
                 if op=="answer":
                     refs.append(self.j.get("followup",u["thread"]).ref)
-                await asyncio.to_thread(protect,self.c,parts,conversation=op in ("reply","answer"))
+                try:
+                    await asyncio.to_thread(protect,self.c,parts,conversation=op in ("reply","answer"))
+                except FileNotFoundError:
+                    # No part has been reserved or submitted. A missing
+                    # source blocks this post without making delivery uncertain.
+                    raise Rejected("outbound_source_unavailable") from None
                 for index,text in enumerate(parts,start=start):
                     await self.pace(check)
                     ident=key("slack.part",group,index)
@@ -257,7 +262,7 @@ class Outbound:
         result=dict(purpose=op,parts=statuses,requested=len(parts),
                     confirmed=sum(s=="sent" for s in statuses),simulation=not self.d.real)
         if reason in ("cooldown","outbound_cooldown","tool_expired","stale_message",
-                      "initiative_suspended","job_cancelled"):
+                      "initiative_suspended","job_cancelled","outbound_source_unavailable"):
             result["reason"]=reason
         return result
 

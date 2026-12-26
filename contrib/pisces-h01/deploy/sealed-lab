@@ -15,7 +15,7 @@ BASE = HERE.parents[1]
 ROOT = BASE.parents[1]
 sys.path.insert(0, str(BASE))
 from pisces_h01.codec import Rejected, Fault, canonical, require
-from pisces_h01.config import Control
+from pisces_h01.config import Control, write_private
 from sandbox import sealed, slots
 from sandbox.native import Native
 
@@ -32,7 +32,11 @@ def bootstrap(home, mode):
     from pisces_h01.runtime import session
     n = Native(home, personal=mode=="paired-model-pipe")
     if mode == "paired-model-pipe":
-        (n.id / "library").mkdir(mode=0o700)
+        library = n.id / "library"
+        library.mkdir(mode=0o700)
+        # The synthetic owner has no private collection. The outbound filter
+        # still needs its normal read-only draft path to prove that fact.
+        write_private(library / "draft.md", b"")
     arm = "no_error" if mode == "feedback-control" else mode
     c = Control.create(home / "private", n.id, n.root,
                        dict(h01_enabled=True, attention=arm != "disabled", error_candidates=arm != "no_error"))
