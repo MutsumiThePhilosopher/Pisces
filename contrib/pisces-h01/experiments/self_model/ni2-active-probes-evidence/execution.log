@@ -1,0 +1,7 @@
+0 5 104 new layout pairs
+1 5 104 new layout pairs
+0 6 104 new layout pairs
+1 6 104 new layout pairs
+416 layout pairs 50754 replayed movement actions 6727 probes {'count': 32, 'active_b': 704}
+elapsed=0.485 user=0.248 sys=0.168
+elapsed=90.678 user=88.302 sys=2.158

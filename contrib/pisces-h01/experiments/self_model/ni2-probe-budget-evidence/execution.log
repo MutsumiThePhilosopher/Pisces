@@ -1,0 +1,7 @@
+0 7 104 paired worlds frozen
+1 7 104 paired worlds frozen
+0 8 104 paired worlds frozen
+1 8 104 paired worlds frozen
+416 layout pairs 116128 replayed movement actions 6575 native probes {'witnesses': 40, 'active_b': 972}
+elapsed=0.402 user=0.277 sys=0.124
+elapsed=113.771 user=112.238 sys=1.202

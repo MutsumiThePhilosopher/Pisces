@@ -1,0 +1,13 @@
+{
+  "archive_sha256": "eedf6c4ae3a461382c8bd6a9019414fedd6eb3ceeb9b26c7ea0dae47b099c5ad",
+  "semantic_freeze_matches": true,
+  "stable_sha256": {
+    "117-probe.npz": "1bf65962a43d54c9d5556622606de86a81e0ddd60af45a16a32f5f3b3ea2abd3",
+    "223-probe.npz": "b45a5d243f57cf9c1effcd700cc3775392b7257714fe3e785298a6f953556052",
+    "347-probe.npz": "36eb7282e116bb889db1fc8b9a40e08735f396eb3232878cd0b6eb5d29bbd468",
+    "forecasts.jsonl.gz": "6ed33350c365a1de27b16cdc8c037eab1f4544712307d6ebc8f3ce3a6cd6d299",
+    "literal.npz": "fce755555809ffca760908ebc6b5aada672f6035262147dfbfc0b8f5f0bd5f51",
+    "verified.json": "be99be8f4bd449256ef3117f404d6f525ec0024ba8e695ce887bd8457ea13842",
+    "worlds.jsonl.gz": "755653579a63a5c65ea304b5a4f7ee7cc70b2b6d5c66e7739afd65259d510a1a"
+  }
+}

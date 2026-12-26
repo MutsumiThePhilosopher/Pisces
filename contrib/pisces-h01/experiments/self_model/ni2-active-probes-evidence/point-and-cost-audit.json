@@ -1,0 +1,8 @@
+{
+  "logical_probe_charges": 114816,
+  "matched_evidence_comparisons": 12480,
+  "native_actions": 50754,
+  "native_episodes": 12149,
+  "point_estimates_checked": 384,
+  "world_pairs": 416
+}

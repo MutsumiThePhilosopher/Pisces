@@ -1,0 +1,34 @@
+{
+  "cpu_s": 37.722889,
+  "external_model_calls": 0,
+  "fixed_b": 3776,
+  "gpu": false,
+  "host_kib": 62060,
+  "logical_probe_cost": 114816,
+  "native_actions": 50754,
+  "native_episodes": 12149,
+  "output_b": 520,
+  "physical_probes": 6727,
+  "profile": {
+    "0/5": {
+      "p50_ns": 446932,
+      "working_peak_b": 12180
+    },
+    "0/6": {
+      "p50_ns": 393470,
+      "working_peak_b": 12164
+    },
+    "1/5": {
+      "p50_ns": 344861,
+      "working_peak_b": 12164
+    },
+    "1/6": {
+      "p50_ns": 416190,
+      "working_peak_b": 12164
+    }
+  },
+  "query_b": 68,
+  "state_b": 24,
+  "wall_s": 37.57518932700623,
+  "worker_kib": 60012
+}
