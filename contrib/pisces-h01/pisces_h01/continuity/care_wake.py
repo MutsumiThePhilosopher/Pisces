@@ -33,7 +33,7 @@ def offer(board, ident, row, allowed):
     thread, attempt = basis
     t, w = j.get("thread", thread), j.get("workset", thread)
     if (not t or not w or t.data["state"] != "dormant" or t.data["waiting"]
-            or t.data["goal"] or t.data["next_action"] or w.data["material"]
+            or t.data["goal"] or t.data["next_action"] or w.data["material"].keys() - {"note"}
             or t.data.get("eligible_at") and t.data["eligible_at"] > j.clock()
             or not set(t.domains + w.domains + row.domains) <= allowed
             or j.get("followup", thread) or j.get("migration", thread)

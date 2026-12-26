@@ -207,6 +207,10 @@ class Gateway:
         self.previous_feedback = None
         self.inbox = inbox or Inbox(journal, Dependencies(journal), self.cfg)
         self.inbox.care_review_epoch=care_review_epoch
+        self.inbox.scoped_care = None
+        if care_review_epoch:
+            from .impression_care import scoped_evidence
+            self.inbox.scoped_care = lambda observation: scoped_evidence(self, observation)
         if workspace is True:
             from .workspace import Workspace
             workspace = Workspace(self)

@@ -138,7 +138,8 @@ class Experiment(Panel):
             t, w = threads.get(thread)
             self.assertIsNone(t.data["goal"])
             self.assertIsNone(t.data["next_action"])
-            self.assertFalse(w.data["material"])
+            if not renewal:
+                self.assertFalse(w.data["material"])
             selected = ResumeScope(thread, panel.SUBJECT, panel.SCOPE, tuple(channels.values()))
             segment, resource = selected.coordinate()
             generation = 2 if renewal else 1
@@ -206,6 +207,8 @@ class Experiment(Panel):
                 # Exercise actual activation against a fresh owner and
                 # sovereign ledger. A native tool window requires its own
                 # cap directory and is unnecessary for this rejection probe.
+                router = Cognition(Host(gate, self.native))
+                await gate.inbox.project(router.route)
                 await board.update()
                 activated = gate.image_cognition.idle(include_care=True)
                 audit["renewal"] = dict(wakes=[j.get("thread", activated).ref] if activated else [],

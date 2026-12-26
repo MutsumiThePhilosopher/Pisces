@@ -140,16 +140,19 @@ class Inbox:
     def __init__(self, journal, deps, cfg):
         self.j, self.deps, self.cfg = journal, deps, cfg
         self.cwm = None
+        self.scoped_care = None
         self.lock = asyncio.Lock()
         self.changed = asyncio.Event()
 
     def visible(self, record):
-        if getattr(self,"care_review_epoch",False):
+        observation = record.data["observation"]
+        if getattr(self, "care_review_epoch", False):
             from .care_candidate import REVIEW_SOURCE
-            if record.data["observation"]["source"]==REVIEW_SOURCE:
+            if observation["source"] == REVIEW_SOURCE or (
+                    self.scoped_care and self.scoped_care(observation)):
                 return False
         from .cwm_scope import OBSERVER, REPORT
-        return (record.data["observation"]["source"] not in (OBSERVER, REPORT)
+        return (observation["source"] not in (OBSERVER, REPORT)
                 or self.cwm is not None and self.cwm.visible(record))
 
     async def receive(self, obs):
