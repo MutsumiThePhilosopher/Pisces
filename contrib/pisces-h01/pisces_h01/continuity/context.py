@@ -223,11 +223,14 @@ class Compiler:
         t, w = Threads(j).get(inv.thread)
         require(t.data["state"] == "runnable", "not_runnable")
         keys = set(inv.depends)
-        if wide:
+        paired_history = primary and g.event_dm and self.pair_digest and not probe
+        if wide or paired_history:
+            # Acknowledged deltas may still be in the provider transcript.
+            # Bind later proposals to source validity even with no new delta.
             from .scope import RETRACTIONS
             keys.add(RETRACTIONS)
-            if inv.withdrawn:
-                omitted.append(dict(kind="history",why="withdrawn",refs=list(inv.withdrawn)))
+        if wide and inv.withdrawn:
+            omitted.append(dict(kind="history",why="withdrawn",refs=list(inv.withdrawn)))
         data = {"schema": "pisces.input/2", "thread": inv.thread, "revision": t.version,
                 "role": inv.role, "orientation": dict(observed_ms=j.clock(), remaining=remaining,
                 grant_ms=self.control.left(), scope=g.purpose, role=inv.role),
@@ -824,8 +827,9 @@ class Compiler:
                 manifest["peer_relay"]=image_frame["peer_relay"]
             if image_frame.get("background"):
                 manifest["background_plan"]=image_frame["background"]
-        if wide:
+        if wide or paired_history:
             manifest["withdrawal_version"]=readset[RETRACTIONS]
+        if wide:
             if coordinates:
                 manifest["native_versions"]=coordinates
             manifest.update(capacity=measure(),prompt_version=REVISION,

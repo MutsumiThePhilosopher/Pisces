@@ -607,9 +607,13 @@ def carrier(ident,row,thread,proof=None):
     else:
         body=dict(item["data"],source_refs=item["refs"])
         if item["kind"]=="common_care_concern":
-            body=dict(goal=item["data"]["goal"],source_refs=[
-                r for r in item["refs"] if r!=item["data"].get("authority_ref")],
-                state="internal_candidate_only")
+            care=item["data"]
+            sources=[r for r in item["refs"] if r!=care.get("authority_ref")]
+            if "opportunity" in care:
+                body=dict(opportunity=care["opportunity"],source_refs=sources,
+                          state="internal_assessment_only")
+            else:
+                body=dict(goal=care["goal"],source_refs=sources,state="internal_candidate_only")
         if item["kind"]=="common_continuation" and item["target"]!=thread:
             body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
         if kind=="explore":

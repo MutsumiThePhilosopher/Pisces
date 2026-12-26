@@ -16,12 +16,13 @@ class CareReview:
     thread:str
     subject:str
     scope:str
-    goal:str
+    goal:str|None
     refs:tuple
     content_hashes:tuple
     priority:float
     expires_at:int
     authority_ref:str|None=None
+    opportunity:str|None=None
 
 def active(g):
     return bool(getattr(g,"care_reviews",None) is not None and
@@ -38,8 +39,11 @@ def _label(value,limit=160):
 
 REVIEW_SOURCE="synthetic.care-review"
 
-def authority_coordinate(thread,subject,scope,goal):
-    segment=key("care-review",thread,subject,scope,goal)
+def authority_coordinate(thread,subject,scope,goal,*,opportunity=None):
+    if opportunity is None:
+        segment=key("care-review",thread,subject,scope,goal)
+    else:
+        segment=key("care-opportunity-review",thread,subject,scope,opportunity)
     return segment,"care.review."+segment
 
 def _authorization(board,review,now):
@@ -56,7 +60,8 @@ def _authorization(board,review,now):
     if len(entries)!=1 or set(parents(event,detail))!={j.control.root}:return None
     entry,=entries
     raw=entry["data"]["observation"]
-    segment,resource=authority_coordinate(review.thread,review.subject,review.scope,review.goal)
+    segment,resource=authority_coordinate(review.thread,review.subject,review.scope,review.goal,
+                                          opportunity=review.opportunity)
     row=j.get("inbox",entry["id"])
     stream=key("segment",REVIEW_SOURCE,segment)
     head=j.get("stream",stream)
@@ -70,6 +75,12 @@ def _authorization(board,review,now):
     expected=dict(schema="pisces.care.synthetic-review/1",grant=j.grant,epoch=j.epoch,
                   thread=review.thread,subject=review.subject,scope=review.scope,
                   goal=review.goal,allowed=True,generation=generation)
+    if review.opportunity is not None:
+        expected.pop("goal")
+        expected.update(schema="pisces.care.synthetic-opportunity-review/1",
+                        opportunity=review.opportunity, purpose="assessment_only",
+                        evidence_digest=hashed([list(review.refs),list(review.content_hashes),
+                                                review.priority,review.expires_at]))
     if canonical(parse(raw["content"],8192))!=canonical(expected):return None
     # A refusal or deletion can arrive without repeating the allow record's
     # advertised effects. The authority stream starts fencing at receipt.
@@ -80,12 +91,18 @@ def _one(board,review,now):
     from .workspace import optional
     j,g=board.j,board.g
     if (type(review) is not CareReview or not all(_label(x) for x in
-            (review.subject,review.scope,review.goal)) or
+            (review.subject,review.scope)) or
             type(review.refs) is not tuple or type(review.content_hashes) is not tuple or
             not 1<=len(review.refs)<=32 or len(review.refs)!=len(review.content_hashes) or
             type(review.priority) not in (int,float) or not isfinite(review.priority) or
             not 0<review.priority<=1 or type(review.expires_at) is not int or
             not now<review.expires_at):
+        return None
+    strict=g.care_review_epoch
+    if review.opportunity is None:
+        if not _label(review.goal):
+            return None
+    elif review.goal is not None or not strict or not _label(review.opportunity):
         return None
     uid(review.thread)
     for ref in review.refs: uid(ref)
@@ -95,7 +112,6 @@ def _one(board,review,now):
             or j.get("migration",review.thread) or j.get("followup",review.thread)):
         return None
     valid_until=[]
-    strict=g.care_review_epoch
     source_resources=set()
     for ref,digest in zip(review.refs,review.content_hashes,strict=True):
         if not _label(digest,64):return None
@@ -136,7 +152,11 @@ def _one(board,review,now):
     proof=hashed([j.grant,j.epoch,review.thread,review.subject,review.scope,review.goal,
                   list(review.refs),list(review.content_hashes),review.expires_at,
                   *([authority[0],authority[1]] if authority else [])])
-    data=dict(goal=review.goal,review_digest=proof)
+    data=dict(review_digest=proof)
+    if review.opportunity is None:
+        data["goal"]=review.goal
+    else:
+        data["opportunity"]=review.opportunity
     sources=list(review.refs)
     if authority:
         data.update(authority_ref=authority[0],authority_generation=authority[1])

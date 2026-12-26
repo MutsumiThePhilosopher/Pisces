@@ -80,15 +80,18 @@ def sensitive_card(item, *, verified_probe=False):
             data["sample"] = "sample"
         item = dict(item, refs=["source"], target="identity", data=data)
     elif item["kind"]=="common_care_concern":
+        body=item["data"]
+        assessment_fields={"opportunity","review_digest","authority_ref","authority_generation"}
         require(uid(item["target"]) and all(uid(r) for r in item["refs"])
-                and set(item["data"]) in ({"goal","review_digest"},
-                    {"goal","review_digest","authority_ref","authority_generation"}),
+                and set(body) in ({"goal","review_digest"},
+                    {"goal","review_digest","authority_ref","authority_generation"},assessment_fields),
                 "care_candidate_pointer")
-        if "authority_ref" in item["data"]:
-            require(item["data"]["authority_ref"]==item["refs"][-1],
+        if "authority_ref" in body:
+            require(body["authority_ref"]==item["refs"][-1],
                     "care_authority_pointer")
+        subject="opportunity" if "opportunity" in body else "goal"
         item=dict(item,refs=["source"]*len(item["refs"]),target="reader",
-                  data=dict(goal=item["data"]["goal"],review_digest="verified-review"))
+                  data={subject:body[subject],"review_digest":"verified-review"})
     elif item["kind"]=="association":
         refs=item["refs"]
         data=item["data"]
