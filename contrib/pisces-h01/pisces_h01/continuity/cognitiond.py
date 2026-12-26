@@ -198,11 +198,12 @@ def _mailbox_reader(owner):
 class Cognition:
     """One lifetime per new operator grant. No implicit recovery of effects or payment."""
     def __init__(self, host, *, direct=None, notify=None, wait=None, displayed=None, parked_side=False,
-                 persist_parked_draft=False, ni5_trial=None):
+                 persist_parked_draft=False, ni5_trial=None, budget_stop=None):
         self.h, self.g = host, host.g
         self.j, self.cfg = self.g.j, self.g.cfg
         self.dm, self.notify, self.displayed = direct, notify, displayed
         self.controls, self.grant = self.g.controls,self.g.grant
+        self.budget_stop = budget_stop
         self.board = self.g.compiler.workspace
         self.cwm_observer_mapping=None  # trusted owner opt-in only; not actor/config JSON
         self.ni5_audit = None
@@ -862,6 +863,9 @@ class Cognition:
         if getattr(self.cfg,"h02_local_only",False):
             status=self.controls.status("monolith")
             return "monolith_stopped" if status=="role_stopped" else status
+        budget_stop = getattr(self, "budget_stop", None)
+        if budget_stop and (reason := budget_stop()):
+            return reason
         if (not self.g.ledger.remaining() or self.grant.terra_spent is not None
                 and not self.g.ledger.report()["providers"]["codex"]["left"]):
             return "budget"

@@ -149,6 +149,9 @@ class Authority:
     def left(self):
         return min(self.deadline-time.monotonic(),(self.grant.until_ms-millis())/1000)
 
+    def committed(self):
+        return self.credit
+
     def validate(self,m,body):
         require(not self.unknown and len(self.rows)<self.grant.calls and self.left()>1,"cap")
         require(wire.verify(m,body,live=self.live)==self.profile and m["grant"]==self.grant.fingerprint
@@ -157,7 +160,7 @@ class Authority:
         q=parse(body,wire.INPUT)
         items=q["messages"]
         held=self.profile.price(wire.INPUT,wire.OUTPUT)
-        require(self.credit+held<=self.grant.backends["deepseek"].cost_cap and m["unit"] not in self.seen,
+        require(self.committed()+held<=self.grant.backends["deepseek"].cost_cap and m["unit"] not in self.seen,
                 "budget_or_reuse")
         self.credit+=held
         self.seen.add(m["unit"])

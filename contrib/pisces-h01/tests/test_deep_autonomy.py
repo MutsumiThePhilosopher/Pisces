@@ -17,6 +17,22 @@ from test_managed_native import bash
 
 
 class Window(Case):
+    def test_native_owner_closes_for_money_with_unused_slots(self):
+        probe = policy(uuid4(), millis() + 90_000, None, PEAK_CAP, live=False)
+        route = probe.backends["deepseek"]
+        hold = route.price(route.max_input, route.max_output)
+        grant = policy(uuid4(), millis() + 90_000, None, hold, live=False)
+        transport = HTTP(lambda _: chat(bash("FINAL='one affordable synthetic result'")))
+        provider = DeepSeek(grant.backends["deepseek"], transport)
+        trace = []
+        result = asyncio.run(run_owner(self.native, self.control, grant, provider, None,
+                                       trace.append, lambda: None))
+        self.assertEqual((result["phase"], len(transport.calls)), ("money_limit", 1))
+        close, = [row for row in trace if row["kind"] == "runtime.closed"]
+        self.assertEqual(close["details"]["reason"], "money_limit")
+        self.assertEqual(trace[-1]["kind"], "runtime.stopped")
+        self.assertEqual(trace[-1]["details"]["remaining"], NATIVE_CAPACITY - 1)
+
     def test_without_requested_duration_the_authorized_lease_can_expire(self):
         grant = policy(uuid4(), millis() + 20_000, None, 1_000_000, live=False)
         transport = HTTP(lambda _: chat(bash("FINAL='completed local fixture'")))

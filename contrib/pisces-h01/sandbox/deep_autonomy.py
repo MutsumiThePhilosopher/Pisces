@@ -42,13 +42,46 @@ def policy(ident, until, seconds, cap, *, live):
     require(seconds in (None, WINDOW) or not live and seconds == SMOKE, "autonomy_duration")
     integer(cap, 1, PEAK_CAP)
     quote = deep_trial.config("tools", live)
-    calls = min(NATIVE_CAPACITY, cap // quote.price(quote.max_input, quote.max_output))
-    require(calls > 0, "autonomy_budget")
+    require(quote.price(quote.max_input, quote.max_output) <= cap, "autonomy_budget")
+    calls = NATIVE_CAPACITY
     profile = replace(quote, limit=calls, cost_cap=cap)
     duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
     return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
                  mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
                  scheduling=Scheduling(listen_when_idle=True, projection_ms=60_000))
+
+
+def metered_amount(profile, usage, held):
+    """Validate counters against the same quoted request limits as the hold."""
+    if not usage or not {"in_tok", "out_tok", "cached", "uncached"} <= usage.keys():
+        return None
+    incoming, outgoing, cached, uncached = (usage[key] for key in ("in_tok", "out_tok", "cached", "uncached"))
+    if not (all(type(n) is int for n in (incoming, outgoing, cached, uncached))
+            and 0 < incoming <= profile.max_input and 0 <= outgoing <= profile.max_output
+            and 0 <= cached <= incoming and cached + uncached == incoming):
+        return None
+    amount = profile.price(incoming, outgoing, cached)
+    return amount if amount <= held else None
+
+
+def budget_stop(ledger):
+    """Read the existing Journal ledger at the owner's normal stop check."""
+    profile = ledger.grant.backends["deepseek"]
+    held = profile.price(profile.max_input, profile.max_output)
+    for row in ledger.current().values():
+        unit = row.data
+        if unit["accounting"] == "withdrawn":
+            continue
+        receipt = unit.get("receipt") or {}
+        amount = metered_amount(profile, receipt.get("usage"), held)
+        if unit["accounting"] != "known" or amount is None or unit["amount"] != amount:
+            return "reconciliation_required"
+    report = ledger.report()
+    if report["remaining"] == 0:
+        return "native_capacity"
+    if report["providers"]["deepseek"]["committed"] + held > profile.cost_cap:
+        return "money_limit"
+    return None
 
 
 async def run_owner(native, control, grant, provider, seconds, emit, ready):
@@ -82,7 +115,7 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready):
                 ready()
                 monitor = asyncio.create_task(observe())
                 timer = asyncio.create_task(expire(gate))
-                owner = asyncio.create_task(Cognition(host).run())
+                owner = asyncio.create_task(Cognition(host, budget_stop=lambda: budget_stop(gate.ledger)).run())
                 try:
                     await asyncio.wait((owner, monitor), return_when=asyncio.FIRST_COMPLETED)
                     if monitor.done():
@@ -137,9 +170,31 @@ class Authority(deep_trial.Authority):
 
     def validate(self, meta, body):
         require(self.ready, "autonomy_permits")
-        require(self.credit + self.profile.price(self.profile.max_input, self.profile.max_output) <= self.cap,
+        money = self.money_report()
+        require(not money["unresolved_requests"], "autonomy_reconciliation_required")
+        require(money["committed_micro_cny"] + self.profile.price(self.profile.max_input, self.profile.max_output) <= self.cap,
                 "autonomy_money_limit")
         return super().validate(meta, body)
+
+    def committed(self):
+        return self.money_report()["committed_micro_cny"]
+
+    def money_report(self):
+        """Derive outer headroom from the existing reservation and outcome rows."""
+        settled = released = unresolved = 0
+        for row in self.rows:
+            amount = None
+            if row.get("status") == "terminal" and row.get("http") == 200 and row.get("completion"):
+                amount = metered_amount(self.profile, row.get("usage"), row["hold"])
+            if amount is None:
+                unresolved += 1
+            else:
+                settled += amount
+                released += row["hold"]
+        held = self.credit - released
+        return dict(metered_estimate_micro_cny=settled, held_micro_cny=held,
+                    committed_micro_cny=settled+held, remaining_micro_cny=self.cap-settled-held,
+                    unresolved_requests=unresolved)
 
     def simulate(self, meta, body, number):
         sys.path.insert(0, str(BASE / "tests"))
@@ -223,7 +278,8 @@ async def session(folder, ident, seconds, cap, *, live):
     clean = (result is not None and not result["failures"]
              and result["model_input_presentations"] == len(settled) == len(entry.rows))
     if seconds is None:
-        completed = clean and result["phase"] in ("expired", "budget", "rounds", "pause", "drain", "stop")
+        completed = clean and result["phase"] in ("expired", "budget", "rounds", "pause", "drain", "stop",
+                                                  "native_capacity", "money_limit")
         status = "ENDED" if completed else "PARTIAL"
     else:
         completed = (clean and len(settled) > 0 and result["phase"] == "pause"
@@ -231,7 +287,8 @@ async def session(folder, ident, seconds, cap, *, live):
         status = ("PASS" if live else "SMOKE_PASS" if seconds == SMOKE else "OFFLINE_WINDOW_PASS") if completed else "PARTIAL"
     report = dict(status=status, requested_seconds=seconds, live=live, result=result, failure=failure,
                   request_reservations=len(entry.rows), settled_responses=len(settled),
-                  external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit)
+                  external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit,
+                  money=entry.money_report())
     deep_trial.store(folder / "report.json", **report)
     print(canonical(report), flush=True)
     return 0 if completed else 4
