@@ -1,0 +1,16 @@
+test_high_supported (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_supported) ... ok
+test_high_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_unavailable) ... ok
+test_max_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_max_unavailable) ... ok
+test_role_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_role_unavailable) ... ok
+test_last_permit (experiments.self_model.permit_view_trials.PermitViewTrials.test_last_permit) ... ok
+test_resampled_after_spend (experiments.self_model.permit_view_trials.PermitViewTrials.test_resampled_after_spend) ... ok
+test_settled_since_sample (experiments.self_model.permit_view_trials.PermitViewTrials.test_settled_since_sample) ... ok
+test_spent_before_compile (experiments.self_model.permit_view_trials.PermitViewTrials.test_spent_before_compile) ... ok
+test_unchanged_lane (experiments.self_model.permit_view_trials.PermitViewTrials.test_unchanged_lane) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 86.464s
+
+OK
+Reaped 52 adopted children
+elapsed=86.990 user=0.000 sys=0.004

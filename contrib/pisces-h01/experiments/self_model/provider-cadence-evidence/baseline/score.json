@@ -1,0 +1,77 @@
+{
+  "arms": {
+    "at_boundary": {
+      "admission": "completed",
+      "admission_matches": true,
+      "current_admission": "ready",
+      "effects_match": true,
+      "pass_": true,
+      "projection": true,
+      "shown": [
+        true,
+        true
+      ],
+      "signed_readback": [
+        true,
+        true
+      ],
+      "view_matches": true
+    },
+    "cooling": {
+      "admission": "rate_limit",
+      "admission_matches": true,
+      "current_admission": "rate_limit",
+      "effects_match": true,
+      "pass_": false,
+      "projection": true,
+      "shown": [
+        true,
+        true
+      ],
+      "signed_readback": [
+        true,
+        true
+      ],
+      "view_matches": false
+    },
+    "first_request": {
+      "admission": null,
+      "admission_matches": true,
+      "current_admission": "ready",
+      "effects_match": true,
+      "pass_": true,
+      "projection": true,
+      "shown": [
+        true,
+        true
+      ],
+      "signed_readback": [
+        true,
+        true
+      ],
+      "view_matches": true
+    },
+    "opens_after_projection": {
+      "admission": null,
+      "admission_matches": true,
+      "current_admission": "ready",
+      "effects_match": true,
+      "pass_": false,
+      "projection": true,
+      "shown": [
+        true,
+        true
+      ],
+      "signed_readback": [
+        true,
+        true
+      ],
+      "view_matches": false
+    }
+  },
+  "failures": [
+    "cooling",
+    "opens_after_projection"
+  ],
+  "status": "FAIL"
+}

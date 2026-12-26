@@ -1,0 +1,14 @@
+{
+  "allow_during_cooldown": [
+    "cooling"
+  ],
+  "incorrect_admission_time": [
+    "at_boundary"
+  ],
+  "lost_effect": [
+    "first_request"
+  ],
+  "present_stale_false": [
+    "opens_after_projection"
+  ]
+}

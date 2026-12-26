@@ -1,0 +1,121 @@
+{
+  "arms": {
+    "last_permit": {
+      "historical": [
+        1,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        1,
+        true,
+        true
+      ],
+      "presented": [
+        1,
+        true,
+        true
+      ],
+      "remaining_after_booking": 0,
+      "signed_readback": [
+        1,
+        true,
+        true
+      ]
+    },
+    "resampled_after_spend": {
+      "historical": [
+        2,
+        false,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        false,
+        true
+      ],
+      "presented": [
+        2,
+        false,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        2,
+        false,
+        true
+      ]
+    },
+    "settled_since_sample": {
+      "historical": [
+        2,
+        false,
+        false
+      ],
+      "pre_reservation": [
+        2,
+        true,
+        true
+      ],
+      "presented": [
+        2,
+        null,
+        null
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        2,
+        null,
+        null
+      ]
+    },
+    "spent_before_compile": {
+      "historical": [
+        3,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        false,
+        true
+      ],
+      "presented": [
+        null,
+        null,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        null,
+        null,
+        true
+      ]
+    },
+    "unchanged_lane": {
+      "historical": [
+        3,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        true,
+        true
+      ],
+      "presented": [
+        null,
+        true,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        null,
+        true,
+        true
+      ]
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}
