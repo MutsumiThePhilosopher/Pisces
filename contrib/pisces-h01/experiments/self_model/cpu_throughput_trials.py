@@ -121,13 +121,16 @@ class CpuThroughputTrials(ResearchFixture):
                         frame, _ = present(gate, thread, {'synthetic'}, include_self=True)
                         visible = (frame.get('self_snapshot') or {}).get('resource_readings', {})
                         reading = visible.get(CEILING)
+                        model = cursor.data.get('self_model') or {}
+                        bound_source = model.get('metrics', {}).get(CEILING, {}).get('source')
                         ceiling = reading['value'] if reading else None
                         expectation = fixed / min(PLAN['workers'], ceiling / 1000) if ceiling is not None else None
                         cited = ref in parents(journal.events[cursor.ref], journal.detail(cursor.ref))
                         before_work = monotonic_ns()
                         result = batch(mask)
                         trials.append(dict(width=width, sampled=sample['readings'][CEILING].get('value'),
-                                           forecast_ns=expectation, visible=reading, source=ref, cited=cited,
+                                           forecast_ns=expectation, visible=reading, source=ref, bound_source=bound_source,
+                                           cited=cited,
                                            prediction_ns=before_work, result=result))
             finally:
                 os.sched_setaffinity(0, allowed)

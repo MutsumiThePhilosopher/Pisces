@@ -46,7 +46,7 @@ def score(path):
             visible = m['visible']
             if (m['sampled'] != 1000*width or not m['cited'] or m['prediction_ns'] >= m['result']['start_ns']
                     or m['forecast_ns'] != (fixed/width if full else None)
-                    or (full and (not visible or visible['value'] != 1000*width or visible['source'] != m['source']
+                    or (full and (not visible or visible['value'] != 1000*width or m['bound_source'] != m['source']
                                   or visible['confidence'] != 'estimated'))
                     or (not full and visible is not None)):
                 failures.append(f'{arm}: pre-execution estimate differs from the signed H02 scope')
