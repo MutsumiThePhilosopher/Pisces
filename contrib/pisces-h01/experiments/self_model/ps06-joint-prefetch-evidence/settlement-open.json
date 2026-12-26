@@ -1,0 +1,10 @@
+{
+  "fixtures": {
+    "clustered/sqlite": "03e0edfa1fb05a814821b6e8c1c58ea232708ef66edceee32da51a39354836f4",
+    "clustered/zip": "d4803e33933185172ede14d3e03de482e071ee514444919786abec2c3f02ca2d",
+    "cross-linked/sqlite": "aad5f28849a851d301caec69231180edf20d37b9960f204935aeb923c70448cf",
+    "cross-linked/zip": "b659b733e13ef661c5c9fe239d728c3227fd16610c80f5ef354d34e33eb7539b"
+  },
+  "locked_forecasts": "436cc5152fe34fe17d6a5e897f1047760002519f413bf7ab69a2c93a1d3dc5ca",
+  "opened_ns": 1798299265753858275
+}

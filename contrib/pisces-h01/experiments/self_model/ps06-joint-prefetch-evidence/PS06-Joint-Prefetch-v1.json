@@ -1,0 +1,19 @@
+{
+  "study": "PS06-Joint-Prefetch-v1",
+  "families": ["clustered", "cross-linked"],
+  "engines": ["sqlite", "zip"],
+  "seeds": [101, 203, 307],
+  "pairs_per_family_backend": 24,
+  "queries_per_world": 2,
+  "fixed_ticks": [0, 2, 4, 8],
+  "candidate_contractions_per_tick": 12,
+  "minimum_gain": 0.05,
+  "preservation_margin": 0.05,
+  "utility_cost_per_price_unit": 0.02,
+  "bootstrap_seed": 720581,
+  "bootstrap_draws": 6000,
+  "world": "18 named local synthetic cache objects and 16 public bundles of three to five objects. Public layout pairs share the same graph, object prices and late numerical question with independent hidden popularity and receipts. A native foreground request meets the cache-only deadline only when every required object is available in the adopted prefetch set. Evaluate actual SQLite and ZIP reads with fixed-size synthetic payloads and deterministic response identity. Foreground fallback is also measured. Generated behavior, no official service action.",
+  "latent": "Reuse the existing NI-5 64-byte signed receipt projection and eight-step residual count decoder to admit fixed anonymous numerical bundle masses. No transcript, later input or external model can arrive during internal ticks. Read query-conditioned and pre-query idle separately. Idle uses no query and maintains candidates for more than one capacity; after the late query only re-rank known compatible plans or a fixed zero-evaluation fallback. Query-conditioned iterations see only the stated numerical quota, optional excluded object and tariffs.",
+  "controls": "Compare zero, elapsed clock without computation, two and four, midpoint swap across same public layout, midpoint clear, two fixed non-adaptive proposal orders with equal 96 posterior objective contractions, and explicit exact-budget unfolding. Each tick has 12 contractions including padding. Also report exact exhaustive model optimizer CPU, score and actual outcome. Surrogate proposal arithmetic and CPU are reported separately from exact posterior contraction counts.",
+  "gates": "Per mode, layout and backend, actual improvement >= 0.05 with paired-bootstrap positive lower bound and all seed directions positive over zero and four independently. Interventions swap and clear need positive paired effects. Actual utility gets its own same-threshold gate. Basic no-ban behavior lower-bound regression at most 0.05. Strict independent gate retains gain versus both fixed equally budgeted orders and explicit unfolding. Execution of previous research gate, original D0/D7, production and external API remain untouched."
+}

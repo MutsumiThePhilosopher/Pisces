@@ -1,0 +1,62 @@
+{
+  "code": {
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/harness.py": "cb576bf257fe9e6e555a36c54b09085bd7a6e166014bb1cca97330ba16509798",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/worker.py": "97f5c5ede3ddb4b8e8b7365c9fc7f49b306e6a0af30d2cce952426acf724c0a0",
+    "nc/ni/PREREG/PS06-Joint-Prefetch-v1.json": "ef94b97ec689824e8564effd04b26d6b16f2be96aef8adeb3f44f7f9cf5cc50e",
+    "nc/ni/ni5_form_action_sim.py": "d7e9c6acd94cc8a7c17ce31070ba4a4fa650478bee74fe4f66994d911eb6a7d4",
+    "nc/ni/ni5_prefetch_store.py": "533db5d2d998dead095eefa595d8da192e82600c725821097c8c2a7c195ff242",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_role_transfer_data.py": "2f3b1c2edea681769495a17b6d1cbba745508f872ba8d88fee16a74f03929eaa",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_slot_forecast_data.py": "7d0afa0965c1edfb7360ca3609baf1189c238bad216b036d8b65021953b790a1",
+    "nc/ni/ps06_joint_prefetch.py": "579b1e3cea2d6f024d3eb72b763bb4b99bdb885f3c339092c5d9e7426da3ca7e",
+    "nc/ni/ps06_joint_prefetch_core.py": "34988a3efd8dc40899c7cad406d081a3825c498115fec3d6586d029b6c074690",
+    "nc/ni/ps06_joint_prefetch_data.py": "03d57569e6c64b367143d5f3abdbde85e3e4d42b2fbae6121ba2b2e6ab40a5f9",
+    "nc/ni/ps06_joint_prefetch_seal.py": "d06ccf2a7babaaa07e88d5a73cc57c8a99fc8b3db88ea19d1cac8896c12bb265",
+    "nc/ni/verify_ps06_joint_prefetch.py": "06dd0b906fa9123a3cf6fdf5859e2b1a7f8dc82b2ace6224f5f04117be87b3e2"
+  },
+  "frozen_ns": 1798299235147315140,
+  "profile": "1ca639b5395d40d2fd8f78bf582866307ee39322c2a6c9c00985546e52d699aa",
+  "protocol": {
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 720581,
+    "candidate_contractions_per_tick": 12,
+    "controls": "Compare zero, elapsed clock without computation, two and four, midpoint swap across same public layout, midpoint clear, two fixed non-adaptive proposal orders with equal 96 posterior objective contractions, and explicit exact-budget unfolding. Each tick has 12 contractions including padding. Also report exact exhaustive model optimizer CPU, score and actual outcome. Surrogate proposal arithmetic and CPU are reported separately from exact posterior contraction counts.",
+    "engines": [
+      "sqlite",
+      "zip"
+    ],
+    "families": [
+      "clustered",
+      "cross-linked"
+    ],
+    "fixed_ticks": [
+      0,
+      2,
+      4,
+      8
+    ],
+    "gates": "Per mode, layout and backend, actual improvement >= 0.05 with paired-bootstrap positive lower bound and all seed directions positive over zero and four independently. Interventions swap and clear need positive paired effects. Actual utility gets its own same-threshold gate. Basic no-ban behavior lower-bound regression at most 0.05. Strict independent gate retains gain versus both fixed equally budgeted orders and explicit unfolding. Execution of previous research gate, original D0/D7, production and external API remain untouched.",
+    "latent": "Reuse the existing NI-5 64-byte signed receipt projection and eight-step residual count decoder to admit fixed anonymous numerical bundle masses. No transcript, later input or external model can arrive during internal ticks. Read query-conditioned and pre-query idle separately. Idle uses no query and maintains candidates for more than one capacity; after the late query only re-rank known compatible plans or a fixed zero-evaluation fallback. Query-conditioned iterations see only the stated numerical quota, optional excluded object and tariffs.",
+    "minimum_gain": 0.05,
+    "pairs_per_family_backend": 24,
+    "preservation_margin": 0.05,
+    "queries_per_world": 2,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "study": "PS06-Joint-Prefetch-v1",
+    "utility_cost_per_price_unit": 0.02,
+    "world": "18 named local synthetic cache objects and 16 public bundles of three to five objects. Public layout pairs share the same graph, object prices and late numerical question with independent hidden popularity and receipts. A native foreground request meets the cache-only deadline only when every required object is available in the adopted prefetch set. Evaluate actual SQLite and ZIP reads with fixed-size synthetic payloads and deterministic response identity. Foreground fallback is also measured. Generated behavior, no official service action."
+  },
+  "seed_commit": "bf86eae36dc8357032e812d41008fbc6f3fad1f4872eebb0de9d4c6590828854",
+  "versions": {
+    "numpy": "2.3.5",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  }
+}

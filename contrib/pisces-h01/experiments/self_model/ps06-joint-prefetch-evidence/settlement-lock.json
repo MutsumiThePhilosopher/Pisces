@@ -1,0 +1,10 @@
+{
+  "closed_ns": 1798299267686884620,
+  "counts": {
+    "foreground_reads": 67679,
+    "plans": 25344,
+    "prefetch_reads": 101388
+  },
+  "opening": "db9594f8c136234f3cd6b5b063bcea2f7285cd2b9b4b75aafbeed16f168d982c",
+  "outcomes": "4f4a34c590dce984d7bc1e4ddb6f071f480209b3224cd95bc43e4aca2bb573ae"
+}

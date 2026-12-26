@@ -1,0 +1,34 @@
+[
+  {
+    "all_subsets": 2517,
+    "backend": "sqlite",
+    "family": "clustered",
+    "mask": 1104,
+    "success_mass": 13,
+    "useful_unions": 11
+  },
+  {
+    "all_subsets": 2517,
+    "backend": "zip",
+    "family": "clustered",
+    "mask": 0,
+    "success_mass": 0,
+    "useful_unions": 8
+  },
+  {
+    "all_subsets": 2517,
+    "backend": "sqlite",
+    "family": "cross-linked",
+    "mask": 147457,
+    "success_mass": 13,
+    "useful_unions": 8
+  },
+  {
+    "all_subsets": 2517,
+    "backend": "zip",
+    "family": "cross-linked",
+    "mask": 0,
+    "success_mass": 0,
+    "useful_unions": 10
+  }
+]

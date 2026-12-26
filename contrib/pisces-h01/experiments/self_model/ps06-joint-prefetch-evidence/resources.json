@@ -1,0 +1,16 @@
+{
+  "external_models": 0,
+  "forecast_wall_s": 29.840284345998953,
+  "forecast_world_seed": 576,
+  "foreground_reads": 67679,
+  "g35_witnesses": 28,
+  "gpu": false,
+  "host_peak_kib": 73080,
+  "plans": 25344,
+  "prefetch_reads": 101388,
+  "state_bytes": 972,
+  "static_bytes": 101960,
+  "total_cpu_s": 32.213904,
+  "wall_s": 31.965147388000332,
+  "worker_peak_kib": 64760
+}
