@@ -67,7 +67,7 @@ class OutputCardTrials(ResearchFixture):
             authority = gate.grant.fingerprint
             board = gate.compiler.workspace
             threads = Threads(j)
-            target = threads.open('Store the published H03 monetary estimate',
+            target = threads.open('Store the published H03 output estimate',
                                   delta={'note': 'Read back the selected H03 card only.'})
 
             def capture():
@@ -101,7 +101,7 @@ class OutputCardTrials(ResearchFixture):
                     value = numbers(cards[0]) if cards else None
                     shown.append(dict(data=value, sources=cards[0]['source_refs'] if cards else [],
                                       request=packet.envelope['request'], remaining=gate.ledger.remaining()))
-                    contents = quote(json.dumps({'value': json.dumps(value)}))
+                    contents = quote(json.dumps({'view': json.dumps(value)}))
                     script = f"printf '%s' {contents} > {destination}\nFINAL='Stored the H03 view.'"
                     amount = rule['explicit']
                 return bound_receipt(packet, 'completed', effective=packet.envelope['effort'], activity=uuid4(),
@@ -130,9 +130,11 @@ class OutputCardTrials(ResearchFixture):
                 policy = Cognition(host)._optional_regulation()
                 decision = policy.ref if policy else None
                 available = gate.ledger.remaining()
-                result = settled(await host.step(target))
+                step = await host.step(target)
+                self.assertEqual(len(shown), 1, step.errors)
+                result = settled(step)
                 with self.open() as runtime:
-                    ref = runtime.probe(output.name, 'value')
+                    ref = runtime.probe(output.name, 'view')
                     event = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
                 await gate.control('stop', 'monolith')
                 with self.assertRaises(Rejected):
@@ -142,7 +144,8 @@ class OutputCardTrials(ResearchFixture):
             measurement = event['payload']['detail']
             write(dict(arm=arm, old=old, history=history, cursor=cursor.ref, selected=selected.ref, decision=decision,
                        board_parents=parents(j.events[selected.ref], structure), shown=shown, readback=ref,
-                       observer=event['producer'], observed=json.loads(measurement['value']), digest=measurement['sha256'],
+                       observer=event['producer'], observed=json.loads(measurement.get('value', 'null')),
+                       digest=measurement.get('sha256'), reading=measurement, errors=list(step.errors),
                        result=result, remaining=available, actions=len(actions), calls=len(provider.calls),
                        published=sum(bool(verified_publication(a.data)) for a in actions),
                        booked=gate.ledger.report()['used'], stopped=bool(gate.controls.status('monolith')),

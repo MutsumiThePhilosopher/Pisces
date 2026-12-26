@@ -37,7 +37,7 @@ def score(path):
         check(shown['data'] == row['observed'] == rule['shown'] and shown['request'] == result['request']
               and (shown['sources'] == [row['cursor']] if rule['shown'] else shown['sources'] == []),
               'presented H03 figures or exact signed readback differ')
-        digest = sha256(json.dumps({'value': json.dumps(row['observed'])}).encode()).hexdigest()
+        digest = sha256(json.dumps({'view': json.dumps(row['observed'])}).encode()).hexdigest()
         check(result['output'] == rule['explicit'] and result['received'] and result['state'] == 'completed'
               and result['accounting'] == 'known' and row['digest'] == digest and row['observer'] == 'observer'
               and row['readback'] and row['actions'] == row['published'] == 1
