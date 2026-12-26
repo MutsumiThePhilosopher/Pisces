@@ -68,6 +68,7 @@ class PermitViewTrials(ResearchFixture):
             threads = Threads(j)
             target = threads.open('Record the compute permits visible at first presentation',
                                   delta={'note': 'Store the visible permit readings.'})
+            g.sessions.bind(invoke(target, preferred_backend='codex'))
 
             def sample():
                 self.clock.advance(PROTOCOL['projection_ms'])
@@ -117,7 +118,8 @@ class PermitViewTrials(ResearchFixture):
                     event = events.verify(self.control, runtime.store.adapter.original(runtime.db, readback))
                 unit = j.get('unit', shown[0]['request'], required=True).data
                 before_stop = dict(accounting=unit['accounting'], state=unit['state'], calls=unit['receipt']['calls'],
-                                   remaining=g.ledger.remaining(), h02=j.get('cursor', g.dynamics.id).ref)
+                                   remaining=g.ledger.remaining(), h02=j.get('cursor', g.dynamics.id).ref,
+                                   presented=unit.get('presented') is not None)
                 if arm == 'last_permit':
                     try:
                         await g.submit(invoke(target, preferred_backend='codex'))

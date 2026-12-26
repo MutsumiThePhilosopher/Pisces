@@ -39,7 +39,7 @@ def score(path):
               shown['confidence'] == ('unknown' if rule['wire'][0] is None else 'measured'), 'wrong presented permit view')
         check(row['observer'] == 'observer' and row['readback'] and row['actions'] == row['publications'] == 1
               and before['remaining'] == shown['remaining_after_booking'] == remaining - 1
-              and before['calls'] == 1 and before['state'] == 'completed' and before['accounting'] == 'known'
+              and before['calls'] is None and before['presented'] and before['state'] == 'completed' and before['accounting'] == 'known'
               and (arm != 'last_permit' or before['blocked_extra']) and row['calls'] == [int(intervened), 1]
               and row['grant'] and row['stopped'] and not row['pending'] and row['replay'] and row['external'] == 0,
               'publication, accounting, stop or identity differs')
