@@ -1,0 +1,15 @@
+{
+  "earlier_slot_bytes": 8,
+  "later_slot_bytes": 4,
+  "reserved_bytes": 1,
+  "uniform_slot_bytes": 6,
+  "fixed_basis_b": 19600,
+  "fixed_binding_b": 392,
+  "fixed_shared_reader_b": 3424,
+  "active_persistent_b": 101,
+  "query_b": 36,
+  "output_b": 16,
+  "later_updates_leave_earlier_bytes_unchanged": true,
+  "all_empty_slots_zero": true,
+  "invalid_nibble_rejected": true
+}

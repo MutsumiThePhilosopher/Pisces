@@ -1,0 +1,6 @@
+{
+  "readout_cpu_median_ns": 113891,
+  "peak_temporary_python_b": 41484,
+  "gpu": false,
+  "external_models": 0
+}

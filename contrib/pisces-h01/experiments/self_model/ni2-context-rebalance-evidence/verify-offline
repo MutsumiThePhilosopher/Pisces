@@ -1,0 +1,49 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+source=$1
+wheels=$2
+mkdir -p "$root/rebuild"
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/handoff" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv HOME /tmp --setenv TMPDIR /tmp \
+  --setenv SDL_AUDIODRIVER dummy --setenv SDL_VIDEODRIVER dummy --setenv PYGAME_HIDE_SUPPORT_PROMPT 1 \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    src=$2
+    wheels=$3
+    sha256sum -c --quiet SHA256SUMS
+    if [[ ! -d /mnt/deps ]]; then
+        "$python" -B - "$wheels" <<"PY"
+from hashlib import file_digest
+import json
+from pathlib import Path
+import subprocess
+import sys
+pins=json.loads(Path("nc/ni/PREREG/NI2-Memory-Gym-Path.json").read_text())["source"]["wheels"]
+paths=[]
+for name,wanted in sorted(pins.items()):
+    p=Path(sys.argv[1])/name
+    with p.open("rb") as stream:
+        assert file_digest(stream,"sha256").hexdigest()==wanted,name
+    paths.append(str(p))
+subprocess.run([sys.executable,"-B","-m","pip","--disable-pip-version-check","install","--no-index","--no-deps","--no-compile","--target","/mnt/deps",*paths],check=True)
+PY
+    fi
+    export PYTHONPATH=/mnt/deps
+    if [[ ! -e /mnt/cold/freeze-receipt.json ]]; then
+        read -r commitment < holdout.commitment
+        "$python" -B nc/ni/context_rebalance.py --source "$src" --wheels "$wheels" /mnt/cold --commitment "$commitment"
+    fi
+    cmp /mnt/cold/freeze.json evidence/freeze.json
+    test ! -e /mnt/cold/run-lock.json
+    printf "%s\n" "Frozen Memory Gym workload matches"
+    "$python" -B nc/ni/context_rebalance.py --source "$src" --wheels "$wheels" /mnt/cold --seed-file holdout.seed
+    "$python" -B nc/ni/verify_context_rebalance.py --source "$src" --wheels "$wheels" /mnt/cold
+    "$python" -B nc/ni/audit_context_rebalance.py /mnt/cold
+    "$python" -B check.py /mnt/cold evidence/stable-signature.json
+  ' _ "$python" "$source" "$wheels" > "$root/rebuild/commands.log" 2>&1; } 2> "$root/rebuild/outer-resources.txt"
+cat "$root/rebuild/commands.log"

@@ -1,0 +1,40 @@
+{
+  "protocol": "NI-2 Memory Gym native visual path exploration and reacquisition v1",
+  "source": {
+    "repository": "https://github.com/MarcoMeter/endless-memory-gym",
+    "commit": "a94f2b60d1769ea44df3226561488768e1dff9f4",
+    "license_sha256": "bbedf261427cd4a9cce4e57e8872e145b181801ab4068145fd30d7ba691a5a63",
+    "versions": {"gymnasium":"0.29.0", "pygame":"2.6.1", "numpy":"2.5.5", "cloudpickle":"3.1.3",
+                 "farama-notifications":"0.0.6", "typing-extensions":"4.16.0"},
+    "wheels": {
+      "gymnasium-0.29.0-py3-none-any.whl":"14a0e6ea9c4d34c0cd6e42e08c51e281834e9a83dc99b044427c9c6abf3b2a2b",
+      "pygame-2.6.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl":"1206125f14cae22c44565c9d333607f1d9f59487b1f1432945dfc809aeaa3e88",
+      "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl":"704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+      "cloudpickle-3.1.3-py3-none-any.whl":"1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb",
+      "farama_notifications-0.0.6-py3-none-any.whl":"f84839188efa1ce5bb361c2a84881b2dc2c0d0d7fb661ff00421820170930935",
+      "typing_extensions-4.16.0-py3-none-any.whl":"481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+    },
+    "compatibility": "Use source package 1.0.3 with its declared Gymnasium version. Pygame 2.6.1 provides wheels for the local CPython 3.12 runtime; the upstream setup declares 2.4.0."
+  },
+  "environment": "MysteryPath-Grid-v0",
+  "max_steps": 128,
+  "exposure_steps": 24,
+  "worlds_per_test_stratum": 48,
+  "training": {"start": 921000, "worlds": 64, "side": "west", "tie": 101},
+  "test": {"west": {"start": 922000, "origin": 0}, "north": {"start": 923000, "origin": 2}},
+  "tie_seeds": [101, 203, 307],
+  "fresh_arms": ["nearest", "geometry", "learned", "scrambled"],
+  "revisit_arms": ["retained", "erased", "donor"],
+  "visible_information": "Pass only the native RGB observation and observations of issued action effects to the controller, plus the public start-edge setting and color encoding. Keep show_origin and show_goal false, visual_feedback true, and native sparse rewards. Decode the agent body or red off-path cross at the 7x7 tile centers. Use the fixed initial heading and executed rotations; after a visual fall, use the native no-op to return to start and count that action. No debug rendering, internal positions, path membership, target coordinates, or info fields enter decisions.",
+  "policy": "Deterministic BFS traverses known safe pose states; each unknown neighboring tile is a possible frontier, including the last forward action in cost. Rank by probability times progress weight divided by cost, ties by shortest route, then lexicographic order induced by a registered seeded permutation of native actions 1,2,3. The nearest arm uses constant probability .5 and constant progress weight 1. Geometry uses p=.5 and progress 1+depth/6. Learn a table of successful and failed first entry attempts for each canonical (depth, lateral offset from the visible start), once per tile per training episode, with fixed Beta(2,2) smoothing. Fresh learned uses this probability in place of .5; scrambled reflects depth to 6-depth in the same learned table. No fitting on any test trajectories.",
+  "revisit": "On every test layout separately, collect the same first 24 legal geometry actions, or stop early at native termination. Reset the original task to the same seed for each revisit arm. Retained uses previous confirmed safe and blocked tiles only as soft probabilities .9 and .1. Erased uses .5. Donor uses equally many entries from the paired adjacent different layout, expressed in canonical coordinates relative to visible start. For each paired layout remove entry coordinates that are out of bounds in either world or coincide with either start. Then take the first min(eligible counts) chronological entries from each; use the same count for retained and donor. All revisit arms use geometry weighting and update their current map only from the new visible actions. Report first-exposure costs separately.",
+  "scoring": "Native nonzero final reward indicates success. Primary cost is actual engine actions to success or charge 128 for failure; report success and fall counts. Each paired bootstrap resamples adjacent two-world blocks after averaging both worlds and the three tie seeds. Use the fixed separate source exposure/dev set and two new cohorts; no eligible-world selection after seeing results.",
+  "gates": {
+    "fresh": "In each testing stratum learned must save at least 2 capped steps versus geometry and scrambled separately, with positive paired 95 percent lower bounds.",
+    "revisit": "In each testing stratum retained must save at least 2 capped steps versus erased and matched-capacity donor separately, with positive paired 95 percent lower bounds.",
+    "joint_transfer": "Fresh model transfer is confirmed only if both new strata pass their fresh gate. Same-layout reacquisition has a separate joint gate.",
+    "qualification": "Classical observation-derived tabular evidence. Full neural and Dyna comparison is separate, and repeated layout performance is not fresh-world transfer."
+  },
+  "bootstrap": {"seed": 922741, "draws": 10000, "interval": [2.5, 97.5], "unit": "paired adjacent-world block"},
+  "limits": "Offline CPU after public source/dependency acquisition. Native public simulator, no private data, no external model."
+}

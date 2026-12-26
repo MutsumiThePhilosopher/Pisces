@@ -1,0 +1,81 @@
+{
+  "sources": {
+    "nc/ni/PREREG/NI2-Context-Rebalance-v1.json": "856c68bb31731a5b68049c6e812341c1b76616b0169a7734e8a17dcb7447f102",
+    "nc/ni/context_rebalance_core.py": "ce70408bbc730bc11fa5a204eab7ca344e4400ed437fd441a1adbc8e415588ca",
+    "nc/ni/memory_gym_interference_core.py": "829ff0af3823a263dd92037a3de3db6f20e033084b33199fcbaa57a8926ecc32",
+    "nc/ni/memory_gym_closed_action_core.py": "812f600e6943ea27a44697add778318592c5ddf19a762905e0626298997cef18",
+    "nc/ni/memory_gym_closed_core.py": "f322d95bda1fcc1ad06f872de937012c457cdd340af8fe1f94f6e718a0a5836c",
+    "nc/ni/context_rebalance.py": "919e390e8985ca9aa30fc673b35ac22f0d7c6eecca0746354d1a1e3a27845d6a",
+    "nc/ni/verify_context_rebalance.py": "1ee669ab124971a6993f150ac9979a1b919bc39bcf580252b73bd00fa14d75a8",
+    "nc/ni/memory_gym_interference.py": "ff56c586503e1ac4f135155be5b19ebb4addf342f317d8733efd29f6dca2a653",
+    "nc/ni/verify_memory_gym_interference.py": "738ca21d5fe3e02c892d4fcb2dc9d1679957fcc03efa42159b3191ecc748bd82"
+  },
+  "inherited": "a8bab5dae0d1e5dbe816433a3ab0826dee88f3f94b2d98582eff30ee6181ee26",
+  "files": {
+    "101-binding.npz": "f3637a4870efe1e1ddaed05306cc57b7d1c6c8e84823766b4c44b2e972dc9a1e",
+    "101-full.npz": "1a39aac1544de0ca700f8c353a52de3a0cf19508d8acd7674046f193191494f0",
+    "101-literal.npz": "0f13f00f596a899318dd50c17236a4e76637246a9bfc48146c7e034ec3717eba",
+    "101-literal_role.npz": "9b115c5ae6de405c14fbe46b1637dd01d47582eea6ff3a6b692a762f28774805",
+    "101-newwide.npz": "870e206c7e3a8366c29cf276eb7dacf509a5c11cd000f52a5e8e50499f9b6dd7",
+    "101-off.npz": "3df8c34158e3d388ae4fd06a19ac2774a5dd7ec1399d01a00a08731a3a9b4ccc",
+    "101-oldwide.npz": "4603dfafd064bfc021feba8c3b02e8016bb683993b40ce44b282ff179fe4bb64",
+    "101-partition.npz": "def717f545b7321959003e878e43a4d32b8e4733c83dcba7e9314ac12ad0c3a7",
+    "101-uniform.npz": "5c1bee3e8554954de2a6930aadc46240c7eca21c972ed073b87b24e82e16f649",
+    "203-binding.npz": "3cbb10fbafb1f116e6cb5aaac26eb79a9a6a490f0878b31ae47bc3dd98b420a2",
+    "203-full.npz": "88ee902a2a560b89398cc5add96d5d49de5d17be03976fbf70337fb671ff1d24",
+    "203-literal.npz": "62c981fbadc92c535dccd533228e4a01f06f63ac72d6bcefcca5c826b53759b7",
+    "203-literal_role.npz": "b5b00105c0ae4e08f8f5f19f637638e5a089f3ba54fbcda44ed0244de9bb9d3e",
+    "203-newwide.npz": "1a95bd8a96f9a0c6e093453c9ffd26d8d11965b56b41a4845ec3990f61b4c739",
+    "203-off.npz": "5f952e3ec28693447bb291a652bee6c5457c805cd4223720a3538151442a742a",
+    "203-oldwide.npz": "f9d2f43311599efa49cb1a28fc79cde0d3ad84a7ecafd61277a907ff2357d67e",
+    "203-partition.npz": "b2e61a405a21d5e7114dad4a4878c9b70d2da1426e5ee8ba4fcf363c7a507017",
+    "203-uniform.npz": "93448127c854c81c2f5a022da74e67b740c293623eafa569a6b682a7f2040ff4",
+    "307-binding.npz": "b2d32c0002d3f03f23c288390eec57dd72eb7dab75351dc667fe75d2f7ecf707",
+    "307-full.npz": "b967332080affa684b444f0f6749d7587b9bb7a1bc25e59da14214867ead245c",
+    "307-literal.npz": "381c58597ce61f4a8c2b30799c729e3b4c9383912ae66676f79e0e658f4814fb",
+    "307-literal_role.npz": "b3830814b9635366e9941c7c41e6731724c68ad53da9f2992f36842f2df795a2",
+    "307-newwide.npz": "06251ff6934c177e11bdddaa0122b4444e7ac3edfa06303155f886ce5de7d8da",
+    "307-off.npz": "b49254cb238c6729b83f120acd97c4f8ce8385e6f6f5d245d830736b37cf5c41",
+    "307-oldwide.npz": "f42b696b33077a78c4743e4d6002e9219dc89d4edad45b8f8884abfb229978d1",
+    "307-partition.npz": "a036e40de46e189900cd4a7763883294eb638d5be214e3200da79ed990b8139c",
+    "307-uniform.npz": "ae5298dba0d9523cf927e41acccc7c2ced610996eda9bfcf59e38f166fc3ebf5"
+  },
+  "runtime": {
+    "commit": "a94f2b60d1769ea44df3226561488768e1dff9f4",
+    "license_sha256": "bbedf261427cd4a9cce4e57e8872e145b181801ab4068145fd30d7ba691a5a63",
+    "versions": {
+      "gymnasium": "0.29.0",
+      "pygame": "2.6.1",
+      "numpy": "2.5.5",
+      "cloudpickle": "3.1.3",
+      "farama-notifications": "0.0.6",
+      "typing-extensions": "4.16.0"
+    },
+    "wheels": {
+      "gymnasium-0.29.0-py3-none-any.whl": "14a0e6ea9c4d34c0cd6e42e08c51e281834e9a83dc99b044427c9c6abf3b2a2b",
+      "pygame-2.6.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl": "1206125f14cae22c44565c9d333607f1d9f59487b1f1432945dfc809aeaa3e88",
+      "numpy-2.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl": "704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507",
+      "cloudpickle-3.1.3-py3-none-any.whl": "1654f4f18e416447210a63c5c25a135d65a292156aa5fa519dfa4baf7726dddb",
+      "farama_notifications-0.0.6-py3-none-any.whl": "f84839188efa1ce5bb361c2a84881b2dc2c0d0d7fb661ff00421820170930935",
+      "typing_extensions-4.16.0-py3-none-any.whl": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+    },
+    "files": {
+      "memory_gym/__init__.py": "e44cdc21df266e6fa4c974c376b17d90135809cb61c441846c620b1f77902d53",
+      "memory_gym/character_controller.py": "534709f229ba1c0ca4c7420083e757a3e3f25947c1e99260040a2ed57f498bcc",
+      "memory_gym/endless_mortar_mayhem.py": "10b36002975684e19e917152ff3fb3325f10bae43a3a692c06bb63d0f146b368",
+      "memory_gym/endless_mystery_path.py": "ce91aab0bd4cf360f32e6de41a39c460f19261aac3a2578e13eb04b8b4fd2876",
+      "memory_gym/endless_searing_spotlights.py": "53e876451c0f3192fbf8030f4f158cfa5848b5359f5cb29f7550a2a0e2c1b8f8",
+      "memory_gym/environment.py": "de81eb110b03ad0fe8bfc45b249a4ab9f4df4b20e7332193eb6626092487fa7c",
+      "memory_gym/mortar_mayhem.py": "2ac5eae1e209a0934d2ac857420c3f467742846b3d4330bc9a966b4b93b4772e",
+      "memory_gym/mortar_mayhem_b.py": "7fc3a525cf90acf09ecaf4f48c5b46db50e874d9260ced9107d58bcc5eebd2a9",
+      "memory_gym/mortar_mayhem_b_grid.py": "5f55d90be8176231004508fbeb3376d4e5ec9803172924070b25d2504c3bcc96",
+      "memory_gym/mortar_mayhem_grid.py": "46df63631cadd20697e0e10f09e7a7c7ec3abe160290aa0a05a2e7a811e031d9",
+      "memory_gym/mystery_path.py": "9085be3096cb3afce9cd220f38574dd5932062e1d4d179d727dcd3086a59b40e",
+      "memory_gym/mystery_path_grid.py": "c5975919407bec099b870843872f993990158e528c56eca77cdcb9789ad304a1",
+      "memory_gym/pygame_assets.py": "d57fa42045833ea369dcacf97d56c870691e89f78a93ee99e0a9dc67936d18c2",
+      "memory_gym/searing_spotlights.py": "42fb926e2a26bfb1fac87ced265dcf34320dacea74061576ad29718345812b4e"
+    }
+  },
+  "commitment": "3c18c1494e72b2136dec319719d67aaef0e3628461b1570e61eda804757e2761",
+  "blocks": 48
+}

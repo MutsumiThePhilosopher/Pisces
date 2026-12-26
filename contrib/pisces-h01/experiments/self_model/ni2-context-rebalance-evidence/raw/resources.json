@@ -1,0 +1,18 @@
+{
+  "actual_actions": {
+    "exposure": 17280,
+    "common": 15808,
+    "actual": 132842,
+    "sealed": 20
+  },
+  "wall_s": 43.879615906000254,
+  "cpu_s": 41.414524407,
+  "host_peak_kib": 58804,
+  "worker_peak_kib": 58804,
+  "gpu": false,
+  "model_api_calls": 0,
+  "history_bytes": 49,
+  "state_bytes": 101,
+  "query_bytes": 36,
+  "output_bytes": 16
+}

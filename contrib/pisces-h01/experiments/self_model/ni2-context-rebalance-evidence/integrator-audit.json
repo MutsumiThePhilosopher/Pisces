@@ -1,0 +1,53 @@
+{
+  "counts": {
+    "actual": 132842,
+    "common": 15808,
+    "exposure": 17280,
+    "sealed": 20
+  },
+  "groups": {
+    "north/earlier": {
+      "blocks": 48,
+      "gates": {
+        "early_capacity": "FAIL",
+        "exact_noninferior": "FAIL",
+        "history_action": "FAIL",
+        "probability": "PASS"
+      },
+      "paired_effects_checked": 36
+    },
+    "north/later": {
+      "blocks": 48,
+      "gates": {
+        "exact_noninferior": "FAIL",
+        "history_action": "FAIL",
+        "late_noninferior": "FAIL",
+        "probability": "PASS"
+      },
+      "paired_effects_checked": 36
+    },
+    "west/earlier": {
+      "blocks": 48,
+      "gates": {
+        "early_capacity": "FAIL",
+        "exact_noninferior": "FAIL",
+        "history_action": "FAIL",
+        "probability": "PASS"
+      },
+      "paired_effects_checked": 36
+    },
+    "west/later": {
+      "blocks": 48,
+      "gates": {
+        "exact_noninferior": "PASS",
+        "history_action": "FAIL",
+        "late_noninferior": "FAIL",
+        "probability": "PASS"
+      },
+      "paired_effects_checked": 36
+    }
+  },
+  "history_bytes": 49,
+  "layouts": 192,
+  "status": "FAIL"
+}

@@ -1,0 +1,11 @@
+{
+  "seed": 655608358,
+  "opened_ns": 1798324332581093556,
+  "closed_ns": 1798324376458525679,
+  "files": {
+    "freeze.json": "f1f2eb9e36dbbaf9e283d5857de2e5758ab3f8e3e4a51a4a11026daab13dde69",
+    "freeze-receipt.json": "98d53e55a26d31e1be9ff3ecf777602f5c3c1fe2d6348463bdd2ad4729262c8a",
+    "worlds.jsonl.gz": "401556413ac97817d123a3aeb1578c63211cc025a065c7bdb452e6dd8de43b1c",
+    "sealed.jsonl.gz": "42bdbe5b72ca66a48f34af57fdef7a807806bd250a372c8c6be01a1b824ba64a"
+  }
+}
