@@ -21,7 +21,7 @@ DETAILS = {
     "workset.committed": ("thread", "changed"),
     "focus.acquired": ("thread", "role"),
     "focus.yielded": ("thread", "role", "reason"),
-    "runtime.closed": ("reason", "initial_reason", "control_reason", "attempted", "returned", "blocked"),
+    "runtime.closed": ("reason", "initial_reason", "control_reason", "attempted", "returned", "blocked", "operator_review"),
     "runtime.control": ("reason", "role"),
     "runtime.stopped": ("used", "remaining", "pending"),
 }

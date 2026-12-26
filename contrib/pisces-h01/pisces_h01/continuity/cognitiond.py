@@ -15,7 +15,7 @@ from .. import boundary, experience, soma
 from ..codec import Fault, Rejected, hashed, key, require
 from ..runtime import session
 from ..store import value
-from .journal import change, replay
+from .journal import INLINE_REFS, change, replay
 from .ledger import quarantined
 from .communication import CONVERSATION
 from .scheduler import Arbiter, Ready, Scheduling
@@ -28,24 +28,40 @@ def correspondence(j):
     return key("operator.private",j.control.root,j.instance)
 
 
+def _unsettled(kind, data):
+    if kind == "unit":
+        if data["state"] == "quarantined":
+            return not quarantined(data)
+        return data["accounting"] not in ("known", "withdrawn", "not_submitted") or data["state"] == "unknown"
+    if kind == "action":
+        return bool(data.get("partial") or data.get("pending") or
+                    data["state"] in ("running", "dispatching", "cancelling", "unknown"))
+    return kind in ("reply", "part") and data["state"] == "unknown"
+
+
 def needs_reconciliation(j):
     """Between launches, only unsettled authority can turn a local error into a stop."""
     with j._mutex:
-        for (kind, _), row in j.records.items():
-            data = row.data
-            if kind == "unit":
-                if data["state"] == "quarantined":
-                    if not quarantined(data):
-                        return True
-                    continue
-                if data["accounting"] not in ("known", "withdrawn", "not_submitted"):
-                    return True
-            if kind == "action" and (data.get("partial") or data.get("pending") or
-                                     data["state"] in ("running", "dispatching", "cancelling")):
-                return True
-            if kind in ("unit", "action", "reply", "part") and data["state"] == "unknown":
-                return True
-    return False
+        return any(_unsettled(kind, row.data) for (kind, _), row in j.records.items())
+
+
+def _review_at_close(j, held):
+    """Summarize the interlock and retain only current, same-domain references."""
+    counts, refs = Counter(), {}
+    for (kind, ident), row in j.records.items():
+        if not (_unsettled(kind, row.data) or kind == "unit" and ident in held):
+            continue
+        counts[kind] += 1
+        if len(refs) >= INLINE_REFS - 1:
+            continue
+        event = j.events[row.ref]
+        if ((event["boot"], event["epoch"], event["grant"]) == (j.boot, j.epoch, j.grant)
+                and set(row.domains) == {j._domain}):
+            refs[row.ref] = None
+    if not counts:
+        return {}, []
+    return dict(operator_review=dict(kind="reconcile_unsettled_receipts", counts=dict(counts),
+                                     linked=len(refs))), list(refs)
 
 
 def ordinary(j, now):
@@ -988,20 +1004,22 @@ class Cognition:
         self.h.authorize = self.previous
         if self.parked_side:self.h.parked_read_enabled=False
         self.current=None
-        initial_reason=self.done or "interrupted"
         await self.board.drain()
-        control_reason=self.controls.reason or self.controls.status()
-        self.done=_completion_reason(initial_reason,self.controls.reason)
-        runtime=self.j.get("runtime",self.grant.id)
-        release=[]
-        if runtime and runtime.data.get("state")=="admitted":
-            # A foreground lease can be selected but never launched, or
-            # interrupted without a normal finish. Revoke its focus in the
-            # same signed closure; this says nothing about provider effects.
-            release=[self._released_focus(runtime,self.done)]
-        await asyncio.to_thread(self.j.emit,"runtime.closed",release,
-                                [runtime.ref] if release else [],facts=dict(
-            reason=self.done,initial_reason=initial_reason,control_reason=control_reason,
-            attempted=self.started,returned=self.ended,
-            reserved=g.ledger.report()["used"],blocked=bool(g.ledger.pending()),
-            blockers=self.failures,automatic_resume=False))
+        await asyncio.to_thread(self._record_closure)
+
+    def _record_closure(self):
+        with self.j._mutex:
+            initial_reason = self.done or "interrupted"
+            control_reason = self.controls.reason or self.controls.status()
+            self.done = _completion_reason(initial_reason, self.controls.reason)
+            review, refs = _review_at_close(self.j, self.g.ledger.pending())
+            runtime = self.j.get("runtime", self.grant.id)
+            release = []
+            if runtime and runtime.data.get("state") == "admitted":
+                # Closing focus does not certify any provider effect.
+                release.append(self._released_focus(runtime, self.done))
+                refs.insert(0, runtime.ref)
+            self.j.emit("runtime.closed", release, refs, facts=dict(
+                reason=self.done, initial_reason=initial_reason, control_reason=control_reason,
+                attempted=self.started, returned=self.ended, reserved=self.g.ledger.report()["used"],
+                blocked=bool(review), blockers=self.failures, automatic_resume=False, **review))
