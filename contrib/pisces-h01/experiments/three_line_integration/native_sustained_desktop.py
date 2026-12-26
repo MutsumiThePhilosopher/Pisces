@@ -7,7 +7,7 @@ from pathlib import Path
 from shlex import quote
 import sys
 
-from continuity_fixture import AsyncCase, message
+from continuity_fixture import AsyncCase, Provider, message
 from deep_fixture import HTTP, call as tool, chat, profile
 from test_desktop_integration import call, payload
 from test_workspace import continuity
@@ -22,6 +22,7 @@ from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.desktop_bridge import DesktopBridge, KIND, Permit, disable_protocol, enable_protocol
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.stage import verified_publication
@@ -52,7 +53,12 @@ class SustainedDesktop(AsyncCase):
             cfg = dict(profile=profile(calls=12), calls=12, rounds=3, duration=600_000,
                        options={"workspace": True}, rest_ms=0,
                        scheduling=Scheduling(exploration=False, listen_when_idle=True,
+                                             image_cognition=self.body_recovery, image_recall=False,
                                              h02_dynamics=self.body_recovery, self_model=self.body_recovery))
+            if self.body_recovery:
+                cfg["options"].update(common_attention=True, multi_reflections=True)
+                cfg["extra"] = (Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 1,
+                                                  ("synthetic",), max_output=1024)),)
             async with AsyncExitStack() as devices:
                 device = await devices.enter_async_context(Client(folder, apps))
                 async def screen_ready():
