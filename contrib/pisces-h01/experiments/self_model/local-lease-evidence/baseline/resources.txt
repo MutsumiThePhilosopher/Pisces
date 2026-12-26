@@ -1,0 +1,11 @@
+test_explicit_new_lease (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_explicit_new_lease) ... ok
+test_local (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local) ... ok
+test_local_pressure (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local_pressure) ... ok
+test_ordinary (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_ordinary) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 23.669s
+
+OK
+Reaped 13 adopted children
+elapsed=24.101 user=0.002 sys=0.000

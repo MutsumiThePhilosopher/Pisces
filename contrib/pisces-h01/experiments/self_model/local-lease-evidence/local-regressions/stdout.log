@@ -1,0 +1,5 @@
+empty phase expired ticks 4 waits 4 calls 0 remaining 14 failures []
+pause phase pause ticks 1 waits 1 calls 0 remaining 14 failures []
+scoped phase monolith_stopped ticks 0 waits 0 calls 0 remaining 14 failures []
+invalid_derived phase expired ticks 0 waits 4 calls 0 remaining 14 failures []
+prior unknown retained, signed local startup rejected

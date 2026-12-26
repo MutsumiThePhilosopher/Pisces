@@ -1,0 +1,15 @@
+test_at_boundary (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_at_boundary) ... ok
+test_cooling (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_cooling) ... ok
+test_first_request (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_first_request) ... ok
+test_opens_after_projection (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_opens_after_projection) ... ok
+test_high_supported (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_supported) ... ok
+test_high_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_unavailable) ... ok
+test_max_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_max_unavailable) ... ok
+test_role_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_role_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 92.734s
+
+OK
+Reaped 44 adopted children
+elapsed=93.197 user=0.003 sys=0.001

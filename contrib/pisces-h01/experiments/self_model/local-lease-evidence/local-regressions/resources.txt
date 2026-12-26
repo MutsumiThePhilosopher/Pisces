@@ -1,0 +1,29 @@
+test_black_room_continues_to_signed_deadline (test_independent_local_owner_clock.LocalOwnerClock.test_black_room_continues_to_signed_deadline) ... ok
+test_explicit_pause_ends_local_clock (test_independent_local_owner_clock.LocalOwnerClock.test_explicit_pause_ends_local_clock) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_independent_local_owner_clock.LocalOwnerClock.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_independent_local_owner_clock.LocalOwnerClock.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_independent_local_owner_clock.LocalOwnerClock.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_independent_local_owner_clock.LocalOwnerClock.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_scoped_monolith_stop_still_ends_local_clock (test_independent_local_owner_clock.LocalOwnerClock.test_scoped_monolith_stop_still_ends_local_clock) ... ok
+test_unsupported_derived_schema_does_not_stop_whole_owner (test_independent_local_owner_clock.LocalOwnerClock.test_unsupported_derived_schema_does_not_stop_whole_owner) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_independent_local_unreconciled.LocalReconciliation.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_new_local_owner_requires_reconciliation_of_prior_unknown (test_independent_local_unreconciled.LocalReconciliation.test_new_local_owner_requires_reconciliation_of_prior_unknown) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_independent_local_unreconciled.LocalReconciliation.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_independent_local_unreconciled.LocalReconciliation.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_independent_local_unreconciled.LocalReconciliation.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_h02_owner.H02Owner.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_h02_authorized_restart_no_downtime_and_hard_local_gate (test_h02_owner.H02Owner.test_h02_authorized_restart_no_downtime_and_hard_local_gate) ... ok
+test_h02_owner_runtime (test_h02_owner.H02Owner.test_h02_owner_runtime) ... ok
+test_h02_resource_activity_unknown_forgoes_recovery (test_h02_owner.H02Owner.test_h02_resource_activity_unknown_forgoes_recovery) ... ok
+test_h02_stale_feedback_never_reaches_next_board (test_h02_owner.H02Owner.test_h02_stale_feedback_never_reaches_next_board) ... ok
+test_h02_unknown_receipt_and_expiry_stop_ticks (test_h02_owner.H02Owner.test_h02_unknown_receipt_and_expiry_stop_ticks) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_h02_owner.H02Owner.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_h02_owner.H02Owner.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_h02_owner.H02Owner.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 100.424s
+
+OK
+Reaped 0 adopted children
+elapsed=100.961 user=0.002 sys=0.001

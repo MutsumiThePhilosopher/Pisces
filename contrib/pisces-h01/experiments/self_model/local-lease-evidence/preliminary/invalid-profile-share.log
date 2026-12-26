@@ -1,0 +1,155 @@
+test_explicit_new_lease (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_explicit_new_lease) ... ERROR
+test_local (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local) ... ERROR
+test_local_pressure (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local_pressure) ... ERROR
+test_ordinary (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_ordinary) ... ERROR
+
+======================================================================
+ERROR: test_explicit_new_lease (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_explicit_new_lease)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 38, in test_explicit_new_lease
+    self.run_arm('explicit_new_lease')
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 41, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=60))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 141, in trial
+    async with self.env(journal=journal, clock=time, **options) as (_, target, gate, provider):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 76, in env
+    g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 35, in __init__
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/continuity/policy.py", line 329, in __post_init__
+    require(profile.limit <= self.calls, "provider_limit")
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: provider_limit
+
+======================================================================
+ERROR: test_local (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 29, in test_local
+    self.run_arm('local')
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 41, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=60))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 141, in trial
+    async with self.env(journal=journal, clock=time, **options) as (_, target, gate, provider):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 76, in env
+    g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 35, in __init__
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/continuity/policy.py", line 329, in __post_init__
+    require(profile.limit <= self.calls, "provider_limit")
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: provider_limit
+
+======================================================================
+ERROR: test_local_pressure (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_local_pressure)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 32, in test_local_pressure
+    self.run_arm('local_pressure')
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 41, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=60))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 141, in trial
+    async with self.env(journal=journal, clock=time, **options) as (_, target, gate, provider):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 76, in env
+    g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 35, in __init__
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/continuity/policy.py", line 329, in __post_init__
+    require(profile.limit <= self.calls, "provider_limit")
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: provider_limit
+
+======================================================================
+ERROR: test_ordinary (experiments.self_model.local_lease_trials.LocalLeaseTrials.test_ordinary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 35, in test_ordinary
+    self.run_arm('ordinary')
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 41, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=60))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/experiments/self_model/local_lease_trials.py", line 141, in trial
+    async with self.env(journal=journal, clock=time, **options) as (_, target, gate, provider):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 76, in env
+    g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 35, in __init__
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/continuity/policy.py", line 329, in __post_init__
+    require(profile.limit <= self.calls, "provider_limit")
+  File "/workspace/scratch/pisces-local-lease-20261226/baseline-checkout/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: provider_limit
+
+----------------------------------------------------------------------
+Ran 4 tests in 4.361s
+
+FAILED (errors=4)
+Reaped 0 adopted children
+elapsed=4.790 user=0.000 sys=0.004

@@ -1,0 +1,17 @@
+{
+  "fabricated_source_binding": [
+    "local_pressure"
+  ],
+  "false_provider_availability": [
+    "local"
+  ],
+  "local_permit_spend": [
+    "local"
+  ],
+  "repeated_file_effect": [
+    "ordinary"
+  ],
+  "reused_authority_epoch": [
+    "explicit_new_lease"
+  ]
+}

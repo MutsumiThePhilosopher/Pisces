@@ -1,0 +1,130 @@
+{
+  "arms": {
+    "explicit_new_lease": {
+      "boundary_matches": true,
+      "effect_matches": true,
+      "pass_": false,
+      "projected": [
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        },
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        }
+      ],
+      "source_match": true,
+      "views_match": false
+    },
+    "local": {
+      "boundary_matches": true,
+      "effect_matches": true,
+      "pass_": false,
+      "projected": [
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        }
+      ],
+      "source_match": true,
+      "views_match": false
+    },
+    "local_pressure": {
+      "boundary_matches": true,
+      "effect_matches": true,
+      "pass_": false,
+      "projected": [
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        },
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "storage_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        },
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        }
+      ],
+      "source_match": true,
+      "views_match": false
+    },
+    "ordinary": {
+      "boundary_matches": true,
+      "effect_matches": true,
+      "pass_": true,
+      "projected": [
+        {
+          "available": [
+            true,
+            true
+          ],
+          "demand": "permit_margin",
+          "estimates": [
+            true,
+            true
+          ],
+          "next": 0
+        }
+      ],
+      "source_match": true,
+      "views_match": true
+    }
+  },
+  "failures": [
+    "explicit_new_lease",
+    "local",
+    "local_pressure"
+  ],
+  "status": "FAIL"
+}
