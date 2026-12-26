@@ -1,0 +1,242 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "atomic_blend": {
+      "packages": 0.0,
+      "stdlib": 0.15
+    },
+    "background_price": 0.3333333333333333,
+    "base": "NI5-Byte-Guard-v1.json",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 684803,
+    "capacity_quantum": 32,
+    "design": "Use the frozen numeric history, original catalog estimates and fresh typed return orientation trials. Preserve 32 KiB, all content charges, capacity quanta and bytes for metadata. Maximize expected foreground bytes only subject to retaining both 96 percent of the best read count saving under the arm's posterior and 96 percent of the best read count saving under the shared zero posterior. Infeasible arms retain the shared count-only zero plan. Compare the earlier byte-floor correct and current-query default, all matching history interventions, zero count-floor, all old zero policies, exact literal and empty.",
+    "diagnostics": "Independent physical read accounting, per-path realized hit-difference separated into avoided and added read operations, and post-settlement upper bound on jointly exceeding the best no-history control on both foreground axes at 32, 64, and 96 KiB on the fixed public catalog. Hypothetical capacities are never executed. Preserve typed native opposite/sham/clamp checks in both directions and cold replay cases 0, 3, 7, 11, 15, 19 from the first history seed.",
+    "donor_offsets": [
+      1,
+      2,
+      5,
+      11,
+      23,
+      47,
+      95
+    ],
+    "fallback_weights": [
+      0,
+      3000,
+      8000,
+      12000,
+      20000,
+      32000,
+      64000,
+      128000
+    ],
+    "fresh_parameter": 9937,
+    "gates": "Use the original five-point positive whole-combination bounds and seed directions against every locked zero, swapped and shuffled history on both foreground axes, original literal noninferiority and four-axis matched-default engineering gate. Assess shelter versus the old byte-floor correct on the same physical receipts, with positive read count effect and no more than the original noninferiority margin on byte axes. Preserve literal and production authority.",
+    "index_bytes": 8,
+    "inventory_limit": 96,
+    "layout": 3,
+    "minimum_branch_divergence": 0.8,
+    "minimum_changed_source_rate": 0.8,
+    "minimum_count_rate_den": 100,
+    "minimum_count_rate_num": 96,
+    "minimum_donor_rate": 0.9,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probability_units": 1000000,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "stage_price": 1.0,
+    "study": "NI5-Count-Shelter-v1",
+    "target_variants": [
+      9109
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "files": {
+    "PREREG/NI5-Count-Shelter-v1.json": "6ab77c32a40fbb9b74bd4786b7b061120e8a1ec73e8b5bc8c73a733d4c26ee99",
+    "ni5_byte_guard_worker.py": "9f115bb213724006944315e9d5a353bedfa0ee9c65771ab727136b1b25718194",
+    "ni5_count_shelter.py": "7b967e1662814e2450a536e13a90e5abc3152f13edfc3bc15259e4774805f235",
+    "ni5_return_intervention_worker.py": "a6085a716b4b6d05c015e66b46ff321e052c38c1793f1ad9267e817206dae576",
+    "ni5_shared_native_worker.py": "3962417946a5b3fd04f460d587fa90736582196214ab516d0a8015e5beb30039",
+    "ni5_typed_return.py": "f6180947aa1259dc28ec09b11cb5f27bdff3e7a6ea90ff9ca0895e83fa35dbdd",
+    "ni5_typed_return_worker.py": "84387e2d751beb501c4eb4af00e5209a0e1151f61610abdadd7462b56cdbfd2c",
+    "results/ni5-typed-return-v1/freeze.json": "5ef0a7efdc57c0d2870f7e601b6d606839005aff17675a589708ab96fbab503c",
+    "verify_ni5_count_shelter.py": "19329a1df7c5eb5f7edfa5cdf0f48d91072699c1055fa128a39f0053eabe7b9b",
+    "verify_ni5_typed_return.py": "6d735deafecb7bb06a7c9c7fd8a429b603d58a03f6baf6fe09471eeea5b8b264"
+  },
+  "inherited": {
+    "cfg": {
+      "archive_bytes": 64,
+      "atomic_blend": {
+        "packages": 0.0,
+        "stdlib": 0.15
+      },
+      "background_price": 0.3333333333333333,
+      "base": "NI5-Byte-Guard-v1.json",
+      "bootstrap_draws": 6000,
+      "bootstrap_seed": 684803,
+      "capacity_quantum": 32,
+      "design": "Reuse the immutable public six-operation inventory, pair receipts and 64 B frozen triple posterior. The real return value of a native anchor operation contributes to a public numeric branch choice. The same anchor is run twice on the same value with opposite public orientations, causing distinct downstream native operation pairs where available. The third child runs an altered anchor parameter. The actual branch and resulting imports are unavailable to the cache allocator before its plan is locked. A branch-aware allocator averages the aligned catalog distributions of the two known alternative compositions under each numerical history hypothesis. Prior-only, swap, frozen, shuffle, literal, empty, same-history default-only and static zero byte/count/scalar guard arms have the same schedule, numeric slots, source identities and 32 KiB logical payload. Three isolated children share one prewarm. No prefetched body is retained across waves.",
+      "fallback_weights": [
+        0,
+        3000,
+        8000,
+        12000,
+        20000,
+        32000,
+        64000,
+        128000
+      ],
+      "gates": "Each environment must reach at least 80 percent actual source-read-set divergence on the controlled opposite-branch pair. Score positive read savings against each zero, swap and shuffle on both front axes with the inherited five-point gate, paired lower bound positive and all three seed directions positive. Same-capacity literal uses the inherited 2.5 point noninferiority margin. Separately test branch-aware versus same-posterior default-only: one of the two primary read axes improving with positive lower bound and positive seed directions, remaining front and total axes noninferior at 2.5 points. Treat combined costs, exact observed conditional-demand frontier and default-only forecast calibration separately. Original strict, true seven-day, production and PS06 are distinct.",
+      "index_bytes": 8,
+      "inventory_limit": 96,
+      "minimum_branch_divergence": 0.8,
+      "minimum_gain": 0.05,
+      "noninferior_margin": 0.025,
+      "payload_budget": 32768,
+      "posterior_sharpness": 30,
+      "probe_limit": 24,
+      "requests_per_wave": 3,
+      "seeds": [
+        101,
+        203,
+        307
+      ],
+      "selected_policy": {
+        "packages": {
+          "bytes_per_read": 12000,
+          "price": 0
+        },
+        "stdlib": {
+          "bytes_per_read": 64000,
+          "price": 0
+        }
+      },
+      "stage_price": 1.0,
+      "study": "NI5-Conditional-Demand-v1",
+      "target_variants": [
+        9109
+      ],
+      "traced_roots": {
+        "packages": [
+          "pydantic",
+          "pydantic_core",
+          "annotated_types",
+          "typing_inspection",
+          "yaml",
+          "packaging",
+          "yarl",
+          "multidict",
+          "propcache",
+          "dateutil",
+          "attrs",
+          "attr"
+        ],
+        "stdlib": [
+          "decimal",
+          "fractions",
+          "numbers",
+          "statistics",
+          "sqlite3",
+          "plistlib",
+          "xml",
+          "email",
+          "configparser",
+          "tomllib"
+        ]
+      },
+      "worlds": {
+        "packages": [
+          "model",
+          "yaml",
+          "requirement",
+          "address",
+          "calendar",
+          "record"
+        ],
+        "stdlib": [
+          "arithmetic",
+          "ledger",
+          "plist",
+          "statistics",
+          "mail",
+          "configuration"
+        ]
+      }
+    },
+    "code": {
+      "NI5-Branch-Switch-v1.json": "a8780d26e68065894f3eef19d87d2320ad4e65c1f1e3480fe037c98c0a51652c",
+      "ni5_branch_switch.py": "34012c47bd2798b7454bf63f45f4ff39c5232632d02d2cfe84af5f43c6a5e5c1",
+      "ni5_branch_switch_worker.py": "d8fd11a20173e8f6876f5052fcfb57b63562c9f7cb227a9e53fa09872f3232ae",
+      "verify_ni5_branch_switch.py": "0205e536df543933c1e47a353fffedea7c8e70e969ca8cc3aabb97acfea875f7"
+    },
+    "inherited": {
+      "action-lock.json": "12d7d88609fa5af0b2b60658ede391af52d46d8e95e590933cbeb2f3169a50e4",
+      "forecasts.jsonl.gz": "61eed89a782b8db8444350e8db1960070ef75d5f0cf9b6a650c941a8e7d0bf7e",
+      "freeze.json": "11b1feffd94079d6f48e23713e0257d2d8fa54f9e82b4544b912ec33eb3c1e0f"
+    }
+  }
+}

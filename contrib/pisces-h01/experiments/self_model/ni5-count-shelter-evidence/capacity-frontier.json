@@ -1,0 +1,80 @@
+{
+  "packages": {
+    "bounds": {
+      "32768": {
+        "actual_native_run": true,
+        "limiting_weight": {
+          "bytes": -0.022177405567666925,
+          "joint": -0.015008276760651454,
+          "reads": 0.0017196904557179708,
+          "weight": 0.7
+        },
+        "max_bytes": 0.028932083707187552,
+        "max_reads": 0.034823731728288905
+      },
+      "65536": {
+        "actual_native_run": false,
+        "limiting_weight": {
+          "bytes": 0.09556654683681012,
+          "joint": 0.0987538484779425,
+          "reads": 0.1061908856405847,
+          "weight": 0.7
+        },
+        "max_bytes": 0.14437605745230483,
+        "max_reads": 0.18185726569217542
+      },
+      "98304": {
+        "actual_native_run": false,
+        "limiting_weight": {
+          "bytes": 0.19001732011078268,
+          "joint": 0.19118065374220825,
+          "reads": 0.19389509888220122,
+          "weight": 0.7
+        },
+        "max_bytes": 0.23902972008390055,
+        "max_reads": 0.26698194325021496
+      }
+    },
+    "distinct": 13,
+    "reference": "strongest observed 32 KiB zero for each axis"
+  },
+  "stdlib": {
+    "bounds": {
+      "32768": {
+        "actual_native_run": true,
+        "limiting_weight": {
+          "bytes": 0.012758607159502295,
+          "joint": 0.01623404136896206,
+          "reads": 0.022026431718061675,
+          "weight": 0.625
+        },
+        "max_bytes": 0.0726396437553348,
+        "max_reads": 0.03524229074889868
+      },
+      "65536": {
+        "actual_native_run": false,
+        "limiting_weight": {
+          "bytes": 0.2021205967606228,
+          "joint": 0.22173274596182085,
+          "reads": 0.22173274596182085,
+          "weight": 0.0
+        },
+        "max_bytes": 0.3318071330887968,
+        "max_reads": 0.22173274596182085
+      },
+      "98304": {
+        "actual_native_run": false,
+        "limiting_weight": {
+          "bytes": 0.3843013512209674,
+          "joint": 0.32305433186490456,
+          "reads": 0.32305433186490456,
+          "weight": 0.0
+        },
+        "max_bytes": 0.5102939128109208,
+        "max_reads": 0.32305433186490456
+      }
+    },
+    "distinct": 16,
+    "reference": "strongest observed 32 KiB zero for each axis"
+  }
+}
