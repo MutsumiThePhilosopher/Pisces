@@ -614,6 +614,8 @@ def carrier(ident,row,thread,proof=None):
                           state="internal_assessment_only")
             else:
                 body=dict(goal=care["goal"],source_refs=sources,state="internal_candidate_only")
+                if "carried" in care:
+                    body["carried"]=care["carried"]
         if item["kind"]=="common_continuation" and item["target"]!=thread:
             body.update(other_thread=item["target"],status="recorded_intention_not_current_activity")
         if kind=="explore":

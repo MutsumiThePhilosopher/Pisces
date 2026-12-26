@@ -82,16 +82,19 @@ def sensitive_card(item, *, verified_probe=False):
     elif item["kind"]=="common_care_concern":
         body=item["data"]
         assessment_fields={"opportunity","review_digest","authority_ref","authority_generation"}
+        goal_fields={"goal","review_digest","authority_ref","authority_generation"}
         require(uid(item["target"]) and all(uid(r) for r in item["refs"])
                 and set(body) in ({"goal","review_digest"},
-                    {"goal","review_digest","authority_ref","authority_generation"},assessment_fields),
+                    goal_fields,assessment_fields,goal_fields|{"carried"}),
                 "care_candidate_pointer")
         if "authority_ref" in body:
             require(body["authority_ref"]==item["refs"][-1],
                     "care_authority_pointer")
         subject="opportunity" if "opportunity" in body else "goal"
-        item=dict(item,refs=["source"]*len(item["refs"]),target="reader",
-                  data={subject:body[subject],"review_digest":"verified-review"})
+        visible={subject:body[subject],"review_digest":"verified-review"}
+        if "carried" in body:
+            visible["carried"]=body["carried"]
+        item=dict(item,refs=["source"]*len(item["refs"]),target="reader",data=visible)
     elif item["kind"]=="association":
         refs=item["refs"]
         data=item["data"]

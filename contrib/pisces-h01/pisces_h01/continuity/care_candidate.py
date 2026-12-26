@@ -10,6 +10,8 @@ from .scope import withdrawal_key
 KIND="common_care_concern"
 SOURCE="synthetic.care-observation"
 MAX=16
+HISTORY_MS=7*86_400_000
+PURPOSE_FIELDS=("goal","issue","commitment")
 
 @dataclass(frozen=True)
 class CareReview:
@@ -23,6 +25,7 @@ class CareReview:
     expires_at:int
     authority_ref:str|None=None
     opportunity:str|None=None
+    history:bool=False
 
 def active(g):
     return bool(getattr(g,"care_reviews",None) is not None and
@@ -75,6 +78,8 @@ def _authorization(board,review,now):
     expected=dict(schema="pisces.care.synthetic-review/1",grant=j.grant,epoch=j.epoch,
                   thread=review.thread,subject=review.subject,scope=review.scope,
                   goal=review.goal,allowed=True,generation=generation)
+    if review.history:
+        expected["history"]=True
     if review.opportunity is not None:
         expected.pop("goal")
         expected.update(schema="pisces.care.synthetic-opportunity-review/1",
@@ -85,7 +90,7 @@ def _authorization(board,review,now):
     # A refusal or deletion can arrive without repeating the allow record's
     # advertised effects. The authority stream starts fencing at receipt.
     dependencies=g.inbox.deps.snapshot((resource,stream_fence(stream)))
-    return (ref,generation,dependencies)
+    return (ref,generation,dependencies,event["ingested"])
 
 def _one(board,review,now):
     from .workspace import optional
@@ -99,6 +104,8 @@ def _one(board,review,now):
             not now<review.expires_at):
         return None
     strict=g.care_review_epoch
+    if type(review.history) is not bool or review.history and (not strict or review.opportunity is not None):
+        return None
     if review.opportunity is None:
         if not _label(review.goal):
             return None
@@ -113,6 +120,7 @@ def _one(board,review,now):
         return None
     valid_until=[]
     source_resources=set()
+    samples={}
     for ref,digest in zip(review.refs,review.content_hashes,strict=True):
         if not _label(digest,64):return None
         live=observation(j,ref,{"synthetic"},allow_edits=True)
@@ -143,12 +151,33 @@ def _one(board,review,now):
         if expiry is not None:
             if type(expiry) is not int or expiry<=now:return None
             valid_until.append(expiry)
+        if review.history:
+            parts=sample["key"].rsplit("/",1)
+            if (len(parts)!=2 or not all(parts) or sample["key"] in samples
+                    or e["instance"]!=j.instance or not 0<e["epoch"]<=j.epoch
+                    or now-max(e["ingested"],raw["occurred"])>=HISTORY_MS
+                    or raw["occurred"]>now):
+                return None
+            samples[sample["key"]]=sample
     changed=max(j.events[r]["ingested"] for r in review.refs)
-    expires=min(review.expires_at,min(j.events[r]["ingested"]+g.cfg.fresh_ms
-                for r in review.refs),*valid_until)
-    if expires<=now:return None
     authority=_authorization(board,review,now) if strict else None
     if strict and not authority or not strict and review.authority_ref is not None:return None
+    if review.history:
+        topic={label.rsplit("/",1)[0] for label in samples}
+        if len(topic)!=1:return None
+        topic,=topic
+        purpose=next((samples[topic+"/"+f] for f in PURPOSE_FIELDS if topic+"/"+f in samples),None)
+        phase=samples.get(topic+"/phase")
+        if (not purpose or purpose["value"]!=review.goal or purpose["confidence"]<=0
+                or phase and phase["value"]!="reopened"):
+            return None
+        recertified_until=authority[3]+g.cfg.fresh_ms
+        source_until=min(j.events[r]["ingested"]+HISTORY_MS for r in review.refs)
+        expires=min(review.expires_at,recertified_until,source_until,*valid_until)
+    else:
+        expires=min(review.expires_at,min(j.events[r]["ingested"]+g.cfg.fresh_ms
+                    for r in review.refs),*valid_until)
+    if expires<=now:return None
     proof=hashed([j.grant,j.epoch,review.thread,review.subject,review.scope,review.goal,
                   list(review.refs),list(review.content_hashes),review.expires_at,
                   *([authority[0],authority[1]] if authority else [])])
@@ -161,6 +190,18 @@ def _one(board,review,now):
     if authority:
         data.update(authority_ref=authority[0],authority_generation=authority[1])
         sources.append(authority[0])
+    if review.history:
+        # The candidate exposes only the one scoped evidence field. Its
+        # presence is a view of evidence, never an action recommendation.
+        need=samples.get(topic+"/need")
+        carried=dict(need_state="unspecified")
+        if need and need["confidence"]>0:
+            value=need["value"]
+            if value is None:
+                carried["need_state"]="unknown"
+            elif len(value)<=160:
+                carried.update(need_state="reported",value=value)
+        data["carried"]=carried
     item=optional(KIND,data,sources,changed,review.priority)
     item.update(id=key("native-care-candidate",proof),target=review.thread,expires_at=expires)
     if authority:

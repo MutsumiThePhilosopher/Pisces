@@ -9,7 +9,8 @@ from dataclasses import dataclass, replace
 from math import isfinite
 
 from ..codec import Rejected, hashed, key, name, parse, require, uid
-from .care_candidate import CareReview, REVIEW_SOURCE, SOURCE, active, authority_coordinate
+from .care_candidate import (CareReview, HISTORY_MS, PURPOSE_FIELDS, REVIEW_SOURCE, SOURCE,
+                             active, authority_coordinate)
 from .cwm_observer_producer import SourceMapping
 from .inbox import stream_fence
 from .journal import parents
@@ -112,10 +113,13 @@ class Projection:
 class PersonalState:
     """Trusted owner read adapter. Updates enter through native Inbox/Threads."""
 
-    def __init__(self, gate, thread, subject, scope, channels):
+    def __init__(self, gate, thread, subject, scope, channels, *, carry_history=False):
         self.g, self.j, self.thread = gate, gate.j, uid(thread)
         self.subject, self.scope = name(subject, 160), name(scope, 160)
         self.channels = tuple(channels)
+        require(type(carry_history) is bool and (not carry_history or gate.care_review_epoch),
+                "personal_history_review")
+        self.carry_history = carry_history
         require(0 < len(self.channels) <= MAX_CHANNELS and
                 all(type(c) is Channel or type(c) is CwmChannel and c.mapping.thread == self.thread
                     for c in self.channels) and
@@ -306,7 +310,8 @@ class PersonalState:
                 if field == "preference" and item.category == "current" and old and old.category == "historical" and old.value != item.value:
                     conflicts[label] = (item.ref, old.ref)
             thinking = self._thinking(thread, work) if with_thinking else {}
-            nominations = concerns(knowledge, now, pending) if thread.data["state"] != "archived" else {}
+            nominations = (concerns(knowledge, now, pending, carry_history=self.carry_history)
+                           if thread.data["state"] != "archived" else {})
             return Projection(now, knowledge, history, conflicts, nominations, thinking)
 
     def _thinking(self, thread, work):
@@ -365,13 +370,13 @@ class PersonalState:
                      if item.ref in concern.refs and item.attribution != "cwm_observation"
                      and item.category not in ("historical", "withdrawn")
                      and (item.valid_until is None or item.valid_until > view.now)
-                     and item.observed + g.cfg.fresh_ms > view.now
-                     and (j.events[item.ref]["grant"], j.events[item.ref]["epoch"]) == (j.grant, j.epoch)]
+                     and item.observed + (HISTORY_MS if self.carry_history else g.cfg.fresh_ms) > view.now
+                     and (self.carry_history or
+                          (j.events[item.ref]["grant"], j.events[item.ref]["epoch"]) == (j.grant, j.epoch))]
             if not roots:
                 continue
-            expiry = min(j.events[item.ref]["ingested"] + g.cfg.fresh_ms for item in roots)
-            if expiry <= view.now:
-                continue
+            lifetime = HISTORY_MS if self.carry_history else g.cfg.fresh_ms
+            expiry = min(item.observed + lifetime for item in roots)
             authority_ref = None
             if g.care_review_epoch:
                 segment, _ = authority_coordinate(self.thread, self.subject, self.scope, concern.goal)
@@ -379,6 +384,12 @@ class PersonalState:
                 if not head:
                     continue
                 authority_ref = head.ref
+                if self.carry_history:
+                    # The new review gives this thread a bounded opportunity
+                    # to reassess current stream heads, not to renew facts.
+                    expiry = min(expiry, j.events[authority_ref]["ingested"] + g.cfg.fresh_ms)
+            if expiry <= view.now:
+                continue
             hashes = []
             for item in roots:
                 detail = j.detail(item.ref)
@@ -386,7 +397,7 @@ class PersonalState:
                 hashes.append(hashed(entry["data"]["observation"]["content"]))
             output.append(CareReview(self.thread, self.subject, self.scope, concern.goal,
                           tuple(item.ref for item in roots), tuple(hashes), concern.priority,
-                          expiry, authority_ref))
+                          expiry, authority_ref, history=self.carry_history))
             if len(output) == 16:
                 break
         return tuple(output)
@@ -404,7 +415,7 @@ def _expectation(expected, outcome, now):
     return "unconfirmed" if now >= expected.valid_until else "expected"
 
 
-def concerns(knowledge, now, held=()):
+def concerns(knowledge, now, held=(), *, carry_history=False):
     """Derive attention pressure, without choosing inquiry, searches or actions."""
     topics = defaultdict(dict)
     for label, item in knowledge.items():
@@ -412,7 +423,7 @@ def concerns(knowledge, now, held=()):
         topics[topic][field] = item
     out = {}
     for topic, items in topics.items():
-        purpose = next((items[f] for f in ("goal", "issue", "commitment") if f in items), None)
+        purpose = next((items[f] for f in PURPOSE_FIELDS if f in items), None)
         if not purpose:
             continue
         phase, needed = items.get("phase"), items.get("need")
@@ -431,14 +442,15 @@ def concerns(knowledge, now, held=()):
                        if field in items and items[field].category == "current"}
             changed = max(item.observed for f, item in items.items() if item.category == "current" or
                           f == "need" and item.category == "unknown")
-            recency = max(0., 1 - (now - changed) / DAY)
+            decay = HISTORY_MS if carry_history else DAY
+            recency = max(0., 1 - (now - changed) / decay)
             importance = factors.get("importance", 0.5)
             helpability = factors.get("helpability", 0.5)
             urgency = 0.12 if timing == "covered_absent" else 0.05 if timing == "expected" else 0.
             priority = round(purpose.confidence * helpability *
                              (.35 * importance + .45 * recency + urgency + .1 * bool(unknown)) *
                              (1 - factors.get("progress", 0.)), 6)
-            if priority >= .2:
+            if priority >= .2 and (not carry_history or now - purpose.observed < HISTORY_MS):
                 state = "active"
         out[topic] = Concern(topic, purpose.value, state, priority, refs, unknown, timing)
     return out
