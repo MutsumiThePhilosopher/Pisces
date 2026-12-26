@@ -1,0 +1,10 @@
+test_fresh (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_fresh) ... ok
+test_superseded_after_present (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_superseded_after_present) ... ok
+test_superseded_before_send (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_superseded_before_send) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 26.817s
+
+OK
+Reaped 18 adopted children
+elapsed=27.180 user=18.771 sys=5.963
