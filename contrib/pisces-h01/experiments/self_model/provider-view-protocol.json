@@ -1,0 +1,20 @@
+{
+  "schema": "pisces.self-model.provider-view/1",
+  "baseline": "77b0ccbf8fcb01a9d220e86d3212167613923c4c",
+  "fresh_ms": 2000,
+  "projection_ms": 100,
+  "expire_step_ms": 2100,
+  "arms": {
+    "steady": {"first_snapshot": "reported_unavailable", "presented": "reported_unavailable", "withdrawn": false},
+    "expired_before_compile": {"first_snapshot": "unknown", "presented": "unknown", "withdrawn": false},
+    "recovered_before_compile": {"first_snapshot": "unknown", "presented": "unknown", "withdrawn": false},
+    "expired_before_send": {"first_snapshot": "reported_unavailable", "presented": "unknown", "withdrawn": true},
+    "expired_after_send": {"first_snapshot": "reported_unavailable", "presented": "reported_unavailable", "withdrawn": false}
+  },
+  "criteria": [
+    "The signed H02 source cites a genuine metered unavailable receipt on the original provider. H03 self-regulation broadcasts are disabled to isolate ordinary native H02 presentation.",
+    "A successful same-lane terminal or expiry before compilation retires the old health classification without a new H02 tick. The ordinary packet still carries its signed H02 coordinate, with that lane unknown.",
+    "Expiry after local reservation but before presentation positively settles that reservation with zero calls. The same task can be compiled again from current proof under the existing grant. Expiry after acknowledged presentation preserves the historical input and its lawful result.",
+    "Each arm has a single acknowledged alternate-provider presentation, one actual file publication, matching independently signed readback and replay, no extra permits beyond active requests and the single withdrawn reservation, no pending accounting, and admission closes on stop."
+  ]
+}
