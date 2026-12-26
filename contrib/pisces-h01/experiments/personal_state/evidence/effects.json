@@ -1,0 +1,36 @@
+{
+  "scope": "engineering_compatibility_only",
+  "fixture_help_opportunities": 2,
+  "completed_fixture_help": 2,
+  "correctly_quiet": 2,
+  "correct_quiet_opportunities": 2,
+  "missed_fixture_help": [],
+  "no_repeat_after_unresolved": 2,
+  "independent_help_readbacks": 2,
+  "late_readbacks_no_repeat": 3,
+  "recall_hops": {
+    "1": {
+      "correct": 0,
+      "total": 2
+    },
+    "2": {
+      "correct": 2,
+      "total": 2
+    }
+  },
+  "h02_effects": [
+    {
+      "related_withdrawal": true,
+      "actual": [
+        "west",
+        "east"
+      ],
+      "settled": [
+        "verified",
+        "contradicted"
+      ]
+    }
+  ],
+  "new_candidate_effect_attribution": "NOT_RUN",
+  "real_model_evaluation": "NOT_RUN"
+}

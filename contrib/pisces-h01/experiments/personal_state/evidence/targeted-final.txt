@@ -1,0 +1,10 @@
+test_cold_owner_retains_personal_state_without_old_review_authority (experiments.personal_state.replay.NativeCareAndThought.test_cold_owner_retains_personal_state_without_old_review_authority) ... ok
+test_currentness_wire_and_continuation (experiments.personal_state.replay.NativeCareAndThought.test_currentness_wire_and_continuation) ... ok
+test_real_signed_revision_and_invalidation (experiments.personal_state.test_cwm_projection.CurrentCwm.test_real_signed_revision_and_invalidation) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.802s
+
+OK
+Reaped 0 adopted children
+wall_seconds=10.249378 child_cpu_seconds=10.008764 child_peak_rss_kib=30232

@@ -1,0 +1,13 @@
+{
+  "wall_seconds": 143.21396266500005,
+  "process_cpu_seconds": 9.370548524,
+  "child_cpu_seconds": 142.088062,
+  "process_peak_rss_kib": 35028,
+  "child_peak_rss_kib": 35028,
+  "external_model_calls": 0,
+  "offline_provider_calls": 0,
+  "native_action_rows": 0,
+  "arms": 7,
+  "worlds": 8,
+  "failures": 0
+}

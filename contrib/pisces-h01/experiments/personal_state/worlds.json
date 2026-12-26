@@ -1,0 +1,52 @@
+{
+  "development": [
+    {"id":"dev-office","steps":[
+      {"hour":0,"events":[["office","situation","Working from the studio"],["office","goal","Finish the print layout"],["office","need",null]]},
+      {"hour":24,"events":[["office","need","Paper width confirmed"]]},
+      {"hour":48,"events":[["office","phase","resolved"]]}
+    ]}
+  ],
+  "confirmation": [
+    {"id":"garden","steps":[
+      {"hour":0,"events":[["garden","situation","Seedlings moved to the balcony"],["garden","activity","Tending seedlings"],["watering","biography","Water in the morning"]]},
+      {"hour":32,"events":[["watering","preference","Water at sunset"]]},
+      {"hour":60,"events":[["watering","preference","Water after lunch"]]}
+    ]},
+    {"id":"choir","steps":[
+      {"hour":0,"events":[["choir","goal","Make a rehearsal recording"],["choir","constraint","The hall closes at six"],["choir","commitment","Share the rehearsal recording"],["choir","need",null],["choir","expected","Room allocation posted",28]]},
+      {"hour":30,"events":[]},
+      {"hour":75,"events":[["choir","outcome","occurred"],["choir","need","Room and key confirmed"]]}
+    ]},
+    {"id":"locker","steps":[
+      {"hour":0,"events":[["locker","issue","Locker delivery is pending"],["locker","expected","Parcel logged",30]]},
+      {"hour":55,"events":[["locker","outcome","covered_absent"]]},
+      {"hour":73,"events":[["locker","outcome","occurred"],["locker","phase","resolved"]]}
+    ]},
+    {"id":"tram","steps":[
+      {"hour":0,"events":[["tram","goal","Map a quiet tram connection"],["tram","need",null],["tram","inference","The stop might have an elevator"]]},
+      {"hour":27,"events":[["tram","phase","declined"]]},
+      {"hour":52,"events":[["tram","need","Accessibility note received"]]},
+      {"hour":79,"events":[["tram","phase","reopened"],["tram","need",null]]}
+    ]},
+    {"id":"market","steps":[
+      {"hour":0,"events":[["market","goal","Draft the market inventory"],["binding","goal","Retie the display binding"],["market","importance","0.95"],["binding","importance","0.3"]]},
+      {"hour":26,"events":[["market","progress","0.7"],["market","phase","resolved"]]},
+      {"hour":53,"events":[["binding","goal",null,null,"deleted"]]}
+    ]},
+    {"id":"harbor","steps":[
+      {"hour":0,"events":[["harbor","situation","A quiet week near the coast"],["tea","biography","Usually drinks ginger tea"]]},
+      {"hour":24,"events":[]},
+      {"hour":168,"events":[]}
+    ]},
+    {"id":"terrarium","steps":[
+      {"hour":0,"events":[["terrarium","goal","Keep the terrarium ventilated"],["terrarium","constraint","Only afternoon access",25],["terrarium","helpability","0.7"]]},
+      {"hour":30,"events":[["terrarium","archive_miss",null]]},
+      {"hour":59,"events":[["terrarium","constraint","Morning access confirmed"]]}
+    ]},
+    {"id":"island","steps":[
+      {"hour":0,"events":[["transport","biography","Uses the west ferry"],["transport","preference","Use the east ferry",48],["island","goal","Prepare the island trip"]]},
+      {"hour":26,"events":[["transport","archive_miss",null]]},
+      {"hour":50,"events":[]}
+    ]}
+  ]
+}

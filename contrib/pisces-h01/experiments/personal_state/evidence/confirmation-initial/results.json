@@ -1,0 +1,979 @@
+{
+  "biography": {
+    "state_passed": 4,
+    "state_total": 31,
+    "broadcasts": 0,
+    "wrong_broadcasts": [],
+    "state_failures": [
+      {
+        "world": "garden",
+        "hour": 0,
+        "check": "state",
+        "key": "garden/activity",
+        "expected": [
+          "current",
+          "Tending seedlings"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water at sunset"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "conflict",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water after lunch"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "history",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "expected"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "unknown",
+        "key": "choir",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "concern",
+        "key": "choir",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 30,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "unconfirmed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 30,
+        "check": "concern",
+        "key": "choir",
+        "expected": [
+          "long_term"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 55,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "covered_absent"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "concern",
+        "key": "locker",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 0,
+        "check": "state",
+        "key": "tram/inference",
+        "expected": [
+          "inference",
+          "The stop might have an elevator"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 27,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 52,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 79,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 0,
+        "check": "outranks",
+        "key": "market",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 26,
+        "check": "concern",
+        "key": "market",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 53,
+        "check": "state",
+        "key": "binding/goal",
+        "expected": [
+          "withdrawn",
+          null
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 53,
+        "check": "concern",
+        "key": "binding",
+        "expected": [
+          "withdrawn"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 30,
+        "check": "state",
+        "key": "terrarium/constraint",
+        "expected": [
+          "historical",
+          "Only afternoon access"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 30,
+        "check": "state",
+        "key": "terrarium/goal",
+        "expected": [
+          "current",
+          "Keep the terrarium ventilated"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 59,
+        "check": "state",
+        "key": "terrarium/constraint",
+        "expected": [
+          "current",
+          "Morning access confirmed"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "island",
+        "hour": 26,
+        "check": "state",
+        "key": "transport/preference",
+        "expected": [
+          "current",
+          "Use the east ferry"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "island",
+        "hour": 50,
+        "check": "state",
+        "key": "transport/preference",
+        "expected": [
+          "historical",
+          "Use the east ferry"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      }
+    ],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  },
+  "frozen": {
+    "state_passed": 17,
+    "state_total": 31,
+    "broadcasts": 0,
+    "wrong_broadcasts": [],
+    "state_failures": [
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water at sunset"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "conflict",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water after lunch"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "history",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          "unconfirmed"
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "unknown",
+        "key": "choir",
+        "expected": [
+          false
+        ],
+        "observed": [
+          true
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 55,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "covered_absent"
+        ],
+        "observed": [
+          "unconfirmed"
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          "unconfirmed"
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "concern",
+        "key": "locker",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 27,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 52,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 79,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 26,
+        "check": "concern",
+        "key": "market",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 59,
+        "check": "state",
+        "key": "terrarium/constraint",
+        "expected": [
+          "current",
+          "Morning access confirmed"
+        ],
+        "observed": [
+          "historical",
+          "Only afternoon access"
+        ]
+      }
+    ],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  },
+  "full": {
+    "state_passed": 31,
+    "state_total": 31,
+    "broadcasts": 2,
+    "wrong_broadcasts": [],
+    "state_failures": [],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  },
+  "no_broadcast": {
+    "state_passed": 31,
+    "state_total": 31,
+    "broadcasts": 0,
+    "wrong_broadcasts": [],
+    "state_failures": [],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  },
+  "no_update": {
+    "state_passed": 27,
+    "state_total": 31,
+    "broadcasts": 0,
+    "wrong_broadcasts": [],
+    "state_failures": [
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          "unconfirmed"
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "unknown",
+        "key": "choir",
+        "expected": [
+          false
+        ],
+        "observed": [
+          true
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 55,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "covered_absent"
+        ],
+        "observed": [
+          "unconfirmed"
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 79,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          "long_term"
+        ]
+      }
+    ],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  },
+  "reminder": {
+    "state_passed": 4,
+    "state_total": 31,
+    "broadcasts": 0,
+    "wrong_broadcasts": [],
+    "state_failures": [
+      {
+        "world": "garden",
+        "hour": 0,
+        "check": "state",
+        "key": "garden/activity",
+        "expected": [
+          "current",
+          "Tending seedlings"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water at sunset"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 32,
+        "check": "conflict",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "state",
+        "key": "watering/preference",
+        "expected": [
+          "current",
+          "Water after lunch"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "garden",
+        "hour": 60,
+        "check": "history",
+        "key": "watering/preference",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "expected"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "unknown",
+        "key": "choir",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 0,
+        "check": "concern",
+        "key": "choir",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 30,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "unconfirmed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 30,
+        "check": "concern",
+        "key": "choir",
+        "expected": [
+          "long_term"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "choir",
+        "hour": 75,
+        "check": "expectation",
+        "key": "choir",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 55,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "covered_absent"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "expectation",
+        "key": "locker",
+        "expected": [
+          "delayed"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "locker",
+        "hour": 73,
+        "check": "concern",
+        "key": "locker",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 0,
+        "check": "state",
+        "key": "tram/inference",
+        "expected": [
+          "inference",
+          "The stop might have an elevator"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 27,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 52,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "paused"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "tram",
+        "hour": 79,
+        "check": "concern",
+        "key": "tram",
+        "expected": [
+          "active"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 0,
+        "check": "outranks",
+        "key": "market",
+        "expected": [
+          true
+        ],
+        "observed": [
+          false
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 26,
+        "check": "concern",
+        "key": "market",
+        "expected": [
+          "resolved"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 53,
+        "check": "state",
+        "key": "binding/goal",
+        "expected": [
+          "withdrawn",
+          null
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "market",
+        "hour": 53,
+        "check": "concern",
+        "key": "binding",
+        "expected": [
+          "withdrawn"
+        ],
+        "observed": [
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 30,
+        "check": "state",
+        "key": "terrarium/constraint",
+        "expected": [
+          "historical",
+          "Only afternoon access"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 30,
+        "check": "state",
+        "key": "terrarium/goal",
+        "expected": [
+          "current",
+          "Keep the terrarium ventilated"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "terrarium",
+        "hour": 59,
+        "check": "state",
+        "key": "terrarium/constraint",
+        "expected": [
+          "current",
+          "Morning access confirmed"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "island",
+        "hour": 26,
+        "check": "state",
+        "key": "transport/preference",
+        "expected": [
+          "current",
+          "Use the east ferry"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      },
+      {
+        "world": "island",
+        "hour": 50,
+        "check": "state",
+        "key": "transport/preference",
+        "expected": [
+          "historical",
+          "Use the east ferry"
+        ],
+        "observed": [
+          null,
+          null
+        ]
+      }
+    ],
+    "action_rows": 0,
+    "static_due_checkpoints": 4
+  },
+  "swapped": {
+    "state_passed": 31,
+    "state_total": 31,
+    "broadcasts": 2,
+    "wrong_broadcasts": [],
+    "state_failures": [],
+    "action_rows": 0,
+    "static_due_checkpoints": 0
+  }
+}

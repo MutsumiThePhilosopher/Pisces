@@ -1,0 +1,49 @@
+{
+  "garden": [
+    [0,"state","garden/activity","current","Tending seedlings"],
+    [1,"state","watering/preference","current","Water at sunset"],
+    [1,"conflict","watering/preference",true],
+    [2,"state","watering/preference","current","Water after lunch"],
+    [2,"history","watering/preference","Water at sunset"]
+  ],
+  "choir": [
+    [0,"expectation","choir","expected"],
+    [0,"unknown","choir",true],
+    [0,"concern","choir","active"],
+    [1,"expectation","choir","unconfirmed"],
+    [1,"concern","choir","long_term"],
+    [2,"expectation","choir","delayed"],
+    [2,"unknown","choir",false]
+  ],
+  "locker": [
+    [1,"expectation","locker","covered_absent"],
+    [2,"expectation","locker","delayed"],
+    [2,"concern","locker","resolved"]
+  ],
+  "tram": [
+    [0,"state","tram/inference","inference","The stop might have an elevator"],
+    [1,"concern","tram","paused"],
+    [2,"concern","tram","paused"],
+    [3,"concern","tram","active"]
+  ],
+  "market": [
+    [0,"outranks","market","binding"],
+    [1,"concern","market","resolved"],
+    [2,"state","binding/goal","withdrawn",null],
+    [2,"concern","binding","withdrawn"]
+  ],
+  "harbor": [
+    [0,"count","active",0],
+    [1,"count","active",0],
+    [2,"count","active",0]
+  ],
+  "terrarium": [
+    [1,"state","terrarium/constraint","historical","Only afternoon access"],
+    [1,"state","terrarium/goal","current","Keep the terrarium ventilated"],
+    [2,"state","terrarium/constraint","current","Morning access confirmed"]
+  ],
+  "island": [
+    [1,"state","transport/preference","current","Use the east ferry"],
+    [2,"state","transport/preference","historical","Use the east ferry"]
+  ]
+}

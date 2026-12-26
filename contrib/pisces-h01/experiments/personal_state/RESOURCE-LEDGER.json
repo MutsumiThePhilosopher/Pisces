@@ -1,0 +1,81 @@
+{
+  "replayed_commit": "474dd3ad811a8fa87815d31a72f228d49e7f057f",
+  "scope": "CPU-only synthetic research",
+  "runtime": {
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python": "3.12.14",
+    "sqlite": "3.53.1",
+    "cgroup_cpu_cap": "400000 100000",
+    "cgroup_memory_bytes": 17179869184
+  },
+  "development_panel": {
+    "wall_seconds": 19.668308669999988,
+    "process_cpu_seconds": 1.230973651,
+    "child_cpu_seconds": 18.756413000000002,
+    "process_peak_rss_kib": 30596,
+    "child_peak_rss_kib": 30596,
+    "external_model_calls": 0,
+    "offline_provider_calls": 0,
+    "native_action_rows": 0,
+    "arms": 7,
+    "worlds": 1,
+    "failures": 0
+  },
+  "initial_confirmation": {
+    "wall_seconds": 143.21396266500005,
+    "process_cpu_seconds": 9.370548524,
+    "child_cpu_seconds": 142.088062,
+    "process_peak_rss_kib": 35028,
+    "child_peak_rss_kib": 35028,
+    "external_model_calls": 0,
+    "offline_provider_calls": 0,
+    "native_action_rows": 0,
+    "arms": 7,
+    "worlds": 8,
+    "failures": 0
+  },
+  "second_confirmation": {
+    "wall_seconds": 157.24279918000002,
+    "process_cpu_seconds": 9.858029355,
+    "child_cpu_seconds": 150.531718,
+    "process_peak_rss_kib": 35776,
+    "child_peak_rss_kib": 35776,
+    "external_model_calls": 0,
+    "offline_provider_calls": 0,
+    "native_action_rows": 0,
+    "arms": 7,
+    "worlds": 8,
+    "failures": 0
+  },
+  "independent_confirmation": {
+    "wall_seconds": 136.45211650500005,
+    "process_cpu_seconds": 8.547252264,
+    "child_cpu_seconds": 138.708809,
+    "process_peak_rss_kib": 34060,
+    "child_peak_rss_kib": 34060,
+    "external_model_calls": 0,
+    "offline_provider_calls": 0,
+    "native_action_rows": 0,
+    "arms": 7,
+    "worlds": 8,
+    "failures": 0
+  },
+  "independent_complete_command": {
+    "exit_code": 0,
+    "wall_seconds": 294.1660041729999,
+    "child_cpu_seconds": 303.76534,
+    "child_peak_rss_kib": 42584
+  },
+  "initial_compatibility_suite_wall_seconds": 171.42,
+  "targeted_final": {
+    "wall_seconds": 10.249378,
+    "child_cpu_seconds": 10.008764,
+    "child_peak_rss_kib": 30232
+  },
+  "network_model_calls": 0,
+  "billed_usd": 0,
+  "gpu_jobs": 0,
+  "private_archives_for_experiment": 0,
+  "real_external_actions": 0,
+  "unmetered": "Interrupted sandbox probes, code editing, Drive and Git metadata, and early diagnostic test commands were not separately CPU-metered. The independent command overlaps the independent confirmation entry."
+}

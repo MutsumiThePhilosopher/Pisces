@@ -1,0 +1,26 @@
+test_cold_owner_retains_personal_state_without_old_review_authority (experiments.personal_state.replay.NativeCareAndThought.test_cold_owner_retains_personal_state_without_old_review_authority) ... ok
+test_currentness_wire_and_continuation (experiments.personal_state.replay.NativeCareAndThought.test_currentness_wire_and_continuation) ... ok
+test_real_signed_revision_and_invalidation (experiments.personal_state.test_cwm_projection.CurrentCwm.test_real_signed_revision_and_invalidation) ... ok
+test_answered (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_answered) ... ok
+test_completed (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_completed) ... ok
+test_declined (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_declined) ... ok
+test_known_clear (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_known_clear) ... ok
+test_known_obstacle (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_known_obstacle) ... ok
+test_silent (experiments.cd.native_ae_b_inquiry.NativeInquiry.test_silent) ... ok
+test_declined_stays_quiet_and_unrelated_help_continues (experiments.cd.native_ae_b_refusal_and_help.RefusalAndHelp.test_declined_stays_quiet_and_unrelated_help_continues) ... ok
+test_answered_target_is_not_asked_again (experiments.cd.native_ae_b_refusal_and_help.RefusalAndHelp.test_answered_target_is_not_asked_again) ... ok
+test_current_status_withdrawal (experiments.cd.native_ae_b_late_proof_authority.LateProofAuthority.test_current_status_withdrawal) ... ok
+test_operation_permission_withdrawal (experiments.cd.native_ae_b_late_proof_authority.LateProofAuthority.test_operation_permission_withdrawal) ... ok
+test_unrelated_source_withdrawal (experiments.cd.native_ae_b_late_proof_authority.LateProofAuthority.test_unrelated_source_withdrawal) ... ok
+test_related_replacement_changes_later_effect (experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse.test_related_replacement_changes_later_effect) ... ok
+test_basalt_one_hop (experiments.cd.native_ae_d_twohop.TwoHopDispatch.test_basalt_one_hop) ... ok
+test_basalt_two_hops (experiments.cd.native_ae_d_twohop.TwoHopDispatch.test_basalt_two_hops) ... ok
+test_pearl_one_hop (experiments.cd.native_ae_d_twohop.TwoHopDispatch.test_pearl_one_hop) ... ok
+test_pearl_two_hops (experiments.cd.native_ae_d_twohop.TwoHopDispatch.test_pearl_two_hops) ... ok
+test_terminal_fences_preempted_focus_then_owner_resumes (experiments.h03_attention.test_background_interrupt.BackgroundInterrupt.test_terminal_fences_preempted_focus_then_owner_resumes) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 156.646s
+
+OK
+Reaped 54 adopted children
