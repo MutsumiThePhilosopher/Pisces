@@ -1,0 +1,35 @@
+{
+  "study": "NI5-Git-Retention-Tie-v1",
+  "parent_protocol_sha256": "611f1b8795c417926c4bcca119fb15131e58fc7c725fbd5d0b00e4e8d31d31b2",
+  "parents": {
+    "model-click.npz": "9c72ebfcc2e54d77e14c2fad335a2c597b38dcb88dc26bf79de2d5deee9e7598",
+    "model-boltons.npz": "f26cb0a5795a80585138820955fe719789ec2f1d929b735c831c7b3c0fb61e26",
+    "freeze.json": "6c15911a8195747231fe6b5d2f7417534f927ac0c5000f4f98d1b1b2f068cd91"
+  },
+  "repos": {
+    "more-itertools": {
+      "url": "https://github.com/more-itertools/more-itertools.git",
+      "commit": "dee080e17b6f9130c3e381f49578caa258e08a36",
+      "tree": "5f515d326832ad2cae096489dd24b58e7cb582d5",
+      "prefixes": [
+        "more_itertools/",
+        "tests/"
+      ]
+    },
+    "attrs": {
+      "url": "https://github.com/python-attrs/attrs.git",
+      "commit": "bc28ba9b990378ae74de9243aba5adcad562f9f7",
+      "tree": "cd1b7bbae12075162dc08a2706ea2622f3b3fccc",
+      "prefixes": [
+        "src/attr/",
+        "src/attrs/",
+        "attr/",
+        "tests/"
+      ]
+    }
+  },
+  "model": "Average the two frozen V1 numeric heads coefficientwise in float64 before casting to float32. No fit on any new repository; the model is identical for both, with the V1 query format and 64 B archive.",
+  "action": "Primary retain by descending count in the latest 10 visible commits. Within equal frequency only, order by frozen history contribution to logit (the readout minus its base), then earlier recency age, then stable slot. Zero and current both keep the original recent-frequency action. Frozen, lane shuffle, earlier matched swap and literal share this rule. LRU and empty are unchanged. No archive can displace a strictly higher live-frequency slot.",
+  "scope": "Two newly pinned complete public Git first-parent tails, no labels used for fits. Use the original 32-row fixed readers, all equal physical page limits and temporal donor matching. Arithmetic latent ranks operate only on same-frequency candidates. Oracle in post-settlement diagnostics gives a ceiling for any tie-only resolver, with no hindsight used in the candidate.",
+  "data": "New pinned public first-parent tails only, same Python path filter, visible length and archive fields as V1. No new training or target-assisted decision. The original source tree outcomes are neither reused nor pooled with the new tally."
+}

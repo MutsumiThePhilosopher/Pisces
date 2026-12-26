@@ -1,0 +1,9 @@
+{
+  "forecasts/normalized": "4b45ede16fd957970013308d643263b24ad626b4087ba7d7e2eac60b5062d285",
+  "model-attrs.npz": "1bd5b6feed5961b3e09dc46f747b1a3341d9e2e2794f36b688aea936737873c0",
+  "model-more-itertools.npz": "1bd5b6feed5961b3e09dc46f747b1a3341d9e2e2794f36b688aea936737873c0",
+  "native-outcomes.jsonl.gz": "396c13eb09a95bd1221c3bb815ec22286c331610d656763b1efeb9d7bf78f44d",
+  "roster.json": "4b7f10723098fb1488646e93f79afbdd9e778d89da7aad9bd34a8104855ea310",
+  "training.json": "e05482abdee38da4c02bd63ac93afa41f0ca565c022c10cb16587790184558af",
+  "verified.json": "607c201cacc8cd0b0d602bf52924cde38d1a1ee27be4d0854b3c2045c1f92aa4"
+}
