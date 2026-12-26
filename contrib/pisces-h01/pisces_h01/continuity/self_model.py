@@ -93,10 +93,9 @@ def _output_demand(estimate, recent):
     return "output_estimate_conflict" if recent < threshold else "observed_high_output_cost"
 
 
-def _current_output(g, data):
+def _current_output(g, primary):
     """Get the current estimate and newest comparable signed observation."""
-    primary = g.grant.primary
-    if data["primary"] != primary:
+    if primary != g.grant.primary:
         return None
     try:
         choices = g.grant.choices(primary, "monolith")
@@ -112,7 +111,7 @@ def _current_output(g, data):
 
 def _output_advisory_current(g, data):
     """Recheck an optional scheduling decision after a same-permit settlement."""
-    preview = _current_output(g, data)
+    preview = _current_output(g, data["primary"])
     return bool(preview and _output_demand(*preview) == data["demand"])
 
 
@@ -373,6 +372,25 @@ def sampled_notice_current(g, item):
         g, item["data"]["sample"], continuing_need=item["data"]["need"])
 
 
+def output_notice(item):
+    return item["kind"] == KIND and item["data"].get("need") in (
+        "observed_high_output_cost", "output_estimate_conflict")
+
+
+def output_notice_current(g, item):
+    """Use exact figures for presentation without changing optional scheduling."""
+    if not output_notice(item):
+        return True
+    body = item["data"]
+    preview = _current_output(g, g.grant.primary)
+    if not preview or _output_demand(*preview) != body["need"]:
+        return False
+    expected = _output_conflict_summary(*preview)
+    return (body["estimated_output_tokens"] == expected["estimated_output_tokens"]
+            and (body["need"] != "output_estimate_conflict"
+                 or body["recent_output_tokens"] == expected["recent_output_tokens"]))
+
+
 def _current(g):
     j = g.j
     if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics
@@ -415,7 +433,7 @@ def output_estimate_conflict(data):
 
 def output_conflict_current(g, data, captured):
     """Ordinary input carries exact figures, so a matching need alone is insufficient."""
-    preview = _current_output(g, data)
+    preview = _current_output(g, data["primary"])
     return bool(preview and _output_demand(*preview) == "output_estimate_conflict"
                 and _output_conflict_summary(*preview) == captured)
 

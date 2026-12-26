@@ -519,6 +519,7 @@ class Workspace:
         board = self.j.get("cursor","board")
         if not self.cfg.broadcast or not board:
             return
+        from .self_model import output_notice_current
         for ident in board.data["selected"]:
             row = self.j.get("workspace", ident, required=True)
             if self.g.reflections and row.data["content"]["kind"] in ("common_reflection","common_observation"):
@@ -526,6 +527,8 @@ class Workspace:
                 # activation has its own verified path in CognitiveLoop.frame.
                 continue
             if not self.alive(row,ident) or not set(row.domains)<=set(backend.domains):
+                continue
+            if not output_notice_current(self.g, row.data["content"]):
                 continue
             if row.data["content"]["kind"]=="common_care_concern" and (
                     role!="monolith" or row.data["content"]["target"]!=tid):

@@ -148,6 +148,7 @@ def world_live(gate, refs, envelope=None, *, retained=False):
     if getattr(getattr(gate,"cfg",None),"common_projection",False):
         from ..common_workspace import published_world_live
         return published_world_live(gate.compiler.workspace,envelope,refs)
+    from ..self_model import output_notice_current
     j=gate.j
     with j._mutex:
         for ident, ref in refs.items():
@@ -164,6 +165,8 @@ def world_live(gate, refs, envelope=None, *, retained=False):
                         envelope.get("grant")==j.grant and envelope.get("epoch")==j.epoch):
                     continue
             if not gate.compiler.workspace.alive(row,ident):
+                return False
+            if not output_notice_current(gate, row.data["content"]):
                 return False
     return True
 

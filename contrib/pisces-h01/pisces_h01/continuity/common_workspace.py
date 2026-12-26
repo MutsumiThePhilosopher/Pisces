@@ -542,8 +542,8 @@ def publication(board,ident,row,thread=None, *, retired_sample=False):
         return None
     content=row.data["content"]
     if retired_sample:
-        from .self_model import sampled_notice
-        if not sampled_notice(content):
+        from .self_model import output_notice, sampled_notice
+        if not (sampled_notice(content) or output_notice(content)):
             return None
     if content["kind"]=="common_recall":
         if not isinstance(binding,dict) or thread not in binding:
@@ -583,12 +583,16 @@ def publication(board,ident,row,thread=None, *, retired_sample=False):
 
 
 def eligible(board, ident, row, thread, role, allowed, *, check_sample=True, retired_sample=False):
+    from .self_model import output_notice_current
+
     if row and row.data["content"]["kind"]=="association" and ident!=key("access",row.data["content"]["target"]):
         return False  # a raw pointer cannot nominate under a second identifier
     if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
         return False  # A proposal can compete before activation, not be presented as active.
     if not (role=="monolith" and in_scope(board.g,row) and board.alive(row,ident,check_sample=check_sample)
             and source_current(board,row.data["content"],thread,check_sample=check_sample)):
+        return False
+    if check_sample and not output_notice_current(board.g, row.data["content"]):
         return False
     if board.g.cfg.common_projection:
         proof=publication(board,ident,row,thread,retired_sample=retired_sample)
@@ -755,7 +759,7 @@ def _only_advice_retired(j, prior_ref, current, retired):
 
 
 def live(board,e,part, *, presented=None, report_snapshot_change=False):
-    """Validate selected carriers and settle a packet whose sampled advice retired."""
+    """Validate selected carriers and settle a packet whose measured advice retired."""
     j,g=board.j,board.g
     with j._mutex:
         selected=j.get("cursor","board")
@@ -774,13 +778,14 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
                 return False
         seen,expected,retired=set(),set(),set()
         advice_changed = False
-        from .self_model import sampled_notice_current
+        from .self_model import output_notice_current, sampled_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
             retired_sample = ident not in selected.data["selected"]
             stale_sample = (row and (retired_sample or presented is False)
-                            and not sampled_notice_current(g, row.data["content"]))
+                            and not (sampled_notice_current(g, row.data["content"])
+                                     and output_notice_current(g, row.data["content"])))
             if retired_sample and not (presented is not None and stale_sample):
                 return False
             if ident in seen or not eligible(board, ident, row, e["thread"], e["role"], allowed,
@@ -804,7 +809,7 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
             # Only a fully bound snapshot can be withdrawn as displaced advice.
             if report_snapshot_change:
                 from .dynamics_view import SelfSnapshotChanged
-                raise SelfSnapshotChanged("sampled_notice_changed")
+                raise SelfSnapshotChanged("workspace_advice_changed")
             return False
         return True
 
