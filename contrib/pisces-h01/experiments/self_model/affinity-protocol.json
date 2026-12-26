@@ -1,0 +1,13 @@
+{
+  "base": "7ef25dbe0bb26a3a88f1b0234b31d291f0a55f61",
+  "resource": "Actual Linux affinity of the disposable scoring thread only. No host, cgroup, dispatcher or provider limit changes.",
+  "stages": ["initial", "narrowed_before_sample", "narrowed_after_sample", "restored_after_sample"],
+  "comparison": "Matched native fixtures with self-model enabled and disabled.",
+  "criteria": {
+    "host_reference": "Cpus_allowed_list in /proc/thread-self/status. Use only one logical CPU from the initial allowed set during the intervention and restore the original set in a finally block.",
+    "signed_measurement": "The before-budget and after-budget permission totals agree. Every new sample is non-simulated, signed, has the exact process-affinity sensor and agrees with the independent reference.",
+    "cooldown": "Within the current sample window the before-sample probe retains the original signed estimate and source even after OS affinity has changed. At the next normal sample boundary, publish the current measured count.",
+    "self_projection": "Enabled H02 and the actual per-thread self view show initial size, initial size until resampling, size one, then initial size again. Disabled self-model contributes no affinity claim to the native view.",
+    "control": "Zero requires-action notices and zero performed actions or model calls. Energy and CPU throughput remain unknown; this panel does not extrapolate an affinity change to policy, compute quota or performance."
+  }
+}
