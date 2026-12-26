@@ -79,7 +79,7 @@ def derive(archive, live, now, held=()):
             state = "faded"
         elif (need and need.category in ("current", "unknown") and need.confidence == 1
               and 0 <= now - need.occurred < GAP_WINDOW
-              and (phase_at is None or need.occurred >= phase_at)
+              and (phase_at is None or need.occurred > phase_at)
               and (need.valid_until is None or now < need.valid_until)):
             end = min(need.occurred + GAP_WINDOW, need.valid_until or 2**53)
             priority = strength * (end - now) / (end - need.occurred)

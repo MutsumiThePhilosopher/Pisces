@@ -40,9 +40,11 @@ class PairedField:
         name(self.topic, 120)
         uid(self.inbox_id)
         require(self.field in ("situation", "activity", "constraint", "need", "preference",
-                               "goal", "commitment")
+                               "goal", "commitment", "phase")
                 and type(self.value) is str and self.value.strip() and self.value.isprintable()
                 and len(self.value.encode()) <= 512, "archive_paired_field")
+        if self.field == "phase":
+            require(self.value in ("declined", "resolved", "reopened"), "archive_paired_phase")
         integer(self.valid_until, 1)
 
     @property

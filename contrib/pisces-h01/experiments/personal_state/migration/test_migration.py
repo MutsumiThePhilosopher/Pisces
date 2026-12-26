@@ -231,6 +231,9 @@ class NativeTests(panel.NativePanels):
             self.clock.advance(1)
             await self.add(gate, thread, phase, "reopened")
             self.assertFalse(candidates(board, self.clock()))
+            await self.add(gate, thread, needed, "same timestamp uncertainty")
+            self.assertFalse(candidates(board, self.clock()))
+            self.clock.advance(1)
             await self.add(gate, thread, needed, "updated uncertainty")
             self.assertEqual(len(candidates(board, self.clock())), 1)
             view = read(gate, mounted)
@@ -275,6 +278,17 @@ class NativeTests(panel.NativePanels):
 
 
 class PrivateShape(test_cwm_owner.PairedSources):
+    def paired_report(self, segment, value, revision=1):
+        j, gate = self.j, self.g
+        anchor = j.emit("input.used", facts={"synthetic": True})
+        native = j.emit("input.used", refs=[anchor], facts={"synthetic": True})
+        obs = PairedEvent("paired.dm", segment, revision, self.now, value, "slack",
+                          phase="edited" if revision > 1 else "final",
+                          refs=(anchor, native), effects=(CONVERSATION,),
+                          pair_digest=gate.compiler.pair_digest)
+        self.runner.run(gate.inbox.receive(obs))
+        return obs.id
+
     def test_local_archive_never_joins_private_provider_frame(self):
         with self.session() as r:
             refs = tuple(r.probe(self.path.name, field) for field in ("version", "rule"))
@@ -302,18 +316,7 @@ class PrivateShape(test_cwm_owner.PairedSources):
     def test_scoped_live_paired_self_report_withdraws_without_archive_fallback(self):
         j, gate = self.j, self.g
         segment = uuid4()
-
-        def arrive(value, revision):
-            anchor = j.emit("input.used", facts={"synthetic": True})
-            native = j.emit("input.used", refs=[anchor], facts={"synthetic": True})
-            obs = PairedEvent("paired.dm", segment, revision, self.now, value, "slack",
-                              phase="edited" if revision > 1 else "final",
-                              refs=(anchor, native), effects=(CONVERSATION,),
-                              pair_digest=gate.compiler.pair_digest)
-            self.runner.run(gate.inbox.receive(obs))
-            return obs.id
-
-        current = arrive("The fixture owner now prefers the annotated format.", 1)
+        current = self.paired_report(segment, "The fixture owner now prefers the annotated format.")
         binding = PairedField(TOPIC, "preference", current, "annotated format", self.now + 30000)
         raw = packet(j.control.root, self.now, [claim(self.now, 30, "prior",
                      field="preference", value="old format")])
@@ -323,11 +326,45 @@ class PrivateShape(test_cwm_owner.PairedSources):
         self.assertEqual(view.current_facts[label].attribution, "self_report")
         self.assertEqual(view.current_facts[label].value, "annotated format")
         self.assertIn(label, view.conflicts)
-        arrive("The earlier self-report was superseded.", 2)
+        self.paired_report(segment, "The earlier self-report was superseded.", 2)
         self.assertFalse(gate.inbox.deps.valid(view.dependencies))
         view = read(gate, mounted)
         self.assertNotIn(label, view.current_facts)
         self.assertEqual(view.historical[label][0].value, "old format")
+
+    def test_private_refusal_and_reopening_require_fresh_independent_need(self):
+        gate = self.g
+        now = self.now
+        expires = now + 30000
+        raw = packet(self.j.control.root, now, [claim(now, day, f"entry-{day}") for day in (1, 2, 5)])
+        need_id = self.paired_report(uuid4(), "There is an unresolved fixture gap.")
+        old_need = PairedField(TOPIC, "need", need_id, "unresolved gap", expires)
+        first = profile(gate, self.tid, raw, (old_need,))
+        self.assertEqual(start(gate, first).concerns[TOPIC].state, "active")
+
+        self.now += 100
+        segment = uuid4()
+        refused_id = self.paired_report(segment, "Do not continue with this issue.")
+        refused = PairedField(TOPIC, "phase", refused_id, "declined", expires)
+        with self.assertRaises(Rejected):
+            replace(refused, value="probably declined")
+        second = profile(gate, self.tid, raw, (old_need, refused), generation=2)
+        refusal = start(gate, second)
+        self.assertEqual(refusal.concerns[TOPIC].state, "paused")
+
+        self.now += 100
+        reopened_id = self.paired_report(segment, "I am open to looking again.", 2)
+        self.assertFalse(gate.inbox.deps.valid(refusal.dependencies))
+        self.assertEqual(read(gate, second).concerns[TOPIC].state, "held")
+        reopened = replace(refused, inbox_id=reopened_id, value="reopened")
+        third = profile(gate, self.tid, raw, (old_need, reopened), generation=3)
+        self.assertEqual(start(gate, third).concerns[TOPIC].state, "long_term")
+
+        self.now += 100
+        next_id = self.paired_report(uuid4(), "A new fixture gap has appeared.")
+        new_need = replace(old_need, inbox_id=next_id, value="new gap")
+        fourth = profile(gate, self.tid, raw, (new_need, reopened), generation=4)
+        self.assertEqual(start(gate, fourth).concerns[TOPIC].state, "active")
 
     def test_private_h03_only_uses_separately_approved_alias(self):
         with self.session() as r:
