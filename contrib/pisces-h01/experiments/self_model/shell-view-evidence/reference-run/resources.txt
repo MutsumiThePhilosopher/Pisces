@@ -1,0 +1,10 @@
+test_attach_after_sample (experiments.self_model.shell_view_trials.ShellViewTrials.test_attach_after_sample) ... ok
+test_attach_before_sample (experiments.self_model.shell_view_trials.ShellViewTrials.test_attach_before_sample) ... ok
+test_no_interoception (experiments.self_model.shell_view_trials.ShellViewTrials.test_no_interoception) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 57.626s
+
+OK
+Reaped 19 adopted children
+elapsed=58.144 user=0.000 sys=0.005

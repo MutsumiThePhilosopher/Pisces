@@ -1,0 +1,1 @@
+wall_seconds=141.570 user_cpu_seconds=94.378 system_cpu_seconds=32.262

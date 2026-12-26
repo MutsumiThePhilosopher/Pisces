@@ -1,0 +1,25 @@
+test_C06_C12_sensitive_concurrent_file_change_and_timeout (test_managed_native.EffectRecovery.test_C06_C12_sensitive_concurrent_file_change_and_timeout) ... ok
+test_M06_C12_written_then_lost_receipt_quarantined_across_owner (test_managed_native.EffectRecovery.test_M06_C12_written_then_lost_receipt_quarantined_across_owner) ... ok
+test_C13_real_named_stop_during_command (test_managed_native.NativeRelay.test_C13_real_named_stop_during_command) ... ok
+test_M01_M02_C01_C10_C14_shellm_actual_nested_usage (test_managed_native.NativeRelay.test_M01_M02_C01_C10_C14_shellm_actual_nested_usage) ... ok
+test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit (test_managed_native.NativeRelay.test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit) ... ok
+test_M05_C10_C18_bwrap_scrub_truncate_typed_append (test_managed_native.NativeRelay.test_M05_C10_C18_bwrap_scrub_truncate_typed_append) ... ok
+test_M05_M07_C05_recheck_before_proposal_after_terminal (test_managed_native.NativeRelay.test_M05_M07_C05_recheck_before_proposal_after_terminal) ... ok
+test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data (test_workspace.Board.test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data) ... ok
+test_C05_projection_change_during_model_fences_proposal (test_workspace.Board.test_C05_projection_change_during_model_fences_proposal) ... ok
+test_C09_forecast_changes_local_clock_no_permit (test_workspace.Board.test_C09_forecast_changes_local_clock_no_permit) ... ok
+test_M12_C09_C16_prediction_drives_native_step_and_independent_recall (test_workspace.Board.test_M12_C09_C16_prediction_drives_native_step_and_independent_recall) ... ok
+test_M12_deadline_age_and_dependency_changes (test_workspace.Board.test_M12_deadline_age_and_dependency_changes) ... ok
+test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage (test_workspace.Board.test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage) ... ok
+test_generated_pointers_in_nominations_do_not_hide_author_fields (test_workspace.Board.test_generated_pointers_in_nominations_do_not_hide_author_fields) ... ok
+test_default_tools_unchanged (test_desktop_integration.DesktopIntegration.test_default_tools_unchanged) ... ok
+test_desktop_observation_competes_in_native_workspace (test_desktop_integration.DesktopIntegration.test_desktop_observation_competes_in_native_workspace) ... ok
+test_native_browser_action_and_receipt (test_desktop_integration.DesktopIntegration.test_native_browser_action_and_receipt) ... skipped 'operator must supply verified Chromium path'
+test_sensor_native_inbox_and_scope (test_desktop_integration.DesktopIntegration.test_sensor_native_inbox_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 156.632s
+
+OK (skipped=1)
+Reaped 85 adopted children
+elapsed=157.077 user=0.000 sys=0.005

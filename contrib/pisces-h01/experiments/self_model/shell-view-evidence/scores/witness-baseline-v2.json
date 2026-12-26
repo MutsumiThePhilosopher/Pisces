@@ -1,0 +1,40 @@
+{
+  "arms": {
+    "attach_after_sample": {
+      "action": true,
+      "after": true,
+      "before": true,
+      "billing": true,
+      "control": true,
+      "passed": false,
+      "sent": false,
+      "signed": true,
+      "wire": true
+    },
+    "attach_before_sample": {
+      "action": true,
+      "after": true,
+      "before": true,
+      "billing": true,
+      "control": true,
+      "passed": true,
+      "sent": true,
+      "signed": true,
+      "wire": true
+    },
+    "no_interoception": {
+      "action": true,
+      "after": true,
+      "before": true,
+      "billing": true,
+      "control": true,
+      "passed": true,
+      "sent": true,
+      "signed": true,
+      "wire": true
+    }
+  },
+  "passed": 2,
+  "threshold": 3,
+  "verdict": "FAIL"
+}
