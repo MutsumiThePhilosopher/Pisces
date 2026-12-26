@@ -1,0 +1,15 @@
+{
+  "baseline": "b0a63463ad05556ed04bfd8fe54bb0b5b8cc2ac7",
+  "tmpfs_bytes": 285212672,
+  "interference_bytes": 8388608,
+  "payload_bytes": 98304,
+  "compact_allocated": 4096,
+  "ordinary_allocated": 69632,
+  "arms": {
+    "overlap": "Two distinct tasks publish before either resumes. Only the first has an unrelated actual allocation during publication.",
+    "no_feedback": "Repeat both publications and continuations with feedback hidden.",
+    "superseded": "After capturing both receipts, let the first task publish a real unsupported two-file plan before its first follow-up presentation."
+  },
+  "admission": "Only the newest terminal action of each task in the bounded current-owner Journal projection supplies a signed storage comparison. The terminal and its original pre-publish intent are signed parents of the H02 sample. A captured comparison superseded before presentation is omitted from newly compiled packets. Other-task, responder, mixed-domain and revoked presentations receive no comparison.",
+  "threshold": "All independent frozen checks must pass. Both active tasks must have exactly one actually published continuation and independent signed readback of the expected physical write."
+}
