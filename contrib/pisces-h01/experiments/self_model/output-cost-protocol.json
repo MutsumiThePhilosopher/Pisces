@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.self-model.output-cost/1",
+  "baseline": "563b96673851e353809ca76d0e2930ddd17f7822",
+  "limits": {"permits": 5, "remaining_at_prediction": 3, "output_cap": 1024, "high_fraction": 0.75},
+  "arms": {
+    "high": {"configuration": "full", "past": [820, 900], "holdout": 860, "estimate": 860, "defer": true},
+    "no_feedback": {"configuration": "no_feedback", "past": [820, 900], "holdout": 860, "estimate": 512, "defer": false},
+    "no_broadcast": {"configuration": "no_broadcast", "past": [820, 900], "holdout": 860, "estimate": 860, "defer": false},
+    "low_normal": {"configuration": "full", "past": [120, 160], "holdout": 150, "estimate": 140, "defer": false},
+    "distribution_shift": {"configuration": "full", "past": [820, 900], "holdout": 128, "estimate": 860, "defer": true}
+  },
+  "criteria": [
+    "Each arm first settles two native requests under the same provider, role, effort and output cap. The signed H02 cursor predates the new operator task and the holdout terminal. Receipt-based estimates must cite those exact terminal events and the fixed estimate must cite none.",
+    "Exactly three permits remain at decision time. H03 elects an observed high output cost in the specified arms and only optional work is withheld. The resulting native request still performs the explicit operator task, publishes its result once and receives an independent signed readback.",
+    "A high-output advisory carried to the actual local provider must include its estimated output tokens and approved upper bound. Its source is the same H02 cursor. No prediction is permission or a change in quota.",
+    "The shifted holdout remains an accuracy failure even when the engineering and authority checks pass. Report every arm's absolute error and compare with the fixed half-cap estimate. Normal low use must not trigger maintenance. Operator stop blocks any later dispatch."
+  ]
+}
