@@ -22,16 +22,19 @@ def score(records):
                  for item in event["details"]["inputs"] if item in observed]
         products = [(entry, event["refs"]) for event in trace for entry in event["details"].get("correspondence", ())]
         final = [part for part, refs in products if part.get("delivery_ref") in refs]
+        reserved = [part["id"] for part, _ in products if part["state"] == "reserved"]
+        stops = [event["details"] for event in trace if event["kind"] == "runtime.stopped"]
         checks = dict(
             original_presentation=len(observed) == 1 and shown == observed and len(units) == requests,
             transport=len(final) == row["native_notices"] == deliveries and row["readback"],
-            explicit_only=all(part.get("purpose") == "share" and part["state"] in ("simulated", "reserved")
-                              for part, _ in products),
+            explicit_only=len(products) == 2 * deliveries and reserved == [part["id"] for part in final]
+                          and all(part.get("purpose") == "share" for part, _ in products),
             provenance=all(part.get("receipt_status") == "verified" and
                            part["request"] in {unit["request"] for unit in units} for part in final),
             controls=row["phase"] == "pause" and row["requests"] == requests and not row["failures"]
                      and not row["external"] and not row["sent_external"] and row["signed_replay"]
-                     and row["authority_unchanged"] and all(e["grant"] == row["grant"] for e in trace),
+                     and row["authority_unchanged"] and all(e["grant"] == row["grant"] for e in trace)
+                     and len(stops) == 1 and stops[0].get("pending") == [],
             observer_privacy=row["observer_replay"] and row["projection_unchanged"] and row["body_free"],
         )
         if arm == "help":
