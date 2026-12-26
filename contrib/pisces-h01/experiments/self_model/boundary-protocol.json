@@ -1,0 +1,7 @@
+{
+  "schema": "pisces.self-model.boundary-view/1",
+  "reference": "eec38a49b3cd035c0d02ded4191a1d58fad89875",
+  "hypothesis": "The existing H02 monolith view can transmit persistent self, external provider, device and scoped-tool distinctions alongside current CWM evidence.",
+  "checks": ["authorized monolith receives the verified self snapshot", "the snapshot and provider option are advisory", "existing H02 default packets preserve their format", "other roles receive no additional resource coordinates", "revised and foreign-owner observations cannot carry permission"],
+  "data": "paired-shaped local fixture, real available disk measurement and independently observed external file, no external model request"
+}
