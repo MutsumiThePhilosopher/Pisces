@@ -7,6 +7,7 @@ import os
 from . import budget, probes
 from .adapter import plain_file
 from .codec import Rejected, canonical, native_time, number, parse, require
+from .soma_cgroup import memory_readings
 from .store import rows, value
 
 SCHEMA = """
@@ -137,7 +138,7 @@ def host_readings():
             readings[metric] = dict(value=amount, sensor=sensor) if amount >= 0 else {"error": "unknown"}
         except (AttributeError, OSError, ValueError):
             readings[metric] = {"error": "unknown"}
-    return {**readings, **process_address_space()}
+    return {**readings, **process_address_space(), **memory_readings()}
 
 
 def sample(runtime, *, force=False, simulated=None, owner=None):

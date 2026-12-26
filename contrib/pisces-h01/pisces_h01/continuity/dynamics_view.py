@@ -26,7 +26,8 @@ def self_snapshot(model, thread):
     """Compact capability and resource view for the authorized monolith only."""
     observed = {}
     for metric in ("cpu_affinity", "memory_available", "process_as_size", "process_as_limit",
-                   "process_as_headroom", "free_bytes", "model_health", "permits_remaining", "energy"):
+                   "process_as_headroom", "cgroup_memory_current", "cgroup_memory_visible_limit",
+                   "cgroup_memory_visible_headroom", "free_bytes", "model_health", "permits_remaining", "energy"):
         if reading := model["metrics"].get(metric):
             observed[metric] = {k: reading[k] for k in ("value", "confidence", "unit")}
     providers = {
