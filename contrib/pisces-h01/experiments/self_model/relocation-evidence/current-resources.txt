@@ -1,0 +1,9 @@
+test_cross_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_cross_filesystem) ... ok
+test_same_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_same_filesystem) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 14.607s
+
+OK
+Reaped 14 adopted children
+elapsed=15.425 user=12.876 sys=3.078

@@ -1,0 +1,23 @@
+{
+  "arms": {
+    "cross_filesystem": {
+      "archive": true,
+      "closed_move": true,
+      "filesystem": true,
+      "inspection": true,
+      "restore": false,
+      "synthetic_only": true
+    },
+    "same_filesystem": {
+      "archive": true,
+      "closed_move": true,
+      "filesystem": true,
+      "inspection": true,
+      "restore": true,
+      "synthetic_only": true
+    }
+  },
+  "external_model_calls": 0,
+  "fixture_calls": 6,
+  "status": "FAIL"
+}

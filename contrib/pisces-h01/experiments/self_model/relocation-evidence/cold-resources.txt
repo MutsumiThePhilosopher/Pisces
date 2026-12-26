@@ -1,0 +1,10 @@
+test_cross_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_cross_filesystem) ... ok
+test_same_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_same_filesystem) ... ok
+test_vault_preserves_history_and_requires_current_observations (experiments.self_model.restart_trials.StoppedRestore.test_vault_preserves_history_and_requires_current_observations) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 20.180s
+
+OK
+Reaped 19 adopted children
+elapsed=21.143 user=17.912 sys=4.274
