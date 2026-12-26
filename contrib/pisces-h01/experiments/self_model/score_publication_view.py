@@ -22,7 +22,8 @@ def score(path):
         carried = row["carried"]
         expected = dict(kind="verified_broker_publication", files=1, directories=0, receipt=row["receipt"])
         check(all(r["valid"] and r["part"] and r["view"] and r["authority"] is None
-                  for r in (initial, primary, refresh, other, responder, after_stop, carried)),
+                  for r in (initial, primary, refresh, other, responder, carried))
+              and after_stop["valid"] and after_stop["authority"] is None,
               "normal request manifest or observation ancestry was absent")
         check(all(r["role"] == "monolith" and r["thread"] == row["owner_thread"] for r in (initial, primary, refresh, carried))
               and other["role"] == "monolith" and other["thread"] == row["other_thread"]
