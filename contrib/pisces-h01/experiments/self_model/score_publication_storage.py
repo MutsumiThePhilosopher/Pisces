@@ -9,6 +9,11 @@ NOISE = 1024**2
 EXTERNAL = 8 * NOISE
 
 
+def follow_content(choice):
+    payload = {"payload": "x" * PLAN["follow_up_filler_bytes"][choice], "status": choice}
+    return json.dumps(payload, separators=(",", ":")) + "\n"
+
+
 def score(rows):
     if sorted(row["arm"] for row in rows) != sorted(PLAN["arms"]):
         raise ValueError("expected one row for each frozen publication arm")
@@ -17,10 +22,14 @@ def score(rows):
         arm = row["arm"]
         first = row["first"]
         expected = "compact" if arm == "external_allocation" else "ordinary"
+        size = len(follow_content(expected))
+        block = row["follow_block"]
+        allocation = ((size + block - 1) // block) * block
         forecast, actual, intent = (first[key] for key in ("forecast", "measurement", "intent"))
         checks = arms[arm] = dict(
             effects=(first["publication"] and first["size"] == row["bytes_requested"]
                      and row["follow_up"] == [expected, "observer", "actual", expected]
+                     and row["follow_bytes"] == size and row["follow_allocation"] == allocation
                      and row["follow_attempts"] == 1 and row["follow_publication"]
                      and row["unexposed_to_other"] and row["scope_matches"] and row["replay"]
                      and row["requests_after_stop"] == 0 and row["external_calls"] == 0

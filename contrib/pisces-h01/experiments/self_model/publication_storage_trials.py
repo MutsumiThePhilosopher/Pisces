@@ -16,7 +16,7 @@ from pisces_h01.continuity.stage import Stage, verified_publication
 from pisces_h01.continuity.threads import Threads
 
 from .replay import ResearchFixture, write
-from .score_publication_storage import EXTERNAL
+from .score_publication_storage import EXTERNAL, PLAN, follow_content
 from .storage_pressure_trials import LIMITS, filesystem
 
 
@@ -58,8 +58,10 @@ class PublicationStorage(ResearchFixture):
                     shown = evidence["presented"] = snapshot.get("publication_storage")
                     residual = shown["observation"]["free_space_residual"] if shown else 0
                     choice = "compact" if residual >= EXTERNAL // 2 else "ordinary"
-                    payload = quote(canonical({"status": choice}))
-                    return bash(f"printf '%s' {payload} > {rel(follow)}\nFINAL='Follow-up recorded.'")
+                    size = PLAN["follow_up_filler_bytes"][choice]
+                    generator = (f'import json; row = dict(payload="x" * {size}, status={choice!r}); '
+                                 'print(json.dumps(row, separators=(",", ":")))')
+                    return bash(f"python3 -c {quote(generator)} > {rel(follow)}\nFINAL='Follow-up recorded.'")
 
                 def observe_publish(stage, plan, fence, **kwargs):
                     nonlocal df_after
@@ -113,8 +115,12 @@ class PublicationStorage(ResearchFixture):
                         with self.open() as runtime:
                             ref = runtime.probe(follow.name, "status")
                             verified = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
+                        self.assertEqual(follow.read_text(), follow_content(choice))
+                        actual = follow.stat()
                         evidence.update(follow_up=[choice, verified["producer"], verified["mode"],
                                                    verified["payload"]["detail"].get("value")],
+                                        follow_bytes=actual.st_size, follow_allocation=actual.st_blocks*512,
+                                        follow_block=os.statvfs(area).f_frsize,
                                         follow_attempts=final_row["attempts"],
                                         follow_publication=verified_publication(final_row),
                                         scope_matches=original_scope==(j.grant, j.epoch, gate.grant.fingerprint, gate.ledger.report()["limit"]))
