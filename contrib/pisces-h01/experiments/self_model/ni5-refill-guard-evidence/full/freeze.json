@@ -1,0 +1,117 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "atomic_blend": {
+      "packages": 0.0,
+      "stdlib": 0.15
+    },
+    "background_price": 0.3333333333333333,
+    "base": "NI5-Byte-Guard-v1.json",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 684803,
+    "capacity_quantum": 32,
+    "design": "Rebuild first-stage menus with the sealed 64 B posterior for a rotated public branch layout and unobserved numeric parameter. The first real branch chooses one of two committed menus, and the third branch remains unobserved. Generate capacity-constrained proposals from each endpoint forecast and their mean. Admit a replacement only when both plausible endpoints predict nonnegative combined byte gain after the actual cost of buying each new file once, plus a ten percent reserve on purchased bytes. Keep the first-stage menu as an always-available fallback. Optimize the declared numerical byte/count preference among qualifying menus. Controls include switched, frozen, literal, shuffled, static and same-signal zero histories, a signal-blind guarded menu, and the same-history single-price switch without the new guard.",
+    "fallback_weights": [
+      0,
+      3000,
+      8000,
+      12000,
+      20000,
+      32000,
+      64000,
+      128000
+    ],
+    "fresh_parameter": 9419,
+    "gates": "In each world call engineering PASS only when guarded correct-history treatment has a positive paired clustered lower bound and positive directions across seeds on at least one front axis versus each of static, signal-blind guarded, and ungated feedback, with 2.5-point noninferiority on all four axes. Apply the same criterion separately per control. Strict gate requires five points with positive interval lower bound and all seed directions against each same-signal zero, strongest static zeros, swap and shuffle on both foreground axes; literal noninferiority margin remains 2.5 points. Record realized costs, estimated guard margins and fallback frequency. Formal actions, seven-day and PS-06 are separate.",
+    "index_bytes": 8,
+    "inventory_limit": 96,
+    "layout": 1,
+    "minimum_branch_divergence": 0.8,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "reserve_fraction": 0.1,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "stage_price": 1.0,
+    "study": "NI5-Refill-Guard-v1",
+    "target_variants": [
+      9419
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "inherited": {
+    "action-lock.json": "12d7d88609fa5af0b2b60658ede391af52d46d8e95e590933cbeb2f3169a50e4",
+    "forecasts.jsonl.gz": "61eed89a782b8db8444350e8db1960070ef75d5f0cf9b6a650c941a8e7d0bf7e",
+    "freeze.json": "11b1feffd94079d6f48e23713e0257d2d8fa54f9e82b4544b912ec33eb3c1e0f"
+  },
+  "sources": {
+    "NI5-Refill-Guard-v1.json": "fe937b6f8bd1072f6f8c48713e00339f97680fff3d5f2d1bb8c9e4fa09ac58f2",
+    "ni5_branch_switch.py": "34012c47bd2798b7454bf63f45f4ff39c5232632d02d2cfe84af5f43c6a5e5c1",
+    "ni5_branch_switch_worker.py": "d8fd11a20173e8f6876f5052fcfb57b63562c9f7cb227a9e53fa09872f3232ae",
+    "ni5_refill_guard.py": "411a7b0ec54a54c59fd8d05a9d14a402642bafa914eceb8c74bcb874338e5eee",
+    "verify_ni5_branch_switch.py": "0205e536df543933c1e47a353fffedea7c8e70e969ca8cc3aabb97acfea875f7",
+    "verify_ni5_refill_guard.py": "601453b76fbb69682b8b0cb61d86c1dd5dc5eb74e245c9389c3a50ec01d3c935"
+  }
+}

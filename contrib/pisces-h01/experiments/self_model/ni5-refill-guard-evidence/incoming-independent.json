@@ -1,0 +1,85 @@
+{
+  "children": 1875,
+  "menu_audit": {
+    "packages": {
+      "changed_menus": 33,
+      "minimum_margin": 0.0,
+      "most_refill_bytes": 21553
+    },
+    "stdlib": {
+      "changed_menus": 0,
+      "minimum_margin": null,
+      "most_refill_bytes": 0
+    }
+  },
+  "missing_refill_rejected": true,
+  "retained": {
+    "packages": {
+      "actual_switches": 2,
+      "bytes_worse_than_static": 0,
+      "changed_menus": 4,
+      "engineering": {
+        "blind": "FAIL",
+        "static": "FAIL",
+        "ungated": "FAIL"
+      },
+      "refill_bytes": 274.65,
+      "refill_reads": 0.03333333333333333,
+      "same_signal_zero_changed_menus": 0,
+      "strict": "FAIL",
+      "vs_same_signal_count": {
+        "combined_bytes": 0.057247895685829726,
+        "combined_reads": -0.032936870997255265,
+        "foreground_bytes": 0.08282943068322361,
+        "foreground_reads": -0.2097184100843753
+      },
+      "vs_static": {
+        "combined_bytes": 3.8237143287618925e-05,
+        "combined_reads": 0.0,
+        "foreground_bytes": 0.00013367941596812062,
+        "foreground_reads": 0.0002033140185015757
+      },
+      "vs_ungated": {
+        "combined_bytes": 0.0003255948930930132,
+        "combined_reads": -0.03293687099725526,
+        "foreground_bytes": -0.0021401506325675677,
+        "foreground_reads": -0.07115990647555148
+      }
+    },
+    "stdlib": {
+      "actual_switches": 0,
+      "bytes_worse_than_static": 0,
+      "changed_menus": 0,
+      "engineering": {
+        "blind": "FAIL",
+        "static": "FAIL",
+        "ungated": "FAIL"
+      },
+      "refill_bytes": 0.0,
+      "refill_reads": 0.0,
+      "same_signal_zero_changed_menus": 0,
+      "strict": "FAIL",
+      "vs_same_signal_count": {
+        "combined_bytes": 0.10035037490337902,
+        "combined_reads": 0.0,
+        "foreground_bytes": 0.12579458029517887,
+        "foreground_reads": -0.14285714285714288
+      },
+      "vs_static": {
+        "combined_bytes": 0.0,
+        "combined_reads": 0.0,
+        "foreground_bytes": 0.0,
+        "foreground_reads": 0.0
+      },
+      "vs_ungated": {
+        "combined_bytes": 0.021196063165708132,
+        "combined_reads": -0.01855287569573284,
+        "foreground_bytes": 0.006861759669307409,
+        "foreground_reads": -0.06493506493506493
+      }
+    }
+  },
+  "two_endpoint_control": true,
+  "waves": 625,
+  "windows": 120
+}

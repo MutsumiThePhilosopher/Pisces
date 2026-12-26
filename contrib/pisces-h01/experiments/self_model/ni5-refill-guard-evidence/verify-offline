@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+mkdir -p "$root/rebuild"
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/handoff" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv HOME /tmp --setenv TMPDIR /tmp \
+  --setenv PYTHONPATH nc/ni --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    sha256sum -c --quiet SHA256SUMS
+    export PYTHONDONTWRITEBYTECODE=1
+    "$python" -B nc/ni/ni5_refill_guard.py --phase lock --cond cond --parent parent --archive archive --out /mnt/full
+    cmp /mnt/full/freeze.json evidence/freeze.json
+    cmp /mnt/full/menus.jsonl.gz evidence/menus.jsonl.gz
+    printf "%s\n" "Both refill-guard freeze artifacts match"
+    "$python" -B nc/ni/ni5_refill_guard.py --phase settle --cond cond --parent parent --archive archive --out /mnt/full
+    "$python" -B nc/ni/verify_ni5_refill_guard.py --cond cond --parent parent --archive archive --out /mnt/full
+    "$python" -B nc/ni/audit_ni5_refill_guard.py --cond cond --parent parent --archive archive --out /mnt/full
+    "$python" -B compare.py /mnt/full evidence/stable-signature.json
+  ' _ "$python" > "$root/rebuild/commands.log" 2>&1; } 2> "$root/rebuild/outer-resources.txt"
+cat "$root/rebuild/commands.log"
