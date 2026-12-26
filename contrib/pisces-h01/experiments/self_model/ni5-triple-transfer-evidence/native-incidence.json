@@ -1,0 +1,20 @@
+{
+  "packages": {
+    "actual_bytes": 121857241,
+    "actual_reads": 6822,
+    "extra_incidence_within_catalog": 0,
+    "missing_incidence_within_catalog": 0,
+    "native_bytes_outside_catalog": 3083040,
+    "native_reads_outside_catalog": 960,
+    "native_requests": 120
+  },
+  "stdlib": {
+    "actual_bytes": 33901105,
+    "actual_reads": 2033,
+    "extra_incidence_within_catalog": 0,
+    "missing_incidence_within_catalog": 0,
+    "native_bytes_outside_catalog": 0,
+    "native_reads_outside_catalog": 0,
+    "native_requests": 120
+  }
+}

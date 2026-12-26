@@ -1,0 +1,1 @@
+elapsed=1.065 user=0.003 sys=0.000

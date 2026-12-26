@@ -1,0 +1,52 @@
+{
+  "packages": {
+    "axes": {
+      "combined_bytes": {
+        "hindsight_upper_gain_over_best_zero": 0.0795733591243872,
+        "real_gain_over_best_zero": 0.020281801172023384,
+        "unclaimed_gap": 0.05929155795236382
+      },
+      "combined_reads": {
+        "hindsight_upper_gain_over_best_zero": 0.14541190266783932,
+        "real_gain_over_best_zero": 0.10617609694126837,
+        "unclaimed_gap": 0.039235805726570955
+      },
+      "foreground_bytes": {
+        "hindsight_upper_gain_over_best_zero": 0.06413404682287192,
+        "real_gain_over_best_zero": -0.01842321923788407,
+        "unclaimed_gap": 0.082557266060756
+      },
+      "foreground_reads": {
+        "hindsight_upper_gain_over_best_zero": 0.07285253591322191,
+        "real_gain_over_best_zero": 0.045001465845793,
+        "unclaimed_gap": 0.027851070067428905
+      }
+    },
+    "windows": 120
+  },
+  "stdlib": {
+    "axes": {
+      "combined_bytes": {
+        "hindsight_upper_gain_over_best_zero": 0.13127011641655933,
+        "real_gain_over_best_zero": 0.008410945110294686,
+        "unclaimed_gap": 0.12285917130626466
+      },
+      "combined_reads": {
+        "hindsight_upper_gain_over_best_zero": 0.17314313821938015,
+        "real_gain_over_best_zero": 0.08362026561731431,
+        "unclaimed_gap": 0.08952287260206584
+      },
+      "foreground_bytes": {
+        "hindsight_upper_gain_over_best_zero": 0.12745525551453268,
+        "real_gain_over_best_zero": -0.026388422048976432,
+        "unclaimed_gap": 0.1538436775635091
+      },
+      "foreground_reads": {
+        "hindsight_upper_gain_over_best_zero": 0.07083128381701914,
+        "real_gain_over_best_zero": 0.052303656337104404,
+        "unclaimed_gap": 0.018527627479914734
+      }
+    },
+    "windows": 120
+  }
+}

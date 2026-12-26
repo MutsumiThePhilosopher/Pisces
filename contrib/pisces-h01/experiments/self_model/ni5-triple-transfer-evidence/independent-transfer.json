@@ -1,0 +1,59 @@
+{
+  "distinct_waves": 1496,
+  "environments": {
+    "packages": {
+      "combined_bytes_saved": 21260233,
+      "combined_reads_saved": 4957,
+      "distinct_requests": 40,
+      "logical_windows": 120,
+      "out_of_catalog_logical_bytes": 9249120,
+      "out_of_catalog_physical_bytes": 3083040,
+      "out_of_catalog_physical_reads": 960
+    },
+    "stdlib": {
+      "combined_bytes_saved": 15161665,
+      "combined_reads_saved": 1818,
+      "distinct_requests": 40,
+      "logical_windows": 120,
+      "out_of_catalog_logical_bytes": 0,
+      "out_of_catalog_physical_bytes": 0,
+      "out_of_catalog_physical_reads": 0
+    }
+  },
+  "executed_children": 4488,
+  "n_closed": 18,
+  "only_one_and_two_operation_support": true,
+  "parent_sources": {
+    "catalog": {
+      "packages": {
+        "builder_bytes": 8058944,
+        "builder_reads": 448,
+        "bytes": 4029472,
+        "programs": 12,
+        "reads": 224
+      },
+      "stdlib": {
+        "builder_bytes": 2284220,
+        "builder_reads": 136,
+        "bytes": 1246948,
+        "programs": 12,
+        "reads": 74
+      }
+    },
+    "history": {
+      "packages": {
+        "bytes": 60442080,
+        "programs": 90,
+        "reads": 3360
+      },
+      "stdlib": {
+        "bytes": 18389706,
+        "programs": 90,
+        "reads": 1092
+      }
+    }
+  },
+  "post_freeze_settlement": true,
+  "strict": "FAIL",
+  "transfer_gate": "FAIL"
+}

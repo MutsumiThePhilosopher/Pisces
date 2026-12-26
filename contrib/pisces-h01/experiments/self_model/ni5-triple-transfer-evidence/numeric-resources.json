@@ -1,0 +1,10 @@
+{
+  "packages": {
+    "median_batch_cpu_ms": 1.782264,
+    "readout_extra_peak_traced_bytes": 1092424
+  },
+  "stdlib": {
+    "median_batch_cpu_ms": 1.898943,
+    "readout_extra_peak_traced_bytes": 1092424
+  }
+}

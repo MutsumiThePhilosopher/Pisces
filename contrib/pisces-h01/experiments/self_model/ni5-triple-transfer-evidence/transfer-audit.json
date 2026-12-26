@@ -1,0 +1,24 @@
+{
+  "packages": {
+    "action_profiles_unique": 20,
+    "checkpoint_bytes": 8192,
+    "closest_probe_profile": 1.8328204154968262,
+    "output_bytes": 66816,
+    "physical_candidate_paths": 96,
+    "previous_atomic_receipts": 12,
+    "previous_pair_receipts": 90,
+    "probe_profiles_unique": 20,
+    "query_bytes": 174336
+  },
+  "stdlib": {
+    "action_profiles_unique": 20,
+    "checkpoint_bytes": 8192,
+    "closest_probe_profile": 0.6479998826980591,
+    "output_bytes": 66816,
+    "physical_candidate_paths": 34,
+    "previous_atomic_receipts": 12,
+    "previous_pair_receipts": 90,
+    "probe_profiles_unique": 20,
+    "query_bytes": 174336
+  }
+}
