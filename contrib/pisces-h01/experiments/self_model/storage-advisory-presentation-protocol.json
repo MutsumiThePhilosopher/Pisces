@@ -1,0 +1,10 @@
+{
+  "baseline": "5bebbc1d96d556b71bdc3d8a940e4189a9fecbdc",
+  "source": "Actual statvfs in 272 MiB private tmpfs, with a 32 MiB file allocated and released by the fixture. A separate df reads free space. Model responses are local substitutes.",
+  "arms": {
+    "fresh": {"presented_original": true, "original_sent": 1, "final_notice": true},
+    "superseded_before_send": {"presented_original": false, "original_sent": 0, "final_notice": false},
+    "superseded_after_present": {"presented_original": true, "original_sent": 1, "final_notice": true}
+  },
+  "requirements": "Match the original request to its exact H03 notice and signed disk sample. A newer roomy sample before first presentation withdraws with a zero-call receipt, then the same authorized task finishes once without the stale notice. A roomy sample after first presentation preserves the consumed notice and the original valid task result. All arms use one signed publication and independent readback, with no unpaid reservation, permission change, external call or action after stop."
+}
