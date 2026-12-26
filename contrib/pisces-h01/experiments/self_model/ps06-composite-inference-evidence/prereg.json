@@ -1,0 +1,14 @@
+{
+  "study": "PS06-Composite-Inference-v1",
+  "families": ["short-cycles","convergent-trees"],
+  "pairs_per_family": 80,
+  "replicas": [117,223,347],
+  "updates": 8,
+  "checkpoint_tick": 4,
+  "bootstrap_seed": 427316,
+  "bootstrap_draws": 6000,
+  "minimum_gain": 0.05,
+  "design": "Reuse frozen six learned relation-transport profiles. Synthetic histories contain two instruments and compound observations of the endpoints for both two-link orderings AB and BA. Only aggregate numeric vote and compound endpoint tensors are retained. Eight-step hidden path action uses a separately drawn question and unchanged evidence. Infer the two shared transition matrices via posterior intermediate counts and row normalization. Ask conditions row weights on the revealed word and evolving state. Idle updates globally before the word or origin is delivered.",
+  "controls": "Hold inputs, learned weights and budget fixed. Evaluate the zero and four computation checkpoints, exactly one repair repeated for the same cost, fixed query focus, matched intermediate matrix exchange, clearing to the same original matrix, freeze while spending the same slots and exact explicit unfolding. Fixed focus and matched replacement are operational ablations. Include strong direct empirical two-step operator composition where applicable, with product of learned primitive transitions elsewhere. Validate native FrozenLake arrival and calibrated probability without consulting step labels.",
+  "gates": "Each family and timing independently: 5pp positive lower bound and positive directions for three inherited seeds against four, one-repair repeated, explicit unfold and direct compiled operators. Positive paired lower bound and common seed direction for swap, clear and freeze. Original formal G4/G5 remain FAIL, operational and learned mechanism results scoped to frozen simulator evidence. CPU only."
+}

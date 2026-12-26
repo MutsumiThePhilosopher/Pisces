@@ -1,0 +1,1 @@
+/workspace/scratch/pisces-sustained-integration/isolated-python/bin/python3: No module named pip

@@ -1,0 +1,14 @@
+{
+  "active_protocol_upper_bytes": 16276,
+  "declared_active_cap_bytes": 65536,
+  "fixed_basis_and_weights_bytes": 600,
+  "independent_readouts": 648,
+  "matched_updates_per_arm": 8,
+  "matrix_products_per_update": 6,
+  "persistent_numeric_bytes": 5768,
+  "route_products_per_ask_update": 8,
+  "route_products_per_idle_update": 0,
+  "sampled_numeric_rows": 72,
+  "terminal_products": 8,
+  "witnesses": 28
+}

@@ -1,0 +1,2 @@
+bwrap: loopback: Failed to create NETLINK_ROUTE socket: Operation not permitted
+elapsed=0.004 user=0.001 sys=0.003
