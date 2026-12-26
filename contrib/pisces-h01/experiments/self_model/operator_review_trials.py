@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-from continuity_fixture import AsyncCase, invoke
+from continuity_fixture import AsyncCase, Provider, invoke
 from deep_fixture import HTTP, chat, profile
 from test_managed_native import bash
 
@@ -13,6 +13,7 @@ from pisces_h01.codec import Rejected, millis
 from pisces_h01.continuity.cognitiond import Cognition, needs_reconciliation
 from pisces_h01.continuity.journal import Journal, parents, replay
 from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.providers.deepseek import DeepSeek, HTTPResult
 from pisces_h01.continuity.threads import Threads
 
@@ -36,7 +37,9 @@ class OperatorReviewTrials(AsyncCase):
             journal = Journal(self.control, clock=self.clock, monotonic=clock["monotonic"])
             schedule = replace(config("full")["scheduling"], exploration=False, self_lab=False)
             http = HTTP([frame(case)])
-            async with self.env(journal=journal, clock=clock, profile=profile("tools", calls=4, max_output=1024),
+            spare = Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 2, ("synthetic",),
+                                     max_output=1024, roles=("responder",)))
+            async with self.env(journal=journal, clock=clock, profile=profile("tools", calls=4, max_output=1024), extra=(spare,),
                                 calls=4, rounds=1, rest_ms=0, scheduling=schedule,
                                 options=config("full")["options"]) as (j, tid, g, placeholder):
                 g.providers["deepseek"] = DeepSeek(placeholder.profile, http)
@@ -75,7 +78,7 @@ class OperatorReviewTrials(AsyncCase):
                            closure=dict(ref=closure, refs=signed_refs, facts=raw["facts"]), observed=observed,
                            transport_pending=pending, reconciliation=reconciliation, control_refs=control,
                            later_request_rejected=blocked, parent_is_current=parent_is_current,
-                           calls=len(http.calls), usage=g.ledger.report()["used"],
+                           calls=len(http.calls)+len(spare.calls), usage=g.ledger.report()["used"],
                            authority_unchanged=g.grant.fingerprint==fingerprint,
                            effects=sum(len(row.data.get("effects", ())) for row in j.items("action").values()),
                            correspondence=len(j.items("reply"))+len(j.items("part")),
