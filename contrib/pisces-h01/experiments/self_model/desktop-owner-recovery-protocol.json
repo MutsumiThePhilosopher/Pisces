@@ -1,0 +1,11 @@
+{
+  "baseline": "439ef4c85286e7050bc071fcc87864496041ff26",
+  "arms": ["unchanged", "revoked"],
+  "task": "Run the sustained Inbox and real PTY fixture with the self model enabled. Compare an uninterrupted old input with a revoked old input. Explicitly bind a different PTY worker and a new grant after the old owner has closed.",
+  "checks": {
+    "initial": "An actually presented H02 snapshot identifies the original generation as an attached device under current-thread permission, with unknown ownership and no authority delegated by the self model.",
+    "competing_tasks": "Two independent subjects are eligible on the same scheduler. Their presented claims deny current desktop availability. Their local alternatives each produce one verified publication and independent signed file readback.",
+    "epoch": "The same Journal identity is replayable across the explicit change of grant and worker. Prior actions are immutable, and the first new desktop observation has a different terminal coordinate, grant, epoch, and device generation.",
+    "effects": "Independent old application readback distinguishes the two arms. The new observation and wire claim agree on the replacement generation. Neither renewal nor stale input occurs during recovery."
+  }
+}
