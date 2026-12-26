@@ -1,0 +1,22 @@
+test_D06_M11_change_money_once_with_receipts_and_no_new_shared_time (test_period_pair.DualConsent.test_D06_M11_change_money_once_with_receipts_and_no_new_shared_time) ... ok
+test_M07_M09_D06_separate_admission_and_shared_remainder (test_period_pair.DualConsent.test_M07_M09_D06_separate_admission_and_shared_remainder) ... ok
+test_M09_D06_unknown_derived_private_and_backend_mismatch (test_period_pair.DualConsent.test_M09_D06_unknown_derived_private_and_backend_mismatch) ... ok
+test_M09_M11_D06_manual_continuation_is_bounded_and_not_recursive (test_period_pair.DualConsent.test_M09_M11_D06_manual_continuation_is_bounded_and_not_recursive) ... ok
+test_fresh_window_preflight_preserves_peak_hold_and_dual_roles (test_period_pair.DualConsent.test_fresh_window_preflight_preserves_peak_hold_and_dual_roles) ... ok
+test_D03_D07_no_tools_and_high_max_meter (test_deep_protocol.Bound.test_D03_D07_no_tools_and_high_max_meter) ... ok
+test_D04_native_delta_requires_exact_warm_prefix (test_deep_protocol.Bound.test_D04_native_delta_requires_exact_warm_prefix) ... ok
+test_D05_M11_missing_usage_and_duplicate_response (test_deep_protocol.Bound.test_D05_M11_missing_usage_and_duplicate_response) ... ok
+test_D06_segment_rotation_revocation_no_private_egress (test_deep_protocol.Bound.test_D06_segment_rotation_revocation_no_private_egress) ... ok
+test_D07_effort_unsupported_rate_denial_no_retries (test_deep_protocol.Bound.test_D07_effort_unsupported_rate_denial_no_retries) ... ok
+test_M09_actual_http_body_exit_check_and_denial (test_deep_protocol.Bound.test_M09_actual_http_body_exit_check_and_denial) ... ok
+test_D01_D05_closed_alphabet_and_invalid_tools (test_deep_protocol.Wire.test_D01_D05_closed_alphabet_and_invalid_tools) ... ok
+test_D01_D07_fragmented_parallel_tools_usage_unicode (test_deep_protocol.Wire.test_D01_D07_fragmented_parallel_tools_usage_unicode) ... ok
+test_D01_heartbeat_duplicate_progress (test_deep_protocol.Wire.test_D01_heartbeat_duplicate_progress) ... ok
+test_D04_omit_tool_less_reasoning_or_omit_feedback (test_deep_protocol.Wire.test_D04_omit_tool_less_reasoning_or_omit_feedback) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 18.758s
+
+OK
+Reaped 0 adopted children
+elapsed=19.101 user=0.004 sys=0.000

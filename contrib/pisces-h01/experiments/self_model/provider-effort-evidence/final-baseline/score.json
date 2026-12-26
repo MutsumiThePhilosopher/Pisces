@@ -1,0 +1,57 @@
+{
+  "failing_arms": [
+    "high_unavailable",
+    "max_unavailable"
+  ],
+  "status": "FAIL",
+  "trials": {
+    "high_supported": {
+      "actual_alternate_calls": 1,
+      "admission_matches": true,
+      "admission_rejection": null,
+      "boundary_matches": true,
+      "claims_match": true,
+      "expected": true,
+      "independently_observed": true,
+      "measured": true,
+      "pass_": true,
+      "presented": true
+    },
+    "high_unavailable": {
+      "actual_alternate_calls": 0,
+      "admission_matches": true,
+      "admission_rejection": "unsupported_effort",
+      "boundary_matches": true,
+      "claims_match": false,
+      "expected": false,
+      "independently_observed": true,
+      "measured": true,
+      "pass_": false,
+      "presented": true
+    },
+    "max_unavailable": {
+      "actual_alternate_calls": 0,
+      "admission_matches": true,
+      "admission_rejection": "unsupported_effort",
+      "boundary_matches": true,
+      "claims_match": false,
+      "expected": false,
+      "independently_observed": true,
+      "measured": true,
+      "pass_": false,
+      "presented": true
+    },
+    "role_unavailable": {
+      "actual_alternate_calls": 0,
+      "admission_matches": true,
+      "admission_rejection": "export_denied",
+      "boundary_matches": true,
+      "claims_match": true,
+      "expected": false,
+      "independently_observed": false,
+      "measured": false,
+      "pass_": true,
+      "presented": false
+    }
+  }
+}

@@ -1,0 +1,8 @@
+test_high_supported (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_supported) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.908s
+
+OK
+Reaped 6 adopted children
+elapsed=10.371 user=0.003 sys=0.000

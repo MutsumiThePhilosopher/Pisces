@@ -1,0 +1,14 @@
+{
+  "duplicate_effect": [
+    "high_supported"
+  ],
+  "extra_permit": [
+    "high_supported"
+  ],
+  "stop_missing": [
+    "role_unavailable"
+  ],
+  "unavailable_claim": [
+    "max_unavailable"
+  ]
+}
