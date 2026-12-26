@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | PS-26 内感知 | `soma.host_readings`、`dynamics_soma.latest`、`self_model.assess`。进程、宿主、分区、授权额度、后端健康分别有来源，旧所有者的样本拒绝进入当前评估。[真实 CPU 亲和复验](AFFINITY.zh.md)验证线程掩码变化、样本缓冲、自体视图更新和授权边界 | 能源、精确可用内存配额和实际 CPU 吞吐未知，模块健康目前来自投影故障和可核验的回执 |
 | PS-26 实际决策 | `common_workspace.pool` 选举同一内部候选，`Cognition.opportunity` 只推迟可选活动。H02 预测比较按结算前后序评分 | 直接因果证据限于隔离调度。[C10 复验](TARGET-FEEDBACK.zh.md)中，首次下轮选择的冻结阈值未通过。开启 H02 动力学后同一夹具两次观察到选择变化，选举属探索指标 |
-| PS-27 许可与预算 | `Controls`、`Ledger.reserve`、`Cognition.stop_reason` 继续负责准入。预算、暂停、终止、持有额度和迟到回执均复验 | 对账不明的效果继续受现有强制约束 |
+| PS-27 许可与预算 | `Controls`、`Ledger.reserve`、`Cognition.stop_reason` 负责准入。 [空闲控制复验](grounded-autonomy-evidence/README.zh.md)覆盖 60 秒投影下到达的暂停、角色撤权和排空，签名收尾及零迟发请求均经复验 | 对账不明的效果继续受现有强制约束 |
 | PS-27 降级与恢复 | `self_model.recovery_lane` 在可行新任务中选择已有额度的其他后端。已绑定任务不重放。原生未派送动作在失去 Relay 后收尾 | 同机封存恢复及旧授权隔离已有[冷复验](RESTART.zh.md)。跨机恢复、主动向操作者求助和长期稳态尚未验收 |
 | PS-28 自体延续 | Journal 同根重放、新授权代次与外部模型替换。设备挂接、可用状态、控制和归属分别记录。[桌面边界复验](DESKTOP-BOUNDARY.zh.md)用实际本地 PTY 验证撤权、断开和公开合成设备代次切换 | 设备切换由实验操作员显式授权。真实物理设备迁移及生产热插拔待验 |
 | PS-28 自他归因 | 外部实际修改有新的独立读回，未知因果维持未归因。动作归因允许现有明确回执与读回坐标。[观察器归因复验](REAL-AUTONOMY.zh.md)链接同一授权窗口内成功结算的合成网络读取，并排除拒绝回执、环境观察和旧授权。[A 来源竞态](INTAKE-A-D-PA.zh.md)核对档案零命中与当前签名自述的独立来源 | [Broker 归因复验](RESTART.zh.md)核对了一份成功读取和四种负对照。普通 Shell 写入后采样仍需单独的因果证据 |

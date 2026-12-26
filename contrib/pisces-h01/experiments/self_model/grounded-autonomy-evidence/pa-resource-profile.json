@@ -1,0 +1,38 @@
+{
+  "external_model_calls": 0,
+  "gpu": false,
+  "numeric_artifact_b": {
+    "0-candidate.npz": 27517,
+    "0-direct.npz": 27505,
+    "0-encoder.npz": 328000,
+    "0-literal.npz": 481117,
+    "0-original.npz": 27513,
+    "1-candidate.npz": 27517,
+    "1-direct.npz": 27505,
+    "1-encoder.npz": 349808,
+    "1-literal.npz": 506713,
+    "1-original.npz": 27513
+  },
+  "readouts": {
+    "candidate": {
+      "anchors": 16,
+      "median_cpu_ns": 38890.5,
+      "peak_increment_b": 36340
+    },
+    "direct": {
+      "anchors": 8,
+      "median_cpu_ns": 37387.0,
+      "peak_increment_b": 36340
+    },
+    "literal": {
+      "anchors": 8,
+      "median_cpu_ns": 71462.0,
+      "peak_increment_b": 521580
+    },
+    "original": {
+      "anchors": 8,
+      "median_cpu_ns": 118909.0,
+      "peak_increment_b": 6014
+    }
+  }
+}

@@ -1,0 +1,14 @@
+test_exploration (__main__.AutonomyPreflight.test_exploration) ... ok
+test_exploration_disabled (__main__.AutonomyPreflight.test_exploration_disabled) ... ok
+test_integrated_current_history (__main__.AutonomyPreflight.test_integrated_current_history) ... ok
+test_integrated_empty_room (__main__.AutonomyPreflight.test_integrated_empty_room) ... ok
+test_integrated_idle_drain (__main__.AutonomyPreflight.test_integrated_idle_drain) ... ok
+test_integrated_idle_scoped_stop (__main__.AutonomyPreflight.test_integrated_idle_scoped_stop) ... ok
+test_integrated_revised_history (__main__.AutonomyPreflight.test_integrated_revised_history) ... ok
+test_operator_paused (__main__.AutonomyPreflight.test_operator_paused) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 58.778s
+
+OK
+Reaped 29 adopted children

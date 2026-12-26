@@ -1,0 +1,1 @@
+AssertionError: 0 != 1 : {'trace': ['runtime.opened', 'thread.created', 'thread.created', 'thread.created', 'thread.created', 'workset.committed', 'thread.resumed', 'focus.arbitration', 'focus.acquired', 'compute.terminal', 'action.rejected', 'focus.yielded', 'runtime.closed'], 'services': [('proposal_rejected', 78, ['stale_at_proposal'])], 'receipts': [('completed', None)]}

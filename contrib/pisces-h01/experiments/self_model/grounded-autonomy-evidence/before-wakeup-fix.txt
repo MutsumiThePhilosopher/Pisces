@@ -1,0 +1,6 @@
+ERROR: test_integrated_empty_room (__main__.AutonomyPreflight.test_integrated_empty_room)
+TimeoutError
+ERROR: test_integrated_revised_history (__main__.AutonomyPreflight.test_integrated_revised_history)
+TimeoutError
+Ran 6 tests in 73.116s
+FAILED (errors=2)

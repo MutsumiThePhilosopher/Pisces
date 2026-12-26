@@ -1,0 +1,176 @@
+{
+  "exploration": {
+    "activity_starts": 1,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 1,
+    "independent_readback": true,
+    "native_actions": 1,
+    "phase": "rounds",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "thread.created",
+      "focus.arbitration",
+      "focus.acquired",
+      "compute.reserved",
+      "input.presented",
+      "compute.terminal",
+      "action.dispatching",
+      "action.terminal",
+      "workset.committed",
+      "focus.yielded",
+      "runtime.closed",
+      "runtime.control",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "exploration_disabled": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "quiet",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "runtime.closed",
+      "runtime.control",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "integrated_current_history": {
+    "activity_starts": 1,
+    "elected_reflections": 1,
+    "external_model_calls": 0,
+    "fixture_http_calls": 1,
+    "independent_readback": true,
+    "native_actions": 1,
+    "phase": "rounds",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "thread.created",
+      "thread.created",
+      "thread.created",
+      "workset.committed",
+      "thread.resumed",
+      "focus.arbitration",
+      "focus.acquired",
+      "compute.reserved",
+      "input.presented",
+      "compute.terminal",
+      "action.dispatching",
+      "action.terminal",
+      "workset.committed",
+      "focus.yielded",
+      "runtime.closed",
+      "runtime.control",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "integrated_empty_room": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "pause",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "runtime.control",
+      "runtime.closed",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "integrated_idle_drain": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "drain",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "runtime.closed",
+      "runtime.control",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "integrated_idle_scoped_stop": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "monolith_stopped",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "runtime.control",
+      "runtime.closed",
+      "runtime.control",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "integrated_revised_history": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "pause",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "thread.created",
+      "thread.created",
+      "thread.created",
+      "workset.committed",
+      "workset.committed",
+      "runtime.control",
+      "runtime.closed",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  },
+  "operator_paused": {
+    "activity_starts": 0,
+    "elected_reflections": 0,
+    "external_model_calls": 0,
+    "fixture_http_calls": 0,
+    "independent_readback": false,
+    "native_actions": 0,
+    "phase": "pause",
+    "replay": true,
+    "signed_trace_kinds": [
+      "runtime.opened",
+      "thread.created",
+      "runtime.control",
+      "runtime.closed",
+      "runtime.stopped"
+    ],
+    "two_hour_window": "PARTIAL"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "profiles": {
+    "exact": {
+      "pairs": 137,
+      "shared_gates": {
+        "action_utility": "FAIL",
+        "eligible_opportunity": "FAIL",
+        "history_brier": "FAIL",
+        "literal_brier": "PASS",
+        "natural_unseen_top1": "NOT_RUN",
+        "novel_top1": "FAIL",
+        "whole_distribution": "FAIL"
+      },
+      "narrow_gates": {
+        "action_utility": "FAIL",
+        "eligible_opportunity": "FAIL",
+        "history_brier": "FAIL",
+        "literal_brier": "PASS",
+        "natural_unseen_top1": "NOT_RUN",
+        "novel_top1": "FAIL",
+        "whole_distribution": "FAIL"
+      },
+      "shared_candidate_actions": 0,
+      "shared_candidate_hits": 0,
+      "narrow_candidate_actions": 0,
+      "narrow_candidate_hits": 0,
+      "narrow_direct_actions": 0,
+      "narrow_direct_hits": 0
+    },
+    "structured": {
+      "pairs": 468,
+      "shared_gates": {
+        "action_utility": "FAIL",
+        "eligible_opportunity": "FAIL",
+        "history_brier": "PASS",
+        "literal_brier": "PASS",
+        "natural_unseen_top1": "NOT_RUN",
+        "novel_top1": "FAIL",
+        "whole_distribution": "FAIL"
+      },
+      "narrow_gates": {
+        "action_utility": "FAIL",
+        "eligible_opportunity": "FAIL",
+        "history_brier": "PASS",
+        "literal_brier": "PASS",
+        "natural_unseen_top1": "NOT_RUN",
+        "novel_top1": "FAIL",
+        "whole_distribution": "FAIL"
+      },
+      "shared_candidate_actions": 2,
+      "shared_candidate_hits": 0,
+      "narrow_candidate_actions": 2,
+      "narrow_candidate_hits": 0,
+      "narrow_direct_actions": 3,
+      "narrow_direct_hits": 1
+    }
+  }
+}
