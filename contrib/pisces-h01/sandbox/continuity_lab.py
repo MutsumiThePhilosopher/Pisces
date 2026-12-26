@@ -63,7 +63,7 @@ def command(case,seconds,slots,*,unit=None):
     lab["verify"]()
     pre=lab["unit"](max(130,seconds))[:-1]
     if unit is not None:
-        pre[-1:-1]=["--unit="+unit]
+        pre[-1:-1]=["--unit="+unit,"-p","LimitNOFILE=4096"]
     return [*pre,*argv]
 
 

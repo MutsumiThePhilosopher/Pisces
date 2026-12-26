@@ -162,9 +162,8 @@ class Authority(deep_trial.Authority):
 
     async def run(self):
         case = "autonomy-paid" if self.live else "autonomy-dry"
-        slots = min(NATIVE_CAPACITY, self.grant.calls * 4)
         unit = "pisces-h01-autonomy-" + self.grant.id if not os.geteuid() else None
-        proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, slots, unit=unit),
+        proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, NATIVE_CAPACITY, unit=unit),
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                     env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True)
         try:
