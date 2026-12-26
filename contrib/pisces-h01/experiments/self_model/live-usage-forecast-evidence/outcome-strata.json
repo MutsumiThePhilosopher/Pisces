@@ -1,0 +1,32 @@
+[
+  {
+    "completed": false,
+    "count": 14,
+    "finish": "length",
+    "high": true
+  },
+  {
+    "completed": false,
+    "count": 1,
+    "finish": "stop",
+    "high": false
+  },
+  {
+    "completed": true,
+    "count": 3,
+    "finish": "stop",
+    "high": false
+  },
+  {
+    "completed": true,
+    "count": 151,
+    "finish": "tool_calls",
+    "high": false
+  },
+  {
+    "completed": true,
+    "count": 7,
+    "finish": "tool_calls",
+    "high": true
+  }
+]

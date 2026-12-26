@@ -1,0 +1,46 @@
+{
+  "ask": {
+    "adaptive64": {
+      "median_ns": 3094008.5,
+      "p95_ns": 3325129.7,
+      "worlds": 32
+    },
+    "forward64": {
+      "median_ns": 2704173.5,
+      "p95_ns": 2916287.85,
+      "worlds": 32
+    },
+    "synchronous192": {
+      "median_ns": 608271.0,
+      "p95_ns": 698903.4,
+      "worlds": 32
+    },
+    "synchronous64": {
+      "median_ns": 248833.5,
+      "p95_ns": 298508.9,
+      "worlds": 32
+    }
+  },
+  "idle": {
+    "adaptive64": {
+      "median_ns": 3611926.5,
+      "p95_ns": 3946253.1,
+      "worlds": 32
+    },
+    "forward64": {
+      "median_ns": 3040364.0,
+      "p95_ns": 3359230.3,
+      "worlds": 32
+    },
+    "synchronous192": {
+      "median_ns": 704810.0,
+      "p95_ns": 854924.7499999999,
+      "worlds": 32
+    },
+    "synchronous64": {
+      "median_ns": 274217.0,
+      "p95_ns": 305179.4,
+      "worlds": 32
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "batched_ns": {
+    "ask": 465899.7548828125,
+    "idle": 619195.2919921875
+  },
+  "closed_peak_active_b": 18803,
+  "host_kib": 268744,
+  "output_b": 16,
+  "query_b": 12,
+  "state_b": 7617,
+  "wall_s": 62.53084348200355
+}

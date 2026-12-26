@@ -1,0 +1,9 @@
+{
+  "eligible": 165,
+  "median_checks": 176,
+  "rejected": {
+    "reordered": "incomplete or reordered frozen stream",
+    "without_terminal": "receipt or comparable scope mismatch",
+    "wrong_backend": "receipt or comparable scope mismatch"
+  }
+}

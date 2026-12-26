@@ -1,0 +1,72 @@
+{
+  "actual_high": 21,
+  "comparisons": {
+    "fixed_half_ceiling": {
+      "mae_gain": 339.585227,
+      "passes": true,
+      "winning_windows": 3
+    },
+    "freeze_first_four": {
+      "mae_gain": 196.164773,
+      "passes": true,
+      "winning_windows": 4
+    }
+  },
+  "history_window": 4,
+  "matched_requests": 180,
+  "new_model_calls": 0,
+  "noncompleted_targets": 15,
+  "scored": 176,
+  "scores": {
+    "fixed_half_ceiling": {
+      "false_high": 0,
+      "mae": 1185.892045,
+      "missed_high": 21,
+      "predicted_high": 0,
+      "window_mae": [
+        1166.681818,
+        1235.5,
+        1243.5,
+        1097.886364
+      ]
+    },
+    "freeze_first_four": {
+      "false_high": 0,
+      "mae": 1042.471591,
+      "missed_high": 21,
+      "predicted_high": 0,
+      "window_mae": [
+        963.75,
+        741.568182,
+        1041.363636,
+        1423.204545
+      ]
+    },
+    "last_observation": {
+      "false_high": 6,
+      "mae": 846.863636,
+      "missed_high": 17,
+      "predicted_high": 10,
+      "window_mae": [
+        815.409091,
+        698.545455,
+        869.477273,
+        1004.022727
+      ]
+    },
+    "rolling_history": {
+      "false_high": 2,
+      "mae": 846.306818,
+      "missed_high": 21,
+      "predicted_high": 2,
+      "window_mae": [
+        716.045455,
+        589.988636,
+        968.875,
+        1110.318182
+      ]
+    }
+  },
+  "status": "PASS",
+  "threshold": 3072.0
+}

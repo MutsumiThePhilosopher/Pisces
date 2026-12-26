@@ -1,0 +1,8 @@
+{
+  "chronological_input_sha256": "b6a73ae02f41c8fcfdfc756473636e902b21f430b4ef3ac28f7a91a0dfe8f0a9",
+  "cold_prediction_sha256": "87ff0678f9dc1927df285566504c4ff3f4d64cb608d821ca889fc79c8d89eb61",
+  "new_model_calls": 0,
+  "new_model_cost": 0,
+  "prediction_sha256": "87ff0678f9dc1927df285566504c4ff3f4d64cb608d821ca889fc79c8d89eb61",
+  "replay_commit": "342b87daa276a8e44d049368c2dbcf256fc1c208"
+}
