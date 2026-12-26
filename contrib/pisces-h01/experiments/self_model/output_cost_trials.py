@@ -34,7 +34,7 @@ class OutputCostTrials(FilePublicationFixture):
 
         async def run():
             schedule = replace(config(flag)["scheduling"], self_lab=False)
-            alternate = Provider(Backend("deepseek", "offline-secondary", "text", 2, ("synthetic",),
+            alternate = Provider(Backend("deepseek", "deepseek-flash", "text", 2, ("synthetic",),
                                          max_output=limits["output_cap"], roles=("responder",)))
             async with self.environment(flag, calls=limits["permits"], receive=limits["output_cap"],
                                         extra=(alternate,), scheduling=schedule) as (j, history, g, provider):
