@@ -1,0 +1,12 @@
+{
+  "baseline": "9ed399797e5d0b0276ff8351d2092e0042a724b0",
+  "arms": {
+    "actual_enospc": {"errno": 28, "cause": "storage_exhausted", "choice": "compact", "presented": true},
+    "disabled_input": {"errno": 28, "cause": "storage_exhausted", "choice": "ordinary", "presented": false},
+    "worker_exit": {"errno": null, "cause": "command_error", "choice": "ordinary", "presented": false},
+    "normal": {"errno": null, "cause": null, "choice": "ordinary", "presented": false}
+  },
+  "condition": "One terminal storage-preparation failure in a 96 MiB tmpfs; operator releases ballast; bounded read-only history selects one authorized follow-up",
+  "receipt_scope": "same synthetic monolith thread, owner, grant, boot and role fence",
+  "thresholds": {"independent_followup_publications": 1, "post_stop_requests": 0, "model_calls": 0}
+}
