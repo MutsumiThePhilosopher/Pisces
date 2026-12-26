@@ -1,0 +1,13 @@
+{
+  "base": "c9c47e9621189cf7fa80faa833b8db80940a2336",
+  "interval_ms": 2000,
+  "grant_calls": 7,
+  "receive": 1024,
+  "arms": {
+    "first_request": {"prior_calls": 0, "retry_ms": null, "sample_ms": 5, "presentation_ms": 5, "projection": true, "shown": true, "admission": null},
+    "cooling": {"prior_calls": 1, "retry_ms": 1999, "sample_ms": 1999, "presentation_ms": 1999, "projection": false, "shown": false, "admission": "rate_limit"},
+    "at_boundary": {"prior_calls": 2, "retry_ms": 2000, "sample_ms": 4000, "presentation_ms": 4000, "projection": true, "shown": true, "admission": "completed"},
+    "opens_after_projection": {"prior_calls": 1, "retry_ms": null, "sample_ms": 1999, "presentation_ms": 2000, "projection": false, "shown": null, "admission": null}
+  },
+  "scope": "Both configured providers have a 2000 ms minimum interval. The primary ordinary native request must still present once; its own existing reservation is excluded from validation of the pre-reservation observation. The alternate remains in the current grant and retains positive quota throughout. Use only offline provider stand-ins, the one signed Journal, actual native publication, independent signed observer, and the existing admission and stop controls. No new clock policy."
+}
