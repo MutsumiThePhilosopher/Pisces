@@ -298,7 +298,7 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             if data["resource"]["budget_risk"] is None:
                 return False
             data["resource"]["budget_risk"] = None
-        for key in ("publication_storage", "storage_refusal"):
+        for key in ("publication_storage", "storage_refusal", "output_estimate_conflict"):
             if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
                 return False
         scope = _soma_scope(data, model) if part.get("soma_bound") is True else None
@@ -324,11 +324,13 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
     if before_dispatch and _stale_budget(g, data, reservation):
         raise SelfSnapshotChanged("budget_risk_changed")
     if include_self and before_dispatch:
-        from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
+        from .self_model import desktop_capability, output_conflict_current, storage_publication_current, storage_refusal_active
         if _stale_provider_health(g, snapshot, model):
             raise SelfSnapshotChanged("provider_health_changed")
         if _stale_permits(g, snapshot, reservation):
             raise SelfSnapshotChanged("permit_view_changed")
+        if (conflict := snapshot.get("output_estimate_conflict")) and not output_conflict_current(g, model, conflict):
+            raise SelfSnapshotChanged("output_estimate_changed")
         if (proof := snapshot.get("storage_refusal")) and not storage_refusal_active(g, thread, proof["receipt"]):
             raise SelfSnapshotChanged("storage_refusal_changed")
         if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
@@ -368,6 +370,11 @@ def present(g,thread,allowed,*,include_self=False):
     omit_budget = _stale_budget(g, data)
     if omit_budget:
         data["resource"]["budget_risk"] = None
+    omit_conflict = False
+    if conflict := snapshot.get("output_estimate_conflict"):
+        from .self_model import output_conflict_current
+        if omit_conflict := not output_conflict_current(g, model, conflict):
+            del snapshot["output_estimate_conflict"]
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
         from .self_model import storage_refusal_active
@@ -393,6 +400,8 @@ def present(g,thread,allowed,*,include_self=False):
         part["soma_omitted"] = omitted_soma
     if omit_budget:
         part["budget_risk_omitted"] = True
+    if omit_conflict:
+        part["output_estimate_conflict_omitted"] = True
     if omit_refusal:
         part["storage_refusal_omitted"] = True
     if omit_publication:

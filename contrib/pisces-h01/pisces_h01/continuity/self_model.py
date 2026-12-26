@@ -93,22 +93,27 @@ def _output_demand(estimate, recent):
     return "output_estimate_conflict" if recent < threshold else "observed_high_output_cost"
 
 
-def _output_advisory_current(g, data):
-    """Recheck an optional scheduling decision after a same-permit settlement."""
+def _current_output(g, data):
+    """Get the current estimate and newest comparable signed observation."""
     primary = g.grant.primary
     if data["primary"] != primary:
-        return False
+        return None
     try:
         choices = g.grant.choices(primary, "monolith")
     except Rejected:
-        return False
+        return None
     rows = g.ledger.current().values()
     estimate = forecast_output(g, g.grant.backends[primary], choices, rows)
     if not estimate["refs"]:
-        return False
+        return None
     latest = next(row for row in rows if row.ref == estimate["refs"][0])
-    recent = latest.data["receipt"]["usage"]["out_tok"]
-    return _output_demand(estimate, recent) == data["demand"]
+    return estimate, latest.data["receipt"]["usage"]["out_tok"]
+
+
+def _output_advisory_current(g, data):
+    """Recheck an optional scheduling decision after a same-permit settlement."""
+    preview = _current_output(g, data)
+    return bool(preview and _output_demand(*preview) == data["demand"])
 
 
 def lane_health(g, profile, rows):
@@ -396,13 +401,23 @@ def _current(g):
     return row
 
 
+def _output_conflict_summary(estimate, recent):
+    return dict(estimated_output_tokens=dict(point=estimate["point"], upper=estimate["upper"]),
+                recent_output_tokens=recent)
+
+
 def output_estimate_conflict(data):
     if data["demand"] != "output_estimate_conflict":
         return None
     lane = data["profiles"][data["primary"]]
-    estimate = lane["output_tokens"]
-    return dict(estimated_output_tokens=dict(point=estimate["point"], upper=estimate["upper"]),
-                recent_output_tokens=lane["latest_comparable_output"]["value"])
+    return _output_conflict_summary(lane["output_tokens"], lane["latest_comparable_output"]["value"])
+
+
+def output_conflict_current(g, data, captured):
+    """Ordinary input carries exact figures, so a matching need alone is insufficient."""
+    preview = _current_output(g, data)
+    return bool(preview and _output_demand(*preview) == "output_estimate_conflict"
+                and _output_conflict_summary(*preview) == captured)
 
 
 def _notice(data):
