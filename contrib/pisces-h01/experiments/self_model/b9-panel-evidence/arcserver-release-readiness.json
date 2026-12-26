@@ -1,0 +1,32 @@
+{
+  "arcserver_readonly": {
+    "b9_authorization_files_in_checked_paths": 0,
+    "b9_named_slots": 0,
+    "checked_new_authorization": null,
+    "current_paired_release": "17032d777e9412b23ada44d8d596d79c992ee8be",
+    "managed_slots": 66,
+    "started_span_records": 24,
+    "started_span_records_before_deadline": 0
+  },
+  "candidate": {
+    "archive_sha256": "ad91f5fd1c8ebf1df4edc7dbf46a448f0d972ab0a342f06e366d79a1627f86e8",
+    "assessor_tests_passed": 7,
+    "extension_tree_matches_source": true,
+    "git_projection_sha256": "2aae466e4ef59bb93e3a4a5cb24dee5d2b5fa01c6a33b04abecc0d69a14803cc",
+    "manifest_sha256": "9a8eebc61d70e397c9d046de6f316ec435b6aefdd716fef55b5e00453c41036f",
+    "native_tests_passed": 7,
+    "official_export_verified": true,
+    "private_dm_paths": 0,
+    "raw_private_key_payloads": 0,
+    "release_commit": "e3838008711a2946d60bf508f4a6226179eef933",
+    "total_integration_source": "3e87e6f5653a828c8fc50f9b538a59823d1365ba"
+  },
+  "status": {
+    "arcserver_installed": false,
+    "formal_B9": "NOT_RUN",
+    "new_external_effects": 0,
+    "new_paid_calls": 0,
+    "pending": "authorised isolation slot and unused valid B9 time window for --check-until",
+    "started": false
+  }
+}

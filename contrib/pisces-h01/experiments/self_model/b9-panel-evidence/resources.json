@@ -25,6 +25,16 @@
       "system_cpu_seconds": 0.025,
       "user_cpu_seconds": 0.086,
       "wall_seconds": 0.111
+    },
+    "safe-release-native": {
+      "system_cpu_seconds": 17.469,
+      "user_cpu_seconds": 53.183,
+      "wall_seconds": 73.431
+    },
+    "safe-release-panel": {
+      "system_cpu_seconds": 0.02,
+      "user_cpu_seconds": 0.135,
+      "wall_seconds": 0.155
     }
   },
   "revisions": {
