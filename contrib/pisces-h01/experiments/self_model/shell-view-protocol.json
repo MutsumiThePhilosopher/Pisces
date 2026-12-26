@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "threshold": 3,
+  "sample_step_ms": 2000,
+  "arms": {
+    "attach_after_sample": {"before": false, "signed": false, "sent": null, "after": false},
+    "attach_before_sample": {"before": false, "signed": true, "sent": true, "after": null},
+    "no_interoception": {"before": "absent", "signed": "absent", "sent": "absent", "after": "absent"}
+  },
+  "cost": {"calls": 1, "publications": 1, "external": 0}
+}
