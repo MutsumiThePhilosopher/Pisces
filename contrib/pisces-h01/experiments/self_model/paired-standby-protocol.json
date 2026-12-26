@@ -1,0 +1,16 @@
+{
+  "schema": "pisces.paired-standby/1",
+  "baseline": "3fe2a029dc3f39de222d525012a2e4aeec330bde",
+  "scope": "Existing event_dm paired grant in the offline CPython Native test host. A synthetic mailbox has no Slack network transport. A fixed local provider and actual Broker perform the evaluated file writes. Keep the original B9 cases, scorer, required behaviour and authorised data scope separate.",
+  "arms": {
+    "idle": "No eligible thread, exploration off and listen_when_idle on. A current paired receipt starts one regular foreground lease.",
+    "busy": "An existing ordinary request is in flight when a paired receipt arrives. Existing action completes. The next regular opportunity presents the late paired receipt exactly once, including when no eligible thread remains.",
+    "deleted": "A previously admitted event is deleted before any work is permitted. The empty standby opens no focus for the tombstone.",
+    "paused": "One current event is stored before a signed global pause. No new focus, presentation or effect follows."
+  },
+  "checks": {
+    "positive": "One paired call and exactly one actual local append, independently read by the host. Typed provenance remains ordinary paired self-report. No first reply, outbound messages, extra grant, retry, or author interruption.",
+    "negative": "No paid or simulated provider call, action, paired access receipt, or new task. Current signed authority retains priority.",
+    "compatibility": "Signed observations, matched input.presented, same-source replay, B9 18-case denominator and 5/6, 5/6, 6/6 thresholds remain independent. Actual B9 real-model result is NOT_RUN."
+  }
+}
