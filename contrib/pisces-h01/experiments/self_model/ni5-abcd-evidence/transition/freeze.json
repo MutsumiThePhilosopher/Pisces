@@ -1,0 +1,22 @@
+{
+  "study": "NI5-ABCD-Transition-v1",
+  "parent": "NI5-ABCD-Action-Forecast-v1",
+  "source": "Same verified MIT ABCD 1.1 public release. Neither the 770 test conversations nor 785 development conversations scored by the parent can be used in the corresponding new stage. Fully independent conversation IDs and exact transcript deduplication. Train remains official train only.",
+  "focus": "Choose the first human turn of each role observed after exactly two executed buttons. The latest button is explicitly visible in the shared current input; the earlier button is the only archived action. The required next turn need only exist. Separate primary customer and secondary agent views may overlap in conversation IDs, so never pool groups as independent. One eligible turn per dialogue per view. Prespecified minimum 96 holdout dialogues and 24 known button outcomes for conditional attention.",
+  "seeds": [101, 203, 307],
+  "smoothing": 12.0,
+  "fit_ridge": 0.006,
+  "fit_steps": 300,
+  "min_confirmation": 96,
+  "min_calibration_each": 16,
+  "min_known_button": 24,
+  "probability_gain": 0.002,
+  "attention_gain": 0.02,
+  "min_swap_coverage": 0.9,
+  "exact_margin": 0.005,
+  "bootstrap_seed": 766917,
+  "bootstrap_draws": 6000,
+  "model": "Train-only smoothed transition distributions over future buttons. Continue the parent 24-action vocabulary. Condition baseline on role and visible last action; condition further on the decoded earlier button. Combine likelihood ratio with the same trained lexical-current head at fixed weight 1. Evaluate table-only and current-table as distinct prespecified mechanism comparisons. Shared global learned transition tables and per-dialogue 64 B state are counted independently. Current question has only visible lexical data, role and latest action; neither labels, hidden scenario nor older text are present. Equal-capacity exact receipt uses same decoding and readout except for exact observed counts.",
+  "controls": "Correct history, strictly matched within current role and latest visible action swap, chronological freeze before the only archived action, zero and coordinate shuffle. Freeze and zero are identical by construction for this early-anchor experiment. Keep a direct table-only swap and no-history table as additional controls. Same original fixed NI-5 six-label release.",
+  "evaluation": "Development and test predictions sealed separately before reading observed labels. Dev-only monotonic temperature and action offset copied across each mechanism's interventions. Require joint Brier improvement >=.002, positive paired 95% lower bound and all projection seeds positive over both no-history and swapped-matched, at least .90 swap coverage. Check direct table mechanism separately with those same paired requirements. Attention and exact noninferiority from prior protocol, unchanged thresholds. Respect original scope: retrospective shadow replay of actual human workflow actions in a fictional service setting. Formal actions, new external action, true seven days and PS-06 independent."
+}

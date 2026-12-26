@@ -1,0 +1,13 @@
+{
+  "calibration.json": "ee70f84619342a89b95893ba8d748cab8bce158564b5a37cbe48b86e80d4099f",
+  "dev/forecasts": "219d2e589e8dffd615052dac494987b37c94f18e14492f49d4ce3c2f56c25d5d",
+  "dev/labels": "5455b84eda8d5b5cf4586c9a8eaea7117711cb7ea50664b30714485fbf8b7c67",
+  "model-101.npz": "f52ae2e92b797669feb20577ad5295b809a242ddb121bcad95aacbfabffcef2b",
+  "model-203.npz": "fc3dc55816cbd7caf3ad860a05cceb1ae3543a5039937db3f7cf5047114ec86e",
+  "model-307.npz": "8ba380a533c6b9a1c6d596ced4a09672fd13b90e4206d5fda8411fb7cfd11e7b",
+  "roster.json": "f290c214dfde020434243b8dba021eecd979c9e49a0f87ed5f9dc37b7e1ec74a",
+  "test/forecasts": "3d0f3eed2385c21f990917e5fd13e6f95ef4bb64c3f788cf7c8f68ebf35b6e44",
+  "test/labels": "6c4678ce9b559397d966870c8d999a49ab7f5428d88c931363b5b81b7c5c54f5",
+  "training.json": "f9dbd085eb7c314969858df3f52faceba0ef2c55f7dd38f89f173159bfd25708",
+  "verified.json": "9f41b5f3638ae650130ad34fdcc19e525d22661caa692ab4833995652e9eb997"
+}

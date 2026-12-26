@@ -1,0 +1,15 @@
+{
+  "batch_states_b": 6144,
+  "closed": 150,
+  "external_model_calls": 0,
+  "gpu": false,
+  "history_b": 64,
+  "host_peak_kib": 852380,
+  "model_b": 136704,
+  "prepare_fit_s": 14.078246024000691,
+  "question_b": 45312,
+  "result_b": 18304,
+  "total_cpu_s": 41.168305,
+  "wall_s": 41.06218245000491,
+  "worker_peak_kib": 852380
+}

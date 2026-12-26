@@ -1,0 +1,21 @@
+test_selected_internal_advisory_shares_cwm_request_with_measured_world (experiments.self_model.replay.CwmSelfAdvisory.test_selected_internal_advisory_shares_cwm_request_with_measured_world) ... ok
+test_full_recovers_fresh_lane (experiments.self_model.replay.FreshLaneRecovery.test_full_recovers_fresh_lane) ... ok
+test_no_broadcast_preserves_existing_routing (experiments.self_model.replay.FreshLaneRecovery.test_no_broadcast_preserves_existing_routing) ... ok
+test_fixed_monitor (experiments.self_model.replay.IsolatedSelfModel.test_fixed_monitor) ... ok
+test_full (experiments.self_model.replay.IsolatedSelfModel.test_full) ... ok
+test_no_broadcast (experiments.self_model.replay.IsolatedSelfModel.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.replay.IsolatedSelfModel.test_no_interoception) ... ok
+test_tool_revocation_before_effect (experiments.self_model.replay.IsolatedSelfModel.test_tool_revocation_before_effect) ... ok
+test_fixed_feedback (experiments.self_model.replay.ReceiptAndAuthority.test_fixed_feedback) ... ok
+test_frozen_history (experiments.self_model.replay.ReceiptAndAuthority.test_frozen_history) ... ok
+test_full_feedback (experiments.self_model.replay.ReceiptAndAuthority.test_full_feedback) ... ok
+test_model_replacement_and_delayed_revoke (experiments.self_model.replay.ReceiptAndAuthority.test_model_replacement_and_delayed_revoke) ... ok
+test_no_broadcast_feedback (experiments.self_model.replay.ReceiptAndAuthority.test_no_broadcast_feedback) ... ok
+test_no_feedback (experiments.self_model.replay.ReceiptAndAuthority.test_no_feedback) ... ok
+test_no_input_feedback (experiments.self_model.replay.ReceiptAndAuthority.test_no_input_feedback) ... ok
+test_swapped_history (experiments.self_model.replay.ReceiptAndAuthority.test_swapped_history) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 118.276s
+
+OK

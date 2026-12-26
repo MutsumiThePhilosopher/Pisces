@@ -1,0 +1,54 @@
+{
+  "exact_frozen_ni5_source": true,
+  "cases": [
+    {
+      "shadow": false,
+      "directions": [
+        "east"
+      ],
+      "results": [
+        [
+          "verified",
+          "verified"
+        ]
+      ],
+      "probability": null,
+      "authority": null
+    },
+    {
+      "shadow": true,
+      "directions": [
+        "east"
+      ],
+      "results": [
+        [
+          "verified",
+          "verified"
+        ]
+      ],
+      "probability": 0.0732121542096138,
+      "authority": null
+    },
+    {
+      "shadow": true,
+      "directions": [
+        "east",
+        "west"
+      ],
+      "results": [
+        [
+          "verified",
+          "verified"
+        ],
+        [
+          "verified",
+          "contradicted"
+        ]
+      ],
+      "probability": 0.0732121542096138,
+      "authority": null
+    }
+  ],
+  "host_presentations": 4,
+  "outside_model_calls": 0
+}

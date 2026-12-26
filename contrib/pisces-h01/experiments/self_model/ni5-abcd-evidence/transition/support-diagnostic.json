@@ -1,0 +1,57 @@
+{
+  "panels": {
+    "dev": {
+      "agent": {
+        "parent_used": {
+          "any_later_action": 581,
+          "eligible": 581,
+          "immediate_action": 125
+        },
+        "reserve": {
+          "any_later_action": 29,
+          "eligible": 188,
+          "immediate_action": 4
+        }
+      },
+      "customer": {
+        "parent_used": {
+          "any_later_action": 495,
+          "eligible": 495,
+          "immediate_action": 203
+        },
+        "reserve": {
+          "any_later_action": 26,
+          "eligible": 183,
+          "immediate_action": 1
+        }
+      }
+    },
+    "test": {
+      "agent": {
+        "parent_used": {
+          "any_later_action": 561,
+          "eligible": 561,
+          "immediate_action": 118
+        },
+        "reserve": {
+          "any_later_action": 42,
+          "eligible": 198,
+          "immediate_action": 2
+        }
+      },
+      "customer": {
+        "parent_used": {
+          "any_later_action": 463,
+          "eligible": 463,
+          "immediate_action": 192
+        },
+        "reserve": {
+          "any_later_action": 37,
+          "eligible": 193,
+          "immediate_action": 4
+        }
+      }
+    }
+  },
+  "scope": "post-settlement support audit only, no additional forecast comparison"
+}
