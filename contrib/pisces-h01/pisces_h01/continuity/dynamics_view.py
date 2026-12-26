@@ -130,10 +130,16 @@ def payload(j,ref,thread,allowed,*,include_self=False):
             row = _thread_action(j, e, detail, model, thread, allowed, operation.get("receipt"))
             if row and verified_publication(row.data) == operation["publication"]:
                 snapshot["publication"] = dict(operation["publication"], receipt=row.ref)
-                if storage := operation.get("publication_storage"):
-                    from .publication_storage import comparison
-                    if storage == comparison(j, row):
-                        snapshot["publication_storage"] = dict(storage, receipt=row.ref)
+        publications = model.get("storage_publications")
+        old_storage = operation.get("publication_storage") if publications is None else None
+        publication_ref = publications.get(thread) if publications is not None else (
+            operation.get("receipt") if old_storage else None)
+        if row := _thread_action(j, e, detail, model, thread, allowed, publication_ref):
+            from .publication_storage import comparison
+            storage = comparison(j, row)
+            if (storage and (publications is not None or old_storage == storage)
+                    and storage["observation"]["intent_ref"] in parents(e, detail)):
+                snapshot["publication_storage"] = dict(storage, receipt=row.ref)
         row = _thread_action(j, e, detail, model, thread, allowed, storage_refusal_ref(model, thread))
         if row and storage_refused(row.data):
             snapshot["storage_refusal"] = dict(reason="storage_exhausted", receipt=row.ref)
@@ -151,11 +157,12 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         if not x:return False
         data,n=x
         snapshot = data.get("self_snapshot", {})
-        if part.get("storage_refusal_omitted") is True and not snapshot.pop("storage_refusal", None):
-            return False
+        for key in ("publication_storage", "storage_refusal"):
+            if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
+                return False
         if hashed(data)!=part.get("hash") or view_lineage(data,n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
             return False
-        for key in ("publication", "storage_refusal"):
+        for key in ("publication", "publication_storage", "storage_refusal"):
             if not (proof := snapshot.get(key)):
                 continue
             row = _scoped_action(g.j, proof["receipt"])
@@ -170,9 +177,11 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
     except (ValueError,KeyError,TypeError):
         return False
     if include_self and before_dispatch:
-        from .self_model import desktop_capability, storage_refusal_current
+        from .self_model import desktop_capability, storage_publication_current, storage_refusal_current
         if (proof := snapshot.get("storage_refusal")) and not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
             raise SelfSnapshotChanged("storage_refusal_expired")
+        if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
+            raise SelfSnapshotChanged("storage_publication_superseded")
         desktop, scope = desktop_capability(g)
         claimed = data["self_snapshot"]["instruments"]["desktop"]
         if claimed != _desktop_for_thread(desktop, scope, thread):
@@ -204,12 +213,19 @@ def present(g,thread,allowed,*,include_self=False):
         from .self_model import storage_refusal_current
         if omit_refusal := not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
             del snapshot["storage_refusal"]
+    omit_publication = False
+    if proof := snapshot.get("publication_storage"):
+        from .self_model import storage_publication_current
+        if omit_publication := not storage_publication_current(g, thread, proof["receipt"]):
+            del snapshot["publication_storage"]
     part=dict(kind="h02_state",thread=thread,refs=[row.ref],hash=hashed(data),
               lineage=view_lineage(data,n),domains=list(row.domains))
     if include_self:
         part["self_snapshot"] = True
     if omit_refusal:
         part["storage_refusal_omitted"] = True
+    if omit_publication:
+        part["publication_storage_omitted"] = True
     try:
         return (data,part) if live(g,part,thread,allowed,before_dispatch=True) else None
     except SelfSnapshotChanged:

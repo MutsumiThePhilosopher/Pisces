@@ -219,11 +219,19 @@ def assess(g, opening, occupancy):
         roots.extend(operation["effect"].get("refs", ()))
         if storage := operation.get("publication_storage"):
             roots.append(storage["observation"]["intent_ref"])
-    storage_refusals = {}
+    storage_refusals, storage_publications = {}, {}
     if j._domain == "synthetic":
+        from .publication_storage import comparison
+        seen_threads = set()
         for event, row in _recent_actions(g):
+            thread = row.data["thread"]
             if storage_refused(row.data) and storage_refusal_current(j, event):
-                storage_refusals.setdefault(row.data["thread"], row.ref)
+                storage_refusals.setdefault(thread, row.ref)
+            if not g.cfg.self_no_feedback and thread not in seen_threads:
+                seen_threads.add(thread)
+                if storage := comparison(j, row):
+                    storage_publications[thread] = row.ref
+                    roots.extend((row.ref, storage["observation"]["intent_ref"]))
         roots.extend(storage_refusals.values())
 
     host = getattr(g, "self_model_host", None)
@@ -271,6 +279,8 @@ def assess(g, opening, occupancy):
                                      control="none", available=None),
                  fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
                  next_call_permits=max(0, left - 1) if left else None, demand=demand)
+    if j._domain == "synthetic":
+        model["storage_publications"] = storage_publications
     if storage_refusals:
         model["storage_refusals"] = storage_refusals
     return model, list(dict.fromkeys(roots))
@@ -455,6 +465,16 @@ def _recent_actions(g):
         if not unit or unit.data.get("fence") != row.data["fence"]:
             continue
         yield event, row
+
+
+def storage_publication_current(g, thread, ref):
+    """Only the newest bounded terminal of the same task can carry feedback."""
+    if g.cfg.self_no_feedback:
+        return False
+    for _, row in _recent_actions(g):
+        if row.data["thread"] == thread:
+            return row.ref == ref
+    return False
 
 
 def recent_operation(g):
