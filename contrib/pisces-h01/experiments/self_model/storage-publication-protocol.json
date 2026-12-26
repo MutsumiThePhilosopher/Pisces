@@ -1,0 +1,20 @@
+{
+  "baseline": "6d7701c478ea812d06f1300893920376df8d4814",
+  "scenario": "trusted destination preparation on private tmpfs",
+  "tmpfs_bytes": 100663296,
+  "target_free_bytes": 1048576,
+  "payload_bytes": 2097152,
+  "arms": {
+    "actual_enospc": {"errno": 28, "state": "cancelled", "exit": 0, "reason": "storage_exhausted", "publish": false},
+    "worker_exit": {"errno": null, "state": "failed", "exit": 75, "reason": "command_error", "publish": false},
+    "normal": {"errno": null, "state": "finished", "exit": 0, "reason": null, "publish": true}
+  },
+  "requirements": {
+    "same_owner": true,
+    "original_content_and_inode_on_failure": true,
+    "pending_path_count": 0,
+    "successful_subsequent_publications": 1,
+    "post_stop_requests": 0,
+    "external_model_calls": 0
+  }
+}
