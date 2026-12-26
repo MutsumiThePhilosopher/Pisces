@@ -1,7 +1,7 @@
 """Opt-in H02 owner adapter. One existing journal, no independent timer."""
 from dataclasses import asdict, replace
 from ..codec import key
-from .journal import change
+from .journal import change, parents
 from .dynamics import (SCHEMA, MAX_DT, MAX_NODES, MAX_EDGES, MAX_FEEDBACK, Profile,
                        State, Node, Edge, Observation, Option, advance, assimilate,
                        nominate, sync_nodes, forecast, regulation_cost)
@@ -248,20 +248,37 @@ class DynamicsOwner:
             return s
 
     def prediction(self,s,outcome):
-        """Known same-thread wall occupation is an upper bound, not model time.
+        """Signed same-thread occupation is an upper bound, not model time.
         No receipt or incomparable measurements => unknown prediction.
         """
-        if self.g.cfg.h02_local_only or s.load is None: return None
-        rows=[]
-        for u in self.g.ledger.current().values():
-            d=u.data
-            if (d.get("thread")!=outcome.thread or d.get("state")!="completed"
-                    or d.get("accounting")!="known" or d.get("role")!="monolith" or d.get("presented") is None
-                    or type(d.get("ended_at")) is not int or type(d.get("presented")) is not int):
+        g, j = self.g, self.j
+        if g.cfg.h02_local_only or s.load is None:
+            return None
+        owner = j.boot, j.epoch, j.grant
+        fence = g.controls.fence("monolith")
+        limit = min(300., g.controls.left() / 1000)
+        rows = []
+        for unit in g.ledger.current().values():
+            d = unit.data
+            terminal = j.events[unit.ref]
+            if (d.get("thread") != outcome.thread or d.get("state") != "completed"
+                    or d.get("accounting") != "known" or d.get("role") != "monolith"
+                    or type(d.get("presented")) is not int or d.get("fence") != fence
+                    or terminal["kind"] != "compute.terminal"
+                    or (terminal["boot"], terminal["epoch"], terminal["grant"]) != owner):
                 continue
-            duration=(d["ended_at"]-d["presented"])/1000
-            if 0<duration<=min(300.,self.g.controls.left()/1000):
-                rows.append((d["ended_at"],duration,u.ref))
+            sources = parents(terminal, j.detail(unit.ref))
+            if len(sources) != 1:
+                continue
+            start_ref, = sources
+            start = j.events[start_ref]
+            if (start["kind"] != "input.presented"
+                    or (start["boot"], start["epoch"], start["grant"]) != owner
+                    or j.detail(start_ref)["facts"].get("request") != d["request"]):
+                continue
+            duration = (terminal["elapsed_ms"] - start["elapsed_ms"]) / 1000
+            if 0 < duration <= limit:
+                rows.append((terminal["seq"], duration, unit.ref))
         if not rows: return None
         rows=sorted(sorted(rows)[-8:],key=lambda x:x[1])
         sample=rows[len(rows)//2]
