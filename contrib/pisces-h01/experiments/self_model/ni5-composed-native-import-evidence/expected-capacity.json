@@ -1,0 +1,32 @@
+{
+  "packages": {
+    "ceiling_bytes_saved": 7049322,
+    "ceiling_reads_saved": 540,
+    "correct_bytes_saved": 7018261,
+    "correct_reads_saved": 251,
+    "empty_bytes": 94625712,
+    "empty_reads": 4806,
+    "solo_bytes_saved": 6973148,
+    "solo_reads_saved": 260,
+    "trials": 108,
+    "upper_over_zero_bytes": 3520746,
+    "upper_over_zero_reads": 432,
+    "zero_unpriced_bytes_saved": 3528576,
+    "zero_unpriced_reads_saved": 108
+  },
+  "stdlib": {
+    "ceiling_bytes_saved": 6150276,
+    "ceiling_reads_saved": 558,
+    "correct_bytes_saved": 5821162,
+    "correct_reads_saved": 558,
+    "empty_bytes": 9357012,
+    "empty_reads": 648,
+    "solo_bytes_saved": 5098034,
+    "solo_reads_saved": 421,
+    "trials": 108,
+    "upper_over_zero_bytes": 1048950,
+    "upper_over_zero_reads": 18,
+    "zero_unpriced_bytes_saved": 5101326,
+    "zero_unpriced_reads_saved": 540
+  }
+}

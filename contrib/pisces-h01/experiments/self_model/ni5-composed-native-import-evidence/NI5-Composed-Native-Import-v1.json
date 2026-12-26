@@ -1,0 +1,22 @@
+{
+  "study":"NI5-Composed-Native-Import-v1",
+  "worlds":{"stdlib":["arithmetic","ledger","plist","statistics"],"packages":["model","yaml","requirement","address"]},
+  "traced_roots":{"stdlib":["decimal","fractions","numbers","statistics","sqlite3","plistlib","xml"],"packages":["pydantic","pydantic_core","annotated_types","typing_inspection","yaml","packaging","yarl","multidict","propcache"]},
+  "seeds":[101,203,307],
+  "catalog_variants":[0,1],
+  "past_variants":[2,3,4,5,6,7,8,9],
+  "target_variants":[40,41,42,43,44,45],
+  "archive_bytes":64,
+  "payload_budget":65536,
+  "capacity_quantum":256,
+  "inventory_limit":24,
+  "bootstrap_draws":6000,
+  "bootstrap_seed":635100,
+  "minimum_gain":0.05,
+  "noninferior_margin":0.025,
+  "background_price":0.3333333333333333,
+  "posterior_sharpness":12,
+  "design":"Freeze four single-operation prototypes per interpreter environment from genuine early operations. Enumerate six previously uncalibrated pair unions using 1-(1-a)(1-b). Archive six actual earlier pair operations and two matched background operations; target pair operations use disjoint later parameters, native execution first follows action commitment. Target pair identity is absent from the anonymous readout. Interpreters execute both public operations in one process and count the actual union of inspected source imports. No fit, GPU, model API or production.",
+  "controls":"Both components of correct and literal readout use the same primary pair atlas. Near swap shares one operand along the fixed balanced cycle 01→02→03→13→23→12→01; a separate disjoint complement is included. Histories have identical chronology, background, size and current-visible catalogue. Same-sample controls include frozen half, lane shuffle, zero, unpriced zero, and a single-profile softness head computed on the same anonymized state. The no-history pair prior is the uniform mixture across all six pair candidates. Empty native cache is also settled.",
+  "metrics":"All cost and timing contracts are inherited from NI5-Native-Context-Atlas-v1, using 64 KiB cap and one-third prewarm cost. Strict front-byte and native-read gains require at least five percentage points, positive paired lower interval and positive individual seed directions versus zero, unpriced zero, near swap and shuffle; both same-capacity literal margins 2.5 points. Disjoint swap and solo modes are diagnostic. Bootstrap whole pair identity and state explicitly that pairs overlap primitives and do not represent independent unseen software libraries. Score pair recognition and Brier separately. Report combined bytes versus empty. Official action, PS06, seven-day migration remain NOT_RUN."
+}
