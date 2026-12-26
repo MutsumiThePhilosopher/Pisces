@@ -1,9 +1,12 @@
 {
+  "arcserver_offline_wall_ms": 8629,
+  "binder_delta_sha256": "033b48b89cfaf98b325abadc1be282b592bd6437f813b38d0ae3bb3f5b4b5d8a",
   "external_calls": 0,
+  "failed_projection_commit": "76a8b0d4fa9ce9b18410dc60562c1d9205d69f1b",
   "formal_cases": 0,
   "opening_sha256": "5f1070d4f509ceacea228219a626aa241322091f1cac28e11e586785294a7da0",
   "program_commit": "6bc0d36e1582579a6145907b415bdaa3a0d7aac9",
-  "release_commit": "76a8b0d4fa9ce9b18410dc60562c1d9205d69f1b",
+  "release_commit": "1d2a10d2f60e2df84820969e1910762560ad71a5",
   "release_delta_sha256": "2635b4bc9a149abc36b0a44bfa166ebaba134f64322530b6f58829f6353d3b6a",
   "runs": {
     "candidate": "elapsed=42.847 user=32.067 sys=10.097",
