@@ -186,13 +186,13 @@ def desktop_capability(g):
 
 
 def permit_available(grant, name, ledger, choices):
-    """Read recorded permit and peak quote headroom for a monolith request."""
+    """Check for a supported monolith choice with permit and peak quote headroom."""
     profile = grant.backends[name]
     lane = ledger["providers"][name]
-    if (lane["left"] <= 0 or ledger["remaining"] <= 0 or ledger["pending"]
+    if (choices is None or lane["left"] <= 0 or ledger["remaining"] <= 0 or ledger["pending"]
             or "monolith" not in grant.enabled_roles(name)):
         return False
-    return (profile.cost_cap is None or choices is None
+    return (profile.cost_cap is None
             or lane["committed"] + profile.price(profile.max_input, choices["receive"]) <= profile.cost_cap)
 
 
