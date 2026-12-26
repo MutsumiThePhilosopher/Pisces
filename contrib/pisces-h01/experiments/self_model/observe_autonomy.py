@@ -47,7 +47,8 @@ RELAY_DIAGNOSTICS = {
     "feedback_scope", "grant_scope", "history_scope", "native_model_pin", "permit_unavailable",
     "reconciliation_required", "role_binding", "role_stopped", "run_changed", "run_required", "session_unavailable",
     "source_scope", "stale_before_dispatch", "stale_observation_readset", "stale_revision", "time_margin",
-    "workspace_scope", "unit_domain", "source_domain", "provider_role", "provider_domain", "operator_stop",
+    "workspace_scope", "unit_domain", "source_domain", "provider_role", "provider_domain", "provider_unverified",
+    "operator_stop",
     "drain_before_admission", "presentation_scope", "packet_scope", "request_scope", "TypeError", "ValueError",
     "KeyError", "TimeoutError", "PermissionError", "FileNotFoundError", "OSError",
 }

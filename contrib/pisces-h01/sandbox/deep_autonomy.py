@@ -210,7 +210,8 @@ async def controller(native, control, *, live, paired_b9=False):
         kind, content = wire.read(source)
         require(kind == b"O", "b9_opening_frame")
         b9_case = b9_flash.opening(content, launch["opening_sha256"])
-    link = wire.Pipe(source, sink, grant, live=live)
+    link = wire.Pipe(source, sink, grant, live=live,
+                     paired_opening=launch.get("opening_sha256"))
     result = await run_owner(native, control, grant, DeepSeek(grant.backends["deepseek"], link), seconds,
                              lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()),
                              help_pilot=help_pilot, b9_case=b9_case)

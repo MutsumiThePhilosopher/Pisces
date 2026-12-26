@@ -178,18 +178,29 @@ def unit_command(seconds):
 
 class Pipe:
     """The isolated control process has a paired binary pipe, not sockets to an API or login."""
-    def __init__(self,source,sink,grant,*,live):
+    def __init__(self,source,sink,grant,*,live,paired_opening=None):
         self.source,self.sink=source,sink
         self.bound=grant.fingerprint
         self.external=live
+        self.paired_opening=digest(paired_opening) if paired_opening is not None else None
         self.closed=False
         self.units=0
         self.limit=grant.calls
 
     def approved(self,grant):
-        return (not self.closed and grant.fingerprint==self.bound and grant.purpose=="synthetic"
+        eligible = (not self.closed and grant.fingerprint==self.bound and grant.purpose=="synthetic"
                 and grant.primary=="deepseek" and set(grant.backends)=={"deepseek"}
-                and not grant.web_reads and not grant.paired_dm and not grant.auxiliary)
+                and not grant.web_reads and not grant.auxiliary)
+        if not eligible:
+            return False
+        if self.paired_opening is None:
+            return not grant.paired_dm
+        # The standalone sealed controller supplies this digest only after
+        # validating the frozen opening and the exact synthetic B9 grant.
+        profile = grant.backends["deepseek"]
+        return (grant.paired_dm and grant.event_dm and not grant.followups and grant.initiative_limit==1
+                and profile.model==MODEL and profile.mode=="tools"
+                and profile.domains==("synthetic",) and profile.roles==("monolith",))
 
     async def exchange(self,request,body,profile,opts,fence,sent,feed):
         require(not self.closed and self.units<self.limit,"pipe_closed")
