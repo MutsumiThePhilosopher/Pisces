@@ -12,9 +12,10 @@ def score(trace, plan):
     for row in rows:
         name = row["arm"]
         checks = {
-            key: row[key] == value for key, value in plan["arms"][name].items() if key != "sent"
+            key: row[key] == value for key, value in plan["arms"][name].items() if key not in ("sent", "after")
         }
         checks.update(
+            after=row["after"] in plan["arms"][name]["after"],
             sent=row["sent"]["value"] == plan["arms"][name]["sent"],
             wire=bool(row["sent"]["source"]) and row["sent"]["source"] == row["cursor"]
                 and row["compiled"] == row["sent"]["value"] and row["sent"]["authority"] is None,
