@@ -32,7 +32,8 @@ def score(trace):
           and immediate["detail"]["sha256"]==same["detail"]["sha256"]!=changed["detail"]["sha256"]
           and immediate["inode"]!=same["inode"]
           and len({item["ref"] for item in (before, immediate, same, changed)})==4
-          and all(item["producer"]=="observer" and not item["causal_refs"]
+          and all(item["producer"]=="observer" and item["mode"]=="actual"
+                  and item["branch"]==positive["root"] and item["causal_refs"]==[positive["root"]]
                   for item in (before, immediate, same, changed))
           and positive["readback_links"]==[None]*4, "readback alone was treated as action origin, or control missing")
     expected = dict(kind="verified_broker_publication", files=2, directories=1)

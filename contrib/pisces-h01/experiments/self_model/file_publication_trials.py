@@ -1,11 +1,13 @@
 """Exercise the existing Broker and signed readbacks with synthetic files."""
 import asyncio
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
 from shlex import quote
 from unittest.mock import patch
 
+from continuity_fixture import Provider
 from test_managed_native import bash
 
 from pisces_h01 import events
@@ -14,7 +16,7 @@ from pisces_h01.continuity.journal import parents, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.self_model import directly_read_effect, recent_operation
 
-from .replay import ResearchFixture
+from .replay import ResearchFixture, config
 
 
 class FilePublicationTrials(ResearchFixture):
@@ -37,7 +39,8 @@ class FilePublicationTrials(ResearchFixture):
             ident = runtime.probe(self.target.name, "state")
             record = events.verify(self.control, runtime.store.adapter.original(runtime.db, ident))
         return dict(ref=ident, detail=record["payload"]["detail"], producer=record["producer"],
-                    causal_refs=record["causal_refs"], inode=self.target.stat().st_ino)
+                    causal_refs=record["causal_refs"], inode=self.target.stat().st_ino,
+                    branch=record["branch_id"], mode=record["mode"])
 
     def project(self, gate):
         self.clock.advance(5)
@@ -106,7 +109,7 @@ class FilePublicationTrials(ResearchFixture):
             async with self.environment("full") as (journal, _, gate, provider):
                 generation = dict(old=old_epoch, new=journal.epoch, present=self.project(gate)["operation"],
                                   calls=len(provider.calls), replay=replay(self.control).checksum() == journal.checksum())
-            self.save(dict(case="publication", action=origins, projections=projections,
+            self.save(dict(case="publication", root=self.control.root, action=origins, projections=projections,
                           observations=[first, post, same, altered], readback_links=readback_links,
                           shape_controls=controls, after_revocation=revoked, generation=generation,
                           signed_replay_matches=settled, local_calls=used, external_model_calls=0))
@@ -117,7 +120,9 @@ class FilePublicationTrials(ResearchFixture):
         async def run():
             path=quote(str(self.target.relative_to(self.native.work)))
             command=f"printf %s '{{\"state\":\"discard-me\"}}' > {path}\nexit 7"
-            async with self.environment("full", calls=1) as (journal, thread, gate, provider):
+            alternate, = config("full")["extra"]
+            one_call = Provider(replace(alternate.profile, limit=1))
+            async with self.environment("full", calls=1, extra=(one_call,)) as (journal, thread, gate, provider):
                 before = self.observe()
                 await self.execute(gate, provider, thread, command)
                 after = self.observe()
