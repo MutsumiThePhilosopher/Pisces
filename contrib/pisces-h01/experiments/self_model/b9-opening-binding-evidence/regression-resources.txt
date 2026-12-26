@@ -1,0 +1,13 @@
+test_command_line_keeps_incomplete_arm_and_private_keys_separate (experiments.self_model.b9_panel_trials.B9PanelTrials.test_command_line_keeps_incomplete_arm_and_private_keys_separate) ... ok
+test_copied_grant (experiments.self_model.b9_panel_trials.B9PanelTrials.test_copied_grant) ... ok
+test_frozen_original_denominators (experiments.self_model.b9_panel_trials.B9PanelTrials.test_frozen_original_denominators) ... ok
+test_graded_failure_remains_distinct_from_missing (experiments.self_model.b9_panel_trials.B9PanelTrials.test_graded_failure_remains_distinct_from_missing) ... ok
+test_omitted_case_and_opening_swap (experiments.self_model.b9_panel_trials.B9PanelTrials.test_omitted_case_and_opening_swap) ... ok
+test_partial_original_roster_uses_real_offline_projections (experiments.self_model.b9_panel_trials.B9PanelTrials.test_partial_original_roster_uses_real_offline_projections) ... ok
+test_pending_delivery_cannot_count_as_silence (experiments.self_model.b9_panel_trials.B9PanelTrials.test_pending_delivery_cannot_count_as_silence) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.073s
+
+OK
+elapsed=0.189 user=0.138 sys=0.051

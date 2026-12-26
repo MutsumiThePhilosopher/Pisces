@@ -1,0 +1,8 @@
+test_opening_and_blind_handoff (experiments.self_model.b9_opening_binding_trials.OpeningBindingTrials.test_opening_and_blind_handoff) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.147s
+
+OK
+Reaped 6 adopted children
+elapsed=11.614 user=8.287 sys=2.696

@@ -1,0 +1,47 @@
+{
+  "checks": {
+    "bound": {
+      "credited": 1,
+      "reasons": {
+        "missing_case": 17
+      },
+      "result": "INCOMPLETE"
+    },
+    "missing_proof": {
+      "credited": 1,
+      "reasons": {
+        "missing_case": 17
+      },
+      "result": "INCOMPLETE"
+    },
+    "opening_omitted": {
+      "credited": 1,
+      "reasons": {
+        "missing_case": 17
+      },
+      "result": "INCOMPLETE"
+    },
+    "wrong_count": {
+      "credited": 1,
+      "reasons": {
+        "missing_case": 17
+      },
+      "result": "INCOMPLETE"
+    }
+  },
+  "engineering": "FAIL",
+  "events": 2,
+  "external_messages": 0,
+  "external_requests": 0,
+  "failures": [
+    "missing_proof",
+    "wrong_count",
+    "opening_omitted"
+  ],
+  "formal_B9": "NOT_RUN",
+  "misbindings": {
+    "other_grant": "no_opening_presentation",
+    "wrong_digest": "prepared_binding",
+    "wrong_order": "frozen_opening_mismatch"
+  }
+}

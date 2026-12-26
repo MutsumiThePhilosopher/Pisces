@@ -13,6 +13,8 @@ python3 -B experiments/self_model/review_b9_panel.py "$AUTHORIZED_PREPARED" "$PR
 
 退出码 0 表示完整输入已过数值门槛，1 表示证据不全或门槛不满足，2 表示清单或输入格式有问题。`THRESHOLDS_MET` 只表示评审输入中的计数过门。运行方式及正式结论由独立评审确认。[单案证据](B9-CASE-RECEIPTS.zh.md) · [二号盲评准备包](https://drive.google.com/file/d/1ru4qe-VNnNuDl8yg8EWiX0rlx6UkHQvz/view)
 
+二号的开场核对工具与汇总器已对接。正式案可在本地用 `--require-native-opening` 要求逐条绑定首次呈现。该模式保留原评审门槛和分母。[验收命令与冷复跑](B9-OPENING-BINDING.zh.md)
+
 ## 复验结果
 
 同一组七项测试在开发树和干净 Git 归档通过，评分逐字节一致。把先前三份断网原生轨迹接入模拟清单后，各组只获得 1/6，另 15 案保持缺测。替换开场、复用授权和未决静默均无法取得通过。阈值顶点和明确失败用纯合成评审行验证。CLI 核对未输出原案例编号、开场摘要、评审键和授权标识。
