@@ -1,7 +1,6 @@
 """Read and replace synthetic files with the production staging path under real RLIMIT_AS."""
 from contextlib import contextmanager
 import json
-import os
 from pathlib import Path
 import resource
 from tempfile import TemporaryDirectory
@@ -99,16 +98,21 @@ class StageMemory(TestCase):
                 with self.assertRaisesRegex(Rejected, "stage_size"):
                     stage.content(target)
 
+                plain = stage.plain_file
                 for change in (b"x" * 32, b"x" * 8):
                     with self.subTest(size=len(change)):
                         target.write_bytes(b"x" * 16)
 
-                        def modified_after_stat(fd):
-                            sample = os.fstat(fd)
-                            target.write_bytes(change)
-                            return sample
+                        @contextmanager
+                        def mutate_before_read(path):
+                            with plain(path) as stream:
+                                def read(n):
+                                    target.write_bytes(change)
+                                    return stream.read(n)
 
-                        with patch.object(stage, "os", SimpleNamespace(fstat=modified_after_stat)):
+                                yield SimpleNamespace(fileno=stream.fileno, read=read)
+
+                        with patch.object(stage, "plain_file", mutate_before_read):
                             with self.assertRaisesRegex(Rejected, "file_readset_changed"):
                                 stage.content(target)
 
