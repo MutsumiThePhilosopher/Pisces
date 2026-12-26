@@ -531,16 +531,20 @@ def recall_bindings(j,hit):
     return sources,claims,intentions
 
 
-def publication(board,ident,row,thread=None):
+def publication(board,ident,row,thread=None, *, retired_sample=False):
     """Verify a narrow immutable certificate against the single current local board."""
     j,g=board.j,board.g
     selected=j.get("cursor","board")
-    if not (row and selected and ident in selected.data["selected"]):
+    if not (row and selected and (retired_sample or ident in selected.data["selected"])):
         return None
     binding=row.data.get("publication")
-    if not binding or selected.data.get("publications",{}).get(ident)!=binding:
+    if not binding or not retired_sample and selected.data.get("publications",{}).get(ident)!=binding:
         return None
     content=row.data["content"]
+    if retired_sample:
+        from .self_model import sampled_notice
+        if not sampled_notice(content):
+            return None
     if content["kind"]=="common_recall":
         if not isinstance(binding,dict) or thread not in binding:
             return None
@@ -578,7 +582,7 @@ def publication(board,ident,row,thread=None):
     return ref,event["domains"]
 
 
-def eligible(board, ident, row, thread, role, allowed, *, check_sample=True):
+def eligible(board, ident, row, thread, role, allowed, *, check_sample=True, retired_sample=False):
     if row and row.data["content"]["kind"]=="association" and ident!=key("access",row.data["content"]["target"]):
         return False  # a raw pointer cannot nominate under a second identifier
     if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
@@ -587,7 +591,7 @@ def eligible(board, ident, row, thread, role, allowed, *, check_sample=True):
             and source_current(board,row.data["content"],thread,check_sample=check_sample)):
         return False
     if board.g.cfg.common_projection:
-        proof=publication(board,ident,row,thread)
+        proof=publication(board,ident,row,thread,retired_sample=retired_sample)
         return bool(proof and set(proof[1])<=set(allowed))
     return scope(board.g)<=set(allowed)
 
@@ -738,30 +742,51 @@ def published_world_live(board,e,refs):
         return True
 
 
+def _only_advice_retired(j, prior_ref, current, retired):
+    """For a full-board packet, its election may only lose the captured advice."""
+    event = j.events.get(prior_ref)
+    if not (retired and event and event["kind"] in ("workspace.broadcast", "workspace.selected")
+            and event["boot"] == j.boot and event["epoch"] == j.epoch and event["grant"] == j.grant):
+        return False
+    prior = next((change["data"] for change in j.detail(prior_ref)["changes"]
+                  if change["collection"] == "cursor" and change["id"] == "board"), None)
+    return bool(prior and retired <= set(prior["selected"])
+                and [ident for ident in prior["selected"] if ident not in retired] == current.data["selected"])
+
+
 def live(board,e,part, *, presented=None, report_snapshot_change=False):
-    """Same common generation and the exact authorized selected carriers."""
+    """Validate selected carriers and any already presented retired sensor advice."""
     j,g=board.j,board.g
     with j._mutex:
         selected=j.get("cursor","board")
         scoped=part.get("common_projection") is True
         if not (g.common_attention and selected and scoped==g.cfg.common_projection):
             return False
-        if not scoped and not (part["common_board"]==selected.ref and part["refs"][-1]==selected.ref
-                               and set(part["domains"])==scope(g)):
+        changed = not scoped and part["common_board"] != selected.ref
+        if not scoped and not (part["refs"][-1] == part["common_board"] and set(part["domains"]) == scope(g)):
+            return False
+        if changed and presented is not True:
             return False
         allowed=set(part["domains"])
         if scoped:
             authorized=reader_scope(board,e)
             if not authorized or not allowed<=authorized:
                 return False
-        seen,expected=set(),set()
-        from .self_model import sampled_notice_current
+        seen,expected,retired=set(),set(),set()
+        from .self_model import sampled_notice, sampled_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
-            if (ident in seen or ident not in selected.data["selected"]
-                    or not eligible(board,ident,row,e["thread"],e["role"],allowed,check_sample=presented is None)
-                    or carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[1]!=proof):
+            retired_sample = ident not in selected.data["selected"]
+            if retired_sample and not (presented is True and row and sampled_notice(row.data["content"])
+                                       and not sampled_notice_current(g, row.data["content"])):
+                return False
+            if ident in seen or not eligible(board, ident, row, e["thread"], e["role"], allowed,
+                                             check_sample=presented is None, retired_sample=retired_sample):
+                return False
+            signed = publication(board, ident, row, e["thread"], retired_sample=retired_sample) if scoped else None
+            card, binding = carrier(ident, row, e["thread"], signed)
+            if binding != proof:
                 return False
             # Validate the exact signed carrier and its authorization first.
             # A replacement sample can then withdraw an unsent request, while
@@ -772,7 +797,11 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
                     raise SelfSnapshotChanged("sampled_notice_changed")
                 return False
             seen.add(ident)
-            expected.update(carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[0]["refs"])
+            expected.update(card["refs"])
+            if retired_sample:
+                retired.add(ident)
+        if changed and not _only_advice_retired(j, part["common_board"], selected, retired):
+            return False
         return bool(seen and set(part["refs"] if scoped else part["refs"][:-1])==expected)
 
 
