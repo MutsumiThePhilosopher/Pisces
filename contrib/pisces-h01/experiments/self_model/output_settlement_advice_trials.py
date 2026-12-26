@@ -87,6 +87,7 @@ class OutputSettlementAdvice(FilePublicationFixture):
 
                 provider.respond = respond
                 async with Host(g, self.native) as host:
+                    self.assertIsNotNone(await asyncio.to_thread(g.dynamics.tick, "idle"))
                     for _ in PLAN["history"]:
                         await host.step(history)
                         self.clock.advance(3)
