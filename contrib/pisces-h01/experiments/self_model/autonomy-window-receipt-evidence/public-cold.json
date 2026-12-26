@@ -1,0 +1,102 @@
+{
+  "arms": {
+    "aligned": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [],
+        "matched": 1,
+        "permits_remaining": 0,
+        "status": "MATCHED"
+      }
+    },
+    "duplicate_terminal": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "observer_scope",
+          "terminal_identity"
+        ],
+        "matched": 1,
+        "permits_remaining": 0,
+        "status": "MISMATCH"
+      }
+    },
+    "missing_trace": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "observer_missing"
+        ],
+        "matched": 0,
+        "permits_remaining": null,
+        "status": "UNAVAILABLE"
+      }
+    },
+    "unsigned_close": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "closure_sequence"
+        ],
+        "matched": 1,
+        "permits_remaining": null,
+        "status": "MISMATCH"
+      }
+    },
+    "wrong_closure": {
+      "accepted": false,
+      "phase": "money_limit",
+      "report": {
+        "findings": [
+          "close_reason"
+        ],
+        "matched": 1,
+        "permits_remaining": 0,
+        "status": "MISMATCH"
+      }
+    },
+    "wrong_request": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "terminal_identity"
+        ],
+        "matched": 0,
+        "permits_remaining": 0,
+        "status": "MISMATCH"
+      }
+    },
+    "wrong_role": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "terminal_binding"
+        ],
+        "matched": 0,
+        "permits_remaining": 0,
+        "status": "MISMATCH"
+      }
+    },
+    "wrong_usage": {
+      "accepted": false,
+      "phase": "native_capacity",
+      "report": {
+        "findings": [
+          "terminal_usage"
+        ],
+        "matched": 0,
+        "permits_remaining": 0,
+        "status": "MISMATCH"
+      }
+    }
+  },
+  "engineering": "PASS",
+  "failures": [],
+  "paid_run": "NOT_RUN"
+}

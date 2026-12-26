@@ -1,0 +1,57 @@
+{
+  "arms": {
+    "aligned": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "duplicate_terminal": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "missing_trace": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "unsigned_close": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "wrong_closure": {
+      "accepted": true,
+      "phase": "money_limit",
+      "report": null
+    },
+    "wrong_request": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "wrong_role": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    },
+    "wrong_usage": {
+      "accepted": true,
+      "phase": "native_capacity",
+      "report": null
+    }
+  },
+  "engineering": "FAIL",
+  "failures": [
+    "aligned",
+    "aligned:closure",
+    "wrong_request",
+    "wrong_usage",
+    "wrong_role",
+    "wrong_closure",
+    "duplicate_terminal",
+    "unsigned_close",
+    "missing_trace"
+  ],
+  "paid_run": "NOT_RUN"
+}
