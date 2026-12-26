@@ -1,0 +1,372 @@
+{
+  "cells": {
+    "article/shift": {
+      "activation": 0.62109375,
+      "brier": {
+        "beta": 0.22189642562485715,
+        "candidate": 0.14800125766338842,
+        "delta": 0.09931235922326201,
+        "exact_gate": 0.14800125766338842,
+        "frozen": 0.3345361278534015,
+        "shuffle": 0.22172563792175481,
+        "swap": 0.3300371609654582,
+        "tail": 0.10758463412882217,
+        "zero": 0.25
+      },
+      "brier_beta_increase": {
+        "gain": -0.07389516796146864,
+        "hi": -0.06759302498061905,
+        "lo": -0.08042060133066557,
+        "pairs": 256
+      },
+      "gates": {
+        "causal": true,
+        "exploratory_tail": false,
+        "shift": false
+      },
+      "hit": {
+        "beta": 0.138671875,
+        "candidate": 0.66015625,
+        "delta": 0.908203125,
+        "exact_gate": 0.66015625,
+        "frozen": 0.005859375,
+        "shuffle": 0.146484375,
+        "swap": 0.0,
+        "tail": 0.931640625,
+        "zero": 0.248046875
+      },
+      "hit_effect": {
+        "beta": {
+          "gain": 0.521484375,
+          "hi": 0.568359375,
+          "lo": 0.474609375,
+          "pairs": 256
+        },
+        "delta": {
+          "gain": -0.248046875,
+          "hi": -0.203125,
+          "lo": -0.294921875,
+          "pairs": 256
+        },
+        "exact_gate": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "frozen": {
+          "gain": 0.654296875,
+          "hi": 0.701171875,
+          "lo": 0.60546875,
+          "pairs": 256
+        },
+        "shuffle": {
+          "gain": 0.513671875,
+          "hi": 0.560546875,
+          "lo": 0.466796875,
+          "pairs": 256
+        },
+        "swap": {
+          "gain": 0.66015625,
+          "hi": 0.70703125,
+          "lo": 0.61328125,
+          "pairs": 256
+        },
+        "tail": {
+          "gain": -0.271484375,
+          "hi": -0.228515625,
+          "lo": -0.314453125,
+          "pairs": 256
+        },
+        "zero": {
+          "gain": 0.412109375,
+          "hi": 0.466796875,
+          "lo": 0.35546875,
+          "pairs": 256
+        }
+      }
+    },
+    "article/stable": {
+      "activation": 0.0,
+      "brier": {
+        "beta": 0.059931537671515475,
+        "candidate": 0.059931537671515475,
+        "delta": 0.07044938225374985,
+        "exact_gate": 0.059931537671515475,
+        "frozen": 0.07252441711883886,
+        "shuffle": 0.06061275092950044,
+        "swap": 0.362038132189197,
+        "tail": 0.09583875735552289,
+        "zero": 0.25
+      },
+      "brier_beta_increase": {
+        "gain": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "pairs": 256
+      },
+      "gates": {
+        "stationary": true
+      },
+      "hit": {
+        "beta": 1.0,
+        "candidate": 1.0,
+        "delta": 0.9765625,
+        "exact_gate": 1.0,
+        "frozen": 1.0,
+        "shuffle": 0.99609375,
+        "swap": 0.0,
+        "tail": 0.953125,
+        "zero": 0.27734375
+      },
+      "hit_effect": {
+        "beta": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "delta": {
+          "gain": 0.0234375,
+          "hi": 0.037109375,
+          "lo": 0.01171875,
+          "pairs": 256
+        },
+        "exact_gate": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "frozen": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "shuffle": {
+          "gain": 0.00390625,
+          "hi": 0.009765625,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "swap": {
+          "gain": 1.0,
+          "hi": 1.0,
+          "lo": 1.0,
+          "pairs": 256
+        },
+        "tail": {
+          "gain": 0.046875,
+          "hi": 0.06640625,
+          "lo": 0.029296875,
+          "pairs": 256
+        },
+        "zero": {
+          "gain": 0.72265625,
+          "hi": 0.751953125,
+          "lo": 0.69140625,
+          "pairs": 256
+        }
+      }
+    },
+    "desktop/shift": {
+      "activation": 0.62890625,
+      "brier": {
+        "beta": 0.21635094536697558,
+        "candidate": 0.14031691743955546,
+        "delta": 0.10090623741198887,
+        "exact_gate": 0.14031691743955546,
+        "frozen": 0.33029296399962416,
+        "shuffle": 0.2156046833231219,
+        "swap": 0.32588704708524285,
+        "tail": 0.10458712979986255,
+        "zero": 0.25
+      },
+      "brier_beta_increase": {
+        "gain": -0.07603402792742016,
+        "hi": -0.06961158624544504,
+        "lo": -0.08254412620450789,
+        "pairs": 256
+      },
+      "gates": {
+        "causal": true,
+        "exploratory_tail": false,
+        "shift": false
+      },
+      "hit": {
+        "beta": 0.1796875,
+        "candidate": 0.67578125,
+        "delta": 0.91796875,
+        "exact_gate": 0.67578125,
+        "frozen": 0.0078125,
+        "shuffle": 0.1875,
+        "swap": 0.0078125,
+        "tail": 0.94140625,
+        "zero": 0.265625
+      },
+      "hit_effect": {
+        "beta": {
+          "gain": 0.49609375,
+          "hi": 0.544921875,
+          "lo": 0.447265625,
+          "pairs": 256
+        },
+        "delta": {
+          "gain": -0.2421875,
+          "hi": -0.197265625,
+          "lo": -0.2890625,
+          "pairs": 256
+        },
+        "exact_gate": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "frozen": {
+          "gain": 0.66796875,
+          "hi": 0.716796875,
+          "lo": 0.619140625,
+          "pairs": 256
+        },
+        "shuffle": {
+          "gain": 0.48828125,
+          "hi": 0.53515625,
+          "lo": 0.44140625,
+          "pairs": 256
+        },
+        "swap": {
+          "gain": 0.66796875,
+          "hi": 0.71875,
+          "lo": 0.619140625,
+          "pairs": 256
+        },
+        "tail": {
+          "gain": -0.265625,
+          "hi": -0.220703125,
+          "lo": -0.310546875,
+          "pairs": 256
+        },
+        "zero": {
+          "gain": 0.41015625,
+          "hi": 0.46875,
+          "lo": 0.3515625,
+          "pairs": 256
+        }
+      }
+    },
+    "desktop/stable": {
+      "activation": 0.0,
+      "brier": {
+        "beta": 0.05676020072805974,
+        "candidate": 0.05676020072805974,
+        "delta": 0.06936219971125311,
+        "exact_gate": 0.05676020072805974,
+        "frozen": 0.06828613595813915,
+        "shuffle": 0.05676020072805974,
+        "swap": 0.36033163913277183,
+        "tail": 0.09338378772129842,
+        "zero": 0.25
+      },
+      "brier_beta_increase": {
+        "gain": 0.0,
+        "hi": 0.0,
+        "lo": 0.0,
+        "pairs": 256
+      },
+      "gates": {
+        "stationary": true
+      },
+      "hit": {
+        "beta": 0.998046875,
+        "candidate": 0.998046875,
+        "delta": 0.966796875,
+        "exact_gate": 0.998046875,
+        "frozen": 0.99609375,
+        "shuffle": 0.998046875,
+        "swap": 0.0,
+        "tail": 0.95703125,
+        "zero": 0.24609375
+      },
+      "hit_effect": {
+        "beta": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "delta": {
+          "gain": 0.03125,
+          "hi": 0.046875,
+          "lo": 0.015625,
+          "pairs": 256
+        },
+        "exact_gate": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "frozen": {
+          "gain": 0.001953125,
+          "hi": 0.005859375,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "shuffle": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0,
+          "pairs": 256
+        },
+        "swap": {
+          "gain": 0.998046875,
+          "hi": 1.0,
+          "lo": 0.994140625,
+          "pairs": 256
+        },
+        "tail": {
+          "gain": 0.041015625,
+          "hi": 0.060546875,
+          "lo": 0.0234375,
+          "pairs": 256
+        },
+        "zero": {
+          "gain": 0.751953125,
+          "hi": 0.783203125,
+          "lo": 0.72265625,
+          "pairs": 256
+        }
+      }
+    }
+  },
+  "decisions": 55296,
+  "original_audit": {
+    "article": {
+      "cumulative": 48,
+      "delta": 47,
+      "delta_only_misses": 1,
+      "dual_window": 48,
+      "lives": 48,
+      "misses_recovered_by_rotation": 1,
+      "misses_with_final_wrong_receipt": 1,
+      "rotated_delta": 48
+    },
+    "desktop": {
+      "cumulative": 48,
+      "delta": 45,
+      "delta_only_misses": 3,
+      "dual_window": 48,
+      "lives": 48,
+      "misses_recovered_by_rotation": 3,
+      "misses_with_final_wrong_receipt": 3,
+      "rotated_delta": 47
+    }
+  },
+  "pairs": 1024,
+  "primary_joint": false,
+  "rows": 6144,
+  "seals": 20,
+  "synthetic": true
+}

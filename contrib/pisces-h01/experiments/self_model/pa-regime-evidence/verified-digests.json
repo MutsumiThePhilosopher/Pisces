@@ -1,0 +1,13 @@
+{
+  "matched": true,
+  "sealed_count": 20,
+  "sealed_numeric_digest": "727928129358756bf47b3f3bf22ea89bfe6cc2d04f7b63db07d1af23e01ce5a5",
+  "source_archive": "59df1ade6832a004c69fba4ec15df70309c5a0ef0eb6aa450311e813663dff7b",
+  "stable": {
+    "actions.jsonl.gz": "67192f8e5279a9eb1eb6e8e031f1b10201c84af7810583b38994c3df8e5f8752",
+    "inputs.jsonl.gz": "938b93d1459a9c3e4f7b35a4ffd8d919427f63b204f53b8338143593c0166095",
+    "keys.jsonl.gz": "a3dc9f86dcd7697819412083f800cb9a3702d6351095e339d3c2bff0546c067a",
+    "model.npz": "1b308941542d6757bf29539637f643bb67a9df97da0285ba2c82a645a2b8aff9",
+    "verified.json": "42d7641691f167d6129c18bb6a3564efcb4c36d42d41a6f872cf5a5719f71015"
+  }
+}

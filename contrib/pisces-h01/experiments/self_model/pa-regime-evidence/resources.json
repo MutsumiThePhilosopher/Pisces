@@ -1,0 +1,16 @@
+{
+  "all_control_ns_median": 52750.5,
+  "cpu_s": 29.615418414,
+  "current_basis_b": 24576,
+  "encode_ns_median": 740955.0,
+  "host_kib": 238132,
+  "output_b": 20,
+  "query_b": 3072,
+  "readout_ns_median": 50631.0,
+  "readout_traced_additional_b": 5880,
+  "state_b": 65536,
+  "wall_s": 31.74202591199719,
+  "worker_rss_kib": 115428,
+  "workers_kib": 115428,
+  "write_traced_full_b": 200544
+}

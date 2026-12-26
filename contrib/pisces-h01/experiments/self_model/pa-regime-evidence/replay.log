@@ -1,0 +1,4 @@
+evidence/holdout.seed: OK
+{"cells": {"article/shift": {"causal": true, "exploratory_tail": false, "shift": false}, "article/stable": {"stationary": true}, "desktop/shift": {"causal": true, "exploratory_tail": false, "shift": false}, "desktop/stable": {"stationary": true}}, "joint": false, "original": {"article": {"cumulative": 48, "delta": 47, "delta_only_misses": 1, "dual_window": 48, "lives": 48, "misses_recovered_by_rotation": 1, "misses_with_final_wrong_receipt": 1, "rotated_delta": 48}, "desktop": {"cumulative": 48, "delta": 45, "delta_only_misses": 3, "dual_window": 48, "lives": 48, "misses_recovered_by_rotation": 3, "misses_with_final_wrong_receipt": 3, "rotated_delta": 47}}, "sealed": 20}
+Verified cold archive rebuild and sealed numeric identity
+elapsed=35.182 user=33.525 sys=1.523
