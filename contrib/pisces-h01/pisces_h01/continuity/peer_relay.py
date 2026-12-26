@@ -2,7 +2,7 @@
 from ..codec import key, require
 from .journal import change
 from .sessions import session_key
-from .threads import Threads, impression_stale
+from .threads import Threads, workset_impression_stale
 
 
 def ticket(j, tid):
@@ -16,7 +16,7 @@ def live(j, row):
     w=j.get("workset",d["producer"])
     return bool(w and w.ref==d["source"] and w.data["material"].get("impression") and
                 not j.get("followup",d["producer"]) and
-                not impression_stale(j,w.data["material"]["impression"]))
+                not workset_impression_stale(j,w.data))
 
 
 class Relay:
@@ -76,7 +76,7 @@ class Relay:
                 claim=w.data["material"].get("impression")
                 if (not cause.get("workspace_citations") or not claim or not u or
                         u.data["state"]!="completed" or u.data["grant"]!=j.grant or
-                        j.get("followup",producer) or impression_stale(j,claim)):
+                        j.get("followup",producer) or workset_impression_stale(j,w.data)):
                     continue
                 other=next((x for x in g.grant.backends if x!=u.data["provider"]),None)
                 bound=j.get("session",session_key(target,"monolith"))

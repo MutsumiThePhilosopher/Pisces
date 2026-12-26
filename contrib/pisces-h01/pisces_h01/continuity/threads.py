@@ -25,6 +25,7 @@ SCALARS = ("page", "note", "draft", "position")
 OPTIONAL = ("goal", "next_action")
 CONTENT = LISTS + SCALARS + ('impression',)
 MATERIAL_LIMIT = meter.FIELD // 2
+IMPRESSION_SOURCE_BUDGET = 256
 THREAD = "pisces.cognitive_thread.v2"
 WORK = "pisces.working_set.v1"
 
@@ -97,36 +98,65 @@ def impression_revision(j, value, previous, authorized):
     return new
 
 
-def impression_stale(j, claim, pending=()):
-    """A replacement must be acknowledged before recalling an interpretation as current."""
-    cited = set(claim["supports"]) | set(claim["challenges"])
-    for ref in cited:
-        detail = j.detail(ref)
-        tid = detail["facts"]["thread"]
-        current = j.get("workset", tid)
-        thread = j.get("thread", tid)
-        if (not current or not thread or not set(thread.domains)<=set(current.domains)
-                or j.get("followup", tid) or not note_live(j, current.data, pending)):
-            return True
-        if current.ref not in cited:
-            # Identical text may now depend on a newly restricted cause.
-            # An older citation cannot attest the current source's expanded
-            # evidence scope until the replacement is explicitly cited.
+def impression_stale(j, claim, pending=(), *, claim_sources=()):
+    """Follow verified interpretation citations back to their living sources."""
+    todo = [(claim, set(claim_sources))]
+    details = {}
+    checked_claims = set()
+    while todo:
+        claim, typed = todo.pop()
+        cited = set(claim["supports"]) | set(claim["challenges"])
+        for ref in cited:
+            if ref not in details:
+                if len(details) >= IMPRESSION_SOURCE_BUDGET:
+                    return True
+                details[ref] = j.detail(ref)
+            detail = details[ref]
+            tid = detail["facts"]["thread"]
+            current = j.get("workset", tid)
+            thread = j.get("thread", tid)
+            if (not current or not thread or not set(thread.domains)<=set(current.domains)
+                    or j.get("followup", tid) or not note_live(j, current.data, pending)):
+                return True
+            if current.ref in cited and (ref not in typed or (current.ref!=ref and current.ref in typed)):
+                # A separately cited typed replacement is checked in its own right.
+                continue
             if not set(current.domains)<=set(j.events[ref]["domains"]):
                 return True
             cited_work = next((c["data"] for c in detail["changes"]
-                               if c["collection"] == "workset" and c["id"] == tid), None)
-            # Equal text from a fresh observation cannot restore an older source.
-            if cited_work and not note_live(j, cited_work, pending):
+                               if c["collection"]=="workset" and c["id"]==tid), None)
+            if cited_work and not note_live(j,cited_work,pending):
                 return True
             prior = cited_work["material"] if cited_work else None
             new = current.data["material"]
-            # Ordinary metadata and later reflection on this same note do not
-            # invalidate the source text the earlier judgment used.
-            field = next((k for k in ("note","page","draft","position") if prior and k in prior),None)
-            if ((prior.get(field) != new.get(field)) if field else (prior != new)):
-                return True
+            if ref in typed:
+                if not prior or not prior.get("impression") or prior["impression"]!=new.get("impression"):
+                    return True
+                if ref not in checked_claims:
+                    # Follow the cited signed version. Its own citation edges
+                    # predate it, including when the source row is still current.
+                    checked_claims.add(ref)
+                    todo.append((prior["impression"],set(cited_work.get("impression_claim_sources",()))))
+            if current.ref not in cited:
+                # A plain excerpt retains its meaning through metadata and later reflection.
+                field = next((k for k in ("note","page","draft","position") if prior and k in prior),None)
+                if ((prior.get(field) != new.get(field)) if field else (prior != new)):
+                    return True
     return False
+
+
+def workset_impression_stale(j, work, pending=()):
+    claim=work["material"].get("impression")
+    return bool(claim and impression_stale(j,claim,pending,
+                                          claim_sources=work.get("impression_claim_sources",())))
+
+
+def superseded_impression(j, work, pending=()):
+    if workset_impression_stale(j, work, pending):
+        claim = work["material"]["impression"]
+        return dict(status="superseded", cue=claim["cue"],
+                    supports=claim["supports"], challenges=claim["challenges"])
+    return None
 
 
 def note_live(j, work, pending=()):
@@ -139,17 +169,27 @@ def note_live(j, work, pending=()):
     return note_withdrawals_current(j, work, pending)
 
 
+def has_action_inputs(action):
+    return bool(action.get("note_observations") or action.get("archive_impressions"))
+
+
+def action_inputs_live(j, action, pending=()):
+    from .recall import archive_impressions_live
+    proofs = action.get("archive_impressions")
+    return note_live(j,action,pending) and (not proofs or archive_impressions_live(j,proofs,pending))
+
+
 def note_actions_live(j, actions, pending=()):
     """Recheck source-bound commands and their output before reusing native history."""
     for ident in actions:
         action = j.get("action", ident)
-        if not action or not note_live(j, action.data, pending):
+        if not action or not action_inputs_live(j,action.data,pending):
             return False
     return True
 
 
 def feedback_note_actions(j, proofs):
-    return [ident for ident, _ in proofs if j.get("action", ident, required=True).data.get("note_observations")]
+    return [ident for ident, _ in proofs if has_action_inputs(j.get("action", ident, required=True).data)]
 
 
 def presented_note_inputs(j, unit, ids, domains, pending=()):
@@ -208,7 +248,7 @@ def image_recall_live(j, domains, sources, claims, intentions=None, *, pending=(
                 return False
             row=j.get("workset",tid)
             claim=row.data["material"].get("impression") if row and row.ref==ref else None
-            if not claim or impression_stale(j,claim):
+            if not claim or workset_impression_stale(j,row.data,pending):
                 return False
         return True
 
@@ -260,12 +300,17 @@ def validate_delta(p):
 
 def validate_work(data):
     fields(data, ("schema", "revision", "coverage", "unavailable", "material", "origins",
-                  "receipts", "versions", "artifacts"), ("note_observations", "note_withdrawals"))
+                  "receipts", "versions", "artifacts"),
+           ("note_observations", "note_withdrawals", "impression_claim_sources"))
     require(data["schema"] == WORK, "workset_version")
     integer(data["revision"], 1)
     fields(data["material"], (), CONTENT)
     if data["material"]:
         validate_delta(data["material"])
+    if "impression_claim_sources" in data:
+        claim = data["material"].get("impression")
+        sources = set(unique_ids(data["impression_claim_sources"],32,1))
+        require(claim and sources <= set(claim["supports"]+claim["challenges"]), "impression_claim_sources")
     if "note_observations" in data:
         bound = data["note_observations"]
         require(type(bound) is dict and 0 < len(bound) <= 16 and "note" in data["material"], "note_observations")
@@ -419,20 +464,34 @@ class Threads:
             source = "kept"
         new_impression_refs=()
         if "impression" in p:
+            explicit_refs = set(impression_refs)
             new_impression_refs=sorted(impression_revision(self.j,p["impression"],
                                        w.data["material"].get("impression"),
-                                       set(impression_refs)|shown_by_image))
+                                       explicit_refs|shown_by_image))
         workspace_citations = sorted(shown_by_image.intersection(new_impression_refs))
+        archive_citations = set()
         if workspace_citations:
             require(bool(receipts), "image_impression_receipt")
+        if unit and new_impression_refs:
+            from .recall import archive_impressions_live
             for rid in receipts:
                 detail = self.j.detail(rid)
                 ident = detail["facts"].get("action")
                 action = next((c["data"] for c in detail["changes"]
                                if c["collection"] == "action" and c["id"] == ident), {})
-                require(action.get("request") == unit and action.get("thread") == tid
-                        and action.get("state") == "finished" and action.get("rc") == 0
-                        and not action.get("pending"), "image_impression_receipt")
+                finished = (action.get("request")==unit and action.get("thread")==tid
+                            and action.get("state")=="finished" and action.get("rc")==0
+                            and not action.get("pending"))
+                if workspace_citations:
+                    require(finished,"image_impression_receipt")
+                if finished and not action.get("partial") and (proofs := action.get("archive_impressions")):
+                    # A fragment alone cannot authorize a new citation. A full
+                    # returned row still has to be used by the new impression.
+                    used = set(new_impression_refs).intersection(explicit_refs,proofs)
+                    if used:
+                        require(archive_impressions_live(self.j,{ref:proofs[ref] for ref in used},pending_inputs),
+                                "stale_archive_impression")
+                        archive_citations.update(used)
         causes = list(dict.fromkeys([t.ref, w.ref, *refs, *p.get("evidence", []),
                                     *receipts, *new_impression_refs]))
         event = uuid4()
@@ -460,6 +519,13 @@ class Threads:
                     versions={**w.data["versions"], **(versions or {})},
                     receipts=history[-24:], coverage=coverage[-64:],
                     artifacts=artifacts[-16:], unavailable=lost)
+        cited_claims = archive_citations.copy()
+        if workspace_citations:
+            presented_claims = {ref for part in u.data["manifest"]["included"] if part["kind"]=="image_workspace"
+                                for ref in part.get("recall_claims",{})}
+            cited_claims.update(presented_claims.intersection(workspace_citations))
+        if cited_claims:
+            work["impression_claim_sources"] = sorted(cited_claims | set(w.data.get("impression_claim_sources",())))
         if bound:
             work["note_observations"] = bound
         else:
@@ -481,7 +547,8 @@ class Threads:
                                   dict(workset=event)))
         self.j.emit("workset.committed", changes, causes,
                     dict(thread=tid, unit=unit, changed=sorted(p), previous=w.ref,
-                         **({"workspace_citations":workspace_citations} if workspace_citations else {})),
+                         **({"workspace_citations":workspace_citations} if workspace_citations else {}),
+                         **({"archive_impression_citations":sorted(archive_citations)} if archive_citations else {})),
                     event=event)
         return event
 
@@ -520,11 +587,11 @@ class Threads:
         t, w = self.get(tid)
         material = presented_material(self.j, w.data)
         work = w.data
+        provenance = ("note_observations", "note_withdrawals", "impression_claim_sources")
         if abbreviated:
             work = dict(page=material.get("page"), missing="summary_only")
-        elif "note_observations" in work or "note_withdrawals" in work:
-            work = {key: value for key, value in work.items()
-                    if key not in ("note_observations", "note_withdrawals")}
+        elif any(key in work for key in provenance):
+            work = {key: value for key, value in work.items() if key not in provenance}
             work["material"] = material
         view = dict(thread=tid, revision=t.version, topic=t.data["topic"], goal=t.data["goal"],
                     next_action=t.data["next_action"], workset=work,
@@ -544,11 +611,9 @@ class Threads:
             view = self.portable(tid, abbreviated=abbreviated)
             work = view["workset"]
             material = work.get("material", {})
-            claim = material.get("impression")
-            if claim and impression_stale(self.j, claim):
+            if "impression" in material and (status := superseded_impression(self.j, self.get(tid)[1].data)):
                 current = dict(material)
                 del current["impression"]
                 view["workset"] = dict(work, material=current)
-                view["impression_status"] = dict(status="superseded", cue=claim["cue"],
-                                                 supports=claim["supports"], challenges=claim["challenges"])
+                view["impression_status"] = status
             return view

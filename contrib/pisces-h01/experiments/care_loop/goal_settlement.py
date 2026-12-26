@@ -95,7 +95,7 @@ def project(events,receipts,*,scope,now,admitted_receipts,allowed_refs):
     known={(c.subject,c.goal):c for c in base}
     first={}
     for e in prefix:
-        if e.kind=="observe":first.setdefault((e.opportunity.subject,e.opportunity.goal),e.at)
+        if e.kind=="observe":first.setdefault((e.opportunity.subject,e.opportunity.goal),e)
     seen={}
     history={}
     for r in receipts:
@@ -108,19 +108,33 @@ def project(events,receipts,*,scope,now,admitted_receipts,allowed_refs):
             continue
         seen[r.ref]=r
         key=(r.subject,r.goal)
-        if key not in known or r.at<first[key]:continue # no new goal
+        if key not in known:
+            continue
+        if r.at<first[key].at and not (r.verified and r.outcome=="refused"):
+            continue
         history.setdefault(key,[]).append(r)
     for group in history.values():
         group.sort(key=lambda r:r.at)
         if len({r.at for r in group})!=len(group):
             raise ValueError("ambiguous simultaneous settlement")
-    merged=list(prefix)
-    # Refusal at actual event time, so C03's distinct subsequent native owner
-    # authorization still retains its normal semantics.
+    refusals=[]
+    before_nomination={}
     for key,group in history.items():
+        opening=first[key]
         for r in group:
             if r.verified and r.outcome=="refused":
-                merged.append(_derived(r,"reject",r.at,known[key].id))
+                # A prior owner refusal attaches as soon as the concern
+                # exists, before any later native authorization or action.
+                if r.at<opening.at:
+                    before_nomination.setdefault(opening.ref,[]).append(
+                        _derived(r,"reject",opening.at,known[key].id))
+                else:
+                    refusals.append(_derived(r,"reject",r.at,known[key].id))
+    merged=[]
+    for e in prefix:
+        merged.append(e)
+        merged.extend(before_nomination.get(e.ref,()))
+    merged.extend(refusals)
     merged.sort(key=lambda e:e.at)
     after_refusals={c.id:c.state for c in reduce(merged,scope,now,all_support)}
     statuses=[]

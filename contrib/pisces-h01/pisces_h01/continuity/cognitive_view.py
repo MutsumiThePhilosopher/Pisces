@@ -4,7 +4,7 @@ from __future__ import annotations
 from ..codec import fields, hashed, key, require
 from . import feedback
 from .scope import retired_steps
-from .threads import Threads, impression_stale, note_live
+from .threads import Threads, workset_impression_stale, note_live
 
 SCHEMA="pisces.shared_mind/1"
 MATERIAL=("note","page","draft","position","open","questions","hypotheses")
@@ -175,7 +175,7 @@ def project(j, grant, inv, backend, board, *, frame=None):
             claim=portable["workset"]["material"].get("impression")
             claim_refs=[*claim["supports"],*claim["challenges"]] if claim else []
             if not (claim and sources_in(j,claim_refs,allowed,revoked) and
-                    not impression_stale(j,claim)):
+                    not workset_impression_stale(j,w.data)):
                 claim=None
                 claim_refs=[]
             value=dict(thread=tid,work_ref=w.ref,topic=portable["topic"],goal=portable["goal"],
@@ -318,7 +318,7 @@ def live(j, e, part, board, *, pending=()):
                 return False
         if p.get("impression"):
             claim=w.data["material"].get("impression")
-            if not claim or impression_stale(j,claim):
+            if not claim or workset_impression_stale(j,w.data):
                 return False
         if p.get("card"):
             row=j.get("workspace",p["card"])

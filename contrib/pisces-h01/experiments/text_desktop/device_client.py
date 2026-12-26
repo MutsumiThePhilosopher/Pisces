@@ -49,11 +49,13 @@ class Client:
             if len(self.buf)>1048576:raise RuntimeError("worker_reply_limit")
         line,self.buf=self.buf.split(b"\n",1)
         return json.loads(line)
-    def _rpc(self,method,**kwargs):
+    def _rpc(self,method,*,before_send=None,**kwargs):
         data=json.dumps({"method":method,**kwargs},ensure_ascii=False).encode()+b"\n"
         if len(data)>16384:raise ValueError("request_too_large")
         with self.lock:
             if self.poisoned: raise RuntimeError("worker_transport_poisoned")
+            if before_send is not None:
+                before_send()
             try:
                 remaining=memoryview(data)
                 while remaining:
@@ -68,7 +70,15 @@ class Client:
         if "refused" in reply:raise ValueError("worker_refused")
         return reply["result"]
     def observe(self,since=None):return self._rpc("observe",since=since)
-    def open(self,name):return self._rpc("open",name=name)
-    def switch(self,window):return self._rpc("switch",window=window)
-    def close_window(self,window):return self._rpc("close_window",window=window)
+    def open(self, name, *, generation=None, focus_epoch=None, before_send=None):
+        return self._rpc("open", name=name, generation=generation, focus_epoch=focus_epoch,
+                         before_send=before_send)
+
+    def switch(self, window, *, generation=None, focus_epoch=None, before_send=None):
+        return self._rpc("switch", window=window, generation=generation, focus_epoch=focus_epoch,
+                         before_send=before_send)
+
+    def close_window(self, window, *, generation=None, focus_epoch=None, before_send=None):
+        return self._rpc("close_window", window=window, generation=generation, focus_epoch=focus_epoch,
+                         before_send=before_send)
     def input(self,**kwargs):return self._rpc("input",**kwargs)

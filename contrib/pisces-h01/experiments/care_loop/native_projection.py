@@ -126,10 +126,9 @@ def read_native_projection(control, *, bindings, subject, scope, thread, now,
                 or not set(event["domains"]) <= domains
                 or event["ingested"] > now):
             continue
-        # Native helper requires one exact current, covered, final observation
-        # as the stream head. This rejects edited/deleted/partial/ambiguous
-        # batches and explicitly excludes paired user DMs.
-        live = observation(verified, ref, domains)
+        # Only an exact current, covered final or edit can bind a Care sample.
+        # Deletions, partial or ambiguous batches and paired DMs stay excluded.
+        live = observation(verified, ref, domains, allow_edits=True)
         if live is None:
             continue
         raw, parents = live

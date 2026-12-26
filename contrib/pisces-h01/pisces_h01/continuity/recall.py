@@ -5,9 +5,10 @@ from __future__ import annotations
 import unicodedata
 
 from .. import meter
-from ..codec import canonical, fields, hashed, one, require
+from ..codec import canonical, fields, hashed, key, one, require
 from .journal import integer
-from .threads import note_source, note_withdrawals_current, presented_material, validate_work
+from .threads import (note_source, note_withdrawals_current, presented_material,
+                      superseded_impression, validate_work, workset_impression_stale)
 
 SIZE=17_500
 SCAN_LIMIT=96
@@ -44,6 +45,8 @@ def cue_terms(query):
 def cue_text(entry):
     # Search natural-language material, not receipt IDs, timestamps or keys.
     values=[entry.get(k) for k in ("topic","goal","next_action")]
+    if status := entry.get("impression_status"):
+        values.append(status["cue"])
     for k,v in entry["material"].items():
         if k=="impression":
             values.extend((v["cue"],v["statement"]))
@@ -114,7 +117,31 @@ def finish(result,data,offset):
     return result
 
 
-def experiences(j,grant,backend,binding,data,*,encoder=None):
+def archive_impressions_live(j, proofs, pending=()):
+    """A returned interpretation stays usable only within its exact source scope."""
+    from .feedback import live
+    from .inbox import stream_fence
+
+    with j._mutex:
+        for ref, scope in proofs.items():
+            record = j.detail(ref)
+            tid = record["facts"]["thread"]
+            work = next(c["data"] for c in record["changes"] if c["collection"]=="workset" and c["id"]==tid)
+            current = j.get("workset",tid)
+            thread = j.get("thread",tid)
+            follow = j.get("followup",tid)
+            if (not current or not thread or not set(current.domains+thread.domains)<=set(scope["domains"])
+                    or (follow.ref if follow else None)!=scope["followup"]
+                    or workset_impression_stale(j,work,pending)):
+                return False
+            if follow:
+                reply = j.get("reply",follow.data["reply"],required=True).data
+                if stream_fence(key("segment","paired.dm",reply["segment"])) in pending or not live(j,reply):
+                    return False
+    return True
+
+
+def experiences(j,grant,backend,binding,data,*,encoder=None,pending=(),impression_proofs=None):
     """Previous versions are selected from verified journal events, including closed threads."""
     from .feedback import live
     from .journal import digest
@@ -138,6 +165,7 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
                 revisions=[])
     refs=[]
     last=before
+    claims={}
     with j._mutex:
         from .workset_history import Revision
         history=getattr(getattr(j,"intent_index",None),"history",None)
@@ -182,6 +210,15 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
                     item["note_withheld"]=True
                     if not note_withdrawals_current(j, w):
                         item["note_status"] = "source_withdrawn"
+                if w.get("impression_claim_sources"):
+                    if status := superseded_impression(j,w,pending):
+                        # A current saved row may contain a superseded interpretation.
+                        item["material"] = {field: value for field,value in material.items()
+                                            if field != "impression"}
+                        item["impression_status"] = status
+                    elif impression_proofs is not None:
+                        claims[e["event"]] = dict(domains=sorted(set(tnow.domains+wnow.domains)),
+                                                  followup=follow.ref if follow else None)
                 yield e,item
                 if offset:
                     break
@@ -217,4 +254,8 @@ def experiences(j,grant,backend,binding,data,*,encoder=None):
         result["next"]["query"]=query
         if mode!="exact":
             result["next"]["match"]=mode
-    return finish(result,data,offset),refs
+    result = finish(result,data,offset)
+    if impression_proofs is not None:
+        # Only rows (including fragments) that actually left this page bind actions.
+        impression_proofs.update((ref,claims[ref]) for ref in refs if ref in claims)
+    return result,refs

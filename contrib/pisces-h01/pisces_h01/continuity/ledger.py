@@ -441,16 +441,20 @@ class Ledger:
         now = self.j.clock()
         state = "running" if before.data["state"] == "reserved" else "cancelling"
         x = dict(before.data, state=state, presented=now, wire_hash=wire_hash, mirror=ticket)
-        changes = [change("unit", e["request"], before, x)]
+        changes = []
         if not m.get("side_draft"):
             if candidates:
-                changes.append(inbox.presentation(e["thread"], m["shown"], candidates, revision=e["revision"]))
+                cursor, replayed = inbox.presentation(e["thread"], m["shown"], candidates, revision=e["revision"])
+                changes.append(cursor)
+                if replayed:
+                    x["replayed_samples"] = replayed
                 if self.grant.event_dm:
                     changes.extend(inbox.event_presentations(e["request"], m["shown"], candidates))
             from .workspace import presentations
             changes.extend(presentations(self.j, e, m))
             from . import feedback
             changes.extend(feedback.presentations(self.j,e,m))
+        changes.insert(0, change("unit", e["request"], before, x))
         return self.j.emit("input.presented", changes, [before.ref], dict(request=e["request"],
                            received_by_adapter=now, inputs=[] if m.get("side_draft") else m["shown"], hash=wire_hash))
 

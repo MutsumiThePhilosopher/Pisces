@@ -301,6 +301,8 @@ class Cognition:
         if obs["phase"] not in ("final", "edited") or not self.g.inbox.is_current(ident, record):
             self.h.wake.set()
             return
+        if obs["threads"] and self.g.inbox.pending_revision(record):
+            return False
         if obs["source"]!="paired.dm" and self.g.image_cognition and self.g.active:
             a=self.g.active
             _,idle,_=self.g.image_cognition._idle_state()
@@ -310,7 +312,15 @@ class Cognition:
                     a.e["role"]=="monolith" and a.e["thread"]==proposal.get("thread")
                     and a.e["thread"] in obs["threads"] and not a.stopped and
                     ident not in a.packet.manifest["shown"]):
-                await self.g._interrupt(a,"background_observation")
+                # Another envelope is not a new measurement when the exact
+                # signed file receipt was already shown for this question.
+                repeated = bool(self.g.inbox.sample_fingerprint(record)) and await asyncio.to_thread(
+                    self.g.inbox.shown_sample,a.e["thread"],record)
+                if self.g.inbox.pending_revision(record):
+                    return False
+                if (not repeated and self.g.active is a and not a.stopped
+                        and self.g.inbox.is_current(ident,record)):
+                    await self.g._interrupt(a,"background_observation")
         if obs["source"]!="paired.dm" and self.grant.steering:
             a = self.g.active
             if a and a.e["thread"] in obs["threads"] and a.presented and not a.stopped:
@@ -321,7 +331,8 @@ class Cognition:
                         # Not accepted. The input remains eligible at the next safe boundary.
                         pass
         if obs["threads"]:
-            await asyncio.to_thread(self.resume_linked_input, ident, record)
+            if await asyncio.to_thread(self.resume_linked_input, ident, record) is False:
+                return False
         self.h.wake.set()
 
     def resume_linked_input(self, ident, record):
@@ -330,6 +341,8 @@ class Cognition:
             # can arrive while this thread is waiting to commit the wake.
             if not self.g.inbox.is_current(ident, record):
                 return
+            if self.g.inbox.pending_revision(record):
+                return False
             for tid in record.data["observation"]["threads"]:
                 t=self.j.get("thread",tid)
                 if (t and t.data["state"]=="dormant" and not t.data.get("eligible_at")
@@ -725,7 +738,9 @@ class Cognition:
         t,w=Threads(j).get(tid)
         digest=measure(j,tid)
         previous=prior_run.data if prior_run else {}
-        has_input=any(r["manifest"]["shown"] for r in rows if r["role"]=="monolith")
+        # The presentation transaction identifies verified relays in the same workset context.
+        has_input = any(set(row["manifest"]["shown"]).difference(row.get("replayed_samples", ()))
+                        for row in rows if row["role"] == "monolith")
         repeat=(digest==prior and digest==previous.get("material") and
                 not has_input and stretch.finish=="local_final")
         streak=previous.get("repeat",0)+1 if repeat else 0

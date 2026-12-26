@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass
+from threading import Lock
 
 from ..codec import canonical, hashed, Rejected, require
 from .inbox import Observation
@@ -85,6 +86,7 @@ class DesktopBridge:
         self.fault=None
         self.closed=False
         self.revoked=False
+        self.late_receipts=set()
 
     def permitted(self,unit=None):
         if not self.guard():
@@ -115,6 +117,8 @@ class DesktopBridge:
         if self.task:
             self.task.cancel()
             await asyncio.gather(self.task,return_exceptions=True)
+        if self.late_receipts:
+            await asyncio.gather(*self.late_receipts,return_exceptions=True)
         # Supervisor owns device lifetime. It can close the process group.
 
     async def _poll(self):
@@ -188,7 +192,7 @@ class DesktopBridge:
         self.cursor=seq
         return ids
 
-    def dispatch(self,unit,value):
+    async def dispatch(self,unit,value,*,check):
         if not self.permitted(unit):
             return Result(125,stderr="desktop scope disabled or revoked").raw()
         if self.fault:
@@ -209,42 +213,126 @@ class DesktopBridge:
                     raise ValueError("input_shape")
             elif op not in exact or set(req)!=exact[op]:
                 raise ValueError("operation_shape")
-            state=self.observe_device()
-            if state is None:
-                self.fault=OBSERVATION_UNAVAILABLE
-                return Result(125,stderr=self.fault).raw()
-            if op=="observe":
-                # Expose only operator-authorized launch labels.
-                state=dict(state,applications=[x for x in state["applications"] if x in self.permit.apps])
-                return Result(0,stdout=canonical(self.project(state))).raw()
-            if req["generation"]!=state["generation"] or req["focus_epoch"]!=state["focus_epoch"]:
-                return Result(125,stderr="stale_desktop").raw()
-            if not self.allowed(unit):
-                return Result(125,stderr="desktop scope revoked").raw()
+        except (ValueError,KeyError,TypeError):
+            return Result(125,stderr="desktop refused invalid or stale operation").raw()
+
+        state=await asyncio.to_thread(self.observe_device)
+        check(unit)
+        if not self.allowed(unit):
+            return Result(125,stderr="desktop scope revoked").raw()
+        if state is None:
+            self.fault=OBSERVATION_UNAVAILABLE
+            return Result(125,stderr=self.fault).raw()
+        if op=="observe":
+            # Expose only operator-authorized launch labels.
+            state=dict(state,applications=[x for x in state["applications"] if x in self.permit.apps])
+            return Result(0,stdout=canonical(self.project(state))).raw()
+        if req["generation"]!=state["generation"] or req["focus_epoch"]!=state["focus_epoch"]:
+            return Result(125,stderr="stale_desktop").raw()
+        if op=="open" and req["app"] not in self.permit.apps:
+            return Result(125,stderr="application not permitted").raw()
+        return await self.mutate(unit,req,check)
+
+    async def mutate(self,unit,req,check):
+        lock=Lock()
+        issued=cancelled=False
+
+        def before_send():
+            nonlocal issued
+            # Check authority after acquiring the client's transport lock.
+            check(unit)
+            require(self.allowed(unit),"desktop_scope_revoked")
+            with lock:
+                require(not cancelled,"action_stale")
+                issued=True
+
+        task=asyncio.create_task(asyncio.to_thread(self.device_mutation,req,before_send))
+        try:
+            return await asyncio.shield(task)
+        except asyncio.CancelledError:
+            with lock:
+                cancelled=True
+                dispatched=issued
+            result=None
+            if task.done() and not task.cancelled():
+                if task.exception() is None:
+                    result=task.result()
+            else:
+                # The driver still owns the pipe; never cancel/read it twice.
+                task.add_done_callback(lambda done: None if done.cancelled() else done.exception())
+            raise MutationInterrupted(dispatched,result,task) from None
+
+    def retain_receipt(self,broker,ident,unit,worker):
+        async def reconcile():
+            try:
+                raw=await asyncio.wait_for(asyncio.shield(worker),timeout=2)
+            except Exception:
+                return  # A missing or ambiguous worker reply keeps the action unknown.
+            entry=broker.j.get("action",ident)
+            if (raw.get("rc")!=0 or not entry or entry.data["state"]!="unknown"
+                    or entry.data.get("reason")!="unconfirmed_desktop_input"
+                    or (broker.j.epoch,broker.j.grant)!=(unit["epoch"],unit["grant"])):
+                return
+            # This settles the original transport receipt only. The stopped
+            # owner stays faulted, and application effects still require a readback.
+            await broker.record(ident,"finished",event="reconciled",rc=raw["rc"],
+                                result=hashed(raw),reason="late_desktop_delivery_receipt",
+                                ended=broker.j.clock())
+
+        task=asyncio.create_task(reconcile())
+        self.late_receipts.add(task)
+
+        def finished(done):
+            self.late_receipts.discard(done)
+            if not done.cancelled() and (error:=done.exception()) is not None:
+                done.get_loop().call_exception_handler({
+                    "message":"Late desktop receipt could not be recorded",
+                    "error_type":type(error).__name__,
+                })
+
+        task.add_done_callback(finished)
+
+    def device_mutation(self,req,before_send):
+        op=req["op"]
+        observed=dict(generation=req["generation"],focus_epoch=req["focus_epoch"],before_send=before_send)
+        try:
             if op=="open":
-                if req["app"] not in self.permit.apps:
-                    return Result(125,stderr="application not permitted").raw()
-                result={"window":self.device.open(req["app"]),"status":"opened"}
+                result={"window":self.device.open(req["app"],**observed),"status":"opened"}
             elif op=="focus":
-                self.device.switch(req["window"]);result={"status":"focused"}
+                self.device.switch(req["window"],**observed)
+                result={"status":"focused"}
             elif op=="close":
-                self.device.close_window(req["window"]);result={"status":"closed"}
+                self.device.close_window(req["window"],**observed)
+                result={"status":"closed"}
             else:
                 payload={k:v for k,v in req.items() if k!="op"}
-                result=self.device.input(**payload)
+                result=self.device.input(**payload,before_send=before_send)
                 if result["status"]=="unknown":
-                    # The physical side effect is uncertain; native broker will
-                    # mark it unknown rather than retrying or sealing as success.
                     raise DeliveryUnknown()
             return Result(0,stdout=canonical(result)).raw()
-        except DeliveryUnknown:
+        except Rejected as exc:
+            if str(exc)=="desktop_scope_revoked":
+                return Result(125,stderr="desktop scope revoked").raw()
             raise
-        except (ValueError,KeyError,TypeError,Rejected):
+        except (ValueError,KeyError,TypeError):
             return Result(125,stderr="desktop refused invalid or stale operation").raw()
 
 
 class DeliveryUnknown(Exception):
     pass
+
+
+class MutationInterrupted(asyncio.CancelledError):
+    def __init__(self,dispatched,result,worker):
+        super().__init__()
+        self.dispatched=dispatched
+        self.result=result
+        self.worker=worker
+
+
+async def record_result(broker,ident,raw):
+    await broker.record(ident,"finished" if raw["rc"]==0 else "failed",rc=raw["rc"],
+                        result=hashed(raw),ended=broker.j.clock())
 
 
 async def execute(launch,unit,item,ident):
@@ -260,11 +348,27 @@ async def execute(launch,unit,item,ident):
         await broker.record(ident,"cancelled",reason="action_stale",ended=broker.j.clock())
         raise
     try:
-        # No await between native validation and device's final focus check.
         if bridge is None:
             raw=Result(125,stderr="desktop capability disabled").raw()
         else:
-            raw=bridge.dispatch(unit,item["value"])
+            raw=await bridge.dispatch(unit,item["value"],check=broker.check)
+    except MutationInterrupted as exc:
+        if exc.result is not None:
+            await record_result(broker,ident,exc.result)
+        elif exc.dispatched:
+            bridge.fault=DELIVERY_UNCONFIRMED
+            await broker.record(ident,"unknown",reason="unconfirmed_desktop_input",ended=broker.j.clock())
+            bridge.retain_receipt(broker,ident,unit,exc.worker)
+        else:
+            await broker.record(ident,"cancelled",reason="desktop_dispatch_interrupted",ended=broker.j.clock())
+        raise
+    except asyncio.CancelledError:
+        # The preflight observation was interrupted before the worker was issued a mutation.
+        await broker.record(ident,"cancelled",reason="desktop_observation_interrupted",ended=broker.j.clock())
+        raise
+    except Rejected:
+        await broker.record(ident,"cancelled",reason="action_stale",ended=broker.j.clock())
+        raise
     except DeliveryUnknown:
         bridge.fault=DELIVERY_UNCONFIRMED
         await broker.record(ident,"unknown",reason="unconfirmed_desktop_input",ended=broker.j.clock())
@@ -275,6 +379,5 @@ async def execute(launch,unit,item,ident):
             bridge.fault=DELIVERY_UNCONFIRMED
         await broker.record(ident,"unknown",reason="unconfirmed_desktop_worker",ended=broker.j.clock())
         raise Rejected("desktop_delivery_unknown")
-    await broker.record(ident,"finished" if raw["rc"]==0 else "failed",rc=raw["rc"],
-                        result=hashed(raw),ended=broker.j.clock())
+    await record_result(broker,ident,raw)
     return raw

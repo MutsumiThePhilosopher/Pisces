@@ -263,7 +263,7 @@ class Compiler:
             # A transport rollover need not look like a new wake. Only the
             # launcher's own completed actions in this segment count.
             from .inbox import PendingRevision
-            from .threads import note_live
+            from .threads import action_inputs_live, has_action_inputs
             recent=[]
             note_actions=[]
             ids=inv.prior_jobs
@@ -274,9 +274,11 @@ class Compiler:
                 require(u["segment"]==inv.segment and x["thread"]==inv.thread and
                         x["grant"]==g.id and x["epoch"]==j.epoch and x["run"] in inv.sources and
                         x["role"]=="monolith" and not x.get("pending"),"wake_progress")
-                if x.get("note_observations"):
-                    if not note_live(j,x,self.inbox.deps.pending):
-                        raise PendingRevision("bound_note_history")
+                if has_action_inputs(x):
+                    if not action_inputs_live(j,x,self.inbox.deps.pending):
+                        raise PendingRevision("bound_archive_history" if x.get("archive_impressions")
+                                              else "bound_note_history")
+                    # Keep the existing signed carrier for input-bound tool output.
                     note_actions.append(ident)
                 b.allows(act.domains,inv.role)
                 refs.add(act.ref)

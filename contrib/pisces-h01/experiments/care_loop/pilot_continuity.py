@@ -131,11 +131,13 @@ def admit(opportunity, offers, world_refs, concerns, actions, admissions, author
 
 
 def execute_selected(admission, offer, current_op, current_world_refs, concerns, actions,
-                    admissions, authority, fixture, *, now):
+                    admissions, authority, fixture, *, now, current_offers):
     """Execute only after global election; re-check the scoped board and gate."""
     chosen,effect,reason=_feasible(current_op,(offer,),current_world_refs,authority,actions,now)
     if chosen is None:
         return None,reason
+    if offer not in current_offers:
+        return None,"selected_offer_no_longer_available"
     op=admission.opportunity
     if (admission not in admissions or effect!=admission.effect_key
             or current_op.id!=op.id or not set(op.refs)<=set(current_op.refs)

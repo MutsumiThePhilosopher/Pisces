@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from math import isfinite
 from ..codec import key,hashed,uid,Rejected,parse,canonical
 from .grounded_motivation import observation
+from .inbox import stream_fence
 from .journal import parents
+from .scope import withdrawal_key
 
 KIND="common_care_concern"
 SOURCE="synthetic.care-observation"
@@ -56,7 +58,8 @@ def _authorization(board,review,now):
     raw=entry["data"]["observation"]
     segment,resource=authority_coordinate(review.thread,review.subject,review.scope,review.goal)
     row=j.get("inbox",entry["id"])
-    head=j.get("stream",key("segment",REVIEW_SOURCE,segment))
+    stream=key("segment",REVIEW_SOURCE,segment)
+    head=j.get("stream",stream)
     if (not row or row.ref!=ref or not head or head.data["id"]!=entry["id"]
             or raw["source"]!=REVIEW_SOURCE or raw["segment"]!=segment
             or raw["domain"]!="synthetic" or raw["phase"] not in ("final","edited")
@@ -68,9 +71,10 @@ def _authorization(board,review,now):
                   thread=review.thread,subject=review.subject,scope=review.scope,
                   goal=review.goal,allowed=True,generation=generation)
     if canonical(parse(raw["content"],8192))!=canonical(expected):return None
-    version=g.inbox.deps.version(resource)
-    if not g.inbox.deps.valid({resource:version}):return None
-    return (ref,generation,resource,version)
+    # A refusal or deletion can arrive without repeating the allow record's
+    # advertised effects. The authority stream starts fencing at receipt.
+    dependencies=g.inbox.deps.snapshot((resource,stream_fence(stream)))
+    return (ref,generation,dependencies)
 
 def _one(board,review,now):
     from .workspace import optional
@@ -91,9 +95,11 @@ def _one(board,review,now):
             or j.get("migration",review.thread) or j.get("followup",review.thread)):
         return None
     valid_until=[]
+    strict=g.care_review_epoch
+    source_resources=set()
     for ref,digest in zip(review.refs,review.content_hashes,strict=True):
         if not _label(digest,64):return None
-        live=observation(j,ref,{"synthetic"})
+        live=observation(j,ref,{"synthetic"},allow_edits=True)
         if not live:return None
         raw,parents=live
         e=j.events[ref]
@@ -102,6 +108,9 @@ def _one(board,review,now):
                 raw["threads"]!=[review.thread] or raw["refs"] or raw["effects"]
                 or parents!={j.control.root} or hashed(raw["content"])!=digest):
             return None
+        if strict:
+            stream=key("segment",raw["source"],raw["segment"])
+            source_resources.update((stream_fence(stream),withdrawal_key(raw["source"],raw["segment"])))
         packet=parse(raw["content"],8192)
         if (type(packet) is not dict or set(packet)!={"schema","sample"} or
             packet["schema"]!="pisces.care.synthetic-observation/1" or
@@ -122,7 +131,6 @@ def _one(board,review,now):
     expires=min(review.expires_at,min(j.events[r]["ingested"]+g.cfg.fresh_ms
                 for r in review.refs),*valid_until)
     if expires<=now:return None
-    strict=g.care_review_epoch
     authority=_authorization(board,review,now) if strict else None
     if strict and not authority or not strict and review.authority_ref is not None:return None
     proof=hashed([j.grant,j.epoch,review.thread,review.subject,review.scope,review.goal,
@@ -135,7 +143,14 @@ def _one(board,review,now):
         sources.append(authority[0])
     item=optional(KIND,data,sources,changed,review.priority)
     item.update(id=key("native-care-candidate",proof),target=review.thread,expires_at=expires)
-    if authority:item["care_dependency"]={authority[2]:authority[3]}
+    if authority:
+        # Keep the exact current samples fenced even when the wire carries
+        # only the Care card. Another task's withdrawal has no such edge.
+        dependencies=g.inbox.deps.snapshot(source_resources)
+        dependencies.update(authority[2])
+        if not g.inbox.deps.valid(dependencies):
+            return None
+        item["care_dependency"]=dependencies
     return item
 
 def candidates(board,now):

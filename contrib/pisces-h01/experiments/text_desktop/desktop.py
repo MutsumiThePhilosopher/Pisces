@@ -157,7 +157,18 @@ class Desktop:
             await asyncio.sleep(self.interval)
             self._pump()
 
-    def open(self, name):
+    def _check_window_authority(self, generation, focus_epoch):
+        # Trusted owner calls may omit both coordinates. Managed actions carry
+        # their observed coordinates into this same synchronous worker turn.
+        if generation is None and focus_epoch is None:
+            return
+        if self.closed or generation != self.generation:
+            raise Rejected("stale_generation")
+        if type(focus_epoch) is not int or focus_epoch != self.focus_epoch:
+            raise Rejected("stale_focus")
+
+    def open(self, name, *, generation=None, focus_epoch=None):
+        self._check_window_authority(generation, focus_epoch)
         if self.closed or name not in self.apps or len(self.windows) >= self.max_windows:
             raise Rejected("application_or_window_limit")
         try:
@@ -173,7 +184,8 @@ class Desktop:
         self._pump()
         return w.id
 
-    def switch(self, window):
+    def switch(self, window, *, generation=None, focus_epoch=None):
+        self._check_window_authority(generation, focus_epoch)
         if self.closed or window not in self.windows:
             raise Rejected("unknown_window")
         self.focus = window
@@ -226,7 +238,8 @@ class Desktop:
         self._event("delivery", window=window, status=status, bytes=count)
         return {"status": status, "bytes": count}
 
-    def close_window(self, window):
+    def close_window(self, window, *, generation=None, focus_epoch=None):
+        self._check_window_authority(generation, focus_epoch)
         if self.closed or window not in self.windows:
             raise Rejected("unknown_window")
         w = self.windows.pop(window)

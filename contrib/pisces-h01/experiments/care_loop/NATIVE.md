@@ -11,7 +11,7 @@ C-P0 的 C01 投影和 C03 生命周期原先读取已结构化合成数据。�
 1. `tests/continuity_fixture.AsyncCase` 建立临时 informed_test identity、真实控制/轨迹及离线 Gateway，不触发模型提供者运行。
 2. 宿主明确构造 `TypedSample(subject,scope,key,value,valid_until,confidence)`，并编码 `encode_sample(sample)` 形成精确的、合成观察者协议文本；真实 `Inbox.receive(NativeObservation(...))` 经 Journal append、实际签名、附件和轨迹归约，获得真正原生事件 ref。
 3. 宿主提供 `BoundSample(ref,sample)` 及当前允许读取的精确 ref 集合。适配器不从任意消息、模型输出或陌生文本解析出可信控制、事实或授权。它只对这个宿主独立给出的结构化样本与签名内容做 canonical 相等检查。
-4. `read_native_projection(control, *, bindings,subject,scope,thread,now,allowed_refs,allowed_domains={'synthetic'})` 每次重新做原生 `journal.replay(control)`，其真实验证路径包括 View.consume 的 continuity HMAC、附件 digest、事件链和 domain 继承校验。原生 `grounded_motivation.observation` 只认一个当前 stream head、final、covered 的观察（不接 paired DM），而非存在于旧日志就等于仍获准读取。
+4. `read_native_projection(control, *, bindings,subject,scope,thread,now,allowed_refs,allowed_domains={'synthetic'})` 每次重新做原生 `journal.replay(control)`，其真实验证路径包括 View.consume 的 continuity HMAC、附件 digest、事件链和 domain 继承校验。Care 只接受当前 stream head 上已覆盖的 final 或 edited 观察，要求精确匹配新引用与宿主提供的内容。其他调用者仍按原生校验的默认规则只接受 final。
 5. 进一步缩小到 informed_test、精确合成 domain、精确线程/主体/作用域、已知观察者 `synthetic.care-observation`、直接根来源且没有额外 effect、主机显式授权的 ref。当前样本 `at` 取实际签名 ingested 时间而非观察者提供的声称发生时间。将实际获准的记录交给已有 C01 `project`；同时返回 `NativeProjection(snapshot,allowed_refs,frontier)`。无第二事实账本和永久缓存。
 6. C03 用同一 `allowed_refs` 重放关切。 `select_with_native` 在提议前重新读取签名来源，旧的 C03 快照不能绕过这个重新验证；然后调用 C03 + 原生 H03 `cognition_attention.select`。其他原生候选的 ref 白名单由宿主另行验证；其他 lane 不能用 care kind/ID 前缀或宽白名单给关切“补授权”。只选内部候选，无 activate/attempt/action 写入。
 

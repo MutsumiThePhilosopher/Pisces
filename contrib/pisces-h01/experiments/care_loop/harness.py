@@ -128,18 +128,20 @@ def demo(path, *, journal_factory=Journal, restart_writer=None):
             proposals={};cards=[];refs=set()
             for s,l in lanes.items():
                 if not l.active:continue
-                op,offers,q,context,worldrefs=_proposal(l,now)
+                op,offers,_,_,worldrefs=_proposal(l,now)
                 d=admit(op,offers,worldrefs,l.concern_events,l.action_events,admissions[s],_auth(l),now=now)
                 if d.admission is not None:
-                    proposals[s]=(d,op,q,context,worldrefs);cards.extend(c for c in reduce(l.concern_events,s,now,l.allowed) if c.id==op.id);refs.update(l.allowed)
+                    proposals[s]=(d,op);cards.extend(c for c in reduce(l.concern_events,s,now,l.allowed) if c.id==op.id);refs.update(l.allowed)
             if now in blockers:j.add('tick','synthetic',{'at':now,'selected':'other'});continue
             board=select_concerns(cards,allowed_refs=refs,slots=1,bytes_budget=4096)
-            s=next((s for s,(_,o,*_) in proposals.items() if board['decisions'].get('care:'+o.id)=='selected'),None)
+            s=next((s for s,(_,o) in proposals.items() if board['decisions'].get('care:'+o.id)=='selected'),None)
             j.add('tick','synthetic',{'at':now,'selected':s,'restart':now in restarts})
             if s is None:continue
-            l=lanes[s];d,op,q,context,worldrefs=proposals[s]
-            f=LoggedFixture.wrap(fixtures[s][0 if q is not None else 1],j)
-            result,_=execute_selected(d.admission,d.offer,op,worldrefs,l.concern_events,l.action_events,admissions[s],_auth(l),f,now=now)
+            l=lanes[s];d,_=proposals[s]
+            op,offers,q,_,worldrefs=_proposal(l,now)
+            f=LoggedFixture.wrap(fixtures[s][0 if d.offer.operation=="ask_user" else 1],j)
+            result,_=execute_selected(d.admission,d.offer,op,worldrefs,l.concern_events,l.action_events,
+                                      admissions[s],_auth(l),f,now=now,current_offers=offers)
             if result is not None and q is not None and result.verified:
                 answer=consume_synthetic_answer(q,result,f,subject=l.subject,scope=s,at=now,allowed_action_ids={result.action_id})
                 if answer is not None:_add(l,answer);j.add('allow',s,{'ref':answer.ref})

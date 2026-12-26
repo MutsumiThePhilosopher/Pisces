@@ -310,14 +310,14 @@ def same_listing(j, data):
 
 def impressions(j, *, live_sources=False):
     """Offer current signed assessments; older revisions stay in recall."""
-    from .threads import impression_stale
+    from .threads import workset_impression_stale
     pool = (w for w in j.items("workset").values()
             if w.data["material"].get("impression"))
     for w in nlargest(8, pool, key=lambda row:j.events[row.ref]["seq"]):
         event = j.events[w.ref]
         claim = w.data["material"]["impression"]
         thread = j.detail(w.ref)["facts"]["thread"]
-        if j.get("followup",thread) or live_sources and impression_stale(j,claim):
+        if j.get("followup",thread) or live_sources and workset_impression_stale(j,w.data):
             continue
         view = dict(cue=claim["cue"], statement=claim["statement"],
                     assessment=claim["assessment"], inferred=True)
@@ -474,8 +474,8 @@ class Workspace:
             if not current or current.ref!=item["refs"][0] or j.get("followup",item["target"]):
                 return False
             if self.cfg.image_cognition:
-                from .threads import impression_stale
-                if impression_stale(j,current.data["material"]["impression"]):
+                from .threads import workset_impression_stale
+                if workset_impression_stale(j,current.data):
                     return False
         if (item["kind"]=="association" and item["data"]["origin"]=="conversation" and
                 (not self.g.grant.paired_dm or not association.bound_current(j,item["refs"][0],
@@ -714,10 +714,15 @@ class Workspace:
                 if (same and c["kind"] == "common_care_concern" and previous.data["epoch"] == j.epoch
                         and previous.data["boot"] == j.boot and previous.data["at"] <= now):
                     from .scope import RETRACTIONS
-                    previous_fence = previous.data["dependencies"].get(RETRACTIONS)
-                    if previous_fence is not None and previous_fence != self.g.inbox.deps.version(RETRACTIONS):
-                        # A global retirement fences the former publication. Recheck
-                        # the exact evidence below before issuing a current proof.
+                    previous_dependencies = previous.data["dependencies"]
+                    previous_fence = previous_dependencies.get(RETRACTIONS)
+                    stale_global = (previous_fence is not None
+                                    and previous_fence != self.g.inbox.deps.version(RETRACTIONS))
+                    updated_scope = (self.g.care_review_epoch
+                                     and previous_dependencies != c["care_dependency"])
+                    if stale_global or updated_scope:
+                        # Recheck the evidence and issue current proof without
+                        # extending the existing nomination's lifetime.
                         care_lifetime = previous.data
                         same = False
                 reason = c["reason"]
@@ -765,8 +770,10 @@ class Workspace:
                                     decision.append(dict(id=i,kind=c["kind"],score=c["score"],
                                         reason="expired",revision=version,source=refs_[0],inputs={}))
                                     continue
-                                dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
-                                dependencies.update(c.get("care_dependency",{}))
+                                if self.g.care_review_epoch:
+                                    dependencies.update(c["care_dependency"])
+                                else:
+                                    dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)
                                 if not self.g.inbox.deps.valid(dependencies):
                                     decision.append(dict(id=i,kind=c["kind"],score=c["score"],
                                         reason="expired",revision=version,source=refs_[0],inputs={}))

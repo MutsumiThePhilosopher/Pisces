@@ -279,6 +279,11 @@ class Inbox:
         stream = key("segment", observed["source"], observed["segment"])
         return self.j.get("stream", stream, required=True).data["id"] == ident
 
+    def pending_revision(self, record):
+        observed = record.data["observation"]
+        stream = key("segment", observed["source"], observed["segment"])
+        return stream_fence(stream) in self.deps.pending
+
     def relevant(self, tid, *, interaction=False, events=None):
         """Partial segments are provisional. No automatic textual relevance inference."""
         ack = self.j.get("cursor", "shown."+tid)
@@ -416,22 +421,25 @@ class Inbox:
         require(len(skipped) <= PROTOCOL_ROWS, "context_backlog")
         data = dict(through=through, exceptions=skipped)
         prior = old.data.get("covered_samples", {}) if old else {}
-        presented = [(sample, record.data["observation"]["refs"][0]) for ident, record in candidates
+        presented = [(ident, sample, record.data["observation"]["refs"][0]) for ident, record in candidates
                      if ident in visible and (sample := self.sample_fingerprint(record)) is not None]
+        replayed = []
         if prior or presented:
             context = self.sample_context(tid, revision)
             if context is None:
-                return change("cursor", "shown."+tid, old, data)
+                return change("cursor", "shown."+tid, old, data), replayed
             # Only verified measurements belong in the bounded repeat window.
-            verified = self.file_sample_refs([ref for _, ref in presented])
-            recent = [sample for sample, ref in presented if ref in verified]
-            if prior.get("context") == context:
-                recent = [*prior["fingerprints"], *recent]
+            verified = self.file_sample_refs([ref for _, _, ref in presented])
+            previous = prior["fingerprints"] if prior.get("context") == context else []
+            known = set(previous)
+            presented = [(ident, sample) for ident, sample, ref in presented if ref in verified]
+            replayed = [ident for ident, sample in presented if sample in known]
+            recent = [*previous, *(sample for _, sample in presented)]
             if recent:
                 # A new presentation refreshes recency without taking a second slot.
                 latest = list(dict.fromkeys(reversed(recent)))[:RECENT_COVERED_SAMPLES]
                 data["covered_samples"] = dict(context=context, fingerprints=list(reversed(latest)))
-        return change("cursor", "shown."+tid, old, data)
+        return change("cursor", "shown."+tid, old, data), replayed
 
     def event_presentations(self, request, submitted, candidates):
         visible = set(submitted)
@@ -441,20 +449,34 @@ class Inbox:
                              dict(request=request, source=row.ref, state="presented"))
 
     async def project(self, handle, *, consumer="routing"):
-        """Cursor moves only after idempotent processing. Yield to control after bounded work."""
+        """A false return defers one row without losing it or blocking unrelated rows."""
         old = self.j.get("cursor", name(consumer))
         mark = old.data["through"] if old else 0
-        rows = self.rows(mark, limit=self.cfg.batch)
+        waiting = list(old.data.get("deferred", ())) if old else []
+        rows = [(ident, self.j.get("inbox", ident, required=True), True) for ident in waiting]
+        rows.extend((ident, row, False) for ident, row in self.rows(mark, limit=self.cfg.batch))
         start = self.j.monotonic()
         processed = []
-        for ident, record in rows:
-            await handle(ident, record)
-            mark = record.data["ordinal"]
+        for ident, record, deferred in rows:
+            postpone = await handle(ident, record) is False
+            if deferred:
+                if postpone:
+                    continue
+                waiting.remove(ident)
+            else:
+                if postpone:
+                    if len(waiting) >= self.cfg.batch:
+                        break
+                    waiting.append(ident)
+                mark = record.data["ordinal"]
             processed.append(record.ref)
             if (self.j.monotonic()-start)*1000 >= self.cfg.batch_ms:
                 break
         if processed:
+            state = dict(through=mark)
+            if waiting:
+                state["deferred"] = waiting
             await asyncio.to_thread(self.j.emit, "inbox.projected",
-                                    [change("cursor", consumer, old, dict(through=mark))],
+                                    [change("cursor", consumer, old, state)],
                                     list(dict.fromkeys(processed)), dict(consumer=consumer))
         return len(processed)

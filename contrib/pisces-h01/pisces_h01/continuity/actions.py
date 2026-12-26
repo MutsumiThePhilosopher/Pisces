@@ -384,6 +384,7 @@ class Job:
         self.note_inputs = None
         self.refs, self.pending = [], None
         self.recalled_experiences = set()
+        self.archive_impressions = {}
         self.started = self.j.clock()
         self.dispatch_by = self.deadline = None
         self.settling_read = None
@@ -404,6 +405,10 @@ class Job:
         require(not self.cancelled and (self.deadline is None or
                 self.g.controls.monotonic() < self.deadline), "tool_expired")
         self.b.check(self.u)
+        if self.archive_impressions:
+            from .recall import archive_impressions_live
+            require(archive_impressions_live(self.j,self.archive_impressions,self.g.inbox.deps.pending),
+                    "action_stale")
 
     def check_publication(self):
         require(note_live(self.j, {"note_observations": self.note_inputs or {}},
@@ -443,6 +448,9 @@ class Job:
             refs.append(details["conversation_check"]["receipt"])
         if self.note_inputs:
             details["note_observations"] = self.note_inputs
+        if self.archive_impressions:
+            details["archive_impressions"] = self.archive_impressions
+            refs.extend(self.archive_impressions)
         return await self.b.record(self.id, state, refs=tuple(dict.fromkeys(refs)),
                     effects=list(self.effects), pending=self.pending, **details)
 
@@ -559,10 +567,17 @@ class Job:
                      grant.backends[self.u["provider"]],self.g.compiler.pair_digest,
                      self.u,data)
             else:
-                from .recall import experiences
+                from .recall import archive_impressions_live, experiences
+                claims={}
                 result,refs=await asyncio.to_thread(experiences,self.j,grant,
                      grant.backends[self.u["provider"]],self.g.compiler.pair_digest,data,
-                     encoder=getattr(getattr(self.g,"image_cognition",None),"memory_encoder",None))
+                     encoder=getattr(getattr(self.g,"image_cognition",None),"memory_encoder",None),
+                     pending=self.g.inbox.deps.pending,impression_proofs=claims)
+                if claims:
+                    self.check()
+                    require(archive_impressions_live(self.j,claims,self.g.inbox.deps.pending),"action_stale")
+                    for ref, scope in claims.items():
+                        self.archive_impressions.setdefault(ref,scope)
             self.check()
             if op=="experience" and result.get("kind") not in ("intention","native"):
                 self.recalled_experiences.update(row["step"] for row in result["revisions"])
@@ -762,7 +777,10 @@ class Job:
                     forecast = await asyncio.to_thread(match, self.g.cwm, self.u, stage, changes)
                 await self.begin("publish", hashed([item.receipt() for item in changes]))
                 committed = []
-                options = {"lock": self.j._mutex} if self.note_inputs else {}
+                inherited = any(p["kind"]=="native" and p.get("note_actions")
+                                for p in self.u["manifest"]["included"])
+                guarded = self.note_inputs or self.archive_impressions or inherited
+                options = {"lock": self.j._mutex} if guarded else {}
                 try:
                     for item in changes:
                         committed.append(await asyncio.to_thread(stage.publish, item, self.check_publication,

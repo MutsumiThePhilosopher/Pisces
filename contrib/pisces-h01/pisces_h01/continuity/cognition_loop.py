@@ -11,7 +11,7 @@ from . import cognition_memory as memory
 from . import cognition_motivation as motivation
 from .cognition_attention import Codelet, DEBT_CAP, fanout, select
 from .journal import change, safe
-from .threads import Threads, impression_stale, note_live, presented_material
+from .threads import Threads, workset_impression_stale, note_live, presented_material
 
 LANES = (
     Codelet("sensor", frozenset(("observation","body"))),
@@ -73,7 +73,7 @@ class CognitiveLoop:
                 trust = tuple(dict(ref=ref,kind="workset",relation=kind)
                               for kind in ("supports","challenges") for ref in claim[kind])
                 candidates.append(dict(ref=w.ref,kind="impression",text=claim["cue"]+" "+claim["statement"],
-                                       links=list(trust),status=("superseded" if impression_stale(j,claim)
+                                       links=list(trust),status=("superseded" if workset_impression_stale(j,w.data)
                                                                  else claim["assessment"]),
                                        when=event["ingested"]))
                 domains[(w.ref,"impression")] = set(w.domains)
@@ -111,7 +111,7 @@ class CognitiveLoop:
                         not image_recall_current(j,w.ref,coordinate.thread,authorized)):
                     return None
                 claim=w.data["material"].get("impression")
-                if coordinate.kind=="impression" and (not claim or impression_stale(j,claim)):
+                if coordinate.kind=="impression" and (not claim or workset_impression_stale(j,w.data)):
                     return None
                 text=fact_texts(w.data).get(coordinate.kind,"")
                 if not text:
@@ -187,7 +187,7 @@ class CognitiveLoop:
             if kind=="impression":
                 record=j.get("workset",versions[ref])
                 claim=record.data["material"].get("impression")
-                return bool(claim and not impression_stale(j,claim))
+                return bool(claim and not workset_impression_stale(j,record.data))
             return True
         return memory.propose(candidates, query, authorize=current,
                               encoder=self.memory_encoder,now=j.clock(),limit=3,hops=2,
@@ -454,7 +454,13 @@ class CognitiveLoop:
                 return False
             if self.g.multi_reflections and event["kind"]=="inbox.ingested":
                 from .grounded_motivation import observation
-                if not observation(j,ref,allowed):
+                from .inbox import stream_fence
+                current=observation(j,ref,allowed)
+                if not current:
+                    return False
+                source,_=current
+                stream=key("segment",source["source"],source["segment"])
+                if stream_fence(stream) in self.g.inbox.deps.pending:
                     return False
             if event["kind"] in ("workset.committed","thread.created"):
                 tid=j.detail(ref)["facts"]["thread"]
@@ -462,7 +468,7 @@ class CognitiveLoop:
                 if not row or row.ref!=ref or j.get("followup",tid):
                     return False
                 claim=row.data["material"].get("impression")
-                if claim and impression_stale(j,claim):
+                if claim and workset_impression_stale(j,row.data):
                     return False
         return True
 

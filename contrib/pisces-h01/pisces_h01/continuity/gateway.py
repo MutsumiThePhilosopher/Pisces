@@ -312,7 +312,7 @@ class Gateway:
                 if not note_actions_live(self.j, part["note_actions"], self.inbox.deps.pending):
                     return False
             if part["kind"] == "workset":
-                from .threads import impression_stale, note_live
+                from .threads import workset_impression_stale, note_live
                 work = self.j.get("workset", e["thread"])
                 pending = self.inbox.deps.pending
                 if part.get("bound_note"):
@@ -320,7 +320,7 @@ class Gateway:
                         return False
                 if effect and part.get("current_impression"):
                     claim = work.data["material"].get("impression") if work else None
-                    if not claim or work.ref not in part["refs"] or impression_stale(self.j, claim, pending):
+                    if not claim or work.ref not in part["refs"] or workset_impression_stale(self.j, work.data, pending):
                         return False
             if part["kind"] == "cwm_review":
                 try:

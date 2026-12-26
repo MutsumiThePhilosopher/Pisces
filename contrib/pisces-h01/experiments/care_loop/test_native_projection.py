@@ -67,8 +67,9 @@ class NativeCareProjection(AsyncCase):
             self.assertIn(a.ref, j.events)  # still in immutable signed history
             self.assertIn(edited.ref, j.events)
             now=self.read(thread,(a,edited))
-            self.assertEqual(now.allowed_refs, frozenset())
-            self.assertEqual(now.snapshot.beliefs, ())
+            self.assertEqual(now.allowed_refs, frozenset({edited.ref}))
+            self.assertEqual(now.snapshot.beliefs[0].status, "unknown")
+            self.assertEqual(now.snapshot.beliefs[0].evidence_refs, (edited.ref,))
             self.assertEqual(reduce(events,"care-scope",self.clock(),now.allowed_refs), ())
             # Even accidentally placing the old ref in the unrelated lane
             # allowset must not resurrect a stale care card.
@@ -105,7 +106,8 @@ class NativeCareProjection(AsyncCase):
             self.clock.advance(1)
             deletion=await self.receive(g,j,thread,sample,segment="care.fresh",
                            phase="deleted",coverage="missing",revision=2)
-            self.assertFalse(self.read(thread,(a,edited,b,deletion)).allowed_refs)
+            self.assertEqual(self.read(thread,(a,edited,b,deletion)).allowed_refs, {edited.ref})
+            self.assertFalse(self.read(thread,(a,edited,b,deletion),allowed={b.ref,deletion.ref}).allowed_refs)
             self.assertEqual(replay(self.control).checksum(), j.checksum())
             self.assertFalse(p.calls)
             self.assertFalse(j.items("action"))

@@ -61,13 +61,13 @@ def evaluate(seed,arm):
             lane=lanes[scope]
             if not lane.active:continue
             try:
-                op,offers,inquiry,context,world_refs=_proposal(lane,now)
+                op,offers,_,_,world_refs=_proposal(lane,now)
                 choice=admit(op,offers,world_refs,lane.concern_events,lane.action_events,
                              admissions[scope],_auth(lane),now=now)
                 if choice.admission is None:
                     row["suppression"][scope]=choice.reason
                 else:
-                    proposals[scope]=(choice,op,inquiry,context,world_refs)
+                    proposals[scope]=(choice,op)
                     row["proposals"].append((scope,op.id,choice.reason))
                 current=reduce(lane.concern_events,scope,now,lane.allowed)
                 row["concerns"][scope]=[(c.id,c.state,c.attempts) for c in current]
@@ -86,14 +86,16 @@ def evaluate(seed,arm):
         wait_age=board["waiting"];served=set(board["served"])
         lane_age={k:0 if k in served else min(32,lane_age.get(k,0)+1) for k in board["eligible"]}
         row["decision"]=board["decisions"]
-        elected=next((scope for scope,(_,o,*_) in proposals.items() if board["decisions"].get("care:"+o.id)=="selected"),None)
+        elected=next((scope for scope,(_,o) in proposals.items() if board["decisions"].get("care:"+o.id)=="selected"),None)
         row["selected"]=elected or ("other" if any(c["kind"]=="observation" for g in board["broadcasts"] for c in g["cards"]) else None)
         if elected:
-            lane=lanes[elected];choice,op,inquiry,context,world_refs=proposals[elected]
-            fixture=fixtures[elected][0 if inquiry is not None else 1];old=len(fixture.effects)
+            lane=lanes[elected];choice,_=proposals[elected]
+            fixture=fixtures[elected][0 if choice.offer.operation=="ask_user" else 1];old=len(fixture.effects)
             try:
+                op,offers,inquiry,context,world_refs=_proposal(lane,now)
                 result,gate_reason=execute_selected(choice.admission,choice.offer,op,world_refs,
-                    lane.concern_events,lane.action_events,admissions[elected],_auth(lane),fixture,now=now)
+                    lane.concern_events,lane.action_events,admissions[elected],_auth(lane),fixture,
+                    now=now,current_offers=offers)
                 row["gate_reason"]=gate_reason;row["effect"]=len(fixture.effects)>old
                 if result is not None:
                     row.update(action=choice.offer.operation,status=result.state,reason=result.reason,replayed=result.replayed)

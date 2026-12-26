@@ -27,7 +27,7 @@ class Continuity(unittest.TestCase):
 
     def execute(self,d,env,op=None,world=("w1",),auth=None,now=1):
         return execute_selected(d.admission,d.offer,op or self.op,world,self.ce,self.ae,self.ad,
-                                auth or self.auth,env,now=now)
+                                auth or self.auth,env,now=now,current_offers=(d.offer,))
 
     def test_same_open_world_ignores_time_and_new_support(self):
         first=self.admit()

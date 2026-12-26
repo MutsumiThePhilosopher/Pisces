@@ -4,7 +4,7 @@ from ..codec import key, hashed
 from .journal import parents
 
 
-def observation(j, ref, allowed):
+def observation(j, ref, allowed, *, allow_edits=False):
     e=j.events.get(ref)
     if not e or e["kind"]!="inbox.ingested" or not set(e["domains"])<=set(allowed):
         return None
@@ -16,7 +16,9 @@ def observation(j, ref, allowed):
     o=entry["data"]["observation"]
     current=j.get("inbox",entry["id"])
     head=j.get("stream",key("segment",o["source"],o["segment"]))
-    if not current or current.ref!=ref or not head or head.data["id"]!=entry["id"] or o["phase"]!="final" or o["coverage"]!="covered" or o["source"]=="paired.dm":
+    phases=("final","edited") if allow_edits else ("final",)
+    if (not current or current.ref!=ref or not head or head.data["id"]!=entry["id"]
+            or o["phase"] not in phases or o["coverage"]!="covered" or o["source"]=="paired.dm"):
         return None
     return o,set(parents(e,detail))
 

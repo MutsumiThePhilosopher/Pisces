@@ -4,7 +4,7 @@ Only the existing Workspace publisher ranks and signs. This module nominates
 native source coordinates before its capacity cut, then filters that one
 selection for an eligible consumer. No independent scheduler or state store.
 """
-from ..codec import Rejected, hashed, key, require
+from ..codec import Rejected, hashed, key, parse, require
 from .cognition_attention import charge
 from .scope import withdrawal_key
 
@@ -196,6 +196,48 @@ def observation_reader(g, recipients, thread=None):
     return False
 
 
+def co_match_recalls(hits):
+    """Carry two independently matched short worksets without asserting a relation."""
+    from .cognition_memory import MULTIHOP_EXCERPT
+
+    if len(hits) != 2:
+        return hits
+    first, second = hits
+    if first["match"] != second["match"]:
+        return hits
+    for hit in (first, second):
+        seed = hit["seed"]
+        if (seed["kind"] != "workset" or seed["status"] != "active" or seed["truncated"]
+                or hit["linked"] or hit.get("paths") or len(seed["excerpt"].encode()) > MULTIHOP_EXCERPT):
+            return hits
+    if first["seed"]["ref"] == second["seed"]["ref"]:
+        return hits
+    return [dict(first, linked=[second["seed"]], co_matched=True)]
+
+
+def observation_priority(journal, row, ident):
+    """Keep noteworthy observations ahead of passive desktop status samples."""
+    from .desktop_bridge import SENSOR
+
+    obs = row.data["observation"]
+    if (obs["source"] == SENSOR and obs["coverage"] == "sample" and obs["phase"] == "final"):
+        try:
+            data = parse(obs["content"], 360)
+        except Rejected:
+            return .95
+        if (isinstance(data, dict) and data.get("untrusted_application_text") is True
+                and data.get("kind") in ("focus", "screen")
+                and "exited" in data and (data["exited"] is None or data["exited"] is False)):
+            # A confirmed Inbox presentation keeps its evidence available
+            # without letting the same passive notice displace a new read.
+            if all((cursor := journal.get("cursor", "shown."+thread))
+                   and row.data["ordinal"] <= cursor.data["through"]
+                   and ident not in cursor.data["exceptions"] for thread in obs["threads"]):
+                return .62
+            return .65
+    return .95
+
+
 def nominations(board, now, reader=None, audit=None):
     """Current sources only, no reader-specific replacement after selection."""
     from .workspace import optional
@@ -221,7 +263,7 @@ def nominations(board, now, reader=None, audit=None):
                 continue
             append("common_observation",row,stream,
                    dict(content=obs["content"][:360],revision=obs["revision"],phase=obs["phase"]),
-                   .95,expiry)
+                   observation_priority(j,row,head.data["id"]),expiry)
         for tid,w in j.items("workset").items():
             t=j.get("thread",tid)
             if (not in_scope(g,w) or not in_scope(g,t) or t.data["state"]=="archived"
@@ -278,7 +320,8 @@ def nominations(board, now, reader=None, audit=None):
                     continue
                 count+=1
                 foreground=foreground or tid==reader
-                for hit in g.image_cognition._memory(scope(g),query,include_intentions=True):
+                hits=g.image_cognition._memory(scope(g),query,include_intentions=True)
+                for hit in co_match_recalls(hits):
                     base={k:v for k,v in hit.items() if k!="match"}
                     target=key("common-recall",hashed(base))
                     group=groups.setdefault(target,dict(hit=base,readers=[]))
@@ -298,10 +341,14 @@ def nominations(board, now, reader=None, audit=None):
                 refs=sorted(recall_refs(group["hit"])
                             |{r for x in group["readers"] for r in (x["thread_ref"],x["work_ref"])}
                             |{r for x in group["readers"] for r in query_refs(x)})
-                seed=group["hit"]["seed"]
+                hit=group["hit"]
+                seed=hit["seed"]
+                priority=.68 if seed["kind"]=="impression" else .64
+                if hit.get("co_matched") and any("exact" in item["match"] for item in group["readers"]):
+                    # Independent exact evidence earns priority over a retained single recall.
+                    priority=.67
                 candidate=optional("common_recall",group,refs,
-                                   j.events[seed["ref"]]["ingested"],
-                                   .68 if seed["kind"]=="impression" else .64)
+                                   j.events[seed["ref"]]["ingested"],priority)
                 candidate.update(id=key("common-native","common_recall",target),target=target)
                 out.append(candidate)
     return out
