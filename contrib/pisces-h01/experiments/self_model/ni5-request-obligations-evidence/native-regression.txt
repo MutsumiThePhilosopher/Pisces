@@ -1,0 +1,17 @@
+test_disabled_outside_scope_expired_and_missing_release (experiments.three_line_integration.test_ni5_shadow.Control.test_disabled_outside_scope_expired_and_missing_release) ... ok
+test_native_privacy_screen_checks_the_forecast_instance (experiments.three_line_integration.test_ni5_shadow.Control.test_native_privacy_screen_checks_the_forecast_instance) ... ok
+test_timeout_reaps_worker_when_scorer_already_exited (experiments.three_line_integration.test_ni5_shadow.Control.test_timeout_reaps_worker_when_scorer_already_exited) ... ok
+test_unbounded_or_malformed_output_and_timeout (experiments.three_line_integration.test_ni5_shadow.Control.test_unbounded_or_malformed_output_and_timeout) ... ok
+test_native_on_broadcast_off (experiments.three_line_integration.test_ni5_shadow.Native.test_native_on_broadcast_off) ... ok
+test_native_on_broadcast_on (experiments.three_line_integration.test_ni5_shadow.Native.test_native_on_broadcast_on) ... ok
+test_native_shadow_off (experiments.three_line_integration.test_ni5_shadow.Native.test_native_shadow_off) ... ok
+test_history_swap_and_rollback (experiments.three_line_integration.test_ni5_shadow.Numeric.test_history_swap_and_rollback) ... ok
+test_owner_pinned_batch_mismatch_never_starts_the_scorer (experiments.three_line_integration.test_ni5_shadow.Numeric.test_owner_pinned_batch_mismatch_never_starts_the_scorer) ... ok
+test_release_tamper_and_bad_geometry (experiments.three_line_integration.test_ni5_shadow.Numeric.test_release_tamper_and_bad_geometry) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 15.186s
+
+OK
+Reaped 1 adopted children
+elapsed=15.384 user=9.757 sys=2.644

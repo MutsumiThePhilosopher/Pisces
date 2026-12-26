@@ -1,0 +1,28 @@
+{
+  "lock_fields": {
+    "calibration-lock.json": {
+      "calibration": true
+    },
+    "confirmation-lock.json": {
+      "calibration": true,
+      "cohort": true
+    },
+    "development-lock.json": {
+      "calibration": true,
+      "cohort": true
+    },
+    "eval-lock.json": {
+      "seed": true
+    }
+  },
+  "stable": {
+    "101-obligations.npz": true,
+    "203-obligations.npz": true,
+    "307-obligations.npz": true,
+    "calibration.json": true,
+    "cohort.json": true,
+    "training.json": true,
+    "verified.json": true
+  },
+  "verified_score_sha256": "006e0ef5175f971780327db255691410a7992709a1daa8423544b7af21ed0c8c"
+}

@@ -1,0 +1,3 @@
+{'seen_service': 256, 'new_service': 256, 'new_domain': 160} 162 sealed workers
+672 held-out real dialogues and 162 sealed batches independently verified
+MATCH verified.json

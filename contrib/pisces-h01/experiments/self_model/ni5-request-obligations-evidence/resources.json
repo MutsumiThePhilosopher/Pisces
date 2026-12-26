@@ -1,0 +1,14 @@
+{
+  "batch_numeric_state_b": 8192,
+  "cpu_s": 28.3755,
+  "external_model_calls": 0,
+  "fixed_array_b": 3136,
+  "gpu": false,
+  "history_b": 64,
+  "host_peak_kib": 102620,
+  "output_b": 512,
+  "query_bytes": 45312,
+  "sealed_workers": 162,
+  "wall_s": 28.664741565997247,
+  "worker_peak_kib": 102588
+}
