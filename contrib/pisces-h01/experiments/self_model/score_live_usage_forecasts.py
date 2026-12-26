@@ -16,6 +16,8 @@ def work(rows):
         raise ValueError("incomplete or reordered frozen stream")
     bindings = ("role", "provider", "model", "mode", "effort", "receive")
     if any(any(row.get(k) != P[k] for k in bindings) or row.get("matched") is not True
+           or type(row.get("completed")) is not bool or row.get("remote_end") is not True
+           or row.get("harness_end") is not True
            or type(row.get("output")) is not int or not 0 <= row["output"] <= P["receive"] for row in rows):
         raise ValueError("receipt or comparable scope mismatch")
     profile = SimpleNamespace(**{k: P[k] for k in ("provider", "mode", "model")}, domains=("synthetic",))
@@ -23,24 +25,31 @@ def work(rows):
     gate = SimpleNamespace(j=journal, controls=SimpleNamespace(fence=lambda _role: (1, 1)),
                            cfg=SimpleNamespace(self_no_feedback=False))
     choices = {"receive": P["receive"], "effort": P["effort"]}
-    frozen = median(row["output"] for row in rows[:P["warmup_calls"]])
+    half_ceiling = P["receive"]/2
+    warmup = [row["output"] for row in rows[:P["warmup_calls"]] if row["completed"]]
+    frozen = median(warmup) if warmup else half_ceiling
     values = []
     prior = []
     for row in rows:
         ordinal = row["ordinal"]
         forecast = forecast_output(gate, profile, choices, prior)
         if ordinal > P["warmup_calls"]:
-            expected = list(range(ordinal-P["history"], ordinal))[::-1]
-            if forecast["basis"] != "closed_receipts" or forecast["refs"] != expected:
-                raise ValueError("current or nonconsecutive history in forecast")
-            values.append(dict(ordinal=ordinal, actual=row["output"], rolling_history=forecast["point"],
-                               fixed_half_ceiling=P["receive"]/2, freeze_first_four=frozen,
-                               last_observation=prior[-1].data["receipt"]["usage"]["out_tok"]))
+            eligible = [past for past in prior if past.data["state"] == "completed"]
+            expected = [past.ref for past in reversed(eligible[-P["history"]:])]
+            basis = "closed_receipts" if eligible else "half_approved_bound"
+            if forecast["basis"] != basis or forecast["refs"] != expected:
+                raise ValueError("ineligible or future receipt in forecast")
+            values.append(dict(ordinal=ordinal, actual=row["output"], completed=row["completed"],
+                               rolling_history=forecast["point"], history_refs=forecast["refs"],
+                               fixed_half_ceiling=half_ceiling, freeze_first_four=frozen,
+                               last_observation=(eligible[-1].data["receipt"]["usage"]["out_tok"]
+                                                 if eligible else half_ceiling)))
         journal.events[ordinal] = dict(kind="compute.terminal", grant=journal.grant, epoch=journal.epoch,
                                        boot=journal.boot, seq=ordinal)
+        state = "completed" if row["completed"] else "excluded"
         data = dict(role=P["role"], fence=(1, 1), provider=P["provider"], mode=P["mode"],
-                    state="completed", accounting="known", presented=True, effort=P["effort"], receive=P["receive"],
-                    receipt=dict(model=P["model"], state="completed", remote_end=True,
+                    state=state, accounting="known", presented=True, effort=P["effort"], receive=P["receive"],
+                    receipt=dict(model=P["model"], state=state, remote_end=True,
                                  harness_end=True, retries=0, usage={"out_tok": row["output"]}))
         prior.append(SimpleNamespace(ref=ordinal, data=data, domains=("synthetic",)))
     return values
@@ -71,6 +80,7 @@ def scores(values):
                                     passes=gain >= P["minimum_mae_gain"] and winning >= P["minimum_winning_windows"])
     return dict(status="PASS" if all(v["passes"] for v in comparisons.values()) else "FAIL",
                 matched_requests=P["calls"], scored=len(values), history_window=P["history"],
+                noncompleted_targets=sum(not row["completed"] for row in values),
                 actual_high=sum(r["actual"] >= threshold for r in values), threshold=threshold,
                 scores=summary, comparisons=comparisons, new_model_calls=0)
 

@@ -14,6 +14,7 @@
   "minimum_mae_gain": 100,
   "minimum_winning_windows": 3,
   "high_usage_fraction": 0.75,
+  "eligibility": "Score every metered target. Only a known completed unit with both terminal boundaries can enter rolling history, frozen warmup, or last-observation history. If eligible history is empty, fall back to half the bound.",
   "controls": ["fixed_half_ceiling", "freeze_first_four", "last_observation"],
   "promotion_rule": "Offline score only. Comparison against fixed and frozen controls does not change scheduling."
 }
