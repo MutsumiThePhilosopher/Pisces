@@ -1,0 +1,103 @@
+test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled) ... ERROR
+test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal) ... ERROR
+test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control) ... ERROR
+test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control) ... ERROR
+
+======================================================================
+ERROR: test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/experiments/self_model/file_publication_trials.py", line 24, in setUp
+    super().setUp()
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/tests/support.py", line 32, in setUp
+    self.native = Native(d.name)
+                  ^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 51, in __init__
+    self.call("identity", "new", self.name)
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 67, in call
+    result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data, pass_fds=self.lab_fds,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'identity'
+
+======================================================================
+ERROR: test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/experiments/self_model/file_publication_trials.py", line 24, in setUp
+    super().setUp()
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/tests/support.py", line 32, in setUp
+    self.native = Native(d.name)
+                  ^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 51, in __init__
+    self.call("identity", "new", self.name)
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 67, in call
+    result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data, pass_fds=self.lab_fds,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'identity'
+
+======================================================================
+ERROR: test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/experiments/self_model/file_publication_trials.py", line 24, in setUp
+    super().setUp()
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/tests/support.py", line 32, in setUp
+    self.native = Native(d.name)
+                  ^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 51, in __init__
+    self.call("identity", "new", self.name)
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 67, in call
+    result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data, pass_fds=self.lab_fds,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'identity'
+
+======================================================================
+ERROR: test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/experiments/self_model/file_publication_trials.py", line 24, in setUp
+    super().setUp()
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/tests/support.py", line 32, in setUp
+    self.native = Native(d.name)
+                  ^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 51, in __init__
+    self.call("identity", "new", self.name)
+  File "/workspace/scratch/pisces-storage-feedback-20261226/baseline/contrib/pisces-h01/sandbox/native.py", line 67, in call
+    result = subprocess.run(args, env=self.env, cwd=self.home, text=True, input=data, pass_fds=self.lab_fds,
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 548, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1026, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 1955, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+FileNotFoundError: [Errno 2] No such file or directory: 'identity'
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+FAILED (errors=4)
+Reaped 0 adopted children
+elapsed=0.479 user=0.436 sys=0.041

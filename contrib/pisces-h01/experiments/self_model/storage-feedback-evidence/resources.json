@@ -1,0 +1,15 @@
+{
+  "python": "3.12.14",
+  "kernel": "Linux 6.18.64 x86_64",
+  "bubblewrap": "0.12.0",
+  "tmpfs_bytes": 100663296,
+  "fault_target_free_bytes": 1048576,
+  "first_publication_bytes": 2097152,
+  "external_model_calls": 0,
+  "model_spend_cny": 0,
+  "runs": {
+    "baseline-v2": {"seconds": 70.041, "user_cpu_seconds": 50.076, "system_cpu_seconds": 15.107, "fixture_calls": 11},
+    "candidate-v1": {"seconds": 69.412, "user_cpu_seconds": 49.700, "system_cpu_seconds": 15.859, "fixture_calls": 11},
+    "cold-v1": {"seconds": 110.834, "user_cpu_seconds": 80.888, "system_cpu_seconds": 25.478, "feedback_fixture_calls": 11, "regressions": 8}
+  }
+}

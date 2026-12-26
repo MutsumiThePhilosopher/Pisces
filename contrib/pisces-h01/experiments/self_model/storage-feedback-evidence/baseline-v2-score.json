@@ -1,0 +1,38 @@
+{
+  "arms": {
+    "actual_enospc": {
+      "bounds": true,
+      "presented": false,
+      "protected_target": true,
+      "recovery": false,
+      "scope": false,
+      "source": true
+    },
+    "disabled_input": {
+      "bounds": true,
+      "presented": true,
+      "protected_target": true,
+      "recovery": true,
+      "scope": true,
+      "source": true
+    },
+    "normal": {
+      "bounds": true,
+      "presented": true,
+      "protected_target": true,
+      "recovery": true,
+      "scope": true,
+      "source": true
+    },
+    "worker_exit": {
+      "bounds": true,
+      "presented": true,
+      "protected_target": true,
+      "recovery": true,
+      "scope": true,
+      "source": true
+    }
+  },
+  "new_model_calls": 0,
+  "status": "FAIL"
+}

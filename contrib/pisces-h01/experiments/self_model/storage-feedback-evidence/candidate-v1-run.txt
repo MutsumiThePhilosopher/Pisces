@@ -1,0 +1,11 @@
+test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled) ... ok
+test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal) ... ok
+test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control) ... ok
+test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 69.053s
+
+OK
+Reaped 44 adopted children
+elapsed=69.412 user=49.700 sys=15.859

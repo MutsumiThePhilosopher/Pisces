@@ -1,0 +1,962 @@
+[
+  {
+    "after_cache_ns": 31253,
+    "ask_protocol_ns": 149246,
+    "family": "comb",
+    "i": 0,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 128481,
+    "shared_ns": 281633
+  },
+  {
+    "after_cache_ns": 80408,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 0,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 270773,
+    "shared_ns": 309326
+  },
+  {
+    "after_cache_ns": 192880,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 0,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 662552,
+    "shared_ns": 447090
+  },
+  {
+    "after_cache_ns": 29338,
+    "ask_protocol_ns": 274436,
+    "family": "comb",
+    "i": 1,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 181395,
+    "shared_ns": 356642
+  },
+  {
+    "after_cache_ns": 122507,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 1,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 445764,
+    "shared_ns": 718734
+  },
+  {
+    "after_cache_ns": 432318,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 1,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 1491590,
+    "shared_ns": 981195
+  },
+  {
+    "after_cache_ns": 30626,
+    "ask_protocol_ns": 155583,
+    "family": "comb",
+    "i": 2,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 133994,
+    "shared_ns": 276317
+  },
+  {
+    "after_cache_ns": 84360,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 2,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 265140,
+    "shared_ns": 310412
+  },
+  {
+    "after_cache_ns": 306040,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 2,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 939639,
+    "shared_ns": 739300
+  },
+  {
+    "after_cache_ns": 27008,
+    "ask_protocol_ns": 165990,
+    "family": "comb",
+    "i": 3,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 114584,
+    "shared_ns": 292881
+  },
+  {
+    "after_cache_ns": 112312,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 3,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 356835,
+    "shared_ns": 400840
+  },
+  {
+    "after_cache_ns": 204355,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 3,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 770324,
+    "shared_ns": 517122
+  },
+  {
+    "after_cache_ns": 29042,
+    "ask_protocol_ns": 163360,
+    "family": "comb",
+    "i": 4,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 142364,
+    "shared_ns": 277584
+  },
+  {
+    "after_cache_ns": 81881,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 4,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 363241,
+    "shared_ns": 357709
+  },
+  {
+    "after_cache_ns": 226633,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 4,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 790470,
+    "shared_ns": 524676
+  },
+  {
+    "after_cache_ns": 32246,
+    "ask_protocol_ns": 186715,
+    "family": "comb",
+    "i": 5,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 202159,
+    "shared_ns": 314215
+  },
+  {
+    "after_cache_ns": 84855,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 5,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 273109,
+    "shared_ns": 393755
+  },
+  {
+    "after_cache_ns": 243531,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 5,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 701233,
+    "shared_ns": 527925
+  },
+  {
+    "after_cache_ns": 32527,
+    "ask_protocol_ns": 204887,
+    "family": "comb",
+    "i": 6,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 198982,
+    "shared_ns": 443448
+  },
+  {
+    "after_cache_ns": 111498,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 6,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 395542,
+    "shared_ns": 418589
+  },
+  {
+    "after_cache_ns": 291416,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 6,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 951873,
+    "shared_ns": 731632
+  },
+  {
+    "after_cache_ns": 31235,
+    "ask_protocol_ns": 162939,
+    "family": "comb",
+    "i": 7,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 143346,
+    "shared_ns": 300619
+  },
+  {
+    "after_cache_ns": 83876,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 7,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 351287,
+    "shared_ns": 361415
+  },
+  {
+    "after_cache_ns": 169823,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 7,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 676201,
+    "shared_ns": 451853
+  },
+  {
+    "after_cache_ns": 31836,
+    "ask_protocol_ns": 193747,
+    "family": "comb",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 152770,
+    "shared_ns": 316834
+  },
+  {
+    "after_cache_ns": 78993,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 298186,
+    "shared_ns": 330757
+  },
+  {
+    "after_cache_ns": 191104,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 733398,
+    "shared_ns": 467673
+  },
+  {
+    "after_cache_ns": 57383,
+    "ask_protocol_ns": 326963,
+    "family": "comb",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 476907,
+    "shared_ns": 577600
+  },
+  {
+    "after_cache_ns": 141800,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 590282,
+    "shared_ns": 631912
+  },
+  {
+    "after_cache_ns": 406995,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1544795,
+    "shared_ns": 994737
+  },
+  {
+    "after_cache_ns": 59714,
+    "ask_protocol_ns": 460298,
+    "family": "comb",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 238837,
+    "shared_ns": 744513
+  },
+  {
+    "after_cache_ns": 160587,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 685051,
+    "shared_ns": 772482
+  },
+  {
+    "after_cache_ns": 384141,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1314375,
+    "shared_ns": 882421
+  },
+  {
+    "after_cache_ns": 43981,
+    "ask_protocol_ns": 310003,
+    "family": "comb",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 238555,
+    "shared_ns": 533576
+  },
+  {
+    "after_cache_ns": 139308,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 556117,
+    "shared_ns": 636778
+  },
+  {
+    "after_cache_ns": 326397,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1401146,
+    "shared_ns": 850699
+  },
+  {
+    "after_cache_ns": 50652,
+    "ask_protocol_ns": 404637,
+    "family": "comb",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 401700,
+    "shared_ns": 548350
+  },
+  {
+    "after_cache_ns": 153039,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 671976,
+    "shared_ns": 911554
+  },
+  {
+    "after_cache_ns": 413027,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1268673,
+    "shared_ns": 900086
+  },
+  {
+    "after_cache_ns": 31783,
+    "ask_protocol_ns": 166886,
+    "family": "comb",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 115482,
+    "shared_ns": 259363
+  },
+  {
+    "after_cache_ns": 162372,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 543641,
+    "shared_ns": 636657
+  },
+  {
+    "after_cache_ns": 484584,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1354544,
+    "shared_ns": 992367
+  },
+  {
+    "after_cache_ns": 28902,
+    "ask_protocol_ns": 149848,
+    "family": "comb",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 171754,
+    "shared_ns": 311572
+  },
+  {
+    "after_cache_ns": 128898,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 591497,
+    "shared_ns": 541689
+  },
+  {
+    "after_cache_ns": 323451,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1173064,
+    "shared_ns": 856051
+  },
+  {
+    "after_cache_ns": 34466,
+    "ask_protocol_ns": 162283,
+    "family": "comb",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 148020,
+    "shared_ns": 312808
+  },
+  {
+    "after_cache_ns": 86860,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 270758,
+    "shared_ns": 337116
+  },
+  {
+    "after_cache_ns": 286855,
+    "ask_protocol_ns": null,
+    "family": "comb",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 938508,
+    "shared_ns": 725313
+  },
+  {
+    "after_cache_ns": 28106,
+    "ask_protocol_ns": 169774,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 130561,
+    "shared_ns": 270078
+  },
+  {
+    "after_cache_ns": 82620,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 272213,
+    "shared_ns": 320726
+  },
+  {
+    "after_cache_ns": 158695,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 747931,
+    "shared_ns": 458538
+  },
+  {
+    "after_cache_ns": 29661,
+    "ask_protocol_ns": 213551,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 134034,
+    "shared_ns": 327060
+  },
+  {
+    "after_cache_ns": 82133,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 278271,
+    "shared_ns": 330981
+  },
+  {
+    "after_cache_ns": 162415,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 748658,
+    "shared_ns": 414014
+  },
+  {
+    "after_cache_ns": 28181,
+    "ask_protocol_ns": 168562,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 119887,
+    "shared_ns": 266663
+  },
+  {
+    "after_cache_ns": 79157,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 275418,
+    "shared_ns": 313011
+  },
+  {
+    "after_cache_ns": 207465,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 683356,
+    "shared_ns": 455344
+  },
+  {
+    "after_cache_ns": 30950,
+    "ask_protocol_ns": 165396,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 118363,
+    "shared_ns": 277547
+  },
+  {
+    "after_cache_ns": 83536,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 267358,
+    "shared_ns": 445919
+  },
+  {
+    "after_cache_ns": 278857,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 662872,
+    "shared_ns": 562446
+  },
+  {
+    "after_cache_ns": 30618,
+    "ask_protocol_ns": 146814,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 111773,
+    "shared_ns": 262245
+  },
+  {
+    "after_cache_ns": 80979,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 287974,
+    "shared_ns": 325548
+  },
+  {
+    "after_cache_ns": 201863,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 665127,
+    "shared_ns": 477957
+  },
+  {
+    "after_cache_ns": 31552,
+    "ask_protocol_ns": 152803,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 114700,
+    "shared_ns": 258538
+  },
+  {
+    "after_cache_ns": 89086,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 291918,
+    "shared_ns": 322329
+  },
+  {
+    "after_cache_ns": 273841,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 760550,
+    "shared_ns": 580630
+  },
+  {
+    "after_cache_ns": 28716,
+    "ask_protocol_ns": 187548,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 124477,
+    "shared_ns": 280121
+  },
+  {
+    "after_cache_ns": 144105,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 280936,
+    "shared_ns": 505740
+  },
+  {
+    "after_cache_ns": 193251,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 659575,
+    "shared_ns": 457757
+  },
+  {
+    "after_cache_ns": 29880,
+    "ask_protocol_ns": 159874,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "independent",
+    "questions": 1,
+    "separate_ns": 120853,
+    "shared_ns": 291991
+  },
+  {
+    "after_cache_ns": 86618,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "independent",
+    "questions": 4,
+    "separate_ns": 290644,
+    "shared_ns": 351347
+  },
+  {
+    "after_cache_ns": 511617,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "independent",
+    "questions": 12,
+    "separate_ns": 1030491,
+    "shared_ns": 1037188
+  },
+  {
+    "after_cache_ns": 45547,
+    "ask_protocol_ns": 307057,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 238083,
+    "shared_ns": 426553
+  },
+  {
+    "after_cache_ns": 84690,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 383627,
+    "shared_ns": 489553
+  },
+  {
+    "after_cache_ns": 315640,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 0,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 1051678,
+    "shared_ns": 654263
+  },
+  {
+    "after_cache_ns": 28592,
+    "ask_protocol_ns": 154902,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 138829,
+    "shared_ns": 282420
+  },
+  {
+    "after_cache_ns": 84017,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 316130,
+    "shared_ns": 375702
+  },
+  {
+    "after_cache_ns": 182595,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 1,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 770887,
+    "shared_ns": 427394
+  },
+  {
+    "after_cache_ns": 27740,
+    "ask_protocol_ns": 144474,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 124808,
+    "shared_ns": 275729
+  },
+  {
+    "after_cache_ns": 78341,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 295420,
+    "shared_ns": 333614
+  },
+  {
+    "after_cache_ns": 207147,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 2,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 632212,
+    "shared_ns": 450220
+  },
+  {
+    "after_cache_ns": 31867,
+    "ask_protocol_ns": 175784,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 126961,
+    "shared_ns": 319421
+  },
+  {
+    "after_cache_ns": 81146,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 311930,
+    "shared_ns": 422330
+  },
+  {
+    "after_cache_ns": 229906,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 3,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 677765,
+    "shared_ns": 476437
+  },
+  {
+    "after_cache_ns": 30537,
+    "ask_protocol_ns": 188296,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 126531,
+    "shared_ns": 309331
+  },
+  {
+    "after_cache_ns": 80635,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 274442,
+    "shared_ns": 332121
+  },
+  {
+    "after_cache_ns": 226289,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 4,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 642741,
+    "shared_ns": 463121
+  },
+  {
+    "after_cache_ns": 29818,
+    "ask_protocol_ns": 148432,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 108307,
+    "shared_ns": 278548
+  },
+  {
+    "after_cache_ns": 82207,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 270597,
+    "shared_ns": 319023
+  },
+  {
+    "after_cache_ns": 208594,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 5,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 647681,
+    "shared_ns": 445324
+  },
+  {
+    "after_cache_ns": 26634,
+    "ask_protocol_ns": 149954,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 104883,
+    "shared_ns": 272281
+  },
+  {
+    "after_cache_ns": 77241,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 289448,
+    "shared_ns": 307894
+  },
+  {
+    "after_cache_ns": 197925,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 6,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 746052,
+    "shared_ns": 545346
+  },
+  {
+    "after_cache_ns": 27015,
+    "ask_protocol_ns": 157108,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 1,
+    "separate_ns": 139168,
+    "shared_ns": 252713
+  },
+  {
+    "after_cache_ns": 81143,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 4,
+    "separate_ns": 292012,
+    "shared_ns": 308325
+  },
+  {
+    "after_cache_ns": 219818,
+    "ask_protocol_ns": null,
+    "family": "long_forks",
+    "i": 7,
+    "profile": "bursty",
+    "questions": 12,
+    "separate_ns": 680216,
+    "shared_ns": 472796
+  }
+]
