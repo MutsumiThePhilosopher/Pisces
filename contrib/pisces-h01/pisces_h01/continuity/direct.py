@@ -215,9 +215,11 @@ class Paired:
                               phase=phase, effects=keys, refs=refs, pair_digest=binding,
                               coverage="missing" if phase in ("deleted","gap") else "sample")
             await self.g.inbox.receive(obs)
-            return grant["instance"]
         finally:
             deps.end(keys)
+        # The inbox projection can wake before this outer receive fence releases.
+        self.host.wake.set()
+        return grant["instance"]
 
     async def ingest(self, ticket, text, when, state=None):
         self.allowed()

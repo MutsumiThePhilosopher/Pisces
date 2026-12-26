@@ -461,6 +461,16 @@ class Cognition:
         return [Ready(t,weight=self.board.weight(t),deferred=t in deferred)
                 for t in ready[:self.cfg.queue]], len(ready)
 
+    def paired_observation_waiting(self):
+        return (self.grant.event_dm and self.g.inbox.paired_observation_waiting(
+                self.g.compiler.pair_digest, self.grant.purpose=="private"))
+
+    def open_paired_subject(self):
+        with self.j._mutex:
+            if not self.g.draining and self._foreground_authorized() and self.paired_observation_waiting():
+                return Threads(self.j).open()
+        return None
+
     def room_for_background(self, tickets):
         """Offer a board selection during backlog, preserving input and due turns."""
         a=self.arbiter
@@ -560,6 +570,7 @@ class Cognition:
         preferred=mail[-1].get("author") if mail else None
         tickets, total = self.candidates(preferred)
         mail_author_available=bool(preferred and any(t.thread==preferred for t in tickets))
+        paired_input = self.paired_observation_waiting()
         if mail:
             # A runnable reader can have exhausted its bound provider. Only
             # the unclaimed message may move to another admitted thread.
@@ -572,8 +583,16 @@ class Cognition:
                 tid=await asyncio.to_thread(Threads(self.j).open)
                 self.opened+=1
                 tickets,total=[Ready(tid)],1
+        elif paired_input and not tickets:
+            from .cognition_compute import prelaunch_possible
+            if not prelaunch_possible(self.g):
+                return
+            tid = await asyncio.to_thread(self.open_paired_subject)
+            if tid is None:
+                return
+            tickets,total=[Ready(tid)],1
         exploration=None
-        fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
+        fresh=(not mail and not paired_input and available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
         origin="ordinary"
         regulation = None
@@ -584,7 +603,7 @@ class Cognition:
                 regulation = None
         if regulation is None:
             self.last_regulation = None
-        if not fresh and not mail and regulation is None and self.room_for_background(tickets):
+        if not fresh and not mail and not paired_input and regulation is None and self.room_for_background(tickets):
             # The existing election owns the choice. An empty election can
             # leave room for one more open question on the paired owner.
             tid=await asyncio.to_thread(self.g.image_cognition.idle)

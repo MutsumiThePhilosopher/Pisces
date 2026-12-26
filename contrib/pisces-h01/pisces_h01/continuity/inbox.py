@@ -295,6 +295,20 @@ class Inbox:
         stream = key("segment", observed["source"], observed["segment"])
         return stream_fence(stream) in self.deps.pending
 
+    def _unpresented_event(self, ident, record, scope):
+        return (scope and event_scope(record.data["observation"], *scope)
+                and not self.j.get("access", "received."+ident))
+
+    def paired_observation_waiting(self, binding, private):
+        """A current observation can give an empty standby one ordinary focus."""
+        from .communication import CONVERSATION
+
+        if CONVERSATION in self.deps.pending or not binding:
+            return False
+        return any("received_version" in row.data and row.data["observation"]["phase"] in ("final", "edited")
+                   and not self.pending_revision(row) and self._unpresented_event(ident, row, (binding, private))
+                   for ident, row in self.rows(current=True))
+
     def relevant(self, tid, *, interaction=False, events=None):
         """Partial segments are provisional. No automatic textual relevance inference."""
         ack = self.j.get("cursor", "shown."+tid)
@@ -304,8 +318,7 @@ class Inbox:
             if "received_version" in data:
                 # The next eligible ordinary input may belong to a different
                 # thread. A successful presentation consumes only this version.
-                if (events and event_scope(data["observation"], *events)
-                        and not self.j.get("access", "received."+ident)):
+                if self._unpresented_event(ident, record, events):
                     yield ident, record
                 continue
             if ack and data["ordinal"] <= ack.data["through"] and ident not in prior:

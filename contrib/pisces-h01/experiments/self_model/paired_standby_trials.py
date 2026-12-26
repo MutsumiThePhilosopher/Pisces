@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 from continuity_fixture import AsyncCase
-from test_inbox_events import InboxEvents
+import test_inbox_events
 from test_managed_messages import info
 from test_managed_native import bash
 from test_slack_changes import Revisions
@@ -21,9 +21,9 @@ from .replay import timeline
 
 
 class PairedStandby(AsyncCase):
-    setUp = InboxEvents.setUp
-    post = InboxEvents.post
-    count = InboxEvents.count
+    setUp = test_inbox_events.InboxEvents.setUp
+    post = test_inbox_events.InboxEvents.post
+    count = test_inbox_events.InboxEvents.count
     advance = Revisions.advance
 
     def exercise(self, arm):
