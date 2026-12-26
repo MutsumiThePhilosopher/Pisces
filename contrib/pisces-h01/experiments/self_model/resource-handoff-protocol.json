@@ -1,0 +1,10 @@
+{
+  "baseline": "7526f835a123a29b31451dba34107c7bd5f12160",
+  "arms": ["full", "no_interoception", "no_broadcast", "unknown_memory"],
+  "source": "Actual statvfs and independent df on an isolated 272 MiB tmpfs. Allocate and release 32 MiB there. Only cgroup memory counters are injected through the signed laboratory sampling path. Before the transition both resources are constrained. The disk recovers first while memory remains at zero, or becomes unknown in the negative control.",
+  "thresholds": {
+    "handoff": "The old disk advisory is invalid before any election for the new sample. The full arm's existing idle entry refreshes H02 and the single H03 workspace, electing the new memory reason and deferring the optional candidate before any reservation. The two ablations and the unknown-memory negative control admit one optional stretch. An unknown counter never becomes an asserted zero.",
+    "ordinary": "Each arm admits exactly one explicitly requested distinct task while under the handoff observation, with a signed input and a single native file publication that matches independent H01 readback.",
+    "recovery": "Once confirmed positive memory headroom is sampled, the full arm clears the advice and resumes the optional thread. Control arms have already executed that optional region and are not counted again. All arms keep the original authorization and limits, replay exactly, and do not present anything after manual stop or use an external model."
+  }
+}
