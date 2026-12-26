@@ -1,0 +1,19 @@
+{
+  "release": {
+    "archive_sha256": "ad91f5fd1c8ebf1df4edc7dbf46a448f0d972ab0a342f06e366d79a1627f86e8",
+    "commit": "e3838008711a2946d60bf508f4a6226179eef933",
+    "location": "/opt/pisces-h01/releases/e3838008711a2946d60bf508f4a6226179eef933",
+    "upstream": "5948e8eb9f56a50a0db58ffb427a06090552fd47",
+    "verified": true
+  },
+  "execution": {
+    "formal_B9": "NOT_RUN",
+    "preflight": "NOT_RUN",
+    "started": false,
+    "missing": [
+      "approved isolated pairing and sealed predecessor",
+      "applicable dual-backend balance and unused time-window terms",
+      "approved case input and independent effect readback location"
+    ]
+  }
+}

@@ -27,4 +27,6 @@ python3 -B experiments/self_model/review_b9_panel.py "$AUTHORIZED_PREPARED" "$PR
 
 初次完整归档因包含私信证据被共享审核拒绝。已在源码的发行规则中排除该证据目录，并重新生成和校验发行清单。原始证据仍保留在原处。新归档检查到零私信证据路径、零私钥文件内容，主机凭据仍由现有受限服务持有。该发行的 7 项原生收件和单案验证、7 项盲评测试均通过，评分与此前干净归档逐字节一致。[发行检查](b9-panel-evidence/arcserver-release-readiness.json)
 
-ArcServer 只读清点发现 66 个受管槽位和 24 条带结束时限的已启动记录，记录中的时限均已截止。已检查的路径里尚无 B9 标记的授权文件。现行配对发行为 `17032d777e9412b23ada44d8d596d79c992ee8be`。新的 B9 候选完成了本地导出，尚未安装。槽位、时段、两路实际可用额度、工具许可和原开场装载路径需由同一已有授权绑定后，在正式入口执行 `--check-until`。预检回执目前待提供。[现有受控安装说明](../../docs/operations.md#限制非特权命名空间的主机) · [启动凭据](b9-panel-evidence/arcserver-release-readiness.json)
+ArcServer 只读清点发现 66 个受管槽位和 24 条带结束时限的已启动记录，记录中的时限均已截止。已检查的路径里尚无 B9 标记的授权文件。现行配对发行为 `17032d777e9412b23ada44d8d596d79c992ee8be`。该次清点时，新 B9 候选已完成本地导出。槽位、时段、两路实际可用额度、工具许可和原开场装载路径需由同一已有授权绑定后，在正式入口执行 `--check-until`。预检回执目前待提供。[现有受控安装说明](../../docs/operations.md#限制非特权命名空间的主机) · [启动凭据](b9-panel-evidence/arcserver-release-readiness.json)
+
+2026-12-26 08:49 UTC，公开候选已放入 ArcServer 独立发行目录。服务器复核压缩包摘要及完整发行清单，返回 `verified=true` 和 `started=false`。原续段合同继承既有截止。签发有效新时段仍需绑定获准的隔离配对、相应额度和原材料范围，当前 `--check-until` 与正式 18 案均为 `NOT_RUN`。[主机落盘回执](b9-panel-evidence/arcserver-staged-release.json)
