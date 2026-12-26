@@ -1,0 +1,5 @@
+{
+  "changed_history_advantage": "cross-capacity effect differs for stdlib/history_advantage_change/combined_bytes/zero-count",
+  "changed_same_capacity_null": "reported null was not the strongest same-capacity arm",
+  "different_capacity_pair": "a paired arm used a different physical capacity"
+}

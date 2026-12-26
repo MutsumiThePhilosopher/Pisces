@@ -1,0 +1,28 @@
+{
+  "cross_capacity_point_checks": 88,
+  "matched_public_inputs": 40,
+  "paired_windows": 240,
+  "physical_waves": {
+    "32768": 577,
+    "65536": 699
+  },
+  "same_capacity_point_checks": 176,
+  "strongest_same_capacity_null": {
+    "packages/32768": [
+      98905047,
+      3306
+    ],
+    "packages/65536": [
+      87409539,
+      2400
+    ],
+    "stdlib/32768": [
+      28026612,
+      918
+    ],
+    "stdlib/65536": [
+      18466248,
+      510
+    ]
+  }
+}
