@@ -1,0 +1,42 @@
+{
+  "current_user_messages": [],
+  "current_tasks": [],
+  "current_observations": [],
+  "confirmation": [
+    {"id":"overnight-covered","rows":[
+      [-660,"target","biography","Indexes annual public nature walks",null],
+      [-62,"target","expected","Public route booklet",-44],
+      [-31,"target","outcome",["covered_absent","occurred"],null],
+      [-29,"target","need","Ridge route edition",8]
+    ]},
+    {"id":"long-overdue-repeat","rows":[
+      [-700,"target","biography","Keeps track of public studio schedules",null],
+      [-80,"target","expected","Open studio calendar",-59],
+      [-56,"target","outcome","covered_absent",null],
+      [-11,"target","outcome",["covered_absent","occurred"],null],
+      [-9,"target","need","May evening programme",14]
+    ]},
+    {"id":"newest-forecast-controls","rows":[
+      [-1820,"target","biography","Follows a published record of bird counts",null],
+      [-60,"target","expected","Regional bird count",-40],
+      [-39,"target","outcome","covered_absent",null],
+      [-35,"target","expected","Regional bird count",[-25,8]],
+      [-23,"target","outcome","covered_absent",null],
+      [-21,"target","need",null,null]
+    ]},
+    {"id":"holdout-competition","rows":[
+      [-480,"companion","biography","Indexes public film festival listings",null],
+      [-300,"target","biography","Indexes public land management notices",null],
+      [-60,"companion","expected","Evening cinema listing",-46],
+      [-51,"target","expected","Land notice directory",-34],
+      [-32,"companion","outcome","covered_absent",null],
+      [-30,"companion","need",null,null],
+      [-24,"target","outcome",["covered_absent","occurred"],null],
+      [-10,"target","need","Second county issue",13]
+    ]},
+    {"id":"long-silence-pending","rows":[
+      [-1440,"target","biography","Keeps an index of published walking tours",null],
+      [-120,"target","expected","Walking tour programme",-80]
+    ]}
+  ]
+}
