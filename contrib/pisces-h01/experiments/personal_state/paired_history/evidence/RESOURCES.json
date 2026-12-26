@@ -1,0 +1,184 @@
+{
+  "additional_provider_cost": 0,
+  "meter_sum_cpu_seconds": 1475.782144,
+  "real_model_calls": 0,
+  "runtime": {
+    "cpu_limits": "400000 100000",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "trials": {
+    "ps04-history-confirm02/clear/resources.json": {
+      "child_cpu": 149.765417,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 38640,
+      "process_cpu": 9.297871794999999,
+      "trials": 16,
+      "wall_seconds": 206.07996065999941
+    },
+    "ps04-history-confirm02/full/resources.json": {
+      "child_cpu": 153.093134,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 40036,
+      "process_cpu": 12.024915746,
+      "trials": 16,
+      "wall_seconds": 212.79550655300045
+    },
+    "ps04-history-confirm02/no_broadcast/resources.json": {
+      "child_cpu": 148.81814,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 39644,
+      "process_cpu": 8.963743997,
+      "trials": 16,
+      "wall_seconds": 213.15142411600027
+    },
+    "ps04-history-confirm02/portrait/resources.json": {
+      "child_cpu": 149.896834,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 39368,
+      "process_cpu": 9.234057109,
+      "trials": 16,
+      "wall_seconds": 209.6427265930015
+    },
+    "ps04-history-confirm02/reminder/resources.json": {
+      "child_cpu": 148.23946,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 39452,
+      "process_cpu": 11.05480426,
+      "trials": 16,
+      "wall_seconds": 215.54165869299868
+    },
+    "ps04-history-confirm02/safety/resources.json": {
+      "child_cpu": 35.057405,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 34568,
+      "process_cpu": 2.633031471,
+      "trials": 4,
+      "wall_seconds": 47.482014676999825
+    },
+    "ps04-history-confirm02/swapped/resources.json": {
+      "child_cpu": 153.772146,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 39312,
+      "process_cpu": 11.755051389,
+      "trials": 16,
+      "wall_seconds": 213.51442037299967
+    },
+    "ps04-history-confirm02/unrelated_swap/resources.json": {
+      "child_cpu": 152.617501,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 2,
+      "peak_child_rss_kib": 39848,
+      "process_cpu": 11.713587409999999,
+      "trials": 16,
+      "wall_seconds": 220.22784534099992
+    },
+    "ps04-history-dev01/resources.json": {
+      "child_cpu": 52.135591,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 35828,
+      "process_cpu": 3.2525248970000002,
+      "trials": 6,
+      "wall_seconds": 63.48861602499892
+    },
+    "ps04-history-supplement03/clear/resources.json": {
+      "child_cpu": 23.927147,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 35084,
+      "process_cpu": 1.8274784190000002,
+      "trials": 2,
+      "wall_seconds": 42.138255317000585
+    },
+    "ps04-history-supplement03/inquiry/resources.json": {
+      "child_cpu": 39.31487,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 37264,
+      "process_cpu": 2.862811133,
+      "trials": 4,
+      "wall_seconds": 55.8165259489997
+    },
+    "ps04-history-supplement03/no_broadcast/resources.json": {
+      "child_cpu": 22.811203,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 35308,
+      "process_cpu": 1.697747423,
+      "trials": 2,
+      "wall_seconds": 35.245167871000376
+    },
+    "ps04-history-supplement03/portrait/resources.json": {
+      "child_cpu": 23.637738,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 35656,
+      "process_cpu": 1.836296886,
+      "trials": 2,
+      "wall_seconds": 41.32388423699922
+    },
+    "ps04-history-supplement03/reminder/resources.json": {
+      "child_cpu": 23.389607,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 36088,
+      "process_cpu": 2.0397766649999998,
+      "trials": 2,
+      "wall_seconds": 41.70237910099968
+    },
+    "ps04-history-supplement03/safety/resources.json": {
+      "child_cpu": 31.006345000000003,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 33568,
+      "process_cpu": 2.373183788,
+      "trials": 4,
+      "wall_seconds": 39.47259379999923
+    },
+    "ps04-history-supplement03/unrelated_swap/resources.json": {
+      "child_cpu": 23.212025,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 35764,
+      "process_cpu": 2.0338756900000003,
+      "trials": 2,
+      "wall_seconds": 35.99504713299939
+    },
+    "ps04-history-taskless03/resources.json": {
+      "child_cpu": 46.715199,
+      "external_actions": 0,
+      "external_model_calls": 0,
+      "failures": 0,
+      "peak_child_rss_kib": 37312,
+      "process_cpu": 3.7716241619999997,
+      "trials": 4,
+      "wall_seconds": 65.21753094700034
+    }
+  },
+  "unmetered": "Proc and service logs outside the listed panel rounds include the initial import failure and targeted legacy tests.",
+  "user_facing_actions": 0
+}

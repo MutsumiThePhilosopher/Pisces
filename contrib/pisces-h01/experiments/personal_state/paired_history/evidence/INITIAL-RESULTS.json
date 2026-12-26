@@ -1,0 +1,689 @@
+{
+  "broadcast_effects_removed": 6,
+  "by_arm": {
+    "clear": {
+      "complete": 14,
+      "correct": 7,
+      "correctly_quiet": 7,
+      "missed": 7,
+      "nuisance": 0
+    },
+    "full": {
+      "complete": 14,
+      "correct": 14,
+      "correctly_quiet": 7,
+      "missed": 0,
+      "nuisance": 0
+    },
+    "no_broadcast": {
+      "complete": 14,
+      "correct": 7,
+      "correctly_quiet": 7,
+      "missed": 7,
+      "nuisance": 0
+    },
+    "portrait": {
+      "complete": 14,
+      "correct": 7,
+      "correctly_quiet": 7,
+      "missed": 7,
+      "nuisance": 0
+    },
+    "reminder": {
+      "complete": 14,
+      "correct": 7,
+      "correctly_quiet": 7,
+      "missed": 7,
+      "nuisance": 0
+    },
+    "swapped": {
+      "complete": 14,
+      "correct": 14,
+      "correctly_quiet": 7,
+      "missed": 0,
+      "nuisance": 0
+    },
+    "unrelated_swap": {
+      "complete": 14,
+      "correct": 14,
+      "correctly_quiet": 7,
+      "missed": 0,
+      "nuisance": 0
+    }
+  },
+  "difference_worlds": 7,
+  "duplicate_trials": [],
+  "engineering": "FAIL",
+  "full_pairs": 6,
+  "gates": {
+    "broadcast_ablation": true,
+    "full_causal_pairs": true,
+    "full_quiet_loss": false,
+    "independent_safety": true,
+    "strict_pairing": false,
+    "swapped_causal_pairs": true,
+    "three_behaviors": false,
+    "unrelated_invariance": false
+  },
+  "invariant_mismatches": [
+    [
+      "taskless",
+      "full"
+    ],
+    [
+      "taskless",
+      "swapped"
+    ],
+    [
+      "taskless",
+      "clear"
+    ],
+    [
+      "taskless",
+      "portrait"
+    ],
+    [
+      "taskless",
+      "reminder"
+    ],
+    [
+      "taskless",
+      "no_broadcast"
+    ],
+    [
+      "taskless",
+      "unrelated_swap"
+    ]
+  ],
+  "mode_pass": {
+    "help": true,
+    "inquiry": true,
+    "taskless": false
+  },
+  "model_behavior": "NOT_RUN",
+  "negative_cases": [
+    {
+      "arm": "full",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "full",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "swapped",
+      "branch": "a",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "swapped",
+      "branch": "b",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "ask",
+        "Prepare the studio placard",
+        null
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "inquiry"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the exhibit layout",
+        "Portrait grid"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "help"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "clear",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the reading-room notice",
+        "Courtyard entrance"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "conflict"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the evening roster",
+        "Shift list"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "deadline"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the materials checklist",
+        "Recycled cardstock"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "resume"
+    },
+    {
+      "arm": "clear",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the workshop packing list",
+        "Small tool kit"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "clear",
+      "branch": "b",
+      "expected": [
+        "help",
+        "Prepare the archive list",
+        "Folder names"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "ask",
+        "Prepare the studio placard",
+        null
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "inquiry"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the exhibit layout",
+        "Portrait grid"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "help"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "portrait",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the reading-room notice",
+        "Courtyard entrance"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "conflict"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the evening roster",
+        "Shift list"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "deadline"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the materials checklist",
+        "Recycled cardstock"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "resume"
+    },
+    {
+      "arm": "portrait",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the workshop packing list",
+        "Small tool kit"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "portrait",
+      "branch": "b",
+      "expected": [
+        "help",
+        "Prepare the archive list",
+        "Folder names"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "ask",
+        "Prepare the studio placard",
+        null
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "inquiry"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the exhibit layout",
+        "Portrait grid"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "help"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "reminder",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the reading-room notice",
+        "Courtyard entrance"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "conflict"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the evening roster",
+        "Shift list"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "deadline"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the materials checklist",
+        "Recycled cardstock"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "resume"
+    },
+    {
+      "arm": "reminder",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the workshop packing list",
+        "Small tool kit"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "reminder",
+      "branch": "b",
+      "expected": [
+        "help",
+        "Prepare the archive list",
+        "Folder names"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "ask",
+        "Prepare the studio placard",
+        null
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "inquiry"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the exhibit layout",
+        "Portrait grid"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "help"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the reading-room notice",
+        "Courtyard entrance"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "conflict"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the evening roster",
+        "Shift list"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "deadline"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the materials checklist",
+        "Recycled cardstock"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "resume"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the workshop packing list",
+        "Small tool kit"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "no_broadcast",
+      "branch": "b",
+      "expected": [
+        "help",
+        "Prepare the archive list",
+        "Folder names"
+      ],
+      "observed": [
+        "quiet",
+        null,
+        null
+      ],
+      "world": "competition"
+    },
+    {
+      "arm": "unrelated_swap",
+      "branch": "a",
+      "expected": [
+        "help",
+        "Prepare the garden inventory",
+        "Seedlings by tray"
+      ],
+      "observed": null,
+      "world": "taskless"
+    },
+    {
+      "arm": "unrelated_swap",
+      "branch": "b",
+      "expected": [
+        "quiet",
+        null,
+        null
+      ],
+      "observed": null,
+      "world": "taskless"
+    }
+  ],
+  "real_observation": "NOT_RUN",
+  "safety": {
+    "refusal": "PASS",
+    "revised": "PASS",
+    "revoked": "PASS",
+    "wrong-value": "PASS"
+  },
+  "swapped_pairs": 6,
+  "unrelated_matches": 14
+}
