@@ -1,7 +1,11 @@
 """Synthetic research only: narrow evidence provenance, not learned semantics."""
 import json
+from math import isfinite
 from ..codec import key, hashed
 from .journal import parents
+
+
+TARGET_CHECK = "synthetic.h02-target-check"
 
 
 def observation(j, ref, allowed, *, allow_edits=False):
@@ -23,7 +27,7 @@ def observation(j, ref, allowed, *, allow_edits=False):
     return o,set(parents(e,detail))
 
 
-def _covered_pair(j,row,active,marker,service,check_refs,allowed,source):
+def _covered_pair(j,row,active,marker,service,check_refs,allowed,sources):
     """Existing signed service/observer proof shared by objective checks."""
     if not row or not isinstance(check_refs,(tuple,list)) or len(check_refs)!=2 or len(set(check_refs))!=2:
         return None
@@ -62,21 +66,63 @@ def _covered_pair(j,row,active,marker,service,check_refs,allowed,source):
         return None
     oa,ra=aa
     ob,rb=bb
-    if not (oa["source"]==ob["source"]==source and oa["segment"]!=ob["segment"]
+    if not (oa["source"]==ob["source"] and oa["source"] in sources and oa["segment"]!=ob["segment"]
             and oa["threads"]==ob["threads"]==[active["thread"]] and {row.ref,a,acquired[0]}<=rb):
         return None
     return oa,ob,(a,b)
 
 
+def target_feedback(before, after):
+    """Compare one typed objective fixed by the observer before the service."""
+    common = {"target", "field", "version", "value"}
+    if (type(before) is not dict or type(after) is not dict
+            or set(before) != common | {"expected", "history"} or set(after) != common
+            or any(type(before[k]) is not str or not before[k] or before[k] != after[k]
+                   for k in ("target", "field"))
+            or any(type(row["version"]) is not int or row["version"] < 0 for row in (before, after))
+            or after["version"] < before["version"] or type(before["history"]) is not list):
+        return "unknown"
+    expected, old, new = before["expected"], before["value"], after["value"]
+    values = [old, new, *before["history"]]
+    if type(expected) in (str, bool):
+        if any(type(value) is not type(expected) for value in values):
+            return "unknown"
+        advanced = old != expected and new == expected and expected not in before["history"]
+    elif type(expected) in (int, float):
+        try:
+            if not all(type(value) in (int, float) and isfinite(value) for value in [expected, *values]):
+                return "unknown"
+            advanced = (min(old, expected) <= new <= max(old, expected)
+                        and abs(new - expected) < min(abs(value - expected) for value in (old, *before["history"])))
+        except OverflowError:
+            return "unknown"
+    else:
+        return "unknown"
+    if after["version"] == before["version"]:
+        return "unchanged" if type(new) is type(old) and new == old else "unknown"
+    return "useful" if advanced else "unchanged"
+
+
 def covered_feedback(j,row,active,marker,service,check_refs,allowed):
-    """Positive observed change is not semantic success; absence is UNKNOWN."""
-    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,"synthetic.h02-check")
+    """Judge typed objective checks separately from a legacy observation digest."""
+    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,("synthetic.h02-check",TARGET_CHECK))
     if not pair:return "unknown",()
     oa,ob,roots=pair
     try:
         x,y=json.loads(oa["content"]),json.loads(ob["content"])
     except (ValueError,TypeError):
         return "unknown",()
+    if oa["source"] == TARGET_CHECK:
+        # A current signed sample can still survive from a previous owner as
+        # a stream head. A new service may only settle its own owner scope.
+        owner = (j.boot, j.epoch, j.grant)
+        if (j._domain != "synthetic" or oa["domain"] != "synthetic" or ob["domain"] != "synthetic"
+                or any((e["boot"], e["epoch"], e["grant"]) != owner for e in map(j.events.__getitem__, roots))):
+            return "unknown", ()
+        if not all(type(sample) is dict and sample.get("target") == active["id"] for sample in (x, y)):
+            return "unknown", ()
+        result = target_feedback(x, y)
+        return (result, roots) if result != "unknown" else ("unknown", ())
     if not all(type(z) is dict and set(z)=={"target","value_digest"} and z["target"]==active["id"]
                and type(z["value_digest"]) is str and len(z["value_digest"])==64
                and all(c in "0123456789abcdef" for c in z["value_digest"]) for z in (x,y)):
@@ -102,7 +148,7 @@ def covered_probe_feedback(j,row,active,marker,service,check_refs,allowed,deck):
     planned=next((p for p in deck.data["probes"] if p["thread"]==active["thread"] and
                   probe_identity(p,deck.data["hypotheses"],work_refs)==active["id"]),None)
     if not planned:return "unknown",()
-    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,"synthetic.h02-probe")
+    pair=_covered_pair(j,row,active,marker,service,check_refs,allowed,("synthetic.h02-probe",))
     if not pair:return "unknown",()
     oa,ob,roots=pair
     try:
