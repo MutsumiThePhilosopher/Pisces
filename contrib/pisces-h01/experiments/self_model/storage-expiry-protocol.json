@@ -1,0 +1,10 @@
+{
+  "baseline": "807eb8c30ae6b0364b03cb25489e131c8f453846",
+  "setup": "One real native ENOSPC receipt in a private 96 MiB tmpfs. The trusted fixture advances the owner clock past the existing two-sample freshness window and holds the signed H02 source fixed.",
+  "arms": {
+    "fresh": {"dispatched": 1, "accounting": "known", "first_state": "completed", "final_choice": "compact"},
+    "expires_after_reserve": {"dispatched": 0, "accounting": "withdrawn", "first_state": "rejected", "final_choice": "ordinary"},
+    "expires_after_present": {"dispatched": 1, "accounting": "known", "first_state": "completed", "final_choice": "compact"}
+  },
+  "thresholds": {"next_independent_writes": 1, "unresolved": 0, "requests_after_stop": 0, "external_model_calls": 0}
+}
