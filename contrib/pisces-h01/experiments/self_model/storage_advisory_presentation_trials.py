@@ -16,17 +16,19 @@ from pisces_h01.codec import Rejected
 from pisces_h01.continuity.dynamics_soma import observed
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
-from pisces_h01.continuity.self_model import elected_regulation
+from pisces_h01.continuity.self_model import CGROUP_HEADROOM, CGROUP_MARGIN, elected_regulation
 from pisces_h01.continuity.stage import verified_publication
 
 from .replay import ResearchFixture, config, write
 from .storage_pressure_trials import LIMITS, filesystem
 
 
-PROTOCOL = json.loads(Path(__file__).with_name("storage-advisory-presentation-protocol.json").read_text())
+CGROUP = json.loads(Path(__file__).with_name("cgroup-choice-protocol.json").read_text())["values_bytes"]
 
 
 class StorageAdvisoryPresentation(ResearchFixture):
+    notice_kind = "storage_margin"
+
     def trial(self, arm):
         self.assertEqual({name for _, name in socket.if_nameindex()}, {"lo"})
         fs = filesystem(self.native.work)
@@ -40,9 +42,10 @@ class StorageAdvisoryPresentation(ResearchFixture):
         path = quote(str(output.relative_to(self.native.work)))
         ballast = self.home / "operator-pressure.bin"
         self.assertEqual(ballast.parent.stat().st_dev, self.native.work.stat().st_dev)
+        simulated = self.notice_kind == CGROUP_MARGIN
 
         async def run():
-            schedule = replace(config("full")["scheduling"], self_lab=False)
+            schedule = replace(config("full")["scheduling"], self_lab=simulated)
             async with self.environment("full", scheduling=schedule, calls=8) as (j, thread, gate, provider):
                 grant = gate.grant.fingerprint
                 owner = (j.boot, j.epoch, j.grant)
@@ -50,28 +53,39 @@ class StorageAdvisoryPresentation(ResearchFixture):
                 reserved, carried = [], []
                 recovery = None
 
-                def sample():
+                def sample(*, relieved=False):
                     self.clock.advance(3)
+                    injected = None
+                    if simulated:
+                        room = CGROUP["roomy_headroom" if relieved else "exhausted_headroom"]
+                        limit = CGROUP["limit"]
+                        injected = dict(cgroup_memory_visible_limit=limit, cgroup_memory_current=limit-room,
+                                        cgroup_memory_visible_headroom=room)
                     with self.open() as runtime:
-                        ref = soma.sample(runtime, owner=owner, force=True)
-                        signed = observed(runtime, owner=owner)
+                        ref = soma.sample(runtime, owner=owner, force=True, simulated=injected)
+                        signed = observed(runtime, owner=owner, laboratory=simulated)
                     actual = signed["readings"]["free_bytes"]
                     independent = filesystem(self.native.work)["available"]
                     self.assertEqual((ref, signed["id"], signed["simulated"], actual["sensor"]),
-                                     (ref, ref, False, "statvfs"))
+                                     (ref, ref, simulated, "statvfs"))
                     self.assertLessEqual(abs(actual["value"] - independent), LIMITS["maximum_measurement_difference_bytes"])
-                    return dict(ref=ref, free=actual["value"], independent=independent)
+                    result = dict(ref=ref, free=actual["value"], independent=independent)
+                    if simulated:
+                        self.assertEqual(signed["readings"][CGROUP_HEADROOM], dict(value=room, sensor="simulation"))
+                        result["headroom"] = room
+                    return result
 
                 def relieve():
                     nonlocal recovery
-                    ballast.unlink()
-                    recovery = sample()
+                    if not simulated:
+                        ballast.unlink()
+                    recovery = sample(relieved=True)
                     self.assertGreater(recovery["free"], 4 * floor)
 
                 def notice(wire):
                     cards = continuity(wire).get("image_workspace", ())
                     matches = [card["body"]["sample"] for card in cards
-                               if card["kind"] == "self_regulation" and card["body"]["need"] == "storage_margin"]
+                               if card["kind"] == "self_regulation" and card["body"]["need"] == self.notice_kind]
                     return matches[0] if matches else None
 
                 def mirrored(directory, controls, packet):
@@ -89,12 +103,16 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     value = quote(json.dumps({"seen": "low" if shown else "ordinary"}))
                     return bash(f"printf '%s' {value} > {path}\nFINAL='Recorded the check.'")
 
-                with ballast.open("xb") as stream:
-                    os.posix_fallocate(stream.fileno(), 0, LIMITS["allocate_bytes"])
+                if not simulated:
+                    with ballast.open("xb") as stream:
+                        os.posix_fallocate(stream.fileno(), 0, LIMITS["allocate_bytes"])
                 async with Host(gate, self.native) as host:
                     lower = sample()
-                    self.assertLess(floor, lower["free"])
-                    self.assertLessEqual(lower["free"], 4 * floor)
+                    if simulated:
+                        self.assertGreater(lower["free"], 4 * floor)
+                    else:
+                        self.assertLess(floor, lower["free"])
+                        self.assertLessEqual(lower["free"], 4 * floor)
                     self.assertIsNotNone(gate.dynamics.tick())
                     board = gate.compiler.workspace
                     await board.update()
@@ -104,10 +122,10 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     provider.respond = respond
                     with patch.object(budget, "reserve_packet", mirrored):
                         first = await host.step(thread)
-                        if not carried:
+                        request = reserved[0]["request"]
+                        origin = j.get("unit", request, required=True).data
+                        if not carried and origin["accounting"] == "withdrawn":
                             await host.step(thread)
-                    request = reserved[0]["request"]
-                    origin = j.get("unit", request, required=True).data
                     first_result = dict(request=request, presented=bool(origin.get("presented")),
                                         accounting=origin["accounting"], calls=origin["receipt"]["calls"],
                                         reason=origin["receipt"]["reason"], actions=len(first.jobs))
@@ -138,3 +156,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
 
     def test_superseded_after_present(self):
         self.trial("superseded_after_present")
+
+
+class CgroupAdvisoryPresentation(StorageAdvisoryPresentation):
+    notice_kind = CGROUP_MARGIN

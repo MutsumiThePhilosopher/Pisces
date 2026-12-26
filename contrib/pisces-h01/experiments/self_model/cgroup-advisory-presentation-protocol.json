@@ -1,0 +1,7 @@
+{
+  "baseline": "c1c86ecc61fa32b3bfdb8cf2c30ca361a0eff3f4",
+  "source": "Existing signed cgroup zero-to-positive laboratory control. Actual tmpfs remains roomy. Only the existing provider fixture is used. No change of kernel memory allocation or limit.",
+  "inherited_criteria": "storage-advisory-presentation-protocol.json",
+  "arms": ["fresh", "superseded_before_send", "superseded_after_present"],
+  "requirements": "The sampled cgroup advisory follows the same first-presentation distinction as disk advice. A stale sample at admission withdraws with a positive zero-call receipt. An already presented sample remains historical and the ordinary task completes once, under the original authorization and Broker fences. Real stop and inactive authorization remain binding. Cgroup and disk traces are scored separately."
+}

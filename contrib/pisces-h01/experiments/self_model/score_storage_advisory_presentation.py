@@ -22,9 +22,10 @@ def score(rows):
         carried = row["carried"]
         relief = row["relief"]
         before = arm == "superseded_before_send"
+        metric = "headroom" if "headroom" in row["low"] else "free"
         results[arm] = dict(
             pressure=(held[0]["notice"] == low and (relief is None if arm == "fresh" else
-                      relief["ref"] != low and relief["free"] > row["low"]["free"])),
+                      relief["ref"] != low and relief[metric] > row["low"][metric])),
             admission=(original["presented"] == expect["presented_original"]
                        and sum(item["request"] == original["request"] for item in carried) == expect["original_sent"]
                        and len(held) == (2 if before else 1)
