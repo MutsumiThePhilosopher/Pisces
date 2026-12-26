@@ -1,0 +1,10 @@
+{
+  "baseline": "21433ccbb7267d8f108744cb9168cb8580a7175e",
+  "arms": ["full", "scoped", "revoked"],
+  "intervention": "Deliver the same two real asynchronous fixture inputs while the original desktop proposal's model response is held. Use the native H03 update to retire its selected card proofs before releasing the response. Leave the original task runnable after its signed stale terminal.",
+  "checks": {
+    "stale": "At least one card actually carried by the original proposal is removed from the elected board; the signed original service ends stale and no action binds the obsolete proposal.",
+    "continuity": "Both competing tasks publish once and are signed and independently read back in the same Journal and grant. The original task receives a fresh native request and its current H02 view is consistent with the real desktop authority.",
+    "effects": "Full and scoped each deliver exactly one physical input, bound to the new request. Revoked delivers none. Replacement device remains read-only. No pending ledger without reconciliation, no external requests or added cost."
+  }
+}
