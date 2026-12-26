@@ -31,8 +31,11 @@ from pisces_h01.continuity.threads import Threads
 
 def presented_body(gate, provider, calls):
     packet = gate.active.packet
-    frame = continuity(packet.validate(provider.profile))["h02_state"]
+    native = continuity(packet.validate(provider.profile))
+    assert "h02_state" in native, ("missing presented H02", packet.manifest["omitted"])
+    frame = native["h02_state"]
     assert frame["source"] in canonical(calls[-1]["messages"])
+    assert "self_snapshot" in frame, ("missing presented capability view", frame["source"])
     body = frame["self_snapshot"]
     return dict(claim=body["instruments"]["desktop"], scope=frame["scope"], authority=body["authority"])
 
@@ -53,7 +56,7 @@ class SustainedDesktop(AsyncCase):
             cfg = dict(profile=profile(calls=12), calls=12, rounds=3, duration=600_000,
                        options={"workspace": True}, rest_ms=0,
                        scheduling=Scheduling(exploration=False, listen_when_idle=True,
-                                             image_cognition=self.body_recovery, image_recall=False,
+                                             image_cognition=self.body_recovery, image_recall=not self.body_recovery,
                                              h02_dynamics=self.body_recovery, self_model=self.body_recovery))
             if self.body_recovery:
                 cfg["options"].update(common_attention=True, multi_reflections=True)
@@ -73,7 +76,8 @@ class SustainedDesktop(AsyncCase):
                 async with self.env(**cfg) as (journal, thread, gate, provider):
                     threads = Threads(journal)
                     epoch = journal.epoch
-                    candidates = [threads.open(topic) for topic in ("Read the gauge", "Review a note")]
+                    candidates = [threads.open(topic, delta={"goal": topic} if self.body_recovery else None)
+                                  for topic in ("Read the gauge", "Review a note")]
                     for candidate in candidates:
                         threads.transition(candidate, 1, "dormant", "awaiting_input")
                     held, release = asyncio.Event(), asyncio.Event()
@@ -163,8 +167,8 @@ class SustainedDesktop(AsyncCase):
                             if revoke:
                                 device_permitted = False
                                 self.assertFalse(bridge.allowed())
-                                if self.body_recovery:
-                                    self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
+                            if self.body_recovery:
+                                self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                             self.assertFalse(any(path.exists() for path in receipts.values()))
                         finally:
                             release.set()
