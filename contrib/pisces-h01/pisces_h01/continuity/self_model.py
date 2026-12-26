@@ -210,13 +210,13 @@ def assess(g, opening, occupancy):
     if operation:
         roots.append(operation["receipt"])
         roots.extend(operation["effect"].get("refs", ()))
-    storage_refusal = None
+    storage_refusals = {}
     if j._domain == "synthetic":
-        storage_refusal = next((row.ref for event, row in _recent_actions(g)
-                                if 0 <= j.clock() - event["ingested"] <= interval
-                                and storage_refused(row.data)), None)
-        if storage_refusal:
-            roots.append(storage_refusal)
+        now = j.clock()
+        for event, row in _recent_actions(g):
+            if 0 <= now - event["ingested"] <= interval and storage_refused(row.data):
+                storage_refusals.setdefault(row.data["thread"], row.ref)
+        roots.extend(storage_refusals.values())
 
     host = getattr(g, "self_model_host", None)
     attached = bool(host and not host.closed and host.pin)
@@ -263,8 +263,8 @@ def assess(g, opening, occupancy):
                                      control="none", available=None),
                  fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
                  next_call_permits=max(0, left - 1) if left else None, demand=demand)
-    if storage_refusal:
-        model["storage_refusal"] = storage_refusal
+    if storage_refusals:
+        model["storage_refusals"] = storage_refusals
     return model, list(dict.fromkeys(roots))
 
 

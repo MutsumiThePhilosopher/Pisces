@@ -9,7 +9,7 @@ from test_workspace import continuity
 
 from pisces_h01 import events
 from pisces_h01.codec import Rejected
-from pisces_h01.continuity.dynamics_view import live
+from pisces_h01.continuity.dynamics_view import live, storage_refusal_ref
 from pisces_h01.continuity.journal import parents, replay, uuid4
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.threads import Threads
@@ -81,8 +81,8 @@ class StorageFeedbackTrials(FilePublicationFixture):
                     self.assertIsNotNone(gate.dynamics.tick())
                     cursor = journal.get("cursor", gate.dynamics.id, required=True)
                     refs = parents(journal.events[cursor.ref], journal.detail(cursor.ref))
-                    signed_source = ((cursor.data.get("self_model") or {}).get("storage_refusal") == first["ref"]
-                                     and first["ref"] in refs)
+                    model = cursor.data.get("self_model") or {}
+                    signed_source = storage_refusal_ref(model, thread) == first["ref"] and first["ref"] in refs
                     packet = preview(gate, thread)
                     part = next(p for p in packet.manifest["included"] if p["kind"] == "h02_state")
                     preflight_live = live(gate, part, thread, allowed, before_dispatch=True)

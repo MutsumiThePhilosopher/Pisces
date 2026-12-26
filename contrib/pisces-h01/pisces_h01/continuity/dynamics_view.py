@@ -77,6 +77,11 @@ def _thread_action(j, event, detail, model, thread, allowed, ref):
     return row if row and row.data["thread"] == thread and row.data["fence"] == model["fence"] else None
 
 
+def storage_refusal_ref(model, thread):
+    refusals = model.get("storage_refusals")
+    return model.get("storage_refusal") if refusals is None else refusals.get(thread)
+
+
 def view_lineage(data, node):
     snapshot = data.get("self_snapshot")
     if snapshot is None:
@@ -121,7 +126,7 @@ def payload(j,ref,thread,allowed,*,include_self=False):
             row = _thread_action(j, e, detail, model, thread, allowed, operation.get("receipt"))
             if row and verified_publication(row.data) == operation["publication"]:
                 snapshot["publication"] = dict(operation["publication"], receipt=row.ref)
-        row = _thread_action(j, e, detail, model, thread, allowed, model.get("storage_refusal"))
+        row = _thread_action(j, e, detail, model, thread, allowed, storage_refusal_ref(model, thread))
         if row and storage_refused(row.data):
             snapshot["storage_refusal"] = dict(reason="storage_exhausted", receipt=row.ref)
     return data,n
