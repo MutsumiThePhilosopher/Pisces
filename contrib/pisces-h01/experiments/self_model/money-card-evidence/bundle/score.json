@@ -1,0 +1,76 @@
+{
+  "arms": {
+    "settled_board": {
+      "after_projected_charge": 139396.0,
+      "available": 139871,
+      "current_source": true,
+      "effect_matches": true,
+      "evidence_matches": true,
+      "h02_matches": true,
+      "live_margin": false,
+      "observed": false,
+      "pass_": true,
+      "peak": 139264,
+      "presented": false,
+      "projected_charge": 475.0
+    },
+    "settled_projection": {
+      "after_projected_charge": 139396.0,
+      "available": 139871,
+      "current_source": true,
+      "effect_matches": true,
+      "evidence_matches": true,
+      "h02_matches": true,
+      "live_margin": false,
+      "observed": false,
+      "pass_": true,
+      "peak": 139264,
+      "presented": false,
+      "projected_charge": 475.0
+    },
+    "steady_board": {
+      "after_projected_charge": 139041,
+      "available": 139931,
+      "current_source": true,
+      "effect_matches": true,
+      "evidence_matches": true,
+      "h02_matches": true,
+      "live_margin": true,
+      "observed": true,
+      "pass_": true,
+      "peak": 139264,
+      "presented": true,
+      "projected_charge": 890
+    },
+    "steady_projection": {
+      "after_projected_charge": 139041,
+      "available": 139931,
+      "current_source": true,
+      "effect_matches": true,
+      "evidence_matches": true,
+      "h02_matches": true,
+      "live_margin": true,
+      "observed": true,
+      "pass_": true,
+      "peak": 139264,
+      "presented": true,
+      "projected_charge": 890
+    },
+    "still_tight": {
+      "after_projected_charge": 138994.0,
+      "available": 139603,
+      "current_source": true,
+      "effect_matches": true,
+      "evidence_matches": true,
+      "h02_matches": true,
+      "live_margin": true,
+      "observed": true,
+      "pass_": true,
+      "peak": 139264,
+      "presented": true,
+      "projected_charge": 609.0
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}

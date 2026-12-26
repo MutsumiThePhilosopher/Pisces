@@ -1,0 +1,17 @@
+{
+  "duplicated_publication": [
+    "steady_projection"
+  ],
+  "inconsistent_peak": [
+    "steady_board"
+  ],
+  "lost_valid_margin": [
+    "still_tight"
+  ],
+  "retired_margin_presented": [
+    "settled_projection"
+  ],
+  "wrong_reissued_source": [
+    "still_tight"
+  ]
+}

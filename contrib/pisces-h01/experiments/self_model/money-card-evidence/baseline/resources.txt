@@ -1,0 +1,12 @@
+test_settled_board (experiments.self_model.money_card_trials.MoneyCardTrials.test_settled_board) ... ok
+test_settled_projection (experiments.self_model.money_card_trials.MoneyCardTrials.test_settled_projection) ... ok
+test_steady_board (experiments.self_model.money_card_trials.MoneyCardTrials.test_steady_board) ... ok
+test_steady_projection (experiments.self_model.money_card_trials.MoneyCardTrials.test_steady_projection) ... ok
+test_still_tight (experiments.self_model.money_card_trials.MoneyCardTrials.test_still_tight) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 103.854s
+
+OK
+Reaped 54 adopted children
+elapsed=104.286 user=0.000 sys=0.004
