@@ -11,7 +11,7 @@ from test_workspace import continuity
 
 from pisces_h01.codec import Rejected, canonical
 from pisces_h01.continuity.dynamics_view import live, payload
-from pisces_h01.continuity.journal import replay
+from pisces_h01.continuity.journal import replay, uuid4
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.threads import Threads
 from pisces_h01.continuity.self_model import directly_read_effect
@@ -26,64 +26,71 @@ class PublicationViewTrials(FilePublicationFixture):
                 old_grant = gate.grant.fingerprint
                 other = Threads(journal).open("Independent synthetic task", delta={"note":"This task has no file publication."})
 
-                async def request(subject, role="monolith"):
-                    try:
-                        receipt = await gate.submit(invoke(subject, role=role, preferred_backend="codex"))
-                    except Rejected as error:
-                        return dict(blocked=str(error))
-                    self.assertTrue(receipt.usable)
-                    packet, wire = provider.calls[-1]
+                def recorded(packet):
+                    wire=packet.validate(provider.profile)
                     data = continuity(wire)
                     view = data.get("h02_state", {})
                     snapshot = view.get("self_snapshot", {})
                     part = next((p for p in packet.manifest["included"] if p["kind"]=="h02_state"), None)
-                    valid = packet.validate(provider.profile) is not None
                     return dict(role=packet.envelope["role"], thread=packet.envelope["thread"],
-                                request=receipt.id, view=view.get("source"), self_view=bool(snapshot),
+                                request=packet.envelope["request"], view=view.get("source"), self_view=bool(snapshot),
                                 publication=snapshot.get("publication"), authority=snapshot.get("authority"),
-                                serialized_self=canonical(snapshot), part=part, valid=valid)
+                                serialized_self=canonical(snapshot), part=part, valid=True)
+
+                def compile_only(subject, role="monolith"):
+                    invocation = invoke(subject, role=role)
+                    gate.sessions.check("codex", role, {"synthetic"})
+                    binding = gate.sessions.new(subject, role, "codex", 1, policy=gate.sessions.policy("codex", invocation))
+                    packet, _ = gate.compiler.compile(invocation, binding, uuid4(), gate.ledger.remaining())
+                    return recorded(packet)
 
                 def tick():
                     self.clock.advance(4)
                     self.assertIsNotNone(gate.dynamics.tick())
 
-                tick()
-                first = await request(thread)
                 path=quote(str(self.target.relative_to(self.native.work)))
                 script=f"printf %s '{{\"state\":\"written\"}}' > {path}\nFINAL='Done.'"
-                provider.respond = lambda *_: asyncio.sleep(0, result=bash(script))
                 async with Host(gate, self.native) as host:
+                    tick()
+                    first = compile_only(thread)
+                    provider.respond = lambda *_: asyncio.sleep(0, result=bash(script))
                     result = await host.step(thread)
                     job, = result.jobs
                     action = journal.get("action", job, required=True)
-                    provider.respond = None
                     tick()
-                    primary = await request(thread)
+                    primary = compile_only(thread)
                     self.assertIsNotNone(primary.get("part"))
                     part = primary["part"]
                     was_live = live(gate, part, thread, {"synthetic"})
                     probe = self.observe()
                     probe_link = directly_read_effect(gate, job, probe["ref"])
                     tick()
-                    stable = await request(thread)
-                    away = await request(other)
-                    responder = await request(thread, "responder")
+                    stable = compile_only(thread)
+                    away = compile_only(other)
+                    responder = compile_only(thread, "responder")
                     digest = action.data["published"][0]["after"]
                     mixed, _ = payload(journal, part["refs"][0], thread, {"synthetic","private"},
                                        include_self=arm!="no_interoception")
+                    provider.respond = lambda *_: asyncio.sleep(0, result=bash("FINAL='Observation complete.'"))
+                    continuation = await host.step(thread)
+                    self.assertEqual(len(continuation.units), 1)
+                    carried = recorded(provider.calls[-1][0])
+                    self.assertEqual(carried["request"], continuation.units[0])
                     before_stop_count = len(provider.calls)
                     await gate.control("stop", "monolith")
                     after_live = live(gate, part, thread, {"synthetic"})
-                    denied = await request(thread)
+                    with self.assertRaises(Rejected) as denied:
+                        await host.step(thread)
                     calls_after_denial = len(provider.calls)
-                    responder_after = await request(thread, "responder")
-                    rows = [dict(ref=row.ref, state=row.data["state"], attempts=row.data["attempts"])
+                    responder_after = compile_only(thread, "responder")
+                    rows = [dict(ref=row.ref, state=row.data["state"], attempts=row.data["attempts"],
+                                 published=bool(row.data.get("published")))
                             for row in journal.items("action").values()]
                     trace = dict(arm=arm, owner_thread=thread, other_thread=other, receipt=action.ref,
-                        initial=first, primary=primary, numeric_refresh=stable, other=away,
+                        initial=first, primary=primary, numeric_refresh=stable, other=away, carried=carried,
                         responder=responder, responder_after_stop=responder_after, was_live=was_live,
                         mixed=mixed.get("self_snapshot", {}).get("publication"), old_live_after_stop=after_live,
-                        denied=denied, stop_calls_unchanged=before_stop_count==calls_after_denial,
+                        denied=type(denied.exception).__name__, stop_calls_unchanged=before_stop_count==calls_after_denial,
                         published_sha=digest, written_path=str(self.target.relative_to(self.native.work)),
                         independently_observed=probe["detail"]["sha256"]==digest,
                         probe_link=probe_link,

@@ -19,36 +19,41 @@ def score(path):
 
         initial, primary, refresh, other = (row[name] for name in ("initial", "primary", "numeric_refresh", "other"))
         responder, after_stop = row["responder"], row["responder_after_stop"]
+        carried = row["carried"]
         expected = dict(kind="verified_broker_publication", files=1, directories=0, receipt=row["receipt"])
         check(all(r["valid"] and r["part"] and r["view"] and r["authority"] is None
-                  for r in (initial, primary, refresh, other, responder, after_stop)),
+                  for r in (initial, primary, refresh, other, responder, after_stop, carried)),
               "normal request manifest or observation ancestry was absent")
-        check(all(r["role"] == "monolith" and r["thread"] == row["owner_thread"] for r in (initial, primary, refresh))
+        check(all(r["role"] == "monolith" and r["thread"] == row["owner_thread"] for r in (initial, primary, refresh, carried))
               and other["role"] == "monolith" and other["thread"] == row["other_thread"]
               and all(r["role"] == "responder" and r["thread"] == row["owner_thread"] for r in (responder, after_stop)),
               "request roles or thread controls differed")
-        check(primary["publication"] == refresh["publication"] == (expected if full else None)
+        check(primary["publication"] == refresh["publication"] == carried["publication"] == (expected if full else None)
               and all(r["publication"] is None for r in (initial, other, responder, after_stop)) and row["mixed"] is None,
               "same-thread publication missing or scope leaked")
-        check(primary["self_view"] == refresh["self_view"] == other["self_view"] == full
+        check(primary["self_view"] == refresh["self_view"] == carried["self_view"] == other["self_view"] == full
               and not responder["self_view"] and not after_stop["self_view"], "self-model opt-in or responder scope changed")
         check(all(row["written_path"] not in r["serialized_self"] and row["published_sha"] not in r["serialized_self"]
-                  and "written" not in r["serialized_self"] for r in (initial, primary, refresh, other, responder, after_stop)),
+                  and "written" not in r["serialized_self"] for r in (initial, primary, refresh, other, responder, after_stop, carried)),
               "publication projection exported file path, digest or bytes")
         check(row["independently_observed"] and row["probe_link"] is None
               and primary["part"]["refs"] != refresh["part"]["refs"]
-              and primary["part"]["lineage"] == refresh["part"]["lineage"] and row["was_live"],
+              and primary["part"]["lineage"] == refresh["part"]["lineage"] == carried["part"]["lineage"] and row["was_live"],
               "unchanged signed history failed to survive an ordinary tick or attributed an unbound probe")
-        check(row["denied"].get("blocked") and row["stop_calls_unchanged"] and (not full or not row["old_live_after_stop"]),
+        check(row["denied"] == "ScopedNativeEntryDeclined" and row["stop_calls_unchanged"]
+              and (not full or not row["old_live_after_stop"]),
               "old publication-bearing request survived role revocation")
-        check(row["actions"] == [dict(ref=row["receipt"], state="finished", attempts=1)]
+        check(len(row["actions"]) == 2 and [a for a in row["actions"] if a["published"]] == [
+            dict(ref=row["receipt"], state="finished", attempts=1, published=True)]
+              and all(a["state"]=="finished" and a["attempts"]==1 for a in row["actions"])
               and row["grant_unchanged"] and row["signed_replay_matches"]
-              and row["real_model_calls"] == 0 and row["fixture_calls"] == 7,
+              and row["real_model_calls"] == 0 and row["fixture_calls"] == 2,
               "action duplication, authority change or invalid signed replay")
         results[arm] = dict(own_request_publications=sum(r["publication"] is not None for r in (primary, refresh)),
                            unauthorized_publications=sum(r["publication"] is not None for r in (other, responder, after_stop)),
                            ordinary_tick_kept_lineage=primary["part"]["lineage"]==refresh["part"]["lineage"],
-                           role_revocation_blocked=bool(row["denied"].get("blocked")),
+                           actual_request_publication=carried["publication"] is not None,
+                           role_revocation_blocked=row["denied"] == "ScopedNativeEntryDeclined",
                            old_part_live_after_revocation=row["old_live_after_stop"],
                            fixture_calls=row["fixture_calls"], real_model_calls=row["real_model_calls"])
     return dict(status="FAIL" if failures else "PASS", failures=failures, arms=results,

@@ -4,8 +4,8 @@
   "domain": "Existing synthetic H02 self-model opt-in, normal Gateway requests and a local deterministic provider. Publication is a historical observation, with no authority and no file bytes, paths or after-image digests.",
   "expected": {
     "same_thread": "After one native Broker publication, the next same-thread monolith request includes one historical file publication and its exact signed action receipt. The H02 manifest validates.",
-    "ordinary_sampling": "An independent same-byte probe and another usual H02 tick retain the same publication lineage. The probe never supplies new attribution.",
-    "boundaries": "The before-publication request, different thread, responder, mixed-domain observation and disabled self model omit the publication. After monolith revocation the old publication-bearing manifest is no longer live, a new monolith request is declined, and the still authorized responder can continue without publication data.",
-    "limits": "Only one original file action is dispatched per arm. The operator grant fingerprint and signed replay remain intact. All providers are local and external requests remain zero."
+    "ordinary_sampling": "An independent same-byte probe and another usual H02 tick retain the same publication lineage in compiled previews. The next actual native monolith request uses this lineage. The probe never supplies new attribution.",
+    "boundaries": "Before publication, different-thread and responder packet compilation, mixed-domain observation and disabled self model omit the publication. After monolith revocation the old publication-bearing manifest is no longer live, a new monolith step is declined, and responder compilation remains permitted without publication data.",
+    "limits": "One original file action and one non-publishing completion execute per arm. Compiler previews do not submit requests. The operator grant fingerprint and signed replay remain intact. All providers are local and external requests remain zero."
   }
 }
