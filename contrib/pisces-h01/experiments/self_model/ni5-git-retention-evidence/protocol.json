@@ -1,0 +1,36 @@
+{
+  "study": "NI5-Git-Retention-v1",
+  "repos": {
+    "click": {
+      "url": "https://github.com/pallets/click.git",
+      "commit": "934813e4d421071a1b3db3973c02fe2721359a6e",
+      "tree": "48a3e9893840b8ad002fc31b14be47a31dfd96ed",
+      "prefixes": ["click/", "src/click/", "tests/"]
+    },
+    "boltons": {
+      "url": "https://github.com/mahmoud/boltons.git",
+      "commit": "c23dbdadb6fecdf505eb4231559561913b84c13f",
+      "tree": "ae873bca232d8dd5af6e0d87822067504dacdb37",
+      "prefixes": ["boltons/", "tests/"]
+    }
+  },
+  "seeds": [101, 203, 307],
+  "visible_commits": 10,
+  "history_commits": 40,
+  "candidates": 12,
+  "retain_pages": 4,
+  "page_bytes": 4096,
+  "train_prefix_fraction": 0.55,
+  "test_tail_start_fraction": 0.60,
+  "min_requests": 96,
+  "seed_bootstrap": 670495,
+  "bootstrap_draws": 6000,
+  "block_length": 12,
+  "minimum_hit_gain": 0.05,
+  "noninferior_margin": 0.025,
+  "penalty": 0.035,
+  "data": "Pinned complete public first-parent Git histories. Group is a SHA-bound commit and its immediate first-parent predecessor. Only source and test .py paths with M status under fixed public prefixes are modification events. No commit text, identity or source content is used to train or read the history model. Kinds, recency, eligible numeric codes, and last visible path counts are current features. Train a pooled age-feature binary base and probability residual only on the other repository's early chronological prefix. Hold both recipes fixed before replay of tail labels. No text model and no held-repository fitting.",
+  "action": "After the anchor commit, each condition sees the same 12 or fewer recently touched candidates and receives the same provisionally read 4 KiB source prefixes from the anchor tree. Keep up to four only. Next immediate first-parent commit's actual modified existing paths are replayed as prefix requests against the same anchor tree. A retained path must have correct immutable Git blob bytes. No speculative read. All physical source retrieval uses an offline git cat-file worker on the pinned object library.",
+  "memory": "64 B per instance. Four 16-coordinate signed projections of event counts over the 40 older commits, fixed grouping by chronological age. Read with inherited NI-5 residual cancellation. Same-size literal reference keeps at most 16 recent paths and four packed counts keyed by 16-bit tags. Keep original current evidence and compare correct, earlier matched swap, freeze older half, coordinate shuffle, zero state, same-size exact style, learned current-only, deterministic LRU and recent frequency. Match donors using only earlier current prefix shape and prefix density, at least 50 commits before each receiver.",
+  "gates": "Per unseen repository require actual physical hit improvement >= 0.05 over zero, earlier swap and shuffle separately with block-bootstrap 95% lower bounds above zero and all per-seed signs positive. Compare true LRU and exact separately and report behavior, Brier and cost. Use observed next requests including uncached and non-candidate targets as denominator. Supplement matched-only contrast. Across-repo joint requires each repo pass. Actual Git mining is read-only, no formal action, no external models or new PS-06 gate."
+}

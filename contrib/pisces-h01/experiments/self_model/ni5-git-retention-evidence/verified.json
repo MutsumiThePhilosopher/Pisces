@@ -1,0 +1,411 @@
+{
+  "cross_world_joint": "FAIL",
+  "independent_source_objects": 1201,
+  "max_numeric_error": 1.6898082355609745e-07,
+  "native_counts": {
+    "foreground_bytes": 549769177,
+    "foreground_reads": 24075,
+    "hits": 5295,
+    "warm_bytes": 413078910,
+    "warm_reads": 18624
+  },
+  "panels": {
+    "boltons": {
+      "anchors": 297,
+      "earlier_donor_median_gap": 78.0,
+      "exact_noninferior": "PASS",
+      "gains": {
+        "current": {
+          "blocks": 25,
+          "gain": 0.015261044176706826,
+          "lower": -0.0016309087204563987,
+          "seeds": [
+            0.021686746987951807,
+            0.007228915662650603,
+            0.016867469879518072
+          ],
+          "upper": 0.036606122752096494
+        },
+        "empty": {
+          "blocks": 25,
+          "gain": 0.22730923694779115,
+          "lower": 0.1653632600779133,
+          "seeds": [
+            0.23373493975903614,
+            0.21927710843373494,
+            0.2289156626506024
+          ],
+          "upper": 0.3199525547445255
+        },
+        "frozen": {
+          "blocks": 25,
+          "gain": 0.0024096385542168677,
+          "lower": -0.007377758109840478,
+          "seeds": [
+            0.012048192771084338,
+            -0.0024096385542168677,
+            -0.0024096385542168677
+          ],
+          "upper": 0.010416666666666666
+        },
+        "literal": {
+          "blocks": 25,
+          "gain": 0.005622489959839357,
+          "lower": -0.00714944598869499,
+          "seeds": [
+            0.012048192771084338,
+            -0.0024096385542168677,
+            0.007228915662650603
+          ],
+          "upper": 0.01792195131368119
+        },
+        "lru": {
+          "blocks": 25,
+          "gain": -0.016064257028112452,
+          "lower": -0.06092094196804036,
+          "seeds": [
+            -0.00963855421686747,
+            -0.024096385542168676,
+            -0.014457831325301205
+          ],
+          "upper": 0.020251520837932607
+        },
+        "recent_frequency": {
+          "blocks": 25,
+          "gain": -0.032931726907630514,
+          "lower": -0.07594964989083834,
+          "seeds": [
+            -0.02650602409638554,
+            -0.04096385542168675,
+            -0.03132530120481928
+          ],
+          "upper": -0.002125488493269681
+        },
+        "shuffle": {
+          "blocks": 25,
+          "gain": 0.006425702811244979,
+          "lower": -0.004400658319800234,
+          "seeds": [
+            0.02650602409638554,
+            -0.0024096385542168677,
+            -0.004819277108433735
+          ],
+          "upper": 0.018349225842182564
+        },
+        "swap": {
+          "blocks": 25,
+          "gain": 0.008032128514056224,
+          "lower": -0.009964174911047471,
+          "seeds": [
+            0.016867469879518072,
+            0.004819277108433735,
+            0.0024096385542168677
+          ],
+          "upper": 0.022340589230969533
+        },
+        "zero": {
+          "blocks": 25,
+          "gain": 0.015261044176706826,
+          "lower": -0.0016309087204563987,
+          "seeds": [
+            0.021686746987951807,
+            0.007228915662650603,
+            0.016867469879518072
+          ],
+          "upper": 0.036606122752096494
+        }
+      },
+      "gates": {
+        "current": "FAIL",
+        "empty": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "lru": "FAIL",
+        "recent_frequency": "FAIL",
+        "shuffle": "FAIL",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "history_joint": "FAIL",
+      "matched_only_swap": {
+        "blocks": 25,
+        "gain": 0.007692307692307691,
+        "lower": -0.009768009768009768,
+        "seeds": [
+          0.015384615384615385,
+          0.005128205128205128,
+          0.002564102564102564
+        ],
+        "upper": 0.020935397120918946
+      },
+      "means": {
+        "correct": {
+          "candidate_brier": 0.06984155923841269,
+          "foreground_native_bytes": 6001121.666666666,
+          "foreground_native_reads": 320.66666666666663,
+          "hit_rate": 0.22730923694779115
+        },
+        "current": {
+          "candidate_brier": 0.07038867968851346,
+          "foreground_native_bytes": 6093421.0,
+          "foreground_native_reads": 327.0,
+          "hit_rate": 0.21204819277108433
+        },
+        "empty": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 8494525.0,
+          "foreground_native_reads": 415.0,
+          "hit_rate": 0.0
+        },
+        "frozen": {
+          "candidate_brier": 0.07009883631637054,
+          "foreground_native_bytes": 6018745.333333333,
+          "foreground_native_reads": 321.6666666666667,
+          "hit_rate": 0.2248995983935743
+        },
+        "literal": {
+          "candidate_brier": 0.07014561504688004,
+          "foreground_native_bytes": 6046787.0,
+          "foreground_native_reads": 323.0,
+          "hit_rate": 0.2216867469879518
+        },
+        "lru": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 6042432.0,
+          "foreground_native_reads": 314.0,
+          "hit_rate": 0.2433734939759036
+        },
+        "recent_frequency": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 5751802.0,
+          "foreground_native_reads": 307.0,
+          "hit_rate": 0.26024096385542167
+        },
+        "shuffle": {
+          "candidate_brier": 0.06996335374391903,
+          "foreground_native_bytes": 5985704.333333333,
+          "foreground_native_reads": 323.3333333333333,
+          "hit_rate": 0.22088353413654616
+        },
+        "swap": {
+          "candidate_brier": 0.0699470732390398,
+          "foreground_native_bytes": 6116131.333333333,
+          "foreground_native_reads": 324.0,
+          "hit_rate": 0.21927710843373494
+        },
+        "zero": {
+          "candidate_brier": 0.07038867968851346,
+          "foreground_native_bytes": 6093421.0,
+          "foreground_native_reads": 327.0,
+          "hit_rate": 0.21204819277108433
+        }
+      },
+      "no_donor": 0,
+      "shape_matched": 279,
+      "tested_requests": 415,
+      "weak_match": 18
+    },
+    "click": {
+      "anchors": 377,
+      "earlier_donor_median_gap": 75.0,
+      "exact_noninferior": "PASS",
+      "gains": {
+        "current": {
+          "blocks": 32,
+          "gain": -0.034869976359338056,
+          "lower": -0.05772540317010458,
+          "seeds": [
+            -0.030141843971631204,
+            -0.031914893617021274,
+            -0.0425531914893617
+          ],
+          "upper": -0.015651691552105954
+        },
+        "empty": {
+          "blocks": 32,
+          "gain": 0.13534278959810878,
+          "lower": 0.11002656096212704,
+          "seeds": [
+            0.1400709219858156,
+            0.13829787234042554,
+            0.1276595744680851
+          ],
+          "upper": 0.1637556641178136
+        },
+        "frozen": {
+          "blocks": 32,
+          "gain": -0.01773049645390071,
+          "lower": -0.02958628542510121,
+          "seeds": [
+            0.0,
+            -0.024822695035460994,
+            -0.028368794326241134
+          ],
+          "upper": -0.006512671606719954
+        },
+        "literal": {
+          "blocks": 32,
+          "gain": 0.016548463356973995,
+          "lower": -8.362688287294453e-19,
+          "seeds": [
+            0.02127659574468085,
+            0.01950354609929078,
+            0.008865248226950355
+          ],
+          "upper": 0.03543712351404656
+        },
+        "lru": {
+          "blocks": 32,
+          "gain": -0.13416075650118206,
+          "lower": -0.1832493953197633,
+          "seeds": [
+            -0.12943262411347517,
+            -0.13120567375886524,
+            -0.14184397163120568
+          ],
+          "upper": -0.0932623915909893
+        },
+        "recent_frequency": {
+          "blocks": 32,
+          "gain": -0.1678486997635934,
+          "lower": -0.21132007551516704,
+          "seeds": [
+            -0.16312056737588654,
+            -0.16489361702127658,
+            -0.17553191489361702
+          ],
+          "upper": -0.12866497886744463
+        },
+        "shuffle": {
+          "blocks": 32,
+          "gain": -0.02364066193853428,
+          "lower": -0.03894194858902188,
+          "seeds": [
+            -0.0070921985815602835,
+            -0.01950354609929078,
+            -0.044326241134751775
+          ],
+          "upper": -0.009153788781057286
+        },
+        "swap": {
+          "blocks": 32,
+          "gain": -0.012411347517730494,
+          "lower": -0.030653260544076657,
+          "seeds": [
+            0.0,
+            -0.012411347517730497,
+            -0.024822695035460994
+          ],
+          "upper": 0.005728096155194819
+        },
+        "zero": {
+          "blocks": 32,
+          "gain": -0.034869976359338056,
+          "lower": -0.05772540317010458,
+          "seeds": [
+            -0.030141843971631204,
+            -0.031914893617021274,
+            -0.0425531914893617
+          ],
+          "upper": -0.015651691552105954
+        }
+      },
+      "gates": {
+        "current": "FAIL",
+        "empty": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "lru": "FAIL",
+        "recent_frequency": "FAIL",
+        "shuffle": "FAIL",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "history_joint": "FAIL",
+      "matched_only_swap": {
+        "blocks": 32,
+        "gain": -0.014048531289910599,
+        "lower": -0.032922161229940905,
+        "seeds": [
+          0.0,
+          -0.01532567049808429,
+          -0.02681992337164751
+        ],
+        "upper": 0.004967544175982646
+      },
+      "means": {
+        "correct": {
+          "candidate_brier": 0.0736103957300395,
+          "foreground_native_bytes": 13879385.666666668,
+          "foreground_native_reads": 487.66666666666663,
+          "hit_rate": 0.13534278959810878
+        },
+        "current": {
+          "candidate_brier": 0.07316137888313794,
+          "foreground_native_bytes": 11777730.0,
+          "foreground_native_reads": 468.0,
+          "hit_rate": 0.1702127659574468
+        },
+        "empty": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 15461816.0,
+          "foreground_native_reads": 564.0,
+          "hit_rate": 0.0
+        },
+        "frozen": {
+          "candidate_brier": 0.07329287060928409,
+          "foreground_native_bytes": 13272704.0,
+          "foreground_native_reads": 477.66666666666663,
+          "hit_rate": 0.15307328605200948
+        },
+        "literal": {
+          "candidate_brier": 0.07379880036990506,
+          "foreground_native_bytes": 14117933.0,
+          "foreground_native_reads": 497.0,
+          "hit_rate": 0.11879432624113476
+        },
+        "lru": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 7732541.0,
+          "foreground_native_reads": 412.0,
+          "hit_rate": 0.2695035460992908
+        },
+        "recent_frequency": {
+          "candidate_brier": null,
+          "foreground_native_bytes": 6445316.0,
+          "foreground_native_reads": 393.0,
+          "hit_rate": 0.30319148936170215
+        },
+        "shuffle": {
+          "candidate_brier": 0.0728936257086833,
+          "foreground_native_bytes": 12712377.333333332,
+          "foreground_native_reads": 474.3333333333333,
+          "hit_rate": 0.158983451536643
+        },
+        "swap": {
+          "candidate_brier": 0.07345054926318698,
+          "foreground_native_bytes": 13434768.666666668,
+          "foreground_native_reads": 480.6666666666667,
+          "hit_rate": 0.14775413711583926
+        },
+        "zero": {
+          "candidate_brier": 0.07316137888313794,
+          "foreground_native_bytes": 11777730.0,
+          "foreground_native_reads": 468.0,
+          "hit_rate": 0.1702127659574468
+        }
+      },
+      "no_donor": 0,
+      "shape_matched": 366,
+      "tested_requests": 564,
+      "weak_match": 11
+    }
+  },
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "actual_public_git_modifications": true,
+    "production": "NOT_RUN"
+  },
+  "shadow_batches": 66
+}

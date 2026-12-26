@@ -1,0 +1,20 @@
+{
+  "external_models": 0,
+  "fit_wall_s": 9.205008628996438,
+  "forecast_wall_s": 17.42764061899652,
+  "foreground_bytes": 549769177,
+  "foreground_reads": 24075,
+  "gpu": false,
+  "hits": 5295,
+  "host_peak_kib": 100684,
+  "n_closed": 66,
+  "native_wall_s": 9.287746684000012,
+  "retained_cap_b": 16384,
+  "shared_staging_cap_b": 49152,
+  "state_bytes": 64,
+  "total_cpu_s": 37.259826000000004,
+  "wall_s": 35.92039523099811,
+  "warm_bytes": 413078910,
+  "warm_reads": 18624,
+  "worker_peak_kib": 100684
+}
