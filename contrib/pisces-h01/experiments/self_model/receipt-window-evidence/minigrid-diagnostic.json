@@ -1,0 +1,48 @@
+{
+  "lava": {
+    "instant_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 67,
+      "window_only_success": 0
+    },
+    "later_discovery": {
+      "changed_native_action": 2,
+      "one_command_only_success": 0,
+      "trials": 4,
+      "window_only_success": 1
+    },
+    "no_trigger": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 25,
+      "window_only_success": 0
+    }
+  },
+  "walls": {
+    "instant_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 48,
+      "window_only_success": 0
+    },
+    "later_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 3,
+      "window_only_success": 0
+    },
+    "no_trigger": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 44,
+      "window_only_success": 0
+    },
+    "trigger_no_discovery": {
+      "changed_native_action": 1,
+      "one_command_only_success": 0,
+      "trials": 1,
+      "window_only_success": 0
+    }
+  }
+}

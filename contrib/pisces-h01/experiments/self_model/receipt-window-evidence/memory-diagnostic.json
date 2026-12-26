@@ -1,0 +1,54 @@
+{
+  "north": {
+    "instant_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 17,
+      "window_only_success": 0
+    },
+    "later_discovery": {
+      "changed_native_action": 21,
+      "one_command_only_success": 1,
+      "trials": 29,
+      "window_only_success": 2
+    },
+    "no_trigger": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 49,
+      "window_only_success": 0
+    },
+    "trigger_no_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 1,
+      "window_only_success": 0
+    }
+  },
+  "west": {
+    "instant_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 17,
+      "window_only_success": 0
+    },
+    "later_discovery": {
+      "changed_native_action": 24,
+      "one_command_only_success": 0,
+      "trials": 33,
+      "window_only_success": 2
+    },
+    "no_trigger": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 42,
+      "window_only_success": 0
+    },
+    "trigger_no_discovery": {
+      "changed_native_action": 0,
+      "one_command_only_success": 0,
+      "trials": 4,
+      "window_only_success": 0
+    }
+  }
+}

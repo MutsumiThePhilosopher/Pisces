@@ -1,0 +1,38 @@
+{
+  "first": {
+    "cpu_s": 123.81766999999999,
+    "current_packet_b": 36,
+    "external_model_calls": 0,
+    "gpu": false,
+    "historical_b": 24,
+    "host_rss_kib": 50644,
+    "output_b": 36,
+    "stored_b": 76,
+    "wall_s": 124.2368664520036,
+    "worker_rss_kib": 49620
+  },
+  "repeat": {
+    "cpu_s": 76.479863,
+    "current_packet_b": 36,
+    "external_model_calls": 0,
+    "gpu": false,
+    "historical_b": 24,
+    "host_rss_kib": 54584,
+    "output_b": 36,
+    "stored_b": 76,
+    "wall_s": 76.48460620500009,
+    "worker_rss_kib": 53688
+  },
+  "sealed_rows": 10,
+  "stable_sha256": {
+    "101-literal.npz": "b7813ba2960faba956687efa3bf9f15d16bd12ea53e6902e39515ae317e8abc1",
+    "101-off.npz": "bcd10f4c5036f26f22be1b04981920c9d7c6816b61686e998118292a4fd2ae65",
+    "101-stationary.npz": "908e899dedf4a79b31880bba6b985bf959651f00c2d74e204547e160476578d1",
+    "203-literal.npz": "e90538bc3a183d1bb6b68ddf439bc5665361cb848564d2b91314444b28453d1b",
+    "203-off.npz": "9b39649bec0a141539f320289eff4b3bf4303857e479998a3ed5062ab07a8bd8",
+    "203-stationary.npz": "9afea04a2e12cbf56703c395770743456de9270bb903b5fdb3333743eef427fb",
+    "episodes.jsonl.gz": "d513515cf0969988ce7bd7c2a9edbb3eeb1a28dc38ea44c310ea43befe443ba3",
+    "roster.json": "27dc57dd65c1cd5718ea5fe34aa12d9428b0c1e2229be5c24fa01505ad517d95",
+    "verified.json": "e2917ca4c1902ca341a992115b25fe72a472f4dcd610f0ece452c751bb5b88a0"
+  }
+}
