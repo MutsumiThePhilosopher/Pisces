@@ -7,7 +7,7 @@ import os
 from . import budget, probes
 from .adapter import plain_file
 from .codec import Rejected, canonical, native_time, number, parse, require
-from .soma_cgroup import memory_readings
+from .soma_cgroup import METRICS as CGROUP_METRICS, memory_readings
 from .store import rows, value
 
 SCHEMA = """
@@ -162,7 +162,12 @@ def sample(runtime, *, force=False, simulated=None, owner=None):
     if simulated is not None:
         # No model or CLI path accepts simulated input.
         for k, v in simulated.items():
-            require(k in probes.METRICS, "simulated_metric")
+            require(k in probes.METRICS or k in CGROUP_METRICS, "simulated_metric")
+            if k in CGROUP_METRICS:
+                require(v is None or type(v) is int and v >= 0, "simulated_cgroup_counter")
+                if v is None:
+                    readings[k] = {"error": "unknown"}
+                    continue
             readings[k] = dict(value=number(v), sensor="simulation")
     return runtime.record("soma.sampled", "observer",
                           dict(simulated=simulated is not None, readings=readings,

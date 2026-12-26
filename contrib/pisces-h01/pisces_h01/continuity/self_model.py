@@ -11,6 +11,8 @@ from .stage import verified_publication
 SCHEMA = "pisces.self-model/1"
 KIND = "common_self_regulation"
 HIGH_OUTPUT_FRACTION = .75
+CGROUP_HEADROOM = "cgroup_memory_visible_headroom"
+CGROUP_MARGIN = "cgroup_memory_exhausted"
 METRICS = {
     "cpu_affinity": ("process.sched_getaffinity", "measured", "logical_cpus"),
     "memory_available": ("os.available_pages", "estimated", "host_bytes"),
@@ -224,6 +226,8 @@ def assess(g, opening, occupancy):
     elif (money and primary_lane["permit_available"] and money["after_projected_charge"] is not None
           and money["after_projected_charge"] < money["next_hold"]):
         demand = "money_margin"
+    elif metrics[CGROUP_HEADROOM]["value"] == 0:
+        demand = CGROUP_MARGIN
     elif left == 1:
         demand = "permit_margin"
     elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
@@ -251,6 +255,14 @@ def assess(g, opening, occupancy):
     return model, list(dict.fromkeys(roots))
 
 
+def _fresh_sample(g, ref):
+    # This also runs at packet presentation, where only a read-only fence is safe.
+    with reading(g.j.control) as db:
+        newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
+    return (newest is not None and newest["id"] == ref
+            and 0 <= g.j.clock() - newest["ts"] <= 2 * g.j.control.cfg["sample_interval_seconds"] * 1000)
+
+
 def _current(g):
     j = g.j
     if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics
@@ -264,14 +276,8 @@ def _current(g):
             or data["metrics"]["permits_remaining"]["value"] != g.ledger.remaining()
             or not _provider_advisory_current(g, data)):
         return None
-    if data["sample"] and data["demand"] == "storage_margin":
-        # The runtime may already hold the native writer. Only a read-only
-        # fence is permitted here, including on the actual presentation path.
-        with reading(j.control) as db:
-            newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
-        if (not newest or newest["id"] != data["sample"] or
-                not 0 <= j.clock() - newest["ts"] <= 2 * j.control.cfg["sample_interval_seconds"] * 1000):
-            return None
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+        return None
     if data["demand"] == "money_margin":
         # A terminal can settle without changing the permit count. Check the
         # current reservation total before deferring any optional operation.
@@ -297,6 +303,10 @@ def _notice(data):
                   forecast_after_one_admission=data["next_call_permits"])
     if data["demand"] == "storage_margin":
         notice["sample"] = data["sample"]
+    if data["demand"] == CGROUP_MARGIN:
+        headroom = data["metrics"][CGROUP_HEADROOM]
+        notice.update(sample=data["sample"], visible_cgroup_headroom_bytes=headroom["value"],
+                      headroom_confidence=headroom["confidence"])
     if data["demand"] == "provider_unavailable":
         notice["proposal"] = "prefer_feasible_fresh_lane"
         notice["provider"] = data["primary"]
@@ -353,6 +363,7 @@ def current(board, item):
     data = evidence["self_model"]
     return (data["schema"] == SCHEMA and data["demand"] is not None
             and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data)
+            and (data["demand"] != CGROUP_MARGIN or _fresh_sample(g, data["sample"]))
             and _provider_advisory_current(g, data))
 
 
