@@ -10,6 +10,7 @@ from .stage import verified_publication
 
 SCHEMA = "pisces.self-model/1"
 KIND = "common_self_regulation"
+HIGH_OUTPUT_FRACTION = .75
 METRICS = {
     "cpu_affinity": ("process.sched_getaffinity", "measured", "logical_cpus"),
     "memory_available": ("os.available_pages", "estimated", "host_bytes"),
@@ -150,6 +151,7 @@ def assess(g, opening, occupancy):
     roots = [opening, *([x["id"]] if x else []), *([budget.ref] if budget else [])]
     profiles = {}
     rows = tuple(g.ledger.current().values())
+    units_by_ref = {row.ref: row.data for row in rows}
     for name, profile in g.grant.backends.items():
         lane = ledger["providers"][name]
         health, health_ref = lane_health(g, profile, rows)
@@ -159,7 +161,8 @@ def assess(g, opening, occupancy):
                      control="request_only", model=profile.model, mode=profile.mode,
                      permit_available=lane["left"] > 0 and ledger["remaining"] > 0
                      and not ledger["pending"] and "monolith" in g.grant.enabled_roles(name),
-                     health=health, health_ref=health_ref, committed=lane["committed"])
+                     health=health, health_ref=health_ref, committed=lane["committed"],
+                     latest_comparable_output=observation(unit="tokens"))
         try:
             choices = g.grant.choices(name, "monolith")
         except Rejected:
@@ -168,6 +171,10 @@ def assess(g, opening, occupancy):
             estimate = forecast_output(g, profile, choices, rows)
             route["output_tokens"] = estimate
             roots.extend(estimate["refs"])
+            if estimate["refs"]:
+                ref = estimate["refs"][0]
+                amount = units_by_ref[ref]["receipt"]["usage"]["out_tok"]
+                route["latest_comparable_output"] = observation(amount, ref, "measured", "tokens")
         profiles[name] = route
 
     operation = recent_operation(g)
@@ -193,8 +200,12 @@ def assess(g, opening, occupancy):
     elif left == 1:
         demand = "permit_margin"
     elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
-          and primary["point"] >= .75 * primary["upper"]):
-        demand = "observed_high_output_cost"
+          and primary["point"] >= HIGH_OUTPUT_FRACTION * primary["upper"]):
+        # A contrary settled measurement weakens the immediate scheduling
+        # recommendation, while the median and its sources remain intact.
+        recent = primary_lane["latest_comparable_output"]["value"]
+        demand = ("output_estimate_conflict" if recent < HIGH_OUTPUT_FRACTION * primary["upper"]
+                  else "observed_high_output_cost")
     else:
         demand = None
     model = dict(schema=SCHEMA, metrics=metrics, profiles=profiles,
@@ -246,9 +257,13 @@ def _notice(data):
     if data["demand"] == "provider_unavailable":
         notice["proposal"] = "prefer_feasible_fresh_lane"
         notice["provider"] = data["primary"]
-    if data["demand"] == "observed_high_output_cost":
-        estimate = data["profiles"][data["primary"]]["output_tokens"]
+    if data["demand"] in ("observed_high_output_cost", "output_estimate_conflict"):
+        lane = data["profiles"][data["primary"]]
+        estimate = lane["output_tokens"]
         notice["estimated_output_tokens"] = dict(point=estimate["point"], upper=estimate["upper"])
+        if data["demand"] == "output_estimate_conflict":
+            notice["proposal"] = "review_output_estimate"
+            notice["recent_output_tokens"] = lane["latest_comparable_output"]["value"]
     return notice
 
 
