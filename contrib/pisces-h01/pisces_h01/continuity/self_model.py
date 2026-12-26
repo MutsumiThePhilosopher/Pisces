@@ -41,6 +41,16 @@ def observation(value=None, source=None, confidence="unknown", unit=None):
     return dict(value=value, source=source, confidence=confidence, unit=unit)
 
 
+def monolith_choices(gate, provider):
+    """Read configured choices only when the signed lease admits model requests."""
+    if gate.cfg.h02_local_only:
+        return None
+    try:
+        return gate.grant.choices(provider, "monolith")
+    except Rejected:
+        return None
+
+
 def forecast_output(gate, profile, choices, rows):
     """Comparable prior measurements, each rooted in a fully settled receipt."""
     j = gate.j
@@ -97,9 +107,8 @@ def _current_output(g, primary):
     """Get the current estimate and newest comparable signed observation."""
     if primary != g.grant.primary:
         return None
-    try:
-        choices = g.grant.choices(primary, "monolith")
-    except Rejected:
+    choices = monolith_choices(g, primary)
+    if choices is None:
         return None
     rows = g.ledger.current().values()
     estimate = forecast_output(g, g.grant.backends[primary], choices, rows)
@@ -243,10 +252,8 @@ def assess(g, opening, occupancy):
                      control="request_only", model=profile.model, mode=profile.mode,
                      health=health, health_ref=health_ref, committed=lane["committed"],
                      latest_comparable_output=observation(unit="tokens"))
-        try:
-            choices = g.grant.choices(name, "monolith")
-        except Rejected:
-            choices = None
+        choices = monolith_choices(g, name)
+        if choices is None:
             route["output_tokens"] = None
         else:
             estimate = forecast_output(g, profile, choices, rows)
@@ -303,7 +310,7 @@ def assess(g, opening, occupancy):
         demand = "money_margin"
     elif metrics[CGROUP_HEADROOM]["value"] == 0:
         demand = CGROUP_MARGIN
-    elif left == 1:
+    elif left == 1 and not g.cfg.h02_local_only:
         demand = "permit_margin"
     elif left <= 3:
         # A contrary settled measurement weakens the immediate scheduling
@@ -323,7 +330,7 @@ def assess(g, opening, occupancy):
                  other_subjects=dict(membership="external_subject", ownership="not_applicable",
                                      control="none", available=None),
                  fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
-                 next_call_permits=max(0, left - 1) if left else None, demand=demand)
+                 next_call_permits=max(0, left - 1) if left and not g.cfg.h02_local_only else None, demand=demand)
     if j._domain == "synthetic":
         model["storage_publications"] = storage_publications
     if storage_refusals:

@@ -177,7 +177,7 @@ def _mask_provider_health(snapshot, names):
 
 
 def _stale_permits(g, snapshot, reservation):
-    from .self_model import permit_available
+    from .self_model import monolith_choices, permit_available
 
     if not snapshot:
         return []
@@ -191,10 +191,7 @@ def _stale_permits(g, snapshot, reservation):
         if name not in ledger["providers"]:
             stale.append(name)
             continue
-        try:
-            choices = g.grant.choices(name, "monolith")
-        except Rejected:
-            choices = None
+        choices = monolith_choices(g, name)
         if claim != permit_available(g, name, ledger, choices, before_reservation=reservation):
             stale.append(name)
     return stale
