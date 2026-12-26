@@ -301,9 +301,12 @@ def _fresh_sample(g, ref, *, steady_disk=False):
             return True
         if not steady_disk:
             return False
-        prior = db.execute("SELECT ts, simulated FROM samples WHERE id=?", (ref,)).fetchone()
+        floor = j.control.cfg["disk_floor_bytes"]
+        prior = db.execute("SELECT ts, simulated, json_extract(readings,'$.free_bytes.value') AS free "
+                           "FROM samples WHERE id=?", (ref,)).fetchone()
         if (not prior or prior["simulated"]
-                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]):
+                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]
+                or type(prior["free"]) is not int or not floor < prior["free"] <= 4 * floor):
             return False
         # The already signed advisory carries the original sample, not a byte
         # figure. A newer observation can corroborate its unchanged need only.
@@ -313,8 +316,7 @@ def _fresh_sample(g, ref, *, steady_disk=False):
             return False
         disk = current["readings"].get("free_bytes", {})
         free = disk.get("value")
-        return (disk.get("sensor") == "statvfs" and type(free) is int
-                and 0 <= free <= 4 * j.control.cfg["disk_floor_bytes"])
+        return disk.get("sensor") == "statvfs" and type(free) is int and floor < free <= 4 * floor
 
 
 def sampled_notice(item):
