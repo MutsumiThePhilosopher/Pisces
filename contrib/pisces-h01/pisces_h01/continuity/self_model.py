@@ -282,9 +282,9 @@ def _fresh_sample(g, ref):
             and 0 <= g.j.clock() - newest["ts"] <= 2 * g.j.control.cfg["sample_interval_seconds"] * 1000)
 
 
-def storage_notice_current(g, item):
-    """A disk advisory supplies a current measurement until its first presentation."""
-    return (item["kind"] != KIND or item["data"].get("need") != "storage_margin"
+def sampled_notice_current(g, item):
+    """Check the measured source of an unconsumed disk or cgroup advisory."""
+    return (item["kind"] != KIND or item["data"].get("need") not in ("storage_margin", CGROUP_MARGIN)
             or _fresh_sample(g, item["data"]["sample"]))
 
 
@@ -366,7 +366,7 @@ def nominations(board, now):
     return [candidate]
 
 
-def current(board, item):
+def current(board, item, *, check_sample=True):
     """Validate the signed advisory at publication, independently of permit spend."""
     g = board.g
     if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics
@@ -388,7 +388,7 @@ def current(board, item):
     data = evidence["self_model"]
     return (data["schema"] == SCHEMA and data["demand"] is not None
             and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data)
-            and (data["demand"] != CGROUP_MARGIN or _fresh_sample(g, data["sample"]))
+            and (not check_sample or sampled_notice_current(g, item))
             and _provider_advisory_current(g, data))
 
 

@@ -410,7 +410,7 @@ def research_source_current(g,w):
     return bool(w and g.inbox.deps.valid(w.data["versions"]))
 
 
-def source_current(board, item, thread=None):
+def source_current(board, item, thread=None, *, check_sample=True):
     """For native additions, verify the exact current source and recipient."""
     j,g=board.j,board.g
     kind,target=item["kind"],item["target"]
@@ -418,7 +418,7 @@ def source_current(board, item, thread=None):
         return False
     if kind == "common_self_regulation":
         from .self_model import current
-        return current(board, item)
+        return current(board, item, check_sample=check_sample)
     if kind=="common_care_concern":
         from .care_candidate import current
         return current(board,item,thread)
@@ -578,13 +578,13 @@ def publication(board,ident,row,thread=None):
     return ref,event["domains"]
 
 
-def eligible(board, ident, row, thread, role, allowed):
+def eligible(board, ident, row, thread, role, allowed, *, check_sample=True):
     if row and row.data["content"]["kind"]=="association" and ident!=key("access",row.data["content"]["target"]):
         return False  # a raw pointer cannot nominate under a second identifier
     if row and row.data["content"]["kind"]=="common_reflection" and not board.g.image_cognition._idle_state()[1].get("active"):
         return False  # A proposal can compete before activation, not be presented as active.
-    if not (role=="monolith" and in_scope(board.g,row) and board.alive(row,ident)
-            and source_current(board,row.data["content"],thread)):
+    if not (role=="monolith" and in_scope(board.g,row) and board.alive(row,ident,check_sample=check_sample)
+            and source_current(board,row.data["content"],thread,check_sample=check_sample)):
         return False
     if board.g.cfg.common_projection:
         proof=publication(board,ident,row,thread)
@@ -654,14 +654,11 @@ def frame(board, inv, profile, slots, byte_cap):
         activation = status.get("activation", {})
         care = activation.get("care_wake") if plan.get("thread") == inv.thread else None
         shared=False
-        from .self_model import storage_notice_current
         for ident in selected.data["selected"]:
             row=j.get("workspace",ident)
             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
                 continue
             item=row.data["content"]
-            if not storage_notice_current(g, item):
-                continue
             if (item["kind"] == "common_self_regulation"
                     and item["data"].get("proposal") == "prefer_feasible_fresh_lane"
                     and item["data"].get("provider") == profile.provider):
@@ -741,7 +738,7 @@ def published_world_live(board,e,refs):
         return True
 
 
-def live(board,e,part, *, before_dispatch=False, report_snapshot_change=False):
+def live(board,e,part, *, presented=None, report_snapshot_change=False):
     """Same common generation and the exact authorized selected carriers."""
     j,g=board.j,board.g
     with j._mutex:
@@ -758,18 +755,21 @@ def live(board,e,part, *, before_dispatch=False, report_snapshot_change=False):
             if not authorized or not allowed<=authorized:
                 return False
         seen,expected=set(),set()
-        from .self_model import storage_notice_current
+        from .self_model import sampled_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
             if (ident in seen or ident not in selected.data["selected"]
-                    or not eligible(board,ident,row,e["thread"],e["role"],part["domains"])
+                    or not eligible(board,ident,row,e["thread"],e["role"],allowed,check_sample=presented is None)
                     or carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[1]!=proof):
                 return False
-            if before_dispatch and not storage_notice_current(g, row.data["content"]):
+            # Validate the exact signed carrier and its authorization first.
+            # A replacement sample can then withdraw an unsent request, while
+            # a consumed sensor advisory is historical input to its task.
+            if presented is False and not sampled_notice_current(g, row.data["content"]):
                 if report_snapshot_change:
                     from .dynamics_view import SelfSnapshotChanged
-                    raise SelfSnapshotChanged("storage_notice_changed")
+                    raise SelfSnapshotChanged("sampled_notice_changed")
                 return False
             seen.add(ident)
             expected.update(carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[0]["refs"])

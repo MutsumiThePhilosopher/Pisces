@@ -382,7 +382,7 @@ class Gateway:
                     continue
                 if "common_board" in part or part.get("common_projection"):
                     from .common_workspace import live
-                    if not live(self.compiler.workspace,e,part,before_dispatch=unit.data.get("presented") is None,
+                    if not live(self.compiler.workspace,e,part,presented=unit.data.get("presented") is not None,
                                 report_snapshot_change=report_snapshot_change):
                         return False
                 if not image_recall_live(self.j,part["domains"],

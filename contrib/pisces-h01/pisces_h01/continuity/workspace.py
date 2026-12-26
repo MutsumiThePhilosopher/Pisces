@@ -464,7 +464,7 @@ class Workspace:
         return max(counter(p.provider).text(text) for p in self.g.grant.profiles)
 
 
-    def alive(self, row, ident):
+    def alive(self, row, ident, *, check_sample=True):
         if not row or self.j.get("workspace",ident).ref != row.ref:
             return False
         j, data = self.j, row.data
@@ -476,7 +476,7 @@ class Workspace:
         if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern","common_self_regulation"):
             if self.g.common_attention:
                 from .common_workspace import source_current
-                if not source_current(self,item):
+                if not source_current(self,item,check_sample=check_sample):
                     return False
             elif not (self.g.reflections and item["kind"] in ("common_reflection","common_observation")):
                 # A receipt-board preview must still pass selected_reflection
