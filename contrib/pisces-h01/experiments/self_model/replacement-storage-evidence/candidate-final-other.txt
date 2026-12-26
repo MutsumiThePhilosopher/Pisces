@@ -1,0 +1,10 @@
+test_released (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_released) ... ok
+test_held (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_held) ... ok
+test_no_feedback (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_no_feedback) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 90.651s
+
+OK
+Reaped 25 adopted children
+elapsed=91.354 user=38.067 sys=10.572

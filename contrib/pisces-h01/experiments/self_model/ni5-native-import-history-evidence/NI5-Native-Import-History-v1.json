@@ -1,0 +1,20 @@
+{
+  "study":"NI5-Native-Import-History-v1",
+  "worlds":{"stdlib":["mail","markup","archive","config"],"packages":["command","validate","http","record"]},
+  "traced_roots":{"stdlib":["email","html","xml","zipfile","tarfile","gzip","configparser","tomllib"],"packages":["click","jsonschema","httpx","attrs","attr"]},
+  "seeds":[101,203,307],
+  "catalog_variants":[0,1],
+  "past_variants":[2,3,4,5,6,7,8,9],
+  "target_variants":[10,11,12,13,14,15,16,17],
+  "archive_bytes":64,
+  "payload_budget":65536,
+  "capacity_quantum":256,
+  "inventory_limit":24,
+  "bootstrap_draws":6000,
+  "bootstrap_seed":264490,
+  "minimum_gain":0.05,
+  "noninferior_margin":0.025,
+  "design":"Use real installed public CPython and package operations. Same read-only fresh interpreter under each plan; no live network or outside lookup. Trace targeted public Python source through a SourceFileLoader with bytecode disabled for those modules. Warm only approved immutable path bodies. Record physical prewarm and actual foreground source reads with fingerprints and check semantic output across conditions. Requests, diagnosis and commits are all local. Installed runtimes and operational settings locked. Inventory uses only runs 0–1, five paths per session profile by support-weighted object size with deterministic backfill. All cohorts share the same numeric inventory and prior within one suite. A target command is absent from the forecast envelope.",
+  "history":"Four chronological buckets over eight previous executions. Each tested family has six genuine previous operations in its profile and two background tasks. Correct and matched swapped history share the same contemporary candidate set and historical lengths. Use the existing three-slot, two-bit 64 B count sketch. Compare zero, older-half freeze, within-lane shuffled counters, and same-capacity literal. A fixed saturating posterior lifts a category-balanced common prior according to past anonymous occurrence counts. No fit. Exact 0/1 selection only sees forecast and public sizes. The target workload is first executed after all plans are locked; identical complete plans reuse a physically executed result.",
+  "gates":"In each world, correct history must save at least five percentage points of empty-cache foreground bytes versus zero, matched swap, and shuffled history, with positive paired 95% bootstrap intervals and positive signs in each seed. Require equivalently five-point native read gains on all three comparisons. Same-size literal noninferiority margins are 2.5 points in both units. Also report frozen and two program-level resource accounts. Critical-demand cost and total prewarm-plus-foreground are separate. Inference N-closed is checked per batch. Official production, real seven-day, PS06 remain NOT_RUN."
+}

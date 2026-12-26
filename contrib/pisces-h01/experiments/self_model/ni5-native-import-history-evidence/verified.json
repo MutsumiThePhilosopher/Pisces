@@ -1,0 +1,447 @@
+{
+  "execution_counts": {
+    "foreground_bytes": 194523584,
+    "foreground_reads": 11271,
+    "prewarm_bytes": 47231445,
+    "prewarm_reads": 3513
+  },
+  "independently_verified_source_bodies": 110,
+  "max_numeric_error": 8.591045408401499e-08,
+  "n_closed": 12,
+  "paired_seed_windows": 192,
+  "panels": {
+    "packages": {
+      "bootstrap_unit": "whole profile; three seeds and executable variants retained within cluster",
+      "catalog_candidate_brier": {
+        "correct": 0.29505010379347185,
+        "frozen": 0.21239319714968408,
+        "literal": 0.17101839214669812,
+        "shuffle": 0.324894036235753,
+        "swap": 0.49664664786026586,
+        "zero": 0.22250000054637564
+      },
+      "effects": {
+        "bytes": {
+          "empty": {
+            "gain": 0.13661743221229578,
+            "lower": 0.09906816969433944,
+            "seed_gains": [
+              0.13786652751729284,
+              0.1553335551656684,
+              0.1166522139539261
+            ],
+            "upper": 0.1836597852993904
+          },
+          "frozen": {
+            "gain": -0.012162377908188303,
+            "lower": -0.03248778636665136,
+            "seed_gains": [
+              -0.012780987624444578,
+              -0.002218827515276181,
+              -0.021487318584844147
+            ],
+            "upper": -0.0011538787043465946
+          },
+          "literal": {
+            "gain": -0.012074849366881552,
+            "lower": -0.05083629904586969,
+            "seed_gains": [
+              -0.014822517326449808,
+              0.0038118189579258006,
+              -0.02521384973212065
+            ],
+            "upper": 0.010331668903094905
+          },
+          "shuffle": {
+            "gain": 0.040188428642811844,
+            "lower": 0.018221415883959622,
+            "seed_gains": [
+              0.027794751312507984,
+              0.05499568099165776,
+              0.0377748536242698
+            ],
+            "upper": 0.07549502687262614
+          },
+          "swap": {
+            "gain": 0.11761547605443182,
+            "lower": 0.06389893864416425,
+            "seed_gains": [
+              0.1279152466036125,
+              0.1383271657221987,
+              0.08660401583748428
+            ],
+            "upper": 0.17840976350747964
+          },
+          "zero": {
+            "gain": 0.049056848457144905,
+            "lower": 0.02277229533515643,
+            "seed_gains": [
+              0.05030594376214196,
+              0.06777297141051754,
+              0.029091630198775215
+            ],
+            "upper": 0.08373769069850502
+          }
+        },
+        "reads": {
+          "empty": {
+            "gain": 0.11848958333333333,
+            "lower": 0.07274011299435029,
+            "seed_gains": [
+              0.140625,
+              0.12109375,
+              0.09375
+            ],
+            "upper": 0.16973039215686275
+          },
+          "frozen": {
+            "gain": -0.0013020833333333328,
+            "lower": -0.005952380952380952,
+            "seed_gains": [
+              0.010416666666666666,
+              -0.005208333333333333,
+              -0.009114583333333334
+            ],
+            "upper": 0.003968253968253969
+          },
+          "literal": {
+            "gain": 0.026041666666666668,
+            "lower": 0.004629629629629629,
+            "seed_gains": [
+              0.044270833333333336,
+              0.029947916666666668,
+              0.00390625
+            ],
+            "upper": 0.05357142857142857
+          },
+          "shuffle": {
+            "gain": 0.029947916666666668,
+            "lower": 0.010240112994350284,
+            "seed_gains": [
+              0.044270833333333336,
+              0.024739583333333332,
+              0.020833333333333332
+            ],
+            "upper": 0.05257936507936508
+          },
+          "swap": {
+            "gain": 0.10373263888888888,
+            "lower": 0.050494350282485875,
+            "seed_gains": [
+              0.13151041666666666,
+              0.09635416666666667,
+              0.08333333333333333
+            ],
+            "upper": 0.15931372549019607
+          },
+          "zero": {
+            "gain": 0.055989583333333336,
+            "lower": 0.0324074074074074,
+            "seed_gains": [
+              0.078125,
+              0.05859375,
+              0.03125
+            ],
+            "upper": 0.08764367816091953
+          }
+        }
+      },
+      "foreground_tasks": 32,
+      "gates": {
+        "bytes_literal": "FAIL",
+        "bytes_shuffle": "FAIL",
+        "bytes_swap": "PASS",
+        "bytes_zero": "FAIL",
+        "reads_literal": "PASS",
+        "reads_shuffle": "FAIL",
+        "reads_swap": "PASS",
+        "reads_zero": "PASS"
+      },
+      "metrics": {
+        "correct": {
+          "combined_bytes": 385785.5729166667,
+          "foreground_bytes": 321094.1354166667,
+          "foreground_reads": 21.15625,
+          "payload_budget_used": 65133.333333333336,
+          "prewarm_bytes": 64691.4375,
+          "prewarm_reads": 3.4583333333333335
+        },
+        "empty": {
+          "combined_bytes": 371902.5,
+          "foreground_bytes": 371902.5,
+          "foreground_reads": 24.0,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0
+        },
+        "frozen": {
+          "combined_bytes": 381083.46875,
+          "foreground_bytes": 316570.9166666667,
+          "foreground_reads": 21.125,
+          "payload_budget_used": 64962.666666666664,
+          "prewarm_bytes": 64512.552083333336,
+          "prewarm_reads": 3.5104166666666665
+        },
+        "literal": {
+          "combined_bytes": 381008.6770833333,
+          "foreground_bytes": 316603.46875,
+          "foreground_reads": 21.78125,
+          "payload_budget_used": 64672.0,
+          "prewarm_bytes": 64405.208333333336,
+          "prewarm_reads": 2.625
+        },
+        "shuffle": {
+          "combined_bytes": 400717.3020833333,
+          "foreground_bytes": 336040.3125,
+          "foreground_reads": 21.875,
+          "payload_budget_used": 65192.0,
+          "prewarm_bytes": 64676.989583333336,
+          "prewarm_reads": 4.010416666666667
+        },
+        "swap": {
+          "combined_bytes": 429534.78125,
+          "foreground_bytes": 364835.625,
+          "foreground_reads": 23.645833333333332,
+          "payload_budget_used": 65152.0,
+          "prewarm_bytes": 64699.15625,
+          "prewarm_reads": 3.5104166666666665
+        },
+        "zero": {
+          "combined_bytes": 404466.5,
+          "foreground_bytes": 339338.5,
+          "foreground_reads": 22.5,
+          "payload_budget_used": 65536.0,
+          "prewarm_bytes": 65128.0,
+          "prewarm_reads": 3.0
+        }
+      },
+      "profiles": [
+        "command",
+        "validate",
+        "http",
+        "record"
+      ],
+      "strict": "FAIL"
+    },
+    "stdlib": {
+      "bootstrap_unit": "whole profile; three seeds and executable variants retained within cluster",
+      "catalog_candidate_brier": {
+        "correct": 0.1643997880048069,
+        "frozen": 0.1368795440522541,
+        "literal": 0.11257320878932141,
+        "shuffle": 0.1857897813553867,
+        "swap": 0.31761117067268607,
+        "zero": 0.14937500078851984
+      },
+      "effects": {
+        "bytes": {
+          "empty": {
+            "gain": 0.1653987556561086,
+            "lower": 0.10683482591964656,
+            "seed_gains": [
+              0.16515349508503666,
+              0.1549538084464555,
+              0.1760889634368336
+            ],
+            "upper": 0.2789168846303818
+          },
+          "frozen": {
+            "gain": 0.033751256913021624,
+            "lower": 0.002672380314990626,
+            "seed_gains": [
+              0.038257723513808704,
+              0.009382313933530973,
+              0.053613733291725175
+            ],
+            "upper": 0.15922057369774992
+          },
+          "literal": {
+            "gain": -0.012171794004958306,
+            "lower": -0.05641019617319086,
+            "seed_gains": [
+              -0.0042662986945441305,
+              -0.018983558277422374,
+              -0.01326552504290841
+            ],
+            "upper": 0.04026621848182563
+          },
+          "shuffle": {
+            "gain": 0.09629113139508678,
+            "lower": 0.0644619597583539,
+            "seed_gains": [
+              0.0933012495449108,
+              0.08578853955375254,
+              0.10978360508659697
+            ],
+            "upper": 0.23796570114245275
+          },
+          "swap": {
+            "gain": 0.1252911487318181,
+            "lower": 0.0947392259025186,
+            "seed_gains": [
+              0.12057295729963073,
+              0.10959393041036043,
+              0.14570655848546316
+            ],
+            "upper": 0.2747964385880168
+          },
+          "zero": {
+            "gain": 0.08064424377177927,
+            "lower": 0.041676978256180726,
+            "seed_gains": [
+              0.08039898320070733,
+              0.07019929656212617,
+              0.09133445155250429
+            ],
+            "upper": 0.23717771393372952
+          }
+        },
+        "reads": {
+          "empty": {
+            "gain": 0.25586854460093894,
+            "lower": 0.16666666666666669,
+            "seed_gains": [
+              0.25,
+              0.25,
+              0.2676056338028169
+            ],
+            "upper": 0.45833333333333337
+          },
+          "frozen": {
+            "gain": 0.030516431924882632,
+            "lower": 0.002732240437158471,
+            "seed_gains": [
+              0.035211267605633804,
+              0.007042253521126761,
+              0.04929577464788732
+            ],
+            "upper": 0.2
+          },
+          "literal": {
+            "gain": -0.014084507042253521,
+            "lower": -0.05269607843137255,
+            "seed_gains": [
+              -0.02112676056338028,
+              -0.014084507042253521,
+              -0.007042253521126761
+            ],
+            "upper": 0.025
+          },
+          "shuffle": {
+            "gain": 0.13732394366197184,
+            "lower": 0.07333333333333333,
+            "seed_gains": [
+              0.10211267605633803,
+              0.14788732394366197,
+              0.1619718309859155
+            ],
+            "upper": 0.3083333333333333
+          },
+          "swap": {
+            "gain": 0.17840375586854462,
+            "lower": 0.07466666666666667,
+            "seed_gains": [
+              0.16549295774647887,
+              0.16549295774647887,
+              0.20422535211267606
+            ],
+            "upper": 0.34313725490196084
+          },
+          "zero": {
+            "gain": 0.14319248826291078,
+            "lower": 0.02266666666666667,
+            "seed_gains": [
+              0.13732394366197184,
+              0.13732394366197184,
+              0.15492957746478872
+            ],
+            "upper": 0.45833333333333337
+          }
+        }
+      },
+      "foreground_tasks": 32,
+      "gates": {
+        "bytes_literal": "FAIL",
+        "bytes_shuffle": "PASS",
+        "bytes_swap": "PASS",
+        "bytes_zero": "PASS",
+        "reads_literal": "FAIL",
+        "reads_shuffle": "PASS",
+        "reads_swap": "PASS",
+        "reads_zero": "PASS"
+      },
+      "metrics": {
+        "correct": {
+          "combined_bytes": 225144.03125,
+          "foreground_bytes": 160468.78125,
+          "foreground_reads": 6.604166666666667,
+          "payload_budget_used": 65461.333333333336,
+          "prewarm_bytes": 64675.25,
+          "prewarm_reads": 5.916666666666667
+        },
+        "empty": {
+          "combined_bytes": 192270.0,
+          "foreground_bytes": 192270.0,
+          "foreground_reads": 8.875,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0
+        },
+        "frozen": {
+          "combined_bytes": 231689.39583333334,
+          "foreground_bytes": 166958.13541666666,
+          "foreground_reads": 6.875,
+          "payload_budget_used": 65490.666666666664,
+          "prewarm_bytes": 64731.260416666664,
+          "prewarm_reads": 5.6875
+        },
+        "literal": {
+          "combined_bytes": 222841.42708333334,
+          "foreground_bytes": 158128.51041666666,
+          "foreground_reads": 6.479166666666667,
+          "payload_budget_used": 65464.0,
+          "prewarm_bytes": 64712.916666666664,
+          "prewarm_reads": 5.864583333333333
+        },
+        "shuffle": {
+          "combined_bytes": 243755.92708333334,
+          "foreground_bytes": 178982.67708333334,
+          "foreground_reads": 7.822916666666667,
+          "payload_budget_used": 65493.333333333336,
+          "prewarm_bytes": 64773.25,
+          "prewarm_reads": 5.395833333333333
+        },
+        "swap": {
+          "combined_bytes": 249203.55208333334,
+          "foreground_bytes": 184558.51041666666,
+          "foreground_reads": 8.1875,
+          "payload_budget_used": 65450.666666666664,
+          "prewarm_bytes": 64645.041666666664,
+          "prewarm_reads": 6.041666666666667
+        },
+        "zero": {
+          "combined_bytes": 241157.25,
+          "foreground_bytes": 175974.25,
+          "foreground_reads": 7.875,
+          "payload_budget_used": 65536.0,
+          "prewarm_bytes": 65183.0,
+          "prewarm_reads": 4.0
+        }
+      },
+      "profiles": [
+        "mail",
+        "markup",
+        "archive",
+        "config"
+      ],
+      "strict": "FAIL"
+    }
+  },
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "production": "NOT_RUN"
+  },
+  "strict_joint": "FAIL",
+  "unique_native_workloads": 794
+}

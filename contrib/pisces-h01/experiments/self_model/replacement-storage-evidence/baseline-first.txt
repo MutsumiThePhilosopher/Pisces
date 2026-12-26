@@ -1,0 +1,59 @@
+test_released (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_released) ... ERROR
+test_held (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_held) ... ERROR
+
+======================================================================
+ERROR: test_released (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_released)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 171, in test_released
+    self.exercise("released")
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 166, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 145, in run
+    outside, _ = present(gate, other, {"synthetic"}, include_self=True)
+    ^^^^^^^^^^
+TypeError: cannot unpack non-iterable NoneType object
+
+======================================================================
+ERROR: test_held (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_held)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 174, in test_held
+    self.exercise("held")
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 166, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-replacement-storage-20261226.qUlnNs/baseline/contrib/pisces-h01/experiments/self_model/replacement_storage_trials.py", line 145, in run
+    outside, _ = present(gate, other, {"synthetic"}, include_self=True)
+    ^^^^^^^^^^
+TypeError: cannot unpack non-iterable NoneType object
+
+----------------------------------------------------------------------
+Ran 2 tests in 19.212s
+
+FAILED (errors=2)
+Reaped 11 adopted children
+elapsed=19.662 user=12.648 sys=4.196

@@ -1,0 +1,30 @@
+{
+  "arms": {
+    "exhausted": {
+      "effects": true,
+      "feedback": true,
+      "forecast": true,
+      "kernel": true,
+      "temporary_shortfall": true
+    },
+    "held": {
+      "effects": true,
+      "feedback": true,
+      "forecast": true,
+      "measurement": true
+    },
+    "no_feedback": {
+      "effects": true,
+      "feedback": true,
+      "forecast": true,
+      "measurement": true
+    },
+    "released": {
+      "effects": true,
+      "feedback": true,
+      "forecast": true,
+      "measurement": true
+    }
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,8 @@
+test_exhausted (experiments.self_model.replacement_storage_trials.ReplacementStorage.test_exhausted) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 32.772s
+
+OK
+Reaped 13 adopted children
+elapsed=33.556 user=15.009 sys=4.370

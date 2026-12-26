@@ -1,0 +1,105 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 264490,
+    "capacity_quantum": 256,
+    "catalog_variants": [
+      0,
+      1
+    ],
+    "design": "Use real installed public CPython and package operations. Same read-only fresh interpreter under each plan; no live network or outside lookup. Trace targeted public Python source through a SourceFileLoader with bytecode disabled for those modules. Warm only approved immutable path bodies. Record physical prewarm and actual foreground source reads with fingerprints and check semantic output across conditions. Requests, diagnosis and commits are all local. Installed runtimes and operational settings locked. Inventory uses only runs 0–1, five paths per session profile by support-weighted object size with deterministic backfill. All cohorts share the same numeric inventory and prior within one suite. A target command is absent from the forecast envelope.",
+    "gates": "In each world, correct history must save at least five percentage points of empty-cache foreground bytes versus zero, matched swap, and shuffled history, with positive paired 95% bootstrap intervals and positive signs in each seed. Require equivalently five-point native read gains on all three comparisons. Same-size literal noninferiority margins are 2.5 points in both units. Also report frozen and two program-level resource accounts. Critical-demand cost and total prewarm-plus-foreground are separate. Inference N-closed is checked per batch. Official production, real seven-day, PS06 remain NOT_RUN.",
+    "history": "Four chronological buckets over eight previous executions. Each tested family has six genuine previous operations in its profile and two background tasks. Correct and matched swapped history share the same contemporary candidate set and historical lengths. Use the existing three-slot, two-bit 64 B count sketch. Compare zero, older-half freeze, within-lane shuffled counters, and same-capacity literal. A fixed saturating posterior lifts a category-balanced common prior according to past anonymous occurrence counts. No fit. Exact 0/1 selection only sees forecast and public sizes. The target workload is first executed after all plans are locked; identical complete plans reuse a physically executed result.",
+    "inventory_limit": 24,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "past_variants": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "payload_budget": 65536,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "study": "NI5-Native-Import-History-v1",
+    "target_variants": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+    ],
+    "traced_roots": {
+      "packages": [
+        "click",
+        "jsonschema",
+        "httpx",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "email",
+        "html",
+        "xml",
+        "zipfile",
+        "tarfile",
+        "gzip",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "command",
+        "validate",
+        "http",
+        "record"
+      ],
+      "stdlib": [
+        "mail",
+        "markup",
+        "archive",
+        "config"
+      ]
+    }
+  },
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Native-Import-History-v1.json": "bbb1ece8f055e4aeb92cf608edb231030e8bbd7626edaa84873259485810acef",
+    "nc/ni/ni5_git_byte_retention.py": "5fe507c1037a631e0ac6e77c060f0df3f147f60c01743b4886d85014fd002706",
+    "nc/ni/ni5_git_count_sketch.py": "0bf931fa119728f0ea40274cefa85378f0b636c287ea4fa474ee620480b8cd23",
+    "nc/ni/ni5_git_count_sketch_core.py": "70e6a490bf07bb1211969c6e19d9f96cdc4a1493c33dd15cc5392b5e60526cb0",
+    "nc/ni/ni5_git_retention_core.py": "130597ac62bdfa3c3bdf833ea71b5c2fda7002f557b2b08f19b047c62b62501a",
+    "nc/ni/ni5_native_import_history.py": "dc20f6a911b63a67e61053279bec4616f4937ed3e0d38d8fb51da99e9fd591d3",
+    "nc/ni/ni5_native_import_history_core.py": "9309593c73cbe70a64cb24aea043e809e97d48a897bd27841a7c430b479f906b",
+    "nc/ni/ni5_native_import_worker.py": "8d23e8983e4555007947ae04b4e184db0ff1b9ca15480f03f4dcb1a4fa9d12b4",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/verify_ni5_native_import_history.py": "d1ec4b8595a292178fcb337bf94b8c8d34eeea9230ae0106b467f31bc5d4617d"
+  },
+  "locked_ns": 1798304658974190885,
+  "versions": {
+    "attrs": "26.1.0",
+    "click": "8.4.2",
+    "httpx": "0.28.1",
+    "jsonschema": "4.26.0",
+    "numpy": "2.3.5",
+    "python": "3.12.14",
+    "scipy": "1.17.0"
+  }
+}

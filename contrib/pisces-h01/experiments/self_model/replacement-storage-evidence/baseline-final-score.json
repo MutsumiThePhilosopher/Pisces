@@ -1,0 +1,30 @@
+{
+  "arms": {
+    "exhausted": {
+      "effects": true,
+      "feedback": true,
+      "forecast": false,
+      "kernel": true,
+      "temporary_shortfall": false
+    },
+    "held": {
+      "effects": false,
+      "feedback": false,
+      "forecast": false,
+      "measurement": false
+    },
+    "no_feedback": {
+      "effects": true,
+      "feedback": true,
+      "forecast": false,
+      "measurement": false
+    },
+    "released": {
+      "effects": true,
+      "feedback": false,
+      "forecast": false,
+      "measurement": false
+    }
+  },
+  "status": "FAIL"
+}
