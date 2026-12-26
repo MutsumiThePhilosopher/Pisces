@@ -25,3 +25,19 @@
 交接包 `2e54027` 的原始 SHA-256 为 `f0f790b334131f73194bf7f2005c9476c3782d9a9b632bc9459e5eb070cc9657`。校验包内清单后，从总整合 `d04cd970608e491825a75ccf42716f0adf7b353f` 应用交接邮箱中的 33 个提交，得到 `b92f646a57dade82d5a2e1c00b3648667cf34772`。冷跑用完整检出、原生 Broker、272 MiB 的私有临时文件系统和无网络命名空间。归档目录直接运行时缺少仓库夹具 `test_cwm_owner`，6 个加载项报错。完整检出中迁移及历史机制 27/27、冷启动 5/5，合计 32/32，墙钟 43.971 秒，用户态 37.193 秒，内核态 11.966 秒。所有输入为合成资料，外部模型调用为 0。原始 UTC 映射、已授权签名恢复点和现行核验接口仍待原宿主提供，真实冷启动为 **NOT_RUN**。
 
 最终候选 `50f2f3a2a676e2f6ee96526fab459d8ec36807e8` 的 `git archive` 再现上述 6 个加载错误。`.gitattributes` 为发行归档显式省略该夹具。通过新目录完整检出同一提交冷跑 32/32，耗时 51.665 秒。独立兼容批次 38/38，覆盖原生 B9 文件读回、许可线协议、CWM 当前来源和 H03 工作空间，耗时 158.838 秒。两批为工程证据。 [最终冷跑](INTEGRATION-RUN.txt) · [原生兼容批次](COMPATIBILITY-RUN.txt)
+
+## 当前总整合复验
+
+在 `7086cd12b9df39198c02d70ee3ed663471682db0` 的全新完整检出中，按原冻结验收跑通迁移 27/27、冷启动 5/5。本轮同时执行 PS-26／27 的墙钟回拨复验，实际私有 tmpfs 压力 1/1，独立评分六项全部通过。两项测试各自重建隔离身份。墙钟回拨只发生在夹具内的注入时钟，文件系统采样及独立读回来自真实私有 tmpfs。源树只读、外网隔离，外部模型和费用均为零。冷启动批次墙钟耗时 44.631 秒，采样批次 3.156 秒。 [未裁剪测试日志、采样轨迹和独立评分](current-recheck)
+
+再次核对四号交接包的完整摘要及 16 项包内清单。现有交接提供实现、复验说明和合成输入。共享状态与可读的交接资料仍未提供 R6.2 实际发生时间的已核验 UTC 映射、已获准的签名 Journal 恢复副本或现行授权核验入口。真实个人状态导入、冷恢复及自然关切观察保持 **NOT_RUN**。由原获准宿主继续保管实际资料及核验器，团队交接可用授权范围和脱敏引用。
+
+复跑使用与原报告一致的断网 Linux 命名空间、272 MiB 私有 tmpfs 和完整 Git 检出。从该提交的 `contrib/pisces-h01` 运行以下命令。将 `OUT` 指向隔离环境中独立可写的证据目录。
+
+```sh
+export PYTHONPATH=.:tests SHELLM_ENV=local PYTHONHASHSEED=0
+bash experiments/personal_state/private_cold/verify.sh
+export PISCES_SELF_TRACE="$OUT/soma-recovery.jsonl"
+python3 -B tests/reap.py python3 -B -m unittest -v experiments.self_model.soma_clock_rollback_trials
+python3 -B -m experiments.self_model.score_soma_clock_rollback "$PISCES_SELF_TRACE"
+```
