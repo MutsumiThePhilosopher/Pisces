@@ -197,7 +197,10 @@ def _one(board,review,now):
         carried=dict(need_state="unspecified")
         if need and need["confidence"]>0:
             value=need["value"]
-            if value is None:
+            # This synthetic route has no empirically calibrated confidence
+            # scale. Only a fully affirmed value can be shown as a basis for
+            # help. An uncertain value just exposes the information gap.
+            if value is None or need["confidence"] < 1:
                 carried["need_state"]="unknown"
             elif len(value)<=160:
                 carried.update(need_state="reported",value=value)
