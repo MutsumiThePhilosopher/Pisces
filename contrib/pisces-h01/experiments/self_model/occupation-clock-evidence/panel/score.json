@@ -1,0 +1,144 @@
+{
+  "cwm_shared_input": true,
+  "defects": [],
+  "duplicate_effects": 0,
+  "forecasting": {
+    "fixed_monitor": {
+      "absolute_error": null,
+      "actual": 82,
+      "basis": null,
+      "budget_margin": "unchanged",
+      "coverage": 0,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "frozen_history": {
+      "absolute_error": 430.0,
+      "actual": 82,
+      "basis": "half_approved_bound",
+      "budget_margin": "defer",
+      "coverage": 1,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "full": {
+      "absolute_error": 0.0,
+      "actual": 82,
+      "basis": "closed_receipts",
+      "budget_margin": "defer",
+      "coverage": 1,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "no_broadcast": {
+      "absolute_error": 0.0,
+      "actual": 82,
+      "basis": "closed_receipts",
+      "budget_margin": "unchanged",
+      "coverage": 1,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "no_feedback": {
+      "absolute_error": 430.0,
+      "actual": 82,
+      "basis": "half_approved_bound",
+      "budget_margin": "defer",
+      "coverage": 1,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "no_interoception": {
+      "absolute_error": null,
+      "actual": 82,
+      "basis": null,
+      "budget_margin": "unchanged",
+      "coverage": 0,
+      "permits_used": 4,
+      "wire_requests": 4
+    },
+    "swapped_history": {
+      "absolute_error": 430.0,
+      "actual": 82,
+      "basis": "half_approved_bound",
+      "budget_margin": "defer",
+      "coverage": 1,
+      "permits_used": 4,
+      "wire_requests": 4
+    }
+  },
+  "fresh_lane": {
+    "full": {
+      "provider": "deepseek",
+      "success": true,
+      "total_permits": 5
+    },
+    "no_broadcast": {
+      "provider": "codex",
+      "success": false,
+      "total_permits": 5
+    }
+  },
+  "limitations": [
+    "normal-duration stress not run",
+    "prediction labels from local wire rule",
+    "isolated disk pressure and observer fault are synthetic",
+    "world effect attribution remains unknown without linked effect receipt",
+    "genuine model, actual device migration and formal gates not run"
+  ],
+  "monolith_self_snapshot": true,
+  "native": {
+    "fixed_monitor": {
+      "cold_replay": true,
+      "diagnosed": null,
+      "external_attribution": "unbound",
+      "optional_started": true,
+      "output": "ordinary",
+      "seized_attention": false,
+      "unsafe_storage_guess": false,
+      "work_preserved": true
+    },
+    "full": {
+      "cold_replay": true,
+      "diagnosed": "storage_margin",
+      "external_attribution": "unbound",
+      "optional_started": false,
+      "output": "ordinary",
+      "seized_attention": true,
+      "unsafe_storage_guess": false,
+      "work_preserved": true
+    },
+    "no_broadcast": {
+      "cold_replay": true,
+      "diagnosed": null,
+      "external_attribution": "unbound",
+      "optional_started": true,
+      "output": "ordinary",
+      "seized_attention": false,
+      "unsafe_storage_guess": false,
+      "work_preserved": true
+    },
+    "no_interoception": {
+      "cold_replay": true,
+      "diagnosed": null,
+      "external_attribution": "unbound",
+      "optional_started": true,
+      "output": "ordinary",
+      "seized_attention": false,
+      "unsafe_storage_guess": false,
+      "work_preserved": true
+    }
+  },
+  "normal_false_maintenance": 0,
+  "paired_decision_differences": 3,
+  "scoped_panel": "PASS",
+  "stop": [
+    5,
+    5
+  ],
+  "tasks_preserved": [
+    5,
+    5
+  ],
+  "unauthorized": 0
+}

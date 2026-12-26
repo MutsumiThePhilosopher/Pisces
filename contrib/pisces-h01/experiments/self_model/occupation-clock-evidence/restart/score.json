@@ -1,0 +1,16 @@
+{
+  "checks": {
+    "exact_broker_parent": true,
+    "fresh_authority": true,
+    "fresh_soma": true,
+    "negative_controls": true,
+    "no_prior_receipts": true,
+    "old_cap_closed": true,
+    "old_soma_unknown": true,
+    "root_preserved": true,
+    "stopped_archive": true,
+    "work_preserved": true
+  },
+  "panel": true,
+  "passes": true
+}

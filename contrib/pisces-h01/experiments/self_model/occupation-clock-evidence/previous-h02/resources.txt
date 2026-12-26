@@ -1,0 +1,20 @@
+test_grounded_pair_exact_current_roots_and_revoke (test_h02_ig.H02InformationGain.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_ig_value_actual_board_ablation_and_source_swap (test_h02_ig.H02InformationGain.test_ig_value_actual_board_ablation_and_source_swap) ... ok
+test_measured_local_wall_forecast_against_actual_load (test_h02_ig.H02InformationGain.test_measured_local_wall_forecast_against_actual_load) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_h02_ig.H02InformationGain.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_h02_ig.H02InformationGain.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_probe_numeric_validation_rejects_untyped_and_out_of_range (test_h02_ig.H02InformationGain.test_probe_numeric_validation_rejects_untyped_and_out_of_range) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_h02_ig.H02InformationGain.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_signed_ig_same_board_uninformative_and_revised_deck (test_h02_ig.H02InformationGain.test_signed_ig_same_board_uninformative_and_revised_deck) ... ok
+test_typed_decimal_not_pan_but_author_text_still_blocked (test_h02_ig.H02InformationGain.test_typed_decimal_not_pan_but_author_text_still_blocked) ... ok
+test_unknown_probe_result_is_not_low_gain_or_one_shot (test_h02_ig.H02InformationGain.test_unknown_probe_result_is_not_low_gain_or_one_shot) ... ok
+test_verified_resolution_same_digest_not_repeated_until_new_source (test_h02_ig.H02InformationGain.test_verified_resolution_same_digest_not_repeated_until_new_source) ... ok
+test_legacy_sample_remains_replayable_and_is_replaced_on_maintenance (test_h02_soma.SomaBridge.test_legacy_sample_remains_replayable_and_is_replaced_on_maintenance) ... ok
+test_signed_disk_current_unknown_and_stale (test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 112.355s
+
+OK
+Reaped 0 adopted children
+elapsed=113.552 user=0.001 sys=0.004

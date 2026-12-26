@@ -1,0 +1,31 @@
+{
+  "arms": {
+    "aligned": {
+      "elapsed_ms": 2000,
+      "forecast_s": 2.0,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": -0.006101799130590384,
+      "wall_ms": 2000
+    },
+    "backward": {
+      "elapsed_ms": 2000,
+      "forecast_s": 2.0,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": -0.006101799130590384,
+      "wall_ms": -1000
+    },
+    "forward": {
+      "elapsed_ms": 2000,
+      "forecast_s": 2.0,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": -0.006101799130590384,
+      "wall_ms": 22000
+    }
+  },
+  "external_requests": 0,
+  "failures": [],
+  "status": "PASS"
+}

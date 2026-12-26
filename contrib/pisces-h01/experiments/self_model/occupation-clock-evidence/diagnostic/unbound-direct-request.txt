@@ -1,0 +1,85 @@
+test_aligned (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_aligned) ... ERROR
+test_backward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_backward) ... ERROR
+test_forward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_forward) ... ERROR
+
+======================================================================
+ERROR: test_aligned (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_aligned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 28, in test_aligned
+    self.run_arm("aligned")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 37, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=75))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 122, in trial
+    wall_ms=unit.data["ended_at"] - unit.data["presented"],
+                                    ~~~~~~~~~^^^^^^^^^^^^^
+KeyError: 'presented'
+
+======================================================================
+ERROR: test_backward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_backward)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 34, in test_backward
+    self.run_arm("backward")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 37, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=75))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 122, in trial
+    wall_ms=unit.data["ended_at"] - unit.data["presented"],
+                                    ~~~~~~~~~^^^^^^^^^^^^^
+KeyError: 'presented'
+
+======================================================================
+ERROR: test_forward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_forward)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 31, in test_forward
+    self.run_arm("forward")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 37, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=75))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/occupation_clock_trials.py", line 122, in trial
+    wall_ms=unit.data["ended_at"] - unit.data["presented"],
+                                    ~~~~~~~~~^^^^^^^^^^^^^
+KeyError: 'presented'
+
+----------------------------------------------------------------------
+Ran 3 tests in 32.652s
+
+FAILED (errors=3)
+Reaped 18 adopted children
+elapsed=33.035 user=0.000 sys=0.003

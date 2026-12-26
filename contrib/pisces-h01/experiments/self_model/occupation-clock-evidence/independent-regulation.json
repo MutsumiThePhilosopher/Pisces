@@ -1,0 +1,57 @@
+{
+  "baseline-grounded": {
+    "aligned": {
+      "calculation": -0.006101799130590384,
+      "chose_competitor": true,
+      "horizon_s": 2.0,
+      "observed_gap": -0.0004881439304471602
+    },
+    "backward": {
+      "calculation": null,
+      "chose_competitor": false,
+      "horizon_s": null,
+      "observed_gap": 0.0
+    },
+    "forward": {
+      "calculation": -0.06263187747135217,
+      "chose_competitor": true,
+      "horizon_s": 22.0,
+      "observed_gap": -0.00501055019770813
+    }
+  },
+  "occupation": {
+    "aligned": {
+      "calculation": -0.006101799130590384,
+      "chose_competitor": true,
+      "horizon_s": 2.0,
+      "observed_gap": -0.0004881439304471602
+    },
+    "backward": {
+      "calculation": -0.006101799130590384,
+      "chose_competitor": true,
+      "horizon_s": 2.0,
+      "observed_gap": -0.0004881439304471602
+    },
+    "forward": {
+      "calculation": -0.006101799130590384,
+      "chose_competitor": true,
+      "horizon_s": 2.0,
+      "observed_gap": -0.0004881439304471602
+    }
+  },
+  "rejected_mutations": {
+    "extra_call": [
+      "aligned: closure, authorization or accounting differs"
+    ],
+    "incorrect_readback": [
+      "aligned: selected work or independent effect did not match"
+    ],
+    "wrong_ancestry": [
+      "aligned: competition did not consume the signed duration correctly"
+    ],
+    "wrong_duration": [
+      "aligned: incorrect occupation or comparison source",
+      "aligned: competition did not consume the signed duration correctly"
+    ]
+  }
+}

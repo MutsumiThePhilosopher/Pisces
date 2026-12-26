@@ -1,0 +1,35 @@
+{
+  "arms": {
+    "aligned": {
+      "elapsed_ms": 2000,
+      "forecast_s": 2.0,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": -0.006101799130590384,
+      "wall_ms": 2000
+    },
+    "backward": {
+      "elapsed_ms": 2000,
+      "forecast_s": null,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": null,
+      "wall_ms": -1000
+    },
+    "forward": {
+      "elapsed_ms": 2000,
+      "forecast_s": 22.0,
+      "independent_readback": true,
+      "ranked": 2,
+      "regulation": -0.06263187747135217,
+      "wall_ms": 22000
+    }
+  },
+  "external_requests": 0,
+  "failures": [
+    "backward: incorrect occupation or comparison source",
+    "backward: competition did not consume the signed duration correctly",
+    "forward: incorrect occupation or comparison source"
+  ],
+  "status": "FAIL"
+}
