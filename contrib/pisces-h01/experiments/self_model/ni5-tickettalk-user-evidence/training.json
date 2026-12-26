@@ -1,0 +1,77 @@
+{
+  "ticket-user-api": {
+    "classes": [
+      "_none",
+      "a:book_tickets",
+      "a:find_showtimes",
+      "a:get_movie_attribute",
+      "a:find_theaters",
+      "a:find_movies",
+      "a:check_tickets",
+      "a:resolve_location",
+      "a:resolve_movie",
+      "a:resolve_theater",
+      "_other"
+    ],
+    "exact_bytes": 4224,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 32,
+        "loss": 1.094298055324383
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 18,
+        "loss": 0.9145737256354174
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 15,
+        "loss": 0.9294521727123857
+      }
+    },
+    "history_bytes": 4224,
+    "lexical_bytes": 45100,
+    "roles": [
+      "a:book_tickets",
+      "a:find_showtimes",
+      "a:get_movie_attribute",
+      "a:find_theaters",
+      "a:find_movies",
+      "a:check_tickets",
+      "a:resolve_location",
+      "a:resolve_movie",
+      "a:resolve_theater",
+      "s:name.movie",
+      "s:name.theater",
+      "s:location",
+      "s:time.showing",
+      "s:date.showing",
+      "s:name.genre",
+      "s:num.tickets",
+      "s:time.preference",
+      "s:description.other",
+      "s:type.screening",
+      "s:description.plot",
+      "s:review.critic",
+      "s:name.person",
+      "s:rating.movie",
+      "s:name.character"
+    ],
+    "train_label_counts": [
+      1181,
+      214,
+      139,
+      117,
+      100,
+      49,
+      32,
+      1,
+      1,
+      1,
+      0
+    ],
+    "training": 1835
+  }
+}

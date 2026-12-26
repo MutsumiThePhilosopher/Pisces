@@ -1,0 +1,146 @@
+{
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Taskmaster-v1.json": "bf3341f26480a21a3ac4c82439288a2a2255bade2776ff75c0dc7c8be9e3fba0",
+    "nc/ni/PREREG/NI5-TicketTalk-User-API-v1.json": "722da42e80076ef803f75f944f5813df94620ba3082c01831b647e1c6be27d56",
+    "nc/ni/causal_dialogue.py": "23c02683f612854f50363833b88941577751117d62f9e2cc67293f529cdad2e4",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_taskmaster.py": "f8258c740d4f11c516d28004213398e9034f1ce0aa1ec883c6f9c0c765841c0d",
+    "nc/ni/ni5_taskmaster_core.py": "5e01cb2f0d3545c760b03a5f0fcd6474129fcac8d9cea2451c58180785959030",
+    "nc/ni/ni5_taskmaster_data.py": "a3d67c656e2f3a8126e0c7c8dfb67f7bb1d2f501113f0f613fa1fb851b91127c",
+    "nc/ni/ni5_tickettalk_user_api.py": "f5ae81a2e9f1e2e4bea2a535b651df818ac133b5d28b99425f9c326b59b0a19d",
+    "nc/ni/software_archive_impression.py": "b7a60f4a07db23310929415affb02bab3fe1bbb91063cf056aa98f680ca1fd66",
+    "nc/ni/verify_ni5_taskmaster.py": "85b7e1289d284f656bdecc9244243cd2cdd8b538f8561261c28e9085da56a912",
+    "nc/ni/verify_ni5_tickettalk_user_api.py": "10ddbd0cdc03597adc259c1e60d37c19acb09fd9f33b3433c1da50907e6e9d62",
+    "nc/ni/verify_software_archive_impression.py": "cbcb3a1d3b66f93800faedaea66268978283e4f5a3ad804b1c75e6fa1d18e4ea"
+  },
+  "frozen_ns": 1798297876587752095,
+  "models": {
+    "ticket-user-api": "83cc2a17e4dbad2e037fbf520ebfb77a28927026490125bc4e00f66ce0862f2a"
+  },
+  "protocol": {
+    "anchor": "An ASSISTANT turn at index >=4 between two USER turns. Determine candidates using speaker metadata and only older API annotations occurring strictly before both visible turns. Pick deterministically from eligible anchors by hashed dialogue ID and position. Current evidence is the latest USER and ASSISTANT pair. Do not inspect any target-turn API, text or annotation when enrolling, matching or forecasting.",
+    "batch": 32,
+    "blob_binding": "Compare each complete Git blob fingerprint against the upstream pinned contents tree. Store SHA-256 also.",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 98427,
+    "cohort_limit_per_part": 512,
+    "corpus_scope": "Predict first API annotation placed in the next USER turn, or NONE, in human-authored TicketTalk simulation. Annotation placement is used as provided. This is not a human two-party transcript, and no actual service calls are executed. Source dialogue IDs and exact normalized visible pairs from shards 00–04 are excluded.",
+    "exact_brier_margin": 0.005,
+    "forecasters": "Inherit the 64 B NI5 core, four age/actor projections, old exact and projected regularized heads, three-way out-of-fold lexical offsets, development temperature, and six memory interventions. Compare the inherited first API label gate. Exact matching subgroup is a preregistered secondary check for the swap contrast, with the same minimum dialogue and paired Brier threshold.",
+    "gates": "Inherit original Taskmaster joint Brier, top-one and exact noninferiority criteria unchanged. User-side API labels are reported separately from V1 assistant-side annotations and real spoken entities. Formal actions and D0/D7 not run.",
+    "lexical_hash_width": 1024,
+    "matching": "Derange inside a panel on identical current structural matching keys when available, with all current bytes held constant in each intervention. A fixed coarser current key backfills singletons, reports its own coverage, and unmatched rows retain zero donor intervention effect. The turn-index band and the annotations of the two visible turns determine both key forms before target labels.",
+    "max_categories": 15,
+    "minimum_brier_gain": 0.005,
+    "minimum_known_actions": 40,
+    "minimum_match_share": 0.8,
+    "minimum_panel": 96,
+    "minimum_top_one_gain": 0.03,
+    "parent_protocol_sha256": "bf3341f26480a21a3ac4c82439288a2a2255bade2776ff75c0dc7c8be9e3fba0",
+    "residual_penalty": 0.025,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "shards": {
+      "dev": [
+        7
+      ],
+      "excluded_parent": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "test": [
+        8,
+        9
+      ],
+      "train": [
+        5,
+        6
+      ]
+    },
+    "source_commit": "d92cb6af3005f1dc09c39e75e7daf4a04905e00b",
+    "sources": {
+      "tm3/data_00.json": "241858d11f15b3391780a7c766c31f36d92772ea",
+      "tm3/data_01.json": "805ba58fdc161734096cef763fdfb06fd0da716a",
+      "tm3/data_02.json": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+      "tm3/data_03.json": "78951e736da85065d0431cf8cb0746599e681b30",
+      "tm3/data_04.json": "bac3a49c247b24dd37d8d272acd811752e736aad",
+      "tm3/data_05.json": "118c8cbb36f86d6ba33f7758417a414142b6b3c3",
+      "tm3/data_06.json": "a18961cdb84f787b13377dd19bc41e6412db513d",
+      "tm3/data_07.json": "02f7d3f53f56acd0132679d9c7089c09c238d7b4",
+      "tm3/data_08.json": "a43aa32ca46453bd286010359236e3f57e6a8766",
+      "tm3/data_09.json": "0718f9de20f0149acc6f1d97c7809e692c9792ca"
+    },
+    "study": "NI5-TicketTalk-User-API-v1"
+  },
+  "roster": "13c680ff5c2e6cf3174b9c9392ada550e18bee6607b5fd1721d4e1c85779d553",
+  "source": {
+    "tm3/data_00.json": {
+      "bytes": 15832328,
+      "git_blob": "241858d11f15b3391780a7c766c31f36d92772ea",
+      "sha256": "4edf97557e1aa7f654bf97994b5eae42653ef6d4f5e50136f7664d7e5cdff7b6"
+    },
+    "tm3/data_01.json": {
+      "bytes": 15881778,
+      "git_blob": "805ba58fdc161734096cef763fdfb06fd0da716a",
+      "sha256": "a4fef75ec7824bb3fb29b8afe9ed63f3354b81077bb9b6f58f2349bb60d660fc"
+    },
+    "tm3/data_02.json": {
+      "bytes": 15487631,
+      "git_blob": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+      "sha256": "25cb4788c4c857740152612397b0e687dfeade14c7dbfeed501a53290725aedf"
+    },
+    "tm3/data_03.json": {
+      "bytes": 15728910,
+      "git_blob": "78951e736da85065d0431cf8cb0746599e681b30",
+      "sha256": "5e1f15544f259c804438458f34a6c7f00400e30dba7648c37a0b31886c5dd903"
+    },
+    "tm3/data_04.json": {
+      "bytes": 15602257,
+      "git_blob": "bac3a49c247b24dd37d8d272acd811752e736aad",
+      "sha256": "17d8deb3bc6c3551c564cb9003a47202a835e011477b1e3c81711b083bf4064b"
+    },
+    "tm3/data_05.json": {
+      "bytes": 15654421,
+      "git_blob": "118c8cbb36f86d6ba33f7758417a414142b6b3c3",
+      "sha256": "12e58018be7b42aa16968ab914d03c56af9fae9fb5feec7448e01f738c50d2fe"
+    },
+    "tm3/data_06.json": {
+      "bytes": 15590810,
+      "git_blob": "a18961cdb84f787b13377dd19bc41e6412db513d",
+      "sha256": "a4e290dafc6362ca8d4d786d6e70f6339297b0414cca4fe0ec79c1d383d65673"
+    },
+    "tm3/data_07.json": {
+      "bytes": 15661246,
+      "git_blob": "02f7d3f53f56acd0132679d9c7089c09c238d7b4",
+      "sha256": "becec1c0e9b88781fbb81f5d032826f85d77756cfae7c37acbca9b4b2a470fdb"
+    },
+    "tm3/data_08.json": {
+      "bytes": 15643179,
+      "git_blob": "a43aa32ca46453bd286010359236e3f57e6a8766",
+      "sha256": "c2718197cedfb1ff7b830492ddbdc36c213ac98c83ba974ff0ea0eeeffdfe9b5"
+    },
+    "tm3/data_09.json": {
+      "bytes": 15681874,
+      "git_blob": "0718f9de20f0149acc6f1d97c7809e692c9792ca",
+      "sha256": "a8867eb49010fa735b3c0b2f47df4cc225c79b6ca919009db857f454cccc986d"
+    }
+  },
+  "training": "bb1ecda541f953572722d45987048150d88dc12f44e2914e5cbc3c0165f4564d",
+  "versions": {
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0"
+  }
+}
