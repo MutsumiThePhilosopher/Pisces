@@ -7,7 +7,7 @@ from experiments.personal_state.paired_history.run import Panel
 from pisces_h01.codec import Rejected, canonical
 from pisces_h01.continuity.care_candidate import candidates, REVIEW_SOURCE
 from pisces_h01.continuity.impression_care import FIELDS, ResumeScope, restore
-from pisces_h01.continuity.inbox import Observation
+from pisces_h01.continuity.inbox import Observation, stream_fence
 from pisces_h01.continuity.personal_state import Channel
 from pisces_h01.continuity.threads import Threads
 
@@ -92,6 +92,7 @@ class ResumeTests(Panel):
             await self.add(gate, thread, fields["biography"], "Follows seasonal releases")
             await self.add(gate, thread, fields["expected"], "Index", until=self.clock() + HOUR)
             await allow(1)
+            self.assertEqual(restore(gate, selected).knowledge["main/expected"].category, "historical")
             self.assertEqual(candidates(board, self.clock()), [])
             self.clock.advance(2 * HOUR)
             await allow(2)
@@ -118,6 +119,38 @@ class ResumeTests(Panel):
             self.assertEqual(candidates(board, self.clock()), [])
 
         self.drive(cycle, **self.options(lambda: (selected,) if selected else (), strict=True, dynamics=True))
+
+    def test_pending_change_holds_only_the_matching_topic(self):
+        selection = None
+
+        async def check(j, thread, gate, _provider):
+            nonlocal selection
+            channels = {(topic, f): Channel(topic, f, f"{topic}.{f}") for f in sorted(FIELDS)
+                        for topic in ("first", "second")}
+            selection = ResumeScope(thread, panel.SUBJECT, panel.SCOPE, tuple(channels.values()))
+            for topic in ("first", "second"):
+                await self.add(gate, thread, channels[topic, "biography"], "Reads municipal updates")
+                await self.add(gate, thread, channels[topic, "expected"], topic, until=self.clock() + HOUR)
+            self.clock.advance(2 * HOUR)
+            for topic in ("first", "second"):
+                await self.add(gate, thread, channels[topic, "outcome"], "covered_absent")
+            segment, resource = selection.coordinate()
+            await gate.inbox.receive(Observation(REVIEW_SOURCE, segment, 1, self.clock(),
+                canonical(selection.approval(j, 1)), "synthetic", coverage="covered",
+                threads=(thread,), effects=(resource,)))
+            board = gate.compiler.workspace
+            self.assertEqual({item["_data"]["goal"] for item in candidates(board, self.clock())},
+                             {"first", "second"})
+            resources = (stream_fence(channels["first", "phase"].stream),)
+            gate.inbox.deps.begin(resources)
+            try:
+                survivor, = candidates(board, self.clock())
+                self.assertEqual(survivor["_data"]["goal"], "second")
+            finally:
+                gate.inbox.deps.end(resources)
+
+        self.drive(check, **self.options(lambda: (selection,) if selection else (),
+                                         strict=True, dynamics=True))
 
 
 if __name__ == "__main__":

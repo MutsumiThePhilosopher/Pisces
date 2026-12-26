@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from ..codec import canonical, hashed, key, require
 from .care_candidate import KIND, REVIEW_SOURCE, SOURCE, active
 from .grounded_motivation import observation
-from .inbox import stream_fence
+from .inbox import PendingRevision, stream_fence
 from .personal_state import DAY, Channel, PersonalState
 from .scope import withdrawal_key
 
@@ -77,14 +77,13 @@ def _state(gate, scope, now):
 
 
 def restore(gate, scope):
-    """Query a fresh authorized view. Prior-owner values are explicitly historical."""
+    """Query an authorized archive view, including recently imported history."""
     j = gate.j
     with j._mutex:
         state, _ = _state(gate, scope, j.clock())
         view = state.read(with_thinking=False)
         knowledge = {label: replace(item, category="historical")
-                     if item.category in ("current", "expected") and
-                     j.events[item.ref]["epoch"] != j.epoch else item
+                     if item.category in ("current", "expected") else item
                      for label, item in view.knowledge.items()}
         return replace(view, knowledge=knowledge)
 
@@ -150,7 +149,10 @@ def nominations(board, scope, now):
                              withdrawal_key(SOURCE, channel.segment))
                 # Validate missing streams too. A malformed or pending
                 # correction to any chosen topic produces no nomination.
-                source_deps.update(g.inbox.deps.snapshot(resources))
+                try:
+                    source_deps.update(g.inbox.deps.snapshot(resources))
+                except PendingRevision:
+                    break
                 item = view.knowledge.get(channel.label)
                 if j.get("stream", channel.stream) and not item:
                     break
