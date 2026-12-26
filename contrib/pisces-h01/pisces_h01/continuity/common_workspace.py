@@ -612,7 +612,8 @@ def carrier(ident,row,thread,proof=None):
             care=item["data"]
             sources=[r for r in item["refs"] if r!=care.get("authority_ref")]
             if "opportunity" in care:
-                body=dict(opportunity=care["opportunity"],source_refs=sources,
+                # Private disclosure permits only the exact operator-approved alias.
+                body=dict(opportunity=care["opportunity"],source_refs=[] if "private" in labels else sources,
                           state="internal_assessment_only")
             else:
                 body=dict(goal=care["goal"],source_refs=sources,state="internal_candidate_only")

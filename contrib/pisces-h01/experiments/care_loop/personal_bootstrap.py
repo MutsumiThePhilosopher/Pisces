@@ -132,7 +132,8 @@ def load_source(raw: bytes, selection: ArchiveSelection, reviews: tuple[Review, 
     for event_ref, p in provenance.items():
         rid = p["review_ref"].removeprefix("host-review-")
         line[event_ref] = dict(source_id=g.source_id, archive_sha256=g.sha256,
-            row=by_review[rid].row, message_ref=p["message_ref"], review_id=rid)
+            row=by_review[rid].row, message_ref=p["message_ref"], review_id=rid,
+            occurred_at=utc(selected[by_review[rid].row][1]["sent_at"]))
     return SourceResult(snap.visible_events, g.source_id, line, revs, g.sha256)
 
 def combine(sources: tuple[SourceResult, ...], *, owner_id: str, scope: str, as_of: str,

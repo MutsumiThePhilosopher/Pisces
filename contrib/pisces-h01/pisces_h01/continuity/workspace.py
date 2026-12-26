@@ -735,7 +735,7 @@ class Workspace:
                     previous_fence = previous_dependencies.get(RETRACTIONS)
                     stale_global = (previous_fence is not None
                                     and previous_fence != self.g.inbox.deps.version(RETRACTIONS))
-                    updated_scope = (self.g.care_review_epoch
+                    updated_scope = ("care_dependency" in c
                                      and previous_dependencies != c["care_dependency"])
                     if stale_global or updated_scope:
                         # Recheck the evidence and issue current proof without
@@ -787,7 +787,7 @@ class Workspace:
                                     decision.append(dict(id=i,kind=c["kind"],score=c["score"],
                                         reason="expired",revision=version,source=refs_[0],inputs={}))
                                     continue
-                                if self.g.care_review_epoch:
+                                if "care_dependency" in c:
                                     dependencies.update(c["care_dependency"])
                                 else:
                                     dependencies[RETRACTIONS]=self.g.inbox.deps.version(RETRACTIONS)

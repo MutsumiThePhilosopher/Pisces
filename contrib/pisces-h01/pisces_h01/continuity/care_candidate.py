@@ -219,8 +219,19 @@ def _one(board,review,now):
 
 def candidates(board,now):
     g=board.g
-    if not active(g):return []
+    if not active(g):
+        labels = getattr(g, "personal_archive_labels", None)
+        if labels is None:
+            return []
+        from .personal_runtime import ApprovedLabels, nominations as migrated
+        try:
+            if type(labels) is ApprovedLabels:
+                return migrated(board, labels.profile, now, labels=labels)
+        except (Rejected, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        return []
     from .impression_care import ResumeScope, nominations
+    from .personal_runtime import MountedProfile, nominations as migrated
     try:
         reviews=g.care_reviews()
         if type(reviews) is not tuple or len(reviews)>MAX:return []
@@ -229,6 +240,8 @@ def candidates(board,now):
             try:
                 if type(review) is ResumeScope:
                     rows = nominations(board, review, now)
+                elif type(review) is MountedProfile:
+                    rows = migrated(board, review, now)
                 else:
                     row = _one(board, review, now)
                     rows = [row] if row else []
@@ -242,8 +255,8 @@ def candidates(board,now):
     except Exception:return []
 
 def current(board,item,thread=None):
-    if (item["kind"]!=KIND or thread is not None and item["target"]!=thread
-            or not active(board.g)):return False
+    if item["kind"]!=KIND or thread is not None and item["target"]!=thread:
+        return False
     return any(item==dict(kind=c["kind"],refs=c["refs"],target=c["target"],
                           changed=c["changed"],data=c["_data"])
                for c in candidates(board,board.j.clock()))

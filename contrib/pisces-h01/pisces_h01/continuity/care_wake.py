@@ -12,7 +12,7 @@ def _basis(board, ident, row):
         return None
     item = row.data["content"]
     body = item["data"]
-    if body.get("carried", {}).get("basis") != "historical_covered_discrepancy":
+    if body.get("carried", {}).get("basis") not in ("historical_covered_discrepancy", "migrated_current_gap"):
         return None
     if not board.alive(row, ident):
         return None
