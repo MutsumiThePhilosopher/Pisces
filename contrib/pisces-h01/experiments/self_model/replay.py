@@ -13,7 +13,6 @@ from test_background_recovery import setup
 from test_managed_native import bash
 from test_multi_reflections import settings
 from test_workspace import continuity
-import test_cwm_owner
 
 from pisces_h01 import events, probes, soma
 from pisces_h01.codec import Rejected, canonical, millis
@@ -529,6 +528,8 @@ class FreshLaneRecovery(ResearchFixture):
 
 class CwmSelfAdvisory(unittest.TestCase):
     def test_selected_internal_advisory_shares_cwm_request_with_measured_world(self):
+        import test_cwm_owner
+
         case = test_cwm_owner.PairedSources()
         case.enable_self_model = True
         self.addCleanup(case.doCleanups)
