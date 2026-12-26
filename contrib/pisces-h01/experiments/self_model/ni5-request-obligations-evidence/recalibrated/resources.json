@@ -1,0 +1,13 @@
+{
+  "cpu_s": 35.629232,
+  "external_model_calls": 0,
+  "gpu": false,
+  "history_b": 64,
+  "host_peak_kib": 101208,
+  "output_b": 512,
+  "packed_batch_b": 8192,
+  "query_b": 45312,
+  "sealed_workers": 219,
+  "wall_s": 35.97755937400143,
+  "worker_peak_kib": 101208
+}

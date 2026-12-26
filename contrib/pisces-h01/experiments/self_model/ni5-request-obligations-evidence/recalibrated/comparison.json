@@ -1,0 +1,17 @@
+{
+  "reused_weights": {
+    "101-obligations.npz": true,
+    "203-obligations.npz": true,
+    "307-obligations.npz": true
+  },
+  "stable": {
+    "101-obligations.npz": true,
+    "203-obligations.npz": true,
+    "307-obligations.npz": true,
+    "calibration.json": true,
+    "cohort.json": true,
+    "individual-fit.json": true,
+    "verified.json": true
+  },
+  "verified_score_sha256": "5bf05db8c80143ff0fc18eff408fa75e5c9d6b89e1c0f0638c7535ea7ba8c67c"
+}
