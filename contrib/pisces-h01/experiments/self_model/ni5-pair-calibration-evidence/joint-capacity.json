@@ -1,0 +1,196 @@
+{
+  "packages": {
+    "bound": {
+      "byte_weight": 0.65,
+      "joint_gain_upper": 0.06726787879233319
+    },
+    "method": "hindsight relaxed supporting hyperplanes, distinct legal zero comparator per axis",
+    "observed_gain": [
+      0.050816006598295285,
+      0.054888622115512875
+    ],
+    "sweep": [
+      {
+        "byte_weight": 0.0,
+        "joint_gain_upper": 0.12464985994397759
+      },
+      {
+        "byte_weight": 0.05,
+        "joint_gain_upper": 0.11923599245317637
+      },
+      {
+        "byte_weight": 0.1,
+        "joint_gain_upper": 0.11382212496237516
+      },
+      {
+        "byte_weight": 0.15,
+        "joint_gain_upper": 0.10847003028222868
+      },
+      {
+        "byte_weight": 0.2,
+        "joint_gain_upper": 0.10314344707231664
+      },
+      {
+        "byte_weight": 0.25,
+        "joint_gain_upper": 0.09793637994413733
+      },
+      {
+        "byte_weight": 0.3,
+        "joint_gain_upper": 0.09278211244500438
+      },
+      {
+        "byte_weight": 0.35,
+        "joint_gain_upper": 0.08775315232245497
+      },
+      {
+        "byte_weight": 0.4,
+        "joint_gain_upper": 0.08295017740289788
+      },
+      {
+        "byte_weight": 0.45,
+        "joint_gain_upper": 0.07844585235957066
+      },
+      {
+        "byte_weight": 0.5,
+        "joint_gain_upper": 0.07427157227380307
+      },
+      {
+        "byte_weight": 0.55,
+        "joint_gain_upper": 0.07042967776025148
+      },
+      {
+        "byte_weight": 0.6,
+        "joint_gain_upper": 0.06776091409683137
+      },
+      {
+        "byte_weight": 0.65,
+        "joint_gain_upper": 0.06726787879233319
+      },
+      {
+        "byte_weight": 0.7,
+        "joint_gain_upper": 0.06834035416262635
+      },
+      {
+        "byte_weight": 0.75,
+        "joint_gain_upper": 0.07023645863914604
+      },
+      {
+        "byte_weight": 0.8,
+        "joint_gain_upper": 0.07342988787327981
+      },
+      {
+        "byte_weight": 0.85,
+        "joint_gain_upper": 0.0781421756784363
+      },
+      {
+        "byte_weight": 0.9,
+        "joint_gain_upper": 0.08636842462783272
+      },
+      {
+        "byte_weight": 0.95,
+        "joint_gain_upper": 0.09929062982380238
+      },
+      {
+        "byte_weight": 1.0,
+        "joint_gain_upper": 0.11649974222249256
+      }
+    ]
+  },
+  "stdlib": {
+    "bound": {
+      "byte_weight": 0.0,
+      "joint_gain_upper": 0.10342754058929646
+    },
+    "method": "hindsight relaxed supporting hyperplanes, distinct legal zero comparator per axis",
+    "observed_gain": [
+      0.08277358752296343,
+      0.07857286029264382
+    ],
+    "sweep": [
+      {
+        "byte_weight": 0.0,
+        "joint_gain_upper": 0.10342754058929646
+      },
+      {
+        "byte_weight": 0.05,
+        "joint_gain_upper": 0.1037743912070085
+      },
+      {
+        "byte_weight": 0.1,
+        "joint_gain_upper": 0.10412124182472056
+      },
+      {
+        "byte_weight": 0.15,
+        "joint_gain_upper": 0.10446809244243262
+      },
+      {
+        "byte_weight": 0.2,
+        "joint_gain_upper": 0.10501912952038626
+      },
+      {
+        "byte_weight": 0.25,
+        "joint_gain_upper": 0.10571768820836017
+      },
+      {
+        "byte_weight": 0.3,
+        "joint_gain_upper": 0.10653147661559591
+      },
+      {
+        "byte_weight": 0.35,
+        "joint_gain_upper": 0.10757944426226448
+      },
+      {
+        "byte_weight": 0.4,
+        "joint_gain_upper": 0.10868799299589096
+      },
+      {
+        "byte_weight": 0.45,
+        "joint_gain_upper": 0.110377690289463
+      },
+      {
+        "byte_weight": 0.5,
+        "joint_gain_upper": 0.11310165790369227
+      },
+      {
+        "byte_weight": 0.55,
+        "joint_gain_upper": 0.1163229299381079
+      },
+      {
+        "byte_weight": 0.6,
+        "joint_gain_upper": 0.11974243324591209
+      },
+      {
+        "byte_weight": 0.65,
+        "joint_gain_upper": 0.12342669358622554
+      },
+      {
+        "byte_weight": 0.7,
+        "joint_gain_upper": 0.12780502945956443
+      },
+      {
+        "byte_weight": 0.75,
+        "joint_gain_upper": 0.13554268147999096
+      },
+      {
+        "byte_weight": 0.8,
+        "joint_gain_upper": 0.14677400808551702
+      },
+      {
+        "byte_weight": 0.85,
+        "joint_gain_upper": 0.1596343174005444
+      },
+      {
+        "byte_weight": 0.9,
+        "joint_gain_upper": 0.17442729403807541
+      },
+      {
+        "byte_weight": 0.95,
+        "joint_gain_upper": 0.19155759477272408
+      },
+      {
+        "byte_weight": 1.0,
+        "joint_gain_upper": 0.21193311647038005
+      }
+    ]
+  }
+}

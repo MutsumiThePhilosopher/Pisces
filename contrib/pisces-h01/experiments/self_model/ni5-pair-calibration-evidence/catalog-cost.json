@@ -1,0 +1,46 @@
+{
+  "calibration": {
+    "packages": {
+      "arithmetic_amortization_waves_vs_additive": 1149.0684225194088,
+      "arithmetic_amortization_waves_vs_empty": 313.73396472200403,
+      "bytes_per_wave_saved_vs_additive": 52600.94074074086,
+      "bytes_per_wave_saved_vs_empty": 192653.92592592584,
+      "programs": 90,
+      "source_bytes": 60442080,
+      "source_reads": 3360
+    },
+    "stdlib": {
+      "arithmetic_amortization_waves_vs_additive": 893.0773340029151,
+      "arithmetic_amortization_waves_vs_empty": 155.61014423996326,
+      "bytes_per_wave_saved_vs_additive": 20591.39259259263,
+      "bytes_per_wave_saved_vs_empty": 118178.06666666671,
+      "programs": 90,
+      "source_bytes": 18389706,
+      "source_reads": 1092
+    }
+  },
+  "catalog": {
+    "packages": {
+      "programs": 12,
+      "source_bytes": 4029472,
+      "source_reads": 224
+    },
+    "stdlib": {
+      "programs": 12,
+      "source_bytes": 1246948,
+      "source_reads": 74
+    }
+  },
+  "history": {
+    "packages": {
+      "programs": 90,
+      "source_bytes": 60442080,
+      "source_reads": 3360
+    },
+    "stdlib": {
+      "programs": 90,
+      "source_bytes": 18389706,
+      "source_reads": 1092
+    }
+  }
+}

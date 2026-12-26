@@ -1,0 +1,2302 @@
+{
+  "execution_counts": {
+    "foreground_bytes": 1755531766,
+    "foreground_reads": 74839,
+    "prewarm_bytes": 154331210,
+    "prewarm_reads": 29773
+  },
+  "independently_verified_source_bodies": 146,
+  "max_numeric_error": 1.5784442786159758e-07,
+  "n_closed": 18,
+  "native_child_executions": 4260,
+  "paired_seed_windows": 270,
+  "panels": {
+    "packages": {
+      "bootstrap_unit": "whole pair; pairs share primitive operations",
+      "catalog_brier": {
+        "additive": 0.0429983674364526,
+        "correct": 0.02460620877977554,
+        "disjoint": 0.3661960086712267,
+        "frozen": 0.03052328948469141,
+        "literal": 0.02459134411831269,
+        "shuffle": 0.20993209074300745,
+        "swap": 0.2114266865697113,
+        "zero": 0.14785177556497114,
+        "zero_additive": 0.1569030937126403
+      },
+      "effects": {
+        "bytes": {
+          "additive": {
+            "gain": 0.03606144637205374,
+            "lower": 0.021253781676172263,
+            "seed_gains": [
+              0.03518254527377439,
+              0.037255750249533245,
+              0.0357460435928536
+            ],
+            "upper": 0.05408465013802127
+          },
+          "calibrated_adaptive": {
+            "gain": 0.03460863080068117,
+            "lower": 0.018242965906309132,
+            "seed_gains": [
+              0.03312702768588087,
+              0.03644088136142211,
+              0.034257983354740534
+            ],
+            "upper": 0.05352392537894756
+          },
+          "disjoint": {
+            "gain": 0.14655180749100577,
+            "lower": 0.1195225961401295,
+            "seed_gains": [
+              0.1456378847699691,
+              0.14800012129131804,
+              0.1460174164117302
+            ],
+            "upper": 0.18827519538673398
+          },
+          "empty": {
+            "gain": 0.16488918641469283,
+            "lower": 0.1347591832301379,
+            "seed_gains": [
+              0.1639330228806436,
+              0.1662598734740627,
+              0.1644746628893722
+            ],
+            "upper": 0.21100129511702775
+          },
+          "frozen": {
+            "gain": 0.004429646070945109,
+            "lower": -0.0009944504134280368,
+            "seed_gains": [
+              0.0022434098393154345,
+              0.008216170838219251,
+              0.0028293575353006413
+            ],
+            "upper": 0.009874051606496853
+          },
+          "literal": {
+            "gain": -0.0013797761016840272,
+            "lower": -0.004790099062818789,
+            "seed_gains": [
+              -0.0023294713602213524,
+              -9.423608288907711e-06,
+              -0.001800433336541821
+            ],
+            "upper": 0.001132778304373385
+          },
+          "shuffle": {
+            "gain": 0.10925050794270962,
+            "lower": 0.08685082199268909,
+            "seed_gains": [
+              0.10924890574343052,
+              0.11500944039234864,
+              0.1034931776923497
+            ],
+            "upper": 0.14228884665060784
+          },
+          "swap": {
+            "gain": 0.07606076400616123,
+            "lower": 0.04668131327547078,
+            "seed_gains": [
+              0.07853986442249179,
+              0.07618737492320735,
+              0.07345505267278456
+            ],
+            "upper": 0.11461578376350469
+          },
+          "zero": {
+            "gain": 0.10867886851824472,
+            "lower": 0.08460500257991428,
+            "seed_gains": [
+              0.10772270498419549,
+              0.1100495555776146,
+              0.1082643449929241
+            ],
+            "upper": 0.14017917089617563
+          },
+          "zero_16000": {
+            "gain": 0.11805092019044283,
+            "lower": 0.09478592667377547,
+            "seed_gains": [
+              0.1170947566563936,
+              0.11942160724981271,
+              0.1176363966651222
+            ],
+            "upper": 0.15076634839743208
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.11805092019044283,
+            "lower": 0.09478592667377547,
+            "seed_gains": [
+              0.1170947566563936,
+              0.11942160724981271,
+              0.1176363966651222
+            ],
+            "upper": 0.15076634839743208
+          },
+          "zero_adaptive": {
+            "gain": 0.10867886851824472,
+            "lower": 0.08460500257991428,
+            "seed_gains": [
+              0.10772270498419549,
+              0.1100495555776146,
+              0.1082643449929241
+            ],
+            "upper": 0.14017917089617563
+          },
+          "zero_additive": {
+            "gain": 0.11805092019044283,
+            "lower": 0.09478592667377547,
+            "seed_gains": [
+              0.1170947566563936,
+              0.11942160724981271,
+              0.1176363966651222
+            ],
+            "upper": 0.15076634839743208
+          },
+          "zero_bytes": {
+            "gain": 0.05081600659829528,
+            "lower": 0.01392039908809599,
+            "seed_gains": [
+              0.04985984306424605,
+              0.05218669365766516,
+              0.05040148307297465
+            ],
+            "upper": 0.10498248330961177
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.05081600659829528,
+            "lower": 0.01392039908809599,
+            "seed_gains": [
+              0.04985984306424605,
+              0.05218669365766516,
+              0.05040148307297465
+            ],
+            "upper": 0.10498248330961177
+          },
+          "zero_count": {
+            "gain": 0.12063090340036091,
+            "lower": 0.09549686981056824,
+            "seed_gains": [
+              0.11967473986631168,
+              0.12200159045973079,
+              0.12021637987504027
+            ],
+            "upper": 0.1564784840691583
+          },
+          "zero_count_unpriced": {
+            "gain": 0.12063090340036091,
+            "lower": 0.09549686981056824,
+            "seed_gains": [
+              0.11967473986631168,
+              0.12200159045973079,
+              0.12021637987504027
+            ],
+            "upper": 0.1564784840691583
+          },
+          "zero_selected": {
+            "gain": 0.11805092019044283,
+            "lower": 0.09478592667377547,
+            "seed_gains": [
+              0.1170947566563936,
+              0.11942160724981271,
+              0.1176363966651222
+            ],
+            "upper": 0.15076634839743208
+          },
+          "zero_selected_priced": {
+            "gain": 0.11805092019044283,
+            "lower": 0.09478592667377547,
+            "seed_gains": [
+              0.1170947566563936,
+              0.11942160724981271,
+              0.1176363966651222
+            ],
+            "upper": 0.15076634839743208
+          },
+          "zero_unpriced": {
+            "gain": 0.10867886851824472,
+            "lower": 0.08460500257991428,
+            "seed_gains": [
+              0.10772270498419549,
+              0.1100495555776146,
+              0.1082643449929241
+            ],
+            "upper": 0.14017917089617563
+          }
+        },
+        "combined_bytes": {
+          "additive": {
+            "gain": 0.026397727517864445,
+            "lower": 0.01620003223940369,
+            "seed_gains": [
+              0.025888480930291474,
+              0.026863350419729187,
+              0.026441351203572657
+            ],
+            "upper": 0.03996285791457745
+          },
+          "calibrated_adaptive": {
+            "gain": 0.023458331233467165,
+            "lower": 0.012195243796116697,
+            "seed_gains": [
+              0.022493283114088346,
+              0.024362157496865704,
+              0.02351955308944745
+            ],
+            "upper": 0.03845552782656009
+          },
+          "disjoint": {
+            "gain": 0.14740568305437354,
+            "lower": 0.11680816463691235,
+            "seed_gains": [
+              0.1468229174525482,
+              0.14814822249614254,
+              0.14724590921442984
+            ],
+            "upper": 0.19626516448556136
+          },
+          "empty": {
+            "gain": 0.09668317277642313,
+            "lower": 0.07847204908960186,
+            "seed_gains": [
+              0.09613008317655851,
+              0.09730264770047843,
+              0.09661678745223248
+            ],
+            "upper": 0.12473416370004628
+          },
+          "frozen": {
+            "gain": 0.003631672764559058,
+            "lower": 0.00019692898636799257,
+            "seed_gains": [
+              0.002037517938451749,
+              0.005836637255975524,
+              0.0030208630992499
+            ],
+            "upper": 0.007456301038351053
+          },
+          "literal": {
+            "gain": -0.0006391213815727956,
+            "lower": -0.0027860317157837942,
+            "seed_gains": [
+              -0.0012373922576281126,
+              5.8437523590386284e-06,
+              -0.000685815639449312
+            ],
+            "upper": 0.0011797183722206
+          },
+          "shuffle": {
+            "gain": 0.09947572805450082,
+            "lower": 0.07755873515868388,
+            "seed_gains": [
+              0.0981128884259388,
+              0.09828033869630323,
+              0.10203395704126045
+            ],
+            "upper": 0.13297080251677043
+          },
+          "swap": {
+            "gain": 0.07655712236890674,
+            "lower": 0.04800073592280667,
+            "seed_gains": [
+              0.08078630765997832,
+              0.07491711713465922,
+              0.07396794231208263
+            ],
+            "upper": 0.1196443240757953
+          },
+          "zero": {
+            "gain": 0.09691129101020965,
+            "lower": 0.074645075285745,
+            "seed_gains": [
+              0.09635820141034503,
+              0.09753076593426495,
+              0.096844905686019
+            ],
+            "upper": 0.12905779331727868
+          },
+          "zero_16000": {
+            "gain": 0.09684657479849304,
+            "lower": 0.07730505053728697,
+            "seed_gains": [
+              0.09629348519862842,
+              0.09746604972254834,
+              0.09678018947430239
+            ],
+            "upper": 0.12532283680550194
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.09684657479849304,
+            "lower": 0.07730505053728697,
+            "seed_gains": [
+              0.09629348519862842,
+              0.09746604972254834,
+              0.09678018947430239
+            ],
+            "upper": 0.12532283680550194
+          },
+          "zero_adaptive": {
+            "gain": 0.09691129101020965,
+            "lower": 0.074645075285745,
+            "seed_gains": [
+              0.09635820141034503,
+              0.09753076593426495,
+              0.096844905686019
+            ],
+            "upper": 0.12905779331727868
+          },
+          "zero_additive": {
+            "gain": 0.09684657479849304,
+            "lower": 0.07730505053728697,
+            "seed_gains": [
+              0.09629348519862842,
+              0.09746604972254834,
+              0.09678018947430239
+            ],
+            "upper": 0.12532283680550194
+          },
+          "zero_bytes": {
+            "gain": 0.09841816500830304,
+            "lower": 0.049382705610276356,
+            "seed_gains": [
+              0.09786507540843842,
+              0.09903763993235834,
+              0.09835177968411239
+            ],
+            "upper": 0.17593826430278223
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.09841816500830304,
+            "lower": 0.049382705610276356,
+            "seed_gains": [
+              0.09786507540843842,
+              0.09903763993235834,
+              0.09835177968411239
+            ],
+            "upper": 0.17593826430278223
+          },
+          "zero_count": {
+            "gain": 0.09692835387492212,
+            "lower": 0.07650053460591558,
+            "seed_gains": [
+              0.09637526427505748,
+              0.0975478287989774,
+              0.09686196855073145
+            ],
+            "upper": 0.1278755789965931
+          },
+          "zero_count_unpriced": {
+            "gain": 0.09692835387492212,
+            "lower": 0.07650053460591558,
+            "seed_gains": [
+              0.09637526427505748,
+              0.0975478287989774,
+              0.09686196855073145
+            ],
+            "upper": 0.1278755789965931
+          },
+          "zero_selected": {
+            "gain": 0.09684657479849304,
+            "lower": 0.07730505053728697,
+            "seed_gains": [
+              0.09629348519862842,
+              0.09746604972254834,
+              0.09678018947430239
+            ],
+            "upper": 0.12532283680550194
+          },
+          "zero_selected_priced": {
+            "gain": 0.09684657479849304,
+            "lower": 0.07730505053728697,
+            "seed_gains": [
+              0.09629348519862842,
+              0.09746604972254834,
+              0.09678018947430239
+            ],
+            "upper": 0.12532283680550194
+          },
+          "zero_unpriced": {
+            "gain": 0.09691129101020965,
+            "lower": 0.074645075285745,
+            "seed_gains": [
+              0.09635820141034503,
+              0.09753076593426495,
+              0.096844905686019
+            ],
+            "upper": 0.12905779331727868
+          }
+        },
+        "combined_reads": {
+          "additive": {
+            "gain": 0.06482593037214886,
+            "lower": 0.043835385365317316,
+            "seed_gains": [
+              0.06362545018007203,
+              0.06462585034013606,
+              0.0662264905962385
+            ],
+            "upper": 0.09136888205775469
+          },
+          "calibrated_adaptive": {
+            "gain": 0.020208083233293317,
+            "lower": -0.003726287784467125,
+            "seed_gains": [
+              0.020008003201280513,
+              0.019407763105242098,
+              0.021208483393357343
+            ],
+            "upper": 0.050791988983574884
+          },
+          "disjoint": {
+            "gain": 0.3532079498466053,
+            "lower": 0.29759790117005624,
+            "seed_gains": [
+              0.352140856342537,
+              0.35034013605442177,
+              0.35714285714285715
+            ],
+            "upper": 0.4217279340248353
+          },
+          "empty": {
+            "gain": 0.23529411764705876,
+            "lower": 0.18280667554208366,
+            "seed_gains": [
+              0.234093637454982,
+              0.23509403761504602,
+              0.23669467787114845
+            ],
+            "upper": 0.29674849035483564
+          },
+          "frozen": {
+            "gain": 0.01027077497665733,
+            "lower": 0.006003184698471094,
+            "seed_gains": [
+              0.006202480992396959,
+              0.009603841536614645,
+              0.015006002400960384
+            ],
+            "upper": 0.016056496449214162
+          },
+          "literal": {
+            "gain": 0.0010670935040682941,
+            "lower": -0.0019343848504245116,
+            "seed_gains": [
+              0.001800720288115246,
+              0.0,
+              0.0014005602240896359
+            ],
+            "upper": 0.004897377746449654
+          },
+          "shuffle": {
+            "gain": 0.23269307723089236,
+            "lower": 0.18794510992965865,
+            "seed_gains": [
+              0.22268907563025211,
+              0.25570228091236497,
+              0.21968787515006002
+            ],
+            "upper": 0.2896650089850629
+          },
+          "swap": {
+            "gain": 0.1931439242363612,
+            "lower": 0.15917850477277032,
+            "seed_gains": [
+              0.20328131252501,
+              0.18567426970788314,
+              0.19047619047619047
+            ],
+            "upper": 0.23299091290273002
+          },
+          "zero": {
+            "gain": 0.23669467787114842,
+            "lower": 0.20247327890954805,
+            "seed_gains": [
+              0.23549419767907162,
+              0.23649459783913565,
+              0.23809523809523808
+            ],
+            "upper": 0.2831790373969719
+          },
+          "zero_16000": {
+            "gain": 0.2364945978391356,
+            "lower": 0.20074768800840861,
+            "seed_gains": [
+              0.23529411764705882,
+              0.23629451780712285,
+              0.23789515806322528
+            ],
+            "upper": 0.28291604893124217
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.2364945978391356,
+            "lower": 0.20074768800840861,
+            "seed_gains": [
+              0.23529411764705882,
+              0.23629451780712285,
+              0.23789515806322528
+            ],
+            "upper": 0.28291604893124217
+          },
+          "zero_adaptive": {
+            "gain": 0.23669467787114842,
+            "lower": 0.20247327890954805,
+            "seed_gains": [
+              0.23549419767907162,
+              0.23649459783913565,
+              0.23809523809523808
+            ],
+            "upper": 0.2831790373969719
+          },
+          "zero_additive": {
+            "gain": 0.2364945978391356,
+            "lower": 0.20074768800840861,
+            "seed_gains": [
+              0.23529411764705882,
+              0.23629451780712285,
+              0.23789515806322528
+            ],
+            "upper": 0.28291604893124217
+          },
+          "zero_bytes": {
+            "gain": 0.2354941976790716,
+            "lower": 0.18191127521632688,
+            "seed_gains": [
+              0.2342937174869948,
+              0.23529411764705882,
+              0.23689475790316125
+            ],
+            "upper": 0.29977793270155956
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.2354941976790716,
+            "lower": 0.18191127521632688,
+            "seed_gains": [
+              0.2342937174869948,
+              0.23529411764705882,
+              0.23689475790316125
+            ],
+            "upper": 0.29977793270155956
+          },
+          "zero_count": {
+            "gain": 0.23669467787114845,
+            "lower": 0.19775389741439495,
+            "seed_gains": [
+              0.23549419767907162,
+              0.23649459783913565,
+              0.23809523809523808
+            ],
+            "upper": 0.28776689808627637
+          },
+          "zero_count_unpriced": {
+            "gain": 0.23669467787114845,
+            "lower": 0.19775389741439495,
+            "seed_gains": [
+              0.23549419767907162,
+              0.23649459783913565,
+              0.23809523809523808
+            ],
+            "upper": 0.28776689808627637
+          },
+          "zero_selected": {
+            "gain": 0.2364945978391356,
+            "lower": 0.20074768800840861,
+            "seed_gains": [
+              0.23529411764705882,
+              0.23629451780712285,
+              0.23789515806322528
+            ],
+            "upper": 0.28291604893124217
+          },
+          "zero_selected_priced": {
+            "gain": 0.2364945978391356,
+            "lower": 0.20074768800840861,
+            "seed_gains": [
+              0.23529411764705882,
+              0.23629451780712285,
+              0.23789515806322528
+            ],
+            "upper": 0.28291604893124217
+          },
+          "zero_unpriced": {
+            "gain": 0.23669467787114842,
+            "lower": 0.20247327890954805,
+            "seed_gains": [
+              0.23549419767907162,
+              0.23649459783913565,
+              0.23809523809523808
+            ],
+            "upper": 0.2831790373969719
+          }
+        },
+        "reads": {
+          "additive": {
+            "gain": -0.02254235027344271,
+            "lower": -0.0453364444239092,
+            "seed_gains": [
+              -0.02180872348939576,
+              -0.023809523809523808,
+              -0.022008803521408563
+            ],
+            "upper": -0.002348633176818687
+          },
+          "calibrated_adaptive": {
+            "gain": -0.03421368547418967,
+            "lower": -0.05725022203454773,
+            "seed_gains": [
+              -0.03241296518607443,
+              -0.03701480592236895,
+              -0.03321328531412565
+            ],
+            "upper": -0.012458486257238407
+          },
+          "disjoint": {
+            "gain": 0.3543417366946779,
+            "lower": 0.2599588182266874,
+            "seed_gains": [
+              0.3561424569827931,
+              0.3505402160864346,
+              0.35634253701480595
+            ],
+            "upper": 0.4660201154053467
+          },
+          "empty": {
+            "gain": 0.44084300386821396,
+            "lower": 0.3400885618014447,
+            "seed_gains": [
+              0.44197679071628654,
+              0.4391756702681072,
+              0.4413765506202481
+            ],
+            "upper": 0.5604577201514961
+          },
+          "frozen": {
+            "gain": 0.003334667200213419,
+            "lower": -0.005739214089504785,
+            "seed_gains": [
+              0.001800720288115246,
+              0.001800720288115246,
+              0.006402561024409764
+            ],
+            "upper": 0.011680888826254357
+          },
+          "literal": {
+            "gain": 0.00286781379218354,
+            "lower": -0.0009218115474472605,
+            "seed_gains": [
+              0.005402160864345739,
+              0.0006002400960384153,
+              0.0026010404161664665
+            ],
+            "upper": 0.009217973286181132
+          },
+          "shuffle": {
+            "gain": 0.17940509537148192,
+            "lower": 0.11235832596632248,
+            "seed_gains": [
+              0.16146458583433373,
+              0.19567827130852342,
+              0.18107242897158862
+            ],
+            "upper": 0.25727015892899896
+          },
+          "swap": {
+            "gain": 0.19147659063625447,
+            "lower": 0.13697052584996644,
+            "seed_gains": [
+              0.20508203281312526,
+              0.18107242897158862,
+              0.18827531012404963
+            ],
+            "upper": 0.25259814022333116
+          },
+          "zero": {
+            "gain": 0.07309590502867813,
+            "lower": 0.047931984996360325,
+            "seed_gains": [
+              0.0742296918767507,
+              0.07142857142857142,
+              0.07362945178071229
+            ],
+            "upper": 0.10165089782929876
+          },
+          "zero_16000": {
+            "gain": 0.05488862211551288,
+            "lower": 0.03303239096249885,
+            "seed_gains": [
+              0.056022408963585436,
+              0.05322128851540616,
+              0.05542216886754702
+            ],
+            "upper": 0.07826427295824741
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.05488862211551288,
+            "lower": 0.03303239096249885,
+            "seed_gains": [
+              0.056022408963585436,
+              0.05322128851540616,
+              0.05542216886754702
+            ],
+            "upper": 0.07826427295824741
+          },
+          "zero_adaptive": {
+            "gain": 0.07309590502867813,
+            "lower": 0.047931984996360325,
+            "seed_gains": [
+              0.0742296918767507,
+              0.07142857142857142,
+              0.07362945178071229
+            ],
+            "upper": 0.10165089782929876
+          },
+          "zero_additive": {
+            "gain": 0.05488862211551288,
+            "lower": 0.03303239096249885,
+            "seed_gains": [
+              0.056022408963585436,
+              0.05322128851540616,
+              0.05542216886754702
+            ],
+            "upper": 0.07826427295824741
+          },
+          "zero_bytes": {
+            "gain": 0.39602507669734566,
+            "lower": 0.29873184026740085,
+            "seed_gains": [
+              0.3971588635454182,
+              0.3943577430972389,
+              0.39655862344937975
+            ],
+            "upper": 0.5112144451476139
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.39602507669734566,
+            "lower": 0.29873184026740085,
+            "seed_gains": [
+              0.3971588635454182,
+              0.3943577430972389,
+              0.39655862344937975
+            ],
+            "upper": 0.5112144451476139
+          },
+          "zero_count": {
+            "gain": 0.05508870214752568,
+            "lower": 0.027623674737530794,
+            "seed_gains": [
+              0.05622248899559824,
+              0.05342136854741897,
+              0.05562224889955982
+            ],
+            "upper": 0.08542373938190909
+          },
+          "zero_count_unpriced": {
+            "gain": 0.05508870214752568,
+            "lower": 0.027623674737530794,
+            "seed_gains": [
+              0.05622248899559824,
+              0.05342136854741897,
+              0.05562224889955982
+            ],
+            "upper": 0.08542373938190909
+          },
+          "zero_selected": {
+            "gain": 0.05488862211551288,
+            "lower": 0.03303239096249885,
+            "seed_gains": [
+              0.056022408963585436,
+              0.05322128851540616,
+              0.05542216886754702
+            ],
+            "upper": 0.07826427295824741
+          },
+          "zero_selected_priced": {
+            "gain": 0.05488862211551288,
+            "lower": 0.03303239096249885,
+            "seed_gains": [
+              0.056022408963585436,
+              0.05322128851540616,
+              0.05542216886754702
+            ],
+            "upper": 0.07826427295824741
+          },
+          "zero_unpriced": {
+            "gain": 0.07309590502867813,
+            "lower": 0.047931984996360325,
+            "seed_gains": [
+              0.0742296918767507,
+              0.07142857142857142,
+              0.07362945178071229
+            ],
+            "upper": 0.10165089782929876
+          }
+        }
+      },
+      "gates": {
+        "bytes_literal": "PASS",
+        "bytes_shuffle": "PASS",
+        "bytes_swap": "PASS",
+        "bytes_zero": "PASS",
+        "bytes_zero_16000": "PASS",
+        "bytes_zero_16000_unpriced": "PASS",
+        "bytes_zero_adaptive": "PASS",
+        "bytes_zero_additive": "PASS",
+        "bytes_zero_bytes": "PASS",
+        "bytes_zero_bytes_unpriced": "PASS",
+        "bytes_zero_count": "PASS",
+        "bytes_zero_count_unpriced": "PASS",
+        "bytes_zero_selected": "PASS",
+        "bytes_zero_selected_priced": "PASS",
+        "bytes_zero_unpriced": "PASS",
+        "combined_bytes_empty": "PASS",
+        "combined_bytes_shuffle": "PASS",
+        "combined_bytes_swap": "PASS",
+        "combined_bytes_zero": "PASS",
+        "combined_bytes_zero_16000": "PASS",
+        "combined_bytes_zero_16000_unpriced": "PASS",
+        "combined_bytes_zero_adaptive": "PASS",
+        "combined_bytes_zero_additive": "PASS",
+        "combined_bytes_zero_bytes": "PASS",
+        "combined_bytes_zero_bytes_unpriced": "PASS",
+        "combined_bytes_zero_count": "PASS",
+        "combined_bytes_zero_count_unpriced": "PASS",
+        "combined_bytes_zero_selected": "PASS",
+        "combined_bytes_zero_selected_priced": "PASS",
+        "combined_bytes_zero_unpriced": "PASS",
+        "combined_reads_empty": "PASS",
+        "combined_reads_shuffle": "PASS",
+        "combined_reads_swap": "PASS",
+        "combined_reads_zero": "PASS",
+        "combined_reads_zero_16000": "PASS",
+        "combined_reads_zero_16000_unpriced": "PASS",
+        "combined_reads_zero_adaptive": "PASS",
+        "combined_reads_zero_additive": "PASS",
+        "combined_reads_zero_bytes": "PASS",
+        "combined_reads_zero_bytes_unpriced": "PASS",
+        "combined_reads_zero_count": "PASS",
+        "combined_reads_zero_count_unpriced": "PASS",
+        "combined_reads_zero_selected": "PASS",
+        "combined_reads_zero_selected_priced": "PASS",
+        "combined_reads_zero_unpriced": "PASS",
+        "reads_literal": "PASS",
+        "reads_shuffle": "PASS",
+        "reads_swap": "PASS",
+        "reads_zero": "PASS",
+        "reads_zero_16000": "PASS",
+        "reads_zero_16000_unpriced": "PASS",
+        "reads_zero_adaptive": "PASS",
+        "reads_zero_additive": "PASS",
+        "reads_zero_bytes": "PASS",
+        "reads_zero_bytes_unpriced": "PASS",
+        "reads_zero_count": "PASS",
+        "reads_zero_count_unpriced": "PASS",
+        "reads_zero_selected": "PASS",
+        "reads_zero_selected_priced": "PASS",
+        "reads_zero_unpriced": "PASS"
+      },
+      "means": {
+        "additive": {
+          "combined_bytes": 1852578.414814815,
+          "combined_reads": 92.13333333333334,
+          "foreground_bytes": 1735925.2,
+          "foreground_reads": 59.6,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 116653.21481481481,
+          "prewarm_reads": 32.53333333333333,
+          "resident_bytes": 28462.71111111111
+        },
+        "calibrated_adaptive": {
+          "combined_bytes": 1846721.2814814814,
+          "combined_reads": 87.17777777777778,
+          "foreground_bytes": 1733030.274074074,
+          "foreground_reads": 58.303703703703704,
+          "payload_budget_used": 32752.82962962963,
+          "prewarm_bytes": 113691.00740740741,
+          "prewarm_reads": 28.874074074074073,
+          "resident_bytes": 28925.8
+        },
+        "correct": {
+          "combined_bytes": 1799977.474074074,
+          "combined_reads": 84.93333333333334,
+          "foreground_bytes": 1664068.0296296296,
+          "foreground_reads": 62.1037037037037,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 135909.44444444444,
+          "prewarm_reads": 22.82962962962963,
+          "resident_bytes": 29780.296296296296
+        },
+        "disjoint": {
+          "combined_bytes": 2093702.6666666667,
+          "combined_reads": 124.16296296296296,
+          "foreground_bytes": 1956091.762962963,
+          "foreground_reads": 101.45925925925926,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 137610.9037037037,
+          "prewarm_reads": 22.703703703703702,
+          "resident_bytes": 29809.11111111111
+        },
+        "empty": {
+          "combined_bytes": 1992631.4,
+          "combined_reads": 111.06666666666666,
+          "foreground_bytes": 1992631.4,
+          "foreground_reads": 111.06666666666666,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0,
+          "resident_bytes": 0.0
+        },
+        "frozen": {
+          "combined_bytes": 1807214.0592592594,
+          "combined_reads": 86.07407407407408,
+          "foreground_bytes": 1672894.6814814815,
+          "foreground_reads": 62.474074074074075,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 134319.3777777778,
+          "prewarm_reads": 23.6,
+          "resident_bytes": 29677.91851851852
+        },
+        "literal": {
+          "combined_bytes": 1798703.9407407406,
+          "combined_reads": 85.05185185185185,
+          "foreground_bytes": 1661318.6444444444,
+          "foreground_reads": 62.422222222222224,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 137385.2962962963,
+          "prewarm_reads": 22.62962962962963,
+          "resident_bytes": 29822.881481481483
+        },
+        "shuffle": {
+          "combined_bytes": 1998195.9333333333,
+          "combined_reads": 110.77777777777777,
+          "foreground_bytes": 1881764.0222222223,
+          "foreground_reads": 82.02962962962962,
+          "payload_budget_used": 32762.31111111111,
+          "prewarm_bytes": 116431.91111111111,
+          "prewarm_reads": 28.748148148148147,
+          "resident_bytes": 28969.63703703704
+        },
+        "swap": {
+          "combined_bytes": 1952527.6,
+          "combined_reads": 106.38518518518518,
+          "foreground_bytes": 1815629.0962962962,
+          "foreground_reads": 83.37037037037037,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 136898.5037037037,
+          "prewarm_reads": 23.014814814814816,
+          "resident_bytes": 29769.57037037037
+        },
+        "zero": {
+          "combined_bytes": 1993085.9555555556,
+          "combined_reads": 111.22222222222223,
+          "foreground_bytes": 1880624.9555555556,
+          "foreground_reads": 70.22222222222223,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 112461.0,
+          "prewarm_reads": 41.0,
+          "resident_bytes": 27084.0
+        },
+        "zero_16000": {
+          "combined_bytes": 1992957.0,
+          "combined_reads": 111.2,
+          "foreground_bytes": 1899300.0,
+          "foreground_reads": 68.2,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 93657.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26972.0
+        },
+        "zero_16000_unpriced": {
+          "combined_bytes": 1992957.0,
+          "combined_reads": 111.2,
+          "foreground_bytes": 1899300.0,
+          "foreground_reads": 68.2,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 93657.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26972.0
+        },
+        "zero_adaptive": {
+          "combined_bytes": 1993085.9555555556,
+          "combined_reads": 111.22222222222223,
+          "foreground_bytes": 1880624.9555555556,
+          "foreground_reads": 70.22222222222223,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 112461.0,
+          "prewarm_reads": 41.0,
+          "resident_bytes": 27084.0
+        },
+        "zero_additive": {
+          "combined_bytes": 1992957.0,
+          "combined_reads": 111.2,
+          "foreground_bytes": 1899300.0,
+          "foreground_reads": 68.2,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 93657.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26972.0
+        },
+        "zero_bytes": {
+          "combined_bytes": 1996088.6,
+          "combined_reads": 111.08888888888889,
+          "foreground_bytes": 1765325.6,
+          "foreground_reads": 106.08888888888889,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 230763.0,
+          "prewarm_reads": 5.0,
+          "resident_bytes": 32081.0
+        },
+        "zero_bytes_unpriced": {
+          "combined_bytes": 1996088.6,
+          "combined_reads": 111.08888888888889,
+          "foreground_bytes": 1765325.6,
+          "foreground_reads": 106.08888888888889,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 230763.0,
+          "prewarm_reads": 5.0,
+          "resident_bytes": 32081.0
+        },
+        "zero_count": {
+          "combined_bytes": 1993119.9555555556,
+          "combined_reads": 111.22222222222223,
+          "foreground_bytes": 1904440.9555555556,
+          "foreground_reads": 68.22222222222223,
+          "payload_budget_used": 32256.0,
+          "prewarm_bytes": 88679.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26438.0
+        },
+        "zero_count_unpriced": {
+          "combined_bytes": 1993119.9555555556,
+          "combined_reads": 111.22222222222223,
+          "foreground_bytes": 1904440.9555555556,
+          "foreground_reads": 68.22222222222223,
+          "payload_budget_used": 32256.0,
+          "prewarm_bytes": 88679.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26438.0
+        },
+        "zero_selected": {
+          "combined_bytes": 1992957.0,
+          "combined_reads": 111.2,
+          "foreground_bytes": 1899300.0,
+          "foreground_reads": 68.2,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 93657.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26972.0
+        },
+        "zero_selected_priced": {
+          "combined_bytes": 1992957.0,
+          "combined_reads": 111.2,
+          "foreground_bytes": 1899300.0,
+          "foreground_reads": 68.2,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 93657.0,
+          "prewarm_reads": 43.0,
+          "resident_bytes": 26972.0
+        },
+        "zero_unpriced": {
+          "combined_bytes": 1993085.9555555556,
+          "combined_reads": 111.22222222222223,
+          "foreground_bytes": 1880624.9555555556,
+          "foreground_reads": 70.22222222222223,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 112461.0,
+          "prewarm_reads": 41.0,
+          "resident_bytes": 27084.0
+        }
+      },
+      "profile_recognition": {
+        "correct": {
+          "actual_profile_probability": 0.9819334129330405,
+          "top_rank_accuracy": 1.0
+        },
+        "disjoint": {
+          "actual_profile_probability": 8.446337584739525e-07,
+          "top_rank_accuracy": 0.0
+        },
+        "literal": {
+          "actual_profile_probability": 0.9909670700031727,
+          "top_rank_accuracy": 0.9925925925925926
+        },
+        "swap": {
+          "actual_profile_probability": 0.0015660553474378433,
+          "top_rank_accuracy": 0.0
+        },
+        "zero": {
+          "actual_profile_probability": 0.06666666666666665,
+          "top_rank_accuracy": 0.06666666666666667
+        }
+      },
+      "profiles": [
+        "model+yaml",
+        "model+requirement",
+        "model+address",
+        "model+calendar",
+        "model+record",
+        "yaml+requirement",
+        "yaml+address",
+        "yaml+calendar",
+        "yaml+record",
+        "requirement+address",
+        "requirement+calendar",
+        "requirement+record",
+        "address+calendar",
+        "address+record",
+        "calendar+record"
+      ],
+      "strict": "PASS"
+    },
+    "stdlib": {
+      "bootstrap_unit": "whole pair; pairs share primitive operations",
+      "catalog_brier": {
+        "additive": 0.04308519407930198,
+        "correct": 0.02657236669563481,
+        "disjoint": 0.35145683135552375,
+        "frozen": 0.03295393894844452,
+        "literal": 0.038872802833131354,
+        "shuffle": 0.18241013920668622,
+        "swap": 0.21609502392110455,
+        "zero": 0.1472676986504693,
+        "zero_additive": 0.15459515797327658
+      },
+      "effects": {
+        "bytes": {
+          "additive": {
+            "gain": 0.03847188216837162,
+            "lower": 0.009445853567986164,
+            "seed_gains": [
+              0.03340293499749948,
+              0.04235299224286897,
+              0.039659719264746415
+            ],
+            "upper": 0.07973807233260592
+          },
+          "calibrated_adaptive": {
+            "gain": -0.026996051694565554,
+            "lower": -0.05590938940782367,
+            "seed_gains": [
+              -0.02979405075070792,
+              -0.024068905969318512,
+              -0.027125198363670226
+            ],
+            "upper": -0.0075402491797596964
+          },
+          "disjoint": {
+            "gain": 0.22675057529322915,
+            "lower": 0.16028575547905202,
+            "seed_gains": [
+              0.2235628240801044,
+              0.23132349485045534,
+              0.22536540694912768
+            ],
+            "upper": 0.3250260641522456
+          },
+          "empty": {
+            "gain": 0.353481345951902,
+            "lower": 0.2768297422207588,
+            "seed_gains": [
+              0.3505534017007386,
+              0.35614307119717853,
+              0.35374756495778903
+            ],
+            "upper": 0.47299011787310774
+          },
+          "frozen": {
+            "gain": 0.01272763307157296,
+            "lower": 0.0023238824111771203,
+            "seed_gains": [
+              0.016023197201707754,
+              0.005959518096998803,
+              0.016200183916012332
+            ],
+            "upper": 0.028024567273775253
+          },
+          "literal": {
+            "gain": 0.010459581103077266,
+            "lower": 0.003067286912137858,
+            "seed_gains": [
+              0.005838666562786788,
+              0.009737952040604972,
+              0.015802124705840036
+            ],
+            "upper": 0.021767534715643768
+          },
+          "shuffle": {
+            "gain": 0.14038412171499104,
+            "lower": 0.07886668192911801,
+            "seed_gains": [
+              0.1589517681169411,
+              0.12199418904347833,
+              0.1402064079845536
+            ],
+            "upper": 0.23622823652583708
+          },
+          "swap": {
+            "gain": 0.14576952351469918,
+            "lower": 0.08394617984250369,
+            "seed_gains": [
+              0.13068849154795475,
+              0.15470194168012452,
+              0.15191813731601828
+            ],
+            "upper": 0.23905252606761695
+          },
+          "zero": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          },
+          "zero_16000": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          },
+          "zero_adaptive": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          },
+          "zero_additive": {
+            "gain": 0.18174920629801444,
+            "lower": 0.09563244091075424,
+            "seed_gains": [
+              0.178821262046851,
+              0.18441093154329088,
+              0.18201542530390138
+            ],
+            "upper": 0.3138916047376204
+          },
+          "zero_bytes": {
+            "gain": 0.08277358752296342,
+            "lower": 0.03582881901260802,
+            "seed_gains": [
+              0.0798456432718,
+              0.0854353127682399,
+              0.08303980652885039
+            ],
+            "upper": 0.13717778466607827
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.08311365229867068,
+            "lower": 0.020768393479544088,
+            "seed_gains": [
+              0.08018570804750724,
+              0.08577537754394714,
+              0.08337987130455762
+            ],
+            "upper": 0.1422120630503332
+          },
+          "zero_count": {
+            "gain": 0.13565221207232217,
+            "lower": 0.0777631815668206,
+            "seed_gains": [
+              0.13272426782115876,
+              0.13831393731759867,
+              0.13591843107820914
+            ],
+            "upper": 0.21814520377498675
+          },
+          "zero_count_unpriced": {
+            "gain": 0.199767168912056,
+            "lower": 0.11739573325870929,
+            "seed_gains": [
+              0.19683922466089257,
+              0.20242889415733248,
+              0.20003338791794295
+            ],
+            "upper": 0.3254965709408573
+          },
+          "zero_selected": {
+            "gain": 0.18174920629801444,
+            "lower": 0.09563244091075424,
+            "seed_gains": [
+              0.178821262046851,
+              0.18441093154329088,
+              0.18201542530390138
+            ],
+            "upper": 0.3138916047376204
+          },
+          "zero_selected_priced": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          },
+          "zero_unpriced": {
+            "gain": 0.12375591598949584,
+            "lower": 0.06440100439659335,
+            "seed_gains": [
+              0.1208279717383324,
+              0.1264176412347723,
+              0.1240221349953828
+            ],
+            "upper": 0.2095804688687017
+          }
+        },
+        "combined_bytes": {
+          "additive": {
+            "gain": 0.03313093561744163,
+            "lower": 0.007257035432749922,
+            "seed_gains": [
+              0.02866469673898582,
+              0.036278808207935866,
+              0.03444930190540321
+            ],
+            "upper": 0.07044726366387342
+          },
+          "calibrated_adaptive": {
+            "gain": -0.02157503802264579,
+            "lower": -0.04624577257090078,
+            "seed_gains": [
+              -0.02382641629327535,
+              -0.019312432715997713,
+              -0.021586265058664303
+            ],
+            "upper": -0.005128303931969253
+          },
+          "disjoint": {
+            "gain": 0.2270066279915537,
+            "lower": 0.16766587772508382,
+            "seed_gains": [
+              0.22411198346293348,
+              0.23110721351008598,
+              0.2258006870016416
+            ],
+            "upper": 0.31345573124499987
+          },
+          "empty": {
+            "gain": 0.1901449792927332,
+            "lower": 0.1492579405819799,
+            "seed_gains": [
+              0.1876465347199128,
+              0.19210395405839653,
+              0.19068444909989027
+            ],
+            "upper": 0.2509442980742085
+          },
+          "frozen": {
+            "gain": 0.011692707729038418,
+            "lower": 0.002034008340944846,
+            "seed_gains": [
+              0.014504508173407364,
+              0.005452120427767234,
+              0.015121494585940655
+            ],
+            "upper": 0.025961662034502075
+          },
+          "literal": {
+            "gain": 0.009609353613174236,
+            "lower": 0.0029921207712535415,
+            "seed_gains": [
+              0.0056671861018161305,
+              0.009030899055681128,
+              0.014129975682025455
+            ],
+            "upper": 0.019566937734361925
+          },
+          "shuffle": {
+            "gain": 0.13465041959616922,
+            "lower": 0.0776030842843783,
+            "seed_gains": [
+              0.15079761476256553,
+              0.11679864571911508,
+              0.1363549983068271
+            ],
+            "upper": 0.22454257227535024
+          },
+          "swap": {
+            "gain": 0.14476049663210966,
+            "lower": 0.08544068428959661,
+            "seed_gains": [
+              0.13133887302940936,
+              0.15261764601877684,
+              0.15032497084814286
+            ],
+            "upper": 0.2342956464862185
+          },
+          "zero": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          },
+          "zero_16000": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          },
+          "zero_adaptive": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          },
+          "zero_additive": {
+            "gain": 0.16877753417175456,
+            "lower": 0.0899008518542052,
+            "seed_gains": [
+              0.16627908959893417,
+              0.1707365089374179,
+              0.1693170039789116
+            ],
+            "upper": 0.28913603662926646
+          },
+          "zero_bytes": {
+            "gain": 0.12016107149687603,
+            "lower": 0.07002809219937323,
+            "seed_gains": [
+              0.11766262692405564,
+              0.12212004626253938,
+              0.1207005413040331
+            ],
+            "upper": 0.1791617368315005
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.12450908086651694,
+            "lower": 0.06019939346134159,
+            "seed_gains": [
+              0.12201063629369654,
+              0.12646805563218028,
+              0.125048550673674
+            ],
+            "upper": 0.1879891918408999
+          },
+          "zero_count": {
+            "gain": 0.11974095151847629,
+            "lower": 0.06845044830919682,
+            "seed_gains": [
+              0.11724250694565588,
+              0.12169992628413961,
+              0.12028042132563335
+            ],
+            "upper": 0.19171127604080043
+          },
+          "zero_count_unpriced": {
+            "gain": 0.16916922901119025,
+            "lower": 0.09786730681934956,
+            "seed_gains": [
+              0.16667078443836986,
+              0.1711282037768536,
+              0.1697086988183473
+            ],
+            "upper": 0.2780186043984385
+          },
+          "zero_selected": {
+            "gain": 0.16877753417175456,
+            "lower": 0.0899008518542052,
+            "seed_gains": [
+              0.16627908959893417,
+              0.1707365089374179,
+              0.1693170039789116
+            ],
+            "upper": 0.28913603662926646
+          },
+          "zero_selected_priced": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          },
+          "zero_unpriced": {
+            "gain": 0.11948233638624094,
+            "lower": 0.06511167643541962,
+            "seed_gains": [
+              0.11698389181342053,
+              0.12144131115190426,
+              0.120021806193398
+            ],
+            "upper": 0.19661063834965697
+          }
+        },
+        "combined_reads": {
+          "additive": {
+            "gain": 0.04209260372820205,
+            "lower": 0.010525963705134393,
+            "seed_gains": [
+              0.03848466626578473,
+              0.043896572459410706,
+              0.043896572459410706
+            ],
+            "upper": 0.08142492403299137
+          },
+          "calibrated_adaptive": {
+            "gain": -0.0308679094006815,
+            "lower": -0.0659852662272017,
+            "seed_gains": [
+              -0.03487672880336741,
+              -0.028863499699338546,
+              -0.028863499699338546
+            ],
+            "upper": -0.008394380906240267
+          },
+          "disjoint": {
+            "gain": 0.25195429945880937,
+            "lower": 0.2115289892860529,
+            "seed_gains": [
+              0.24894768490679495,
+              0.24894768490679495,
+              0.2579675285628382
+            ],
+            "upper": 0.3014839968650818
+          },
+          "empty": {
+            "gain": 0.21928242132691925,
+            "lower": 0.15396415789200685,
+            "seed_gains": [
+              0.2158749248346362,
+              0.22068550811785928,
+              0.2212868310282622
+            ],
+            "upper": 0.2693051812586768
+          },
+          "frozen": {
+            "gain": 0.014431749849669275,
+            "lower": 0.00333071923992209,
+            "seed_gains": [
+              0.021046301864101023,
+              0.0036079374624173183,
+              0.018641010222489478
+            ],
+            "upper": 0.02880784670150721
+          },
+          "literal": {
+            "gain": 0.011425135297654841,
+            "lower": 0.003432275506822905,
+            "seed_gains": [
+              0.005411906193625977,
+              0.010222489476849068,
+              0.018641010222489478
+            ],
+            "upper": 0.020470388802770294
+          },
+          "shuffle": {
+            "gain": 0.13890559230306676,
+            "lower": 0.09583917740750147,
+            "seed_gains": [
+              0.1455201443174985,
+              0.11966325917017438,
+              0.15153337342152737
+            ],
+            "upper": 0.20170964276121406
+          },
+          "swap": {
+            "gain": 0.144517939466827,
+            "lower": 0.09895803796033228,
+            "seed_gains": [
+              0.1455201443174985,
+              0.13890559230306676,
+              0.14912808177991582
+            ],
+            "upper": 0.19845837559786167
+          },
+          "zero": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_16000": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_adaptive": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_additive": {
+            "gain": 0.1669673281218681,
+            "lower": 0.10877714652278914,
+            "seed_gains": [
+              0.1635598316295851,
+              0.1683704149128082,
+              0.16897173782321107
+            ],
+            "upper": 0.24729371054185398
+          },
+          "zero_bytes": {
+            "gain": 0.15193425536179594,
+            "lower": 0.05446487797863407,
+            "seed_gains": [
+              0.14852675886951291,
+              0.153337342152736,
+              0.1539386650631389
+            ],
+            "upper": 0.22914655891324862
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.1747845259571056,
+            "lower": 0.0742080197664988,
+            "seed_gains": [
+              0.1713770294648226,
+              0.1761876127480457,
+              0.17678893565844858
+            ],
+            "upper": 0.24936514768866963
+          },
+          "zero_count": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_count_unpriced": {
+            "gain": 0.1669673281218681,
+            "lower": 0.10877714652278914,
+            "seed_gains": [
+              0.1635598316295851,
+              0.1683704149128082,
+              0.16897173782321107
+            ],
+            "upper": 0.24729371054185398
+          },
+          "zero_selected": {
+            "gain": 0.1669673281218681,
+            "lower": 0.10877714652278914,
+            "seed_gains": [
+              0.1635598316295851,
+              0.1683704149128082,
+              0.16897173782321107
+            ],
+            "upper": 0.24729371054185398
+          },
+          "zero_selected_priced": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          },
+          "zero_unpriced": {
+            "gain": 0.14652234916816997,
+            "lower": 0.1087576641741129,
+            "seed_gains": [
+              0.14311485267588694,
+              0.14792543595911004,
+              0.14852675886951291
+            ],
+            "upper": 0.18663787153846884
+          }
+        },
+        "reads": {
+          "additive": {
+            "gain": 0.0044097013429545,
+            "lower": -0.0008847894028678277,
+            "seed_gains": [
+              0.0024052916416115455,
+              0.004810583283223091,
+              0.006013229104028864
+            ],
+            "upper": 0.009622724550589056
+          },
+          "calibrated_adaptive": {
+            "gain": 0.00701543395470034,
+            "lower": -0.0004233073666555526,
+            "seed_gains": [
+              0.005411906193625977,
+              0.0072158749248346366,
+              0.00841852074564041
+            ],
+            "upper": 0.01767732636095467
+          },
+          "disjoint": {
+            "gain": 0.24994988975746643,
+            "lower": 0.21574014441842312,
+            "seed_gains": [
+              0.2477450390859892,
+              0.24353577871316898,
+              0.25856885147324116
+            ],
+            "upper": 0.28023178222688666
+          },
+          "empty": {
+            "gain": 0.6720785728602926,
+            "lower": 0.6286102535875684,
+            "seed_gains": [
+              0.6698737221888154,
+              0.672279013830427,
+              0.6740829825616356
+            ],
+            "upper": 0.73393331218198
+          },
+          "frozen": {
+            "gain": 0.0036079374624173187,
+            "lower": -0.00020812240842614039,
+            "seed_gains": [
+              0.003006614552014432,
+              0.003006614552014432,
+              0.004810583283223091
+            ],
+            "upper": 0.00722606107693856
+          },
+          "literal": {
+            "gain": 0.0076167568651032275,
+            "lower": 0.002469011350059737,
+            "seed_gains": [
+              0.0018039687312086591,
+              0.007817197835237523,
+              0.0132291040288635
+            ],
+            "upper": 0.01320149846396743
+          },
+          "shuffle": {
+            "gain": 0.10883944678292244,
+            "lower": 0.0822212438521339,
+            "seed_gains": [
+              0.10162357185808779,
+              0.0974143114852676,
+              0.1274804570054119
+            ],
+            "upper": 0.14633006031828286
+          },
+          "swap": {
+            "gain": 0.13108839446782924,
+            "lower": 0.09990464015151515,
+            "seed_gains": [
+              0.13830426939266385,
+              0.11966325917017438,
+              0.13529765484064943
+            ],
+            "upper": 0.16553964020078565
+          },
+          "zero": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_16000": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_16000_unpriced": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_adaptive": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_additive": {
+            "gain": 0.07857286029264383,
+            "lower": 0.054126306376018514,
+            "seed_gains": [
+              0.07636800962116656,
+              0.07877330126277811,
+              0.08057726999398677
+            ],
+            "upper": 0.1141061218853715
+          },
+          "zero_bytes": {
+            "gain": 0.44237322108639004,
+            "lower": 0.3802077456748335,
+            "seed_gains": [
+              0.4401683704149128,
+              0.4425736620565244,
+              0.444377630787733
+            ],
+            "upper": 0.5020705106357385
+          },
+          "zero_bytes_unpriced": {
+            "gain": 0.4922830226498296,
+            "lower": 0.43700753831482747,
+            "seed_gains": [
+              0.49007817197835235,
+              0.4924834636199639,
+              0.49428743235117256
+            ],
+            "upper": 0.5438632304768454
+          },
+          "zero_count": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_count_unpriced": {
+            "gain": 0.07857286029264383,
+            "lower": 0.054126306376018514,
+            "seed_gains": [
+              0.07636800962116656,
+              0.07877330126277811,
+              0.08057726999398677
+            ],
+            "upper": 0.1141061218853715
+          },
+          "zero_selected": {
+            "gain": 0.07857286029264383,
+            "lower": 0.054126306376018514,
+            "seed_gains": [
+              0.07636800962116656,
+              0.07877330126277811,
+              0.08057726999398677
+            ],
+            "upper": 0.1141061218853715
+          },
+          "zero_selected_priced": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          },
+          "zero_unpriced": {
+            "gain": 0.11224694327520544,
+            "lower": 0.08171693043406911,
+            "seed_gains": [
+              0.1100420926037282,
+              0.11244738424533975,
+              0.11425135297654841
+            ],
+            "upper": 0.13624279744478388
+          }
+        }
+      },
+      "gates": {
+        "bytes_literal": "PASS",
+        "bytes_shuffle": "PASS",
+        "bytes_swap": "PASS",
+        "bytes_zero": "PASS",
+        "bytes_zero_16000": "PASS",
+        "bytes_zero_16000_unpriced": "PASS",
+        "bytes_zero_adaptive": "PASS",
+        "bytes_zero_additive": "PASS",
+        "bytes_zero_bytes": "PASS",
+        "bytes_zero_bytes_unpriced": "PASS",
+        "bytes_zero_count": "PASS",
+        "bytes_zero_count_unpriced": "PASS",
+        "bytes_zero_selected": "PASS",
+        "bytes_zero_selected_priced": "PASS",
+        "bytes_zero_unpriced": "PASS",
+        "combined_bytes_empty": "PASS",
+        "combined_bytes_shuffle": "PASS",
+        "combined_bytes_swap": "PASS",
+        "combined_bytes_zero": "PASS",
+        "combined_bytes_zero_16000": "PASS",
+        "combined_bytes_zero_16000_unpriced": "PASS",
+        "combined_bytes_zero_adaptive": "PASS",
+        "combined_bytes_zero_additive": "PASS",
+        "combined_bytes_zero_bytes": "PASS",
+        "combined_bytes_zero_bytes_unpriced": "PASS",
+        "combined_bytes_zero_count": "PASS",
+        "combined_bytes_zero_count_unpriced": "PASS",
+        "combined_bytes_zero_selected": "PASS",
+        "combined_bytes_zero_selected_priced": "PASS",
+        "combined_bytes_zero_unpriced": "PASS",
+        "combined_reads_empty": "PASS",
+        "combined_reads_shuffle": "PASS",
+        "combined_reads_swap": "PASS",
+        "combined_reads_zero": "PASS",
+        "combined_reads_zero_16000": "PASS",
+        "combined_reads_zero_16000_unpriced": "PASS",
+        "combined_reads_zero_adaptive": "PASS",
+        "combined_reads_zero_additive": "PASS",
+        "combined_reads_zero_bytes": "PASS",
+        "combined_reads_zero_bytes_unpriced": "PASS",
+        "combined_reads_zero_count": "PASS",
+        "combined_reads_zero_count_unpriced": "PASS",
+        "combined_reads_zero_selected": "PASS",
+        "combined_reads_zero_selected_priced": "PASS",
+        "combined_reads_zero_unpriced": "PASS",
+        "reads_literal": "PASS",
+        "reads_shuffle": "PASS",
+        "reads_swap": "PASS",
+        "reads_zero": "PASS",
+        "reads_zero_16000": "PASS",
+        "reads_zero_16000_unpriced": "PASS",
+        "reads_zero_adaptive": "PASS",
+        "reads_zero_additive": "PASS",
+        "reads_zero_bytes": "PASS",
+        "reads_zero_bytes_unpriced": "PASS",
+        "reads_zero_count": "PASS",
+        "reads_zero_count_unpriced": "PASS",
+        "reads_zero_selected": "PASS",
+        "reads_zero_selected_priced": "PASS",
+        "reads_zero_unpriced": "PASS"
+      },
+      "means": {
+        "additive": {
+          "combined_bytes": 523928.9037037037,
+          "combined_reads": 30.40740740740741,
+          "foreground_bytes": 425732.2888888889,
+          "foreground_reads": 12.281481481481482,
+          "payload_budget_used": 32749.037037037036,
+          "prewarm_bytes": 98196.61481481482,
+          "prewarm_reads": 18.125925925925927,
+          "resident_bytes": 30757.82222222222
+        },
+        "calibrated_adaptive": {
+          "combined_bytes": 489928.2888888889,
+          "combined_reads": 27.711111111111112,
+          "foreground_bytes": 385042.94814814813,
+          "foreground_reads": 12.377777777777778,
+          "payload_budget_used": 32764.207407407408,
+          "prewarm_bytes": 104885.34074074074,
+          "prewarm_reads": 15.333333333333334,
+          "resident_bytes": 31112.548148148147
+        },
+        "correct": {
+          "combined_bytes": 503337.5111111111,
+          "combined_reads": 28.85185185185185,
+          "foreground_bytes": 401821.4148148148,
+          "foreground_reads": 12.118518518518519,
+          "payload_budget_used": 32749.037037037036,
+          "prewarm_bytes": 101516.0962962963,
+          "prewarm_reads": 16.733333333333334,
+          "resident_bytes": 30914.45925925926
+        },
+        "disjoint": {
+          "combined_bytes": 644425.6666666666,
+          "combined_reads": 38.162962962962965,
+          "foreground_bytes": 542750.4296296296,
+          "foreground_reads": 21.355555555555554,
+          "payload_budget_used": 32750.933333333334,
+          "prewarm_bytes": 101675.23703703703,
+          "prewarm_reads": 16.807407407407407,
+          "resident_bytes": 30911.496296296296
+        },
+        "empty": {
+          "combined_bytes": 621515.5777777778,
+          "combined_reads": 36.955555555555556,
+          "foreground_bytes": 621515.5777777778,
+          "foreground_reads": 36.955555555555556,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0,
+          "resident_bytes": 0.0
+        },
+        "frozen": {
+          "combined_bytes": 510604.7111111111,
+          "combined_reads": 29.385185185185186,
+          "foreground_bytes": 409731.837037037,
+          "foreground_reads": 12.251851851851852,
+          "payload_budget_used": 32741.451851851853,
+          "prewarm_bytes": 100872.87407407408,
+          "prewarm_reads": 17.133333333333333,
+          "resident_bytes": 30857.71851851852
+        },
+        "literal": {
+          "combined_bytes": 509309.8740740741,
+          "combined_reads": 29.274074074074075,
+          "foreground_bytes": 408322.2074074074,
+          "foreground_reads": 12.4,
+          "payload_budget_used": 32749.037037037036,
+          "prewarm_bytes": 100987.66666666667,
+          "prewarm_reads": 16.874074074074073,
+          "resident_bytes": 30899.82962962963
+        },
+        "shuffle": {
+          "combined_bytes": 587024.8444444444,
+          "combined_reads": 33.98518518518519,
+          "foreground_bytes": 489072.3333333333,
+          "foreground_reads": 16.14074074074074,
+          "payload_budget_used": 32718.696296296297,
+          "prewarm_bytes": 97952.51111111112,
+          "prewarm_reads": 17.844444444444445,
+          "resident_bytes": 30747.74074074074
+        },
+        "swap": {
+          "combined_bytes": 593308.4148148148,
+          "combined_reads": 34.19259259259259,
+          "foreground_bytes": 492419.44444444444,
+          "foreground_reads": 16.962962962962962,
+          "payload_budget_used": 32747.140740740742,
+          "prewarm_bytes": 100888.97037037037,
+          "prewarm_reads": 17.22962962962963,
+          "resident_bytes": 30856.05185185185
+        },
+        "zero": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        },
+        "zero_16000": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        },
+        "zero_16000_unpriced": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        },
+        "zero_adaptive": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        },
+        "zero_additive": {
+          "combined_bytes": 608235.3777777777,
+          "combined_reads": 35.022222222222226,
+          "foreground_bytes": 514781.3777777778,
+          "foreground_reads": 15.022222222222222,
+          "payload_budget_used": 32512.0,
+          "prewarm_bytes": 93454.0,
+          "prewarm_reads": 20.0,
+          "resident_bytes": 30268.0
+        },
+        "zero_bytes": {
+          "combined_bytes": 578019.4888888889,
+          "combined_reads": 34.46666666666667,
+          "foreground_bytes": 453266.4888888889,
+          "foreground_reads": 28.466666666666665,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 124753.0,
+          "prewarm_reads": 6.0,
+          "resident_bytes": 32161.0
+        },
+        "zero_bytes_unpriced": {
+          "combined_bytes": 580721.8444444444,
+          "combined_reads": 35.31111111111111,
+          "foreground_bytes": 453477.84444444446,
+          "foreground_reads": 30.31111111111111,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 127244.0,
+          "prewarm_reads": 5.0,
+          "resident_bytes": 32168.0
+        },
+        "zero_count": {
+          "combined_bytes": 577758.3777777777,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 486131.3777777778,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 30720.0,
+          "prewarm_bytes": 91627.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 28826.0
+        },
+        "zero_count_unpriced": {
+          "combined_bytes": 608478.8222222222,
+          "combined_reads": 35.022222222222226,
+          "foreground_bytes": 525979.8222222222,
+          "foreground_reads": 15.022222222222222,
+          "payload_budget_used": 30720.0,
+          "prewarm_bytes": 82499.0,
+          "prewarm_reads": 20.0,
+          "resident_bytes": 28506.0
+        },
+        "zero_selected": {
+          "combined_bytes": 608235.3777777777,
+          "combined_reads": 35.022222222222226,
+          "foreground_bytes": 514781.3777777778,
+          "foreground_reads": 15.022222222222222,
+          "payload_budget_used": 32512.0,
+          "prewarm_bytes": 93454.0,
+          "prewarm_reads": 20.0,
+          "resident_bytes": 30268.0
+        },
+        "zero_selected_priced": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        },
+        "zero_unpriced": {
+          "combined_bytes": 577597.6444444444,
+          "combined_reads": 34.266666666666666,
+          "foreground_bytes": 478737.64444444445,
+          "foreground_reads": 16.266666666666666,
+          "payload_budget_used": 32768.0,
+          "prewarm_bytes": 98860.0,
+          "prewarm_reads": 18.0,
+          "resident_bytes": 30773.0
+        }
+      },
+      "profile_recognition": {
+        "correct": {
+          "actual_profile_probability": 0.8181084014461922,
+          "top_rank_accuracy": 0.9703703703703703
+        },
+        "disjoint": {
+          "actual_profile_probability": 0.00010456974364378806,
+          "top_rank_accuracy": 0.0
+        },
+        "literal": {
+          "actual_profile_probability": 0.7723430977303474,
+          "top_rank_accuracy": 0.8888888888888888
+        },
+        "swap": {
+          "actual_profile_probability": 0.0353403420290767,
+          "top_rank_accuracy": 0.014814814814814815
+        },
+        "zero": {
+          "actual_profile_probability": 0.06666666666666665,
+          "top_rank_accuracy": 0.06666666666666667
+        }
+      },
+      "profiles": [
+        "arithmetic+ledger",
+        "arithmetic+plist",
+        "arithmetic+statistics",
+        "arithmetic+mail",
+        "arithmetic+configuration",
+        "ledger+plist",
+        "ledger+statistics",
+        "ledger+mail",
+        "ledger+configuration",
+        "plist+statistics",
+        "plist+mail",
+        "plist+configuration",
+        "statistics+mail",
+        "statistics+configuration",
+        "mail+configuration"
+      ],
+      "strict": "PASS"
+    }
+  },
+  "peak_source_materialization": {
+    "peak_child_raw_buffer": 155574,
+    "peak_parent_buffers": 187418
+  },
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "production": "NOT_RUN"
+  },
+  "strict_joint": "PASS",
+  "unique_native_workloads": 1420
+}

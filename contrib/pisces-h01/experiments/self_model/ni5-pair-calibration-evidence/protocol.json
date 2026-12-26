@@ -1,0 +1,157 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "background_price": 0.3333333333333333,
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 814111,
+    "calibration_variants": [
+      52,
+      53,
+      54,
+      55,
+      56,
+      57
+    ],
+    "capacity_quantum": 256,
+    "catalog_variants": [
+      4,
+      5
+    ],
+    "controls": "Correct, matched swap, disjoint swap, frozen, shuffled and equal-size literal use the same calibrated atlas and selected slope. Same-slope additive table and its zero state establish the calibration effect; adaptive calibrated fallback isolates choice rule. Keep empty, eight fixed earlier static controls, the selected priced and unpriced zero actions and calibrated adaptive zero. All physically settled at the same 32 KiB limit and query/history support. Store actual per-request Brier separately. Direct calibration advantage is a diagnostic alongside history-state causality and the unchanged main behavior gates.",
+    "design": "Early disjoint public pair programs calibrate actual read probabilities for the fixed 96-slot action directory. The prior is the inherited atomic union with two pseudo-observations. The history archive is still 64 B over the old 24 probe source slots and separate from public calibration. One packed wave of 32 KiB is fork-shared by three clean children. Fixed historical profile temperature is 30. Frozen on preceding settled development only. The optimizer uses byte/read tradeoffs selected before the formal interval separately for the two environments. New calibration, archive-event and target variant namespaces. Hidden neighboring pairs follow a distinct fixed schedule; same six installed public operations per environment.",
+    "gates": "Keep the five-point foreground byte and foreground count gains, positive paired intervals and three positive per-seed effects against every frozen no-history arm and matched exchange/disorder. The equal-size literal still uses 2.5-point paired noninferiority in both units. Combined byte and count improvements must have positive paired intervals over empty, all no-state policies and causal interventions. Bootstrap whole pair blocks. Keep total-byte gains and projection accuracy separate from the strict gate. PS06, seven-day and official action remain NOT_RUN.",
+    "inventory_limit": 96,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "pair_pseudocount": {
+      "packages": 2,
+      "stdlib": 2
+    },
+    "past_variants": [
+      81,
+      82,
+      83,
+      84,
+      85,
+      86
+    ],
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "study": "NI5-Pair-Calibration-v1",
+    "target_variants": [
+      451,
+      482,
+      531
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Native-Context-Atlas-v1.json": "fa570964d003a059764f7c26d397472edeebfd111d6c13ae3efa79bfa8adc389",
+    "nc/ni/PREREG/NI5-Native-Import-History-v1.json": "bbb1ece8f055e4aeb92cf608edb231030e8bbd7626edaa84873259485810acef",
+    "nc/ni/PREREG/NI5-Pair-Calibration-v1.json": "7ff363f843bdd3a863443ea3ac85171c00988079d41eb1b376f9e759c6ecbf41",
+    "nc/ni/PREREG/NI5-Shared-Native-Wave-v1.json": "fd98ea050a2674394779db1b78ef66bc3676a7feb277e9adc35c7a6798ca9055",
+    "nc/ni/ni5_git_byte_retention.py": "5fe507c1037a631e0ac6e77c060f0df3f147f60c01743b4886d85014fd002706",
+    "nc/ni/ni5_git_count_sketch.py": "0bf931fa119728f0ea40274cefa85378f0b636c287ea4fa474ee620480b8cd23",
+    "nc/ni/ni5_git_count_sketch_core.py": "70e6a490bf07bb1211969c6e19d9f96cdc4a1493c33dd15cc5392b5e60526cb0",
+    "nc/ni/ni5_git_retention_core.py": "130597ac62bdfa3c3bdf833ea71b5c2fda7002f557b2b08f19b047c62b62501a",
+    "nc/ni/ni5_native_context_atlas.py": "d5b64daa72daa316ed77c84c46ab9ba3eb02471dd787e8387a920b2b7aa575c5",
+    "nc/ni/ni5_native_context_atlas_core.py": "4f62463426102995752b78dad96b5227793179aa0cb7aaee6bcdf6f658527d1c",
+    "nc/ni/ni5_native_context_worker.py": "ef9e8763632d688f2ac11e099d5da5dfaf1f364b6b4efc4d08ddf630c7ba3b50",
+    "nc/ni/ni5_native_import_history.py": "dc20f6a911b63a67e61053279bec4616f4937ed3e0d38d8fb51da99e9fd591d3",
+    "nc/ni/ni5_native_import_history_core.py": "9309593c73cbe70a64cb24aea043e809e97d48a897bd27841a7c430b479f906b",
+    "nc/ni/ni5_native_import_worker.py": "8d23e8983e4555007947ae04b4e184db0ff1b9ca15480f03f4dcb1a4fa9d12b4",
+    "nc/ni/ni5_packed_native_import.py": "26c1e76bc30c77e5bf5284845e29a0194f960c1326e992e2b3ce6e696b759d78",
+    "nc/ni/ni5_pair_calibration.py": "7bb09f49bd19ef9e1820e2faf4cdef5952e3d814c8c18f6d159c87e4d080259a",
+    "nc/ni/ni5_pair_calibration_core.py": "ab7ee161eff1228b4fa1afdf97d268ec675e2eea2bac1149be1bb0c35b65491a",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_shared_native_core.py": "04529000294d28d1ff9d711043698624e51bd37b771949a2d6d44a0957260e37",
+    "nc/ni/ni5_shared_native_wave.py": "d77e427cac158ff6dc620c6bc85ce61ce3161ada72e24e9d5262092183a5abdb",
+    "nc/ni/ni5_shared_native_worker.py": "3962417946a5b3fd04f460d587fa90736582196214ab516d0a8015e5beb30039",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_wide_native_core.py": "e947b40ccf7489170a7cbcf66f3f0f08949ace52032065d8d36857a606d9a92a",
+    "nc/ni/ni5_wide_native_planner.py": "720bfe7aec5f6ce09f50556dc7d4feee9919fc088ebab038140a1cc9d369bd44",
+    "nc/ni/verify_ni5_native_context_atlas.py": "5b1488eb9465ad1c618ba36a712cb7be98cda225604ffaea7b5ea152f810580e",
+    "nc/ni/verify_ni5_native_import_history.py": "d1ec4b8595a292178fcb337bf94b8c8d34eeea9230ae0106b467f31bc5d4617d",
+    "nc/ni/verify_ni5_pair_calibration.py": "77a9b96e37d850c00616bb7d99ca799b9ac221dc9168c5e2d0b94cb05f79f5d3",
+    "nc/ni/verify_ni5_shared_native_wave.py": "ee397d166c92a8c2c123f5b0a554bf454bdf21d56722ac496b95fcbab62ee12a"
+  },
+  "locked_ns": 1798309687316596040,
+  "versions": {
+    "PyYAML": "6.0.3",
+    "attrs": "26.1.0",
+    "numpy": "2.3.5",
+    "packaging": "26.3",
+    "pydantic": "2.13.4",
+    "pydantic-core": "2.46.4",
+    "python": "3.12.14",
+    "python-dateutil": "4.0.0",
+    "scipy": "1.17.0",
+    "yarl": "1.25.1"
+  }
+}

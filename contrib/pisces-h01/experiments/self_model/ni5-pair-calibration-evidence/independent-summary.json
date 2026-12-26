@@ -1,0 +1,509 @@
+{
+  "additional_source_calibration": {
+    "packages": {
+      "additive": {
+        "binary_observations": 29160,
+        "brier": 0.11749908084666927
+      },
+      "correct": {
+        "binary_observations": 29160,
+        "brier": 0.09909246100882338
+      }
+    },
+    "stdlib": {
+      "additive": {
+        "binary_observations": 4050,
+        "brier": 0.12471813822482136
+      },
+      "correct": {
+        "binary_observations": 4050,
+        "brier": 0.1093096936556605
+      }
+    }
+  },
+  "amortization": {
+    "packages": {
+      "additive": {
+        "added_early_read_bytes": 60442080,
+        "held_out_windows": 135,
+        "measured_online_bytes_saved": 7101127,
+        "measured_total_bytes_saved": -53340953,
+        "waves_to_recoup": 1150
+      },
+      "empty": {
+        "added_early_read_bytes": 60442080,
+        "held_out_windows": 135,
+        "measured_online_bytes_saved": 26008280,
+        "measured_total_bytes_saved": -34433800,
+        "waves_to_recoup": 314
+      }
+    },
+    "stdlib": {
+      "additive": {
+        "added_early_read_bytes": 18389706,
+        "held_out_windows": 135,
+        "measured_online_bytes_saved": 2779838,
+        "measured_total_bytes_saved": -15609868,
+        "waves_to_recoup": 894
+      },
+      "empty": {
+        "added_early_read_bytes": 18389706,
+        "held_out_windows": 135,
+        "measured_online_bytes_saved": 15954039,
+        "measured_total_bytes_saved": -2435667,
+        "waves_to_recoup": 156
+      }
+    }
+  },
+  "early": {
+    "calibration": {
+      "packages": {
+        "programs": 90,
+        "source_bytes": 60442080,
+        "source_reads": 3360
+      },
+      "stdlib": {
+        "programs": 90,
+        "source_bytes": 18389706,
+        "source_reads": 1092
+      }
+    },
+    "catalog": {
+      "packages": {
+        "programs": 12,
+        "source_bytes": 4029472,
+        "source_reads": 224
+      },
+      "stdlib": {
+        "programs": 12,
+        "source_bytes": 1246948,
+        "source_reads": 74
+      }
+    },
+    "history": {
+      "packages": {
+        "programs": 90,
+        "source_bytes": 60442080,
+        "source_reads": 3360
+      },
+      "stdlib": {
+        "programs": 90,
+        "source_bytes": 18389706,
+        "source_reads": 1092
+      }
+    }
+  },
+  "observed": {
+    "child_executions": 4260,
+    "unique_wave_physical_totals": {
+      "combined_bytes": 1909862976,
+      "combined_reads": 104612,
+      "foreground_bytes": 1755531766,
+      "foreground_reads": 74839,
+      "prewarm_bytes": 154331210,
+      "prewarm_reads": 29773
+    },
+    "unique_waves": 1420,
+    "worlds": {
+      "packages": {
+        "combined_gain_percent_vs_empty": {
+          "combined_bytes": 9.668317277642315,
+          "combined_reads": 23.529411764705884
+        },
+        "matched_weight_points": {
+          "combined_bytes": 2.639772751786444,
+          "combined_reads": 6.482593037214886,
+          "foreground_bytes": 3.6061446372053743,
+          "foreground_reads": -2.254235027344271
+        },
+        "per_axis_best_zero": {
+          "combined_bytes": "zero_16000",
+          "combined_reads": "zero_bytes",
+          "foreground_bytes": "zero_bytes",
+          "foreground_reads": "zero_16000",
+          "prewarm_bytes": "zero_count",
+          "prewarm_reads": "zero_bytes"
+        },
+        "strongest_zero_gain_points": {
+          "combined_bytes": 9.684657479849305,
+          "combined_reads": 23.549419767907164,
+          "foreground_bytes": 5.081600659829529,
+          "foreground_reads": 5.488862211551287
+        },
+        "totals": {
+          "additive": {
+            "combined_bytes": 250098086,
+            "combined_reads": 12438,
+            "foreground_bytes": 234349902,
+            "foreground_reads": 8046,
+            "prewarm_bytes": 15748184,
+            "prewarm_reads": 4392
+          },
+          "calibrated_adaptive": {
+            "combined_bytes": 249307373,
+            "combined_reads": 11769,
+            "foreground_bytes": 233959087,
+            "foreground_reads": 7871,
+            "prewarm_bytes": 15348286,
+            "prewarm_reads": 3898
+          },
+          "correct": {
+            "combined_bytes": 242996959,
+            "combined_reads": 11466,
+            "foreground_bytes": 224649184,
+            "foreground_reads": 8384,
+            "prewarm_bytes": 18347775,
+            "prewarm_reads": 3082
+          },
+          "disjoint": {
+            "combined_bytes": 282649860,
+            "combined_reads": 16762,
+            "foreground_bytes": 264072388,
+            "foreground_reads": 13697,
+            "prewarm_bytes": 18577472,
+            "prewarm_reads": 3065
+          },
+          "empty": {
+            "combined_bytes": 269005239,
+            "combined_reads": 14994,
+            "foreground_bytes": 269005239,
+            "foreground_reads": 14994,
+            "prewarm_bytes": 0,
+            "prewarm_reads": 0
+          },
+          "frozen": {
+            "combined_bytes": 243973898,
+            "combined_reads": 11620,
+            "foreground_bytes": 225840782,
+            "foreground_reads": 8434,
+            "prewarm_bytes": 18133116,
+            "prewarm_reads": 3186
+          },
+          "literal": {
+            "combined_bytes": 242825032,
+            "combined_reads": 11482,
+            "foreground_bytes": 224278017,
+            "foreground_reads": 8427,
+            "prewarm_bytes": 18547015,
+            "prewarm_reads": 3055
+          },
+          "shuffle": {
+            "combined_bytes": 269756451,
+            "combined_reads": 14955,
+            "foreground_bytes": 254038143,
+            "foreground_reads": 11074,
+            "prewarm_bytes": 15718308,
+            "prewarm_reads": 3881
+          },
+          "swap": {
+            "combined_bytes": 263591226,
+            "combined_reads": 14362,
+            "foreground_bytes": 245109928,
+            "foreground_reads": 11255,
+            "prewarm_bytes": 18481298,
+            "prewarm_reads": 3107
+          },
+          "zero": {
+            "combined_bytes": 269066604,
+            "combined_reads": 15015,
+            "foreground_bytes": 253884369,
+            "foreground_reads": 9480,
+            "prewarm_bytes": 15182235,
+            "prewarm_reads": 5535
+          },
+          "zero_16000": {
+            "combined_bytes": 269049195,
+            "combined_reads": 15012,
+            "foreground_bytes": 256405500,
+            "foreground_reads": 9207,
+            "prewarm_bytes": 12643695,
+            "prewarm_reads": 5805
+          },
+          "zero_16000_unpriced": {
+            "combined_bytes": 269049195,
+            "combined_reads": 15012,
+            "foreground_bytes": 256405500,
+            "foreground_reads": 9207,
+            "prewarm_bytes": 12643695,
+            "prewarm_reads": 5805
+          },
+          "zero_adaptive": {
+            "combined_bytes": 269066604,
+            "combined_reads": 15015,
+            "foreground_bytes": 253884369,
+            "foreground_reads": 9480,
+            "prewarm_bytes": 15182235,
+            "prewarm_reads": 5535
+          },
+          "zero_additive": {
+            "combined_bytes": 269049195,
+            "combined_reads": 15012,
+            "foreground_bytes": 256405500,
+            "foreground_reads": 9207,
+            "prewarm_bytes": 12643695,
+            "prewarm_reads": 5805
+          },
+          "zero_bytes": {
+            "combined_bytes": 269471961,
+            "combined_reads": 14997,
+            "foreground_bytes": 238318956,
+            "foreground_reads": 14322,
+            "prewarm_bytes": 31153005,
+            "prewarm_reads": 675
+          },
+          "zero_bytes_unpriced": {
+            "combined_bytes": 269471961,
+            "combined_reads": 14997,
+            "foreground_bytes": 238318956,
+            "foreground_reads": 14322,
+            "prewarm_bytes": 31153005,
+            "prewarm_reads": 675
+          },
+          "zero_count": {
+            "combined_bytes": 269071194,
+            "combined_reads": 15015,
+            "foreground_bytes": 257099529,
+            "foreground_reads": 9210,
+            "prewarm_bytes": 11971665,
+            "prewarm_reads": 5805
+          },
+          "zero_count_unpriced": {
+            "combined_bytes": 269071194,
+            "combined_reads": 15015,
+            "foreground_bytes": 257099529,
+            "foreground_reads": 9210,
+            "prewarm_bytes": 11971665,
+            "prewarm_reads": 5805
+          },
+          "zero_selected": {
+            "combined_bytes": 269049195,
+            "combined_reads": 15012,
+            "foreground_bytes": 256405500,
+            "foreground_reads": 9207,
+            "prewarm_bytes": 12643695,
+            "prewarm_reads": 5805
+          },
+          "zero_selected_priced": {
+            "combined_bytes": 269049195,
+            "combined_reads": 15012,
+            "foreground_bytes": 256405500,
+            "foreground_reads": 9207,
+            "prewarm_bytes": 12643695,
+            "prewarm_reads": 5805
+          },
+          "zero_unpriced": {
+            "combined_bytes": 269066604,
+            "combined_reads": 15015,
+            "foreground_bytes": 253884369,
+            "foreground_reads": 9480,
+            "prewarm_bytes": 15182235,
+            "prewarm_reads": 5535
+          }
+        },
+        "windows": 135
+      },
+      "stdlib": {
+        "combined_gain_percent_vs_empty": {
+          "combined_bytes": 19.014497929273322,
+          "combined_reads": 21.92824213269192
+        },
+        "matched_weight_points": {
+          "combined_bytes": 3.313093561744163,
+          "combined_reads": 4.2092603728202045,
+          "foreground_bytes": 3.847188216837162,
+          "foreground_reads": 0.44097013429545
+        },
+        "per_axis_best_zero": {
+          "combined_bytes": "zero",
+          "combined_reads": "zero",
+          "foreground_bytes": "zero_bytes",
+          "foreground_reads": "zero_additive",
+          "prewarm_bytes": "zero_count_unpriced",
+          "prewarm_reads": "zero_bytes_unpriced"
+        },
+        "strongest_zero_gain_points": {
+          "combined_bytes": 11.948233638624092,
+          "combined_reads": 14.652234916816997,
+          "foreground_bytes": 8.277358752296344,
+          "foreground_reads": 7.857286029264381
+        },
+        "totals": {
+          "additive": {
+            "combined_bytes": 70730402,
+            "combined_reads": 4105,
+            "foreground_bytes": 57473859,
+            "foreground_reads": 1658,
+            "prewarm_bytes": 13256543,
+            "prewarm_reads": 2447
+          },
+          "calibrated_adaptive": {
+            "combined_bytes": 66140319,
+            "combined_reads": 3741,
+            "foreground_bytes": 51980798,
+            "foreground_reads": 1671,
+            "prewarm_bytes": 14159521,
+            "prewarm_reads": 2070
+          },
+          "correct": {
+            "combined_bytes": 67950564,
+            "combined_reads": 3895,
+            "foreground_bytes": 54245891,
+            "foreground_reads": 1636,
+            "prewarm_bytes": 13704673,
+            "prewarm_reads": 2259
+          },
+          "disjoint": {
+            "combined_bytes": 86997465,
+            "combined_reads": 5152,
+            "foreground_bytes": 73271308,
+            "foreground_reads": 2883,
+            "prewarm_bytes": 13726157,
+            "prewarm_reads": 2269
+          },
+          "empty": {
+            "combined_bytes": 83904603,
+            "combined_reads": 4989,
+            "foreground_bytes": 83904603,
+            "foreground_reads": 4989,
+            "prewarm_bytes": 0,
+            "prewarm_reads": 0
+          },
+          "frozen": {
+            "combined_bytes": 68931636,
+            "combined_reads": 3967,
+            "foreground_bytes": 55313798,
+            "foreground_reads": 1654,
+            "prewarm_bytes": 13617838,
+            "prewarm_reads": 2313
+          },
+          "literal": {
+            "combined_bytes": 68756833,
+            "combined_reads": 3952,
+            "foreground_bytes": 55123498,
+            "foreground_reads": 1674,
+            "prewarm_bytes": 13633335,
+            "prewarm_reads": 2278
+          },
+          "shuffle": {
+            "combined_bytes": 79248354,
+            "combined_reads": 4588,
+            "foreground_bytes": 66024765,
+            "foreground_reads": 2179,
+            "prewarm_bytes": 13223589,
+            "prewarm_reads": 2409
+          },
+          "swap": {
+            "combined_bytes": 80096636,
+            "combined_reads": 4616,
+            "foreground_bytes": 66476625,
+            "foreground_reads": 2290,
+            "prewarm_bytes": 13620011,
+            "prewarm_reads": 2326
+          },
+          "zero": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          },
+          "zero_16000": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          },
+          "zero_16000_unpriced": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          },
+          "zero_adaptive": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          },
+          "zero_additive": {
+            "combined_bytes": 82111776,
+            "combined_reads": 4728,
+            "foreground_bytes": 69495486,
+            "foreground_reads": 2028,
+            "prewarm_bytes": 12616290,
+            "prewarm_reads": 2700
+          },
+          "zero_bytes": {
+            "combined_bytes": 78032631,
+            "combined_reads": 4653,
+            "foreground_bytes": 61190976,
+            "foreground_reads": 3843,
+            "prewarm_bytes": 16841655,
+            "prewarm_reads": 810
+          },
+          "zero_bytes_unpriced": {
+            "combined_bytes": 78397449,
+            "combined_reads": 4767,
+            "foreground_bytes": 61219509,
+            "foreground_reads": 4092,
+            "prewarm_bytes": 17177940,
+            "prewarm_reads": 675
+          },
+          "zero_count": {
+            "combined_bytes": 77997381,
+            "combined_reads": 4626,
+            "foreground_bytes": 65627736,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 12369645,
+            "prewarm_reads": 2430
+          },
+          "zero_count_unpriced": {
+            "combined_bytes": 82144641,
+            "combined_reads": 4728,
+            "foreground_bytes": 71007276,
+            "foreground_reads": 2028,
+            "prewarm_bytes": 11137365,
+            "prewarm_reads": 2700
+          },
+          "zero_selected": {
+            "combined_bytes": 82111776,
+            "combined_reads": 4728,
+            "foreground_bytes": 69495486,
+            "foreground_reads": 2028,
+            "prewarm_bytes": 12616290,
+            "prewarm_reads": 2700
+          },
+          "zero_selected_priced": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          },
+          "zero_unpriced": {
+            "combined_bytes": 77975682,
+            "combined_reads": 4626,
+            "foreground_bytes": 64629582,
+            "foreground_reads": 2196,
+            "prewarm_bytes": 13346100,
+            "prewarm_reads": 2430
+          }
+        },
+        "windows": 135
+      }
+    }
+  },
+  "strict": {
+    "packages": "PASS",
+    "stdlib": "PASS"
+  },
+  "strict_joint": "PASS"
+}
