@@ -467,9 +467,29 @@ def _notice(data):
     return notice
 
 
+def refresh_money_advice(g):
+    """Let a completed ledger change refresh the existing H02 money observation."""
+    if not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics:
+        return
+    j = g.j
+    with j._mutex:
+        row = j.get("cursor", g.dynamics.id)
+        data = row.data.get("self_model") if row else None
+        if (not data or data.get("demand") != "money_margin"
+                or tuple(row.data["owner"]) != (j.boot, j.epoch, j.grant)):
+            return
+        ledger = g.ledger.report()
+        primary = g.grant.primary
+        if not ledger["pending"] and (
+                ledger["remaining"] != data["metrics"]["permits_remaining"]["value"]
+                or ledger["providers"][primary]["committed"] != data["profiles"][primary]["committed"]):
+            g.dynamics.tick("unknown")
+
+
 def nominations(board, now):
     from .workspace import optional
     g = board.g
+    refresh_money_advice(g)
     row = _current(g)
     if row is None:
         return []
