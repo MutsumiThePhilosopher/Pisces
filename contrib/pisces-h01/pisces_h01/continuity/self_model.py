@@ -83,6 +83,33 @@ def forecast_money(profile, choices, lane, output, units_by_ref):
                 projected_charge=point, after_projected_charge=remaining-point if point is not None else None)
 
 
+def _output_demand(estimate, recent):
+    if not estimate or estimate["basis"] != "closed_receipts":
+        return None
+    threshold = HIGH_OUTPUT_FRACTION * estimate["upper"]
+    if estimate["point"] < threshold:
+        return None
+    return "output_estimate_conflict" if recent < threshold else "observed_high_output_cost"
+
+
+def _output_advisory_current(g, data):
+    """Recheck an optional scheduling decision after a same-permit settlement."""
+    primary = g.grant.primary
+    if data["primary"] != primary:
+        return False
+    try:
+        choices = g.grant.choices(primary, "monolith")
+    except Rejected:
+        return False
+    rows = g.ledger.current().values()
+    estimate = forecast_output(g, g.grant.backends[primary], choices, rows)
+    if not estimate["refs"]:
+        return False
+    latest = next(row for row in rows if row.ref == estimate["refs"][0])
+    recent = latest.data["receipt"]["usage"]["out_tok"]
+    return _output_demand(estimate, recent) == data["demand"]
+
+
 def lane_health(g, profile, rows):
     """Report the latest closed current-lane fact, within one freshness window."""
     j = g.j
@@ -259,13 +286,10 @@ def assess(g, opening, occupancy):
         demand = CGROUP_MARGIN
     elif left == 1:
         demand = "permit_margin"
-    elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
-          and primary["point"] >= HIGH_OUTPUT_FRACTION * primary["upper"]):
+    elif left <= 3:
         # A contrary settled measurement weakens the immediate scheduling
         # recommendation, while the median and its sources remain intact.
-        recent = primary_lane["latest_comparable_output"]["value"]
-        demand = ("output_estimate_conflict" if recent < HIGH_OUTPUT_FRACTION * primary["upper"]
-                  else "observed_high_output_cost")
+        demand = _output_demand(primary, primary_lane["latest_comparable_output"]["value"])
     else:
         demand = None
     model = dict(schema=SCHEMA, metrics=metrics, profiles=profiles,
@@ -348,6 +372,9 @@ def _current(g):
             or not _provider_advisory_current(g, data)):
         return None
     if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+        return None
+    if (data["demand"] in ("observed_high_output_cost", "output_estimate_conflict")
+            and not _output_advisory_current(g, data)):
         return None
     if data["demand"] == "money_margin":
         # A terminal can settle without changing the permit count. Check the
