@@ -1,0 +1,17 @@
+{
+  "after-outcome": [
+    "invalid pre-execution H02 evidence, estimate or independently completed work"
+  ],
+  "budget-change": [
+    "the original CPU scope, journal or budget changed"
+  ],
+  "changed-calibration": [
+    "frozen calibration differs from measured prior samples"
+  ],
+  "different-work": [
+    "invalid pre-execution H02 evidence, estimate or independently completed work"
+  ],
+  "wrong-owner": [
+    "invalid pre-execution H02 evidence, estimate or independently completed work"
+  ]
+}

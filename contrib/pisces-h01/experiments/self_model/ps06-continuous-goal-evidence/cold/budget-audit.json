@@ -1,0 +1,21 @@
+{
+  "common_root_rollouts_per_world": 19,
+  "matched_donor_extra_rollouts": 144,
+  "measured": {
+    "ask/clear": 301,
+    "ask/fixed": 301,
+    "ask/freeze": 301,
+    "ask/iterate": 301,
+    "ask/one-refit": 301,
+    "ask/swap": 445,
+    "idle/clear": 301,
+    "idle/fixed": 301,
+    "idle/freeze": 301,
+    "idle/iterate": 301,
+    "idle/one-refit": 301,
+    "idle/swap": 445
+  },
+  "midpoint_rescore": 13,
+  "no_rollouts_during_late_read": true,
+  "recipient_rollouts_per_full_arm": 301
+}

@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+gym_site=$1
+mkdir -p "$root/rebuild"
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/handoff" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv HOME /tmp --setenv TMPDIR /tmp \
+  --setenv PYTHONPATH nc/ni --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    py=$1
+    sha256sum -c --quiet SHA256SUMS
+    if [[ ! -s /mnt/cold/freeze-receipt.json ]]; then
+        "$py" -B nc/ni/ps06_continuous_goal_archive.py --phase freeze --out /mnt/cold --commitment holdout.commitment
+    fi
+    cmp /mnt/cold/freeze.json evidence/freeze.json
+    test ! -e /mnt/cold/eval-lock.json
+    printf "%s\n" "Frozen commitment and parameters match"
+    "$py" -B nc/ni/ps06_continuous_goal_archive.py --phase predict --out /mnt/cold --seed-file holdout.seed
+    "$py" -B nc/ni/ps06_continuous_goal_archive.py --phase seal --out /mnt/cold --seed-file holdout.seed
+    "$py" -B nc/ni/verify_ps06_continuous_goal_archive.py --out /mnt/cold --seed-file holdout.seed --gym-site "$2"
+    "$py" -B nc/ni/audit_ps06_continuous_goal_late_binding.py --out /mnt/cold --seed-file holdout.seed
+    "$py" -B check.py /mnt/cold evidence/stable-signature.json
+  ' _ "$python" "$gym_site" > "$root/rebuild/commands.log" 2>&1; } 2> "$root/rebuild/outer-resources.txt"
+cat "$root/rebuild/commands.log"

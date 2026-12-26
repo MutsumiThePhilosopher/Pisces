@@ -1,0 +1,448 @@
+{
+  "budget_rechecks": [
+    {
+      "family": "pendulum",
+      "late_read_rollouts": 0,
+      "pair": 0,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "ask"
+    },
+    {
+      "family": "pendulum",
+      "late_read_rollouts": 0,
+      "pair": 0,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "idle"
+    },
+    {
+      "family": "pendulum",
+      "late_read_rollouts": 0,
+      "pair": 1,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "ask"
+    },
+    {
+      "family": "pendulum",
+      "late_read_rollouts": 0,
+      "pair": 1,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "idle"
+    },
+    {
+      "family": "mountain-car",
+      "late_read_rollouts": 0,
+      "pair": 0,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "ask"
+    },
+    {
+      "family": "mountain-car",
+      "late_read_rollouts": 0,
+      "pair": 0,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "idle"
+    },
+    {
+      "family": "mountain-car",
+      "late_read_rollouts": 0,
+      "pair": 1,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "ask"
+    },
+    {
+      "family": "mountain-car",
+      "late_read_rollouts": 0,
+      "pair": 1,
+      "rollouts": {
+        "clear": 301,
+        "fixed": 301,
+        "freeze": 301,
+        "iterate": 301,
+        "one-refit": 301,
+        "swap": 445,
+        "unfold": 301
+      },
+      "timing": "idle"
+    }
+  ],
+  "native_endpoints_replayed": [
+    {
+      "family": "pendulum",
+      "pair": 0,
+      "steps": 48,
+      "trace_sha256": "d00424f7cfe98b447af1ec92c3c8eaddb6c9f173d158cd8741dc9823b2caa242",
+      "twin": 0
+    },
+    {
+      "family": "pendulum",
+      "pair": 0,
+      "steps": 48,
+      "trace_sha256": "9135e2e3c3643874b64291c583446dad985bea681d1c72951d760d7550016b67",
+      "twin": 1
+    },
+    {
+      "family": "pendulum",
+      "pair": 1,
+      "steps": 48,
+      "trace_sha256": "2dad11b0211458c87756a2c53e3d94386589d47bcf7892a3f04f746dada232c0",
+      "twin": 0
+    },
+    {
+      "family": "pendulum",
+      "pair": 1,
+      "steps": 48,
+      "trace_sha256": "bb9b8e3295001e5a81ee399d2a625a7bcd46c426e953a4368f43103becac3b18",
+      "twin": 1
+    },
+    {
+      "family": "mountain-car",
+      "pair": 0,
+      "steps": 72,
+      "trace_sha256": "b18d693d56590dcc846eafc9ae85dddd76e3e82be7bf427282c763a5ecac1e3c",
+      "twin": 0
+    },
+    {
+      "family": "mountain-car",
+      "pair": 0,
+      "steps": 72,
+      "trace_sha256": "96c9f51260097afa8c1cc4a58fdc1c532750a5bc242a6e5ab771cacd7c5fcae9",
+      "twin": 1
+    },
+    {
+      "family": "mountain-car",
+      "pair": 1,
+      "steps": 72,
+      "trace_sha256": "172cc5396ad20ae4837f02a6dcdf28f1e8298b22fd9174550cec66f9a2dfd7eb",
+      "twin": 0
+    },
+    {
+      "family": "mountain-car",
+      "pair": 1,
+      "steps": 72,
+      "trace_sha256": "195061c43a976fbe6bcbc0867323d19c0494bb1049839918e3fcf11f9568ecc9",
+      "twin": 1
+    }
+  ],
+  "panels": {
+    "mountain-car/ask": {
+      "effects": {
+        "clear": [
+          0.09027777777777778,
+          0.05729166666666666,
+          0.12847222222222224
+        ],
+        "fixed": [
+          0.07465277777777779,
+          0.046875,
+          0.10590277777777778
+        ],
+        "freeze": [
+          0.03472222222222222,
+          0.01736111111111111,
+          0.05555555555555555
+        ],
+        "one-refit": [
+          0.024305555555555556,
+          0.012152777777777776,
+          0.03819444444444444
+        ],
+        "swap": [
+          0.0763888888888889,
+          0.04513888888888889,
+          0.11284722222222221
+        ],
+        "three": [
+          0.03472222222222222,
+          0.01736111111111111,
+          0.05555555555555555
+        ],
+        "unfold": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "zero": [
+          0.6753472222222223,
+          0.609375,
+          0.736111111111111
+        ]
+      },
+      "gates": {
+        "clear": "PASS",
+        "fixed": "PASS",
+        "freeze": "PASS",
+        "one-refit": "FAIL",
+        "swap": "PASS",
+        "three": "FAIL",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "clear": 0.9079861111111112,
+        "fixed": 0.9236111111111112,
+        "freeze": 0.9635416666666666,
+        "iterate": 0.9982638888888888,
+        "one-refit": 0.9739583333333334,
+        "swap": 0.921875,
+        "three": 0.9635416666666666,
+        "unfold": 0.9982638888888888,
+        "zero": 0.3229166666666667
+      },
+      "same_world_goal_switches": 288
+    },
+    "mountain-car/idle": {
+      "effects": {
+        "clear": [
+          0.07291666666666669,
+          0.03125,
+          0.11458333333333333
+        ],
+        "fixed": [
+          0.029513888888888885,
+          -0.012152777777777776,
+          0.07118055555555555
+        ],
+        "freeze": [
+          0.05034722222222222,
+          0.01041666666666667,
+          0.08854166666666667
+        ],
+        "one-refit": [
+          0.032986111111111105,
+          -0.006944444444444441,
+          0.07291666666666667
+        ],
+        "swap": [
+          0.09201388888888891,
+          0.03993055555555556,
+          0.14583333333333334
+        ],
+        "three": [
+          0.05034722222222222,
+          0.01041666666666667,
+          0.08854166666666667
+        ],
+        "unfold": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "zero": [
+          0.5034722222222223,
+          0.4305555555555555,
+          0.578125
+        ]
+      },
+      "gates": {
+        "clear": "PASS",
+        "fixed": "FAIL",
+        "freeze": "PASS",
+        "one-refit": "FAIL",
+        "swap": "PASS",
+        "three": "PASS",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "clear": 0.7534722222222222,
+        "fixed": 0.796875,
+        "freeze": 0.7760416666666666,
+        "iterate": 0.8263888888888888,
+        "one-refit": 0.7934027777777778,
+        "swap": 0.734375,
+        "three": 0.7760416666666666,
+        "unfold": 0.8263888888888888,
+        "zero": 0.3229166666666667
+      },
+      "same_world_goal_switches": 256
+    },
+    "pendulum/ask": {
+      "effects": {
+        "clear": [
+          0.14930555555555555,
+          0.11284722222222221,
+          0.1875
+        ],
+        "fixed": [
+          0.2465277777777778,
+          0.18402777777777776,
+          0.31249999999999994
+        ],
+        "freeze": [
+          0.14930555555555555,
+          0.1111111111111111,
+          0.18923611111111108
+        ],
+        "one-refit": [
+          -0.005208333333333333,
+          -0.05208333333333332,
+          0.03993055555555556
+        ],
+        "swap": [
+          0.13541666666666663,
+          0.0625,
+          0.20833333333333334
+        ],
+        "three": [
+          0.14930555555555555,
+          0.1111111111111111,
+          0.18923611111111108
+        ],
+        "unfold": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "zero": [
+          0.4826388888888889,
+          0.4045138888888889,
+          0.5608072916666661
+        ]
+      },
+      "gates": {
+        "clear": "PASS",
+        "fixed": "PASS",
+        "freeze": "PASS",
+        "one-refit": "FAIL",
+        "swap": "PASS",
+        "three": "PASS",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "clear": 0.40625,
+        "fixed": 0.3090277777777778,
+        "freeze": 0.40625,
+        "iterate": 0.5555555555555556,
+        "one-refit": 0.5607638888888888,
+        "swap": 0.4201388888888889,
+        "three": 0.40625,
+        "unfold": 0.5555555555555556,
+        "zero": 0.07291666666666667
+      },
+      "same_world_goal_switches": 279
+    },
+    "pendulum/idle": {
+      "effects": {
+        "clear": [
+          0.12499999999999999,
+          0.09027777777777778,
+          0.16145833333333334
+        ],
+        "fixed": [
+          0.2083333333333333,
+          0.14930555555555555,
+          0.2743055555555555
+        ],
+        "freeze": [
+          0.11111111111111112,
+          0.08159722222222222,
+          0.1423611111111111
+        ],
+        "one-refit": [
+          -0.031249999999999997,
+          -0.078125,
+          0.013888888888888893
+        ],
+        "swap": [
+          0.13368055555555552,
+          0.07118055555555555,
+          0.19618055555555558
+        ],
+        "three": [
+          0.11111111111111112,
+          0.08159722222222222,
+          0.1423611111111111
+        ],
+        "unfold": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "zero": [
+          0.44097222222222215,
+          0.3697916666666667,
+          0.5174045138888883
+        ]
+      },
+      "gates": {
+        "clear": "PASS",
+        "fixed": "PASS",
+        "freeze": "PASS",
+        "one-refit": "FAIL",
+        "swap": "PASS",
+        "three": "PASS",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "clear": 0.3888888888888889,
+        "fixed": 0.3055555555555556,
+        "freeze": 0.4027777777777778,
+        "iterate": 0.5138888888888888,
+        "one-refit": 0.5451388888888888,
+        "swap": 0.3802083333333333,
+        "three": 0.4027777777777778,
+        "unfold": 0.5138888888888888,
+        "zero": 0.07291666666666667
+      },
+      "same_world_goal_switches": 253
+    }
+  }
+}

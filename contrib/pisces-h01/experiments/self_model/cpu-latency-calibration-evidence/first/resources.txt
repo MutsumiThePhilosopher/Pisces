@@ -1,0 +1,8 @@
+test_calibrate_then_predict (experiments.self_model.cpu_latency_calibration_trials.CpuLatencyCalibrationTrials.test_calibrate_then_predict) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 9.130s
+
+OK
+Reaped 0 adopted children
+elapsed=9.555 user=0.003 sys=0.001

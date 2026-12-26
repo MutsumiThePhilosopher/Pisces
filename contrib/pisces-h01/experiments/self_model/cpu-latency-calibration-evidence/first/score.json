@@ -1,0 +1,33 @@
+{
+  "by_length_mae_ns": {
+    "1100000": {
+      "fixed_one_cpu": 4901841.5,
+      "linear_ceiling": 49760037.375,
+      "swapped_width_calibration": 4774742.75,
+      "width_calibrated": 4774742.75
+    },
+    "3300000": {
+      "fixed_one_cpu": 31685506.75,
+      "linear_ceiling": 119791507.875,
+      "swapped_width_calibration": 31685506.75,
+      "width_calibrated": 32066803.0
+    }
+  },
+  "calibrated_workload_sizes": 2,
+  "external_model_calls": 0,
+  "failures": [],
+  "gates": {
+    "all_lengths": false,
+    "lower_than_linear": true,
+    "relative_gain": false
+  },
+  "overall_mae_ns": {
+    "fixed_one_cpu": 18293674.125,
+    "linear_ceiling": 84775772.625,
+    "swapped_width_calibration": 18230124.75,
+    "width_calibrated": 18420772.875
+  },
+  "relative_gain_vs_fixed": -0.006947688536022832,
+  "scheduler_effect": "NOT_RUN",
+  "status": "FAIL"
+}
