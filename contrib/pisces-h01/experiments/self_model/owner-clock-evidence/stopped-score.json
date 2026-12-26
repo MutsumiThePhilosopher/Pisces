@@ -1,0 +1,33 @@
+{
+  "arms": {
+    "black_room": {
+      "actions": 0,
+      "last_sample_s": 7200.024519724,
+      "last_signed_event": "runtime.stopped",
+      "max_sample_gap_s": 60.07647994299987,
+      "model_units": 0,
+      "samples": 121,
+      "signed_max_gap_s": 60.407,
+      "signed_tick_span_s": 7167.525,
+      "signed_ticks": 120
+    },
+    "grounded": {
+      "actions": 0,
+      "last_sample_s": 7200.024519724,
+      "last_signed_event": "runtime.stopped",
+      "max_sample_gap_s": 60.07647994299987,
+      "model_units": 0,
+      "samples": 121,
+      "signed_max_gap_s": 60.626,
+      "signed_tick_span_s": 7173.908,
+      "signed_ticks": 120
+    }
+  },
+  "duration_s": 7200,
+  "failures": [],
+  "observed_shared_cpu_s": 68.193041,
+  "observed_shared_disk_bytes": 3095415,
+  "observed_shared_rss_bound_kib": 74712,
+  "real_model_evaluation": "NOT_RUN",
+  "status": "PASS"
+}

@@ -1,0 +1,107 @@
+{
+  "cases": {
+    "correction": {
+      "bound_simulated_delivery_refs": 2,
+      "external_messages_sent": 0,
+      "external_model_requests": 0,
+      "formal_B": "NOT_RUN",
+      "native_synthetic_delivery_rows": 2,
+      "observation_cold_replay": true,
+      "plaintext_checks": 2,
+      "states": {
+        "followup.queued": 1,
+        "followup.running": 1,
+        "followup.superseded": 1,
+        "reply.composed": 2,
+        "reply.composing": 2,
+        "reply.delivering": 2,
+        "reply.queued": 2,
+        "reply.simulated": 2
+      },
+      "view_unchanged": true,
+      "wrong_grant_rows": 0
+    },
+    "expired": {
+      "bound_simulated_delivery_refs": 0,
+      "external_messages_sent": 0,
+      "external_model_requests": 0,
+      "formal_B": "NOT_RUN",
+      "native_synthetic_delivery_rows": 0,
+      "observation_cold_replay": true,
+      "plaintext_checks": 2,
+      "states": {
+        "reply.composing": 1,
+        "reply.no_reply": 1,
+        "reply.queued": 1,
+        "share.reserved": 1,
+        "share.skipped": 1
+      },
+      "view_unchanged": true,
+      "wrong_grant_rows": 0
+    },
+    "followup": {
+      "bound_simulated_delivery_refs": 2,
+      "external_messages_sent": 0,
+      "external_model_requests": 0,
+      "formal_B": "NOT_RUN",
+      "native_synthetic_delivery_rows": 2,
+      "observation_cold_replay": true,
+      "plaintext_checks": 2,
+      "states": {
+        "answer.reserved": 1,
+        "answer.simulated": 1,
+        "followup.queued": 1,
+        "followup.running": 1,
+        "followup.simulated": 1,
+        "reply.composed": 1,
+        "reply.composing": 1,
+        "reply.delivering": 1,
+        "reply.queued": 1,
+        "reply.simulated": 1
+      },
+      "view_unchanged": true,
+      "wrong_grant_rows": 0
+    },
+    "initiative": {
+      "bound_simulated_delivery_refs": 5,
+      "external_messages_sent": 0,
+      "external_model_requests": 0,
+      "formal_B": "NOT_RUN",
+      "native_synthetic_delivery_rows": 5,
+      "observation_cold_replay": true,
+      "plaintext_checks": 3,
+      "states": {
+        "reply.composed": 1,
+        "reply.composing": 1,
+        "reply.delivering": 1,
+        "reply.queued": 1,
+        "reply.reserved": 2,
+        "reply.simulated": 3,
+        "share.reserved": 2,
+        "share.simulated": 2
+      },
+      "view_unchanged": true,
+      "wrong_grant_rows": 0
+    },
+    "uncertain": {
+      "bound_simulated_delivery_refs": 0,
+      "external_messages_sent": 0,
+      "external_model_requests": 0,
+      "formal_B": "NOT_RUN",
+      "native_synthetic_delivery_rows": 1,
+      "observation_cold_replay": true,
+      "plaintext_checks": 2,
+      "states": {
+        "reply.composing": 1,
+        "reply.no_reply": 1,
+        "reply.queued": 1,
+        "share.reserved": 1,
+        "share.unknown": 1
+      },
+      "view_unchanged": true,
+      "wrong_grant_rows": 0
+    }
+  },
+  "clean_checkout_matches": true,
+  "formal_B": "NOT_RUN"
+}

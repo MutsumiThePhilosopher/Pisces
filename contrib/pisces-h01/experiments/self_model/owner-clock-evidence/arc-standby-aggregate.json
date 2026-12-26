@@ -1,0 +1,38 @@
+{
+  "audit": {
+    "activity_starts": 15,
+    "failures": [],
+    "finished_actions": 171,
+    "model_input_presentations": 180,
+    "observed_concern_changes": 0,
+    "owner_elapsed_ms": 1410028,
+    "phase": "budget",
+    "signed_window": "PARTIAL",
+    "terminal_model_receipts": 180,
+    "verified_network_readbacks": 0
+  },
+  "execution": {
+    "external_completed": 180,
+    "failure": null,
+    "live": true,
+    "request_reservations": 180,
+    "requested_seconds": null,
+    "reserved_micro_cny": 29491200,
+    "settled_responses": 180,
+    "status": "ENDED"
+  },
+  "native_capacity": 180,
+  "observation": {
+    "care_concern_selections": 0,
+    "failed": 5,
+    "finished": 171,
+    "phase": "closed",
+    "sources": {
+      "desktop": 0,
+      "other": 0,
+      "paired": 0,
+      "unknown": 0
+    }
+  },
+  "peak_cap_micro_cny": 30000000
+}
