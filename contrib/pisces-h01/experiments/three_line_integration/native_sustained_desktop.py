@@ -119,12 +119,10 @@ class SustainedDesktop(AsyncCase):
                                     handoff.update(retry_request=active["request"], retry_claim=current["claim"])
                                     if not current["claim"]["available"]:
                                         return chat("The desktop is unavailable under this grant.")
-                                    return chat(tools=[call({"op": "observe"})])
-                                if "retry_input" not in handoff:
-                                    state = json.loads(payload(calls)["stdout"])
-                                    self.assertEqual(state["focus"], target)
+                                    self.assertEqual(current["claim"]["generation"], observed["generation"])
                                     handoff["retry_input"] = active["request"]
-                                    return input_from(state)
+                                    return input_from(observed)
+                                return chat("The new request used the unchanged target observation.")
                             if tid in local and tid not in local_claims:
                                 current = presented_body(gate, provider, calls)
                                 local_claims[tid] = current["claim"]
@@ -247,7 +245,7 @@ class SustainedDesktop(AsyncCase):
                     desktop_actions.sort(key=lambda row: journal.events[row.ref]["seq"])
                     states = [row.data["state"] for row in desktop_actions]
                     if self.reelection:
-                        self.assertEqual(states, ["finished"] * (1 if revoke else 3))
+                        self.assertEqual(states, ["finished"] * (1 if revoke else 2))
                         handoff["actions"] = [dict(ref=row.ref, request=row.data["request"], rc=row.data["rc"])
                                               for row in desktop_actions]
                         self.assertNotIn(handoff["original_request"], [row["request"] for row in handoff["actions"]])

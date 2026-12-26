@@ -32,7 +32,7 @@ def score(rows):
                         and old["root"] == new["root"] and old["replay"] and new["replay"]),
             effects=(old["actual_input"] == ("" if revoked else "paired-input")
                      and new["old_input_after_observe"] == old["actual_input"] and new["replacement_input"] == ""
-                     and len(actions) == (1 if revoked else 3) and all(a["rc"] == 0 for a in actions)
+                     and len(actions) == (1 if revoked else 2) and all(a["rc"] == 0 for a in actions)
                      and ("retry_input" not in reelect if revoked else actions[-1]["request"] == reelect["retry_input"])
                      and row["old_budget_paused"] and not row["pending"] and row["external_model_calls"] == 0),
         )
