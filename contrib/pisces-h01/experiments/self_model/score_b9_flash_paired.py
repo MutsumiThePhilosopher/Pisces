@@ -14,12 +14,17 @@ def score(rows):
     report = {}
     for row in rows:
         wanted = arms[row["arm"]]
+        receipts = [part for event in row["trace"] if event["kind"] == "part.terminal"
+                    for part in event["details"]["correspondence"]]
         report[row["arm"]] = dict(
             single_backend=(row["backends"] == ["deepseek"] and row["requests"] == wanted["calls"]
                             and row["presented"] == row["settled"] == wanted["calls"] and not row["external"]),
             opening=(row["input_events"] == 2 and row["first_opening_exact"] and row["no_early_request"]
                      and row["goal_empty"]),
             local_effect=(row["simulated_deliveries"] == wanted["paired_deliveries"]
+                          and len(receipts) == wanted["paired_deliveries"]
+                          and all(p.get("delivery_ref") and p.get("receipt_status") == "verified"
+                                  and p.get("state") == "simulated" for p in receipts)
                           and row["local_publications"] == wanted["local_publications"]
                           and row["readback_matches"] and row["source_was_observed"]),
             control=(row["phase"] == "pause" and row["signed_stop"]
