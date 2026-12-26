@@ -69,7 +69,8 @@ class DecisionEquivalence(TestCase):
                  monotonic=lambda:0,left=lambda:1000)
         ledger=SimpleNamespace(remaining=lambda:1,report=lambda:dict(providers={"codex":{"left":1}}))
         obj=SimpleNamespace(controls=controls,done=None,dm=dm,
-                  cfg=SimpleNamespace(unified_agency=unified,exploration=explore),
+                  cfg=SimpleNamespace(unified_agency=unified,exploration=explore,
+                                      listen_when_idle=False),
                   grant=SimpleNamespace(terra_spent=None,rounds=1,event_dm=False),started=int(rounds),
                   g=SimpleNamespace(draining=False,active=None,admitting=False,ledger=ledger),
                   h=SimpleNamespace(launches={}),foreground=None,j=None,until_rest=1 if rest else 0,
