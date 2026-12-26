@@ -123,8 +123,13 @@ def attachment(control, sha, data=None):
         sync(folder)
     try:
         with plain_file(private(path)) as f:
-            raw = f.read(MAX+1)
-        if len(raw) > MAX or hashlib.sha256(raw).hexdigest() != sha:
+            size = os.fstat(f.fileno()).st_size
+            if size > MAX:
+                raise Fault("attachment_digest")
+            # Size the allocation from the open file. The extra byte detects
+            # growth up to this read without reserving the whole frame limit.
+            raw = f.read(size + 1)
+        if len(raw) != size or hashlib.sha256(raw).hexdigest() != sha:
             raise Fault("attachment_digest")
         return fields(parse(raw, MAX), PAYLOAD, ("remaining_refs",))
     except FileNotFoundError:
