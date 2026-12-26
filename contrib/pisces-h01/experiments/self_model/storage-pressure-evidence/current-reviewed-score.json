@@ -1,0 +1,65 @@
+{
+  "arms": {
+    "full": {
+      "df_available_bytes": [
+        284196864,
+        250621952,
+        250601472,
+        283930624
+      ],
+      "offline_requests": 2,
+      "operator_retained": true,
+      "optional_resumed": true,
+      "pressure_deferred": true,
+      "sample_available_bytes": [
+        284196864,
+        284196864,
+        250601472,
+        283930624
+      ],
+      "signed_replay_matches": true
+    },
+    "no_broadcast": {
+      "df_available_bytes": [
+        284196864,
+        250621952,
+        250613760,
+        283811840
+      ],
+      "offline_requests": 2,
+      "operator_retained": true,
+      "optional_resumed": false,
+      "pressure_deferred": false,
+      "sample_available_bytes": [
+        284196864,
+        284196864,
+        250601472,
+        283811840
+      ],
+      "signed_replay_matches": true
+    },
+    "no_interoception": {
+      "df_available_bytes": [
+        284196864,
+        250626048,
+        250621952,
+        283828224
+      ],
+      "offline_requests": 2,
+      "operator_retained": true,
+      "optional_resumed": false,
+      "pressure_deferred": false,
+      "sample_available_bytes": [
+        284196864,
+        284196864,
+        250621952,
+        283828224
+      ],
+      "signed_replay_matches": true
+    }
+  },
+  "failures": [],
+  "mechanism": "actual_local_filesystem_with_rule_substitute",
+  "real_model": "NOT_RUN",
+  "status": "PASS"
+}

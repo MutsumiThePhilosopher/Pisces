@@ -1,0 +1,64 @@
+{
+  "external_model_requests": 0,
+  "formal_A_E": "NOT_RUN",
+  "formal_CWM": "NOT_RUN",
+  "metrics": {
+    "current-reviewed": {
+      "elapsed": 52.639,
+      "sys": 12.219,
+      "user": 39.125
+    },
+    "failed_work_tree_placement": {
+      "elapsed": 21.482,
+      "sys": 5.307,
+      "user": 15.987
+    },
+    "prior_regression": {
+      "elapsed": 16.937,
+      "sys": 4.192,
+      "user": 12.356
+    },
+    "ps06": {
+      "holdout": {
+        "elapsed": 30.492,
+        "sys": 1.503,
+        "user": 28.172
+      },
+      "prepare": {
+        "elapsed": 2.352,
+        "sys": 0.312,
+        "user": 2.036
+      },
+      "verify": {
+        "elapsed": 12.1,
+        "sys": 0.06,
+        "user": 12.008
+      }
+    },
+    "public-cold": {
+      "elapsed": 53.446,
+      "sys": 12.757,
+      "user": 39.223
+    },
+    "stdlib": {
+      "holdout": {
+        "elapsed": 31.898,
+        "sys": 1.367,
+        "user": 29.878
+      },
+      "prepare": {
+        "elapsed": 0.725,
+        "sys": 0.3,
+        "user": 0.421
+      },
+      "verify": {
+        "elapsed": 25.359,
+        "sys": 0.92,
+        "user": 24.363
+      }
+    }
+  },
+  "operator_fill_bytes_per_run": 33554432,
+  "real_model": "NOT_RUN",
+  "tmpfs_capacity_bytes": 285212672
+}

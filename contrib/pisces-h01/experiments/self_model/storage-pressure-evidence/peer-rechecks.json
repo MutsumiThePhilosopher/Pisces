@@ -1,0 +1,32 @@
+{
+  "ps06": {
+    "checkpoints": {
+      "digest": "909ea8a054bd5747157a8280053f6a7adde8bc8aa332effd073361c61e36b3b5",
+      "round_trips": 384
+    },
+    "false_certificates": 0,
+    "independent_score_matches": true,
+    "pairwise_enclosures": 718848,
+    "sealed": {
+      "max_logical_active_bytes": 85740,
+      "sessions": 40
+    },
+    "strict": {
+      "ask": false,
+      "idle": false
+    }
+  },
+  "stdlib": {
+    "groups": 6,
+    "hidden_native_calls": 13824,
+    "historical_native_calls": 32256,
+    "history_groups": 6,
+    "independent_score_matches": true,
+    "literal_noninferiority_groups": 6,
+    "sealed": {
+      "max_logical_worker_bytes": 2144,
+      "sessions": 48
+    },
+    "strict_additive_groups": 0
+  }
+}
