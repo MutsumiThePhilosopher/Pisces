@@ -1,0 +1,13 @@
+test_no_broadcast (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_no_broadcast) ... ok
+test_no_competing_nominee (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_no_competing_nominee) ... ok
+test_normal_low (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_normal_low) ... ok
+test_rebound (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_rebound) ... ok
+test_stable_high (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_stable_high) ... ok
+test_sustained_drop (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_sustained_drop) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 199.536s
+
+OK
+Reaped 100 adopted children
+elapsed=200.087 user=146.447 sys=46.862

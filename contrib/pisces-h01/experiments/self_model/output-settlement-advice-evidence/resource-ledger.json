@@ -1,0 +1,43 @@
+{
+  "additional_cost_cny": 0,
+  "external_models": 0,
+  "network": "offline Linux namespaces",
+  "runs": {
+    "baseline": {
+      "elapsed_s": 99.186,
+      "kernel_s": 22.637,
+      "user_s": 74.087
+    },
+    "first_fixture": {
+      "elapsed_s": 103.3,
+      "kernel_s": 25.035,
+      "user_s": 76.24
+    },
+    "joint": {
+      "elapsed_s": 46.212,
+      "kernel_s": 10.502,
+      "user_s": 34.716
+    },
+    "new_controls": {
+      "elapsed_s": 109.778,
+      "kernel_s": 25.908,
+      "user_s": 81.696
+    },
+    "output_drift": {
+      "elapsed_s": 200.087,
+      "kernel_s": 46.862,
+      "user_s": 146.447
+    },
+    "panel": {
+      "elapsed_s": 128.71,
+      "kernel_s": 32.904,
+      "user_s": 96.415
+    },
+    "sustained": {
+      "elapsed_s": 161.305,
+      "kernel_s": 37.359,
+      "user_s": 122.546
+    }
+  },
+  "tmpfs_mib": 272
+}

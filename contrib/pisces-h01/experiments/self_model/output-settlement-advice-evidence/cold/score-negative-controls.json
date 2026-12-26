@@ -1,0 +1,26 @@
+{
+  "high_unprojected.optional_calls": {
+    "choice": false,
+    "effect": true,
+    "prior_election": true,
+    "settled": true
+  },
+  "low_projected.producer": {
+    "choice": true,
+    "effect": false,
+    "prior_election": true,
+    "settled": true
+  },
+  "low_unprojected.left": {
+    "choice": true,
+    "effect": true,
+    "prior_election": true,
+    "settled": false
+  },
+  "low_unprojected.output": {
+    "choice": true,
+    "effect": true,
+    "prior_election": true,
+    "settled": false
+  }
+}
