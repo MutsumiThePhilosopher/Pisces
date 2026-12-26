@@ -40,7 +40,8 @@ def score(path):
         digest = sha256(json.dumps({'view': json.dumps(row['observed'])}).encode()).hexdigest()
         check(result['output'] == rule['explicit'] and result['received'] and result['state'] == 'completed'
               and result['accounting'] == 'known' and row['digest'] == digest and row['observer'] == 'observer'
-              and row['readback'] and row['actions'] == row['published'] == 1
+              and row['readback'] and row['reading'].get('field') == 'view' and not row['errors']
+              and row['actions'] == len(history) + 1 and row['published'] == 1
               and row['booked'] == row['calls'] == len(history) + 1 and old['left'] == row['remaining'] == 3
               and shown['remaining'] == row['remaining'] - 1 and row['grant'] and row['stopped']
               and row['replay'] and not row['pending'] and row['external'] == row['alternate_calls'] == 0,
