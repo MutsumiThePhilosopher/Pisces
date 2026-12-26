@@ -1,0 +1,77 @@
+{
+  "bridge": "772bcafcf91793f3711b05b06af96cfbba0f9406035e9c6334e2c260872d5a76",
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Form-Action-v1.json": "bd3a824ad9734fefd1659e305c32cf0885f8d1e5de69bd46ee5e09dfa10088c5",
+    "nc/ni/PREREG/NI5-Shared-Receipt-v1.json": "589c859f46b95f496ed04b6c0da7c629854974c4d2a819030269a0622f1096ef",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/ni5_form_action_core.py": "1a07bac87190356e2a80e28db61b4bfd9495edb00e5a2f9e6ed79f0d5b110a4c",
+    "nc/ni/ni5_form_action_sim.py": "d7e9c6acd94cc8a7c17ce31070ba4a4fa650478bee74fe4f66994d911eb6a7d4",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_role_transfer_core.py": "70e2554b4a2be710b99a2fbaa1ba96f180fc8b7a2515ef15491ed29f2280eaeb",
+    "nc/ni/ni5_role_transfer_data.py": "2f3b1c2edea681769495a17b6d1cbba745508f872ba8d88fee16a74f03929eaa",
+    "nc/ni/ni5_shared_receipt.py": "3316fae480257eea3d1e0ef5e9015dd625200bf5cdb34f4f7829b05170836d45",
+    "nc/ni/ni5_shared_receipt_core.py": "625e09985a2b27076233e7dd97a30b1d6e54dc904525b92033850072af838a83",
+    "nc/ni/ni5_shared_receipt_data.py": "b48907684a1368399b914c71766fdfa1eaf632a23248074b32ef69c71426da62",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_slot_forecast_data.py": "7d0afa0965c1edfb7360ca3609baf1189c238bad216b036d8b65021953b790a1",
+    "nc/ni/verify_ni5_shared_receipt.py": "e1a41783032832349de62943f242b0c2396e0da03340db60822f35e76185882a"
+  },
+  "frozen_ns": 1798296775939422565,
+  "packages": {
+    "libxml2": [
+      2,
+      14,
+      6
+    ],
+    "libxslt": [
+      1,
+      1,
+      43
+    ],
+    "lxml": "6.1.1",
+    "numpy": "2.3.5",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "protocol": {
+    "acceptance": "The primary candidate is the context-factored writer with two role-activation filters. Per family, native engine and load, require actual acceptance gains >=0.06 and cost-adjusted gains >=0.04 over zero, matched swap and same-byte shuffled state with positive matched-pair 95% lower bounds and positive separate-seed directions. The exact-utility margin is -0.025 against each of the two exact controls; the no-interference margin is -0.025 against the pre-distractor freeze. Rebound is an independent-origin negative control. Report main minus both pooled writers, frozen target-only state, and exact control by every cell; all three rated capacity tiers must pass for a global stable claim. The 31-distractor run deliberately overflows the 25-context capacity and is reported separately. Probabilistic availability Brier and repeated asks are secondary outcomes.",
+    "batch": 16,
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 2557082,
+    "engines": [
+      "sqlite",
+      "xml"
+    ],
+    "families": [
+      "rename",
+      "extend",
+      "rebound"
+    ],
+    "loads": [
+      0,
+      7,
+      23,
+      31
+    ],
+    "model": "Existing two-round structural role signatures and existing NI-5 offer-to-presence transform. Ignore old source roles that are structurally tied. The primary writer factorizes the two offer-age channels by a 24-bit context cue and stores 25 fixed ten-byte numerical rows. Each row contains two membership projections of 24 and 32 bits for recent and older structurally unique roles, using three public structural coordinates per lane. Older rows are shifted out by recent writes. Pooled references share two four-row 32-counter lanes and update either the minimum buckets or all four. Every written context-role key has deterministic fixed numeric addresses for each projection seed. Compare the same-byte literal baseline retaining 85 latest distinct observed (context,role) compact fingerprint records with exact offer counts on retained keys, and a second exact baseline retaining the 85 smallest fixed priorities under an invertible 16-bit permutation. Both use the entire 256 B, including their padding. Freeze immediately after target write, before distractors. Swap only the matched target archive; identical distractors. Shuffle preserves each age lane bit count, row ownership, and byte capacity. Cost and action planner are inherited from NI5-Form-Action-v1.",
+    "pairs_per_cell": 32,
+    "persistent_bytes": 256,
+    "rated_loads": [
+      0,
+      7,
+      23
+    ],
+    "scope": "Independent synthetic renamed, extended and rebound worlds with real local SQLite insert constraints or lxml typed XML plus overlapping Schematron assertions. Two sides have byte-identical current cues and independently sampled archives and hidden values. Other contexts share source layout and have independent histories and distinct opaque context cues. The tested context is written first, with no target refresh. No production, GPU, APIs, raw archive at readout, online action, or genuine seven-day run.",
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "study": "NI5-Shared-Receipt-v1"
+  },
+  "seed_commitment": "876992c54b624805c7341b31fc82fb4ccc4feaaa6581d537d5ad3f4a89fe3814"
+}

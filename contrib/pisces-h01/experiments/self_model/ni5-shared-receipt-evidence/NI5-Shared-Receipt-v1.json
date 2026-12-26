@@ -1,0 +1,16 @@
+{
+  "study": "NI5-Shared-Receipt-v1",
+  "seeds": [101, 203, 307],
+  "pairs_per_cell": 32,
+  "loads": [0, 7, 23, 31],
+  "rated_loads": [0, 7, 23],
+  "families": ["rename", "extend", "rebound"],
+  "engines": ["sqlite", "xml"],
+  "persistent_bytes": 256,
+  "batch": 16,
+  "bootstrap_seed": 2557082,
+  "bootstrap_draws": 6000,
+  "acceptance": "The primary candidate is the context-factored writer with two role-activation filters. Per family, native engine and load, require actual acceptance gains >=0.06 and cost-adjusted gains >=0.04 over zero, matched swap and same-byte shuffled state with positive matched-pair 95% lower bounds and positive separate-seed directions. The exact-utility margin is -0.025 against each of the two exact controls; the no-interference margin is -0.025 against the pre-distractor freeze. Rebound is an independent-origin negative control. Report main minus both pooled writers, frozen target-only state, and exact control by every cell; all three rated capacity tiers must pass for a global stable claim. The 31-distractor run deliberately overflows the 25-context capacity and is reported separately. Probabilistic availability Brier and repeated asks are secondary outcomes.",
+  "scope": "Independent synthetic renamed, extended and rebound worlds with real local SQLite insert constraints or lxml typed XML plus overlapping Schematron assertions. Two sides have byte-identical current cues and independently sampled archives and hidden values. Other contexts share source layout and have independent histories and distinct opaque context cues. The tested context is written first, with no target refresh. No production, GPU, APIs, raw archive at readout, online action, or genuine seven-day run.",
+  "model": "Existing two-round structural role signatures and existing NI-5 offer-to-presence transform. Ignore old source roles that are structurally tied. The primary writer factorizes the two offer-age channels by a 24-bit context cue and stores 25 fixed ten-byte numerical rows. Each row contains two membership projections of 24 and 32 bits for recent and older structurally unique roles, using three public structural coordinates per lane. Older rows are shifted out by recent writes. Pooled references share two four-row 32-counter lanes and update either the minimum buckets or all four. Every written context-role key has deterministic fixed numeric addresses for each projection seed. Compare the same-byte literal baseline retaining 85 latest distinct observed (context,role) compact fingerprint records with exact offer counts on retained keys, and a second exact baseline retaining the 85 smallest fixed priorities under an invertible 16-bit permutation. Both use the entire 256 B, including their padding. Freeze immediately after target write, before distractors. Swap only the matched target archive; identical distractors. Shuffle preserves each age lane bit count, row ownership, and byte capacity. Cost and action planner are inherited from NI5-Form-Action-v1."
+}

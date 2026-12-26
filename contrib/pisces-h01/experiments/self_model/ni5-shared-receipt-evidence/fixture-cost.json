@@ -1,0 +1,173 @@
+{
+  "encoding_cpu_s": 13.772781727999995,
+  "samples": [
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 0,
+      "traced_core_work_peak_b": 408000,
+      "warm_batch_cpu_ns": 1418355
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1410137
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1584555
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1524303
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 0,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1447337
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1376766
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1470638
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1412034
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 0,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1430514
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1485439
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1496330
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1568782
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 0,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1394085
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1590083
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1518790
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1493408
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 0,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1525034
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1610053
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1777088
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1481380
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 0,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1425192
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 7,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1496678
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 23,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1423367
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 31,
+      "traced_core_work_peak_b": 407984,
+      "warm_batch_cpu_ns": 1414633
+    }
+  ]
+}
