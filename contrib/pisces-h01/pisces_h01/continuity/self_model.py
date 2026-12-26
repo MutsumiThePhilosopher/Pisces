@@ -148,6 +148,13 @@ def desktop_capability(g):
                 available=allowed is True and device.fault is None), device.permit.thread
 
 
+def storage_refusal_current(j, event):
+    limit = 2 * j.control.cfg["sample_interval_seconds"] * 1000
+    elapsed = int((j.monotonic() - j.zero) * 1000)
+    return (0 <= j.clock() - event["ingested"] <= limit
+            and 0 <= elapsed - event["elapsed_ms"] <= limit)
+
+
 def assess(g, opening, occupancy):
     j = g.j
     marker = (j.boot, j.epoch, j.grant)
@@ -212,9 +219,8 @@ def assess(g, opening, occupancy):
         roots.extend(operation["effect"].get("refs", ()))
     storage_refusals = {}
     if j._domain == "synthetic":
-        now = j.clock()
         for event, row in _recent_actions(g):
-            if 0 <= now - event["ingested"] <= interval and storage_refused(row.data):
+            if storage_refused(row.data) and storage_refusal_current(j, event):
                 storage_refusals.setdefault(row.data["thread"], row.ref)
         roots.extend(storage_refusals.values())
 

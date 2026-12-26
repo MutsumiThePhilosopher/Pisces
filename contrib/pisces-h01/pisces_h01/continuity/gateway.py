@@ -336,7 +336,7 @@ class Gateway:
                 if not found or found[2]!=part["refs"] or hashed(found[0])!=part["hash"]:
                     return False
         if self.cfg.h02_dynamics:
-            from .dynamics_view import DesktopSnapshotChanged, live as h02_live
+            from .dynamics_view import SelfSnapshotChanged, live as h02_live
             for part in unit.data["manifest"]["included"]:
                 if part["kind"] != "h02_state":
                     continue
@@ -344,7 +344,7 @@ class Gateway:
                     if not h02_live(self,part,e["thread"],unit.data["manifest"]["domains"],
                                     before_dispatch=unit.data.get("presented") is None):
                         return False
-                except DesktopSnapshotChanged:
+                except SelfSnapshotChanged:
                     if report_desktop_change:
                         raise
                     return False
@@ -652,10 +652,10 @@ class Gateway:
                 else:
                     task = asyncio.create_task(active.backend.run(p, active))
             except Rejected as exc:
-                from .dynamics_view import DesktopSnapshotChanged
-                local_desktop_change = (isinstance(exc, DesktopSnapshotChanged) and task is None
-                                        and "outer" not in (active.ticket or {}))
-                if local_desktop_change or loan and task is None and active.ticket is None:
+                from .dynamics_view import SelfSnapshotChanged
+                local_snapshot_change = (isinstance(exc, SelfSnapshotChanged) and task is None
+                                         and "outer" not in (active.ticket or {}))
+                if local_snapshot_change or loan and task is None and active.ticket is None:
                     # This branch has no adapter task or outer withdrawal obligation.
                     rec=bound_receipt(p,"rejected",reason="changed_before_send",activity=None,usage=None,calls=0)
                 elif not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):

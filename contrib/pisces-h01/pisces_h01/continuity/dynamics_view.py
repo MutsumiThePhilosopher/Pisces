@@ -11,7 +11,11 @@ from .stage import storage_refused, verified_publication
 SCHEMA="pisces.h02-view/1"
 
 
-class DesktopSnapshotChanged(Rejected):
+class SelfSnapshotChanged(Rejected):
+    """A captured self-model claim is no longer current at first presentation."""
+
+
+class DesktopSnapshotChanged(SelfSnapshotChanged):
     """The captured device capability changed before first presentation."""
 
 
@@ -142,9 +146,11 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         x=payload(g.j,refs[0],thread,allowed,include_self=include_self)
         if not x:return False
         data,n=x
+        snapshot = data.get("self_snapshot", {})
+        if part.get("storage_refusal_omitted") is True and not snapshot.pop("storage_refusal", None):
+            return False
         if hashed(data)!=part.get("hash") or view_lineage(data,n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
             return False
-        snapshot = data.get("self_snapshot", {})
         for key in ("publication", "storage_refusal"):
             if not (proof := snapshot.get(key)):
                 continue
@@ -160,7 +166,9 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
     except (ValueError,KeyError,TypeError):
         return False
     if include_self and before_dispatch:
-        from .self_model import desktop_capability
+        from .self_model import desktop_capability, storage_refusal_current
+        if (proof := snapshot.get("storage_refusal")) and not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
+            raise SelfSnapshotChanged("storage_refusal_expired")
         desktop, scope = desktop_capability(g)
         claimed = data["self_snapshot"]["instruments"]["desktop"]
         if claimed != _desktop_for_thread(desktop, scope, thread):
@@ -186,11 +194,19 @@ def present(g,thread,allowed,*,include_self=False):
     x=payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
     data,n=x
+    snapshot = data.get("self_snapshot", {})
+    omit_refusal = False
+    if proof := snapshot.get("storage_refusal"):
+        from .self_model import storage_refusal_current
+        if omit_refusal := not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
+            del snapshot["storage_refusal"]
     part=dict(kind="h02_state",thread=thread,refs=[row.ref],hash=hashed(data),
               lineage=view_lineage(data,n),domains=list(row.domains))
     if include_self:
         part["self_snapshot"] = True
+    if omit_refusal:
+        part["storage_refusal_omitted"] = True
     try:
         return (data,part) if live(g,part,thread,allowed,before_dispatch=True) else None
-    except DesktopSnapshotChanged:
+    except SelfSnapshotChanged:
         return None
