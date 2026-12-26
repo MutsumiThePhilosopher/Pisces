@@ -1,0 +1,13 @@
+{
+  "base": "88d8fb396a59334a02358eca7c1fb37a558100bd",
+  "arms": ["full", "no_interoception"],
+  "order": [[1, 2], [2, 1], [1, 2], [2, 1]],
+  "workers": 2,
+  "operations_per_worker": 2200000,
+  "minimum_faster_two_cpu_pairs": 3,
+  "minimum_median_speedup": 1.25,
+  "minimum_relative_mae_reduction_vs_one_cpu": 0.15,
+  "scope": "Linux with at least two permitted distinct physical cores and a measured visible quota of at least two CPUs. No affinity beyond the inherited allowed set and no cgroup changes.",
+  "prediction": "Use the mean per-worker CPU time of one fixed two-worker warmup, then freeze the estimated elapsed time for each identical job before it starts. The full arm divides total predicted CPU time by the signed H02 visible ceiling. The fixed comparison divides by one CPU for every phase. Removing interoception leaves identical physical work and no model prediction.",
+  "separation": "Real local CPU work, actual signed readings and cold replay. No actual model call, coverage outside this host, or scheduler promotion."
+}
