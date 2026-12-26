@@ -1,0 +1,12 @@
+{
+  "base": "b9683cb76f4c4274ee55dc806433b66b26236fad",
+  "grant_calls": 6,
+  "receive": 1024,
+  "arms": {
+    "max_unavailable": {"effort": "max", "alternate_efforts": ["high"], "alternate_roles": ["monolith"], "available": false, "denied": "unsupported_effort"},
+    "high_unavailable": {"effort": "high", "alternate_efforts": ["max"], "alternate_roles": ["monolith"], "available": false, "denied": "unsupported_effort"},
+    "high_supported": {"effort": "high", "alternate_efforts": ["high"], "alternate_roles": ["monolith"], "available": true, "denied": null},
+    "role_unavailable": {"effort": "max", "alternate_efforts": ["max"], "alternate_roles": ["responder"], "available": false, "denied": "export_denied"}
+  },
+  "scope": "Offline synthetic grant with a functional primary and a separate alternate. Check the ordinary H02 self-model, independent signed result file, existing gateway admission, and permits before and after trying the alternate. An unavailable choice cannot be reported as a usable permit solely because a quota exists. Do not change role, choice, effort or admission policy."
+}
