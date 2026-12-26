@@ -1,0 +1,15 @@
+{
+  "base": "9a5bcec20851547d0e91e0fc393452a4cb5e98bf",
+  "storage_fixture": "storage-pressure-protocol.json",
+  "normal_advance_ms": 1000,
+  "age_margin_ms": 1000,
+  "arms": {
+    "steady": {"first": "low", "presented": "low", "transport": 1},
+    "expired_before_compile": {"first": "unknown", "presented": "unknown", "transport": 1},
+    "superseded_before_compile": {"first": "unknown", "presented": "unknown", "transport": 1},
+    "resampled_before_compile": {"first": "roomy", "presented": "roomy", "transport": 1},
+    "expired_before_send": {"first": "low", "presented": "unknown", "transport": 0},
+    "expired_after_send": {"first": "low", "presented": "low", "transport": 1}
+  },
+  "score": "Use the actual signed independent scalar file observation, one real native publication, H01 sample reference with two ages, H02 provenance and accounting for the first booked unit. Known host numbers must become unknown when their sample is no longer the current authenticated sample at first presentation. Valid data and already presented input remain interpretable. Preserve signed history and no restart of authority."
+}
