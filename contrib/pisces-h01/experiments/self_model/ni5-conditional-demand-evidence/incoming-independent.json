@@ -1,0 +1,43 @@
+{
+  "actual_windows": 120,
+  "forecast_before_settlement": true,
+  "independent_return_formula": true,
+  "native_children": 1680,
+  "native_waves": 560,
+  "worlds": {
+    "packages": {
+      "byte_only_bound": 0.04126076601306826,
+      "byte_weight": 0.7,
+      "default_comparison": {
+        "combined_bytes": 0.01726655742120045,
+        "combined_reads": -0.04953917050691244,
+        "foreground_bytes": 0.02855867969676633,
+        "foreground_reads": -0.11731950844854071
+      },
+      "differing_windows": 60,
+      "engineering": "FAIL",
+      "independent_pairs": 20,
+      "maximum_joint_improvement": -0.007170357693151302,
+      "mean_different_paths": 76.8,
+      "read_only_bound": 0.0429147465437788,
+      "strict": "FAIL"
+    },
+    "stdlib": {
+      "byte_only_bound": 0.08420976608345719,
+      "byte_weight": 0.575,
+      "default_comparison": {
+        "combined_bytes": 0.028380898277374594,
+        "combined_reads": -0.06597873671044403,
+        "foreground_bytes": 0.03841974766376633,
+        "foreground_reads": -0.15259537210756724
+      },
+      "differing_windows": 60,
+      "engineering": "FAIL",
+      "independent_pairs": 20,
+      "maximum_joint_improvement": 0.023691233356906972,
+      "mean_different_paths": 20.75,
+      "read_only_bound": 0.04596622889305816,
+      "strict": "FAIL"
+    }
+  }
+}

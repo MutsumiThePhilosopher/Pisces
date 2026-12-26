@@ -1,0 +1,10 @@
+{
+  "closed_ns": 1798321884137354917,
+  "count": 560,
+  "files": {
+    "links.json": "d8ab3e290f9a3bdd070065949576033ae027204cf70bb28446f923749a5cca09",
+    "native.jsonl.gz": "a00d058fa8695f5a39ae8dd80be27f4b08860873df5d1ebfa82d410cd415dd42",
+    "runtime.jsonl.gz": "e339a13b7bb99fc39402472c567a7533a8e9ed51c4a47123d656ea890af3d7c2",
+    "settlement-open.json": "1b8ae63b3ef94a0b6ce7ce0b05e452e9abe0266889284b25e4463ed8f12fa36b"
+  }
+}

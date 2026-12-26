@@ -1,0 +1,24 @@
+{
+  "packages": {
+    "bound": {
+      "bytes_gain": -0.01369958933122997,
+      "joint": -0.007170357693151302,
+      "reads_gain": 0.008064516129032258,
+      "weight": 0.7
+    },
+    "distinct_real_demand": 20,
+    "pure_byte_capacity": 0.04126076601306826,
+    "pure_count_capacity": 0.0429147465437788
+  },
+  "stdlib": {
+    "bound": {
+      "bytes_gain": 0.02109446897538597,
+      "joint": 0.023691233356906972,
+      "reads_gain": 0.027204502814258912,
+      "weight": 0.575
+    },
+    "distinct_real_demand": 20,
+    "pure_byte_capacity": 0.08420976608345719,
+    "pure_count_capacity": 0.04596622889305816
+  }
+}

@@ -1,0 +1,182 @@
+{
+  "base": {
+    "catalog.json": "2f539e610f9d1aac2abe4530fed1520b75226112579bb2daa996c271ba99a621",
+    "freeze.json": "8edb83c61819aec60f198139249b72ee103ba6c89b56841e16da29cdfa8524cd",
+    "profile.npz": "c2aaf0582eecebede18016d0f0f497c8d275a6b7bda0d8c26b5434677d09a4db",
+    "stable-signature.json": "c50da2fcd9d98b9aeb407da1884eb94de826c5289ec66471d5c635dc852e4609"
+  },
+  "cfg": {
+    "archive_bytes": 64,
+    "atomic_blend": {
+      "packages": 0.0,
+      "stdlib": 0.15
+    },
+    "background_price": 0.3333333333333333,
+    "base": "NI5-Byte-Guard-v1.json",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 684803,
+    "capacity_quantum": 32,
+    "design": "Reuse the immutable public six-operation inventory, pair receipts and 64 B frozen triple posterior. The real return value of a native anchor operation contributes to a public numeric branch choice. The same anchor is run twice on the same value with opposite public orientations, causing distinct downstream native operation pairs where available. The third child runs an altered anchor parameter. The actual branch and resulting imports are unavailable to the cache allocator before its plan is locked. A branch-aware allocator averages the aligned catalog distributions of the two known alternative compositions under each numerical history hypothesis. Prior-only, swap, frozen, shuffle, literal, empty, same-history default-only and static zero byte/count/scalar guard arms have the same schedule, numeric slots, source identities and 32 KiB logical payload. Three isolated children share one prewarm. No prefetched body is retained across waves.",
+    "fallback_weights": [
+      0,
+      3000,
+      8000,
+      12000,
+      20000,
+      32000,
+      64000,
+      128000
+    ],
+    "gates": "Each environment must reach at least 80 percent actual source-read-set divergence on the controlled opposite-branch pair. Score positive read savings against each zero, swap and shuffle on both front axes with the inherited five-point gate, paired lower bound positive and all three seed directions positive. Same-capacity literal uses the inherited 2.5 point noninferiority margin. Separately test branch-aware versus same-posterior default-only: one of the two primary read axes improving with positive lower bound and positive seed directions, remaining front and total axes noninferior at 2.5 points. Treat combined costs, exact observed conditional-demand frontier and default-only forecast calibration separately. Original strict, true seven-day, production and PS06 are distinct.",
+    "index_bytes": 8,
+    "inventory_limit": 96,
+    "minimum_branch_divergence": 0.8,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "study": "NI5-Conditional-Demand-v1",
+    "target_variants": [
+      8819
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "parent": {
+    "catalog.jsonl.gz": "a323ab2c0bc2efff1558192fc32f39d4d9e4b4f4aa778afcb6275870595647cd",
+    "history.jsonl.gz": "c2e52385916bd27e61ff27ed35a12310d09b6fb2113bd0ff61de15b923a6af3f",
+    "inventory.json": "0d1d48613e244631fe803733e08d1d213494d8cc3ee380a330d9949ab9d48b7d",
+    "protocol.json": "286d4ac497953866ebe42b136c958bc80e076f636569a3e267eea1a7eb248870",
+    "verified.json": "58f208e15371b68fd98bfbcee85baa18ba25d7f329b221220776c1586956f690"
+  },
+  "sources": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Byte-Guard-v1.json": "73c9af24bbd66d0bc094653a1baa5d7eaec5161c4c9d757d1c0357f1370ce32f",
+    "nc/ni/PREREG/NI5-Cache-Hybrid-v1.json": "c38fe2a240f03e26cd662f03ab929ac0278ecdfab649de111bb4b1195f07f73e",
+    "nc/ni/PREREG/NI5-Conditional-Demand-v1.json": "7408dd1c4b60677b4b93c2e646ad8fd2f2d5049e6e92724c8cb4a19387e6d64c",
+    "nc/ni/PREREG/NI5-Native-Context-Atlas-v1.json": "fa570964d003a059764f7c26d397472edeebfd111d6c13ae3efa79bfa8adc389",
+    "nc/ni/PREREG/NI5-Native-Import-History-v1.json": "bbb1ece8f055e4aeb92cf608edb231030e8bbd7626edaa84873259485810acef",
+    "nc/ni/PREREG/NI5-Pair-Calibration-v1.json": "7ff363f843bdd3a863443ea3ac85171c00988079d41eb1b376f9e759c6ecbf41",
+    "nc/ni/PREREG/NI5-Shared-Native-Wave-v1.json": "fd98ea050a2674394779db1b78ef66bc3676a7feb277e9adc35c7a6798ca9055",
+    "nc/ni/PREREG/NI5-Sparse-Calibration-v1.json": "11da94ffc8f48085c7dfd80f3dba2c9bb2af924800c9af92f1c3b046003ccb63",
+    "nc/ni/PREREG/NI5-Triple-Transfer-v1.json": "7dfc27416bc07aba056ea286dc9ccdd5991a76affad3ac086fd9804b0c6dda56",
+    "nc/ni/ni5_byte_guard.py": "ec24a89ac6e8368149173cf58de9a46972b82fb714a164825a8dbb6c728c5294",
+    "nc/ni/ni5_byte_guard_worker.py": "9f115bb213724006944315e9d5a353bedfa0ee9c65771ab727136b1b25718194",
+    "nc/ni/ni5_cache_hybrid.py": "89e6d5ed6e2c14f52d420b09bb7d576038e62cb4ede2822755e557dfe5a37ff0",
+    "nc/ni/ni5_cache_hybrid_worker.py": "5b64c19db6be7c000e292059d76b1f95b97bb0d6ca19cb6ad359c2035d49d3db",
+    "nc/ni/ni5_cache_prefix_worker.py": "9eeef01fe453e152c1ac677b4275174dcf8edd148994f7fd5e0cd2f9cfe06a4c",
+    "nc/ni/ni5_conditional_demand.py": "9dd64b7d993e1d5ccf7cfc15dcf00188430f7b132c57a7540039254449daa723",
+    "nc/ni/ni5_conditional_demand_worker.py": "9ee372a27d1394f1e3d2c2f73629fad309fac6985a546dc982ba99004f955418",
+    "nc/ni/ni5_git_byte_retention.py": "5fe507c1037a631e0ac6e77c060f0df3f147f60c01743b4886d85014fd002706",
+    "nc/ni/ni5_git_count_sketch.py": "0bf931fa119728f0ea40274cefa85378f0b636c287ea4fa474ee620480b8cd23",
+    "nc/ni/ni5_git_count_sketch_core.py": "70e6a490bf07bb1211969c6e19d9f96cdc4a1493c33dd15cc5392b5e60526cb0",
+    "nc/ni/ni5_git_retention_core.py": "130597ac62bdfa3c3bdf833ea71b5c2fda7002f557b2b08f19b047c62b62501a",
+    "nc/ni/ni5_native_context_atlas.py": "d5b64daa72daa316ed77c84c46ab9ba3eb02471dd787e8387a920b2b7aa575c5",
+    "nc/ni/ni5_native_context_atlas_core.py": "4f62463426102995752b78dad96b5227793179aa0cb7aaee6bcdf6f658527d1c",
+    "nc/ni/ni5_native_context_worker.py": "ef9e8763632d688f2ac11e099d5da5dfaf1f364b6b4efc4d08ddf630c7ba3b50",
+    "nc/ni/ni5_native_import_history.py": "dc20f6a911b63a67e61053279bec4616f4937ed3e0d38d8fb51da99e9fd591d3",
+    "nc/ni/ni5_native_import_history_core.py": "9309593c73cbe70a64cb24aea043e809e97d48a897bd27841a7c430b479f906b",
+    "nc/ni/ni5_native_import_worker.py": "8d23e8983e4555007947ae04b4e184db0ff1b9ca15480f03f4dcb1a4fa9d12b4",
+    "nc/ni/ni5_packed_native_import.py": "26c1e76bc30c77e5bf5284845e29a0194f960c1326e992e2b3ce6e696b759d78",
+    "nc/ni/ni5_pair_calibration.py": "7bb09f49bd19ef9e1820e2faf4cdef5952e3d814c8c18f6d159c87e4d080259a",
+    "nc/ni/ni5_pair_calibration_core.py": "ab7ee161eff1228b4fa1afdf97d268ec675e2eea2bac1149be1bb0c35b65491a",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_shared_native_core.py": "04529000294d28d1ff9d711043698624e51bd37b771949a2d6d44a0957260e37",
+    "nc/ni/ni5_shared_native_wave.py": "d77e427cac158ff6dc620c6bc85ce61ce3161ada72e24e9d5262092183a5abdb",
+    "nc/ni/ni5_shared_native_worker.py": "3962417946a5b3fd04f460d587fa90736582196214ab516d0a8015e5beb30039",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_sparse_calibration.py": "78b8d91dfec4ec67ca1baff8882c98c22a6e3853c3a1d17385c6d538845a1e88",
+    "nc/ni/ni5_triple_transfer.py": "621b4a3ef4973ba80318b6af014e4537fae2f2383a702a69c4b419ea4fcbac15",
+    "nc/ni/ni5_triple_transfer_core.py": "983f4e7ce7ceee412ccb71866e2b0b0056c6bbc638f52beb6b15385bdcb66570",
+    "nc/ni/ni5_triple_transfer_worker.py": "2e76ea2335c1977c2fea367585f1dc0bb43f6767bad09bc39bda4e3d35cabc81",
+    "nc/ni/ni5_wide_native_core.py": "e947b40ccf7489170a7cbcf66f3f0f08949ace52032065d8d36857a606d9a92a",
+    "nc/ni/ni5_wide_native_planner.py": "720bfe7aec5f6ce09f50556dc7d4feee9919fc088ebab038140a1cc9d369bd44",
+    "nc/ni/ps06_particle_belief.py": "3207e556dfa748c7dc7c88be0b614e2028b0a909cfd12173b8d11907b8be3173",
+    "nc/ni/ps06_particle_belief_core.py": "de92b6ee0f20f48c4b885dd65cf40363cd21c4e8b44111b926f8b8b0ddcc414d",
+    "nc/ni/verify_ni5_byte_guard.py": "6ce4da99d917463093a926a5efedc9edb2ed15c7c790953eeeb6a19c04db9faf",
+    "nc/ni/verify_ni5_cache_hybrid.py": "c69b058104500e5f065d305537f75b8372f3b0ba924a671c827edba563bd5687",
+    "nc/ni/verify_ni5_conditional_demand.py": "57b08f3e7c676e95696502d5be0976e30863821c85e0e5383178a0a7d2c46806",
+    "nc/ni/verify_ni5_native_context_atlas.py": "5b1488eb9465ad1c618ba36a712cb7be98cda225604ffaea7b5ea152f810580e",
+    "nc/ni/verify_ni5_native_import_history.py": "d1ec4b8595a292178fcb337bf94b8c8d34eeea9230ae0106b467f31bc5d4617d",
+    "nc/ni/verify_ni5_pair_calibration.py": "77a9b96e37d850c00616bb7d99ca799b9ac221dc9168c5e2d0b94cb05f79f5d3",
+    "nc/ni/verify_ni5_shared_native_wave.py": "ee397d166c92a8c2c123f5b0a554bf454bdf21d56722ac496b95fcbab62ee12a",
+    "nc/ni/verify_ni5_sparse_calibration.py": "5114efdd3d2176d54df7a821ff563bfceb55254ae3d69e7a9ad4cf76267ae054",
+    "nc/ni/verify_ni5_triple_transfer.py": "83889577f2d01339afe3c563432ed2ef56529791e3c61e47fdfa6082d8410145"
+  },
+  "versions": {
+    "PyYAML": "6.0.3",
+    "attrs": "26.1.0",
+    "numpy": "2.3.5",
+    "packaging": "26.3",
+    "pydantic": "2.13.4",
+    "pydantic-core": "2.46.4",
+    "python": "3.12.14",
+    "python-dateutil": "4.0.0",
+    "scipy": "1.17.0",
+    "yarl": "1.25.1"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "packages": {
+    "conditional_cells_with_nonconstant_reads": 1536,
+    "different_branch_source_sets": 20,
+    "different_native_returns": 20,
+    "directed_branch0_only_paths": 774,
+    "unique_branch_source_sets": 20,
+    "unique_public_windows": 20
+  },
+  "stdlib": {
+    "conditional_cells_with_nonconstant_reads": 415,
+    "different_branch_source_sets": 20,
+    "different_native_returns": 20,
+    "directed_branch0_only_paths": 190,
+    "unique_branch_source_sets": 20,
+    "unique_public_windows": 20
+  }
+}
