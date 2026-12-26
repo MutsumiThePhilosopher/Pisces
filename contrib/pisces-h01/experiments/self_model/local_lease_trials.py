@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from shlex import quote
 
-from continuity_fixture import invoke
+from continuity_fixture import Provider, invoke
 from test_managed_native import bash
 from test_workspace import continuity
 
@@ -136,6 +136,8 @@ class LocalLeaseTrials(ResearchFixture):
         modes = [True, False] if arm == 'explicit_new_lease' else [arm != 'ordinary']
         for local_only in modes:
             options = config('full')
+            alternate, = options['extra']
+            options['extra'] = (Provider(replace(alternate.profile, limit=PLAN['permits'])),)
             options.update(calls=PLAN['permits'], scheduling=replace(options['scheduling'], self_lab=False,
                                                                     h02_local_only=local_only))
             async with self.env(journal=journal, clock=time, **options) as (_, target, gate, provider):
