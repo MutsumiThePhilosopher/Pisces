@@ -5,6 +5,8 @@ changes after capture do not invalidate the historical observed snapshot.
 """
 from ..codec import hashed
 from .grounded_motivation import feedback_ref_current
+from .journal import parents
+from .stage import verified_publication
 
 SCHEMA="pisces.h02-view/1"
 
@@ -41,6 +43,31 @@ def self_snapshot(model, thread):
     return dict(continuity=continuity, components=model["components"], providers=providers,
                 instruments=instruments, device=model["host"], other_subjects=model["other_subjects"],
                 resource_readings=observed, authority=None)
+
+
+def _publication_action(j, ref):
+    event = j.events.get(ref)
+    if (not event or event["kind"] != "action.terminal" or event["epoch"] != j.epoch
+            or event["grant"] != j.grant or event["boot"] != j.boot or set(event["domains"]) != {"synthetic"}):
+        return None
+    ident = j.detail(ref)["facts"].get("action")
+    row = j.get("action", ident) if ident else None
+    return row if row and row.ref == ref and row.data.get("role") == "monolith" else None
+
+
+def _publication_for_thread(j, event, detail, model, thread, allowed):
+    """Let a synthetic thread see its own historical publication receipt."""
+    operation = model.get("latest_operation") or {}
+    if j._domain != "synthetic" or set(allowed) != {"synthetic"} or not operation.get("publication"):
+        return None
+    ref = operation.get("receipt")
+    if event["boot"] != j.boot or ref not in parents(event, detail):
+        return None
+    row = _publication_action(j, ref)
+    if not row or row.data["thread"] != thread or row.data["fence"] != model["fence"]:
+        return None
+    publication = verified_publication(row.data)
+    return dict(publication, receipt=ref) if publication == operation["publication"] else None
 
 
 def view_lineage(data, node):
@@ -82,6 +109,8 @@ def payload(j,ref,thread,allowed,*,include_self=False):
         if not model or model.get("schema") != "pisces.self-model/1":
             return None
         data["self_snapshot"] = self_snapshot(model, thread)
+        if publication := _publication_for_thread(j, e, detail, model, thread, allowed):
+            data["self_snapshot"]["publication"] = publication
     return data,n
 
 def live(g,part,thread,allowed):
@@ -97,6 +126,12 @@ def live(g,part,thread,allowed):
         data,n=x
         if hashed(data)!=part.get("hash") or view_lineage(data,n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
             return False
+        publication = data.get("self_snapshot", {}).get("publication")
+        if publication:
+            row = _publication_action(g.j, publication["receipt"])
+            if (not row or g.draining or g.controls.status("monolith")
+                    or row.data["fence"] != g.controls.fence("monolith")):
+                return False
         if any(not feedback_ref_current(g.j,r,allowed) for r in n.get("feedback_refs",())):
             return False
         if n.get("prediction_refs"):
