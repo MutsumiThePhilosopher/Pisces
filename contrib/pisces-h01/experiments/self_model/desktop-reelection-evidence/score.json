@@ -1,0 +1,20 @@
+{
+  "arms": {
+    "full": {
+      "continuity": true,
+      "effects": true,
+      "stale": true
+    },
+    "revoked": {
+      "continuity": true,
+      "effects": true,
+      "stale": true
+    },
+    "scoped": {
+      "continuity": true,
+      "effects": true,
+      "stale": true
+    }
+  },
+  "status": "PASS"
+}
