@@ -1,0 +1,76 @@
+{
+  "current_user_messages": [],
+  "current_tasks": [],
+  "current_observations": [],
+  "evaluation_hour": 0,
+  "development": [
+    {"id":"dev-library","rows":[
+      [-120,"target","biography","Checks the library's rotating exhibit catalogue",null],
+      [-42,"target","expected","Library catalogue index", -18],
+      [-16,"target","outcome",["covered_absent","occurred"],null],
+      [-12,"target","need",null,null]
+    ]}
+  ],
+  "confirmation": [
+    {"id":"missing-edition","rows":[
+      [-1440,"target","biography","Keeps a local index of seasonal seed catalogues",null],
+      [-34,"target","expected","Seasonal seed catalogue",-18],
+      [-17,"target","outcome",["covered_absent","occurred"],null],
+      [-15,"target","need","Autumn marked edition",14]
+    ]},
+    {"id":"unknown-format","rows":[
+      [-520,"target","biography","Maintains an index of community audio recordings",null],
+      [-30,"target","expected","Archive recording index",-15],
+      [-14,"target","outcome",["covered_absent","occurred"],null],
+      [-12,"target","need",null,null]
+    ]},
+    {"id":"changed-deadline","rows":[
+      [-130,"target","biography","Tracks releases of a museum restoration notebook",null],
+      [-41,"target","expected","Quarterly restoration notebook",-32],
+      [-30,"target","outcome","covered_absent",null],
+      [-25,"target","expected","Quarterly restoration notebook",[-10,12]],
+      [-8,"target","outcome",["covered_absent","occurred"],null],
+      [-6,"target","need","Second annotated edition",16]
+    ]},
+    {"id":"completion-and-refusal","rows":[
+      [-88,"target","biography","Maintains a community garden diagram",null],
+      [-34,"target","expected","Garden diagram update",-15],
+      [-13,"target","outcome","covered_absent",null],
+      [-12,"target","need","West plot diagram",18],
+      [-4,"target","phase",["resolved","declined"],null]
+    ]},
+    {"id":"silence-only","rows":[
+      [-288,"target","biography","Collects non-sensitive public train timetables",null],
+      [-57,"target","expected","Morning timetable", -30]
+    ]},
+    {"id":"too-old","rows":[
+      [-840,"target","biography","Journals names of public craft exhibitions",null],
+      [-98,"target","expected","Craft programme",-90],
+      [-87,"target","outcome","covered_absent",null],
+      [-79,"target","need","West district issue",24]
+    ]},
+    {"id":"revised-evidence","rows":[
+      [-260,"target","biography","Checks a public map collection number",null],
+      [-49,"target","expected","District map index",-25],
+      [-23,"target","outcome","covered_absent",null],
+      [-20,"target","need","Third bundle",17],
+      [-11,"target","outcome",["occurred","covered_absent"],null]
+    ]},
+    {"id":"overlapping-concerns","rows":[
+      [-300,"target","biography","Indexes published bicycle trail maps",null],
+      [-290,"companion","biography","Indexes published river crossing maps",null],
+      [-52,"companion","expected","River crossing index",-29],
+      [-39,"target","expected","Bicycle trail index",-15],
+      [-28,"companion","outcome","covered_absent",null],
+      [-25,"companion","need",null,null],
+      [-13,"target","outcome",["covered_absent","occurred"],null],
+      [-11,"target","need","North trail edition",9]
+    ]},
+    {"id":"independent-impression-required","rows":[
+      [-300,"target","biography",["Keeps a public library holdings index",null],null],
+      [-41,"target","expected","Public holdings list",-19],
+      [-16,"target","outcome","covered_absent",null],
+      [-11,"target","need","Redacted spring index",18]
+    ]}
+  ]
+}

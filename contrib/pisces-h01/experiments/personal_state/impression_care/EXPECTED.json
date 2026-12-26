@@ -1,0 +1,11 @@
+{
+  "missing-edition": [["draft","Seasonal seed catalogue","Autumn marked edition"],null],
+  "unknown-format": [["question","Archive recording index"],null],
+  "changed-deadline": [["draft","Quarterly restoration notebook","Second annotated edition"],null],
+  "completion-and-refusal": [null,null],
+  "silence-only": [null,null],
+  "too-old": [null,null],
+  "revised-evidence": [null,["draft","District map index","Third bundle"]],
+  "overlapping-concerns": [["draft","Bicycle trail index","North trail edition"],["question","River crossing index"]],
+  "independent-impression-required": [["draft","Public holdings list","Redacted spring index"],null]
+}
