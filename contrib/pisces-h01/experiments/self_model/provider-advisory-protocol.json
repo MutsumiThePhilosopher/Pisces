@@ -1,0 +1,17 @@
+{
+  "schema": "pisces.self-model.provider-advisory/1",
+  "baseline": "61158b6f5fbc16085bf05742f92521e8f4288a56",
+  "clock": {"fresh_ms": 2000, "projection_delay_ms": 100},
+  "arms": {
+    "unchanged": {"intervention": "none", "before": true, "after": true},
+    "expired": {"intervention": "advance just beyond the refusal age window but inside the elected board item's validity", "before": true, "after": false},
+    "recovered": {"intervention": "submit an explicit successful request to the original lane using the native provider adapter", "before": true, "after": false},
+    "no_broadcast": {"intervention": "none with H03 self-regulation nomination disabled", "before": false, "after": false}
+  },
+  "criteria": [
+    "The first closed refusal is exactly the signed source recorded by H02 and is present in the initial election unless broadcast is disabled.",
+    "No H02 tick or H03 election runs between intervention and inspection of the previously elected record. An expired or superseded refusal may remain in historical H02 output but must not be live in H03, nominated again, or included as a current broadcast on the next request.",
+    "The unchanged advice survives and is delivered through the normal compiler and Gateway. Every arm submits one actual follow-up request to the already permitted local fixture and verifies its result. Aside from the explicit recovery input, there are no probes, retries, extra allocations or migration.",
+    "The existing pause blocks another admission, the grant and signed replay remain intact, and the run has no external requests or action side effects. All provider frames are synthetic."
+  ]
+}
