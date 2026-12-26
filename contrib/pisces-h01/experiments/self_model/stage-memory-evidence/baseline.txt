@@ -1,0 +1,41 @@
+test_file_size_links_and_concurrent_length_change (experiments.self_model.stage_memory_trials.StageMemory.test_file_size_links_and_concurrent_length_change) ...
+  test_file_size_links_and_concurrent_length_change (experiments.self_model.stage_memory_trials.StageMemory.test_file_size_links_and_concurrent_length_change) (size=32) ... FAIL
+  test_file_size_links_and_concurrent_length_change (experiments.self_model.stage_memory_trials.StageMemory.test_file_size_links_and_concurrent_length_change) (size=8) ... FAIL
+test_revoked_publication_keeps_the_old_file (experiments.self_model.stage_memory_trials.StageMemory.test_revoked_publication_keeps_the_old_file) ... ok
+test_small_file_read_and_publication_under_actual_limit (experiments.self_model.stage_memory_trials.StageMemory.test_small_file_read_and_publication_under_actual_limit) ... FAIL
+
+======================================================================
+FAIL: test_file_size_links_and_concurrent_length_change (experiments.self_model.stage_memory_trials.StageMemory.test_file_size_links_and_concurrent_length_change) (size=32)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "contrib/pisces-h01/experiments/self_model/stage_memory_trials.py", line 116, in test_file_size_links_and_concurrent_length_change
+    with self.assertRaisesRegex(Rejected, "file_readset_changed"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Rejected not raised
+
+======================================================================
+FAIL: test_file_size_links_and_concurrent_length_change (experiments.self_model.stage_memory_trials.StageMemory.test_file_size_links_and_concurrent_length_change) (size=8)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "contrib/pisces-h01/experiments/self_model/stage_memory_trials.py", line 116, in test_file_size_links_and_concurrent_length_change
+    with self.assertRaisesRegex(Rejected, "file_readset_changed"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Rejected not raised
+
+======================================================================
+FAIL: test_small_file_read_and_publication_under_actual_limit (experiments.self_model.stage_memory_trials.StageMemory.test_small_file_read_and_publication_under_actual_limit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "contrib/pisces-h01/experiments/self_model/stage_memory_trials.py", line 77, in test_small_file_read_and_publication_under_actual_limit
+    self.assertEqual(outcome, "read_and_replaced")
+AssertionError: 'allocation_error' != 'read_and_replaced'
+- allocation_error
++ read_and_replaced
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.006s
+
+FAILED (failures=3)
+Reaped 0 adopted children
+elapsed=0.342 user=0.265 sys=0.077

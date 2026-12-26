@@ -1,0 +1,10 @@
+test_expires_after_present (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_present) ... ok
+test_expires_after_reserve (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_reserve) ... ok
+test_fresh (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_fresh) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 52.599s
+
+OK
+Reaped 35 adopted children
+elapsed=53.013 user=38.311 sys=11.285

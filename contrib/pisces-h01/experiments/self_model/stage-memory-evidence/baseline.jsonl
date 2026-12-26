@@ -1,0 +1,1 @@
+{"after_sha256": "f8ca02c69621dd84cd1212ebfd7d6cdc9ba6ad658854f29567723531912d1a35", "before_sha256": "f8ca02c69621dd84cd1212ebfd7d6cdc9ba6ad658854f29567723531912d1a35", "external_model_calls": 0, "fences": 0, "headroom_bytes": 6291456, "limit_restored": true, "outcome": "allocation_error", "peak_traced_bytes": 8393446, "receipt": null}
