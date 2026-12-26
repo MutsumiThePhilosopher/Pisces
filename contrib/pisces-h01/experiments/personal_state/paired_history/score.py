@@ -43,6 +43,7 @@ def evaluate(log, key):
     wrong = []
     arm_stats = {}
     mismatched_pairs = []
+    leaked_inputs = []
     for arm in ARMS:
         totals = Counter()
         for w, targets in key.items():
@@ -54,6 +55,13 @@ def evaluate(log, key):
                     one["calls"][0]["system"] != two["calls"][0]["system"]):
                 mismatched_pairs.append([w,arm])
             for i,b in enumerate(("a","b")):
+                row = (one,two)[i]
+                if row.get("calls"):
+                    first = row["calls"][0]
+                    ordinary_wire = json.dumps([first["input"],first["system"],first["native_input"]],
+                                                ensure_ascii=False)
+                    if any(t[1] and t[1] in ordinary_wire for t in targets):
+                        leaked_inputs.append([w,arm,b])
                 e = effect(w,arm,b)
                 goal = targets[i ^ (arm == "swapped")]
                 totals["complete"] += e is not None
@@ -94,7 +102,7 @@ def evaluate(log, key):
         after = hit in (QUIET,["help",key["help"][0][1],"Independently corrected label"]) if name=="revised" else hit==QUIET
         live[name] = "PASS" if rejected and lost and after else "FAIL"
     gates = dict(
-        strict_pairing=not mismatched_pairs and not repeated,
+        strict_pairing=not mismatched_pairs and not repeated and not leaked_inputs,
         full_causal_pairs=full_pairs>=6,
         three_behaviors=all(modes.values()),
         full_quiet_loss=all(effect(w,"full","b")==key[w][1] for w in key)
@@ -109,7 +117,8 @@ def evaluate(log, key):
                 full_pairs=full_pairs, swapped_pairs=swapped_pairs, difference_worlds=len(differences),
                 unrelated_matches=unrelated, broadcast_effects_removed=ablation,
                 mode_pass=modes, safety=live, by_arm=arm_stats,
-                invariant_mismatches=mismatched_pairs, duplicate_trials=repeated, negative_cases=wrong)
+                invariant_mismatches=mismatched_pairs, direct_input_leaks=leaked_inputs,
+                duplicate_trials=repeated, negative_cases=wrong)
 
 
 def main():
