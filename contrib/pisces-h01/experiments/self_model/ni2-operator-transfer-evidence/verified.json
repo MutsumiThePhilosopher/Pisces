@@ -1,0 +1,2132 @@
+{
+  "action_counts": 62208,
+  "cells": {
+    "numpy_quartile/replacement/recent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.20804690462458866,
+          "installed_success": 0.4351851851851852,
+          "probe_rate": 1.0,
+          "utility": -0.3930092592592593
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.20804690462458866,
+          "installed_success": 0.4351851851851852,
+          "probe_rate": 1.0,
+          "utility": -0.3930092592592593
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.40880729186801634,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.665
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.32260818454347084,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.586875
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.20804690462458866,
+          "installed_success": 0.4351851851851852,
+          "probe_rate": 1.0,
+          "utility": -0.3930092592592593
+        },
+        "raw": {
+          "absent_reject": 0.412037037037037,
+          "brier": null,
+          "installed_success": 0.2638888888888889,
+          "probe_rate": 0.5879629629629629,
+          "utility": -0.22606481481481483
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.20804690462458866,
+          "installed_success": 0.10648148148148147,
+          "probe_rate": 1.0,
+          "utility": -0.5984490740740741
+        },
+        "support_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.20804690462458866,
+          "installed_success": 0.4351851851851852,
+          "probe_rate": 1.0,
+          "utility": -0.3930092592592593
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.33275462962962965,
+          "lo": 0.21122685185185186,
+          "mean": 0.27199074074074076
+        },
+        "full_swap": {
+          "hi": 0.2719907407407407,
+          "lo": 0.11574074074074076,
+          "mean": 0.19386574074074076
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.11214641203703712,
+          "lo": -0.22599826388888886,
+          "mean": -0.16694444444444445
+        },
+        "shuffled": {
+          "hi": 0.2864583333333333,
+          "lo": 0.12152777777777778,
+          "mean": 0.20543981481481483
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": -0.2922453703703704,
+          "lo": -0.41377314814814814,
+          "mean": -0.35300925925925924
+        }
+      }
+    },
+    "numpy_quartile/replacement/recent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.26874473600443516,
+          "installed_success": 0.43981481481481477,
+          "probe_rate": 1.0,
+          "utility": -0.39011574074074074
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.26874473600443516,
+          "installed_success": 0.43981481481481477,
+          "probe_rate": 1.0,
+          "utility": -0.39011574074074074
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.4244665235208246,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.665
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3574718586705658,
+          "installed_success": 0.09722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.6042361111111112
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.26874473600443516,
+          "installed_success": 0.43981481481481477,
+          "probe_rate": 1.0,
+          "utility": -0.39011574074074074
+        },
+        "raw": {
+          "absent_reject": 0.27314814814814814,
+          "brier": null,
+          "installed_success": 0.2916666666666667,
+          "probe_rate": 0.7268518518518517,
+          "utility": -0.30106481481481484
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.27887456572382474,
+          "installed_success": 0.1111111111111111,
+          "probe_rate": 1.0,
+          "utility": -0.5955555555555556
+        },
+        "support_swap": {
+          "absent_reject": 0.03240740740740741,
+          "brier": 0.2598894394848222,
+          "installed_success": 0.4305555555555556,
+          "probe_rate": 1.0,
+          "utility": -0.37969907407407405
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.33564814814814814,
+          "lo": 0.2170138888888889,
+          "mean": 0.27488425925925924
+        },
+        "full_swap": {
+          "hi": 0.28935185185185186,
+          "lo": 0.13599537037037038,
+          "mean": 0.21412037037037038
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.05314351851851858,
+          "lo": -0.13037037037037036,
+          "mean": -0.08905092592592594
+        },
+        "shuffled": {
+          "hi": 0.28935185185185186,
+          "lo": 0.11574074074074076,
+          "mean": 0.20543981481481483
+        },
+        "support_swap": {
+          "hi": 0.029513888888888888,
+          "lo": -0.050347222222222224,
+          "mean": -0.010416666666666664
+        },
+        "zero": {
+          "hi": -0.28935185185185186,
+          "lo": -0.40798611111111116,
+          "mean": -0.35011574074074076
+        }
+      }
+    },
+    "numpy_quartile/replacement/silent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.21103434020145825,
+          "installed_success": 0.4074074074074074,
+          "probe_rate": 1.0,
+          "utility": -0.4103703703703704
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.21103434020145825,
+          "installed_success": 0.4074074074074074,
+          "probe_rate": 1.0,
+          "utility": -0.4103703703703704
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.40756372214589276,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.665
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3312451952603387,
+          "installed_success": 0.12962962962962962,
+          "probe_rate": 1.0,
+          "utility": -0.5839814814814814
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.21103434020145825,
+          "installed_success": 0.4074074074074074,
+          "probe_rate": 1.0,
+          "utility": -0.4103703703703704
+        },
+        "raw": {
+          "absent_reject": 0.287037037037037,
+          "brier": null,
+          "installed_success": 0.30092592592592593,
+          "probe_rate": 0.7129629629629629,
+          "utility": -0.2860416666666667
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.21103434020145825,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.586875
+        },
+        "support_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.21103434020145825,
+          "installed_success": 0.4074074074074074,
+          "probe_rate": 1.0,
+          "utility": -0.4103703703703704
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.31828703703703703,
+          "lo": 0.19675925925925927,
+          "mean": 0.25462962962962965
+        },
+        "full_swap": {
+          "hi": 0.2459490740740741,
+          "lo": 0.10127314814814815,
+          "mean": 0.1736111111111111
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.0806712962962963,
+          "lo": -0.17217592592592595,
+          "mean": -0.12432870370370369
+        },
+        "shuffled": {
+          "hi": 0.2604166666666667,
+          "lo": 0.09259259259259262,
+          "mean": 0.17650462962962962
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": -0.306712962962963,
+          "lo": -0.42824074074074076,
+          "mean": -0.3703703703703704
+        }
+      }
+    },
+    "numpy_quartile/replacement/silent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false,
+        "support_causal": false,
+        "transferred_veto": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.2753357448036265,
+          "installed_success": 0.337962962962963,
+          "probe_rate": 1.0,
+          "utility": -0.4537731481481482
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.2753357448036265,
+          "installed_success": 0.337962962962963,
+          "probe_rate": 1.0,
+          "utility": -0.4537731481481482
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.42748991685063437,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.665
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3681999638335891,
+          "installed_success": 0.12037037037037036,
+          "probe_rate": 1.0,
+          "utility": -0.5897685185185185
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.2753357448036265,
+          "installed_success": 0.337962962962963,
+          "probe_rate": 1.0,
+          "utility": -0.4537731481481482
+        },
+        "raw": {
+          "absent_reject": 0.2638888888888889,
+          "brier": null,
+          "installed_success": 0.25462962962962965,
+          "probe_rate": 0.7361111111111112,
+          "utility": -0.3303703703703704
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.2797983103153516,
+          "installed_success": 0.15740740740740738,
+          "probe_rate": 1.0,
+          "utility": -0.5666203703703704
+        },
+        "support_swap": {
+          "absent_reject": 0.08333333333333333,
+          "brier": 0.2630655963113214,
+          "installed_success": 0.3194444444444444,
+          "probe_rate": 1.0,
+          "utility": -0.4236805555555556
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.2662037037037037,
+          "lo": 0.15625,
+          "mean": 0.21122685185185186
+        },
+        "full_swap": {
+          "hi": 0.20254629629629634,
+          "lo": 0.06655092592592593,
+          "mean": 0.13599537037037038
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.07956018518518519,
+          "lo": -0.1705138888888889,
+          "mean": -0.12340277777777778
+        },
+        "shuffled": {
+          "hi": 0.19675925925925927,
+          "lo": 0.026041666666666678,
+          "mean": 0.11284722222222222
+        },
+        "support_swap": {
+          "hi": 0.025462962962962965,
+          "lo": -0.08564814814814815,
+          "mean": -0.03009259259259259
+        },
+        "zero": {
+          "hi": -0.35879629629629634,
+          "lo": -0.46875,
+          "mean": -0.41377314814814814
+        }
+      }
+    },
+    "numpy_quartile/stable/recent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.2124280909747095,
+          "installed_success": 0.6157407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.280162037037037
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.2124280909747095,
+          "installed_success": 0.6157407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.280162037037037
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.21266593107646997,
+          "installed_success": 0.4722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.36986111111111114
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3341749630764333,
+          "installed_success": 0.12037037037037036,
+          "probe_rate": 1.0,
+          "utility": -0.5897685185185186
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.2124280909747095,
+          "installed_success": 0.6157407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.280162037037037
+        },
+        "raw": {
+          "absent_reject": 0.2685185185185185,
+          "brier": null,
+          "installed_success": 0.4444444444444444,
+          "probe_rate": 0.7314814814814815,
+          "utility": -0.2086574074074074
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.2124280909747095,
+          "installed_success": 0.08796296296296297,
+          "probe_rate": 1.0,
+          "utility": -0.6100231481481482
+        },
+        "support_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.2124280909747095,
+          "installed_success": 0.6157407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.280162037037037
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.14467592592592593,
+          "lo": 0.03761574074074074,
+          "mean": 0.08969907407407408
+        },
+        "full_swap": {
+          "hi": 0.37615740740740744,
+          "lo": 0.24016203703703706,
+          "mean": 0.3096064814814815
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.0394212962962963,
+          "lo": -0.10715277777777778,
+          "mean": -0.07150462962962964
+        },
+        "shuffled": {
+          "hi": 0.4050925925925926,
+          "lo": 0.24884259259259256,
+          "mean": 0.3298611111111111
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": -0.18511284722222326,
+          "lo": -0.29803240740740744,
+          "mean": -0.240162037037037
+        }
+      }
+    },
+    "numpy_quartile/stable/recent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.26226345492540015,
+          "installed_success": 0.5185185185185186,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.26226345492540015,
+          "installed_success": 0.5185185185185186,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.2603005982790727,
+          "installed_success": 0.4722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.3698611111111111
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3578303701224599,
+          "installed_success": 0.12037037037037036,
+          "probe_rate": 1.0,
+          "utility": -0.5897685185185186
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.26226345492540015,
+          "installed_success": 0.5185185185185186,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "raw": {
+          "absent_reject": 0.3333333333333333,
+          "brier": null,
+          "installed_success": 0.35648148148148145,
+          "probe_rate": 0.6666666666666666,
+          "utility": -0.22053240740740743
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.27374946564105307,
+          "installed_success": 0.09722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.6042361111111112
+        },
+        "support_swap": {
+          "absent_reject": 0.05092592592592592,
+          "brier": 0.2565108767778954,
+          "installed_success": 0.5046296296296295,
+          "probe_rate": 1.0,
+          "utility": -0.3241435185185185
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.08680555555555555,
+          "lo": -0.0318287037037037,
+          "mean": 0.028935185185185182
+        },
+        "full_swap": {
+          "hi": 0.3211805555555556,
+          "lo": 0.17650462962962962,
+          "mean": 0.24884259259259262
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.07636574074074075,
+          "lo": -0.17014062500000005,
+          "mean": -0.12039351851851851
+        },
+        "shuffled": {
+          "hi": 0.3472222222222222,
+          "lo": 0.17650462962962965,
+          "mean": 0.26331018518518523
+        },
+        "support_swap": {
+          "hi": 0.028935185185185192,
+          "lo": -0.06481481481481481,
+          "mean": -0.016782407407407406
+        },
+        "zero": {
+          "hi": -0.240162037037037,
+          "lo": -0.3645833333333333,
+          "mean": -0.3009259259259259
+        }
+      }
+    },
+    "numpy_quartile/stable/silent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.22331661215918475,
+          "installed_success": 0.5509259259259259,
+          "probe_rate": 1.0,
+          "utility": -0.3206712962962963
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.22331661215918475,
+          "installed_success": 0.5509259259259259,
+          "probe_rate": 1.0,
+          "utility": -0.3206712962962963
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.22499714770650348,
+          "installed_success": 0.4907407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.358287037037037
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.30992764359267333,
+          "installed_success": 0.26851851851851855,
+          "probe_rate": 1.0,
+          "utility": -0.4971759259259259
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.22331661215918475,
+          "installed_success": 0.5509259259259259,
+          "probe_rate": 1.0,
+          "utility": -0.3206712962962963
+        },
+        "raw": {
+          "absent_reject": 0.3055555555555556,
+          "brier": null,
+          "installed_success": 0.40740740740740733,
+          "probe_rate": 0.6944444444444444,
+          "utility": -0.20717592592592593
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.22331661215918475,
+          "installed_success": 0.1111111111111111,
+          "probe_rate": 1.0,
+          "utility": -0.5955555555555556
+        },
+        "support_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.22331661215918475,
+          "installed_success": 0.5509259259259259,
+          "probe_rate": 1.0,
+          "utility": -0.3206712962962963
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.09259259259259259,
+          "lo": -0.017361111111111115,
+          "mean": 0.03761574074074074
+        },
+        "full_swap": {
+          "hi": 0.25752314814814814,
+          "lo": 0.08969907407407407,
+          "mean": 0.17650462962962962
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.07347222222222223,
+          "lo": -0.15660185185185188,
+          "mean": -0.11349537037037037
+        },
+        "shuffled": {
+          "hi": 0.3530092592592593,
+          "lo": 0.18807870370370372,
+          "mean": 0.2748842592592593
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": -0.22280092592592593,
+          "lo": -0.34150752314814814,
+          "mean": -0.28067129629629634
+        }
+      }
+    },
+    "numpy_quartile/stable/silent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false,
+        "support_causal": false,
+        "transferred_veto": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.0,
+          "brier": 0.25515854552104084,
+          "installed_success": 0.5185185185185185,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "disabled": {
+          "absent_reject": 0.0,
+          "brier": 0.25515854552104084,
+          "installed_success": 0.5185185185185185,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.2560179461286668,
+          "installed_success": 0.5185185185185185,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "full_swap": {
+          "absent_reject": 0.0,
+          "brier": 0.3304956009782392,
+          "installed_success": 0.2777777777777778,
+          "probe_rate": 1.0,
+          "utility": -0.49138888888888893
+        },
+        "parent": {
+          "absent_reject": 0.0,
+          "brier": 0.25515854552104084,
+          "installed_success": 0.5185185185185185,
+          "probe_rate": 1.0,
+          "utility": -0.3409259259259259
+        },
+        "raw": {
+          "absent_reject": 0.3425925925925926,
+          "brier": null,
+          "installed_success": 0.3657407407407407,
+          "probe_rate": 0.6574074074074073,
+          "utility": -0.20858796296296298
+        },
+        "shuffled": {
+          "absent_reject": 0.0,
+          "brier": 0.2608095192528346,
+          "installed_success": 0.13425925925925924,
+          "probe_rate": 1.0,
+          "utility": -0.5810879629629631
+        },
+        "support_swap": {
+          "absent_reject": 0.05555555555555555,
+          "brier": 0.2428114967480527,
+          "installed_success": 0.4907407407407407,
+          "probe_rate": 1.0,
+          "utility": -0.3305092592592593
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.054976851851851846,
+          "lo": -0.054976851851851846,
+          "mean": 3.0839528461809902e-18
+        },
+        "full_swap": {
+          "hi": 0.2170138888888889,
+          "lo": 0.08391203703703705,
+          "mean": 0.15046296296296297
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.08904803240740745,
+          "lo": -0.17833333333333334,
+          "mean": -0.13233796296296296
+        },
+        "shuffled": {
+          "hi": 0.3240740740740741,
+          "lo": 0.15625,
+          "mean": 0.24016203703703706
+        },
+        "support_swap": {
+          "hi": 0.03530092592592592,
+          "lo": -0.05439814814814815,
+          "mean": -0.010416666666666664
+        },
+        "zero": {
+          "hi": -0.24594907407407407,
+          "lo": -0.35590277777777785,
+          "mean": -0.300925925925926
+        }
+      }
+    },
+    "scipy_rankdata/replacement/recent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.17676835532014956,
+          "installed_success": 0.7592592592592592,
+          "probe_rate": 1.0,
+          "utility": 0.1498148148148148
+        },
+        "disabled": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.17676835532014956,
+          "installed_success": 0.7592592592592592,
+          "probe_rate": 1.0,
+          "utility": 0.1498148148148148
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.5478642421170685,
+          "installed_success": 0.046296296296296294,
+          "probe_rate": 1.0,
+          "utility": -0.561412037037037
+        },
+        "full_swap": {
+          "absent_reject": 0.3333333333333333,
+          "brier": 0.36182011248765983,
+          "installed_success": 0.1435185185185185,
+          "probe_rate": 1.0,
+          "utility": -0.37391203703703707
+        },
+        "parent": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.17676835532014956,
+          "installed_success": 0.7592592592592592,
+          "probe_rate": 1.0,
+          "utility": 0.1498148148148148
+        },
+        "raw": {
+          "absent_reject": 0.9444444444444444,
+          "brier": null,
+          "installed_success": 0.5787037037037037,
+          "probe_rate": 0.6666666666666666,
+          "utility": 0.22391203703703702
+        },
+        "shuffled": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.17676835532014956,
+          "installed_success": 0.08796296296296297,
+          "probe_rate": 1.0,
+          "utility": -0.2697453703703704
+        },
+        "support_swap": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.17676835532014956,
+          "installed_success": 0.7592592592592592,
+          "probe_rate": 1.0,
+          "utility": 0.1498148148148148
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.8009403935185184,
+          "lo": 0.6128472222222222,
+          "mean": 0.7112268518518519
+        },
+        "full_swap": {
+          "hi": 0.6174768518518519,
+          "lo": 0.4288049768518518,
+          "mean": 0.5237268518518517
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.02138136574074086,
+          "lo": -0.1296064814814815,
+          "mean": -0.07409722222222223
+        },
+        "shuffled": {
+          "hi": 0.5005787037037037,
+          "lo": 0.3327546296296296,
+          "mean": 0.4195601851851852
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": 0.27663483796296273,
+          "lo": 0.10067997685185183,
+          "mean": 0.18981481481481477
+        }
+      }
+    },
+    "scipy_rankdata/replacement/recent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.1591980031143997,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.1671759259259259
+        },
+        "disabled": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.1652449431620794,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.1671759259259259
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.6098966176642993,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.5799305555555556
+        },
+        "full_swap": {
+          "absent_reject": 0.2638888888888889,
+          "brier": 0.416951867525194,
+          "installed_success": 0.11574074074074073,
+          "probe_rate": 1.0,
+          "utility": -0.4103703703703704
+        },
+        "parent": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.1652449431620794,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.1671759259259259
+        },
+        "raw": {
+          "absent_reject": 0.8888888888888888,
+          "brier": null,
+          "installed_success": 0.699074074074074,
+          "probe_rate": 0.7361111111111112,
+          "utility": 0.25990740740740736
+        },
+        "shuffled": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.16668432453270732,
+          "installed_success": 0.023148148148148147,
+          "probe_rate": 1.0,
+          "utility": -0.31025462962962963
+        },
+        "support_swap": {
+          "absent_reject": 0.6805555555555556,
+          "brier": 0.21547940388021614,
+          "installed_success": 0.6759259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.11335648148148146
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.8275462962962963,
+          "lo": 0.6631944444444444,
+          "mean": 0.7471064814814814
+        },
+        "full_swap": {
+          "hi": 0.666681134259259,
+          "lo": 0.4826388888888889,
+          "mean": 0.5775462962962963
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.0412962962962963,
+          "lo": -0.1492829861111111,
+          "mean": -0.09273148148148148
+        },
+        "shuffled": {
+          "hi": 0.5381944444444444,
+          "lo": 0.41087962962962954,
+          "mean": 0.4774305555555556
+        },
+        "support_swap": {
+          "hi": 0.09722222222222222,
+          "lo": 0.014467592592592594,
+          "mean": 0.05381944444444445
+        },
+        "zero": {
+          "hi": 0.29573206018518494,
+          "lo": 0.11458333333333331,
+          "mean": 0.20717592592592593
+        }
+      }
+    },
+    "scipy_rankdata/replacement/silent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6944444444444444,
+          "brier": 0.1753428651087258,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.1828009259259259
+        },
+        "disabled": {
+          "absent_reject": 0.6944444444444444,
+          "brier": 0.1753428651087258,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.1828009259259259
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.5856352855846598,
+          "installed_success": 0.004629629629629629,
+          "probe_rate": 1.0,
+          "utility": -0.575300925925926
+        },
+        "full_swap": {
+          "absent_reject": 0.3055555555555556,
+          "brier": 0.39808026466379925,
+          "installed_success": 0.16666666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.35770833333333335
+        },
+        "parent": {
+          "absent_reject": 0.6944444444444444,
+          "brier": 0.1753428651087258,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.1828009259259259
+        },
+        "raw": {
+          "absent_reject": 0.9305555555555556,
+          "brier": null,
+          "installed_success": 0.6064814814814814,
+          "probe_rate": 0.6944444444444444,
+          "utility": 0.22974537037037035
+        },
+        "shuffled": {
+          "absent_reject": 0.6944444444444444,
+          "brier": 0.1753428651087258,
+          "installed_success": 0.05092592592592592,
+          "probe_rate": 1.0,
+          "utility": -0.2859490740740741
+        },
+        "support_swap": {
+          "absent_reject": 0.6944444444444444,
+          "brier": 0.1753428651087258,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.1828009259259259
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.8298611111111112,
+          "lo": 0.6822916666666666,
+          "mean": 0.7581018518518517
+        },
+        "full_swap": {
+          "hi": 0.633695023148148,
+          "lo": 0.443287037037037,
+          "mean": 0.5405092592592592
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.004721643518518533,
+          "lo": -0.09187557870370373,
+          "mean": -0.04694444444444445
+        },
+        "shuffled": {
+          "hi": 0.5381944444444444,
+          "lo": 0.3935185185185185,
+          "mean": 0.46875
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": 0.30034722222222215,
+          "lo": 0.14293981481481477,
+          "mean": 0.2228009259259259
+        }
+      }
+    },
+    "scipy_rankdata/replacement/silent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false,
+        "support_causal": false,
+        "transferred_veto": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.1585175147901997,
+          "installed_success": 0.8148148148148148,
+          "probe_rate": 1.0,
+          "utility": 0.17064814814814813
+        },
+        "disabled": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.16283560361587407,
+          "installed_success": 0.8148148148148148,
+          "probe_rate": 1.0,
+          "utility": 0.17064814814814813
+        },
+        "frozen": {
+          "absent_reject": 0.0,
+          "brier": 0.6321623203605548,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.5729861111111112
+        },
+        "full_swap": {
+          "absent_reject": 0.3472222222222222,
+          "brier": 0.39229774967863545,
+          "installed_success": 0.09722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.38375000000000004
+        },
+        "parent": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.16283560361587407,
+          "installed_success": 0.8148148148148148,
+          "probe_rate": 1.0,
+          "utility": 0.17064814814814813
+        },
+        "raw": {
+          "absent_reject": 0.8888888888888888,
+          "brier": null,
+          "installed_success": 0.6666666666666666,
+          "probe_rate": 0.6805555555555556,
+          "utility": 0.24881944444444443
+        },
+        "shuffled": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.16498079796109177,
+          "installed_success": 0.023148148148148147,
+          "probe_rate": 1.0,
+          "utility": -0.3241435185185186
+        },
+        "support_swap": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.18081921510987853,
+          "installed_success": 0.7731481481481481,
+          "probe_rate": 1.0,
+          "utility": 0.1498148148148148
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.8211805555555556,
+          "lo": 0.6672453703703705,
+          "mean": 0.7436342592592593
+        },
+        "full_swap": {
+          "hi": 0.6388888888888888,
+          "lo": 0.4693287037037038,
+          "mean": 0.5543981481481483
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.034280671296296326,
+          "lo": -0.1271990740740741,
+          "mean": -0.07817129629629631
+        },
+        "shuffled": {
+          "hi": 0.5526620370370371,
+          "lo": 0.4311342592592593,
+          "mean": 0.4947916666666667
+        },
+        "support_swap": {
+          "hi": 0.0474537037037037,
+          "lo": -0.0017361111111111119,
+          "mean": 0.02083333333333333
+        },
+        "zero": {
+          "hi": 0.29571759259259256,
+          "lo": 0.12557870370370366,
+          "mean": 0.2106481481481481
+        }
+      }
+    },
+    "scipy_rankdata/stable/recent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.179881731462663,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.15328703703703703
+        },
+        "disabled": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.179881731462663,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.15328703703703703
+        },
+        "frozen": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.17898481577417702,
+          "installed_success": 0.7916666666666666,
+          "probe_rate": 1.0,
+          "utility": 0.15618055555555552
+        },
+        "full_swap": {
+          "absent_reject": 0.2638888888888889,
+          "brier": 0.4053531484220007,
+          "installed_success": 0.06944444444444445,
+          "probe_rate": 1.0,
+          "utility": -0.44451388888888893
+        },
+        "parent": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.179881731462663,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.15328703703703703
+        },
+        "raw": {
+          "absent_reject": 0.875,
+          "brier": null,
+          "installed_success": 0.675925925925926,
+          "probe_rate": 0.7361111111111112,
+          "utility": 0.23849537037037039
+        },
+        "shuffled": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.179881731462663,
+          "installed_success": 0.037037037037037035,
+          "probe_rate": 1.0,
+          "utility": -0.315462962962963
+        },
+        "support_swap": {
+          "absent_reject": 0.6527777777777778,
+          "brier": 0.179881731462663,
+          "installed_success": 0.787037037037037,
+          "probe_rate": 1.0,
+          "utility": 0.15328703703703703
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.0318287037037037,
+          "lo": -0.037615740740740734,
+          "mean": -0.0028935185185185184
+        },
+        "full_swap": {
+          "hi": 0.6903935185185186,
+          "lo": 0.4965133101851852,
+          "mean": 0.5978009259259259
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.037823495370370386,
+          "lo": -0.140625,
+          "mean": -0.08520833333333334
+        },
+        "shuffled": {
+          "hi": 0.5324074074074074,
+          "lo": 0.396412037037037,
+          "mean": 0.46875
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": 0.28009259259259256,
+          "lo": 0.09953703703703701,
+          "mean": 0.19328703703703703
+        }
+      }
+    },
+    "scipy_rankdata/stable/recent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.14847047596000462,
+          "installed_success": 0.7870370370370371,
+          "probe_rate": 1.0,
+          "utility": 0.1810648148148148
+        },
+        "disabled": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.1519436455723237,
+          "installed_success": 0.7870370370370371,
+          "probe_rate": 1.0,
+          "utility": 0.1810648148148148
+        },
+        "frozen": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.14782806541801985,
+          "installed_success": 0.7638888888888888,
+          "probe_rate": 1.0,
+          "utility": 0.16659722222222217
+        },
+        "full_swap": {
+          "absent_reject": 0.3055555555555556,
+          "brier": 0.3747976114913602,
+          "installed_success": 0.07870370370370369,
+          "probe_rate": 1.0,
+          "utility": -0.4196296296296296
+        },
+        "parent": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.1519436455723237,
+          "installed_success": 0.7870370370370371,
+          "probe_rate": 1.0,
+          "utility": 0.1810648148148148
+        },
+        "raw": {
+          "absent_reject": 0.875,
+          "brier": null,
+          "installed_success": 0.6898148148148149,
+          "probe_rate": 0.75,
+          "utility": 0.24488425925925927
+        },
+        "shuffled": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.15588075039188617,
+          "installed_success": 0.004629629629629629,
+          "probe_rate": 1.0,
+          "utility": -0.30793981481481486
+        },
+        "support_swap": {
+          "absent_reject": 0.7175925925925926,
+          "brier": 0.17755049283097352,
+          "installed_success": 0.7268518518518519,
+          "probe_rate": 1.0,
+          "utility": 0.15675925925925924
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.05208333333333333,
+          "lo": -0.020254629629629626,
+          "mean": 0.014467592592592591
+        },
+        "full_swap": {
+          "hi": 0.6863425925925926,
+          "lo": 0.5133101851851852,
+          "mean": 0.6006944444444444
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.012406828703703719,
+          "lo": -0.11530902777777777,
+          "mean": -0.06381944444444446
+        },
+        "shuffled": {
+          "hi": 0.541087962962963,
+          "lo": 0.4311342592592593,
+          "mean": 0.48900462962962965
+        },
+        "support_swap": {
+          "hi": 0.06134259259259259,
+          "lo": -0.009837962962962967,
+          "mean": 0.024305555555555552
+        },
+        "zero": {
+          "hi": 0.30439814814814814,
+          "lo": 0.13483796296296294,
+          "mean": 0.22106481481481477
+        }
+      }
+    },
+    "scipy_rankdata/stable/silent/alias": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16823846775464638,
+          "installed_success": 0.7407407407407407,
+          "probe_rate": 1.0,
+          "utility": 0.13129629629629627
+        },
+        "disabled": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16823846775464638,
+          "installed_success": 0.7407407407407407,
+          "probe_rate": 1.0,
+          "utility": 0.13129629629629627
+        },
+        "frozen": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16737713918058222,
+          "installed_success": 0.7129629629629629,
+          "probe_rate": 1.0,
+          "utility": 0.11393518518518515
+        },
+        "full_swap": {
+          "absent_reject": 0.3055555555555556,
+          "brier": 0.3629604284761706,
+          "installed_success": 0.12037037037037036,
+          "probe_rate": 1.0,
+          "utility": -0.4005324074074075
+        },
+        "parent": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16823846775464638,
+          "installed_success": 0.7407407407407407,
+          "probe_rate": 1.0,
+          "utility": 0.13129629629629627
+        },
+        "raw": {
+          "absent_reject": 0.8611111111111112,
+          "brier": null,
+          "installed_success": 0.6342592592592593,
+          "probe_rate": 0.7083333333333334,
+          "utility": 0.21009259259259258
+        },
+        "shuffled": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16823846775464638,
+          "installed_success": 0.032407407407407406,
+          "probe_rate": 1.0,
+          "utility": -0.31141203703703707
+        },
+        "support_swap": {
+          "absent_reject": 0.6666666666666666,
+          "brier": 0.16823846775464638,
+          "installed_success": 0.7407407407407407,
+          "probe_rate": 1.0,
+          "utility": 0.13129629629629627
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.057870370370370364,
+          "lo": -0.020254629629629633,
+          "mean": 0.017361111111111112
+        },
+        "full_swap": {
+          "hi": 0.6221209490740739,
+          "lo": 0.4380787037037038,
+          "mean": 0.5318287037037037
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.02860995370370372,
+          "lo": -0.1330329861111111,
+          "mean": -0.07879629629629631
+        },
+        "shuffled": {
+          "hi": 0.5121527777777778,
+          "lo": 0.3703703703703704,
+          "mean": 0.4427083333333333
+        },
+        "support_swap": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "zero": {
+          "hi": 0.2569444444444444,
+          "lo": 0.08216145833333331,
+          "mean": 0.17129629629629628
+        }
+      }
+    },
+    "scipy_rankdata/stable/silent/ordinary": {
+      "gates": {
+        "installed_noninferior": true,
+        "raw_noninferior": false,
+        "support_causal": false,
+        "transferred_veto": false
+      },
+      "installed_delta": {
+        "hi": 0.0,
+        "lo": 0.0,
+        "mean": 0.0
+      },
+      "n": 72,
+      "points": {
+        "candidate": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.13359839154765696,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.18974537037037034
+        },
+        "disabled": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.13792405477971081,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.18974537037037034
+        },
+        "frozen": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.1329139824568547,
+          "installed_success": 0.824074074074074,
+          "probe_rate": 1.0,
+          "utility": 0.20421296296296296
+        },
+        "full_swap": {
+          "absent_reject": 0.3194444444444444,
+          "brier": 0.379955204940195,
+          "installed_success": 0.09722222222222222,
+          "probe_rate": 1.0,
+          "utility": -0.40111111111111114
+        },
+        "parent": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.13792405477971081,
+          "installed_success": 0.8009259259259259,
+          "probe_rate": 1.0,
+          "utility": 0.18974537037037034
+        },
+        "raw": {
+          "absent_reject": 0.875,
+          "brier": null,
+          "installed_success": 0.699074074074074,
+          "probe_rate": 0.7777777777777778,
+          "utility": 0.24608796296296298
+        },
+        "shuffled": {
+          "absent_reject": 0.7083333333333334,
+          "brier": 0.1402414697495843,
+          "installed_success": 0.046296296296296294,
+          "probe_rate": 1.0,
+          "utility": -0.2818981481481482
+        },
+        "support_swap": {
+          "absent_reject": 0.7222222222222222,
+          "brier": 0.1537271244905698,
+          "installed_success": 0.7546296296296295,
+          "probe_rate": 1.0,
+          "utility": 0.17296296296296293
+        },
+        "zero": {
+          "absent_reject": 1.0,
+          "brier": 0.5,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      },
+      "shifts": {
+        "candidate": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "disabled": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "frozen": {
+          "hi": 0.017361111111111112,
+          "lo": -0.043402777777777776,
+          "mean": -0.014467592592592591
+        },
+        "full_swap": {
+          "hi": 0.6799768518518517,
+          "lo": 0.5,
+          "mean": 0.5908564814814814
+        },
+        "parent": {
+          "hi": 0.0,
+          "lo": 0.0,
+          "mean": 0.0
+        },
+        "raw": {
+          "hi": -0.017105324074074096,
+          "lo": -0.1008113425925926,
+          "mean": -0.056342592592592604
+        },
+        "shuffled": {
+          "hi": 0.5410879629629629,
+          "lo": 0.396412037037037,
+          "mean": 0.47164351851851855
+        },
+        "support_swap": {
+          "hi": 0.052083333333333336,
+          "lo": -0.015625,
+          "mean": 0.016782407407407406
+        },
+        "zero": {
+          "hi": 0.30962094907407384,
+          "lo": 0.14814814814814814,
+          "mean": 0.22974537037037035
+        }
+      }
+    }
+  },
+  "diagnostics": {
+    "numpy_quartile/replacement/recent/alias": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/replacement/recent/ordinary": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/replacement/silent/alias": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/replacement/silent/ordinary": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/stable/recent/alias": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/stable/recent/ordinary": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/stable/silent/alias": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "numpy_quartile/stable/silent/ordinary": {
+      "candidate_false": 216,
+      "cases": 216,
+      "disabled_false": 216,
+      "packed_changed_action": 0,
+      "parent_false": 216,
+      "parent_false_two_options_identical": 0
+    },
+    "scipy_rankdata/replacement/recent/alias": {
+      "candidate_false": 69,
+      "cases": 216,
+      "disabled_false": 69,
+      "packed_changed_action": 0,
+      "parent_false": 69,
+      "parent_false_two_options_identical": 42
+    },
+    "scipy_rankdata/replacement/recent/ordinary": {
+      "candidate_false": 69,
+      "cases": 216,
+      "disabled_false": 69,
+      "packed_changed_action": 0,
+      "parent_false": 69,
+      "parent_false_two_options_identical": 0
+    },
+    "scipy_rankdata/replacement/silent/alias": {
+      "candidate_false": 66,
+      "cases": 216,
+      "disabled_false": 66,
+      "packed_changed_action": 0,
+      "parent_false": 66,
+      "parent_false_two_options_identical": 24
+    },
+    "scipy_rankdata/replacement/silent/ordinary": {
+      "candidate_false": 75,
+      "cases": 216,
+      "disabled_false": 75,
+      "packed_changed_action": 0,
+      "parent_false": 75,
+      "parent_false_two_options_identical": 0
+    },
+    "scipy_rankdata/stable/recent/alias": {
+      "candidate_false": 75,
+      "cases": 216,
+      "disabled_false": 75,
+      "packed_changed_action": 0,
+      "parent_false": 75,
+      "parent_false_two_options_identical": 42
+    },
+    "scipy_rankdata/stable/recent/ordinary": {
+      "candidate_false": 63,
+      "cases": 216,
+      "disabled_false": 63,
+      "packed_changed_action": 0,
+      "parent_false": 63,
+      "parent_false_two_options_identical": 0
+    },
+    "scipy_rankdata/stable/silent/alias": {
+      "candidate_false": 72,
+      "cases": 216,
+      "disabled_false": 72,
+      "packed_changed_action": 0,
+      "parent_false": 72,
+      "parent_false_two_options_identical": 33
+    },
+    "scipy_rankdata/stable/silent/ordinary": {
+      "candidate_false": 63,
+      "cases": 216,
+      "disabled_false": 63,
+      "packed_changed_action": 0,
+      "parent_false": 63,
+      "parent_false_two_options_identical": 0
+    }
+  },
+  "hidden_calls": 19221,
+  "joint": false,
+  "requests": 2304,
+  "sealed": 16,
+  "worlds": 288
+}

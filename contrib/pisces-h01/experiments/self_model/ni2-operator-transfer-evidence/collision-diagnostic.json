@@ -1,0 +1,178 @@
+{
+  "numpy_quartile/replacement/recent/alias": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/replacement/recent/ordinary": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 195,
+    "installed_counterpart_vetoed_with_another_actual_choice": 195,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/replacement/silent/alias": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/replacement/silent/ordinary": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 201,
+    "installed_counterpart_vetoed_with_another_actual_choice": 201,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/stable/recent/alias": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/stable/recent/ordinary": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 198,
+    "installed_counterpart_vetoed_with_another_actual_choice": 198,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/stable/silent/alias": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "numpy_quartile/stable/silent/ordinary": {
+    "cases": 216,
+    "false": 216,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 204,
+    "installed_counterpart_vetoed_with_another_actual_choice": 204,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 216,
+    "selected_exact_reference_collision": 216,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "scipy_rankdata/replacement/recent/alias": {
+    "cases": 216,
+    "false": 69,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 55,
+    "selected_exact_reference_collision": 66,
+    "selected_handle_has_endpoint_support": 14
+  },
+  "scipy_rankdata/replacement/recent/ordinary": {
+    "cases": 216,
+    "false": 69,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 216,
+    "installed_counterpart_vetoed_with_another_actual_choice": 69,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 69,
+    "selected_exact_reference_collision": 69,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "scipy_rankdata/replacement/silent/alias": {
+    "cases": 216,
+    "false": 66,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 59,
+    "selected_exact_reference_collision": 62,
+    "selected_handle_has_endpoint_support": 7
+  },
+  "scipy_rankdata/replacement/silent/ordinary": {
+    "cases": 216,
+    "false": 75,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 216,
+    "installed_counterpart_vetoed_with_another_actual_choice": 75,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 75,
+    "selected_exact_reference_collision": 70,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "scipy_rankdata/stable/recent/alias": {
+    "cases": 216,
+    "false": 75,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 60,
+    "selected_exact_reference_collision": 74,
+    "selected_handle_has_endpoint_support": 15
+  },
+  "scipy_rankdata/stable/recent/ordinary": {
+    "cases": 216,
+    "false": 63,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 216,
+    "installed_counterpart_vetoed_with_another_actual_choice": 63,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 63,
+    "selected_exact_reference_collision": 62,
+    "selected_handle_has_endpoint_support": 0
+  },
+  "scipy_rankdata/stable/silent/alias": {
+    "cases": 216,
+    "false": 72,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 0,
+    "installed_counterpart_vetoed_with_another_actual_choice": 0,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 65,
+    "selected_exact_reference_collision": 70,
+    "selected_handle_has_endpoint_support": 7
+  },
+  "scipy_rankdata/stable/silent/ordinary": {
+    "cases": 216,
+    "false": 63,
+    "installed_counterpart_certified": 216,
+    "installed_counterpart_contradicted": 216,
+    "installed_counterpart_vetoed_with_another_actual_choice": 63,
+    "no_installed_exact_reference_match": 0,
+    "selected_another_installed_operator": 63,
+    "selected_exact_reference_collision": 62,
+    "selected_handle_has_endpoint_support": 0
+  }
+}
