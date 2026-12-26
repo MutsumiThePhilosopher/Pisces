@@ -1,0 +1,58 @@
+{
+  "base": "2ba5fac842baf328b471db1cea6f00db82f22bd5",
+  "replications": 1,
+  "provider": "Fixed offline Provider fixture",
+  "cases": {
+    "field_unchanged": {
+      "scope": "current",
+      "values": [2, 2],
+      "label": "unchanged",
+      "counted_attempts": 1,
+      "counted_useful": 0,
+      "learnt_pair": true,
+      "saturated": true,
+      "next": null
+    },
+    "field_advanced": {
+      "scope": "current",
+      "values": [2, 5],
+      "label": "useful",
+      "counted_attempts": 1,
+      "counted_useful": 1,
+      "learnt_pair": true,
+      "saturated": false,
+      "next": null
+    },
+    "feedback_disabled": {
+      "scope": "current",
+      "values": [2, 5],
+      "label": "unknown",
+      "counted_attempts": 0,
+      "counted_useful": 0,
+      "learnt_pair": false,
+      "saturated": false,
+      "next": null
+    },
+    "prior_owner": {
+      "scope": "previous",
+      "values": [2, 5],
+      "label": "unknown",
+      "counted_attempts": 0,
+      "counted_useful": 0,
+      "learnt_pair": false,
+      "saturated": false,
+      "next": null
+    }
+  },
+  "common": {
+    "dynamics": true,
+    "expected": 10,
+    "versions": [1, 2],
+    "file_changed": true,
+    "signed_reads": 2,
+    "offline_calls": 1,
+    "action_records": 0,
+    "same_journal_after_replay": true
+  },
+  "interpretation": "Follow-up to the unchanged choice in the first panel. Test whether existing H02 dynamics imports the signed pair and whether a repeat changes saturation. Next workspace election is exploratory. No real model, task outcome or formal C is scored."
+}
