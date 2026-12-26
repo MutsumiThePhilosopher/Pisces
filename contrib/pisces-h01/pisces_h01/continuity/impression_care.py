@@ -14,7 +14,8 @@ from .personal_state import DAY, Channel, PersonalState
 from .scope import withdrawal_key
 
 FIELDS = frozenset(("biography", "expected", "outcome", "need", "phase"))
-RECONSIDER_MS = DAY
+RECONSIDER_MS = 3 * DAY // 2
+DEADLINE_MS = 2 * DAY
 PROFILE_MS = 90 * DAY
 MAX_CHANNELS = 40
 MIN_PRIORITY = .2
@@ -99,7 +100,7 @@ def _signal(items, now):
             and outcome.occurred >= expected.valid_until
             and outcome.observed >= expected.observed):
         return None
-    until = min(outcome.occurred + RECONSIDER_MS, expected.valid_until + RECONSIDER_MS,
+    until = min(outcome.occurred + RECONSIDER_MS, expected.valid_until + DEADLINE_MS,
                 profile.occurred + PROFILE_MS, profile.valid_until or 2**53)
     if now >= until:
         return None

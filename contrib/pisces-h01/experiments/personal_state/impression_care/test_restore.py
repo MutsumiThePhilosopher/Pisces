@@ -114,7 +114,7 @@ class ResumeTests(Panel):
             self.assertIn(revised, restarted["refs"])
             self.assertNotIn(old, restarted["refs"])
             self.assertNotEqual(offer["id"], restarted["id"])
-            self.clock.advance(25 * HOUR)
+            self.clock.advance(49 * HOUR)
             await allow(3)
             self.assertEqual(candidates(board, self.clock()), [])
 

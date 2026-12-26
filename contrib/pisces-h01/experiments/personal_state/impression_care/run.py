@@ -170,7 +170,9 @@ class Experiment(Panel):
                     self.assertFalse(gate.valid(packet.envelope, allow_pending=True))
                     invalidated.append(request)
                 if not answer or path.exists():
-                    return bash("FINAL='No local artifact.'")
+                    # A fenced FINAL runs Bash even if it only assigns a variable.
+                    # A managed non-command closes at the parser boundary.
+                    return "No local artifact requested."
                 if fault == "wrong":
                     answer = [*answer[:-1], "Wrong independent value"]
                 content = quote(canonical({"effect": canonical(answer)}))
@@ -189,7 +191,11 @@ class Experiment(Panel):
                     result = await owner.run()
                     audit["finish"] = result["phase"]
             actions, effects = effect_readback(self, path, calls, j)
-            audit.update(calls=calls, actions=actions, effects=effects, invalidated=invalidated,
+            services = [dict(ref=r.ref, reason=r.data["reason"], code=r.data["code"])
+                        for r in j.items("service").values()
+                        if r.data["thread"] == thread and r.data["owner"] == j.epoch
+                        and r.data["state"] == "closed"]
+            audit.update(calls=calls, actions=actions, effects=effects, invalidated=invalidated, services=services,
                          replay=replay(self.control).checksum() == j.checksum())
             self.assertTrue(audit["replay"])
             self.assertFalse(gate.ledger.pending())
@@ -203,11 +209,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
     parser.add_argument("--arm", choices=ARMS)
-    parser.add_argument("--development", action="store_true")
+    splits = parser.add_mutually_exclusive_group()
+    splits.add_argument("--development", action="store_true")
+    splits.add_argument("--followup", action="store_true")
     parser.add_argument("--faults", action="store_true")
     args = parser.parse_args()
     args.out.mkdir()
-    inputs = json.loads((ROOT / "WORLDS.json").read_text())
+    directory = ROOT / "followup" if args.followup else ROOT
+    inputs = json.loads((directory / "WORLDS.json").read_text())
     worlds = inputs["development" if args.development else "confirmation"]
     trials = ([(worlds[0], "a", "full", f) for f in FAULTS] if args.faults else
               [(w, b, a, None) for a in ((args.arm,) if args.arm else ARMS) for w in worlds for b in "ab"])
