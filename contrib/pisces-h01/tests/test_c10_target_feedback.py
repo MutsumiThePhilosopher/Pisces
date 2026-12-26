@@ -1,5 +1,6 @@
 """C10 scratch readback and the synthetic H02/H03 selection boundary."""
 import asyncio
+from dataclasses import replace
 import hashlib
 import json
 import os
@@ -48,10 +49,15 @@ class TargetComparison(unittest.TestCase):
 
 class TargetReadback(AsyncCase):
     configuration = staticmethod(grounded.settings)
-    options = grounded.EvidenceMotivation.options
     observe = grounded.EvidenceMotivation.observe
     open_service = grounded.EvidenceMotivation.open_service
     close = grounded.EvidenceMotivation.close
+
+    def options(self):
+        config = grounded.EvidenceMotivation.options(self)
+        if os.environ.get("PISCES_C10_DYNAMICS") == "1":
+            config["scheduling"] = replace(config["scheduling"], h02_dynamics=True)
+        return config
 
     def sample(self, version, value):
         folder = self.native.work / self.control.cfg["probe_dir"]
@@ -86,6 +92,8 @@ class TargetReadback(AsyncCase):
     async def exercise(self, journal, gate, provider, fixture, case, new_value):
         initial, read_before, measurement = fixture
         board = gate.compiler.workspace
+        if gate.dynamics:
+            self.assertIsNotNone(gate.dynamics.tick())
         with patch.object(board, "_collect", return_value=([], "normal", 8, 8000, [], 0)):
             await board.update()
             winner = gate.image_cognition.idle()
@@ -112,6 +120,10 @@ class TargetReadback(AsyncCase):
             threads = Threads(journal)
             threads.transition(winner, threads.get(winner)[0].version, "dormant", "quiet")
             self.clock.advance(122000)
+            if gate.dynamics:
+                dynamics = gate.dynamics.tick()
+                self.assertIsNotNone(dynamics)
+                node = next(node for node in dynamics.nodes if node.id == winner)
             await board.update()
             board_facts = journal.detail(journal.get("cursor", "board").ref)["facts"]
             scores = {row["source"]: row["score"] for row in board_facts["ranked"]
@@ -133,6 +145,12 @@ class TargetReadback(AsyncCase):
                                    for role, ident in (("same", winner), ("other", other))},
                       offline_calls=len(provider.calls), action_records=len(journal.items("action")),
                       same_journal_after_replay=replay(self.control).checksum() == journal.checksum())
+        if gate.dynamics:
+            if node.feedback_refs:
+                self.assertEqual(set(node.feedback_refs), {ref, observed})
+            record.update(dynamics=True, learnt_pair=bool(node.feedback_refs),
+                          saturated=node.saturation > 0, saturation=node.saturation,
+                          h02_feedback_refs=list(node.feedback_refs))
         path = os.environ.get("PISCES_C10_LOCAL_TRACE")
         if path:
             with Path(path).open("a") as tape:
@@ -152,7 +170,7 @@ class TargetReadback(AsyncCase):
 
     def test_field_unchanged(self):
         result = self.current("field_unchanged", 2)
-        self.assertEqual((result["label"], result["next"]), ("unchanged", "other"))
+        self.assertEqual((result["label"], result["counted_attempts"]), ("unchanged", 1))
 
     def test_field_advanced(self):
         result = self.current("field_advanced", 5)
