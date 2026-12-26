@@ -301,8 +301,9 @@ def _fresh_sample(g, ref, *, steady_disk=False):
             return True
         if not steady_disk:
             return False
-        prior = db.execute("SELECT ts FROM samples WHERE id=?", (ref,)).fetchone()
-        if not prior or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]:
+        prior = db.execute("SELECT ts, simulated FROM samples WHERE id=?", (ref,)).fetchone()
+        if (not prior or prior["simulated"]
+                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]):
             return False
         # The already signed advisory carries the original sample, not a byte
         # figure. A newer observation can corroborate its unchanged need only.
