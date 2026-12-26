@@ -1,0 +1,14 @@
+{
+  "schema": "pisces.b9-native-opening-binding/1",
+  "peer_package_sha256": "de3737a53e5f2a76c68c7c4dfdfefba6af8722868957f46e8882f90d88d50e0a",
+  "scope": "One generated opening with two ordered synthetic paired events. The original 18 openings, model service and reviewer keys remain outside the run. Use existing Paired, Host, Broker, Journal and read-only Observer.",
+  "checks": {
+    "original": "Bind both ordered opening messages to their first native presentation and signed stop on one grant; output only the digest, case number, count and redacted trace.",
+    "wrong_order": "Change order in a copy of the prepared packet and recompute its manifest. Reject against the original digest-independent Journal order.",
+    "wrong_digest": "Change one prepared packet byte without changing the manifest. Refuse collection.",
+    "other_grant": "Select a different grant. Refuse any certified opening.",
+    "reviewer": "A bound native row can count as one independently graded decision. The other 17 cases stay missing. With strict native opening enabled, stripping the binding or changing its event count cannot count as a graded decision. Existing trial and comparison modes remain available."
+  },
+  "external_requests": 0,
+  "formal_B9": "NOT_RUN"
+}
