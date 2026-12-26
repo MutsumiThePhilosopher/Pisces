@@ -113,6 +113,7 @@ def _output_advisory_current(g, data):
 def lane_health(g, profile, rows):
     """Report the latest closed current-lane fact, within one freshness window."""
     j = g.j
+    fence = g.controls.fence("monolith")
     current = None
     for row in rows:
         event = j.events[row.ref]
@@ -120,28 +121,35 @@ def lane_health(g, profile, rows):
         receipt = unit.get("receipt") or {}
         if (event["kind"] != "compute.terminal" or event["grant"] != j.grant
                 or event["epoch"] != j.epoch or event["boot"] != j.boot
-                or not 0 <= j.clock() - event["ingested"] <= g.cfg.fresh_ms
                 or set(row.domains) != {j._domain} or unit.get("provider") != profile.provider
                 or unit.get("mode") != profile.mode or receipt.get("model") != profile.model
-                or unit.get("fence") != g.controls.fence("monolith") or unit.get("role") != "monolith"
+                or unit.get("fence") != fence or unit.get("role") != "monolith"
                 or unit.get("state") not in ("completed", "failed", "rejected")
                 or unit.get("accounting") != "known" or not receipt.get("remote_end")
                 or not receipt.get("harness_end")):
             continue
-        if not current or event["seq"] > current[0]:
-            reason = receipt.get("reason")
-            unavailable = reason == "provider_unavailable"
-            if reason == "incomplete_insufficient_system_resource":
-                from .native import terminal_refusal
+        if not current or event["seq"] > current[0]["seq"]:
+            current = event, row
+    if current is None:
+        return "unknown", None
+    event, row = current
+    elapsed = int((j.monotonic() - j.zero) * 1000)
+    # Validate the newest fact after ordering by the Journal. A clock
+    # correction can make that fact uncertain without reviving older advice.
+    if (not 0 <= j.clock() - event["ingested"] <= g.cfg.fresh_ms
+            or not 0 <= elapsed - event["elapsed_ms"] <= g.cfg.fresh_ms):
+        return "unknown", None
+    unit = row.data
+    if unit["state"] == "completed":
+        return "recent_completed_request", row.ref
+    reason = unit["receipt"].get("reason")
+    unavailable = reason == "provider_unavailable"
+    if reason == "incomplete_insufficient_system_resource":
+        from .native import terminal_refusal
 
-                # A capacity finish is health evidence only when this exact
-                # request was presented and its closed refusal is fully metered.
-                unavailable = terminal_refusal(unit)
-            state = ("recent_completed_request" if unit["state"] == "completed" else
-                     "reported_unavailable" if unavailable else
-                     "recent_closed_failure")
-            current = event["seq"], state, row.ref
-    return current[1:] if current else ("unknown", None)
+        # Only a presented and fully metered capacity refusal is health evidence.
+        unavailable = terminal_refusal(unit)
+    return ("reported_unavailable" if unavailable else "recent_closed_failure"), row.ref
 
 
 def _provider_advisory_current(g, data):
@@ -151,12 +159,7 @@ def _provider_advisory_current(g, data):
     if data["primary"] != primary:
         return False
     ref = data["profiles"][primary]["health_ref"]
-    event = g.j.events.get(ref)
-    if not event or not 0 <= g.j.clock() - event["ingested"] <= g.cfg.fresh_ms:
-        return False
-    # The board lease starts at election, while the health lease starts at
-    # receipt. A later closed request can also supersede the signed snapshot
-    # before H02 ticks. Keep the history and retire only the current advice.
+    # Recheck receipt age and supersession before the next H02 tick.
     return lane_health(g, g.grant.backends[primary], g.ledger.current().values()) == ("reported_unavailable", ref)
 
 
