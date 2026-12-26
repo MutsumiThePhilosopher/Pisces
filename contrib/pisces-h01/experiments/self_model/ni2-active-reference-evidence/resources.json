@@ -1,0 +1,14 @@
+{
+  "cpu_s": 17.465337162,
+  "current_b": 104,
+  "decision_ns_median": 55648.5,
+  "dev_s": 3.014565296994988,
+  "host_kib": 90120,
+  "model_basis_b": 512,
+  "output_b": 36,
+  "readout_alloc_b": 4280,
+  "selector_ns_median": 104821.0,
+  "state_b": 384,
+  "wall_s": 19.174678604998917,
+  "worker_kib": 80904
+}

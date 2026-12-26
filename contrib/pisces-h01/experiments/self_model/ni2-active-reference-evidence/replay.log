@@ -1,0 +1,4 @@
+evidence/holdout.seed: OK
+{"bisect/replacement/alias": {"active": false, "causal": true, "literal": true, "reference": true}, "bisect/replacement/ordinary": {"active": false, "causal": true, "literal": true, "reference": true}, "bisect/stable/alias": {"active": false, "causal": true, "literal": true, "reference": true}, "bisect/stable/ordinary": {"active": false, "causal": true, "literal": true, "reference": true}, "statistics/replacement/alias": {"active": false, "causal": true, "literal": true, "reference": true}, "statistics/replacement/ordinary": {"active": false, "causal": true, "literal": true, "reference": true}, "statistics/stable/alias": {"active": false, "causal": true, "literal": true, "reference": true}, "statistics/stable/ordinary": {"active": false, "causal": true, "literal": true, "reference": true}}
+verified offline action replay and sealed numeric signatures
+elapsed=30.222 user=29.293 sys=0.781

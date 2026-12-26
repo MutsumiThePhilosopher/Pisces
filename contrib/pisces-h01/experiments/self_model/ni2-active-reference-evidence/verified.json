@@ -1,0 +1,1051 @@
+{
+  "action_decisions": 62208,
+  "cells": {
+    "bisect/replacement/alias": {
+      "aliases": 144,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 19
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.03107624485001045,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9780092592592593,
+          "reject_absent": 0.9560185185185185,
+          "utility": 0.43800925925925926
+        },
+        "fixed": {
+          "brier": 0.016893817374242295,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.8281310974846051,
+          "known_hit": 0.04398148148148148,
+          "known_reject": 0.9560185185185185,
+          "paired_familiarity_auc": 0.02199074074074074,
+          "reject_absent": 0.0,
+          "utility": -0.5180092592592592
+        },
+        "hash": {
+          "brier": 0.13217684912339955,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.8333333333333334,
+          "reject_absent": 0.6666666666666666,
+          "utility": 0.2933333333333333
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 0.9560185185185185,
+          "utility": 0.43800925925925926
+        },
+        "never": {
+          "brier": 0.36781728928094853,
+          "known_hit": 0.2569444444444444,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 0.0,
+          "utility": -0.4644097222222222
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.03107624485001045,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9780092592592593,
+          "reject_absent": 0.9560185185185185,
+          "utility": -0.18699074074074076
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": -0.02199074074074074,
+          "hi": -0.006944444444444444,
+          "lo": -0.039351851851851846
+        },
+        "frozen": {
+          "gain": 0.9560185185185186,
+          "hi": 0.9861111111111112,
+          "lo": 0.9212962962962963
+        },
+        "hash": {
+          "gain": 0.14467592592592593,
+          "hi": 0.1875,
+          "lo": 0.10185185185185186
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.9024189814814814,
+          "hi": 0.9513194444444445,
+          "lo": 0.8506250000000001
+        },
+        "scrambled": {
+          "gain": 0.47800925925925913,
+          "hi": 0.49305555555555547,
+          "lo": 0.46064814814814803
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.47800925925925913,
+          "hi": 0.49305555555555547,
+          "lo": 0.46064814814814803
+        }
+      }
+    },
+    "bisect/replacement/ordinary": {
+      "aliases": 4,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 10
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.029473737485907488,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9930555555555556,
+          "reject_absent": 0.976851851851852,
+          "utility": 0.44842592592592584
+        },
+        "fixed": {
+          "brier": 0.023536820693033065,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.7913627881526349,
+          "known_hit": 0.053240740740740734,
+          "known_reject": 0.9467592592592591,
+          "paired_familiarity_auc": 0.018518518518518517,
+          "reject_absent": 0.0,
+          "utility": -0.5133796296296297
+        },
+        "hash": {
+          "brier": 0.1104707955512041,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.8645833333333334,
+          "reject_absent": 0.7291666666666666,
+          "utility": 0.3245833333333333
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 0.976851851851852,
+          "utility": 0.44842592592592584
+        },
+        "never": {
+          "brier": 0.35003772880277206,
+          "known_hit": 0.4606481481481482,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5625,
+          "reject_absent": 0.0,
+          "utility": -0.33709490740740744
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.029473737485907488,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9930555555555556,
+          "reject_absent": 0.976851851851852,
+          "utility": -0.1765740740740741
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": -0.011574074074074073,
+          "hi": -0.0023148148148148147,
+          "lo": -0.024305555555555556
+        },
+        "frozen": {
+          "gain": 0.9618055555555556,
+          "hi": 0.9837962962962963,
+          "lo": 0.9351851851851853
+        },
+        "hash": {
+          "gain": 0.12384259259259259,
+          "hi": 0.16203703703703706,
+          "lo": 0.08680555555555555
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.7855208333333334,
+          "hi": 0.8367361111111111,
+          "lo": 0.7345876736111111
+        },
+        "scrambled": {
+          "gain": 0.4884259259259258,
+          "hi": 0.4976851851851851,
+          "lo": 0.47569444444444436
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4884259259259258,
+          "hi": 0.4976851851851851,
+          "lo": 0.47569444444444436
+        }
+      }
+    },
+    "bisect/stable/alias": {
+      "aliases": 144,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 9
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.025626466928725326,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9895833333333334,
+          "reject_absent": 0.9791666666666666,
+          "utility": 0.4495833333333333
+        },
+        "fixed": {
+          "brier": 0.020135383445516946,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.02580336393085136,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9895833333333334,
+          "reject_absent": 0.9791666666666666,
+          "utility": 0.4495833333333333
+        },
+        "hash": {
+          "brier": 0.10076786031019715,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.8784722222222222,
+          "reject_absent": 0.7569444444444444,
+          "utility": 0.3384722222222222
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 0.9791666666666666,
+          "utility": 0.4495833333333333
+        },
+        "never": {
+          "brier": 0.3615747316991341,
+          "known_hit": 0.3888888888888889,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 0.0,
+          "utility": -0.3819444444444444
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.025626466928725326,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9895833333333334,
+          "reject_absent": 0.9791666666666666,
+          "utility": -0.17541666666666667
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": -0.010416666666666666,
+          "hi": -0.0023148148148148147,
+          "lo": -0.021990740740740738
+        },
+        "frozen": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "hash": {
+          "gain": 0.1111111111111111,
+          "hi": 0.14930555555555555,
+          "lo": 0.07523148148148148
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.8315277777777778,
+          "hi": 0.8813035300925924,
+          "lo": 0.7803125000000001
+        },
+        "scrambled": {
+          "gain": 0.48958333333333326,
+          "hi": 0.4976851851851851,
+          "lo": 0.47800925925925913
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.48958333333333326,
+          "hi": 0.4976851851851851,
+          "lo": 0.47800925925925913
+        }
+      }
+    },
+    "bisect/stable/ordinary": {
+      "aliases": 2,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 3
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.028060078672074433,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 0.9930555555555556,
+          "utility": 0.45652777777777775
+        },
+        "fixed": {
+          "brier": 0.026364232621499215,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.028235865793468436,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.9930555555555556,
+          "reject_absent": 0.9930555555555556,
+          "utility": 0.45652777777777775
+        },
+        "hash": {
+          "brier": 0.13343001956304598,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.8414351851851852,
+          "reject_absent": 0.6666666666666666,
+          "utility": 0.2933333333333333
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 0.9930555555555556,
+          "utility": 0.45652777777777775
+        },
+        "never": {
+          "brier": 0.3473614056848874,
+          "known_hit": 0.34953703703703703,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.49537037037037035,
+          "reject_absent": 0.0,
+          "utility": -0.40653935185185186
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.028060078672074433,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 0.9930555555555556,
+          "utility": -0.16847222222222225
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": -0.003472222222222222,
+          "hi": 0.0,
+          "lo": -0.010416666666666666
+        },
+        "frozen": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "hash": {
+          "gain": 0.16319444444444445,
+          "hi": 0.2048611111111111,
+          "lo": 0.125
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.8630671296296296,
+          "hi": 0.9128356481481481,
+          "lo": 0.8130092592592592
+        },
+        "scrambled": {
+          "gain": 0.4965277777777777,
+          "hi": 0.4999999999999999,
+          "lo": 0.48958333333333326
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4965277777777777,
+          "hi": 0.4999999999999999,
+          "lo": 0.48958333333333326
+        }
+      }
+    },
+    "statistics/replacement/alias": {
+      "aliases": 144,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 0
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.030374022081552876,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "fixed": {
+          "brier": 0.030374022081552876,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.7893391985353175,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.0,
+          "reject_absent": 0.0,
+          "utility": -0.54
+        },
+        "hash": {
+          "brier": 0.19537184049891318,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.71875,
+          "reject_absent": 0.4375,
+          "utility": 0.17874999999999996
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "never": {
+          "brier": 0.3243763710455414,
+          "known_hit": 0.2777777777777778,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 0.0,
+          "utility": -0.4513888888888889
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.030374022081552876,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": -0.165
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "frozen": {
+          "gain": 1.0,
+          "hi": 1.0,
+          "lo": 1.0
+        },
+        "hash": {
+          "gain": 0.28125,
+          "hi": 0.3229166666666667,
+          "lo": 0.24305555555555555
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.9113888888888889,
+          "hi": 0.9547916666666667,
+          "lo": 0.8636458333333334
+        },
+        "scrambled": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        }
+      }
+    },
+    "statistics/replacement/ordinary": {
+      "aliases": 32,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 0
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.03235022020300574,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "fixed": {
+          "brier": 0.03235022020300574,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.7704516550511628,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.0,
+          "reject_absent": 0.0,
+          "utility": -0.54
+        },
+        "hash": {
+          "brier": 0.19667395678019262,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.7453703703703703,
+          "reject_absent": 0.4166666666666667,
+          "utility": 0.1683333333333333
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "never": {
+          "brier": 0.31976112752127117,
+          "known_hit": 0.4212962962962963,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5393518518518519,
+          "reject_absent": 0.0,
+          "utility": -0.36168981481481477
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.03235022020300574,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": -0.165
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "frozen": {
+          "gain": 1.0,
+          "hi": 1.0,
+          "lo": 1.0
+        },
+        "hash": {
+          "gain": 0.2916666666666667,
+          "hi": 0.3333333333333333,
+          "lo": 0.2533854166666667
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.8216898148148147,
+          "hi": 0.8694328703703703,
+          "lo": 0.7696064814814814
+        },
+        "scrambled": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        }
+      }
+    },
+    "statistics/stable/alias": {
+      "aliases": 144,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 0
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.03141476951488558,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "fixed": {
+          "brier": 0.03141476951488558,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.034999744956782625,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "hash": {
+          "brier": 0.21972579490221966,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.6701388888888888,
+          "reject_absent": 0.3402777777777778,
+          "utility": 0.13013888888888886
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "never": {
+          "brier": 0.32034472489593124,
+          "known_hit": 0.3726851851851852,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 0.0,
+          "utility": -0.3920717592592593
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.03141476951488558,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": -0.165
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "frozen": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "hash": {
+          "gain": 0.3298611111111111,
+          "hi": 0.3680555555555556,
+          "lo": 0.2916666666666667
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.8520717592592592,
+          "hi": 0.8998148148148147,
+          "lo": 0.8014351851851852
+        },
+        "scrambled": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        }
+      }
+    },
+    "statistics/stable/ordinary": {
+      "aliases": 35,
+      "diagnostic": {
+        "any_reference_distinct": 432,
+        "selected_raw_ambiguity": 0
+      },
+      "gates": {
+        "active": false,
+        "causal": true,
+        "literal": true,
+        "reference": true
+      },
+      "n": 144,
+      "point": {
+        "adaptive": {
+          "brier": 0.035967185969326215,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "fixed": {
+          "brier": 0.035967185969326215,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "frozen": {
+          "brier": 0.03789795371426871,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "hash": {
+          "brier": 0.18372343876202882,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.7245370370370371,
+          "reject_absent": 0.4583333333333333,
+          "utility": 0.18916666666666662
+        },
+        "literal": {
+          "brier": null,
+          "known_hit": 1.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": null,
+          "reject_absent": 1.0,
+          "utility": 0.45999999999999996
+        },
+        "never": {
+          "brier": 0.30967972752382444,
+          "known_hit": 0.4745370370370371,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 0.5034722222222222,
+          "reject_absent": 0.0,
+          "utility": -0.32841435185185186
+        },
+        "scrambled": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        },
+        "swap": {
+          "brier": 0.035967185969326215,
+          "known_hit": 0.0,
+          "known_reject": 0.0,
+          "paired_familiarity_auc": 1.0,
+          "reject_absent": 1.0,
+          "utility": -0.165
+        },
+        "zero": {
+          "brier": 0.5,
+          "known_hit": 0.0,
+          "known_reject": 1.0,
+          "paired_familiarity_auc": 0.5,
+          "reject_absent": 1.0,
+          "utility": -0.04
+        }
+      },
+      "utility_effect": {
+        "fixed": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "frozen": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "hash": {
+          "gain": 0.2708333333333333,
+          "hi": 0.3125,
+          "lo": 0.22916666666666666
+        },
+        "literal": {
+          "gain": 0.0,
+          "hi": 0.0,
+          "lo": 0.0
+        },
+        "never": {
+          "gain": 0.7884143518518518,
+          "hi": 0.839050925925926,
+          "lo": 0.7392245370370369
+        },
+        "scrambled": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        },
+        "swap": {
+          "gain": 0.625,
+          "hi": 0.625,
+          "lo": 0.625
+        },
+        "zero": {
+          "gain": 0.4999999999999999,
+          "hi": 0.4999999999999999,
+          "lo": 0.4999999999999999
+        }
+      }
+    }
+  },
+  "joint": false,
+  "native_calls": 13893,
+  "paired_conditions": 1152,
+  "requests": 2304,
+  "sealed": 16,
+  "worlds": 576
+}

@@ -1,0 +1,14 @@
+test_disabled (experiments.self_model.publication_view_trials.PublicationViewTrials.test_disabled) ... ok
+test_full (experiments.self_model.publication_view_trials.PublicationViewTrials.test_full) ... ok
+test_generic_rejection_not_hidden (test_projection_scope_race.ProjectionScope.test_generic_rejection_not_hidden) ... ok
+test_global_guard_not_hidden (test_projection_scope_race.ProjectionScope.test_global_guard_not_hidden) ... ok
+test_real_force_not_hidden (test_projection_scope_race.ProjectionScope.test_real_force_not_hidden) ... ok
+test_scoped_stop_before_board_does_not_cancel_independent_response (test_projection_scope_race.ProjectionScope.test_scoped_stop_before_board_does_not_cancel_independent_response) ... ok
+test_scoped_stop_before_maintenance_does_not_cancel_independent_response (test_projection_scope_race.ProjectionScope.test_scoped_stop_before_maintenance_does_not_cancel_independent_response) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 39.434s
+
+OK
+Reaped 18 adopted children
+elapsed=39.824 user=28.824 sys=9.009

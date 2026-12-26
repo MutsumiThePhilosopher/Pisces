@@ -1,0 +1,14 @@
+{
+  "sealed_digest": "3f09acb878a000823203cbce0c8763ca38257d9882d5a2be5400a76b1bfd9510",
+  "source_archive": "4560a88986c5c9056bbbc40df07b0b6a3c29f0be4d83bb1e5932e292d5fe9369",
+  "stable": {
+    "101-latent.npz": "1c6cedb36b8634ae103d5b503b61dece4b4f501a65db4f93ac3f2789db5e42a3",
+    "203-latent.npz": "dce1e62a72c8297f4069707b8b07722caf132e52b56f651c661771984887b780",
+    "307-latent.npz": "5a6b212fb41e7e8c2f9323af61533336eb5dae1f48f240303c5d4088c5846507",
+    "actions.jsonl.gz": "836958ba863a200eebe8345bf7d8abe82e3adfb467747a69bf98035d89b7c159",
+    "development.json": "2ab916e548c8844a7dd6076265797310f69be744aa1403989c099f43b8220ec2",
+    "forecasts.jsonl.gz": "64cd96132b3c9d60f58211a071f292e3ba75d5aaa542379c79eeb59a62d20058",
+    "verified.json": "b3fe2b4a43a253df388ecfb1520d97f80eb8520bf987614a57dad99ec2768bc4",
+    "worlds.jsonl.gz": "99302faacddbd65ede1f08986fd7abf12cdc834201c3947e34ceb4dc0f4d69f5"
+  }
+}

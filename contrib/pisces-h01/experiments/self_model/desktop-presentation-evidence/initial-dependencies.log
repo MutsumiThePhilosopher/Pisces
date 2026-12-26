@@ -1,0 +1,23 @@
+desktop_presentation_trials (unittest.loader._FailedTest.desktop_presentation_trials) ... ERROR
+
+======================================================================
+ERROR: desktop_presentation_trials (unittest.loader._FailedTest.desktop_presentation_trials)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: desktop_presentation_trials
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/unittest/loader.py", line 137, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/desktop_presentation_trials.py", line 10, in <module>
+    from experiments.text_desktop.desktop import Application
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/text_desktop/desktop.py", line 19, in <module>
+    import pyte
+ModuleNotFoundError: No module named 'pyte'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+Reaped 0 adopted children
+elapsed=0.252 user=0.194 sys=0.057
