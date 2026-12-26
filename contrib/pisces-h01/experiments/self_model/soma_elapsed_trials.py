@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from shlex import quote
 import socket
+import time
 from unittest.mock import patch
 
 from test_managed_native import bash
@@ -54,7 +55,10 @@ class SomaElapsedTrials(ResearchFixture):
 
         with fixture.open("xb") as stream:
             os.posix_fallocate(stream.fileno(), 0, LIMITS["allocate_bytes"])
-        with patch.object(soma, "monotonic_ms", lambda: 10**6 + elapsed, create=True):
+        # The child sampler uses the host clock. Keep the initial observation on
+        # that same origin before advancing elapsed time in the test supervisor.
+        monotonic_origin = time.monotonic_ns() // 1_000_000
+        with patch.object(soma, "monotonic_ms", lambda: monotonic_origin + elapsed, create=True):
             async with self.environment("full", monotonic=lambda: elapsed / 1000, calls=8,
                                         scheduling=schedule) as (j, thread, gate, provider):
                 owner = (j.boot, j.epoch, j.grant)
