@@ -196,6 +196,70 @@ class Authority(deep_trial.Authority):
                     committed_micro_cny=settled+held, remaining_micro_cny=self.cap-settled-held,
                     unresolved_requests=unresolved)
 
+    def receipt_report(self, phase):
+        """Compare the existing verified owner projection with the trusted relay rows."""
+        expected = {row["unit"]: row for row in self.rows}
+        presented, terminals, boundaries, seen = {}, {}, [], set()
+        findings = set()
+        report = dict(status="MISMATCH", matched=0, permits_remaining=None)
+        try:
+            with self.trace.open("rb") as source:
+                while raw := source.readline(wire.LIMIT + 2):
+                    event = parse(raw.rstrip(b"\n"), wire.LIMIT)
+                    ref, kind, details = event["ref"], event["kind"], event["details"]
+                    require(type(ref) is str and type(kind) is str and type(details) is dict, "observer_shape")
+                    if event["grant"] != self.grant.id or ref in seen:
+                        findings.add("observer_scope")
+                    seen.add(ref)
+                    if kind in ("runtime.opened", "runtime.closed", "runtime.stopped"):
+                        boundaries.append((kind, details))
+                    if kind in ("input.presented", "compute.terminal"):
+                        index = presented if kind == "input.presented" else terminals
+                        identity = "presentation_identity" if kind == "input.presented" else "terminal_identity"
+                        for unit in details["units"]:
+                            request = unit["request"]
+                            if request in index:
+                                findings.add(identity)
+                            index[request] = unit
+        except FileNotFoundError:
+            return dict(report, status="UNAVAILABLE", findings=["observer_missing"])
+        except (OSError, KeyError, TypeError, ValueError):
+            return dict(report, findings=["observer_invalid"])
+
+        if expected.keys() != presented.keys() or len(expected) != len(self.rows):
+            findings.add("presentation_identity")
+        if expected.keys() != terminals.keys():
+            findings.add("terminal_identity")
+        model = self.grant.backends["deepseek"].model
+        for request in expected.keys() & terminals.keys() & presented.keys():
+            unit, presentation, outer = terminals[request], presented[request], expected[request]
+            receipt = unit.get("receipt") or {}
+            if type(receipt) is not dict or (
+                    unit.get("role"), unit.get("provider"), unit.get("accounting"), receipt.get("model"),
+                    presentation.get("role"), presentation.get("provider")) != (
+                    "monolith", "deepseek", "known", model, "monolith", "deepseek") or (
+                    not unit.get("thread") or unit["thread"] != presentation.get("thread")):
+                findings.add("terminal_binding")
+            elif (outer.get("status") != "terminal" or outer.get("http") != 200 or not outer.get("completion")
+                  or metered_amount(self.profile, outer.get("usage"), outer["hold"]) is None
+                  or receipt.get("usage") != outer["usage"]):
+                findings.add("terminal_usage")
+            else:
+                report["matched"] += 1
+
+        if [kind for kind, _ in boundaries] != ["runtime.opened", "runtime.closed", "runtime.stopped"]:
+            findings.add("closure_sequence")
+        else:
+            closed, stop = boundaries[1][1], boundaries[2][1]
+            if phase is None or closed.get("reason") != phase:
+                findings.add("close_reason")
+            remaining = self.grant.calls - len(expected)
+            if (stop.get("used"), stop.get("remaining"), stop.get("pending")) == (len(expected), remaining, []):
+                report["permits_remaining"] = remaining
+            else:
+                findings.add("stop_ledger")
+        return dict(report, findings=sorted(findings), status="MISMATCH" if findings else "MATCHED")
+
     def simulate(self, meta, body, number):
         sys.path.insert(0, str(BASE / "tests"))
         from deep_fixture import chat
@@ -275,8 +339,9 @@ async def session(folder, ident, seconds, cap, *, live):
     finally:
         loop.remove_signal_handler(signal.SIGTERM)
     settled = [row for row in entry.rows if row.get("status") == "terminal" and row.get("usage")]
-    clean = (result is not None and not result["failures"]
-             and result["model_input_presentations"] == len(settled) == len(entry.rows))
+    receipts = entry.receipt_report(result.get("phase") if type(result) is dict else None)
+    clean = (receipts["status"] == "MATCHED" and type(result) is dict and result.get("failures") == []
+             and result.get("model_input_presentations") == len(settled) == len(entry.rows))
     if seconds is None:
         completed = clean and result["phase"] in ("expired", "budget", "rounds", "pause", "drain", "stop",
                                                   "native_capacity", "money_limit")
@@ -288,7 +353,7 @@ async def session(folder, ident, seconds, cap, *, live):
     report = dict(status=status, requested_seconds=seconds, live=live, result=result, failure=failure,
                   request_reservations=len(entry.rows), settled_responses=len(settled),
                   external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit,
-                  money=entry.money_report())
+                  money=entry.money_report(), receipts=receipts)
     deep_trial.store(folder / "report.json", **report)
     print(canonical(report), flush=True)
     return 0 if completed else 4

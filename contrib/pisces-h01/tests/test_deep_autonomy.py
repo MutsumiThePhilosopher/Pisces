@@ -5,11 +5,13 @@ import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from deep_fixture import HTTP, chat
 from pisces_h01.codec import Rejected, millis
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.providers.deepseek import DeepSeek
+from sandbox import deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
                                    PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
 from support import Case
@@ -69,6 +71,22 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_session_requires_matching_projection_before_claiming_window(self):
+        class ReportFixture(Authority):
+            async def run(self):
+                self.rows.append(dict(unit=uuid4(), status="terminal", http=200, completion="fixture",
+                                      hold=163_840, usage=dict(in_tok=142, out_tok=83, cached=30, uncached=112)))
+                self.credit = 163_840
+                return dict(phase="pause", failures=[], model_input_presentations=1, owner_elapsed_ms=SMOKE * 1000)
+
+        with TemporaryDirectory() as folder, patch.object(deep_autonomy, "Authority", ReportFixture):
+            root = Path(folder)
+            self.assertEqual(asyncio.run(deep_autonomy.session(root, uuid4(), SMOKE, PEAK_CAP, live=False)), 4)
+            report = json.loads((root / "report.json").read_text())
+            self.assertEqual(report["status"], "PARTIAL")
+            self.assertEqual(report["request_reservations"], 1)
+            self.assertEqual(report["receipts"]["status"], "UNAVAILABLE")
+
     def test_no_requested_duration_uses_existing_finite_lease(self):
         with TemporaryDirectory() as folder:
             entry = Authority(Path(folder), uuid4(), None, PEAK_CAP, live=False)
