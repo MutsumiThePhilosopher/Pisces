@@ -220,16 +220,24 @@ def _one(board,review,now):
 def candidates(board,now):
     g=board.g
     if not active(g):return []
+    from .impression_care import ResumeScope, nominations
     try:
         reviews=g.care_reviews()
         if type(reviews) is not tuple or len(reviews)>MAX:return []
         out={}
         for review in reviews:
-            try:row=_one(board,review,now)
-            except (Rejected,ValueError,TypeError,KeyError,AttributeError):continue
-            if row:
-                if row["id"] in out:return []
-                out[row["id"]]=row
+            try:
+                if type(review) is ResumeScope:
+                    rows = nominations(board, review, now)
+                else:
+                    row = _one(board, review, now)
+                    rows = [row] if row else []
+            except (Rejected, ValueError, TypeError, KeyError, AttributeError):
+                continue
+            for row in rows:
+                if row["id"] in out or len(out) >= MAX:
+                    return []
+                out[row["id"]] = row
         return list(out.values())
     except Exception:return []
 
