@@ -1,0 +1,402 @@
+[
+  {
+    "ask8": {
+      "median_cpu_ns": 493759,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 86775,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 94833,
+      "peak_traced_b": 16560
+    },
+    "i": 0,
+    "idle8": {
+      "median_cpu_ns": 508841,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 395262,
+      "peak_traced_b": 16906
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 488358,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 75628,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 96487,
+      "peak_traced_b": 16560
+    },
+    "i": 1,
+    "idle8": {
+      "median_cpu_ns": 497856,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 349299,
+      "peak_traced_b": 16882
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 928851,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 166495,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 211073,
+      "peak_traced_b": 16560
+    },
+    "i": 2,
+    "idle8": {
+      "median_cpu_ns": 1077980,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 846802,
+      "peak_traced_b": 17074
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 673323,
+      "peak_traced_b": 32840
+    },
+    "direct": {
+      "median_cpu_ns": 131039,
+      "peak_traced_b": 32840
+    },
+    "engine": "jsonschema",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 90026,
+      "peak_traced_b": 16560
+    },
+    "i": 3,
+    "idle8": {
+      "median_cpu_ns": 574378,
+      "peak_traced_b": 35092
+    },
+    "layer8": {
+      "median_cpu_ns": 416035,
+      "peak_traced_b": 18386
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 525224,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 112079,
+      "peak_traced_b": 32872
+    },
+    "engine": "pydantic",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 93027,
+      "peak_traced_b": 16560
+    },
+    "i": 0,
+    "idle8": {
+      "median_cpu_ns": 515846,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 683482,
+      "peak_traced_b": 18386
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 269997,
+      "peak_traced_b": 32840
+    },
+    "direct": {
+      "median_cpu_ns": 72522,
+      "peak_traced_b": 32840
+    },
+    "engine": "pydantic",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 94197,
+      "peak_traced_b": 16560
+    },
+    "i": 1,
+    "idle8": {
+      "median_cpu_ns": 343615,
+      "peak_traced_b": 34972
+    },
+    "layer8": {
+      "median_cpu_ns": 252803,
+      "peak_traced_b": 16696
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 456660,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 73884,
+      "peak_traced_b": 32872
+    },
+    "engine": "pydantic",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 90795,
+      "peak_traced_b": 16560
+    },
+    "i": 2,
+    "idle8": {
+      "median_cpu_ns": 541273,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 361297,
+      "peak_traced_b": 16882
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 443411,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 80009,
+      "peak_traced_b": 32872
+    },
+    "engine": "pydantic",
+    "family": "alternative",
+    "fixed_proxy": {
+      "median_cpu_ns": 185824,
+      "peak_traced_b": 16560
+    },
+    "i": 3,
+    "idle8": {
+      "median_cpu_ns": 783269,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 386078,
+      "peak_traced_b": 17066
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 502490,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 80616,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 102774,
+      "peak_traced_b": 17952
+    },
+    "i": 0,
+    "idle8": {
+      "median_cpu_ns": 564124,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 455047,
+      "peak_traced_b": 19538
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 697497,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 81617,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 130427,
+      "peak_traced_b": 17952
+    },
+    "i": 1,
+    "idle8": {
+      "median_cpu_ns": 689399,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 449791,
+      "peak_traced_b": 19810
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 559243,
+      "peak_traced_b": 32840
+    },
+    "direct": {
+      "median_cpu_ns": 86373,
+      "peak_traced_b": 32840
+    },
+    "engine": "jsonschema",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 99649,
+      "peak_traced_b": 17952
+    },
+    "i": 2,
+    "idle8": {
+      "median_cpu_ns": 733223,
+      "peak_traced_b": 35092
+    },
+    "layer8": {
+      "median_cpu_ns": 474100,
+      "peak_traced_b": 19906
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 518836,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 109903,
+      "peak_traced_b": 32872
+    },
+    "engine": "jsonschema",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 106764,
+      "peak_traced_b": 17952
+    },
+    "i": 3,
+    "idle8": {
+      "median_cpu_ns": 817651,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 454887,
+      "peak_traced_b": 19778
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 321718,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 85495,
+      "peak_traced_b": 32872
+    },
+    "engine": "pydantic",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 114547,
+      "peak_traced_b": 17952
+    },
+    "i": 0,
+    "idle8": {
+      "median_cpu_ns": 319196,
+      "peak_traced_b": 35036
+    },
+    "layer8": {
+      "median_cpu_ns": 233687,
+      "peak_traced_b": 18224
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 270032,
+      "peak_traced_b": 32840
+    },
+    "direct": {
+      "median_cpu_ns": 79337,
+      "peak_traced_b": 32840
+    },
+    "engine": "pydantic",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 98317,
+      "peak_traced_b": 17952
+    },
+    "i": 1,
+    "idle8": {
+      "median_cpu_ns": 323450,
+      "peak_traced_b": 34972
+    },
+    "layer8": {
+      "median_cpu_ns": 185893,
+      "peak_traced_b": 18088
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 524039,
+      "peak_traced_b": 32840
+    },
+    "direct": {
+      "median_cpu_ns": 76894,
+      "peak_traced_b": 32840
+    },
+    "engine": "pydantic",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 101058,
+      "peak_traced_b": 17952
+    },
+    "i": 2,
+    "idle8": {
+      "median_cpu_ns": 587944,
+      "peak_traced_b": 35092
+    },
+    "layer8": {
+      "median_cpu_ns": 432896,
+      "peak_traced_b": 19778
+    }
+  },
+  {
+    "ask8": {
+      "median_cpu_ns": 527168,
+      "peak_traced_b": 32904
+    },
+    "direct": {
+      "median_cpu_ns": 81014,
+      "peak_traced_b": 32872
+    },
+    "engine": "pydantic",
+    "family": "objects",
+    "fixed_proxy": {
+      "median_cpu_ns": 96991,
+      "peak_traced_b": 17952
+    },
+    "i": 3,
+    "idle8": {
+      "median_cpu_ns": 560067,
+      "peak_traced_b": 35156
+    },
+    "layer8": {
+      "median_cpu_ns": 395031,
+      "peak_traced_b": 18240
+    }
+  }
+]

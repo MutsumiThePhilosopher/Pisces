@@ -1,0 +1,19 @@
+{
+  "study": "PS06-Form-Portfolio-v1",
+  "seeds": [101, 203, 307],
+  "families": ["alternative", "objects"],
+  "engines": ["jsonschema", "pydantic"],
+  "pairs_per_cell": 64,
+  "questions_per_world": 3,
+  "ticks": [0, 2, 4, 8],
+  "min_gain": 0.05,
+  "max_regression": 0.05,
+  "bootstrap_seed": 174005,
+  "bootstrap_draws": 6000,
+  "ask_penalty": 0.075,
+  "reject_penalty": 0.25,
+  "scope": "Reuse NI5 form receipt encoding, synthetic episodes, hidden value oracle and native validators. New non-overlapping seeded anonymous layouts in two rule families. Fixed readouts 0, 2, 4 and 8. A pair shares public layout and all three late query packets. The query restricts allowed fields, prices, and one or two prompt capacity. Initially archived numeric scenarios come from the original 64 B receipt and known public clauses, without true values or available-field labels. Analytic synthetic scenario covariance only; no tuned weights, external calls, or plaintext thought.",
+  "method": "48 fixed hypothetical stored-field worlds compiled before closure as clause-failure bit patterns. Posterior plan score is the number of hypothetical worlds whose failed clauses are covered by an allowed slate. One contraction checks a selected coverage mask over all 48 scenarios. Cache conclusions tighten monotonic candidate bounds and select future contractions. Post-query mode uses the single revealed budget and price frame. Idle uses only the public earlier tariff and plans for the whole menu; no later query until after all idle ticks. A read uses retained numeric cache, without new candidate contractions.",
+  "controls": "Zero-step Brier proxy ranking, four-step freeze at midpoint, equal elapsed clock, matched donor cache transplant and clear of midpoint only. Two fixed equal-contraction schedules sorted by proxy or upper bound evaluate eight unique coverage masks, padded when needed. An explicit straight-line eight-layer expansion matches the adaptive computation. Exact direct subset sum is a stronger model-computation reference; timed CPU costs and candidate versus mask operations separate. Reuse unchanged genuine JSON Schema and Pydantic validators for actual submit outcomes after forecasts lock.",
+  "gates": "Per family/backend and mode, preregister success improvement of at least 5 points, lower paired interval >0, and direction positive across three seeds versus zero and midpoint. A separate utility gate uses the same .05 threshold. Midpoint swap/clear require positive paired loss, diagnose perturbed certificates separately. Preserve G4/G5 strict advantage across both fixed baselines and equal-contraction statically expanded decisions, and report actual wall cost relative to the direct exact reference. If both timings fail strict comparison, do not relax it. Baseline capability preservation checks no more than 5-point regression on earlier unrestricted question. Synthetic only; prior strict outcomes and D0/D7 independent."
+}
