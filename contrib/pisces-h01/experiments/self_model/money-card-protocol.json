@@ -1,0 +1,19 @@
+{
+  "baseline": "832d15573742ee382c9564d9a577142a04ab6dd8",
+  "calls": 7,
+  "receive": 1024,
+  "metering": {
+    "history": {"in_tok": 142, "out_tok": 83, "cached": 30, "uncached": 112},
+    "cheap": {"in_tok": 10, "out_tok": 5, "cached": 0, "uncached": 10},
+    "still_tight": {"in_tok": 52, "out_tok": 28, "cached": 0, "uncached": 52}
+  },
+  "available_after_history": "one existing peak hold plus three quarters of the first known charge",
+  "arms": {
+    "steady_board": {"scoped": false, "second": null, "shown": true},
+    "steady_projection": {"scoped": true, "second": null, "shown": true},
+    "settled_board": {"scoped": false, "second": "cheap", "shown": false},
+    "settled_projection": {"scoped": true, "second": "cheap", "shown": false},
+    "still_tight": {"scoped": true, "second": "still_tight", "shown": true}
+  },
+  "scope": "One signed synthetic grant, offline model wire, existing native workspace and Journal. After first known usage, elect money_margin in H03. Keep that exact H02 cursor and H03 election while a second ordinary request settles. Compare the next actual native input and independent file readback against an independently computed current charge median and current peak headroom. Treat the next request's own unpresented reservation as excluded only from revalidation, without altering the signed amounts, permit counts or effect authorization."
+}
