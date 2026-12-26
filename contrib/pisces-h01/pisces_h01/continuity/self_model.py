@@ -194,6 +194,14 @@ def desktop_capability(g):
                 available=allowed is True and device.fault is None), device.permit.thread
 
 
+def local_shell_capability(g):
+    host = getattr(g, "self_model_host", None)
+    attached = bool(host and not host.closed and host.pin)
+    return dict(membership="tool", ownership="unknown",
+                control="scoped_broker" if attached else "unavailable",
+                available=attached and g.controls.status("monolith") is None)
+
+
 def permit_available(gate, name, ledger, choices, *, before_reservation=None):
     """Check the current permit, peak quote and cadence of a supported monolith choice."""
     profile = gate.grant.backends[name]
@@ -289,13 +297,8 @@ def assess(g, opening, occupancy):
                     roots.extend((row.ref, storage["observation"]["intent_ref"]))
         roots.extend(storage_refusals.values())
 
-    host = getattr(g, "self_model_host", None)
-    attached = bool(host and not host.closed and host.pin)
     desktop, desktop_scope = desktop_capability(g)
-    actions = dict(local_shell=dict(membership="tool", ownership="unknown",
-                                   control="scoped_broker" if attached else "unavailable",
-                                   available=attached),
-                   desktop=desktop)
+    actions = dict(local_shell=local_shell_capability(g), desktop=desktop)
     disk = metrics["free_bytes"]["value"]
     left = ledger["remaining"]
     primary_lane = profiles[g.grant.primary]

@@ -212,6 +212,22 @@ def _mask_permits(snapshot, names):
     return True
 
 
+def _stale_shell(g, snapshot):
+    from .self_model import local_shell_capability
+
+    shell = snapshot.get("instruments", {}).get("local_shell")
+    return bool(shell and shell["available"] is not None and shell != local_shell_capability(g))
+
+
+def _mask_shell(snapshot):
+    instruments = snapshot.get("instruments", {})
+    shell = instruments.get("local_shell")
+    if not shell or shell["available"] is None:
+        return False
+    instruments["local_shell"] = dict(shell, control="unknown", available=None)
+    return True
+
+
 def _stale_budget(g, data, reservation=None):
     risk = data["resource"]["budget_risk"]
     return risk is not None and risk != g.ledger.budget_risk(before_reservation=reservation)
@@ -289,6 +305,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             return False
         if not _mask_permits(snapshot, part.get("permit_view_omitted", [])):
             return False
+        if part.get("local_shell_omitted") is True and not _mask_shell(snapshot):
+            return False
         if not _mask_soma(data, model, part.get("soma_omitted", [])):
             return False
         if part.get("budget_risk_omitted") is True:
@@ -326,6 +344,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             raise SelfSnapshotChanged("provider_health_changed")
         if _stale_permits(g, snapshot, reservation):
             raise SelfSnapshotChanged("permit_view_changed")
+        if _stale_shell(g, snapshot):
+            raise SelfSnapshotChanged("local_shell_changed")
         if (conflict := snapshot.get("output_estimate_conflict")) and not output_conflict_current(g, model, conflict):
             raise SelfSnapshotChanged("output_estimate_changed")
         if (proof := snapshot.get("storage_refusal")) and not storage_refusal_active(g, thread, proof["receipt"]):
@@ -362,6 +382,9 @@ def present(g,thread,allowed,*,include_self=False):
     _mask_provider_health(snapshot, omitted_health)
     omitted_permits = _stale_permits(g, snapshot, None)
     _mask_permits(snapshot, omitted_permits)
+    omit_shell = _stale_shell(g, snapshot)
+    if omit_shell:
+        _mask_shell(snapshot)
     omitted_soma = _stale_soma(g, data, model, disk_ref)
     _mask_soma(data, model, omitted_soma)
     omit_budget = _stale_budget(g, data)
@@ -391,6 +414,8 @@ def present(g,thread,allowed,*,include_self=False):
         part["provider_health_omitted"] = omitted_health
     if omitted_permits:
         part["permit_view_omitted"] = omitted_permits
+    if omit_shell:
+        part["local_shell_omitted"] = True
     if scope:
         part["soma_bound"] = True
     if omitted_soma:
