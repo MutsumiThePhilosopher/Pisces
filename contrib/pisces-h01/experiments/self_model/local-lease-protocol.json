@@ -1,0 +1,19 @@
+{
+  "baseline": "73b1b39569238ac3abf47666a9dae392fed6e688",
+  "permits": 1,
+  "sample_step_ms": 1000,
+  "arms": {
+    "local": ["local"],
+    "local_pressure": ["local", "pressure", "release"],
+    "ordinary": ["ordinary"],
+    "explicit_new_lease": ["local", "ordinary"]
+  },
+  "limits": {"disk_floor_bytes": 67108864, "tmpfs_bytes": 285212672, "ballast_bytes": 33554432},
+  "expected": {
+    "local": {"available": [false, false], "estimates": [false, false], "next": null, "demand": null},
+    "pressure": {"available": [false, false], "estimates": [false, false], "next": null, "demand": "storage_margin"},
+    "release": {"available": [false, false], "estimates": [false, false], "next": null, "demand": null},
+    "ordinary": {"available": [true, true], "estimates": [true, true], "next": 0, "demand": "permit_margin"}
+  },
+  "scope": "Verify a signed, synthetic local-only lease with nominal permit slots. Direct Gateway and Ledger reject both existing providers. Keep real host sensing and storage competition inside the same H02/H03 and Journal. Only a separately signed synthetic lease may admit the ordinary real local file regression. No live model or permission change to the original lease."
+}
