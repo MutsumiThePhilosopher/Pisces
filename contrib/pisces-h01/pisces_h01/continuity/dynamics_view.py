@@ -96,7 +96,7 @@ def view_lineage(data, node):
     return hashed([lineage(node), stable])
 
 
-def payload(j,ref,thread,allowed,*,include_self=False):
+def _payload(j,ref,thread,allowed,*,include_self=False):
     e=j.events.get(ref)
     if not e or e["kind"]!="runtime.clock" or not set(e["domains"])<=set(allowed):
         return None
@@ -120,8 +120,8 @@ def payload(j,ref,thread,allowed,*,include_self=False):
               resource={k:s.get(k) for k in ("load","occupancy","budget_risk","disk_risk")},
               current_thread={k:n.get(k) for k in ("activation","saturation","progress",
                                                    "uncertainty","information_value")})
+    model = cursor.get("self_model") if include_self else None
     if include_self:
-        model = cursor.get("self_model")
         if not model or model.get("schema") != "pisces.self-model/1":
             return None
         snapshot = data["self_snapshot"] = self_snapshot(model, thread)
@@ -143,7 +143,37 @@ def payload(j,ref,thread,allowed,*,include_self=False):
         row = _thread_action(j, e, detail, model, thread, allowed, storage_refusal_ref(model, thread))
         if row and storage_refused(row.data):
             snapshot["storage_refusal"] = dict(reason="storage_exhausted", receipt=row.ref)
-    return data,n
+    return data,n,model
+
+
+def payload(j,ref,thread,allowed,*,include_self=False):
+    captured = _payload(j,ref,thread,allowed,include_self=include_self)
+    return captured[:2] if captured else None
+
+
+def _stale_provider_health(g, snapshot, model):
+    from .self_model import lane_health
+
+    claims = {name: lane["health"] for name, lane in snapshot.get("providers", {}).items()
+              if lane["health"] != "unknown"}
+    if not claims:
+        return []
+    backends = g.grant.backends
+    rows = g.ledger.current().values()
+    return sorted(name for name, health in claims.items()
+                  if name not in backends or lane_health(g, backends[name], rows)
+                  != (health, model["profiles"][name].get("health_ref")))
+
+
+def _mask_provider_health(snapshot, names):
+    if type(names) is not list:
+        return False
+    providers = snapshot.get("providers", {})
+    for name in names:
+        if type(name) is not str or name not in providers or providers[name]["health"] == "unknown":
+            return False
+        providers[name]["health"] = "unknown"
+    return True
 
 def live(g,part,thread,allowed,*,before_dispatch=False):
     refs=part.get("refs",())
@@ -153,10 +183,12 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         include_self = part.get("self_snapshot") is True
         if include_self and not g.cfg.self_model:
             return False
-        x=payload(g.j,refs[0],thread,allowed,include_self=include_self)
+        x=_payload(g.j,refs[0],thread,allowed,include_self=include_self)
         if not x:return False
-        data,n=x
+        data,n,model=x
         snapshot = data.get("self_snapshot", {})
+        if not _mask_provider_health(snapshot, part.get("provider_health_omitted", [])):
+            return False
         for key in ("publication_storage", "storage_refusal"):
             if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
                 return False
@@ -178,6 +210,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         return False
     if include_self and before_dispatch:
         from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
+        if _stale_provider_health(g, snapshot, model):
+            raise SelfSnapshotChanged("provider_health_changed")
         if (proof := snapshot.get("storage_refusal")) and not storage_refusal_active(g, thread, proof["receipt"]):
             raise SelfSnapshotChanged("storage_refusal_changed")
         if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
@@ -204,10 +238,12 @@ def present(g,thread,allowed,*,include_self=False):
         # Fresh packets can still use the signed numeric H02 view while a
         # changed device binding awaits its next signed self-model sample.
         include_self = desktop == model["actions"]["desktop"] and scope == model.get("desktop_scope")
-    x=payload(g.j,row.ref,thread,allowed,include_self=include_self)
+    x=_payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
-    data,n=x
+    data,n,model=x
     snapshot = data.get("self_snapshot", {})
+    omitted_health = _stale_provider_health(g, snapshot, model)
+    _mask_provider_health(snapshot, omitted_health)
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
         from .self_model import storage_refusal_active
@@ -222,6 +258,8 @@ def present(g,thread,allowed,*,include_self=False):
               lineage=view_lineage(data,n),domains=list(row.domains))
     if include_self:
         part["self_snapshot"] = True
+    if omitted_health:
+        part["provider_health_omitted"] = omitted_health
     if omit_refusal:
         part["storage_refusal_omitted"] = True
     if omit_publication:
