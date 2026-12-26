@@ -26,10 +26,10 @@ def score(rows):
             pressure=(held[0]["notice"] == low and (relief is None if arm == "fresh" else
                       relief["ref"] != low and relief["free"] > row["low"]["free"])),
             admission=(original["presented"] == expect["presented_original"]
-                       and original["calls"] == expect["original_sent"]
+                       and sum(item["request"] == original["request"] for item in carried) == expect["original_sent"]
                        and len(held) == (2 if before else 1)
-                       and (not before or (original["accounting"],original["reason"],original["actions"])
-                            == ("withdrawn","changed_before_send",0))),
+                       and (not before or (original["accounting"], original["reason"], original["actions"], original["calls"])
+                            == ("withdrawn", "changed_before_send", 0, 0))),
             continuation=(len(carried) == 1 and carried[0]["request"] == held[-1]["request"]
                           and carried[0]["notice"] == expected_notice),
             effect=(row["publications"] == row["actions"] == 1 and row["observer"] == "observer"

@@ -71,7 +71,7 @@ class Activity:
         try:
             self.gate.controls.check(self.e["role"], self.e["fence"])
             require(not self.stopped and not self.terminal and self.gate.active is self
-                    and self.gate.valid(self.e, allow_pending=True, report_desktop_change=True), "stale_before_dispatch")
+                    and self.gate.valid(self.e, allow_pending=True, report_snapshot_change=True), "stale_before_dispatch")
             if self.read_loan:self.read_loan.check(self.gate,envelope=self.e,manifest=self.packet.manifest)
         except Rejected as exc:
             # This exact trusted adapter-side check can attest no egress
@@ -285,7 +285,7 @@ class Gateway:
         return (type(owner) is Host and owner.g is self and owner.outer is None and not owner.closed
                 and getattr(self.mirror, "__func__", None) is Host.before)
 
-    def valid(self, e, *, allow_pending=False, effect=True, report_desktop_change=False):
+    def valid(self, e, *, allow_pending=False, effect=True, report_snapshot_change=False):
         role = e["role"]
         migrating=self.j.get("migration",e["thread"])
         testing=bool(migrating and migrating.data["state"]=="prepared")
@@ -349,7 +349,7 @@ class Gateway:
                                     before_dispatch=unit.data.get("presented") is None):
                         return False
                 except SelfSnapshotChanged:
-                    if report_desktop_change:
+                    if report_snapshot_change:
                         raise
                     return False
         if effect and self.cfg.shared_mind:
@@ -382,7 +382,8 @@ class Gateway:
                     continue
                 if "common_board" in part or part.get("common_projection"):
                     from .common_workspace import live
-                    if not live(self.compiler.workspace,e,part):
+                    if not live(self.compiler.workspace,e,part,before_dispatch=unit.data.get("presented") is None,
+                                report_snapshot_change=report_snapshot_change):
                         return False
                 if not image_recall_live(self.j,part["domains"],
                         part.get("recall_sources",part.get("recalls",{})),part.get("recall_claims",{}),

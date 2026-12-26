@@ -282,6 +282,12 @@ def _fresh_sample(g, ref):
             and 0 <= g.j.clock() - newest["ts"] <= 2 * g.j.control.cfg["sample_interval_seconds"] * 1000)
 
 
+def storage_notice_current(g, item):
+    """A disk advisory supplies a current measurement until its first presentation."""
+    return (item["kind"] != KIND or item["data"].get("need") != "storage_margin"
+            or _fresh_sample(g, item["data"]["sample"]))
+
+
 def _current(g):
     j = g.j
     if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics

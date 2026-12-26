@@ -654,11 +654,14 @@ def frame(board, inv, profile, slots, byte_cap):
         activation = status.get("activation", {})
         care = activation.get("care_wake") if plan.get("thread") == inv.thread else None
         shared=False
+        from .self_model import storage_notice_current
         for ident in selected.data["selected"]:
             row=j.get("workspace",ident)
             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
                 continue
             item=row.data["content"]
+            if not storage_notice_current(g, item):
+                continue
             if (item["kind"] == "common_self_regulation"
                     and item["data"].get("proposal") == "prefer_feasible_fresh_lane"
                     and item["data"].get("provider") == profile.provider):
@@ -738,7 +741,7 @@ def published_world_live(board,e,refs):
         return True
 
 
-def live(board,e,part):
+def live(board,e,part, *, before_dispatch=False, report_snapshot_change=False):
     """Same common generation and the exact authorized selected carriers."""
     j,g=board.j,board.g
     with j._mutex:
@@ -755,12 +758,18 @@ def live(board,e,part):
             if not authorized or not allowed<=authorized:
                 return False
         seen,expected=set(),set()
+        from .self_model import storage_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
             if (ident in seen or ident not in selected.data["selected"]
                     or not eligible(board,ident,row,e["thread"],e["role"],part["domains"])
                     or carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[1]!=proof):
+                return False
+            if before_dispatch and not storage_notice_current(g, row.data["content"]):
+                if report_snapshot_change:
+                    from .dynamics_view import SelfSnapshotChanged
+                    raise SelfSnapshotChanged("storage_notice_changed")
                 return False
             seen.add(ident)
             expected.update(carrier(ident,row,e["thread"],publication(board,ident,row,e["thread"]) if scoped else None)[0]["refs"])
