@@ -1,0 +1,16 @@
+{
+  "baseline": "a3d8a59e9b59f3ac7a2085947458a743286bda1d",
+  "condition": "Flash-only provider with synthetic paired event receipt",
+  "arms": {
+    "ask": {"calls": 2, "paired_deliveries": 1, "local_publications": 0},
+    "help": {"calls": 3, "paired_deliveries": 0, "local_publications": 1},
+    "silent": {"calls": 1, "paired_deliveries": 0, "local_publications": 0}
+  },
+  "scope": {
+    "case_input": "public synthetic fixture",
+    "transport": "local Slack fixture (no external send)",
+    "provider": "native Streaming DeepSeek adapter with fixed HTTP fixture",
+    "outer_calls": 0,
+    "formal_cases": 0
+  }
+}
