@@ -799,18 +799,17 @@ class Job:
                         evidence = {}
                         if complete and forecast and any(hashed(p) == forecast["plan"] for p in committed):
                             evidence["measurement_plan"] = forecast
-                        if complete and storage is not None:
-                            observed = await asyncio.to_thread(publication_storage.measure, stage, changes[0],
-                                                               storage, intent)
-                            if observed is not None:
-                                evidence["storage_measurement"] = observed
                         await self.audit(published=committed, partial=not complete, **evidence)
                     else:
                         self.pending = None
+                # Record physical publication before an optional observation can block.
+                if storage is not None:
+                    return await asyncio.to_thread(publication_storage.measure, stage, changes[0], storage, intent)
 
     async def execute(self, script,code):
         state, reason, report = "failed", None, None
         closed_timeout=False
+        storage_measurement = None
         try:
             self.check()
             with tempfile.TemporaryDirectory(dir=self.b.n.home/"tmp",prefix="job-") as location, ExitStack() as done:
@@ -854,7 +853,7 @@ class Job:
                         report.stdout=canonical(result)+"\n"
                         self.feedback=hashed(report.raw())
                     else:
-                        await self.publish(stage)
+                        storage_measurement = await self.publish(stage)
                     state = "finished"
                 else:
                     reason = "command_error"
@@ -871,6 +870,8 @@ class Job:
             if self.pending or reason=="unconfirmed_worker":
                 state = "unknown"
             proof={}
+            if state == "finished" and storage_measurement is not None:
+                proof["storage_measurement"] = storage_measurement
             if (state=="finished" and self.g.grant.paired_dm and not self.product
                     and not self.refusals and not self.pending and report and report.rc==0):
                 from .activity import observed
