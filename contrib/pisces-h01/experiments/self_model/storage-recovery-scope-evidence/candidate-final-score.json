@@ -1,0 +1,23 @@
+{
+  "arms": {
+    "different_target": {
+      "actual_retry": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true
+    },
+    "other_task": {
+      "actual_retry": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true
+    },
+    "same_retry": {
+      "actual_retry": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true
+    }
+  },
+  "status": "PASS"
+}

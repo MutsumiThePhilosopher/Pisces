@@ -1,0 +1,14 @@
+{
+  "packed": {
+    "pack_cpu_ns_median": 3955483.5,
+    "peak_measured_source_buffers": 187914,
+    "unpack_cpu_ns_median": 432206.5,
+    "workloads": 708
+  },
+  "raw": {
+    "pack_cpu_ns_median": 0,
+    "peak_measured_source_buffers": 220918,
+    "unpack_cpu_ns_median": 0,
+    "workloads": 521
+  }
+}

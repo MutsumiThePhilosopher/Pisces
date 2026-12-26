@@ -1,0 +1,88 @@
+{
+  "study": "NI5-Packed-Native-Import-v1",
+  "worlds": {
+    "stdlib": [
+      "arithmetic",
+      "ledger",
+      "plist",
+      "statistics"
+    ],
+    "packages": [
+      "model",
+      "yaml",
+      "requirement",
+      "address"
+    ]
+  },
+  "traced_roots": {
+    "stdlib": [
+      "decimal",
+      "fractions",
+      "numbers",
+      "statistics",
+      "sqlite3",
+      "plistlib",
+      "xml"
+    ],
+    "packages": [
+      "pydantic",
+      "pydantic_core",
+      "annotated_types",
+      "typing_inspection",
+      "yaml",
+      "packaging",
+      "yarl",
+      "multidict",
+      "propcache"
+    ]
+  },
+  "seeds": [
+    101,
+    203,
+    307
+  ],
+  "catalog_variants": [
+    0,
+    1
+  ],
+  "past_variants": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "target_variants": [
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67
+  ],
+  "archive_bytes": 64,
+  "payload_budget": 32768,
+  "capacity_quantum": 256,
+  "inventory_limit": 24,
+  "bootstrap_draws": 6000,
+  "bootstrap_seed": 635100,
+  "minimum_gain": 0.05,
+  "noninferior_margin": 0.025,
+  "background_price": 0.3333333333333333,
+  "posterior_sharpness": 12,
+  "design": "Use earlier settled composites only to choose the frozen 32 KiB resident experiment. Catalogue excludes all later parameters and records measured raw and zlib lengths for immutable public files. New holdout pipelines dynamically pass a deterministic value from the first real operation to the second, with order reversed at odd variants. Unknown target inputs are revealed only after plan lock. The identical sealed numeric matcher is used for all raw and compressed allocation controls.",
+  "controls": "Both components of correct and literal readout use the same primary pair atlas. Near swap shares one operand along the fixed balanced cycle 01→02→03→13→23→12→01; a separate disjoint complement is included. Histories have identical chronology, background, size and current-visible catalogue. Same-sample controls include frozen half, lane shuffle, zero, unpriced zero, and a single-profile softness head computed on the same anonymized state. The no-history pair prior is the uniform mixture across all six pair candidates. Empty native cache is also settled.",
+  "metrics": "All cost and timing contracts are inherited from NI5-Native-Context-Atlas-v1, using 64 KiB cap and one-third prewarm cost. Strict front-byte and native-read gains require at least five percentage points, positive paired lower interval and positive individual seed directions versus zero, unpriced zero, near swap and shuffle; both same-capacity literal margins 2.5 points. Disjoint swap and solo modes are diagnostic. Bootstrap whole pair identity and state explicitly that pairs overlap primitives and do not represent independent unseen software libraries. Score pair recognition and Brier separately. Report combined bytes versus empty. Official action, PS06, seven-day migration remain NOT_RUN.",
+  "raw_parent_budget": 65536,
+  "compression": {
+    "codec": "zlib",
+    "level": 6
+  },
+  "action": "Primary has 32 KiB actual resident zlib payload, rounded per body at 256 B. Same 64 B history, same price on raw source read bytes, and equal-capacity controls including near swap, disjoint swap, frozen, shuffle, equal-size literal, unpriced zero, solo, and empty. Also physically settle correct/zero at raw 32 KiB and raw 64 KiB. Count real original-byte prewarms and foreground separately, measure compression/decompression CPU, transient raw workspace and resident bytes. No original source bytes remain after packing.",
+  "gates": "Keep the previous independent behavior thresholds: five-point gains in bytes and reads over priced zero, unpriced zero, near swap and shuffle, positive 95 percent paired intervals and seed directions. Same-capacity literal noninferiority margins remain 2.5 points in both units. Raw controls, combined byte cost, and the held-out exact headroom are separate endpoints. No production, PS06 or actual seven-day."
+}

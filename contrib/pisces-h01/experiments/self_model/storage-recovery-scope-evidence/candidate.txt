@@ -1,0 +1,10 @@
+test_different_target (experiments.self_model.storage_recovery_scope_trials.StorageRecoveryScope.test_different_target) ... ok
+test_other_task (experiments.self_model.storage_recovery_scope_trials.StorageRecoveryScope.test_other_task) ... ok
+test_same_retry (experiments.self_model.storage_recovery_scope_trials.StorageRecoveryScope.test_same_retry) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 85.137s
+
+OK
+Reaped 45 adopted children
+elapsed=85.613 user=53.667 sys=16.979
