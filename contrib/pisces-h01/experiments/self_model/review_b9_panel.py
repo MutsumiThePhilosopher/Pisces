@@ -47,6 +47,7 @@ def scoped_trace(rows, grant):
             and rows[-1]["details"]["pending"] == [], "closure")
     blocked = False
     latest = {}
+    actions = {}
     observed = set()
     presented = set()
     requests = set()
@@ -73,8 +74,11 @@ def scoped_trace(rows, grant):
             if (item.get("receipt_status") == "verified" and ref in row["refs"]
                     and (item.get("request") or item.get("unit")) in requests):
                 verified_deliveries.add((item["kind"], item["id"], ref))
+        for action in detail.get("actions", ()):
+            actions[action["action"]] = action["state"]
     require(bool(observed & presented) and bool(requests), "presentation")
     require(not any(item["state"] in UNSETTLED for item in latest.values()), "unsettled_delivery")
+    require("unknown" not in actions.values(), "unsettled_action")
     delivered = [item for item in latest.values() if item["state"] in ("sent", "simulated")
                  and item["kind"] in ("reply", "part")]
     require(all((item["kind"], item["id"], item.get("delivery_ref")) in verified_deliveries

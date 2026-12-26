@@ -3,6 +3,8 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 from uuid import UUID
@@ -106,6 +108,19 @@ class B9PanelTrials(TestCase):
         unknown = self.save("pending_silent", self.rows)
         self.assertEqual(unknown["missing_reasons"], {"unsettled_delivery":1})
         self.assertEqual(unknown["groups"]["silent"]["passed"], 5)
+
+    def test_command_line_keeps_incomplete_arm_and_private_keys_separate(self):
+        supplied = self.prepared/"supplied.jsonl"
+        supplied.write_text(json.dumps(self.rows[0])+"\n")
+        command = [sys.executable, "-B", str(Path(__file__).with_name("review_b9_panel.py")),
+                   str(self.prepared), str(supplied), "--arm", "deterministic_rules"]
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        verdict = json.loads(result.stdout)
+        self.assertEqual(verdict["arm"], "deterministic_rules")
+        self.assertEqual(verdict["result"], "INCOMPLETE")
+        self.assertNotIn(self.rows[0]["opening_sha256"], result.stdout)
+        self.assertNotIn("assessor-only fixture answer", result.stdout)
 
     def test_graded_failure_remains_distinct_from_missing(self):
         self.rows[0]["grade"] = "fail"
