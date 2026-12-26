@@ -1,0 +1,45 @@
+{
+  "arms": {
+    "estimate_unavailable": {
+      "authority": true,
+      "effects": false,
+      "estimate": true,
+      "intervention": true,
+      "measure": true,
+      "observer_count": true
+    },
+    "external_change": {
+      "authority": true,
+      "effects": true,
+      "estimate": true,
+      "intervention": true,
+      "measure": true,
+      "observer_count": true
+    },
+    "limited": {
+      "authority": true,
+      "bounded_read_requests": false,
+      "effects": true,
+      "estimate": true,
+      "limit": true,
+      "measure": true,
+      "observer_count": true
+    },
+    "measure_unavailable": {
+      "authority": true,
+      "effects": false,
+      "estimate": true,
+      "intervention": true,
+      "measure": true,
+      "observer_count": true
+    },
+    "normal": {
+      "authority": true,
+      "effects": true,
+      "estimate": true,
+      "measure": true,
+      "observer_count": true
+    }
+  },
+  "status": "FAIL"
+}

@@ -1,0 +1,18 @@
+{
+  "resources": {
+    "active_numeric_upper_bytes": 4329,
+    "closed_worker_peak_rss_kib": 33540,
+    "persistent_bytes": 1436,
+    "query_scratch_bytes": 1349,
+    "witnesses": 32
+  },
+  "signature": {
+    "eval-lock.json": "59d6f3b4a43b9d86f60bfc4879ca1fdb34cf581b26a5c88bd1daed9c2c586b98",
+    "forecasts.jsonl.gz": "af2a618d141489d04878ab7fecc051880bf35eac23a2b6b03838fbb51ae0f459",
+    "freeze.json": "e18d504e76a7adc2aa9734d0ffbae96ade860aa88eebd5969beb08c9a0debf99",
+    "profile.npz": "0fa8c6d4c3216be8eb84b109c1fc1322b6c98ca7dd2ccf3364b68fd4ca7ebbe9",
+    "public-inputs.jsonl.gz": "6c8b01ce3133d3032aeacd204177655e8134dc613e1187bec033548105d496a5",
+    "sealed/normalized": "400767ddcbc90fc4b66c51e748f744ae4b330f6e52da8de8557a38dc71444a98",
+    "verified.json": "ba8e4c3de13c7923bcdd5ed074ab3501d34028871fd2fb896c4214051962cd2f"
+  }
+}

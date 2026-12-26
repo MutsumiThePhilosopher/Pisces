@@ -1,0 +1,37 @@
+{
+  "ask": {
+    "median_cpu_ns": 1564709.0,
+    "max_traced_bytes": 19533,
+    "invocations": 160
+  },
+  "exact": {
+    "median_cpu_ns": 263786.5,
+    "max_traced_bytes": 99832,
+    "invocations": 160
+  },
+  "idle": {
+    "median_cpu_ns": 1337459.0,
+    "max_traced_bytes": 17615,
+    "invocations": 160
+  },
+  "paired_ask": {
+    "median_cpu_ns": 692328.5,
+    "max_traced_bytes": 84881,
+    "invocations": 160
+  },
+  "paired_idle": {
+    "median_cpu_ns": 658747.0,
+    "max_traced_bytes": 84881,
+    "invocations": 160
+  },
+  "unary_ask": {
+    "median_cpu_ns": 322706.0,
+    "max_traced_bytes": 84881,
+    "invocations": 160
+  },
+  "unary_idle": {
+    "median_cpu_ns": 301526.0,
+    "max_traced_bytes": 84881,
+    "invocations": 160
+  }
+}

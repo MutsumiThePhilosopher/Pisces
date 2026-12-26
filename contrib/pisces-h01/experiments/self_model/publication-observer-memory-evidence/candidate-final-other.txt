@@ -1,0 +1,10 @@
+test_estimate_unavailable (experiments.self_model.publication_observer_memory_trials.PublicationObserverMemory.test_estimate_unavailable) ... ok
+test_measure_unavailable (experiments.self_model.publication_observer_memory_trials.PublicationObserverMemory.test_measure_unavailable) ... ok
+test_external_change (experiments.self_model.publication_observer_memory_trials.PublicationObserverMemory.test_external_change) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 87.374s
+
+OK
+Reaped 31 adopted children
+elapsed=87.896 user=42.032 sys=11.819

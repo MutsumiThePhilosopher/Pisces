@@ -1,0 +1,19 @@
+{
+  "study": "PS06-Particle-Belief-v1",
+  "scope": "Synthetic choices under noisy signed binary relationships and shared held-out questions; no real production action or original task replacement.",
+  "families": ["cross-chords", "coupled-lobes"],
+  "pairs_per_family": 128,
+  "seeds": [117, 223, 347],
+  "hint_accuracy": 0.78,
+  "unary_accuracy": [0.56, 0.77],
+  "edge_accuracy": [0.70, 0.92],
+  "reads": [0, 2, 4, 8],
+  "min_gain": 0.05,
+  "bootstrap_seed": 741991,
+  "bootstrap_draws": 6000,
+  "candidate": "24 numeric spin particles sample the unary proposal. Eight annealing steps resample using the conditional likelihood at the next temperature and make one symmetric Metropolis proposal per particle. Ask includes two soft evidence cues in the field before steps. Idle learns the pre-query distribution, receives no question while advancing, and importance-tilts its identical state by the late soft cue. No learned parameters, text, new observation during computation, or external model.",
+  "controls": "Two non-feedback importance controls score 384 independent assignments per world and timing, matched to 24 x 8 x 2 full interaction scores. Unary uses the same unary factor; the paired proposal additionally contracts a greedy disjoint set of signed edge factors with matching likelihood correction. Explicit fixed eight-stage unfolding has identical operations, and exhaustive independent summation covers 4096 states. Four-step freeze, same-layout alternate history exchange at midpoint, cleared state with a complete four-step anneal under the remaining 192 interaction scores, and an elapsed-only zero-step control.",
+  "primary": "Higher synthetic success rate at choosing one of five objects with latent value +1, judged outside the candidate. Record predictive Brier, exact probability error, expected regret, direct unary baseline and a separate near-bit sanity check. Randomly permuted paired layouts, with two histories sharing the query and geometry; group repetition at the layout.",
+  "gates": "Each family and timing independently requires eight vs zero and eight vs four absolute improvement of at least five points with a strictly positive paired 95% lower bound and seed directions. Swap and clear need lower bounds strictly positive. Each equal-compute comparator including explicit unfolding requires the same five-point uplift with positive interval and directions. Near check must be noninferior relative to the direct unary baseline within five points. Keep the original G4/G5 negative results separate.",
+  "sealed_witness": "First paired layout in each family, both twins, replica 117. Ask observes zero, four and eight. Idle also includes eight milliseconds at zero and at eight, allowing a fixed-elapsed comparison and a fixed-ticks comparison. All questions emitted only after restore acknowledgement."
+}
