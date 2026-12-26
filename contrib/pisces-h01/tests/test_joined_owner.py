@@ -28,7 +28,8 @@ class JoinedOwner(AsyncCase):
         self.addCleanup(case.doCleanups)
         old=case.grant()
         grant=replace(old,event_dm=True,coalesce_ms=0,followups=False,scheduling=replace(
-            old.scheduling,h02_dynamics=True,shared_mind=True,common_projection=True,measured_routing=True))
+            old.scheduling, h02_dynamics=True, shared_mind=True, common_projection=True, measured_routing=True,
+            self_model=getattr(self, "enable_self_model", False)))
         self.assertTrue(grant.research_inbox)
         control=Controls(grant,now=lambda:grant.until_ms-grant.duration_ms)
         journal=Journal(self.control)

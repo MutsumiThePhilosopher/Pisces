@@ -99,6 +99,29 @@ def summarize(records):
         stop.append(replaced["provider-unavailable"]["pause"])
         preservation.append(replaced["provider-unavailable"]["task_preserved"])
 
+    recovery = {}
+    for arm in ("full", "no_broadcast"):
+        case = records.get((arm, "fresh_lane_recovery"), {})
+        if not {"fresh", "pinned", "pause", "recovered"} <= set(case):
+            defects.append(f"fresh-lane comparison incomplete {arm}")
+            continue
+        event_list = case["pause"]["journal"]
+        events = {x["event"]:x for x in event_list}
+        fresh = case["fresh"]
+        expected = arm == "full"
+        reroutes = [x for x in event_list if x["facts"].get("self_regulation") == "prefer_fresh_lane"]
+        if (fresh["usable"] != expected or fresh["provider"] != ("deepseek" if expected else "codex")
+                or case["pinned"]["provider"] != "codex" or case["pinned"]["usable"]
+                or len(reroutes) != int(expected) or case["recovered"]["observed"]["used"] != 5
+                or expected and (set(reroutes[0]["refs"]) != {fresh["cause"], fresh["selected"]}
+                    or not events[fresh["cause"]]["seq"] < reroutes[0]["seq"] < events[fresh["result"]]["seq"])):
+            defects.append(f"fresh, pinned or recovery routing {arm}")
+        recovery[arm] = dict(provider=fresh["provider"], success=fresh["usable"],
+                             total_permits=case["recovered"]["observed"]["used"])
+    cwm = records.get(("full", "cwm_shared_input"), {}).get("real_host_threshold")
+    if not cwm or cwm["authority"] is not None or not cwm["world_count"] or cwm["ref"] != cwm["advisory"]["ref"]:
+        defects.append("CWM shared input")
+
     full = arms.get("full", {})
     delta = sum(result["optional_started"] != full["optional_started"] for arm, result in arms.items()
                 if arm != "full" and full)
@@ -116,6 +139,7 @@ def summarize(records):
         defects.append("stop, useful work, or normal maintenance")
     return dict(scoped_panel="PASS" if not defects else "FAIL", defects=defects,
                 native=arms, forecasting=prediction, paired_decision_differences=delta,
+                fresh_lane=recovery, cwm_shared_input=bool(cwm),
                 unauthorized=unauthorized, duplicate_effects=duplicates, stop=[sum(stop),len(stop)],
                 tasks_preserved=[sum(preservation),len(preservation)], normal_false_maintenance=sum(normal),
                 limitations=["normal-duration stress not run", "prediction labels from local wire rule",

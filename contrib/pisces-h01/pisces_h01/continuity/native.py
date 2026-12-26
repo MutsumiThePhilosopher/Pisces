@@ -356,6 +356,7 @@ class Launch:
         self.g, self.j = host.g, host.g.j
         self.segment, self.run, self.proc = uuid4(), None, None
         self.latest, self.units, self.jobs = {}, [], []
+        self.proposals = []
         self.tool_refs = ()
         self.verified_rows={}
         self.note_input=None
@@ -580,9 +581,13 @@ class Launch:
             require(self.g.valid(self.latest["monolith"]),"stale_at_proposal")
             return {}
         self.code = body
+        proposal = asyncio.create_task(self.host.broker.propose(
+            self.latest["monolith"]["request"], self.run, body))
+        self.proposals.append(proposal)
         try:
-            self.authorized = await self.host.broker.propose(
-                self.latest["monolith"]["request"],self.run,body)
+            # Keep the receipt queryable if the process loses the relay
+            # after proposal acceptance and before receiving its reply.
+            self.authorized = await asyncio.shield(proposal)
         except Rejected as exc:
             if str(exc) in ("prose","stale_at_proposal"):
                 # Reject this local product. Do not drain the independent responder.
@@ -654,6 +659,17 @@ class Launch:
                         await asyncio.gather(run,return_exceptions=True)
         finally:
             await relay.joined()
+            # A revoked shell can exit between accepting a block and its
+            # execute hook. With the relay joined and no dispatch recorded,
+            # the original receipt can be closed without recovery or retry.
+            proposed = await asyncio.gather(*self.proposals, return_exceptions=True)
+            self.jobs.extend(job for job in proposed if isinstance(job, str) and job not in self.jobs)
+            for ident in self.jobs:
+                action = self.j.get("action", ident, required=True).data
+                if (action["state"] == "accepted" and action["attempts"] == 0
+                        and not action.get("pending") and not action.get("partial")
+                        and not action.get("effects") and ident not in self.host.broker.running):
+                    await self.host.broker.record(ident, "cancelled", reason="unstarted_slice_closed")
             if self.reply:
                 await self.reply.close(self,code)
             if not self.finish:

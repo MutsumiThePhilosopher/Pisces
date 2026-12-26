@@ -159,6 +159,13 @@ def choose_owner_backend(gate,inv,*,profile=None,audit=None):
     choices=_feasible_lanes(gate,_mandatory_scope(gate,t,w,inv),inv.role,native["max_output"])
     if not choices:
         raise NoFeasibleLane("compute_no_feasible_lane")
+    if gate.cfg.self_model and not (inv.retry_of or inv.prior_jobs or inv.invalid_proposal):
+        from .self_model import recovery_lane
+        alternate = recovery_lane(gate, choices)
+        if alternate is not None:
+            if audit is not None:
+                audit["basis"] = "self_regulation"
+            return alternate
     if audit is not None:
         measured=measured_order(gate,inv,choices,profile,audit)
         if measured is not None:

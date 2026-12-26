@@ -563,6 +563,8 @@ class Cognition:
         if self.cfg.self_model:
             from .self_model import elected_regulation
             regulation = elected_regulation(self.board)
+            if regulation and regulation.data["content"]["data"]["proposal"] != "defer_optional_exploration":
+                regulation = None
         if regulation is None:
             self.last_regulation = None
         if not fresh and not mail and regulation is None and self.room_for_background(tickets):

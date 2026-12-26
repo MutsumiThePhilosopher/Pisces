@@ -31,7 +31,7 @@ def _bounded(review):
         return review
     result = {k: review[k] for k in ("schema", "workset", "authority", "goal_outcome")}
     result["partial"] = True
-    for group in (("reports", "conflicts"), ("prospective",)):
+    for group in (("reports", "conflicts"), ("prospective",), ("self_advisory",)):
         candidate = {**result, **{k: review[k] for k in group if k in review}}
         if fits(candidate):
             result = candidate
@@ -43,7 +43,7 @@ def _bounded(review):
                 candidate = {**result, name: rows[:index + 1]}
                 if fits(candidate):
                     result = candidate
-    return result if any(k in result for k in (*names, "prospective", "reports")) else None
+    return result if any(k in result for k in (*names, "prospective", "reports", "self_advisory")) else None
 
 
 def _shown(data):
@@ -51,6 +51,15 @@ def _shown(data):
     shown.update(ref for card in data.get("image_workspace", ())
                  for ref in card["body"].get("source_refs", ()))
     return shown
+
+
+def _self_advisory(data):
+    """Use the exact elected image already serialized for this request."""
+    cards = [card for card in data.get("image_workspace", ()) if card["kind"] == "self_regulation"]
+    if len(cards) != 1:
+        return None
+    card, = cards
+    return dict(ref=card["refs"][0], need=card["body"]["need"], proposal=card["body"]["proposal"])
 
 
 def _reports(data):
@@ -236,6 +245,9 @@ class Bound(_Bound):
                 prospective = declared(self._reader(r, inv, self.reader.binding), current.forecasts, records)
                 if prospective:
                     result["prospective"] = prospective
+            advisory = _self_advisory(data) if g.cfg.self_model else None
+            if advisory:
+                result["self_advisory"] = advisory
             if not result:
                 return None
             result.update(schema=SCHEMA, workset=basis.work, authority=None, goal_outcome="unknown")
@@ -246,6 +258,8 @@ class Bound(_Bound):
             require(self.owner.basis(inv.thread) == basis, "cwm_local_review")
             prospective = result.get("prospective")
             refs = {basis.work}
+            if "self_advisory" in result:
+                refs.add(result["self_advisory"]["ref"])
             refs.update(x["source_ref"] for x in result.get("reports", ()))
             refs.update(x["ref"] for x in result.get("observations", ()))
             if prospective:
@@ -274,6 +288,9 @@ def validate(part, data, envelope):
             and part.get("prospective") == review.get("prospective")
             and review["authority"] is None and review["goal_outcome"] == "unknown"
             and hashed(review) == part["hash"], "cwm_review_binding")
+    if advisory := review.get("self_advisory"):
+        require(advisory == _self_advisory(data) and advisory["ref"] in part["refs"],
+                "cwm_self_advisory_binding")
 
 
 def validate_witnesses(pins, data):

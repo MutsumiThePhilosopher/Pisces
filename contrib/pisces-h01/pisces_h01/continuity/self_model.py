@@ -53,6 +53,32 @@ def forecast_output(gate, profile, choices, rows):
                 point=midpoint, upper=ceiling, refs=[x[1] for x in sources])
 
 
+def lane_health(g, profile, rows):
+    """Report the latest closed current-lane fact, within one freshness window."""
+    j = g.j
+    current = None
+    for row in rows:
+        event = j.events[row.ref]
+        unit = row.data
+        receipt = unit.get("receipt") or {}
+        if (event["kind"] != "compute.terminal" or event["grant"] != j.grant
+                or event["epoch"] != j.epoch or event["boot"] != j.boot
+                or not 0 <= j.clock() - event["ingested"] <= g.cfg.fresh_ms
+                or set(row.domains) != {j._domain} or unit.get("provider") != profile.provider
+                or unit.get("mode") != profile.mode or receipt.get("model") != profile.model
+                or unit.get("fence") != g.controls.fence("monolith") or unit.get("role") != "monolith"
+                or unit.get("state") not in ("completed", "failed", "rejected")
+                or unit.get("accounting") != "known" or not receipt.get("remote_end")
+                or not receipt.get("harness_end")):
+            continue
+        if not current or event["seq"] > current[0]:
+            state = ("recent_completed_request" if unit["state"] == "completed" else
+                     "reported_unavailable" if receipt.get("reason") == "provider_unavailable" else
+                     "recent_closed_failure")
+            current = event["seq"], state, row.ref
+    return current[1:] if current else ("unknown", None)
+
+
 def assess(g, opening, occupancy):
     j = g.j
     marker = (j.boot, j.epoch, j.grant)
@@ -84,11 +110,14 @@ def assess(g, opening, occupancy):
     rows = tuple(g.ledger.current().values())
     for name, profile in g.grant.backends.items():
         lane = ledger["providers"][name]
+        health, health_ref = lane_health(g, profile, rows)
+        if health_ref:
+            roots.append(health_ref)
         route = dict(membership="external_service", ownership="unknown",
                      control="request_only", model=profile.model, mode=profile.mode,
                      permit_available=lane["left"] > 0 and ledger["remaining"] > 0
                      and not ledger["pending"] and "monolith" in g.grant.enabled_roles(name),
-                     health="unknown", committed=lane["committed"])
+                     health=health, health_ref=health_ref, committed=lane["committed"])
         try:
             choices = g.grant.choices(name, "monolith")
         except Rejected:
@@ -97,8 +126,6 @@ def assess(g, opening, occupancy):
             estimate = forecast_output(g, profile, choices, rows)
             route["output_tokens"] = estimate
             roots.extend(estimate["refs"])
-            if estimate["refs"]:
-                route["health"] = "recent_completed_request"
         profiles[name] = route
 
     operation = recent_operation(g)
@@ -118,9 +145,12 @@ def assess(g, opening, occupancy):
                                                and device.fault is None)))
     disk = metrics["free_bytes"]["value"]
     left = ledger["remaining"]
-    primary = profiles[g.grant.primary]["output_tokens"]
+    primary_lane = profiles[g.grant.primary]
+    primary = primary_lane["output_tokens"]
     if disk is not None and disk <= 4 * j.control.cfg["disk_floor_bytes"]:
         demand = "storage_margin"
+    elif primary_lane["health"] == "reported_unavailable":
+        demand = "provider_unavailable"
     elif left == 1:
         demand = "permit_margin"
     elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
@@ -135,6 +165,7 @@ def assess(g, opening, occupancy):
                  components={"h01":"functional", "h02":"functional", "h03":"functional",
                              "cwm":"owner_bound" if g.cwm else "no_private_owner"},
                  host=dict(membership="device", ownership="unknown", control="scoped_runtime"),
+                 primary=g.grant.primary,
                  other_subjects=dict(membership="external_subject", ownership="not_applicable",
                                      control="none", available=None),
                  fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
@@ -171,6 +202,9 @@ def _notice(data):
                   forecast_after_one_admission=data["next_call_permits"])
     if data["demand"] == "storage_margin":
         notice["sample"] = data["sample"]
+    if data["demand"] == "provider_unavailable":
+        notice["proposal"] = "prefer_feasible_fresh_lane"
+        notice["provider"] = data["primary"]
     return notice
 
 
@@ -240,6 +274,22 @@ def elected_regulation(board):
     return None
 
 
+def recovery_lane(g, choices):
+    """Offer a feasible alternate for fresh work at the existing admission boundary."""
+    selected = elected_regulation(g.compiler.workspace)
+    if not selected or selected.data["content"]["data"]["need"] != "provider_unavailable":
+        return None
+    primary = g.grant.primary
+    health, ref = lane_health(g, g.grant.backends[primary], g.ledger.current().values())
+    if health != "reported_unavailable":
+        return None
+    alternate = next((name for name, _ in choices if name != primary), None)
+    if alternate:
+        g.j.emit("runtime.clock", refs=[selected.ref, ref],
+                 facts=dict(self_regulation="prefer_fresh_lane", provider=alternate, unavailable=primary))
+    return alternate
+
+
 def recent_operation(g):
     """Inspect a bounded tail of the current owner's existing action journal."""
     j = g.j
@@ -261,7 +311,9 @@ def recent_operation(g):
             read_ref = (effect.get("read") or {}).get("ref")
             if read_ref and (result := directly_read_effect(g, ident, read_ref)):
                 return dict(state=row.data["state"], receipt=ref, effect=result)
-        return dict(state=row.data["state"], receipt=ref, effect={"attribution":"unbound"})
+        unstarted = row.data.get("attempts") == 0 and row.data.get("reason") == "unstarted_slice_closed"
+        return dict(state=row.data["state"], receipt=ref,
+                    effect={"attribution":"none_dispatched" if unstarted else "unbound"})
     return None
 
 

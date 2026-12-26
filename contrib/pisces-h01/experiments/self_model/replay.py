@@ -3,6 +3,7 @@ import asyncio
 from dataclasses import replace
 import json
 import os
+import unittest
 from pathlib import Path
 from shlex import quote
 from unittest.mock import patch
@@ -12,6 +13,7 @@ from test_background_recovery import setup
 from test_managed_native import bash
 from test_multi_reflections import settings
 from test_workspace import continuity
+import test_cwm_owner
 
 from pisces_h01 import events, probes, soma
 from pisces_h01.codec import Rejected, canonical, millis
@@ -36,7 +38,8 @@ def write(row):
 
 def timeline(j):
     """Export synthetic Journal topology and typed results, excluding wire text."""
-    facts_keys = {"self_regulation", "need", "reason", "role", "state", "h02_dynamics",
+    facts_keys = {"self_regulation", "need", "reason", "role", "state", "h02_dynamics", "provider",
+                  "unavailable",
                   "resource_ref", "lease", "ranked", "added", "feedback_boundary"}
     projection = []
     for ref in j.order:
@@ -458,3 +461,94 @@ class ReceiptAndAuthority(ResearchFixture):
             asyncio.run(asyncio.wait_for(run(), 90))
         finally:
             write(dict(arm="full", scenario="authority", trace=trace))
+
+
+class FreshLaneRecovery(ResearchFixture):
+    def experiment_lane(self, arm):
+        trace = []
+
+        async def run():
+            async with self.environment(arm) as (j, pinned, g, p):
+                state = {"available": False}
+
+                async def primary(packet, _activity, _wire):
+                    if state["available"]:
+                        return ReceiptAndAuthority.reply(packet, 41)
+                    return bound_receipt(packet, "failed", effective=packet.envelope["effort"],
+                                         activity=uuid4(), usage=dict(in_tok=20, out_tok=0),
+                                         retries=0, reason="provider_unavailable")
+
+                p.respond = primary
+                first = await g.submit(invoke(pinned, preferred_backend="codex"))
+                self.assertFalse(first.usable)
+                cause = j.get("unit", first.id)
+                g.dynamics.tick()
+                await g.compiler.workspace.update()
+                first_selection = elected_regulation(g.compiler.workspace)
+                expected = arm == "full"
+                self.assertEqual(bool(first_selection), expected)
+                other = Threads(j).open("New work during interruption")
+                complete = await g.submit(invoke(other))
+                unit = j.get("unit", complete.id)
+                self.assertEqual(complete.usable, expected)
+                self.assertEqual(unit.data["provider"], "deepseek" if expected else "codex")
+                trace.append(dict(stage="fresh", cause=cause.ref, result=unit.ref, usable=complete.usable,
+                                  selected=first_selection.ref if first_selection else None,
+                                  provider=unit.data["provider"]))
+                pinned_result = await g.submit(invoke(pinned))
+                self.assertEqual(j.get("unit", pinned_result.id).data["provider"], "codex")
+                self.assertFalse(pinned_result.usable)
+                trace.append(dict(stage="pinned", provider="codex", usable=False))
+                state["available"] = True
+                self.assertTrue((await g.submit(invoke(pinned, preferred_backend="codex"))).usable)
+                g.dynamics.tick()
+                await g.compiler.workspace.update()
+                self.assertIsNone(elected_regulation(g.compiler.workspace))
+                after = await g.submit(invoke(Threads(j).open("New task after recovery")))
+                self.assertTrue(after.usable)
+                trace.append(dict(stage="recovered", outcome=j.get("unit", after.id).ref,
+                                  observed=g.ledger.report()))
+                await g.control("pause")
+                with self.assertRaises(Rejected):
+                    await g.submit(invoke(Threads(j).open("Paused work")))
+                self.assertEqual(g.ledger.report()["used"], 5)
+                await g.compiler.workspace.drain()
+                self.assertEqual(replay(self.control).checksum(), j.checksum())
+                trace.append(dict(stage="pause", journal=timeline(j)))
+
+        try:
+            asyncio.run(asyncio.wait_for(run(), 90))
+        finally:
+            write(dict(arm=arm, scenario="fresh_lane_recovery", trace=trace))
+
+    def test_full_recovers_fresh_lane(self):
+        self.experiment_lane("full")
+
+    def test_no_broadcast_preserves_existing_routing(self):
+        self.experiment_lane("no_broadcast")
+
+class CwmSelfAdvisory(unittest.TestCase):
+    def test_selected_internal_advisory_shares_cwm_request_with_measured_world(self):
+        case = test_cwm_owner.PairedSources()
+        case.enable_self_model = True
+        self.addCleanup(case.doCleanups)
+        case.setUp()
+        call = os.statvfs(case.control.work)
+        bytes_free = call.f_bavail * call.f_frsize
+        measurements = case.predict()
+        case.cite(*measurements)
+        # The host read is real. Only its laboratory policy margin is moved.
+        with patch.dict(case.control.cfg, disk_floor_bytes=bytes_free // 2):
+            case.project()
+            packet, data, _ = case.packet()
+        advisory, = [card for card in data["image_workspace"] if card["kind"] == "self_regulation"]
+        review = data["cwm_review"]
+        self.assertEqual(review["self_advisory"]["ref"], advisory["refs"][0])
+        self.assertEqual(review["self_advisory"]["need"], "storage_margin")
+        self.assertIsNone(review["authority"])
+        self.assertTrue(review["observations"] or review["measurements"])
+        self.assertIsNotNone(packet.validate(case.g.grant.backends["codex"]))
+        write(dict(arm="full", scenario="cwm_shared_input", trace=[
+            dict(stage="real_host_threshold", free_bytes=bytes_free, ref=advisory["refs"][0],
+                 advisory=review["self_advisory"], authority=review["authority"],
+                 world_count=len(review.get("observations", ()))+len(review.get("measurements", ())))]))
