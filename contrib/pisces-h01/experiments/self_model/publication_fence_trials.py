@@ -6,7 +6,7 @@ from shlex import quote
 from threading import Event
 from unittest.mock import patch
 
-from test_managed_native import bash
+from test_managed_native import bash, until
 
 from pisces_h01 import budget, events
 from pisces_h01.codec import Rejected
@@ -30,14 +30,17 @@ class PublicationFenceTrials(FilePublicationFixture):
         first_script = (f"printf '%s' '{{\"state\":\"attempted\"}}' > {path}\n"
                         f"/usr/bin/python3 -IS -c {quote(worker_probe(8388608))}\nFINAL='Ready to publish.'")
         second_script = f"printf '%s' '{{\"state\":\"fresh\"}}' > {next_relative}\nFINAL='Finished local work.'"
-        entered, released = Event(), Event()
+        entered, released, publication_checked = Event(), Event(), Event()
         original_publish = Stage.publish
 
         def prior_to_publish(stage, plan, fence, *, lock=None):
             entered.set()
-            if not released.wait(18):
-                raise TimeoutError("trial publication barrier")
-            return original_publish(stage, plan, fence, lock=lock)
+            try:
+                if not released.wait(18):
+                    raise TimeoutError("trial publication barrier")
+                return original_publish(stage, plan, fence, lock=lock)
+            finally:
+                publication_checked.set()
 
         async def run():
             async with self.environment("full", calls=6) as (j, thread, gate, provider):
@@ -54,7 +57,14 @@ class PublicationFenceTrials(FilePublicationFixture):
                             cut, control, status, job = await interleave(j, gate)
                         finally:
                             released.set()
+                        # Complete this interleaving before the asynchronous
+                        # owner watcher can interrupt the native relay.
+                        self.assertTrue(publication_checked.wait(3))
                         await task
+                        await until(lambda: not host.broker.running, seconds=5)
+                        row = j.get("action", job, required=True)
+                        self.assertIn("rc", row.data, (row.data["state"], row.data.get("reason"),
+                                                      row.data.get("pending")))
                         closed = terminal(j, job)
                         observed = self.observe()
                         denied = False
