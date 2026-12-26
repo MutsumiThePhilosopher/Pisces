@@ -1,0 +1,9 @@
+{
+  "cpu_s": 54.898280709,
+  "external_models": 0,
+  "gpu": false,
+  "new_training": 0,
+  "peak_child_kib": 511340,
+  "peak_host_kib": 511340,
+  "wall_s": 62.59172738798952
+}

@@ -1,0 +1,8 @@
+{
+  "archived_previous_negative": {
+    "old_soma_unknown": false
+  },
+  "passed_checks": 10,
+  "previous_cold_score_exact_match": true,
+  "required_checks": 10
+}

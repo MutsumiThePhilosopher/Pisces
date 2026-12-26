@@ -1,0 +1,3201 @@
+{
+  "PS06": "NOT_RUN",
+  "donor_outcomes_read": 0,
+  "formal": "NOT_RUN",
+  "inventory": {
+    "blocked": 6448,
+    "cells": {
+      "dev/new_service": 2,
+      "test/new_service": 4,
+      "test/seen_service": 3
+    },
+    "exact_external_donors": 0,
+    "seed": 7148259
+  },
+  "maximum_score_error": 1.4687406013624837e-08,
+  "new_training": 0,
+  "numerical_seal": "29e60e48e2f98745958c37deb17f6531149f92ee368e4c27a024c2f4033d1404",
+  "original_PA": "UNCHANGED",
+  "output_bytes": 96,
+  "panels": {
+    "dev/new_service/0": {
+      "actions": {
+        "bound/hit": 3,
+        "bound/reserve": 3,
+        "centred/hit": 3,
+        "centred/reserve": 3,
+        "current/hit": 3,
+        "current/reserve": 3,
+        "frozen/hit": 3,
+        "frozen/reserve": 3,
+        "literal-recent/hit": 3,
+        "literal-recent/reserve": 3,
+        "literal/hit": 3,
+        "literal/reserve": 3,
+        "rotated-gate/hit": 3,
+        "rotated-gate/reserve": 3,
+        "rotated-state/hit": 3,
+        "rotated-state/reserve": 3,
+        "shuffle/hit": 3,
+        "shuffle/reserve": 3,
+        "typed/hit": 3,
+        "typed/reserve": 3,
+        "zero/hit": 3,
+        "zero/reserve": 3
+      },
+      "divergence": {
+        "bound/argmax_change": 0,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 0,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 0,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              0.0004425851906110362,
+              0.0008271909107522291
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.24016955343665916,
+            "gain": 0.0006348880506816326,
+            "n": 2,
+            "seeds": [
+              0.0006348880506816326,
+              0.0006348880506816326,
+              0.0006348880506816326
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.008019329865697922,
+              0.0192979790266401
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.2531933198321466,
+            "gain": 0.01365865444616901,
+            "n": 2,
+            "seeds": [
+              0.01365865444616901,
+              0.01365865444616901,
+              0.01365865444616901
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              -0.011220619348725869,
+              0.0031767056166610574
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.23551270851994519,
+            "gain": -0.004021956866032406,
+            "n": 2,
+            "seeds": [
+              -0.004021956866032406,
+              -0.004021956866032406,
+              -0.004021956866032406
+            ]
+          },
+          "literal": {
+            "bounds": [
+              1.3514761460164948e-05,
+              0.00030566885825378254
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.23969425719583456,
+            "gain": 0.00015959180985697374,
+            "n": 2,
+            "seeds": [
+              0.00015959180985697374,
+              0.00015959180985697374,
+              0.00015959180985697374
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.010489716926115555,
+              -3.9225703038492377e-05
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.23427019407140057,
+            "gain": -0.005264471314577024,
+            "n": 2,
+            "seeds": [
+              -0.005264471314577024,
+              -0.005264471314577024,
+              -0.005264471314577024
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.004159195982437858,
+              -0.0008647085743494903
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.2370227131075839,
+            "gain": -0.002511952278393674,
+            "n": 2,
+            "seeds": [
+              -0.002511952278393674,
+              -0.002511952278393674,
+              -0.002511952278393674
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              -0.0011615190667519232,
+              0.0
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.2389539058526016,
+            "gain": -0.0005807595333759616,
+            "n": 2,
+            "seeds": [
+              -0.0005807595333759616,
+              -0.0005807595333759616,
+              -0.0005807595333759616
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.002033637900677713,
+              0.010633776366817374
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.2438347346190474,
+            "gain": 0.004300069233069831,
+            "n": 2,
+            "seeds": [
+              0.004944328793501512,
+              0.012590252298929988,
+              -0.004634373393222008
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0004404926817414695,
+              0.0011020628143514344
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.240305943134024,
+            "gain": 0.0007712777480464519,
+            "n": 2,
+            "seeds": [
+              0.0007712777480464519,
+              0.0007712777480464519,
+              0.0007712777480464519
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.013360832591674754,
+              0.5342915018197196
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.5,
+            "gain": 0.26046533461402244,
+            "n": 2,
+            "seeds": [
+              0.26046533461402244,
+              0.26046533461402244,
+              0.26046533461402244
+            ]
+          },
+          "zero": {
+            "bounds": [
+              -0.011220619348725869,
+              0.03177287425203068
+            ],
+            "candidate": 0.23953466538597756,
+            "control": 0.24981079283762997,
+            "gain": 0.010276127451652406,
+            "n": 2,
+            "seeds": [
+              0.010276127451652406,
+              0.010276127451652406,
+              0.010276127451652406
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              1.0,
+              1.0
+            ],
+            "candidate": 1.0,
+            "control": 0.0,
+            "gain": 1.0,
+            "n": 1,
+            "seeds": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              0.0,
+              1.0
+            ],
+            "candidate": 0.5,
+            "control": 0.0,
+            "gain": 0.5,
+            "n": 2,
+            "seeds": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    },
+    "dev/new_service/1": {
+      "actions": {
+        "bound/hit": 3,
+        "bound/reserve": 3,
+        "centred/hit": 3,
+        "centred/reserve": 3,
+        "current/hit": 3,
+        "current/reserve": 3,
+        "frozen/hit": 3,
+        "frozen/reserve": 3,
+        "literal-recent/hit": 3,
+        "literal-recent/reserve": 3,
+        "literal/hit": 3,
+        "literal/reserve": 3,
+        "rotated-gate/hit": 3,
+        "rotated-gate/reserve": 3,
+        "rotated-state/hit": 3,
+        "rotated-state/reserve": 3,
+        "shuffle/hit": 3,
+        "shuffle/reserve": 3,
+        "typed/hit": 3,
+        "typed/reserve": 3,
+        "zero/hit": 3,
+        "zero/reserve": 3
+      },
+      "divergence": {
+        "bound/argmax_change": 0,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 0,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 3,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              -0.0018393383987174161,
+              0.000728626506034169
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.3062448910733922,
+            "gain": -0.0005553559463416236,
+            "n": 2,
+            "seeds": [
+              -0.0005553559463416236,
+              -0.0005553559463416236,
+              -0.0005553559463416236
+            ]
+          },
+          "current": {
+            "bounds": [
+              -0.023743514223833584,
+              -0.011873323320406304
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.2889918282476139,
+            "gain": -0.017808418772119944,
+            "n": 2,
+            "seeds": [
+              -0.017808418772119944,
+              -0.017808418772119944,
+              -0.017808418772119944
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              -0.012177292830580874,
+              0.027898850295460242
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.31466102575217353,
+            "gain": 0.007860778732439684,
+            "n": 2,
+            "seeds": [
+              0.007860778732439684,
+              0.007860778732439684,
+              0.007860778732439684
+            ]
+          },
+          "literal": {
+            "bounds": [
+              -0.0028861853932660164,
+              0.0005898649781157506
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.30565208681215866,
+            "gain": -0.001148160207575133,
+            "n": 2,
+            "seeds": [
+              -0.001148160207575133,
+              -0.001148160207575133,
+              -0.001148160207575133
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.01151504851338353,
+              -0.011058807571357354
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.2955133189773634,
+            "gain": -0.011286928042370442,
+            "n": 2,
+            "seeds": [
+              -0.011286928042370442,
+              -0.011286928042370442,
+              -0.011286928042370442
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.009849413270359264,
+              -0.0011827705964129048
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.3012841550863477,
+            "gain": -0.0055160919333860844,
+            "n": 2,
+            "seeds": [
+              -0.0055160919333860844,
+              -0.0055160919333860844,
+              -0.0055160919333860844
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              -4.73677542611739e-05,
+              0.007719814918918821
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.3106364706020626,
+            "gain": 0.0038362235823288238,
+            "n": 2,
+            "seeds": [
+              0.0038362235823288238,
+              0.0038362235823288238,
+              0.0038362235823288238
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.013347298685646006,
+              0.017777446148235326
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.3090153207510285,
+            "gain": 0.00221507373129466,
+            "n": 2,
+            "seeds": [
+              -0.0030104511167360834,
+              -0.0037060791372173496,
+              0.013361751447837411
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              -0.0010356160790940816,
+              0.0002306429505848362
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.30639776045547923,
+            "gain": -0.0004024865642546227,
+            "n": 2,
+            "seeds": [
+              -0.0004024865642546227,
+              -0.0004024865642546227,
+              -0.0004024865642546227
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.038964862926060995,
+              0.42536436888659335
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.5,
+            "gain": 0.19319975298026618,
+            "n": 2,
+            "seeds": [
+              0.19319975298026618,
+              0.19319975298026618,
+              0.19319975298026618
+            ]
+          },
+          "zero": {
+            "bounds": [
+              -0.02138690786157625,
+              0.027898850295460242
+            ],
+            "candidate": 0.3068002470197338,
+            "control": 0.3100562182366758,
+            "gain": 0.0032559712169419955,
+            "n": 2,
+            "seeds": [
+              0.0032559712169419955,
+              0.0032559712169419955,
+              0.0032559712169419955
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              1.0,
+              1.0
+            ],
+            "candidate": 1.0,
+            "control": 0.0,
+            "gain": 1.0,
+            "n": 1,
+            "seeds": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              0.0,
+              1.0
+            ],
+            "candidate": 0.5,
+            "control": 0.0,
+            "gain": 0.5,
+            "n": 2,
+            "seeds": [
+              0.5,
+              0.5,
+              0.5
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.5,
+            "control": 0.5,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    },
+    "test/new_service/0": {
+      "actions": {
+        "bound/hit": 0,
+        "bound/reserve": 9,
+        "centred/hit": 0,
+        "centred/reserve": 9,
+        "current/hit": 0,
+        "current/reserve": 9,
+        "frozen/hit": 0,
+        "frozen/reserve": 9,
+        "literal-recent/hit": 0,
+        "literal-recent/reserve": 9,
+        "literal/hit": 0,
+        "literal/reserve": 9,
+        "rotated-gate/hit": 0,
+        "rotated-gate/reserve": 9,
+        "rotated-state/hit": 0,
+        "rotated-state/reserve": 9,
+        "shuffle/hit": 0,
+        "shuffle/reserve": 9,
+        "typed/hit": 0,
+        "typed/reserve": 9,
+        "zero/hit": 0,
+        "zero/reserve": 9
+      },
+      "divergence": {
+        "bound/argmax_change": 0,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 0,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 0,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              -0.0008547946945259566,
+              0.0018555069413757064
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.11184367090610542,
+            "gain": 0.0003151733387608685,
+            "n": 4,
+            "seeds": [
+              0.0003151733387608685,
+              0.0003151733387608685,
+              0.0003151733387608685
+            ]
+          },
+          "current": {
+            "bounds": [
+              -0.04570837962800178,
+              -0.009188233770988374
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.08408019086784947,
+            "gain": -0.02744830669949508,
+            "n": 4,
+            "seeds": [
+              -0.02744830669949508,
+              -0.02744830669949508,
+              -0.02744830669949508
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.00029192318817886087,
+              0.01659286025279684
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.11974381170595878,
+            "gain": 0.008215314138614219,
+            "n": 4,
+            "seeds": [
+              0.008215314138614219,
+              0.008215314138614219,
+              0.008215314138614219
+            ]
+          },
+          "literal": {
+            "bounds": [
+              -0.0009620473930009865,
+              0.0023733956941516254
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.11199181692611489,
+            "gain": 0.0004633193587703227,
+            "n": 4,
+            "seeds": [
+              0.0004633193587703227,
+              0.0004633193587703227,
+              0.0004633193587703227
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.011655024925559851,
+              -0.0025640122127776888
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.10446774097943834,
+            "gain": -0.007060756587906211,
+            "n": 4,
+            "seeds": [
+              -0.007060756587906211,
+              -0.007060756587906211,
+              -0.007060756587906211
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.0030113148752288627,
+              0.0009031056473725041
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.1108923095829016,
+            "gain": -0.000636187984442968,
+            "n": 4,
+            "seeds": [
+              -0.000636187984442968,
+              -0.000636187984442968,
+              -0.000636187984442968
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              -3.5295850784322624e-05,
+              0.012558163968406921
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.11674589253579244,
+            "gain": 0.005217394968447878,
+            "n": 4,
+            "seeds": [
+              0.005217394968447878,
+              0.005217394968447878,
+              0.005217394968447878
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.024768365661963034,
+              0.0111080342259064
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.10525493752802527,
+            "gain": -0.006273560039319287,
+            "n": 4,
+            "seeds": [
+              -0.011082807483401291,
+              -0.0037357011644115062,
+              -0.004002171470145061
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              -0.000893460445893085,
+              0.0015295489371343063
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.11172998715454364,
+            "gain": 0.00020148958719909404,
+            "n": 4,
+            "seeds": [
+              0.00020148958719909404,
+              0.00020148958719909404,
+              0.00020148958719909404
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.19640761797901068,
+              -0.034575111246824664
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.0,
+            "gain": -0.11152849756734456,
+            "n": 4,
+            "seeds": [
+              -0.11152849756734456,
+              -0.11152849756734456,
+              -0.11152849756734456
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.007086985590728095,
+              0.05574872614649151
+            ],
+            "candidate": 0.11152849756734456,
+            "control": 0.13779130095325384,
+            "gain": 0.026262803385909264,
+            "n": 4,
+            "seeds": [
+              0.026262803385909264,
+              0.026262803385909264,
+              0.026262803385909264
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.25,
+              -0.0625
+            ],
+            "candidate": -0.1875,
+            "control": 0.0,
+            "gain": -0.1875,
+            "n": 4,
+            "seeds": [
+              -0.1875,
+              -0.1875,
+              -0.1875
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": -0.1875,
+            "control": -0.1875,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    },
+    "test/new_service/1": {
+      "actions": {
+        "bound/hit": 0,
+        "bound/reserve": 0,
+        "centred/hit": 0,
+        "centred/reserve": 0,
+        "current/hit": 0,
+        "current/reserve": 3,
+        "frozen/hit": 0,
+        "frozen/reserve": 0,
+        "literal-recent/hit": 0,
+        "literal-recent/reserve": 0,
+        "literal/hit": 0,
+        "literal/reserve": 0,
+        "rotated-gate/hit": 0,
+        "rotated-gate/reserve": 0,
+        "rotated-state/hit": 0,
+        "rotated-state/reserve": 0,
+        "shuffle/hit": 0,
+        "shuffle/reserve": 0,
+        "typed/hit": 0,
+        "typed/reserve": 0,
+        "zero/hit": 0,
+        "zero/reserve": 0
+      },
+      "divergence": {
+        "bound/argmax_change": 3,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 3,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 0,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              -0.00959691644958327,
+              0.00027607946519092597
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.04995603582695548,
+            "gain": -0.0030558675139179536,
+            "n": 4,
+            "seeds": [
+              -0.0030558675139179536,
+              -0.0030558675139179536,
+              -0.0030558675139179536
+            ]
+          },
+          "current": {
+            "bounds": [
+              -0.0010427131800060385,
+              0.011256496350783629
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.05811879492626223,
+            "gain": 0.005106891585388795,
+            "n": 4,
+            "seeds": [
+              0.005106891585388795,
+              0.005106891585388795,
+              0.005106891585388795
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              -0.026032828806811514,
+              -0.0023310223942976105
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.04186780370471512,
+            "gain": -0.011144099636158311,
+            "n": 4,
+            "seeds": [
+              -0.011144099636158311,
+              -0.011144099636158311,
+              -0.011144099636158311
+            ]
+          },
+          "literal": {
+            "bounds": [
+              -0.008778703844230185,
+              0.0003062820603597638
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.05017806090127238,
+            "gain": -0.002833842439601053,
+            "n": 4,
+            "seeds": [
+              -0.002833842439601053,
+              -0.002833842439601053,
+              -0.002833842439601053
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.012318845692982347,
+              -8.383325636918126e-05
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.048016694520649356,
+            "gain": -0.00499520882022407,
+            "n": 4,
+            "seeds": [
+              -0.00499520882022407,
+              -0.00499520882022407,
+              -0.00499520882022407
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.01168573272040696,
+              0.0
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.04909564720385803,
+            "gain": -0.003916256137015406,
+            "n": 4,
+            "seeds": [
+              -0.003916256137015406,
+              -0.003916256137015406,
+              -0.003916256137015406
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              -0.005121477616425313,
+              -0.0008003815044192453
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.05016079408365894,
+            "gain": -0.0028511092572144903,
+            "n": 4,
+            "seeds": [
+              -0.0028511092572144903,
+              -0.0028511092572144903,
+              -0.0028511092572144903
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.011130928584246916,
+              0.0026524902183010374
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.04899144377486995,
+            "gain": -0.004020459566003478,
+            "n": 4,
+            "seeds": [
+              -0.0007655694584505907,
+              -0.003334954927495217,
+              -0.007960854312064627
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              -0.008249700509203428,
+              4.7128346956595846e-05
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.050231919590121715,
+            "gain": -0.0027799837507517106,
+            "n": 4,
+            "seeds": [
+              -0.0027799837507517106,
+              -0.0027799837507517106,
+              -0.0027799837507517106
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.12461689491857181,
+              -0.011447538879318181
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.0,
+            "gain": -0.053011903340873426,
+            "n": 4,
+            "seeds": [
+              -0.053011903340873426,
+              -0.053011903340873426,
+              -0.053011903340873426
+            ]
+          },
+          "zero": {
+            "bounds": [
+              -0.030297469157394508,
+              -0.0031548309523845852
+            ],
+            "candidate": 0.05301190334087343,
+            "control": 0.039657158031963846,
+            "gain": -0.01335474530890958,
+            "n": 4,
+            "seeds": [
+              -0.01335474530890958,
+              -0.01335474530890958,
+              -0.01335474530890958
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.1875
+            ],
+            "candidate": 0.0,
+            "control": -0.0625,
+            "gain": 0.0625,
+            "n": 4,
+            "seeds": [
+              0.0625,
+              0.0625,
+              0.0625
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 4,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    },
+    "test/seen_service/0": {
+      "actions": {
+        "bound/hit": 0,
+        "bound/reserve": 0,
+        "centred/hit": 0,
+        "centred/reserve": 0,
+        "current/hit": 0,
+        "current/reserve": 0,
+        "frozen/hit": 0,
+        "frozen/reserve": 0,
+        "literal-recent/hit": 0,
+        "literal-recent/reserve": 0,
+        "literal/hit": 0,
+        "literal/reserve": 0,
+        "rotated-gate/hit": 0,
+        "rotated-gate/reserve": 0,
+        "rotated-state/hit": 0,
+        "rotated-state/reserve": 0,
+        "shuffle/hit": 0,
+        "shuffle/reserve": 0,
+        "typed/hit": 0,
+        "typed/reserve": 0,
+        "zero/hit": 0,
+        "zero/reserve": 0
+      },
+      "divergence": {
+        "bound/argmax_change": 0,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 0,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 0,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              -0.0001792601678571315,
+              0.0018084944871370467
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.4100361329344753,
+            "gain": 0.0008146171596399576,
+            "n": 2,
+            "seeds": [
+              0.0008146171596399576,
+              0.0008146171596399576,
+              0.0008146171596399576
+            ]
+          },
+          "current": {
+            "bounds": [
+              -0.008703521689347182,
+              0.03881888493887775
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.4242791973996007,
+            "gain": 0.015057681624765284,
+            "n": 2,
+            "seeds": [
+              0.015057681624765284,
+              0.015057681624765284,
+              0.015057681624765284
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              -0.012681592378194884,
+              0.0020752090892977026
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.40391832413038675,
+            "gain": -0.0053031916444485905,
+            "n": 2,
+            "seeds": [
+              -0.0053031916444485905,
+              -0.0053031916444485905,
+              -0.0053031916444485905
+            ]
+          },
+          "literal": {
+            "bounds": [
+              -0.00024367380894574353,
+              0.0020430126777637447
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.41012118520924434,
+            "gain": 0.0008996694344090006,
+            "n": 2,
+            "seeds": [
+              0.0008996694344090006,
+              0.0008996694344090006,
+              0.0008996694344090006
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.00044637872118613586,
+              0.00019729157692660593
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.4090969722027056,
+            "gain": -0.00012454357212976497,
+            "n": 2,
+            "seeds": [
+              -0.00012454357212976497,
+              -0.00012454357212976497,
+              -0.00012454357212976497
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.0003957962474418486,
+              0.0
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.40902361765111445,
+            "gain": -0.0001978981237209243,
+            "n": 2,
+            "seeds": [
+              -0.0001978981237209243,
+              -0.0001978981237209243,
+              -0.0001978981237209243
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.40922151577483534,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.00017267248884036043,
+              0.001727524113019463
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.4099989415869249,
+            "gain": 0.0007774258120895513,
+            "n": 2,
+            "seeds": [
+              -0.012125070179712621,
+              0.013167410221270326,
+              0.0012899373947109494
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              -0.00016891933374324486,
+              0.00192825670989194
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.4101011844629097,
+            "gain": 0.0008796686880743476,
+            "n": 2,
+            "seeds": [
+              0.0008796686880743476,
+              0.0008796686880743476,
+              0.0008796686880743476
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.01498618528256035,
+              0.19654315373288966
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.5,
+            "gain": 0.09077848422516466,
+            "n": 2,
+            "seeds": [
+              0.09077848422516466,
+              0.09077848422516466,
+              0.09077848422516466
+            ]
+          },
+          "zero": {
+            "bounds": [
+              -0.028784827363774745,
+              0.0029423906691761204
+            ],
+            "candidate": 0.40922151577483534,
+            "control": 0.39630029742753603,
+            "gain": -0.012921218347299313,
+            "n": 2,
+            "seeds": [
+              -0.012921218347299313,
+              -0.012921218347299313,
+              -0.012921218347299313
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              1.0,
+              1.0
+            ],
+            "candidate": 1.0,
+            "control": 0.0,
+            "gain": 1.0,
+            "n": 1,
+            "seeds": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 1.0,
+            "control": 1.0,
+            "gain": 0.0,
+            "n": 1,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    },
+    "test/seen_service/1": {
+      "actions": {
+        "bound/hit": 0,
+        "bound/reserve": 0,
+        "centred/hit": 0,
+        "centred/reserve": 0,
+        "current/hit": 0,
+        "current/reserve": 0,
+        "frozen/hit": 0,
+        "frozen/reserve": 0,
+        "literal-recent/hit": 0,
+        "literal-recent/reserve": 0,
+        "literal/hit": 0,
+        "literal/reserve": 0,
+        "rotated-gate/hit": 0,
+        "rotated-gate/reserve": 0,
+        "rotated-state/hit": 0,
+        "rotated-state/reserve": 0,
+        "shuffle/hit": 0,
+        "shuffle/reserve": 0,
+        "typed/hit": 0,
+        "typed/reserve": 0,
+        "zero/hit": 0,
+        "zero/reserve": 0
+      },
+      "divergence": {
+        "bound/argmax_change": 0,
+        "bound/reserve_change": 0,
+        "rotated-gate/argmax_change": 0,
+        "rotated-gate/reserve_change": 0,
+        "rotated-state/argmax_change": 0,
+        "rotated-state/reserve_change": 0
+      },
+      "gates": {
+        "centred_brier": "NOT_RUN",
+        "centring_action": "NOT_RUN",
+        "external_history": "NOT_RUN",
+        "field_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "matched_action": "NOT_RUN",
+        "rotated_history": "NOT_RUN"
+      },
+      "metrics": {
+        "brier": {
+          "bound": {
+            "bounds": [
+              -0.0014591440752305118,
+              9.119848825939192e-05
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.0125292494052337,
+            "gain": -0.00068397279348556,
+            "n": 2,
+            "seeds": [
+              -0.00068397279348556,
+              -0.00068397279348556,
+              -0.00068397279348556
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.002641005566666521,
+              0.009507359366679458
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.01928740466539225,
+            "gain": 0.006074182466672989,
+            "n": 2,
+            "seeds": [
+              0.006074182466672989,
+              0.006074182466672989,
+              0.006074182466672989
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              -0.0018299494130966654,
+              -0.0010307642790732818
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.011782865352634286,
+            "gain": -0.0014303568460849736,
+            "n": 2,
+            "seeds": [
+              -0.0014303568460849736,
+              -0.0014303568460849736,
+              -0.0014303568460849736
+            ]
+          },
+          "literal": {
+            "bounds": [
+              -0.0012976543294680454,
+              6.756235698901492e-05
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.012598176212479745,
+            "gain": -0.0006150459862395152,
+            "n": 2,
+            "seeds": [
+              -0.0006150459862395152,
+              -0.0006150459862395152,
+              -0.0006150459862395152
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              -0.00041014421681784263,
+              0.0013519582562752652
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.013684129218447971,
+            "gain": 0.0004709070197287113,
+            "n": 2,
+            "seeds": [
+              0.0004709070197287113,
+              0.0004709070197287113,
+              0.0004709070197287113
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              -0.0016894829259381794,
+              0.0
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.01236848073575017,
+            "gain": -0.0008447414629690897,
+            "n": 2,
+            "seeds": [
+              -0.0008447414629690897,
+              -0.0008447414629690897,
+              -0.0008447414629690897
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.001430627516977756
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.013928535957208138,
+            "gain": 0.000715313758488878,
+            "n": 2,
+            "seeds": [
+              0.000715313758488878,
+              0.000715313758488878,
+              0.000715313758488878
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              -0.0007503751546698764,
+              -0.0006443089862675685
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.012515880128250537,
+            "gain": -0.0006973420704687224,
+            "n": 2,
+            "seeds": [
+              -0.00010682382752480457,
+              -0.00042570694996102443,
+              -0.0015594954339203382
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              -0.0015431644048222726,
+              5.218580101801207e-05
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.01246773289681713,
+            "gain": -0.0007454893019021303,
+            "n": 2,
+            "seeds": [
+              -0.0007454893019021303,
+              -0.0007454893019021303,
+              -0.0007454893019021303
+            ]
+          },
+          "wait": {
+            "bounds": [
+              -0.020066632412369723,
+              -0.006359811985068797
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.0,
+            "gain": -0.01321322219871926,
+            "n": 2,
+            "seeds": [
+              -0.01321322219871926,
+              -0.01321322219871926,
+              -0.01321322219871926
+            ]
+          },
+          "zero": {
+            "bounds": [
+              -0.002217418507047819,
+              -0.001228273927272483
+            ],
+            "candidate": 0.01321322219871926,
+            "control": 0.011490375981559109,
+            "gain": -0.001722846217160151,
+            "n": 2,
+            "seeds": [
+              -0.001722846217160151,
+              -0.001722846217160151,
+              -0.001722846217160151
+            ]
+          }
+        },
+        "natural_top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "top": {
+          "bound": {
+            "n": 0
+          },
+          "current": {
+            "n": 0
+          },
+          "frozen": {
+            "n": 0
+          },
+          "literal": {
+            "n": 0
+          },
+          "literal-recent": {
+            "n": 0
+          },
+          "rotated-gate": {
+            "n": 0
+          },
+          "rotated-state": {
+            "n": 0
+          },
+          "shuffle": {
+            "n": 0
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "n": 0
+          },
+          "wait": {
+            "n": 0
+          },
+          "zero": {
+            "n": 0
+          }
+        },
+        "utility": {
+          "bound": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "current": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "frozen": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "literal-recent": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-gate": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "rotated-state": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "shuffle": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "swap": {
+            "n": 0
+          },
+          "typed": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "wait": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "zero": {
+            "bounds": [
+              0.0,
+              0.0
+            ],
+            "candidate": 0.0,
+            "control": 0.0,
+            "gain": 0.0,
+            "n": 2,
+            "seeds": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "strict": "NOT_RUN"
+    }
+  },
+  "query_bytes": 712,
+  "recipients": 9,
+  "sealed": 60,
+  "state_bytes": 64,
+  "true_seven_day": "NOT_RUN"
+}

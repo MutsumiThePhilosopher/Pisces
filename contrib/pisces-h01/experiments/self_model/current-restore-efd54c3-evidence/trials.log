@@ -1,0 +1,17 @@
+test_native_read_positive_and_wrong_source_controls (experiments.self_model.restart_trials.BrokerAttribution.test_native_read_positive_and_wrong_source_controls) ... ok
+test_vault_preserves_history_and_requires_current_observations (experiments.self_model.restart_trials.StoppedRestore.test_vault_preserves_history_and_requires_current_observations) ... ok
+test_legacy_sample_remains_replayable_and_is_replaced_on_maintenance (test_h02_soma.SomaBridge.test_legacy_sample_remains_replayable_and_is_replaced_on_maintenance) ... ok
+test_signed_disk_current_unknown_and_stale (test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data (test_workspace.Board.test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data) ... ok
+test_C05_projection_change_during_model_fences_proposal (test_workspace.Board.test_C05_projection_change_during_model_fences_proposal) ... ok
+test_C09_forecast_changes_local_clock_no_permit (test_workspace.Board.test_C09_forecast_changes_local_clock_no_permit) ... ok
+test_M12_C09_C16_prediction_drives_native_step_and_independent_recall (test_workspace.Board.test_M12_C09_C16_prediction_drives_native_step_and_independent_recall) ... ok
+test_M12_deadline_age_and_dependency_changes (test_workspace.Board.test_M12_deadline_age_and_dependency_changes) ... ok
+test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage (test_workspace.Board.test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage) ... ok
+test_generated_pointers_in_nominations_do_not_hide_author_fields (test_workspace.Board.test_generated_pointers_in_nominations_do_not_hide_author_fields) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 132.886s
+
+OK
+Reaped 39 adopted children
