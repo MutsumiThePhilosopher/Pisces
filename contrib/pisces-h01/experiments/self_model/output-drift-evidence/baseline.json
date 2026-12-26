@@ -1,0 +1,80 @@
+{
+  "arms": {
+    "no_broadcast": {
+      "absolute_error": 704,
+      "actual": 116,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "normal_low": {
+      "absolute_error": 10,
+      "actual": 150,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 140,
+      "explicit_verified": true,
+      "latest": 140,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "rebound": {
+      "absolute_error": 98,
+      "actual": 918,
+      "conflict_broadcast": false,
+      "deferred": true,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "stable_high": {
+      "absolute_error": 10,
+      "actual": 860,
+      "conflict_broadcast": false,
+      "deferred": true,
+      "estimate": 850,
+      "explicit_verified": true,
+      "latest": 850,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "sustained_drop": {
+      "absolute_error": 704,
+      "actual": 116,
+      "conflict_broadcast": false,
+      "deferred": true,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": true
+    }
+  },
+  "engineering": "FAIL",
+  "external_requests": 0,
+  "failures": [
+    "no_broadcast: estimate or latest measurement lacks signed pre-outcome evidence",
+    "no_broadcast: H02 classification or H03 selection differs",
+    "normal_low: estimate or latest measurement lacks signed pre-outcome evidence",
+    "rebound: estimate or latest measurement lacks signed pre-outcome evidence",
+    "rebound: H02 classification or H03 selection differs",
+    "rebound: optional work did not follow the selected advice",
+    "rebound: elected advice did not reach an actual request",
+    "rebound: conflicting measurement was not signed and delivered as a non-deferring advisory",
+    "rebound: stop, quota, isolation or replay differed",
+    "stable_high: estimate or latest measurement lacks signed pre-outcome evidence",
+    "sustained_drop: estimate or latest measurement lacks signed pre-outcome evidence",
+    "sustained_drop: H02 classification or H03 selection differs",
+    "sustained_drop: optional work did not follow the selected advice",
+    "sustained_drop: elected advice did not reach an actual request",
+    "sustained_drop: conflicting measurement was not signed and delivered as a non-deferring advisory",
+    "sustained_drop: stop, quota, isolation or replay differed"
+  ],
+  "real_model": "NOT_RUN"
+}

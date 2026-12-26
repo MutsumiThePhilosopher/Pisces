@@ -1,0 +1,58 @@
+{
+  "arms": {
+    "distribution_shift": {
+      "absolute_error": 732.0,
+      "actual": 128,
+      "advisory_with_estimate": true,
+      "beats_fixed": false,
+      "estimate": 860.0,
+      "explicit_verified": true,
+      "fixed_error": 384.0,
+      "optional_deferred": true
+    },
+    "high": {
+      "absolute_error": 0.0,
+      "actual": 860,
+      "advisory_with_estimate": true,
+      "beats_fixed": true,
+      "estimate": 860.0,
+      "explicit_verified": true,
+      "fixed_error": 348.0,
+      "optional_deferred": true
+    },
+    "low_normal": {
+      "absolute_error": 10.0,
+      "actual": 150,
+      "advisory_with_estimate": false,
+      "beats_fixed": true,
+      "estimate": 140.0,
+      "explicit_verified": true,
+      "fixed_error": 362.0,
+      "optional_deferred": false
+    },
+    "no_broadcast": {
+      "absolute_error": 0.0,
+      "actual": 860,
+      "advisory_with_estimate": false,
+      "beats_fixed": true,
+      "estimate": 860.0,
+      "explicit_verified": true,
+      "fixed_error": 348.0,
+      "optional_deferred": false
+    },
+    "no_feedback": {
+      "absolute_error": 348.0,
+      "actual": 860,
+      "advisory_with_estimate": false,
+      "beats_fixed": false,
+      "estimate": 512.0,
+      "explicit_verified": true,
+      "fixed_error": 348.0,
+      "optional_deferred": false
+    }
+  },
+  "engineering": "PASS",
+  "external_requests": 0,
+  "failures": [],
+  "real_model": "NOT_RUN"
+}
