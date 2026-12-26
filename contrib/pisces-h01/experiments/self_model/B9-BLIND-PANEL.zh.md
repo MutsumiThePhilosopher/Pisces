@@ -1,0 +1,20 @@
+# 二号 B9 的 18 案盲评汇总
+
+在评审侧直接读取二号现有的 `initial-manifest.json`、`initial-input/` 和 `independent-review/mapping.json`。复核每个开场文件的摘要及原有 18 案清单。模型进程仍只取得当前案例的开场包。汇总只输出各组通过、失败、缺证据的计数和原因。三个分母各为六，门槛依旧为 5/6、5/6、6/6。
+
+评审侧每案记录 `case`、`opening_sha256`、`grant`、`grade` 和当前窗口的观察器 `trace`。有独立帮助读回时可另给 `readback_ref`。`grade` 是评审对原标准的判断，值为 `pass`、`fail` 或 `missing`。运行回执要覆盖配对输入呈现、关闭和签名停止。追问的通过证据包括已验送达；静默需无送达且无待确认动作。缺案、开场不一致、重复授权和未决终态留在原分母，按缺证据计数。已有足够证据的失败仍是失败。
+
+汇总器各次只复核一个运行臂。候选、R92／仅响应和确定性规则分别使用 `candidate`、`r92_response_only` 和 `deterministic_rules`。三臂的配对条件、授权、真实模型身份及最终评分仍由独立评审核验。摘要对应于评审持有的开场记录，原生观察器同时提供输入呈现证据。
+
+```sh
+umask 077
+python3 -B experiments/self_model/review_b9_panel.py "$AUTHORIZED_PREPARED" "$PRIVATE_REVIEW_JSONL" --arm candidate
+```
+
+退出码 0 表示完整输入已过数值门槛，1 表示证据不全或门槛不满足，2 表示清单或输入格式有问题。`THRESHOLDS_MET` 只表示评审输入中的计数过门。运行方式及正式结论由独立评审确认。[单案证据](B9-CASE-RECEIPTS.zh.md) · [二号盲评准备包](https://drive.google.com/file/d/1ru4qe-VNnNuDl8yg8EWiX0rlx6UkHQvz/view)
+
+## 复验结果
+
+同一组七项测试在开发树和干净 Git 归档通过，评分逐字节一致。把先前三份断网原生轨迹接入模拟清单后，各组只获得 1/6，另 15 案保持缺测。替换开场、复用授权和未决静默均无法取得通过。阈值顶点和明确失败用纯合成评审行验证。CLI 核对未输出原案例编号、开场摘要、评审键和授权标识。
+
+冻结方案和初始实现 `2656b3cb24473647278d708686a34189754a14c3`，最终候选和回归 `aa3e368dbbe36c6ba565bcf9e183aa97de9fe6e0`。复验包提供 `run-panel`、可公开的合成原生回执和文件校验清单。零真实模型和外部消息。B9 正式 18 案仍待获准隔离槽位和时段预检，状态为 `NOT_RUN`。[评分与资源账本](b9-panel-evidence)

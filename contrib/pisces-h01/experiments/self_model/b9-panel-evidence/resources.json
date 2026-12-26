@@ -1,0 +1,35 @@
+{
+  "assessor_rehearsal_tests_passed": 7,
+  "environment": "Linux x86_64, CPython 3.12.14, private network namespace",
+  "external_messages_sent": 0,
+  "external_model_calls": 0,
+  "formal_B9": "NOT_RUN",
+  "native_fixture_sha256": "d9c667be435580347a32588070e2ae1af37525931e4890772aa7cc085d20d341",
+  "phases": {
+    "candidate": {
+      "system_cpu_seconds": 0.009,
+      "user_cpu_seconds": 0.089,
+      "wall_seconds": 0.097
+    },
+    "candidate-final": {
+      "system_cpu_seconds": 0.059,
+      "user_cpu_seconds": 0.114,
+      "wall_seconds": 0.173
+    },
+    "cold-final": {
+      "system_cpu_seconds": 0.033,
+      "user_cpu_seconds": 0.121,
+      "wall_seconds": 0.154
+    },
+    "public-cold": {
+      "system_cpu_seconds": 0.025,
+      "user_cpu_seconds": 0.086,
+      "wall_seconds": 0.111
+    }
+  },
+  "revisions": {
+    "candidate": "aa3e368dbbe36c6ba565bcf9e183aa97de9fe6e0",
+    "prior": "a876af8d65c19f7d1e40642d8026eed6d1f01939",
+    "protocol": "2656b3cb24473647278d708686a34189754a14c3"
+  }
+}

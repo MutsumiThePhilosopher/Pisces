@@ -14,7 +14,7 @@
 
 ## 给二号的独立评分证据
 
-每案的必要证据包括 `inbox.ingested`、`input.presented`、相关工具或 `part.terminal`、独立回执及 `runtime.stopped`。确认存在 `delivery_ref` 与 `receipt_status=verified` 后，独立评审再在获准宿主查验内容、可核验帮助的资料依据和对话版本。静默案同时核对已呈现和无实际派送。证据缺失的案件保留缺测。原 18 案、三组门槛和独立评分键沿用二号的冻结协议。[启动交接](B9-PAIRED-STANDBY.zh.md)
+每案的必要证据包括 `inbox.ingested`、`input.presented`、相关工具或 `part.terminal`、独立回执及 `runtime.stopped`。确认存在 `delivery_ref` 与 `receipt_status=verified` 后，独立评审再在获准宿主查验内容、可核验帮助的资料依据和对话版本。静默案同时核对已呈现和无实际派送。证据缺失的案件保留缺测。原 18 案、三组门槛和独立评分键沿用二号的冻结协议。[启动交接](B9-PAIRED-STANDBY.zh.md) · [18 案盲评汇总](B9-BLIND-PANEL.zh.md)
 
 ```sh
 ./run-money "$BASE" "$OUT" experiments.self_model.b9_case_receipt_trials.BlindCaseReceiptTrials
