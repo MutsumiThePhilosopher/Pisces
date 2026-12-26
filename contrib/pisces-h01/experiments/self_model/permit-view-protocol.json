@@ -1,0 +1,13 @@
+{
+  "base": "2d45d32dc0f511fff415ecd0e5559af849227d29",
+  "purpose": "Compare authorized remaining offers and per-lane permit state in an ordinary native first presentation, against the existing pre-reservation reducer with and without an intervening terminal. No paid transport.",
+  "projection_ms": 5,
+  "arms": {
+    "last_permit": {"pool": 1, "lane": 1, "condition": "empty", "initial": [1, true, true], "ledger": [1, true, true], "wire": [1, true, true]},
+    "spent_before_compile": {"pool": 3, "lane": 1, "condition": "settle_after_sample", "initial": [3, true, true], "ledger": [2, false, true], "wire": [null, null, true]},
+    "settled_since_sample": {"pool": 3, "lane": 2, "condition": "sample_inside_call", "initial": [2, false, false], "ledger": [2, true, true], "wire": [2, null, null]},
+    "resampled_after_spend": {"pool": 3, "lane": 1, "condition": "sample_after_settlement", "initial": [2, false, true], "ledger": [2, false, true], "wire": [2, false, true]},
+    "unchanged_lane": {"pool": 3, "lane": 2, "condition": "settle_after_sample", "initial": [3, true, true], "ledger": [2, true, true], "wire": [null, true, true]}
+  },
+  "score": "All five traces must preserve the H02 source, single independently read publication, normal accounting, and stop. Null counter requires unknown confidence. The last authorized request must be presented exactly once and signed as known, while a new call is blocked. Provider result and actor remain local fixed substitutes."
+}
