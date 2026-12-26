@@ -30,11 +30,11 @@ CGROUP = json.loads(Path(__file__).with_name("cgroup-choice-protocol.json").read
 CLOCK = json.loads(Path(__file__).with_name("clock-advisory-presentation-protocol.json").read_text())
 
 
-class StorageAdvisoryPresentation(ResearchFixture):
+class AdvisoryFixture(ResearchFixture):
     notice_kind = "storage_margin"
     wall_correction = False
 
-    def trial(self, arm):
+    def trial(self, arm, *, reelection=None):
         self.assertEqual({name for _, name in socket.if_nameindex()}, {"lo"})
         fs = filesystem(self.native.work)
         self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", LIMITS["capacity_bytes"]))
@@ -51,7 +51,8 @@ class StorageAdvisoryPresentation(ResearchFixture):
         interval = 1000 * self.control.cfg["sample_interval_seconds"]
 
         async def run():
-            schedule = replace(config("full")["scheduling"], self_lab=False)
+            scoped = bool(reelection and reelection.startswith("scoped"))
+            schedule = replace(config("full")["scheduling"], self_lab=False, common_projection=scoped)
             monotonic = time.monotonic if self.wall_correction else None
             async with self.environment("full", scheduling=schedule, calls=8, monotonic=monotonic) as (j, thread, gate, provider):
                 grant = gate.grant.fingerprint
@@ -60,6 +61,8 @@ class StorageAdvisoryPresentation(ResearchFixture):
                 reserved, carried = [], []
                 recovery = None
                 correction = None
+                refresh = None
+                stopped_before_response = False
 
                 def elapsed_ms():
                     return int((j.monotonic() - j.zero) * 1000)
@@ -122,10 +125,24 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     return ticket
 
                 async def respond(packet, _activity, wire):
+                    nonlocal refresh, recovery, stopped_before_response
                     shown = notice(wire)
                     carried.append(dict(request=packet.envelope["request"], notice=shown))
                     if len(carried) == 1 and arm == "superseded_after_present":
                         relieve()
+                        if reelection:
+                            previous = j.get("cursor", "board", required=True)
+                            advisory, = previous.data["selected"]
+                            recovery = sample(relieved=True, force=False)
+                            self.assertIsNotNone(gate.dynamics.tick())
+                            await board.update()
+                            current = j.get("cursor", "board", required=True)
+                            refresh = dict(previous=previous.ref, current=current.ref, advisory=advisory,
+                                           selected_before=previous.data["selected"], selected_after=current.data["selected"],
+                                           advisory_current=bool(elected_regulation(board)), scoped=scoped)
+                            if reelection == "scoped_stop":
+                                await gate.control("stop", "monolith")
+                                stopped_before_response = bool(gate.controls.status("monolith"))
                     value = quote(json.dumps({"seen": "low" if shown else "ordinary"}))
                     return bash(f"printf '%s' {value} > {path}\nFINAL='Recorded the check.'")
 
@@ -150,7 +167,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
                         first = await host.step(thread)
                         request = reserved[0]["request"]
                         origin = j.get("unit", request, required=True).data
-                        if correction:
+                        if correction and recovery is None:
                             recovery = sample(relieved=True, force=False)
                         if not carried and origin["accounting"] == "withdrawn":
                             await host.step(thread)
@@ -164,7 +181,8 @@ class StorageAdvisoryPresentation(ResearchFixture):
                         ref = runtime.probe(output.name, "seen")
                         event = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
                     count = len(provider.calls)
-                    await gate.control("stop", "monolith")
+                    if not stopped_before_response:
+                        await gate.control("stop", "monolith")
                     with self.assertRaises(Rejected):
                         await host.step(thread)
                     evidence = dict(arm=arm, low=lower, relief=recovery, reserved=reserved, carried=carried,
@@ -175,9 +193,14 @@ class StorageAdvisoryPresentation(ResearchFixture):
                                     replay_matches=replay(self.control).checksum()==j.checksum(), external_calls=0)
                     if self.wall_correction:
                         evidence.update(correction=correction, floor=floor, interval=interval, wire_calls=count)
+                    if reelection:
+                        evidence.update(variant=reelection, reelection=refresh,
+                                        stopped_before_response=stopped_before_response)
                     write(evidence)
         asyncio.run(asyncio.wait_for(run(), timeout=95))
 
+
+class StorageAdvisoryPresentation(AdvisoryFixture):
     def test_fresh(self):
         self.trial("fresh")
 
@@ -194,3 +217,16 @@ class CgroupAdvisoryPresentation(StorageAdvisoryPresentation):
 
 class ClockRollbackAdvisoryPresentation(StorageAdvisoryPresentation):
     wall_correction = True
+
+
+class ClockRollbackAdvisoryReelection(AdvisoryFixture):
+    wall_correction = True
+
+    def test_common(self):
+        self.trial("superseded_after_present", reelection="common")
+
+    def test_scoped(self):
+        self.trial("superseded_after_present", reelection="scoped")
+
+    def test_scoped_stop(self):
+        self.trial("superseded_after_present", reelection="scoped_stop")
