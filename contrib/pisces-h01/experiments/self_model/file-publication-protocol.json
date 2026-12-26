@@ -1,0 +1,13 @@
+{
+  "schema": "pisces.self-model.signed-publication/1",
+  "baseline": "016186a9648c1b7fdc5b9d9ed18b940d82230621",
+  "scope": "Synthetic single owner, actual staged native Bash and atomic Broker publication, deterministic offline provider. Independent file probes use the existing observer. No new observation producer or action authority.",
+  "cases": {
+    "journalled_publication": "Two files and one directory published in one fully receipted action yield the historical publication summary in H02, sourced from that exact terminal. Ordinary matching readback remains unbound.",
+    "same_bytes_then_external_value": "An operator replaces a file using a different inode with the same bytes, then writes a different value. Neither readback may be attributed to the old action. The historical publication summary stays identical.",
+    "scope_loss": "A scoped stop and a new owner generation must both suppress the old action as a current H02 publication source.",
+    "nonpublication": "A worker changes a staged copy and exits with an error. The live file stays unchanged and the failed worker produces no publication summary.",
+    "receipt_shape_controls": "Starting from the genuine terminal record, missing, duplicate, mismatched, pending and partial publication evidence must produce no verified publication. These are local validator inputs, never inserted into Journal."
+  },
+  "limits": "No source path, bytes, grants, retry permission or claim of current file ownership in the H02 publication summary. Signed replay must agree, with zero real provider calls."
+}
