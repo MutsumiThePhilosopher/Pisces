@@ -1,5 +1,5 @@
 """Authority and sealed launch tests. No credential, route, live unit or account."""
-from datetime import date
+from datetime import date, timedelta
 import hashlib
 from io import BytesIO
 import os
@@ -71,9 +71,13 @@ class Limits(unittest.TestCase):
                 other.validate(m,body)
             self.assertEqual(len(other.rows),0)
             self.assertNotIn("Synthetic and random","".join(p.read_text() for p in Path(folder).iterdir()))
-            self.assertEqual(catalog(today=date(2026,12,19))["checked_utc"],"2026-12-19")
-            with self.assertRaisesRegex(Rejected,"refresh_provider_quote"):
-                catalog(today=date(2026,12,27))
+            checked_utc = catalog()["checked_utc"]
+            checked = date.fromisoformat(checked_utc)
+            self.assertEqual(catalog(today=checked)["checked_utc"], checked_utc)
+            self.assertEqual(catalog(today=checked + timedelta(days=6))["checked_utc"], checked_utc)
+            for age in (-1, 7):
+                with self.assertRaisesRegex(Rejected, "refresh_provider_quote"):
+                    catalog(today=checked + timedelta(days=age))
 
     def test_systemd_scope_no_secret_or_endpoint_from_model(self):
         self.assertEqual(wire.HOST,"api.deepseek.com")

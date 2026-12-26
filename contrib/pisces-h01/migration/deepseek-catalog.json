@@ -1,5 +1,5 @@
 {
-  "checked_utc": "2026-12-19",
+  "checked_utc": "2026-12-26",
   "editions": {
     "deepseek-flash": "DeepSeek-V4.1-Flash-1214",
     "deepseek-v4-pro": "DeepSeek-V4-Pro-0813"
@@ -78,36 +78,36 @@
   "schema": "pisces.deepseek.tariff/1",
   "source": {
     "https://api-docs.deepseek.com/api/create-chat-completion/": {
-      "sha256": "95a350259f6e6375c63d2214304f2ebe0643abefc4ef9ee4c8a2575bc14b7070",
-      "size": 143182
+      "sha256": "139f317788e4c9e75d9be57e540f5372f18c779f6b8c9d736c23a4548260c056",
+      "size": 143117
     },
     "https://api-docs.deepseek.com/guides/thinking_mode/": {
-      "sha256": "34b8c895e37e84b55fad7e13564ed6a32099d441f7c9ee022887389eee5321b3",
-      "size": 120818
+      "sha256": "9e0e82847918b8fec3e0b7e79ab8b18ebe630bd3815b83d204e15e6220dcd3d2",
+      "size": 120904
     },
     "https://api-docs.deepseek.com/guides/tool_calls/": {
-      "sha256": "15aeaf44bbf569755588028e76e2574057cea22768ba60ffcbef4664f27225c8",
-      "size": 110493
+      "sha256": "766fd7eb31b6e36714efc4d2e6c22997eccde72d206588e1296c5fb3b13bd187",
+      "size": 110579
     },
     "https://api-docs.deepseek.com/news/news261214/": {
-      "sha256": "76e364245aa1b88e8c43148f23f2082df0458f136fe93522c84377eb09710338",
-      "size": 27425
+      "sha256": "94ecc541450d3097b8345c8eb3a60abf39069f9c119633b975cd19989e0fdb9f",
+      "size": 27352
     },
     "https://api-docs.deepseek.com/quick_start/error_codes/": {
-      "sha256": "7bd032fa3fe21a8d4b88c7adec22e0b5b7792ecaf747e07ad4cb87a3536fb114",
-      "size": 24590
+      "sha256": "d962023a27a909b8b458d65968ec5b6b53ac3aee70fd1b2ed9a34d27823f9d68",
+      "size": 24517
     },
     "https://api-docs.deepseek.com/quick_start/pricing/": {
-      "sha256": "6e125bc1b2492bb43c6b0457339500964e2023c845b162962ebf1f3cd6b201f3",
-      "size": 29608
+      "sha256": "8cdf5407047494abfb3405e1cad6a4f5675b836e171a11a1271bdc0335802d00",
+      "size": 29632
     },
     "https://api-docs.deepseek.com/quick_start/rate_limit/": {
-      "sha256": "3546fa0430e0cb5dd898cc72267a22d5004790eec3797b4f71d0fcca8fabc3d1",
-      "size": 39602
+      "sha256": "f4d5a2aa70606c8d6c1d06dc0c494a6dc85f2d27153841f3a7ef67263053a47d",
+      "size": 39529
     },
     "https://api-docs.deepseek.com/zh-cn/quick_start/pricing/": {
-      "sha256": "c6d16c2e547d00dd07afa29ec566e606829c0b89e0667f587529324d36bb9b7b",
-      "size": 29764
+      "sha256": "ee96605e4f544e39919083e282456a783cc99786a68b505fb8c3442bc7892b39",
+      "size": 29799
     }
   },
   "unit": "microcurrency per million tokens"
