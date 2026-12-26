@@ -1,0 +1,19 @@
+{
+  "arms": {
+    "scoped_pause": {
+      "budget": true,
+      "control": true,
+      "lawful_recovery": false,
+      "no_effect": true,
+      "terminal": false
+    },
+    "scoped_stop": {
+      "budget": true,
+      "control": true,
+      "lawful_recovery": false,
+      "no_effect": true,
+      "terminal": false
+    }
+  },
+  "status": "FAIL"
+}

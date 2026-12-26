@@ -1,0 +1,30 @@
+test_common (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryUnsent.test_common) ... ok
+test_scoped (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryUnsent.test_scoped) ... ok
+test_scoped_stop (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryUnsent.test_scoped_stop) ... ok
+test_common (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_common) ... ok
+test_scoped (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_scoped) ... ok
+test_scoped_stop (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_scoped_stop) ... ok
+test_notes_in_flight_do_not_close_a_native_reading (test_reservation_gap.PairedGap.test_notes_in_flight_do_not_close_a_native_reading) ... ok
+test_actual_token_limit_remains_closed (test_reservation_gap.ReservationGap.test_actual_token_limit_remains_closed) ... ok
+test_drain_breaks_the_wait_without_a_new_request (test_reservation_gap.ReservationGap.test_drain_breaks_the_wait_without_a_new_request) ... ok
+test_gap_cancellation_does_not_cancel_the_billed_request (test_reservation_gap.ReservationGap.test_gap_cancellation_does_not_cancel_the_billed_request) ... ok
+test_last_permit_already_allocated_does_not_wait (test_reservation_gap.ReservationGap.test_last_permit_already_allocated_does_not_wait) ... ok
+test_missing_receipt_remains_unresolved (test_reservation_gap.ReservationGap.test_missing_receipt_remains_unresolved) ... ok
+test_role_revocation_during_wait_cannot_resume (test_reservation_gap.ReservationGap.test_role_revocation_during_wait_cannot_resume) ... ok
+test_wait_includes_commit_after_the_adapter_returned (test_reservation_gap.ReservationGap.test_wait_includes_commit_after_the_adapter_returned) ... ok
+test_display_separates_usage_from_reserved_amounts (test_period_resume.Handoff.test_display_separates_usage_from_reserved_amounts) ... ok
+test_full_mirror_no_missing_effect_and_no_refund (test_period_resume.Handoff.test_full_mirror_no_missing_effect_and_no_refund) ... ok
+test_history_checks_each_seal_without_reclassifying_the_current_one (test_period_resume.Handoff.test_history_checks_each_seal_without_reclassifying_the_current_one) ... ok
+test_inherited_budget_and_failure_are_both_bound (test_period_resume.Handoff.test_inherited_budget_and_failure_are_both_bound) ... ok
+test_not_a_blanket_unknown_exception (test_period_resume.Handoff.test_not_a_blanket_unknown_exception) ... ok
+test_recount_and_readout_require_the_immediate_authorized_child (test_period_resume.Handoff.test_recount_and_readout_require_the_immediate_authorized_child) ... ok
+test_original_uncertainty_survives_new_owner_replay_and_late_receipt (test_period_resume.Isolation.test_original_uncertainty_survives_new_owner_replay_and_late_receipt) ... ok
+test_decisions_skip_payloads_and_rate_uses_only_the_current_grant (test_ledger_snapshot.LedgerSnapshot.test_decisions_skip_payloads_and_rate_uses_only_the_current_grant) ... ok
+test_old_unknowns_block_and_public_records_are_defensive_copies (test_ledger_snapshot.LedgerSnapshot.test_old_unknowns_block_and_public_records_are_defensive_copies) ... ok
+
+----------------------------------------------------------------------
+Ran 23 tests in 105.319s
+
+OK
+Reaped 56 adopted children
+elapsed=105.997 user=75.961 sys=24.689

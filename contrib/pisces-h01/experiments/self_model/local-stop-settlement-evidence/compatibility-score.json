@@ -1,0 +1,60 @@
+{
+  "reelection": {
+    "arms": {
+      "common": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      },
+      "scoped": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      },
+      "scoped_stop": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      }
+    },
+    "status": "PASS"
+  },
+  "unsent": {
+    "arms": {
+      "common": {
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "election": true,
+        "reading": true,
+        "scheduler": true,
+        "withdrawal": true
+      },
+      "scoped": {
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "election": true,
+        "reading": true,
+        "scheduler": true,
+        "withdrawal": true
+      },
+      "scoped_stop": {
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "election": true,
+        "reading": true,
+        "scheduler": true,
+        "withdrawal": true
+      }
+    },
+    "status": "PASS"
+  }
+}
