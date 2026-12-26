@@ -43,7 +43,7 @@ class ReplacementStorage(ResearchFixture):
         target.write_bytes(original)
         self.assertEqual(target.stat().st_dev, ballast.parent.stat().st_dev)
         self.addCleanup(ballast.unlink, missing_ok=True)
-        evidence = dict(arm=arm, errno=None, df_after=None, reader_retained_blocks=None,
+        evidence = dict(arm=arm, errno=None, df_after=None, reader_retained_blocks=None, first_publish_attempts=0,
                         old_allocation=target.stat().st_blocks * 512)
         held = arm in {"held", "no_feedback"}
         validate, publish = Stage.validate, Stage.publish
@@ -61,6 +61,7 @@ class ReplacementStorage(ResearchFixture):
         def measure_target(stage, plan, fence, **kwargs):
             if stage.c.identity / plan.key != target:
                 return publish(stage, plan, fence, **kwargs)
+            evidence["first_publish_attempts"] += 1
             try:
                 result = publish(stage, plan, fence, **kwargs)
                 evidence["df_after"] = filesystem(area)["available"]
@@ -117,7 +118,8 @@ class ReplacementStorage(ResearchFixture):
                     with (target.open("rb") if held else nullcontext()) as reader:
                         with patch.object(Stage, "validate", verify_target), patch.object(Stage, "publish", measure_target):
                             first = await host.step(thread)
-                        job, = first.jobs
+                        self.assertEqual(evidence["first_publish_attempts"], 1)
+                        job = first.jobs[0]
                         receipt = j.get("action", job, required=True)
                         action = receipt.data
                         plan_digest = None
