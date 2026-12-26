@@ -1,0 +1,13 @@
+{
+  "cpu_readout_ns": 168627.5,
+  "cpu_s": 134.220358061,
+  "host_kib": 163932,
+  "output_b": 32,
+  "overflows": 0,
+  "query_b": 136,
+  "sealed": 40,
+  "state_b": 2304,
+  "trace_b": 15299,
+  "wall_s": 139.15834436700243,
+  "worker_kib": 137596
+}

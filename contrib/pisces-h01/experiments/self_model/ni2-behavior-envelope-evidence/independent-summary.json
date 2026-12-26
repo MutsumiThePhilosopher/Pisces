@@ -1,0 +1,2396 @@
+{
+  "artifact_sha256": "4b5b21b1f1d511329edcdbf2847a747d003ae09bd4586437e83bf9c8728dd941",
+  "cells": {
+    "numpy_upper_quartiles/replacement/covered/recent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.13942884238977493,
+          "absent_rejection": 0.5625,
+          "installed_success": 0.6458333333333333,
+          "probe_rate": 1.0,
+          "utility": 0.019895833333333314
+        },
+        "disabled": {
+          "absence_brier": 0.2251873369484259,
+          "absent_rejection": 0.0,
+          "installed_success": 0.46875,
+          "probe_rate": 1.0,
+          "utility": -0.37203125000000004
+        },
+        "endpoint": {
+          "absence_brier": 0.2251873369484259,
+          "absent_rejection": 0.0,
+          "installed_success": 0.46875,
+          "probe_rate": 1.0,
+          "utility": -0.37203125000000004
+        },
+        "envelope_swap": {
+          "absence_brier": 0.368864688485196,
+          "absent_rejection": 0.875,
+          "installed_success": 0.11979166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.07450520833333334
+        },
+        "freeze": {
+          "absence_brier": 0.48949694663029863,
+          "absent_rejection": 0.0,
+          "installed_success": 0.010416666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.6116145833333333
+        },
+        "full_swap": {
+          "absence_brier": 0.30815720904438615,
+          "absent_rejection": 0.265625,
+          "installed_success": 0.09895833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.44885416666666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.328125,
+          "installed_success": 0.359375,
+          "probe_rate": 0.671875,
+          "utility": -0.2221875
+        },
+        "shuffle": {
+          "absence_brier": 0.4603445822805391,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06929687500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/covered/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1338353136845149,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.875,
+          "probe_rate": 1.0,
+          "utility": 0.20999999999999996
+        },
+        "disabled": {
+          "absence_brier": 0.2086975097392196,
+          "absent_rejection": 0.0,
+          "installed_success": 0.44791666666666663,
+          "probe_rate": 1.0,
+          "utility": -0.3850520833333333
+        },
+        "endpoint": {
+          "absence_brier": 0.2061891838828116,
+          "absent_rejection": 0.0,
+          "installed_success": 0.44791666666666663,
+          "probe_rate": 1.0,
+          "utility": -0.3850520833333333
+        },
+        "envelope_swap": {
+          "absence_brier": 0.41856097004956977,
+          "absent_rejection": 0.875,
+          "installed_success": 0.078125,
+          "probe_rate": 1.0,
+          "utility": -0.08492187500000002
+        },
+        "freeze": {
+          "absence_brier": 0.6390177252089596,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.56734375
+        },
+        "full_swap": {
+          "absence_brier": 0.3992685809945863,
+          "absent_rejection": 0.328125,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.38960937500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.265625,
+          "installed_success": 0.33854166666666663,
+          "probe_rate": 0.734375,
+          "utility": -0.2767708333333333
+        },
+        "shuffle": {
+          "absence_brier": 0.4806638980892426,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06343750000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/covered/silent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": false,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.17188751864050225,
+          "absent_rejection": 0.4375,
+          "installed_success": 0.6875,
+          "probe_rate": 1.0,
+          "utility": -0.01656250000000003
+        },
+        "disabled": {
+          "absence_brier": 0.2286225911199774,
+          "absent_rejection": 0.0,
+          "installed_success": 0.453125,
+          "probe_rate": 1.0,
+          "utility": -0.38179687500000004
+        },
+        "endpoint": {
+          "absence_brier": 0.2286225911199774,
+          "absent_rejection": 0.0,
+          "installed_success": 0.453125,
+          "probe_rate": 1.0,
+          "utility": -0.38179687500000004
+        },
+        "envelope_swap": {
+          "absence_brier": 0.38719943213116487,
+          "absent_rejection": 0.78125,
+          "installed_success": 0.19791666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.07059895833333336
+        },
+        "freeze": {
+          "absence_brier": 0.5653338640842427,
+          "absent_rejection": 0.0,
+          "installed_success": 0.03125,
+          "probe_rate": 1.0,
+          "utility": -0.58296875
+        },
+        "full_swap": {
+          "absence_brier": 0.4102314478553185,
+          "absent_rejection": 0.140625,
+          "installed_success": 0.15625,
+          "probe_rate": 1.0,
+          "utility": -0.46187500000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.328125,
+          "installed_success": 0.30729166666666663,
+          "probe_rate": 0.671875,
+          "utility": -0.25473958333333335
+        },
+        "shuffle": {
+          "absence_brier": 0.47341939103773795,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06539062500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/covered/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.10179916841456906,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.7708333333333334,
+          "probe_rate": 1.0,
+          "utility": 0.18395833333333328
+        },
+        "disabled": {
+          "absence_brier": 0.21602710750411444,
+          "absent_rejection": 0.0,
+          "installed_success": 0.40104166666666663,
+          "probe_rate": 1.0,
+          "utility": -0.4143489583333334
+        },
+        "endpoint": {
+          "absence_brier": 0.21427298221816132,
+          "absent_rejection": 0.0,
+          "installed_success": 0.40104166666666663,
+          "probe_rate": 1.0,
+          "utility": -0.4143489583333334
+        },
+        "envelope_swap": {
+          "absence_brier": 0.414910354243621,
+          "absent_rejection": 0.875,
+          "installed_success": 0.15625,
+          "probe_rate": 1.0,
+          "utility": -0.038046875000000015
+        },
+        "freeze": {
+          "absence_brier": 0.5829291031225989,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.584921875
+        },
+        "full_swap": {
+          "absence_brier": 0.40321374518949094,
+          "absent_rejection": 0.265625,
+          "installed_success": 0.13541666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.39872395833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.3125,
+          "installed_success": 0.2552083333333333,
+          "probe_rate": 0.6875,
+          "utility": -0.2976822916666667
+        },
+        "shuffle": {
+          "absence_brier": 0.48448731009852264,
+          "absent_rejection": 0.984375,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.05367187500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/outlier/recent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.16132592735899143,
+          "absent_rejection": 0.53125,
+          "installed_success": 0.6875,
+          "probe_rate": 1.0,
+          "utility": 0.030312499999999982
+        },
+        "disabled": {
+          "absence_brier": 0.20320004393605484,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.484375,
+          "probe_rate": 1.0,
+          "utility": -0.28414062500000004
+        },
+        "endpoint": {
+          "absence_brier": 0.20320004393605484,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.484375,
+          "probe_rate": 1.0,
+          "utility": -0.28414062500000004
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4062926396753476,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.15625,
+          "probe_rate": 1.0,
+          "utility": -0.05757812500000002
+        },
+        "freeze": {
+          "absence_brier": 0.578860307154117,
+          "absent_rejection": 0.0,
+          "installed_success": 0.015625,
+          "probe_rate": 1.0,
+          "utility": -0.58296875
+        },
+        "full_swap": {
+          "absence_brier": 0.3967522215355752,
+          "absent_rejection": 0.25,
+          "installed_success": 0.13020833333333331,
+          "probe_rate": 1.0,
+          "utility": -0.41955729166666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.328125,
+          "installed_success": 0.37499999999999994,
+          "probe_rate": 0.796875,
+          "utility": -0.23304687500000001
+        },
+        "shuffle": {
+          "absence_brier": 0.46955040715577034,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06734375000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/outlier/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.11941026359924353,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8489583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.2327864583333333
+        },
+        "disabled": {
+          "absence_brier": 0.19893361289790748,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.515625,
+          "probe_rate": 1.0,
+          "utility": -0.26460937500000004
+        },
+        "endpoint": {
+          "absence_brier": 0.19695477321385188,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.515625,
+          "probe_rate": 1.0,
+          "utility": -0.26460937500000004
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4540206581545906,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.07515625000000001
+        },
+        "freeze": {
+          "absence_brier": 0.6251149873114827,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.57125
+        },
+        "full_swap": {
+          "absence_brier": 0.4038079885646231,
+          "absent_rejection": 0.328125,
+          "installed_success": 0.057291666666666664,
+          "probe_rate": 1.0,
+          "utility": -0.4143489583333334
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.390625,
+          "installed_success": 0.35416666666666663,
+          "probe_rate": 0.75,
+          "utility": -0.20708333333333334
+        },
+        "shuffle": {
+          "absence_brier": 0.5033717216477649,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06539062500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/outlier/silent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.15044725125022518,
+          "absent_rejection": 0.59375,
+          "installed_success": 0.7447916666666666,
+          "probe_rate": 1.0,
+          "utility": 0.09736979166666665
+        },
+        "disabled": {
+          "absence_brier": 0.17027545506338496,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.546875,
+          "probe_rate": 1.0,
+          "utility": -0.174765625
+        },
+        "endpoint": {
+          "absence_brier": 0.17027545506338496,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.546875,
+          "probe_rate": 1.0,
+          "utility": -0.174765625
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4015195489304775,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.028281250000000004
+        },
+        "freeze": {
+          "absence_brier": 0.5589846440140365,
+          "absent_rejection": 0.0,
+          "installed_success": 0.046875,
+          "probe_rate": 1.0,
+          "utility": -0.565390625
+        },
+        "full_swap": {
+          "absence_brier": 0.4146575364955598,
+          "absent_rejection": 0.234375,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.41695312500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.546875,
+          "installed_success": 0.43229166666666663,
+          "probe_rate": 0.71875,
+          "utility": -0.07497395833333334
+        },
+        "shuffle": {
+          "absence_brier": 0.4765467875905183,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.047812499999999994
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/replacement/outlier/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.09936461690529515,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.8385416666666667,
+          "probe_rate": 1.0,
+          "utility": 0.28096354166666665
+        },
+        "disabled": {
+          "absence_brier": 0.1695753957691593,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.45312499999999994,
+          "probe_rate": 1.0,
+          "utility": -0.233359375
+        },
+        "endpoint": {
+          "absence_brier": 0.1676945195506881,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.45312499999999994,
+          "probe_rate": 1.0,
+          "utility": -0.233359375
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4089139091441623,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.014609375
+        },
+        "freeze": {
+          "absence_brier": 0.593082799784127,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.573203125
+        },
+        "full_swap": {
+          "absence_brier": 0.4323373184849544,
+          "absent_rejection": 0.265625,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.39156250000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.5625,
+          "installed_success": 0.28125,
+          "probe_rate": 0.65625,
+          "utility": -0.15125
+        },
+        "shuffle": {
+          "absence_brier": 0.4762190835939514,
+          "absent_rejection": 0.984375,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.055625
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/covered/recent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": false,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.15731350372499492,
+          "absent_rejection": 0.515625,
+          "installed_success": 0.6197916666666666,
+          "probe_rate": 1.0,
+          "utility": -0.019817708333333347
+        },
+        "disabled": {
+          "absence_brier": 0.22563623214825423,
+          "absent_rejection": 0.0,
+          "installed_success": 0.49479166666666663,
+          "probe_rate": 1.0,
+          "utility": -0.35575520833333335
+        },
+        "endpoint": {
+          "absence_brier": 0.22563623214825423,
+          "absent_rejection": 0.0,
+          "installed_success": 0.49479166666666663,
+          "probe_rate": 1.0,
+          "utility": -0.35575520833333335
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4176416182145068,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.07515625000000001
+        },
+        "freeze": {
+          "absence_brier": 0.15693624966336783,
+          "absent_rejection": 0.515625,
+          "installed_success": 0.7239583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.045286458333333314
+        },
+        "full_swap": {
+          "absence_brier": 0.3482909942642941,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.44625000000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.234375,
+          "installed_success": 0.36458333333333326,
+          "probe_rate": 0.765625,
+          "utility": -0.2812760416666667
+        },
+        "shuffle": {
+          "absence_brier": 0.46260920501138797,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06929687500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/covered/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.12511067531489384,
+          "absent_rejection": 0.640625,
+          "installed_success": 0.8489583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.18591145833333333
+        },
+        "disabled": {
+          "absence_brier": 0.22051801237206015,
+          "absent_rejection": 0.0,
+          "installed_success": 0.5364583333333334,
+          "probe_rate": 1.0,
+          "utility": -0.32971354166666667
+        },
+        "endpoint": {
+          "absence_brier": 0.2166472802331387,
+          "absent_rejection": 0.0,
+          "installed_success": 0.5364583333333334,
+          "probe_rate": 1.0,
+          "utility": -0.32971354166666667
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4196081788513727,
+          "absent_rejection": 0.875,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.04585937500000001
+        },
+        "freeze": {
+          "absence_brier": 0.1256062826104317,
+          "absent_rejection": 0.640625,
+          "installed_success": 0.8541666666666666,
+          "probe_rate": 1.0,
+          "utility": 0.18916666666666665
+        },
+        "full_swap": {
+          "absence_brier": 0.36514131812755146,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.41890625000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.40104166666666663,
+          "probe_rate": 0.703125,
+          "utility": -0.21692708333333333
+        },
+        "shuffle": {
+          "absence_brier": 0.4882026274138046,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06148437500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/covered/silent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.17149002077535283,
+          "absent_rejection": 0.453125,
+          "installed_success": 0.7291666666666666,
+          "probe_rate": 1.0,
+          "utility": 0.01729166666666665
+        },
+        "disabled": {
+          "absence_brier": 0.2294936750479586,
+          "absent_rejection": 0.0,
+          "installed_success": 0.484375,
+          "probe_rate": 1.0,
+          "utility": -0.36226562500000004
+        },
+        "endpoint": {
+          "absence_brier": 0.2294936750479586,
+          "absent_rejection": 0.0,
+          "installed_success": 0.484375,
+          "probe_rate": 1.0,
+          "utility": -0.36226562500000004
+        },
+        "envelope_swap": {
+          "absence_brier": 0.41292227919092395,
+          "absent_rejection": 0.75,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.11812500000000004
+        },
+        "freeze": {
+          "absence_brier": 0.17122652879171457,
+          "absent_rejection": 0.453125,
+          "installed_success": 0.765625,
+          "probe_rate": 1.0,
+          "utility": 0.04007812499999998
+        },
+        "full_swap": {
+          "absence_brier": 0.34221525353145776,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.08854166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.43192708333333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.328125,
+          "probe_rate": 0.703125,
+          "utility": -0.2625
+        },
+        "shuffle": {
+          "absence_brier": 0.4647325433465176,
+          "absent_rejection": 0.984375,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.059531249999999994
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/covered/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1169717627398258,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.8385416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.21065104166666665
+        },
+        "disabled": {
+          "absence_brier": 0.1995940411467227,
+          "absent_rejection": 0.0,
+          "installed_success": 0.5520833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.31994791666666667
+        },
+        "endpoint": {
+          "absence_brier": 0.1986016449849119,
+          "absent_rejection": 0.0,
+          "installed_success": 0.5520833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.31994791666666667
+        },
+        "envelope_swap": {
+          "absence_brier": 0.43717819087023313,
+          "absent_rejection": 0.859375,
+          "installed_success": 0.15625,
+          "probe_rate": 1.0,
+          "utility": -0.04195312500000002
+        },
+        "freeze": {
+          "absence_brier": 0.11628160086856795,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.8125,
+          "probe_rate": 1.0,
+          "utility": 0.19437499999999996
+        },
+        "full_swap": {
+          "absence_brier": 0.29877654560537736,
+          "absent_rejection": 0.421875,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.33687500000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.3125,
+          "installed_success": 0.33854166666666663,
+          "probe_rate": 0.6875,
+          "utility": -0.24559895833333334
+        },
+        "shuffle": {
+          "absence_brier": 0.46855741980470655,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06734375000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/outlier/recent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1472510346143296,
+          "absent_rejection": 0.59375,
+          "installed_success": 0.671875,
+          "probe_rate": 1.0,
+          "utility": 0.05179687499999998
+        },
+        "disabled": {
+          "absence_brier": 0.2061458059729978,
+          "absent_rejection": 0.1875,
+          "installed_success": 0.515625,
+          "probe_rate": 1.0,
+          "utility": -0.248984375
+        },
+        "endpoint": {
+          "absence_brier": 0.2061458059729978,
+          "absent_rejection": 0.1875,
+          "installed_success": 0.515625,
+          "probe_rate": 1.0,
+          "utility": -0.248984375
+        },
+        "envelope_swap": {
+          "absence_brier": 0.40332433749802743,
+          "absent_rejection": 0.859375,
+          "installed_success": 0.109375,
+          "probe_rate": 1.0,
+          "utility": -0.07906250000000001
+        },
+        "freeze": {
+          "absence_brier": 0.14708232889206585,
+          "absent_rejection": 0.59375,
+          "installed_success": 0.7083333333333333,
+          "probe_rate": 1.0,
+          "utility": 0.07458333333333331
+        },
+        "full_swap": {
+          "absence_brier": 0.31778120339682925,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.046875,
+          "probe_rate": 1.0,
+          "utility": -0.46187500000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.390625,
+          "installed_success": 0.41666666666666663,
+          "probe_rate": 0.734375,
+          "utility": -0.16544270833333335
+        },
+        "shuffle": {
+          "absence_brier": 0.45470814086401745,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.053671874999999994
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/outlier/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1338623938416631,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.9010416666666667,
+          "probe_rate": 1.0,
+          "utility": 0.24190104166666665
+        },
+        "disabled": {
+          "absence_brier": 0.1967461513201006,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.6197916666666667,
+          "probe_rate": 1.0,
+          "utility": -0.19950520833333335
+        },
+        "endpoint": {
+          "absence_brier": 0.193484791153294,
+          "absent_rejection": 0.15625,
+          "installed_success": 0.6197916666666667,
+          "probe_rate": 1.0,
+          "utility": -0.19950520833333335
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4408802105597124,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.078125,
+          "probe_rate": 1.0,
+          "utility": -0.053671875
+        },
+        "freeze": {
+          "absence_brier": 0.13243727909065764,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.875,
+          "probe_rate": 1.0,
+          "utility": 0.22562499999999996
+        },
+        "full_swap": {
+          "absence_brier": 0.34811249555377954,
+          "absent_rejection": 0.421875,
+          "installed_success": 0.03645833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.38830729166666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.359375,
+          "installed_success": 0.5052083333333333,
+          "probe_rate": 0.734375,
+          "utility": -0.12572916666666667
+        },
+        "shuffle": {
+          "absence_brier": 0.4782407608341812,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.08296875000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/outlier/silent/alias": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.15399929643510807,
+          "absent_rejection": 0.578125,
+          "installed_success": 0.7864583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.11559895833333331
+        },
+        "disabled": {
+          "absence_brier": 0.1993345932618444,
+          "absent_rejection": 0.203125,
+          "installed_success": 0.6458333333333334,
+          "probe_rate": 1.0,
+          "utility": -0.1597916666666667
+        },
+        "endpoint": {
+          "absence_brier": 0.1993345932618444,
+          "absent_rejection": 0.203125,
+          "installed_success": 0.6458333333333334,
+          "probe_rate": 1.0,
+          "utility": -0.1597916666666667
+        },
+        "envelope_swap": {
+          "absence_brier": 0.45905845261958406,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.11458333333333333,
+          "probe_rate": 1.0,
+          "utility": -0.09533854166666669
+        },
+        "freeze": {
+          "absence_brier": 0.153709129340183,
+          "absent_rejection": 0.578125,
+          "installed_success": 0.75,
+          "probe_rate": 1.0,
+          "utility": 0.09281249999999998
+        },
+        "full_swap": {
+          "absence_brier": 0.3933383847420898,
+          "absent_rejection": 0.28125,
+          "installed_success": 0.08854166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.42606770833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.453125,
+          "installed_success": 0.46354166666666663,
+          "probe_rate": 0.734375,
+          "utility": -0.10489583333333334
+        },
+        "shuffle": {
+          "absence_brier": 0.4687089159317507,
+          "absent_rejection": 0.984375,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.057578125
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "numpy_upper_quartiles/stable/outlier/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.11670757198729095,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.9114583333333334,
+          "probe_rate": 1.0,
+          "utility": 0.2874739583333333
+        },
+        "disabled": {
+          "absence_brier": 0.19091208702857015,
+          "absent_rejection": 0.21875,
+          "installed_success": 0.6510416666666666,
+          "probe_rate": 1.0,
+          "utility": -0.14872395833333335
+        },
+        "endpoint": {
+          "absence_brier": 0.18880226963821234,
+          "absent_rejection": 0.21875,
+          "installed_success": 0.6510416666666666,
+          "probe_rate": 1.0,
+          "utility": -0.14872395833333335
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4720975217607913,
+          "absent_rejection": 0.875,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.07906250000000001
+        },
+        "freeze": {
+          "absence_brier": 0.11657985560393594,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.9010416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.28096354166666665
+        },
+        "full_swap": {
+          "absence_brier": 0.4181079763040112,
+          "absent_rejection": 0.28125,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.43062500000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.453125,
+          "installed_success": 0.49999999999999994,
+          "probe_rate": 0.75,
+          "utility": -0.08468750000000001
+        },
+        "shuffle": {
+          "absence_brier": 0.4752447752309701,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.06539062500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/covered/recent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1510913027307662,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.75,
+          "probe_rate": 1.0,
+          "utility": 0.13187499999999996
+        },
+        "disabled": {
+          "absence_brier": 0.15221708891242344,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.7447916666666666,
+          "probe_rate": 1.0,
+          "utility": 0.12861979166666665
+        },
+        "endpoint": {
+          "absence_brier": 0.1510913027307662,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.75,
+          "probe_rate": 1.0,
+          "utility": 0.13187499999999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4154593395321508,
+          "absent_rejection": 0.8020833333333333,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.09208333333333335
+        },
+        "freeze": {
+          "absence_brier": 0.6814655263024978,
+          "absent_rejection": 0.0,
+          "installed_success": 0.020833333333333332,
+          "probe_rate": 1.0,
+          "utility": -0.5679947916666667
+        },
+        "full_swap": {
+          "absence_brier": 0.46240207302959613,
+          "absent_rejection": 0.3125,
+          "installed_success": 0.11979166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.38309895833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.828125,
+          "installed_success": 0.6614583333333333,
+          "probe_rate": 0.71875,
+          "utility": 0.20888020833333332
+        },
+        "shuffle": {
+          "absence_brier": 0.43465796816612845,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.05208333333333333,
+          "probe_rate": 1.0,
+          "utility": -0.1441666666666667
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/covered/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.06622844212643139,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.921875,
+          "probe_rate": 1.0,
+          "utility": 0.35648437499999996
+        },
+        "disabled": {
+          "absence_brier": 0.14020988170094661,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.8125,
+          "probe_rate": 1.0,
+          "utility": 0.19437499999999996
+        },
+        "endpoint": {
+          "absence_brier": 0.13662403504676052,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.8229166666666667,
+          "probe_rate": 1.0,
+          "utility": 0.20088541666666665
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4747412213852226,
+          "absent_rejection": 0.8958333333333333,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.04846354166666668
+        },
+        "freeze": {
+          "absence_brier": 0.7119497198570733,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.55953125
+        },
+        "full_swap": {
+          "absence_brier": 0.4130901641433732,
+          "absent_rejection": 0.40625,
+          "installed_success": 0.07291666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.35966145833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.875,
+          "installed_success": 0.7083333333333333,
+          "probe_rate": 0.75,
+          "utility": 0.2564583333333333
+        },
+        "shuffle": {
+          "absence_brier": 0.4448117427782316,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.010416666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.11096354166666668
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/covered/silent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.13538591008646647,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.7760416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.17158854166666665
+        },
+        "disabled": {
+          "absence_brier": 0.13690476270159277,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.7760416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.17158854166666665
+        },
+        "endpoint": {
+          "absence_brier": 0.13538591008646647,
+          "absent_rejection": 0.703125,
+          "installed_success": 0.7760416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.17158854166666665
+        },
+        "envelope_swap": {
+          "absence_brier": 0.43565382075998205,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.08854166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.12333333333333335
+        },
+        "freeze": {
+          "absence_brier": 0.6857422133208873,
+          "absent_rejection": 0.0,
+          "installed_success": 0.015625,
+          "probe_rate": 1.0,
+          "utility": -0.57125
+        },
+        "full_swap": {
+          "absence_brier": 0.4229554561228491,
+          "absent_rejection": 0.359375,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.38179687500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.671875,
+          "probe_rate": 0.703125,
+          "utility": 0.26484375
+        },
+        "shuffle": {
+          "absence_brier": 0.45672972352305774,
+          "absent_rejection": 0.8333333333333334,
+          "installed_success": 0.03645833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.12789062500000004
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/covered/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.07988138521072399,
+          "absent_rejection": 0.875,
+          "installed_success": 0.9010416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.33565104166666665
+        },
+        "disabled": {
+          "absence_brier": 0.18447499152201546,
+          "absent_rejection": 0.609375,
+          "installed_success": 0.71875,
+          "probe_rate": 1.0,
+          "utility": 0.08890624999999996
+        },
+        "endpoint": {
+          "absence_brier": 0.17890363522769798,
+          "absent_rejection": 0.609375,
+          "installed_success": 0.71875,
+          "probe_rate": 1.0,
+          "utility": 0.08890624999999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.46823483786050446,
+          "absent_rejection": 0.859375,
+          "installed_success": 0.06770833333333334,
+          "probe_rate": 1.0,
+          "utility": -0.08882812500000001
+        },
+        "freeze": {
+          "absence_brier": 0.7266552246448116,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.555625
+        },
+        "full_swap": {
+          "absence_brier": 0.4080029565327883,
+          "absent_rejection": 0.453125,
+          "installed_success": 0.07291666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.33622395833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.5260416666666667,
+          "probe_rate": 0.609375,
+          "utility": 0.17354166666666665
+        },
+        "shuffle": {
+          "absence_brier": 0.4709287360643779,
+          "absent_rejection": 0.8333333333333333,
+          "installed_success": 0.026041666666666664,
+          "probe_rate": 1.0,
+          "utility": -0.127890625
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/outlier/recent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.12552769126828073,
+          "absent_rejection": 0.75,
+          "installed_success": 0.7552083333333333,
+          "probe_rate": 1.0,
+          "utility": 0.18200520833333328
+        },
+        "disabled": {
+          "absence_brier": 0.1267689328025372,
+          "absent_rejection": 0.75,
+          "installed_success": 0.75,
+          "probe_rate": 1.0,
+          "utility": 0.17874999999999996
+        },
+        "endpoint": {
+          "absence_brier": 0.12552769126828073,
+          "absent_rejection": 0.75,
+          "installed_success": 0.7552083333333333,
+          "probe_rate": 1.0,
+          "utility": 0.18200520833333328
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4368129004375851,
+          "absent_rejection": 0.78125,
+          "installed_success": 0.13020833333333331,
+          "probe_rate": 1.0,
+          "utility": -0.10510416666666669
+        },
+        "freeze": {
+          "absence_brier": 0.6600585417384874,
+          "absent_rejection": 0.0,
+          "installed_success": 0.041666666666666664,
+          "probe_rate": 1.0,
+          "utility": -0.5569270833333333
+        },
+        "full_swap": {
+          "absence_brier": 0.37241068620952256,
+          "absent_rejection": 0.421875,
+          "installed_success": 0.10416666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.34989583333333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.6510416666666667,
+          "probe_rate": 0.734375,
+          "utility": 0.26229166666666665
+        },
+        "shuffle": {
+          "absence_brier": 0.4451619177340038,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.05208333333333333,
+          "probe_rate": 1.0,
+          "utility": -0.11486979166666667
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/outlier/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.058034033335426616,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.9479166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.39619791666666665
+        },
+        "disabled": {
+          "absence_brier": 0.12295349754743833,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.7604166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.19307291666666662
+        },
+        "endpoint": {
+          "absence_brier": 0.11588080865767028,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.7604166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.19307291666666662
+        },
+        "envelope_swap": {
+          "absence_brier": 0.48346220948173596,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.046875,
+          "probe_rate": 1.0,
+          "utility": -0.05171875000000001
+        },
+        "freeze": {
+          "absence_brier": 0.7423830706002557,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.549765625
+        },
+        "full_swap": {
+          "absence_brier": 0.381484543857567,
+          "absent_rejection": 0.5,
+          "installed_success": 0.046875,
+          "probe_rate": 1.0,
+          "utility": -0.33101562500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.6822916666666666,
+          "probe_rate": 0.78125,
+          "utility": 0.27408854166666663
+        },
+        "shuffle": {
+          "absence_brier": 0.436360175601732,
+          "absent_rejection": 0.96875,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.07515625000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/outlier/silent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.1290147970507835,
+          "absent_rejection": 0.71875,
+          "installed_success": 0.703125,
+          "probe_rate": 1.0,
+          "utility": 0.13382812499999996
+        },
+        "disabled": {
+          "absence_brier": 0.12884723857182748,
+          "absent_rejection": 0.71875,
+          "installed_success": 0.6979166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.13057291666666665
+        },
+        "endpoint": {
+          "absence_brier": 0.1290147970507835,
+          "absent_rejection": 0.71875,
+          "installed_success": 0.703125,
+          "probe_rate": 1.0,
+          "utility": 0.13382812499999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.40046484947424527,
+          "absent_rejection": 0.78125,
+          "installed_success": 0.203125,
+          "probe_rate": 1.0,
+          "utility": -0.06929687500000001
+        },
+        "freeze": {
+          "absence_brier": 0.6339527948123147,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.553671875
+        },
+        "full_swap": {
+          "absence_brier": 0.39150371389961847,
+          "absent_rejection": 0.359375,
+          "installed_success": 0.16145833333333331,
+          "probe_rate": 1.0,
+          "utility": -0.34533854166666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.90625,
+          "installed_success": 0.6302083333333333,
+          "probe_rate": 0.71875,
+          "utility": 0.22841145833333332
+        },
+        "shuffle": {
+          "absence_brier": 0.41435487209019234,
+          "absent_rejection": 0.8125,
+          "installed_success": 0.08854166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.11812500000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/replacement/outlier/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.06193260529443007,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.921875,
+          "probe_rate": 1.0,
+          "utility": 0.37210937499999996
+        },
+        "disabled": {
+          "absence_brier": 0.1507764510371566,
+          "absent_rejection": 0.671875,
+          "installed_success": 0.8385416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.19502604166666665
+        },
+        "endpoint": {
+          "absence_brier": 0.14304598131879537,
+          "absent_rejection": 0.671875,
+          "installed_success": 0.8385416666666666,
+          "probe_rate": 1.0,
+          "utility": 0.19502604166666665
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4488260116752089,
+          "absent_rejection": 0.875,
+          "installed_success": 0.10416666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.06213541666666669
+        },
+        "freeze": {
+          "absence_brier": 0.7069384583941374,
+          "absent_rejection": 0.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.55953125
+        },
+        "full_swap": {
+          "absence_brier": 0.4103187909068439,
+          "absent_rejection": 0.421875,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.33882812500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.90625,
+          "installed_success": 0.640625,
+          "probe_rate": 0.671875,
+          "utility": 0.24265625
+        },
+        "shuffle": {
+          "absence_brier": 0.4357114349780463,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.03125,
+          "probe_rate": 1.0,
+          "utility": -0.07515625000000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/covered/recent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.12357749637818224,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8125,
+          "probe_rate": 1.0,
+          "utility": 0.20999999999999996
+        },
+        "disabled": {
+          "absence_brier": 0.1258606212077345,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8072916666666666,
+          "probe_rate": 1.0,
+          "utility": 0.20674479166666665
+        },
+        "endpoint": {
+          "absence_brier": 0.12357749637818224,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8125,
+          "probe_rate": 1.0,
+          "utility": 0.20999999999999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.46587197169472677,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.08333333333333333,
+          "probe_rate": 1.0,
+          "utility": -0.11747395833333335
+        },
+        "freeze": {
+          "absence_brier": 0.12397384065252608,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8229166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.21651041666666665
+        },
+        "full_swap": {
+          "absence_brier": 0.46770803733681665,
+          "absent_rejection": 0.28125,
+          "installed_success": 0.057291666666666664,
+          "probe_rate": 1.0,
+          "utility": -0.43778645833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.6875,
+          "probe_rate": 0.734375,
+          "utility": 0.27726562499999996
+        },
+        "shuffle": {
+          "absence_brier": 0.4553299934524376,
+          "absent_rejection": 0.8125,
+          "installed_success": 0.020833333333333332,
+          "probe_rate": 1.0,
+          "utility": -0.1500260416666667
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/covered/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.05412053361299173,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.953125,
+          "probe_rate": 1.0,
+          "utility": 0.40726562499999996
+        },
+        "disabled": {
+          "absence_brier": 0.11805760006271165,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.890625,
+          "probe_rate": 1.0,
+          "utility": 0.27445312499999996
+        },
+        "endpoint": {
+          "absence_brier": 0.11467684118686387,
+          "absent_rejection": 0.765625,
+          "installed_success": 0.890625,
+          "probe_rate": 1.0,
+          "utility": 0.27445312499999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.46538052973193056,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.078125,
+          "probe_rate": 1.0,
+          "utility": -0.02828125000000001
+        },
+        "freeze": {
+          "absence_brier": 0.05424130238104695,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.9427083333333334,
+          "probe_rate": 1.0,
+          "utility": 0.4007552083333333
+        },
+        "full_swap": {
+          "absence_brier": 0.4585778898074018,
+          "absent_rejection": 0.359375,
+          "installed_success": 0.07291666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.37333333333333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.90625,
+          "installed_success": 0.7760416666666666,
+          "probe_rate": 0.8125,
+          "utility": 0.30408854166666666
+        },
+        "shuffle": {
+          "absence_brier": 0.4336727356731397,
+          "absent_rejection": 0.8645833333333334,
+          "installed_success": 0.057291666666666664,
+          "probe_rate": 1.0,
+          "utility": -0.10054687500000002
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/covered/silent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.143808206462472,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.7708333333333333,
+          "probe_rate": 1.0,
+          "utility": 0.1605208333333333
+        },
+        "disabled": {
+          "absence_brier": 0.14606034051210864,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.765625,
+          "probe_rate": 1.0,
+          "utility": 0.15726562499999996
+        },
+        "endpoint": {
+          "absence_brier": 0.143808206462472,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.7708333333333333,
+          "probe_rate": 1.0,
+          "utility": 0.1605208333333333
+        },
+        "envelope_swap": {
+          "absence_brier": 0.45102905883002664,
+          "absent_rejection": 0.7864583333333333,
+          "installed_success": 0.10416666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.11486979166666669
+        },
+        "freeze": {
+          "absence_brier": 0.14422709671639566,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.7916666666666666,
+          "probe_rate": 1.0,
+          "utility": 0.17354166666666665
+        },
+        "full_swap": {
+          "absence_brier": 0.40687583042101294,
+          "absent_rejection": 0.359375,
+          "installed_success": 0.05729166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.4084895833333334
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.6666666666666666,
+          "probe_rate": 0.71875,
+          "utility": 0.24338541666666666
+        },
+        "shuffle": {
+          "absence_brier": 0.4571197079312704,
+          "absent_rejection": 0.828125,
+          "installed_success": 0.07291666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.10770833333333335
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/covered/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.08440290146346668,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.96875,
+          "probe_rate": 1.0,
+          "utility": 0.36234374999999996
+        },
+        "disabled": {
+          "absence_brier": 0.17055251378141556,
+          "absent_rejection": 0.625,
+          "installed_success": 0.7239583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.09997395833333331
+        },
+        "endpoint": {
+          "absence_brier": 0.16499140575817006,
+          "absent_rejection": 0.625,
+          "installed_success": 0.7291666666666666,
+          "probe_rate": 1.0,
+          "utility": 0.10322916666666665
+        },
+        "envelope_swap": {
+          "absence_brier": 0.42266443919320096,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.09375,
+          "probe_rate": 1.0,
+          "utility": -0.06343750000000002
+        },
+        "freeze": {
+          "absence_brier": 0.08524371391018126,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.96875,
+          "probe_rate": 1.0,
+          "utility": 0.36234374999999996
+        },
+        "full_swap": {
+          "absence_brier": 0.4071185286991279,
+          "absent_rejection": 0.421875,
+          "installed_success": 0.07291666666666666,
+          "probe_rate": 1.0,
+          "utility": -0.35184895833333335
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.875,
+          "installed_success": 0.5677083333333333,
+          "probe_rate": 0.65625,
+          "utility": 0.18403645833333332
+        },
+        "shuffle": {
+          "absence_brier": 0.44387849042918875,
+          "absent_rejection": 0.8645833333333333,
+          "installed_success": 0.046875,
+          "probe_rate": 1.0,
+          "utility": -0.10380208333333335
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/outlier/recent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.14297587209693308,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.8385416666666665,
+          "probe_rate": 1.0,
+          "utility": 0.20283854166666665
+        },
+        "disabled": {
+          "absence_brier": 0.14616318098916925,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.828125,
+          "probe_rate": 1.0,
+          "utility": 0.19632812499999996
+        },
+        "endpoint": {
+          "absence_brier": 0.14297587209693308,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.8385416666666665,
+          "probe_rate": 1.0,
+          "utility": 0.20283854166666665
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4361501051281426,
+          "absent_rejection": 0.78125,
+          "installed_success": 0.140625,
+          "probe_rate": 1.0,
+          "utility": -0.09859375000000001
+        },
+        "freeze": {
+          "absence_brier": 0.143104839478634,
+          "absent_rejection": 0.6875,
+          "installed_success": 0.859375,
+          "probe_rate": 1.0,
+          "utility": 0.21585937499999996
+        },
+        "full_swap": {
+          "absence_brier": 0.39015917087999574,
+          "absent_rejection": 0.34375,
+          "installed_success": 0.11458333333333333,
+          "probe_rate": 1.0,
+          "utility": -0.3844010416666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.6979166666666666,
+          "probe_rate": 0.734375,
+          "utility": 0.27596354166666665
+        },
+        "shuffle": {
+          "absence_brier": 0.4671876532439968,
+          "absent_rejection": 0.84375,
+          "installed_success": 0.03125,
+          "probe_rate": 1.0,
+          "utility": -0.12007812500000002
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/outlier/recent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.06222465382425593,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.96875,
+          "probe_rate": 1.0,
+          "utility": 0.40140624999999996
+        },
+        "disabled": {
+          "absence_brier": 0.11129286424585245,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.8802083333333333,
+          "probe_rate": 1.0,
+          "utility": 0.28356770833333333
+        },
+        "endpoint": {
+          "absence_brier": 0.10508095434938979,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.8802083333333333,
+          "probe_rate": 1.0,
+          "utility": 0.28356770833333333
+        },
+        "envelope_swap": {
+          "absence_brier": 0.457133173767623,
+          "absent_rejection": 0.9114583333333334,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.025026041666666676
+        },
+        "freeze": {
+          "absence_brier": 0.061930074135835796,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.9739583333333333,
+          "probe_rate": 1.0,
+          "utility": 0.40466145833333333
+        },
+        "full_swap": {
+          "absence_brier": 0.34385758442020364,
+          "absent_rejection": 0.515625,
+          "installed_success": 0.125,
+          "probe_rate": 1.0,
+          "utility": -0.28218750000000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.953125,
+          "installed_success": 0.765625,
+          "probe_rate": 0.78125,
+          "utility": 0.326171875
+        },
+        "shuffle": {
+          "absence_brier": 0.47592727456012474,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.015625,
+          "probe_rate": 1.0,
+          "utility": -0.07320312500000001
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/outlier/silent/alias": {
+      "gates": {
+        "disable": false,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "raw_noninferior": false
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.14914010548345175,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.78125,
+          "probe_rate": 1.0,
+          "utility": 0.15140624999999996
+        },
+        "disabled": {
+          "absence_brier": 0.14999974757259238,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.7604166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.13838541666666665
+        },
+        "endpoint": {
+          "absence_brier": 0.14914010548345175,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.78125,
+          "probe_rate": 1.0,
+          "utility": 0.15140624999999996
+        },
+        "envelope_swap": {
+          "absence_brier": 0.4153521173696129,
+          "absent_rejection": 0.796875,
+          "installed_success": 0.11979166666666666,
+          "probe_rate": 1.0,
+          "utility": -0.10770833333333335
+        },
+        "freeze": {
+          "absence_brier": 0.14902621803734306,
+          "absent_rejection": 0.65625,
+          "installed_success": 0.7604166666666666,
+          "probe_rate": 1.0,
+          "utility": 0.13838541666666665
+        },
+        "full_swap": {
+          "absence_brier": 0.40533031421074694,
+          "absent_rejection": 0.296875,
+          "installed_success": 0.09895833333333333,
+          "probe_rate": 1.0,
+          "utility": -0.4156510416666667
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.859375,
+          "installed_success": 0.6614583333333333,
+          "probe_rate": 0.703125,
+          "utility": 0.2270833333333333
+        },
+        "shuffle": {
+          "absence_brier": 0.4290038568570109,
+          "absent_rejection": 0.828125,
+          "installed_success": 0.03125,
+          "probe_rate": 1.0,
+          "utility": -0.14091145833333335
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    },
+    "scipy_descending_ranks/stable/outlier/silent/ordinary": {
+      "gates": {
+        "disable": true,
+        "installed_noninferior": true,
+        "only_swap": true,
+        "outside_success_noninferior": true,
+        "outside_utility_noninferior": true,
+        "raw_noninferior": true
+      },
+      "n": 64,
+      "points": {
+        "candidate": {
+          "absence_brier": 0.0643170126006766,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.96875,
+          "probe_rate": 1.0,
+          "utility": 0.40140624999999996
+        },
+        "disabled": {
+          "absence_brier": 0.13053530675770353,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8489583333333334,
+          "probe_rate": 1.0,
+          "utility": 0.2327864583333333
+        },
+        "endpoint": {
+          "absence_brier": 0.12333761495517925,
+          "absent_rejection": 0.734375,
+          "installed_success": 0.8489583333333334,
+          "probe_rate": 1.0,
+          "utility": 0.2327864583333333
+        },
+        "envelope_swap": {
+          "absence_brier": 0.44998427454718215,
+          "absent_rejection": 0.9375,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.04976562500000001
+        },
+        "freeze": {
+          "absence_brier": 0.06476865307366374,
+          "absent_rejection": 0.921875,
+          "installed_success": 0.9635416666666667,
+          "probe_rate": 1.0,
+          "utility": 0.3981510416666666
+        },
+        "full_swap": {
+          "absence_brier": 0.3981530537733063,
+          "absent_rejection": 0.46875,
+          "installed_success": 0.0625,
+          "probe_rate": 1.0,
+          "utility": -0.33492187500000004
+        },
+        "raw": {
+          "absence_brier": null,
+          "absent_rejection": 0.890625,
+          "installed_success": 0.765625,
+          "probe_rate": 0.78125,
+          "utility": 0.294921875
+        },
+        "shuffle": {
+          "absence_brier": 0.46068811123374676,
+          "absent_rejection": 0.9583333333333333,
+          "installed_success": 0.015625,
+          "probe_rate": 1.0,
+          "utility": -0.06473958333333334
+        },
+        "zero": {
+          "absence_brier": 0.5,
+          "absent_rejection": 1.0,
+          "installed_success": 0.0,
+          "probe_rate": 1.0,
+          "utility": -0.04
+        }
+      }
+    }
+  },
+  "external_model_calls": 0,
+  "hidden_native": 27270,
+  "joint": true,
+  "logical_actions": 124416,
+  "requests": 4608,
+  "sealed": 40,
+  "worlds": 512
+}
