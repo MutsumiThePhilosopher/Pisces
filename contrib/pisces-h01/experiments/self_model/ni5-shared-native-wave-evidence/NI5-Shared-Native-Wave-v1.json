@@ -1,0 +1,29 @@
+{
+  "study": "NI5-Shared-Native-Wave-v1",
+  "worlds": {
+    "stdlib": ["arithmetic", "ledger", "plist", "statistics", "mail", "configuration"],
+    "packages": ["model", "yaml", "requirement", "address", "calendar", "record"]
+  },
+  "traced_roots": {
+    "stdlib": ["decimal", "fractions", "numbers", "statistics", "sqlite3", "plistlib", "xml", "email", "configparser", "tomllib"],
+    "packages": ["pydantic", "pydantic_core", "annotated_types", "typing_inspection", "yaml", "packaging", "yarl", "multidict", "propcache", "dateutil", "attrs", "attr"]
+  },
+  "seeds": [101, 203, 307],
+  "catalog_variants": [4, 5],
+  "past_variants": [20, 21, 22, 23, 24, 25],
+  "target_variants": [121, 128, 144, 151],
+  "archive_bytes": 64,
+  "payload_budget": 32768,
+  "inventory_limit": 24,
+  "capacity_quantum": 256,
+  "posterior_sharpness": 12,
+  "bootstrap_draws": 6000,
+  "bootstrap_seed": 814099,
+  "background_price": 0.3333333333333333,
+  "minimum_gain": 0.05,
+  "noninferior_margin": 0.025,
+  "requests_per_wave": 3,
+  "design": "Public local Python pipelines. One 32 KiB zlib map in a read-only supervisor is physically populated once and inherited by three sequential task processes forked from a clean parent. No tracked modules inherited. Two compositions share a dominant pair, a third replaces one operand. Numeric payloads and transition position are reserved. Add two new primitives per environment and reuse the other four. Readouts and plans locked before target execution. All counts limited to tracked Python source reads.",
+  "controls": "Correct, equal-size literal, matched swap sharing one operand, disjoint, frozen, shuffle, no state at zero and one-third prices, and empty. Count-balanced benefit charges raw prewarms once per wave and uses median admitted source bytes as the weight per read. Byte-only correct and two byte-only no-history prices are also settled. No result updates the shared cache.",
+  "gates": "Five-point foreground bytes and reads gains, positive paired lower intervals and three seed signs versus every no-state policy, matched swap, and shuffle. Same-size literal remains within 2.5 points. Combined physical bytes and reads must improve over empty with positive paired lower bounds. Test strictly positive combined gains versus each no-state policy, swap and shuffle. Per environment and jointly, no pooling. Bootstrap 15 whole pair blocks sharing six primitives. Official actions, PS06, and seven-day remain NOT_RUN."
+}

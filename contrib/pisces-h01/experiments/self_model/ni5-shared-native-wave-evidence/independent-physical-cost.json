@@ -1,0 +1,28 @@
+{
+  "packages": {
+    "combined_bytes": 321175623,
+    "combined_bytes_saved_percentage": 11.437080755658968,
+    "combined_count": 18854,
+    "combined_count_saved_percentage": 6.478174603174603,
+    "empty_bytes": 362652480,
+    "empty_count": 20160,
+    "foreground_bytes": 292768086,
+    "foreground_count": 17902,
+    "paired_windows": 180,
+    "physical_preheat_bytes": 28407537,
+    "physical_preheat_count": 952
+  },
+  "stdlib": {
+    "combined_bytes": 84001667,
+    "combined_bytes_saved_percentage": 23.868941497306515,
+    "combined_count": 4792,
+    "combined_count_saved_percentage": 26.862026862026866,
+    "empty_bytes": 110338236,
+    "empty_count": 6552,
+    "foreground_bytes": 64858118,
+    "foreground_count": 3463,
+    "paired_windows": 180,
+    "physical_preheat_bytes": 19143549,
+    "physical_preheat_count": 1329
+  }
+}

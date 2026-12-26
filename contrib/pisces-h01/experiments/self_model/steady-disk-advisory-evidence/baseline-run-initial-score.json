@@ -1,0 +1,23 @@
+{
+  "arms": {
+    "other_owner": {
+      "effects": true,
+      "first_admission": true,
+      "initial_offer": true,
+      "verified_samples": true
+    },
+    "recovered": {
+      "effects": true,
+      "first_admission": true,
+      "initial_offer": true,
+      "verified_samples": true
+    },
+    "steady": {
+      "effects": true,
+      "first_admission": false,
+      "initial_offer": true,
+      "verified_samples": true
+    }
+  },
+  "status": "FAIL"
+}
