@@ -1,0 +1,9 @@
+{
+  "baseline": "571f8b4629f7b59061c61c0baa4de498cb4bae5f",
+  "schedule": "Hold the first native request after the local mirror has returned its reservation, before any provider adapter dispatch. Resample after the existing disk pressure and wall-correction interleaving, then stop the monolith role or pause the owner. Release the mirror barrier and let the existing ledger settle.",
+  "arms": {
+    "scoped_stop": "Stop monolith through the owner control. The original local reservation remains booked, no provider invocation or file effect occurs, and a signed zero-call terminal settles before the cold readback.",
+    "scoped_pause": "Pause the owner at the same barrier. The same settlement and effect conditions apply, and the global pause remains authoritative."
+  },
+  "bounds": "Require the acknowledged native local mirror, no provider task, no input presentation, and explicit local control. Keep unproved and outer settlement on their existing paths. A new cold read of the original Journal confirms no false reconciliation interlock. Do not renew, retry or acquire permission."
+}
