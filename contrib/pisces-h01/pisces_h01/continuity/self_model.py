@@ -248,6 +248,15 @@ def _current(g):
     return row
 
 
+def output_estimate_conflict(data):
+    if data["demand"] != "output_estimate_conflict":
+        return None
+    lane = data["profiles"][data["primary"]]
+    estimate = lane["output_tokens"]
+    return dict(estimated_output_tokens=dict(point=estimate["point"], upper=estimate["upper"]),
+                recent_output_tokens=lane["latest_comparable_output"]["value"])
+
+
 def _notice(data):
     notice = dict(need=data["demand"], proposal="defer_optional_exploration",
                   observed_remaining=data["metrics"]["permits_remaining"]["value"],
@@ -257,13 +266,11 @@ def _notice(data):
     if data["demand"] == "provider_unavailable":
         notice["proposal"] = "prefer_feasible_fresh_lane"
         notice["provider"] = data["primary"]
-    if data["demand"] in ("observed_high_output_cost", "output_estimate_conflict"):
-        lane = data["profiles"][data["primary"]]
-        estimate = lane["output_tokens"]
+    if data["demand"] == "observed_high_output_cost":
+        estimate = data["profiles"][data["primary"]]["output_tokens"]
         notice["estimated_output_tokens"] = dict(point=estimate["point"], upper=estimate["upper"])
-        if data["demand"] == "output_estimate_conflict":
-            notice["proposal"] = "review_output_estimate"
-            notice["recent_output_tokens"] = lane["latest_comparable_output"]["value"]
+    if conflict := output_estimate_conflict(data):
+        notice.update(conflict, proposal="review_output_estimate")
     return notice
 
 
@@ -281,7 +288,11 @@ def nominations(board, now):
         source = prior.data["content"]["refs"][0]
     else:
         source = row.ref
-    candidate = optional(KIND, _notice(row.data["self_model"]), [source], g.j.events[source]["ingested"], .92)
+    data = row.data["self_model"]
+    # An estimate contradicted by its newest receipt still competes for space,
+    # at a rank below an eligible grounded reflection.
+    priority = .50 if data["demand"] == "output_estimate_conflict" else .92
+    candidate = optional(KIND, _notice(data), [source], g.j.events[source]["ingested"], priority)
     candidate.update(id=ident, target=target, expires_at=now+g.cfg.fresh_ms)
     return [candidate]
 

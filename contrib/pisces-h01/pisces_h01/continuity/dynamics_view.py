@@ -40,9 +40,13 @@ def self_snapshot(model, thread):
         same_thread = model["desktop_scope"] == thread
         instruments["desktop"] = dict(desktop, permission_state="current_thread" if same_thread else "other_thread",
                                       available=desktop["available"] and same_thread)
-    return dict(continuity=continuity, components=model["components"], providers=providers,
-                instruments=instruments, device=model["host"], other_subjects=model["other_subjects"],
-                resource_readings=observed, authority=None)
+    snapshot = dict(continuity=continuity, components=model["components"], providers=providers,
+                    instruments=instruments, device=model["host"], other_subjects=model["other_subjects"],
+                    resource_readings=observed, authority=None)
+    from .self_model import output_estimate_conflict
+    if conflict := output_estimate_conflict(model):
+        snapshot["output_estimate_conflict"] = conflict
+    return snapshot
 
 
 def _publication_action(j, ref):
