@@ -88,6 +88,22 @@ def lane_health(g, profile, rows):
     return current[1:] if current else ("unknown", None)
 
 
+def _provider_advisory_current(g, data):
+    if data["demand"] != "provider_unavailable":
+        return True
+    primary = g.grant.primary
+    if data["primary"] != primary:
+        return False
+    ref = data["profiles"][primary]["health_ref"]
+    event = g.j.events.get(ref)
+    if not event or not 0 <= g.j.clock() - event["ingested"] <= g.cfg.fresh_ms:
+        return False
+    # The board lease starts at election, while the health lease starts at
+    # receipt. A later closed request can also supersede the signed snapshot
+    # before H02 ticks. Keep the history and retire only the current advice.
+    return lane_health(g, g.grant.backends[primary], g.ledger.current().values()) == ("reported_unavailable", ref)
+
+
 def desktop_capability(g):
     """Observe the device binding and permit independently of its health."""
     host = getattr(g, "self_model_host", None)
@@ -207,7 +223,8 @@ def _current(g):
     if (not data or data.get("schema") != SCHEMA or not data["demand"]
             or tuple(row.data["owner"]) != (j.boot, j.epoch, j.grant)
             or set(row.domains) != {j._domain} or data["fence"] != g.controls.fence("monolith")
-            or data["metrics"]["permits_remaining"]["value"] != g.ledger.remaining()):
+            or data["metrics"]["permits_remaining"]["value"] != g.ledger.remaining()
+            or not _provider_advisory_current(g, data)):
         return None
     if data["sample"] and data["demand"] == "storage_margin":
         # The runtime may already hold the native writer. Only a read-only
@@ -272,7 +289,8 @@ def current(board, item):
         return False
     data = evidence["self_model"]
     return (data["schema"] == SCHEMA and data["demand"] is not None
-            and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data))
+            and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data)
+            and _provider_advisory_current(g, data))
 
 
 def _matches(row, candidate):
