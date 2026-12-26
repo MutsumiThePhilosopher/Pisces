@@ -1,0 +1,14 @@
+{
+  "ignored_budget": [
+    "full: resource scope, workload calibration or restored state differs"
+  ],
+  "late_prediction": [
+    "full: pre-execution estimate differs from the signed H02 scope"
+  ],
+  "mismatched_lineage": [
+    "full: pre-execution estimate differs from the signed H02 scope"
+  ],
+  "wrong_work": [
+    "full: unequal work or invalid clocks"
+  ]
+}

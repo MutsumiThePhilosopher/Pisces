@@ -1,0 +1,36 @@
+{
+  "arms": {
+    "full": {
+      "faster_pairs": 4,
+      "fixed_one_cpu_mae_ns": 13388216.375,
+      "h02_mae_ns": 90449735.625,
+      "median_speedup": 1.058374055999482,
+      "relative_mae_reduction": -5.755921258779327,
+      "speedups": [
+        1.0755135751920044,
+        1.04123453680696,
+        1.0972184304655328,
+        1.0151806978070188
+      ]
+    },
+    "no_interoception": {
+      "faster_pairs": 3,
+      "median_speedup": 1.013216013168015,
+      "speedups": [
+        1.0157151818432115,
+        1.0107168444928185,
+        1.0758925249199665,
+        0.6664971864400834
+      ]
+    }
+  },
+  "external_models": 0,
+  "failures": [],
+  "formal_decision_benefit": "NOT_RUN",
+  "gates": {
+    "faster_pairs": true,
+    "median_speedup": false,
+    "relative_error": false
+  },
+  "status": "FAIL"
+}

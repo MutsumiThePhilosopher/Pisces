@@ -1,0 +1,54 @@
+{
+  "cold": {
+    "full": {
+      "1": {
+        "actual_parallelism": 0.9759425861396077,
+        "cpu_ms": 355.4761155,
+        "wall_ms": 368.9345425
+      },
+      "2": {
+        "actual_parallelism": 1.9041183643823483,
+        "cpu_ms": 638.8343235,
+        "wall_ms": 341.8684355
+      }
+    },
+    "no_interoception": {
+      "1": {
+        "actual_parallelism": 0.9748673382670615,
+        "cpu_ms": 352.4023855,
+        "wall_ms": 365.348055
+      },
+      "2": {
+        "actual_parallelism": 1.8668043653911572,
+        "cpu_ms": 624.9686205,
+        "wall_ms": 329.253912
+      }
+    }
+  },
+  "first": {
+    "full": {
+      "1": {
+        "actual_parallelism": 0.9790026635681326,
+        "cpu_ms": 346.330728,
+        "wall_ms": 353.560792
+      },
+      "2": {
+        "actual_parallelism": 1.8991648839198896,
+        "cpu_ms": 629.347739,
+        "wall_ms": 328.9105235
+      }
+    },
+    "no_interoception": {
+      "1": {
+        "actual_parallelism": 0.9764438432885345,
+        "cpu_ms": 343.342771,
+        "wall_ms": 351.622336
+      },
+      "2": {
+        "actual_parallelism": 1.8922230654852539,
+        "cpu_ms": 648.7038,
+        "wall_ms": 342.8227755
+      }
+    }
+  }
+}
