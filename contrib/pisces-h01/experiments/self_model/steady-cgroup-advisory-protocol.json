@@ -1,0 +1,11 @@
+{
+  "baseline": "c57c9eb6bfb4694f31940f3358141bdc97d494fd",
+  "scope": "Use the existing native Soma signer, H02 and H03, reserve a single synthetic task under the original grant, then append a new cgroup headroom sample before its first presentation. Only the three cgroup fields are injected. The tmpfs readings and signed independent file effects are real; no kernel memory limits are changed.",
+  "arms": {
+    "steady": "A new in-order current-owner sample retains the same recognized sensor and zero bytes of visible cgroup memory headroom.",
+    "recovered": "A current-owner sample reports positive visible headroom.",
+    "unknown": "A current-owner sample lacks a known visible headroom reading.",
+    "other_owner": "A differently bound sample reports zero visible headroom."
+  },
+  "checks": "The steady arm presents the first reservation once with its original advisory. The other three withdraw that reservation before transport, with zero calls and actions on it. Every arm makes one actual publication with a separate signed observer readback, keeps the original grant, leaves no pending ledger and stops without additional dispatch."
+}
