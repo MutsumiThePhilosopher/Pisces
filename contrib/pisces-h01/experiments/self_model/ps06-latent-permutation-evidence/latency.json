@@ -1,0 +1,10 @@
+{
+  "ask": {
+    "cpu_median_ms": 2.44727,
+    "peak_extra_traced_bytes": 514620
+  },
+  "idle": {
+    "cpu_median_ms": 3.3255905,
+    "peak_extra_traced_bytes": 514352
+  }
+}

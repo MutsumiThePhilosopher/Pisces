@@ -1,0 +1,18 @@
+{
+  "mixed-topology/ask": {
+    "assignment_cpu_median_ms": 0.8762942499999999,
+    "refine_cpu_median_ms": 1.45152375
+  },
+  "mixed-topology/idle": {
+    "assignment_cpu_median_ms": 0.93423525,
+    "refine_cpu_median_ms": 1.622194
+  },
+  "paired-bijections/ask": {
+    "assignment_cpu_median_ms": 0.9329685000000001,
+    "refine_cpu_median_ms": 1.3011945
+  },
+  "paired-bijections/idle": {
+    "assignment_cpu_median_ms": 1.189907,
+    "refine_cpu_median_ms": 1.2568855
+  }
+}

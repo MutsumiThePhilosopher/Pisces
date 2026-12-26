@@ -1,0 +1,22 @@
+{
+  "audited_rows": 72,
+  "checkpoint_bytes": 4622,
+  "closure_witnesses": 28,
+  "model_numeric_bytes": 600,
+  "pair_delta_scores_by_arm": {
+    "ask": {
+      "fixed-order": 4608,
+      "freeze": 4608,
+      "independent-root": 4608,
+      "refine": 4608
+    },
+    "idle": {
+      "fixed-order": 4608,
+      "freeze": 4608,
+      "independent-root": 4608,
+      "refine": 4608
+    }
+  },
+  "prediction_lookup_count": 768,
+  "protocol_active_upper_bytes": 310432
+}

@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+gym_site=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    gym_site=$2
+    sha256sum -c --quiet SHA256SUMS
+    "$python" -B nc/ni/ps06_latent_permutation.py --phase freeze --out /mnt/result --parent models --commitment evidence/commitment
+    "$python" -B nc/ni/ps06_latent_permutation.py --phase predict --out /mnt/result --parent models --seed-file evidence/holdout.seed --commitment evidence/commitment
+    "$python" -B nc/ni/verify_ps06_latent_permutation.py --out /mnt/result --parent models --seed-file evidence/holdout.seed --gym-site "$gym_site"
+    "$python" -B nc/ni/ps06_latent_permutation.py --phase seal --out /mnt/result --parent models
+    "$python" -B nc/ni/audit_ps06_latent_permutation.py /mnt/result --parent models
+    "$python" -B assignment_cost.py /mnt/result --parent models
+    "$python" -B compare.py /mnt/result evidence/stable-signature.json
+  ' _ "$python" "$gym_site"; } > "$root/rebuild/cold.log" 2> "$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

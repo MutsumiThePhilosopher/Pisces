@@ -1,0 +1,34 @@
+{
+  "mixed-topology/ask": {
+    "energy_gap_to_assignment_mean": [
+      7.806428969222877,
+      6.816486452731661,
+      5.960189794860325
+    ],
+    "fixtures": 16
+  },
+  "mixed-topology/idle": {
+    "energy_gap_to_assignment_mean": [
+      7.6641507217333436,
+      6.715436371083138,
+      5.883472312060267
+    ],
+    "fixtures": 16
+  },
+  "paired-bijections/ask": {
+    "energy_gap_to_assignment_mean": [
+      8.01465288849941,
+      7.056329467700591,
+      6.142970622044759
+    ],
+    "fixtures": 16
+  },
+  "paired-bijections/idle": {
+    "energy_gap_to_assignment_mean": [
+      7.818932921162459,
+      6.870266232225883,
+      6.028095528618214
+    ],
+    "fixtures": 16
+  }
+}
