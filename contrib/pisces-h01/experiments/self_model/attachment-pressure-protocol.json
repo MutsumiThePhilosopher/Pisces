@@ -1,0 +1,17 @@
+{
+  "schema": "pisces.self-model.attachment-pressure/1",
+  "baseline": "38a3fa425a1ecce790de158ecb534ec721e5afc2",
+  "scope": "Keep the single Journal and existing private descriptor, hash and parsing checks. Measure an isolated process reading a small native attachment and run the actual Workspace consumers from a committed broadcast. No new runtime permissions or provider quotas.",
+  "soft_headroom_bytes": 25165824,
+  "peak_read_bytes": 1048576,
+  "arms": {
+    "attachment": "A small attachment must round-trip under a real Linux RLIMIT_AS with at most 24 MiB of extra virtual address space. Under normal limits, its traced Python allocation peak must stay under 1 MiB.",
+    "workspace": "A real committed broadcast must be consumed by association and expectation, each once, under the same bounded address-space headroom. Repeat after restoration to check idempotence. A separate native task then writes a file through the existing Broker, with independent observation of the write."
+  },
+  "controls": {
+    "integrity": "Missing and mismatching content remain rejected. A valid attachment at the exact size bound is accepted, and one over the bound is rejected. An extended attachment remains readable.",
+    "recovery": "On the original implementation, record any allocation failure and restore the inherited soft limit. Any successful retry or subsequent task is measured separately from limited execution."
+  },
+  "thresholds": "Read and both consumers complete under the limit in the candidate. The consumer cursors advance exactly once for the observed broadcast with no pending effects, extra model calls or new permission. Replay agrees. Original test controls and measured limits remain unchanged.",
+  "limits": "The subscriber callback runs directly in the fixture to isolate journal reads from background thread allocation. Model and data are synthetic. Arbitrary system memory exhaustion and real model runs remain outside this panel."
+}
