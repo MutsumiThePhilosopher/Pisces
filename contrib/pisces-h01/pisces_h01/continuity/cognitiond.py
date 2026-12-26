@@ -499,6 +499,21 @@ class Cognition:
         require(not status,"not_permitted")
         return True
 
+    def _optional_regulation(self):
+        if self.cfg.self_model:
+            from .self_model import elected_regulation
+            chosen = elected_regulation(self.board)
+            if chosen and chosen.data["content"]["data"]["proposal"] == "defer_optional_exploration":
+                return chosen
+        return None
+
+    async def _defer_optional(self, regulation):
+        need = regulation.data["content"]["data"]["need"]
+        if self.last_regulation != need and self._foreground_authorized():
+            await asyncio.to_thread(self.j.emit, "runtime.clock", refs=[regulation.ref],
+                                    facts=dict(self_regulation="defer_optional", need=need))
+            self.last_regulation = need
+
     def _released_focus(self, runtime, phase, **updates):
         """One signed release shape; callers choose the authorized boundary."""
         return change("runtime",self.grant.id,runtime,
@@ -595,12 +610,7 @@ class Cognition:
         fresh=(not mail and not paired_input and available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
         origin="ordinary"
-        regulation = None
-        if self.cfg.self_model:
-            from .self_model import elected_regulation
-            regulation = elected_regulation(self.board)
-            if regulation and regulation.data["content"]["data"]["proposal"] != "defer_optional_exploration":
-                regulation = None
+        regulation = self._optional_regulation()
         if regulation is None:
             self.last_regulation = None
         if not fresh and not mail and not paired_input and regulation is None and self.room_for_background(tickets):
@@ -627,11 +637,7 @@ class Cognition:
                 total+=1
                 self.next_open=now+self.cfg.idle_ms/1000
         if not mail and not tickets and regulation is not None:
-            need = regulation.data["content"]["data"]["need"]
-            if self.last_regulation != need and self._foreground_authorized():
-                await asyncio.to_thread(self.j.emit, "runtime.clock", refs=[regulation.ref],
-                                        facts=dict(self_regulation="defer_optional", need=need))
-                self.last_regulation = need
+            await self._defer_optional(regulation)
             return
         if not tickets and self.g.image_cognition and not (managed and fresh):
             from .cognition_compute import prelaunch_possible
@@ -642,6 +648,10 @@ class Cognition:
                     await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
                             else "unknown" if self.foreground or self.h.launches else "idle")
                 await self.board.update()
+                # The refresh can replace a stale advisory before any idle activation.
+                if regulation := self._optional_regulation():
+                    await self._defer_optional(regulation)
+                    return
             tid=await asyncio.to_thread(self.g.image_cognition.idle,include_care=True)
             if tid:
                 origin="reflection"
