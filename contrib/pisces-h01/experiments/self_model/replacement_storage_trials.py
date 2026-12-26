@@ -87,15 +87,19 @@ class ReplacementStorage(ResearchFixture):
         async def run():
             config = "no_feedback" if arm == "no_feedback" else "full"
             async with self.environment(config, calls=6) as (j, thread, gate, provider):
-                other = Threads(j).open("Independent synthetic reader")
+                other = Threads(j).open("Independent synthetic reader",
+                                        delta={"note": "Unrelated synthetic reading."})
                 scope = (j.boot, j.epoch, j.grant, gate.ledger.report()["limit"])
                 attempted = False
+                follow_ready = False
 
                 async def respond(_packet, _activity, wire):
                     nonlocal attempted
                     if not attempted:
                         attempted = True
                         return script(target, "new", PLAN["new_bytes"])
+                    if not follow_ready:
+                        return bash("FINAL='Recorded the replacement outcome.'")
                     snapshot = continuity(wire).get("h02_state", {}).get("self_snapshot", {})
                     storage = evidence["storage"] = snapshot.get("publication_storage")
                     refused = evidence["refusal"] = snapshot.get("storage_refusal")
@@ -146,6 +150,7 @@ class ReplacementStorage(ResearchFixture):
                         evidence["unexposed_to_other"] = (
                             "publication_storage" not in outside["self_snapshot"]
                             and "storage_refusal" not in outside["self_snapshot"])
+                        follow_ready = True
                         second = await host.step(thread)
                         follow_job, = second.jobs
                         data = j.get("action", follow_job, required=True).data
