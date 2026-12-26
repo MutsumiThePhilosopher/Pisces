@@ -1,0 +1,17 @@
+{
+  "actual_foreground_reads": 10878,
+  "actual_prefetch_reads": 8160,
+  "all_isolated_preloads_peak_b": 16711680,
+  "cache_hits": 3972,
+  "cpu_s": 19.406095999999998,
+  "decision_wall_s": 10.778255863006052,
+  "external_model_calls": 0,
+  "fit_and_input_wall_s": 5.02608050199342,
+  "gpu": false,
+  "host_peak_kib": 311412,
+  "native_wall_s": 2.890322577994084,
+  "per_arm_cache_cap_b": 4096,
+  "shadow_batches": 66,
+  "wall_s": 18.694658094995248,
+  "worker_peak_kib": 292688
+}

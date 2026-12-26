@@ -1,0 +1,158 @@
+{
+  "restaurant-search": {
+    "classes": [
+      "_none",
+      "s:restaurant.name.restaurant",
+      "s:restaurant.type.food",
+      "s:restaurant.location",
+      "s:restaurant.other_description",
+      "s:restaurant.offical_description",
+      "s:restaurant.rating",
+      "s:restaurant.menu_item",
+      "s:restaurant.business_hours",
+      "s:restaurant.type.meal",
+      "s:restaurant.price_range",
+      "s:restaurant.sub-location",
+      "s:restaurant.phone",
+      "s:restaurant_reservation.num.guests",
+      "s:restaurant_reservation.name.restaurant",
+      "s:restaurant_reservation.date.reservation",
+      "_other"
+    ],
+    "exact_bytes": 6528,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 29,
+        "loss": 1.5113800564374402
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 12,
+        "loss": 1.4167641390423142
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 12,
+        "loss": 1.4180708406107039
+      }
+    },
+    "history_bytes": 6528,
+    "lexical_bytes": 69700,
+    "roles": [
+      "s:restaurant.name.restaurant",
+      "s:restaurant.type.food",
+      "s:restaurant.location",
+      "s:restaurant.other_description",
+      "s:restaurant.offical_description",
+      "s:restaurant.rating",
+      "s:restaurant.menu_item",
+      "s:restaurant.business_hours",
+      "s:restaurant.type.meal",
+      "s:restaurant.price_range",
+      "s:restaurant.sub-location",
+      "s:restaurant.phone",
+      "s:restaurant_reservation.num.guests",
+      "s:restaurant_reservation.name.restaurant",
+      "s:restaurant_reservation.date.reservation",
+      "s:restaurant_reservation.time.reservation",
+      "s:restaurant_reservation.name.reservation",
+      "s:restaurant_reservation.type.seating"
+    ],
+    "train_label_counts": [
+      1021,
+      250,
+      116,
+      95,
+      85,
+      70,
+      31,
+      28,
+      25,
+      23,
+      20,
+      12,
+      4,
+      4,
+      2,
+      1,
+      1
+    ],
+    "training": 1788
+  },
+  "ticket-user-api": {
+    "classes": [
+      "_none",
+      "a:book_tickets",
+      "a:find_showtimes",
+      "a:get_movie_attribute",
+      "a:find_theaters",
+      "a:find_movies",
+      "a:check_tickets",
+      "a:resolve_location",
+      "a:resolve_movie",
+      "a:resolve_theater",
+      "_other"
+    ],
+    "exact_bytes": 4224,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 32,
+        "loss": 1.094298055324383
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 18,
+        "loss": 0.9145737256354174
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 15,
+        "loss": 0.9294521727123857
+      }
+    },
+    "history_bytes": 4224,
+    "lexical_bytes": 45100,
+    "roles": [
+      "a:book_tickets",
+      "a:find_showtimes",
+      "a:get_movie_attribute",
+      "a:find_theaters",
+      "a:find_movies",
+      "a:check_tickets",
+      "a:resolve_location",
+      "a:resolve_movie",
+      "a:resolve_theater",
+      "s:name.movie",
+      "s:name.theater",
+      "s:location",
+      "s:time.showing",
+      "s:date.showing",
+      "s:name.genre",
+      "s:num.tickets",
+      "s:time.preference",
+      "s:description.other",
+      "s:type.screening",
+      "s:description.plot",
+      "s:review.critic",
+      "s:name.person",
+      "s:rating.movie",
+      "s:name.character"
+    ],
+    "train_label_counts": [
+      1181,
+      214,
+      139,
+      117,
+      100,
+      49,
+      32,
+      1,
+      1,
+      1,
+      0
+    ],
+    "training": 1835
+  }
+}

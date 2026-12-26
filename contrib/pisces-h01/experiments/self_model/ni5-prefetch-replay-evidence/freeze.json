@@ -1,0 +1,178 @@
+{
+  "calibration": "a550d97a77c2883e7ce280a8d855cdabb291f971fd7b07fd4799c0dcd53c79c6",
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Prefetch-Replay-v1.json": "10ed12ca199008f0a10fecead1a97fc934110271c7cdae459c65f418e1533aec",
+    "nc/ni/PREREG/NI5-Taskmaster-v1.json": "bf3341f26480a21a3ac4c82439288a2a2255bade2776ff75c0dc7c8be9e3fba0",
+    "nc/ni/causal_dialogue.py": "23c02683f612854f50363833b88941577751117d62f9e2cc67293f529cdad2e4",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/ni5_prefetch_replay.py": "9a8cb3119976472789ab67f799d96c453723474b3fa2c69010d63dee041443ad",
+    "nc/ni/ni5_prefetch_replay_data.py": "64967e118ce30bb3a385155218368fcb11d79eadf5f2807842668e3e25e47158",
+    "nc/ni/ni5_prefetch_store.py": "533db5d2d998dead095eefa595d8da192e82600c725821097c8c2a7c195ff242",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_taskmaster.py": "f8258c740d4f11c516d28004213398e9034f1ce0aa1ec883c6f9c0c765841c0d",
+    "nc/ni/ni5_taskmaster_core.py": "5e01cb2f0d3545c760b03a5f0fcd6474129fcac8d9cea2451c58180785959030",
+    "nc/ni/ni5_taskmaster_data.py": "a3d67c656e2f3a8126e0c7c8dfb67f7bb1d2f501113f0f613fa1fb851b91127c",
+    "nc/ni/software_archive_impression.py": "b7a60f4a07db23310929415affb02bab3fe1bbb91063cf056aa98f680ca1fd66",
+    "nc/ni/verify_ni5_prefetch_replay.py": "35b9243b9cf5313b1e6ffd5e63dd11147b9fac9cca2cfc8ad368a9a9fcbd2029",
+    "nc/ni/verify_ni5_taskmaster.py": "85b7e1289d284f656bdecc9244243cd2cdd8b538f8561261c28e9085da56a912",
+    "nc/ni/verify_software_archive_impression.py": "cbcb3a1d3b66f93800faedaea66268978283e4f5a3ad804b1c75e6fa1d18e4ea"
+  },
+  "frozen_ns": 1798298555702965012,
+  "input": {
+    "restaurant-search": {
+      "tm2/flights.json": {
+        "bytes": 23029880,
+        "git_blob": "21c0317c583f3533e517a4e500aea7979de9e513",
+        "sha256": "86b37b5ae25f530fd18ced78800d30c3b54f7b34bb208ecb51842718f04e760b"
+      },
+      "tm2/food-ordering.json": {
+        "bytes": 5376675,
+        "git_blob": "1637d76fc83ad7bd20814f8c11b9462c77af1cfc",
+        "sha256": "0a042e566a816a5d0abebe6f7e8cfd6abaa89729ffc42f433d327df7342b12f8"
+      },
+      "tm2/restaurant-search.json": {
+        "bytes": 21472680,
+        "git_blob": "1a82c985f43d0e2390b1049e279352c6e523ce4c",
+        "sha256": "fb9735f89e7ebc7c877f976da4c30391af6a6277991b597c0755564657ff8f47"
+      },
+      "tm3/data_00.json": {
+        "bytes": 15832328,
+        "git_blob": "241858d11f15b3391780a7c766c31f36d92772ea",
+        "sha256": "4edf97557e1aa7f654bf97994b5eae42653ef6d4f5e50136f7664d7e5cdff7b6"
+      },
+      "tm3/data_01.json": {
+        "bytes": 15881778,
+        "git_blob": "805ba58fdc161734096cef763fdfb06fd0da716a",
+        "sha256": "a4fef75ec7824bb3fb29b8afe9ed63f3354b81077bb9b6f58f2349bb60d660fc"
+      },
+      "tm3/data_02.json": {
+        "bytes": 15487631,
+        "git_blob": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+        "sha256": "25cb4788c4c857740152612397b0e687dfeade14c7dbfeed501a53290725aedf"
+      },
+      "tm3/data_03.json": {
+        "bytes": 15728910,
+        "git_blob": "78951e736da85065d0431cf8cb0746599e681b30",
+        "sha256": "5e1f15544f259c804438458f34a6c7f00400e30dba7648c37a0b31886c5dd903"
+      },
+      "tm3/data_04.json": {
+        "bytes": 15602257,
+        "git_blob": "bac3a49c247b24dd37d8d272acd811752e736aad",
+        "sha256": "17d8deb3bc6c3551c564cb9003a47202a835e011477b1e3c81711b083bf4064b"
+      }
+    },
+    "ticket-user-api": {
+      "tm3/data_00.json": {
+        "bytes": 15832328,
+        "git_blob": "241858d11f15b3391780a7c766c31f36d92772ea",
+        "sha256": "4edf97557e1aa7f654bf97994b5eae42653ef6d4f5e50136f7664d7e5cdff7b6"
+      },
+      "tm3/data_01.json": {
+        "bytes": 15881778,
+        "git_blob": "805ba58fdc161734096cef763fdfb06fd0da716a",
+        "sha256": "a4fef75ec7824bb3fb29b8afe9ed63f3354b81077bb9b6f58f2349bb60d660fc"
+      },
+      "tm3/data_02.json": {
+        "bytes": 15487631,
+        "git_blob": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+        "sha256": "25cb4788c4c857740152612397b0e687dfeade14c7dbfeed501a53290725aedf"
+      },
+      "tm3/data_03.json": {
+        "bytes": 15728910,
+        "git_blob": "78951e736da85065d0431cf8cb0746599e681b30",
+        "sha256": "5e1f15544f259c804438458f34a6c7f00400e30dba7648c37a0b31886c5dd903"
+      },
+      "tm3/data_04.json": {
+        "bytes": 15602257,
+        "git_blob": "bac3a49c247b24dd37d8d272acd811752e736aad",
+        "sha256": "17d8deb3bc6c3551c564cb9003a47202a835e011477b1e3c81711b083bf4064b"
+      },
+      "tm3/data_05.json": {
+        "bytes": 15654421,
+        "git_blob": "118c8cbb36f86d6ba33f7758417a414142b6b3c3",
+        "sha256": "12e58018be7b42aa16968ab914d03c56af9fae9fb5feec7448e01f738c50d2fe"
+      },
+      "tm3/data_06.json": {
+        "bytes": 15590810,
+        "git_blob": "a18961cdb84f787b13377dd19bc41e6412db513d",
+        "sha256": "a4e290dafc6362ca8d4d786d6e70f6339297b0414cca4fe0ec79c1d383d65673"
+      },
+      "tm3/data_07.json": {
+        "bytes": 15661246,
+        "git_blob": "02f7d3f53f56acd0132679d9c7089c09c238d7b4",
+        "sha256": "becec1c0e9b88781fbb81f5d032826f85d77756cfae7c37acbca9b4b2a470fdb"
+      },
+      "tm3/data_08.json": {
+        "bytes": 15643179,
+        "git_blob": "a43aa32ca46453bd286010359236e3f57e6a8766",
+        "sha256": "c2718197cedfb1ff7b830492ddbdc36c213ac98c83ba974ff0ea0eeeffdfe9b5"
+      },
+      "tm3/data_09.json": {
+        "bytes": 15681874,
+        "git_blob": "0718f9de20f0149acc6f1d97c7809e692c9792ca",
+        "sha256": "a8867eb49010fa735b3c0b2f47df4cc225c79b6ca919009db857f454cccc986d"
+      }
+    }
+  },
+  "models": {
+    "restaurant-search": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0",
+    "ticket-user-api": "83cc2a17e4dbad2e037fbf520ebfb77a28927026490125bc4e00f66ce0862f2a"
+  },
+  "protocol": {
+    "backends": "Run actual local read calls against a read-only file-backed SQLite key-value table and a ZIP archive of deterministic 2,048-byte synthetic objects, keyed by case and category. All known requests must return byte-identical responses; unknown OTHER is a physical fallback read and NONE makes no foreground request. The public next category schedules foreground replay and is never executed against the original API. Perform all native prefetches with plan locks before joining any future labels.",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 474902,
+    "cohort": "Use only unscored rows in the pinned Taskmaster-2 restaurant-search test partition and the TicketTalk user-side test shards. Exclude the full originally scored test roster and lock IDs and inputs before scoring. Reuse the original checkpoint, fixed lexical and numerical heads and original development calibration. No refit and no future record data in the numeric or decision process.",
+    "design": "At most two prefetch reads per eight prepared public contexts. Every nonempty memory condition, current-only and frequency baseline uses exactly the same number of reads. Pick each context's highest probability known class excluding NONE and OTHER, then allocate quota across contexts by absolute probability. Stable index tie breaking and no adaptive budget. The no-prefetch baseline reads only on demand.",
+    "gate": "Per reserve, lower actual foreground miss rate by at least 0.04 per known request relative to same budget zero, matched swap, frozen and shuffle; paired 95% lower bound above zero and all seed directions positive. Block bootstrap whole windows, not individual decisions. The gain must agree in SQLite and ZIP. Report coarse and exact donor coverage, response parity, total reads and elapsed timings independently. Compare outcome utility to same architecture current, frequency baseline, equal-byte exact receipt and no-prefetch. At least 16 windows and 40 known requests. A single-domain result does not meet the new cross-world joint gate.",
+    "lexical_hash_width": 1024,
+    "minimum_gain_per_known_request": 0.04,
+    "minimum_known_nonzero": 40,
+    "minimum_windows": 16,
+    "payload_bytes": 2048,
+    "prefetch_slots": 2,
+    "reserve_limits": {
+      "restaurant-search": 512,
+      "ticket-user-api": 512
+    },
+    "scope": "Public human dialogue entity annotations for restaurant-search, human-authored simulated API annotations for TicketTalk. Both consumers are newly isolated local prefetch experiments on synthetic objects. Neither backend operates a task or service from the source trajectories. No production action, external model, GPU or change to PS-06 gates.",
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "source_anchor": {
+      "restaurant-search": {
+        "files": {
+          "calibration-lock.json": "cb77c030942c11d2a856d389ee8306c858fb170adc6252895ad42a1744a63cf4",
+          "calibration.json": "529c9d620f2cb0107def7044b97ffb2362900d028dfcf5daf2d7f9ce606ec2c8",
+          "freeze.json": "01b47b83799147a352fa3318ba7d86e85a19ffa5645898847845cd3780abedd8",
+          "model-restaurant-search.npz": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0",
+          "roster.json": "574acd4aa12520b6a282fd8e292873656b555fbcfd8dd76f3c05f3cebf11ab2c",
+          "training.json": "d0a55744f395857189a2318bf55a7a9134aec5a6e7aa4c096e8096d978a13059"
+        },
+        "folder": "ni5-taskmaster-v1"
+      },
+      "ticket-user-api": {
+        "files": {
+          "calibration-lock.json": "7c7f67431826b9282924e2e27250020bb37889d4a57900ce9f5c22b6b098b8c9",
+          "calibration.json": "08e1130e6a868d1054a99cd8f62e6e426383ffac600e528b4fc03d06cfabf8af",
+          "freeze.json": "aadb141b928e9d0d091e0880cc0be352898ef7029916ef97bd38513f8c309ea9",
+          "model-ticket-user-api.npz": "83cc2a17e4dbad2e037fbf520ebfb77a28927026490125bc4e00f66ce0862f2a",
+          "roster.json": "13c680ff5c2e6cf3174b9c9392ada550e18bee6607b5fd1721d4e1c85779d553",
+          "training.json": "bb1ecda541f953572722d45987048150d88dc12f44e2914e5cbc3c0165f4564d"
+        },
+        "folder": "ni5-tickettalk-user-api-v1"
+      }
+    },
+    "study": "NI5-Prefetch-Replay-v1",
+    "window": 8
+  },
+  "roster": "570a60194f11b15e6f44f41bef5ae2d15a7e2cf9fce5c0ac25eafc85e4246214",
+  "training": "d3011a627180aea1f7d6c6ec3538fa4e5cd08cbd9093caa4a0b552704751e68b"
+}

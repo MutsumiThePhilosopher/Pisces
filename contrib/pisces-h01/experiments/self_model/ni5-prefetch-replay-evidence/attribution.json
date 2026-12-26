@@ -1,0 +1,168 @@
+{
+  "restaurant-search": {
+    "correct": {
+      "added": 0,
+      "changed_windows": 0,
+      "hit_in_added": 0,
+      "hit_in_removed": 0,
+      "kept": 126,
+      "removed": 0,
+      "windows": 63
+    },
+    "current": {
+      "added": 38,
+      "changed_windows": 38,
+      "hit_in_added": 22,
+      "hit_in_removed": 2,
+      "kept": 88,
+      "removed": 38,
+      "windows": 63
+    },
+    "frequency": {
+      "added": 95,
+      "changed_windows": 63,
+      "hit_in_added": 50,
+      "hit_in_removed": 6,
+      "kept": 31,
+      "removed": 95,
+      "windows": 63
+    },
+    "frozen": {
+      "added": 12,
+      "changed_windows": 12,
+      "hit_in_added": 4,
+      "hit_in_removed": 2,
+      "kept": 114,
+      "removed": 12,
+      "windows": 63
+    },
+    "literal": {
+      "added": 7,
+      "changed_windows": 7,
+      "hit_in_added": 0,
+      "hit_in_removed": 4,
+      "kept": 119,
+      "removed": 7,
+      "windows": 63
+    },
+    "no_prefetch": {
+      "added": 126,
+      "changed_windows": 63,
+      "hit_in_added": 59,
+      "hit_in_removed": 0,
+      "kept": 0,
+      "removed": 0,
+      "windows": 63
+    },
+    "shuffle": {
+      "added": 38,
+      "changed_windows": 37,
+      "hit_in_added": 21,
+      "hit_in_removed": 5,
+      "kept": 88,
+      "removed": 38,
+      "windows": 63
+    },
+    "swap": {
+      "added": 43,
+      "changed_windows": 41,
+      "hit_in_added": 17,
+      "hit_in_removed": 8,
+      "kept": 83,
+      "removed": 43,
+      "windows": 63
+    },
+    "zero": {
+      "added": 38,
+      "changed_windows": 38,
+      "hit_in_added": 22,
+      "hit_in_removed": 2,
+      "kept": 88,
+      "removed": 38,
+      "windows": 63
+    }
+  },
+  "ticket-user-api": {
+    "correct": {
+      "added": 0,
+      "changed_windows": 0,
+      "hit_in_added": 0,
+      "hit_in_removed": 0,
+      "kept": 384,
+      "removed": 0,
+      "windows": 192
+    },
+    "current": {
+      "added": 87,
+      "changed_windows": 81,
+      "hit_in_added": 33,
+      "hit_in_removed": 16,
+      "kept": 297,
+      "removed": 87,
+      "windows": 192
+    },
+    "frequency": {
+      "added": 344,
+      "changed_windows": 192,
+      "hit_in_added": 219,
+      "hit_in_removed": 19,
+      "kept": 40,
+      "removed": 344,
+      "windows": 192
+    },
+    "frozen": {
+      "added": 67,
+      "changed_windows": 65,
+      "hit_in_added": 30,
+      "hit_in_removed": 13,
+      "kept": 317,
+      "removed": 67,
+      "windows": 192
+    },
+    "literal": {
+      "added": 43,
+      "changed_windows": 43,
+      "hit_in_added": 20,
+      "hit_in_removed": 12,
+      "kept": 341,
+      "removed": 43,
+      "windows": 192
+    },
+    "no_prefetch": {
+      "added": 384,
+      "changed_windows": 192,
+      "hit_in_added": 239,
+      "hit_in_removed": 0,
+      "kept": 0,
+      "removed": 0,
+      "windows": 192
+    },
+    "shuffle": {
+      "added": 90,
+      "changed_windows": 85,
+      "hit_in_added": 44,
+      "hit_in_removed": 18,
+      "kept": 294,
+      "removed": 90,
+      "windows": 192
+    },
+    "swap": {
+      "added": 112,
+      "changed_windows": 105,
+      "hit_in_added": 48,
+      "hit_in_removed": 42,
+      "kept": 272,
+      "removed": 112,
+      "windows": 192
+    },
+    "zero": {
+      "added": 87,
+      "changed_windows": 81,
+      "hit_in_added": 33,
+      "hit_in_removed": 16,
+      "kept": 297,
+      "removed": 87,
+      "windows": 192
+    }
+  }
+}

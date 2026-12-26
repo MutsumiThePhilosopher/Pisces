@@ -1,0 +1,914 @@
+{
+  "restaurant-search/sqlite/correct": {
+    "foreground_backend_ns": {
+      "median_ns": 12656.0,
+      "n": 166,
+      "p95_ns": 25361.75,
+      "total_ns": 2249507
+    },
+    "foreground_service_ns": {
+      "median_ns": 12951,
+      "n": 225,
+      "p95_ns": 19515.79999999999,
+      "total_ns": 2466464
+    },
+    "prefetch_read_ns": {
+      "median_ns": 12879.5,
+      "n": 126,
+      "p95_ns": 25933.75,
+      "total_ns": 1866433
+    },
+    "window_loop_ns": {
+      "median_ns": 45082,
+      "n": 63,
+      "p95_ns": 102589.29999999999,
+      "total_ns": 3126055
+    }
+  },
+  "restaurant-search/sqlite/current": {
+    "foreground_backend_ns": {
+      "median_ns": 12528.5,
+      "n": 186,
+      "p95_ns": 34881.25,
+      "total_ns": 2762437
+    },
+    "foreground_service_ns": {
+      "median_ns": 12860,
+      "n": 225,
+      "p95_ns": 35536.39999999998,
+      "total_ns": 2987945
+    },
+    "prefetch_read_ns": {
+      "median_ns": 13375.5,
+      "n": 126,
+      "p95_ns": 43730.0,
+      "total_ns": 2438221
+    },
+    "window_loop_ns": {
+      "median_ns": 48695,
+      "n": 63,
+      "p95_ns": 128046.99999999997,
+      "total_ns": 3564070
+    }
+  },
+  "restaurant-search/sqlite/frequency": {
+    "foreground_backend_ns": {
+      "median_ns": 12645.0,
+      "n": 210,
+      "p95_ns": 29920.799999999817,
+      "total_ns": 3013306
+    },
+    "foreground_service_ns": {
+      "median_ns": 13401,
+      "n": 225,
+      "p95_ns": 24914.59999999998,
+      "total_ns": 3226485
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14890.5,
+      "n": 126,
+      "p95_ns": 41056.75,
+      "total_ns": 2203112
+    },
+    "window_loop_ns": {
+      "median_ns": 54070,
+      "n": 63,
+      "p95_ns": 119664.8,
+      "total_ns": 3795965
+    }
+  },
+  "restaurant-search/sqlite/frozen": {
+    "foreground_backend_ns": {
+      "median_ns": 12625.0,
+      "n": 168,
+      "p95_ns": 25975.600000000013,
+      "total_ns": 2254551
+    },
+    "foreground_service_ns": {
+      "median_ns": 10207,
+      "n": 225,
+      "p95_ns": 21714.199999999997,
+      "total_ns": 2489783
+    },
+    "prefetch_read_ns": {
+      "median_ns": 13155.5,
+      "n": 126,
+      "p95_ns": 40268.5,
+      "total_ns": 2111256
+    },
+    "window_loop_ns": {
+      "median_ns": 45404,
+      "n": 63,
+      "p95_ns": 112998.79999999999,
+      "total_ns": 3108875
+    }
+  },
+  "restaurant-search/sqlite/literal": {
+    "foreground_backend_ns": {
+      "median_ns": 12485.5,
+      "n": 162,
+      "p95_ns": 21439.85,
+      "total_ns": 2065681
+    },
+    "foreground_service_ns": {
+      "median_ns": 9858,
+      "n": 225,
+      "p95_ns": 21898.999999999996,
+      "total_ns": 2296621
+    },
+    "prefetch_read_ns": {
+      "median_ns": 12957.5,
+      "n": 126,
+      "p95_ns": 31724.0,
+      "total_ns": 1964143
+    },
+    "window_loop_ns": {
+      "median_ns": 39709,
+      "n": 63,
+      "p95_ns": 87444.79999999999,
+      "total_ns": 2872629
+    }
+  },
+  "restaurant-search/sqlite/no_prefetch": {
+    "foreground_backend_ns": {
+      "median_ns": 12745,
+      "n": 225,
+      "p95_ns": 21897.799999999992,
+      "total_ns": 3093993
+    },
+    "foreground_service_ns": {
+      "median_ns": 13626,
+      "n": 225,
+      "p95_ns": 22748.39999999999,
+      "total_ns": 3295949
+    },
+    "window_loop_ns": {
+      "median_ns": 53684,
+      "n": 63,
+      "p95_ns": 122312.79999999999,
+      "total_ns": 3859207
+    }
+  },
+  "restaurant-search/sqlite/shuffle": {
+    "foreground_backend_ns": {
+      "median_ns": 12816.5,
+      "n": 182,
+      "p95_ns": 40135.84999999997,
+      "total_ns": 2721813
+    },
+    "foreground_service_ns": {
+      "median_ns": 13258,
+      "n": 225,
+      "p95_ns": 36949.19999999995,
+      "total_ns": 2932001
+    },
+    "prefetch_read_ns": {
+      "median_ns": 13358.0,
+      "n": 126,
+      "p95_ns": 38134.5,
+      "total_ns": 1914895
+    },
+    "window_loop_ns": {
+      "median_ns": 49581,
+      "n": 63,
+      "p95_ns": 150226.59999999998,
+      "total_ns": 3573808
+    }
+  },
+  "restaurant-search/sqlite/swap": {
+    "foreground_backend_ns": {
+      "median_ns": 12151,
+      "n": 175,
+      "p95_ns": 20769.29999999999,
+      "total_ns": 2308011
+    },
+    "foreground_service_ns": {
+      "median_ns": 9783,
+      "n": 225,
+      "p95_ns": 20884.799999999967,
+      "total_ns": 2544798
+    },
+    "prefetch_read_ns": {
+      "median_ns": 13472.5,
+      "n": 126,
+      "p95_ns": 24720.25,
+      "total_ns": 1811388
+    },
+    "window_loop_ns": {
+      "median_ns": 38313,
+      "n": 63,
+      "p95_ns": 112136.99999999999,
+      "total_ns": 3150212
+    }
+  },
+  "restaurant-search/sqlite/zero": {
+    "foreground_backend_ns": {
+      "median_ns": 12718.5,
+      "n": 186,
+      "p95_ns": 35643.25,
+      "total_ns": 2586281
+    },
+    "foreground_service_ns": {
+      "median_ns": 13255,
+      "n": 225,
+      "p95_ns": 34122.59999999985,
+      "total_ns": 2811299
+    },
+    "prefetch_read_ns": {
+      "median_ns": 13348.0,
+      "n": 126,
+      "p95_ns": 36370.25,
+      "total_ns": 2360724
+    },
+    "window_loop_ns": {
+      "median_ns": 47831,
+      "n": 63,
+      "p95_ns": 105047.5,
+      "total_ns": 3383577
+    }
+  },
+  "restaurant-search/zip/correct": {
+    "foreground_backend_ns": {
+      "median_ns": 14249.5,
+      "n": 166,
+      "p95_ns": 29289.5,
+      "total_ns": 2761768
+    },
+    "foreground_service_ns": {
+      "median_ns": 10703,
+      "n": 225,
+      "p95_ns": 25290.399999999983,
+      "total_ns": 2970579
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14276.0,
+      "n": 126,
+      "p95_ns": 44159.5,
+      "total_ns": 2125649
+    },
+    "window_loop_ns": {
+      "median_ns": 46192,
+      "n": 63,
+      "p95_ns": 168213.39999999994,
+      "total_ns": 3661125
+    }
+  },
+  "restaurant-search/zip/current": {
+    "foreground_backend_ns": {
+      "median_ns": 13971.0,
+      "n": 186,
+      "p95_ns": 24592.0,
+      "total_ns": 2787379
+    },
+    "foreground_service_ns": {
+      "median_ns": 12225,
+      "n": 225,
+      "p95_ns": 23840.599999999977,
+      "total_ns": 2994473
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14508.0,
+      "n": 126,
+      "p95_ns": 32552.75,
+      "total_ns": 2244097
+    },
+    "window_loop_ns": {
+      "median_ns": 49378,
+      "n": 63,
+      "p95_ns": 133005.59999999998,
+      "total_ns": 3581541
+    }
+  },
+  "restaurant-search/zip/frequency": {
+    "foreground_backend_ns": {
+      "median_ns": 13829.0,
+      "n": 210,
+      "p95_ns": 36163.64999999995,
+      "total_ns": 3238457
+    },
+    "foreground_service_ns": {
+      "median_ns": 14445,
+      "n": 225,
+      "p95_ns": 34986.59999999991,
+      "total_ns": 3446992
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14936.0,
+      "n": 126,
+      "p95_ns": 34676.0,
+      "total_ns": 2225357
+    },
+    "window_loop_ns": {
+      "median_ns": 56487,
+      "n": 63,
+      "p95_ns": 141615.89999999997,
+      "total_ns": 4007623
+    }
+  },
+  "restaurant-search/zip/frozen": {
+    "foreground_backend_ns": {
+      "median_ns": 14266.0,
+      "n": 168,
+      "p95_ns": 46071.9,
+      "total_ns": 2737863
+    },
+    "foreground_service_ns": {
+      "median_ns": 11116,
+      "n": 225,
+      "p95_ns": 30063.79999999998,
+      "total_ns": 2949794
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14859.0,
+      "n": 126,
+      "p95_ns": 49697.25,
+      "total_ns": 2498111
+    },
+    "window_loop_ns": {
+      "median_ns": 55071,
+      "n": 63,
+      "p95_ns": 140966.4,
+      "total_ns": 3527592
+    }
+  },
+  "restaurant-search/zip/literal": {
+    "foreground_backend_ns": {
+      "median_ns": 12924.5,
+      "n": 162,
+      "p95_ns": 22479.25,
+      "total_ns": 2230505
+    },
+    "foreground_service_ns": {
+      "median_ns": 10385,
+      "n": 225,
+      "p95_ns": 20146.0,
+      "total_ns": 2429693
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14459.0,
+      "n": 126,
+      "p95_ns": 36436.5,
+      "total_ns": 2152555
+    },
+    "window_loop_ns": {
+      "median_ns": 42005,
+      "n": 63,
+      "p95_ns": 91363.49999999999,
+      "total_ns": 3061771
+    }
+  },
+  "restaurant-search/zip/no_prefetch": {
+    "foreground_backend_ns": {
+      "median_ns": 14292,
+      "n": 225,
+      "p95_ns": 54307.39999999998,
+      "total_ns": 4294778
+    },
+    "foreground_service_ns": {
+      "median_ns": 15233,
+      "n": 225,
+      "p95_ns": 55912.2,
+      "total_ns": 4534795
+    },
+    "window_loop_ns": {
+      "median_ns": 60282,
+      "n": 63,
+      "p95_ns": 159646.6,
+      "total_ns": 5146456
+    }
+  },
+  "restaurant-search/zip/shuffle": {
+    "foreground_backend_ns": {
+      "median_ns": 14560.5,
+      "n": 182,
+      "p95_ns": 39602.14999999998,
+      "total_ns": 2972075
+    },
+    "foreground_service_ns": {
+      "median_ns": 14586,
+      "n": 225,
+      "p95_ns": 36339.999999999876,
+      "total_ns": 3177978
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14597.5,
+      "n": 126,
+      "p95_ns": 56682.25,
+      "total_ns": 2439639
+    },
+    "window_loop_ns": {
+      "median_ns": 55184,
+      "n": 63,
+      "p95_ns": 131476.99999999997,
+      "total_ns": 3878062
+    }
+  },
+  "restaurant-search/zip/swap": {
+    "foreground_backend_ns": {
+      "median_ns": 14171,
+      "n": 175,
+      "p95_ns": 37658.999999999854,
+      "total_ns": 2734194
+    },
+    "foreground_service_ns": {
+      "median_ns": 11615,
+      "n": 225,
+      "p95_ns": 30196.999999999993,
+      "total_ns": 3173900
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14814.5,
+      "n": 126,
+      "p95_ns": 59212.25,
+      "total_ns": 2557704
+    },
+    "window_loop_ns": {
+      "median_ns": 55009,
+      "n": 63,
+      "p95_ns": 118430.3,
+      "total_ns": 3793650
+    }
+  },
+  "restaurant-search/zip/zero": {
+    "foreground_backend_ns": {
+      "median_ns": 14288.5,
+      "n": 186,
+      "p95_ns": 45886.0,
+      "total_ns": 3115134
+    },
+    "foreground_service_ns": {
+      "median_ns": 14755,
+      "n": 225,
+      "p95_ns": 47058.199999999975,
+      "total_ns": 3367652
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14574.0,
+      "n": 126,
+      "p95_ns": 48788.5,
+      "total_ns": 2298581
+    },
+    "window_loop_ns": {
+      "median_ns": 57971,
+      "n": 63,
+      "p95_ns": 137956.9,
+      "total_ns": 3956566
+    }
+  },
+  "ticket-user-api/sqlite/correct": {
+    "foreground_backend_ns": {
+      "median_ns": 14662,
+      "n": 361,
+      "p95_ns": 44972.0,
+      "total_ns": 6089624
+    },
+    "foreground_service_ns": {
+      "median_ns": 13940.5,
+      "n": 600,
+      "p95_ns": 25709.4,
+      "total_ns": 6765952
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14529.0,
+      "n": 384,
+      "p95_ns": 43737.95,
+      "total_ns": 7016965
+    },
+    "window_loop_ns": {
+      "median_ns": 40526.5,
+      "n": 192,
+      "p95_ns": 92881.14999999995,
+      "total_ns": 8614352
+    }
+  },
+  "ticket-user-api/sqlite/current": {
+    "foreground_backend_ns": {
+      "median_ns": 14537.0,
+      "n": 378,
+      "p95_ns": 47098.35,
+      "total_ns": 6891714
+    },
+    "foreground_service_ns": {
+      "median_ns": 14406.0,
+      "n": 600,
+      "p95_ns": 28080.749999999967,
+      "total_ns": 7623732
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14374.0,
+      "n": 384,
+      "p95_ns": 42302.249999999985,
+      "total_ns": 7112696
+    },
+    "window_loop_ns": {
+      "median_ns": 41431.0,
+      "n": 192,
+      "p95_ns": 123286.09999999998,
+      "total_ns": 9755735
+    }
+  },
+  "ticket-user-api/sqlite/frequency": {
+    "foreground_backend_ns": {
+      "median_ns": 14884,
+      "n": 561,
+      "p95_ns": 43634.0,
+      "total_ns": 9968810
+    },
+    "foreground_service_ns": {
+      "median_ns": 15784.5,
+      "n": 600,
+      "p95_ns": 43799.69999999994,
+      "total_ns": 10646940
+    },
+    "prefetch_read_ns": {
+      "median_ns": 19776.5,
+      "n": 384,
+      "p95_ns": 43957.7,
+      "total_ns": 8598940
+    },
+    "window_loop_ns": {
+      "median_ns": 59116.0,
+      "n": 192,
+      "p95_ns": 134519.65,
+      "total_ns": 12498956
+    }
+  },
+  "ticket-user-api/sqlite/frozen": {
+    "foreground_backend_ns": {
+      "median_ns": 14455.0,
+      "n": 378,
+      "p95_ns": 46479.74999999999,
+      "total_ns": 6899195
+    },
+    "foreground_service_ns": {
+      "median_ns": 14434.0,
+      "n": 600,
+      "p95_ns": 26418.899999999958,
+      "total_ns": 7597260
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14426.5,
+      "n": 384,
+      "p95_ns": 42503.24999999996,
+      "total_ns": 7151634
+    },
+    "window_loop_ns": {
+      "median_ns": 41257.0,
+      "n": 192,
+      "p95_ns": 113917.4,
+      "total_ns": 9532151
+    }
+  },
+  "ticket-user-api/sqlite/literal": {
+    "foreground_backend_ns": {
+      "median_ns": 14609,
+      "n": 369,
+      "p95_ns": 27573.199999999997,
+      "total_ns": 6025464
+    },
+    "foreground_service_ns": {
+      "median_ns": 14383.0,
+      "n": 600,
+      "p95_ns": 23784.14999999999,
+      "total_ns": 6758969
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14658.0,
+      "n": 384,
+      "p95_ns": 39580.69999999996,
+      "total_ns": 6861531
+    },
+    "window_loop_ns": {
+      "median_ns": 41181.0,
+      "n": 192,
+      "p95_ns": 84729.09999999999,
+      "total_ns": 8569538
+    }
+  },
+  "ticket-user-api/sqlite/no_prefetch": {
+    "foreground_backend_ns": {
+      "median_ns": 14996.5,
+      "n": 600,
+      "p95_ns": 44578.89999999998,
+      "total_ns": 10785435
+    },
+    "foreground_service_ns": {
+      "median_ns": 16014.5,
+      "n": 600,
+      "p95_ns": 46703.34999999997,
+      "total_ns": 11445205
+    },
+    "window_loop_ns": {
+      "median_ns": 63572.5,
+      "n": 192,
+      "p95_ns": 140984.19999999995,
+      "total_ns": 13377592
+    }
+  },
+  "ticket-user-api/sqlite/shuffle": {
+    "foreground_backend_ns": {
+      "median_ns": 14457,
+      "n": 387,
+      "p95_ns": 44768.99999999999,
+      "total_ns": 7019826
+    },
+    "foreground_service_ns": {
+      "median_ns": 14321.5,
+      "n": 600,
+      "p95_ns": 30731.59999999975,
+      "total_ns": 7748546
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14402.0,
+      "n": 384,
+      "p95_ns": 41588.84999999999,
+      "total_ns": 6609237
+    },
+    "window_loop_ns": {
+      "median_ns": 42190.0,
+      "n": 192,
+      "p95_ns": 121697.7,
+      "total_ns": 9623970
+    }
+  },
+  "ticket-user-api/sqlite/swap": {
+    "foreground_backend_ns": {
+      "median_ns": 14539,
+      "n": 367,
+      "p95_ns": 47241.19999999998,
+      "total_ns": 6541829
+    },
+    "foreground_service_ns": {
+      "median_ns": 14172.5,
+      "n": 600,
+      "p95_ns": 28570.149999999972,
+      "total_ns": 7182264
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15085.5,
+      "n": 384,
+      "p95_ns": 42046.64999999999,
+      "total_ns": 7393401
+    },
+    "window_loop_ns": {
+      "median_ns": 41402.0,
+      "n": 192,
+      "p95_ns": 106707.4,
+      "total_ns": 9402175
+    }
+  },
+  "ticket-user-api/sqlite/zero": {
+    "foreground_backend_ns": {
+      "median_ns": 14478.5,
+      "n": 378,
+      "p95_ns": 46691.64999999999,
+      "total_ns": 6880001
+    },
+    "foreground_service_ns": {
+      "median_ns": 14254.5,
+      "n": 600,
+      "p95_ns": 45681.84999999999,
+      "total_ns": 7748382
+    },
+    "prefetch_read_ns": {
+      "median_ns": 14554.5,
+      "n": 384,
+      "p95_ns": 42773.2,
+      "total_ns": 7317571
+    },
+    "window_loop_ns": {
+      "median_ns": 43086.0,
+      "n": 192,
+      "p95_ns": 116349.74999999996,
+      "total_ns": 10228366
+    }
+  },
+  "ticket-user-api/zip/correct": {
+    "foreground_backend_ns": {
+      "median_ns": 16638,
+      "n": 361,
+      "p95_ns": 56235.0,
+      "total_ns": 7579457
+    },
+    "foreground_service_ns": {
+      "median_ns": 15386.0,
+      "n": 600,
+      "p95_ns": 34668.199999999975,
+      "total_ns": 8287462
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15557.5,
+      "n": 384,
+      "p95_ns": 51936.19999999999,
+      "total_ns": 7614820
+    },
+    "window_loop_ns": {
+      "median_ns": 43629.0,
+      "n": 192,
+      "p95_ns": 139857.8,
+      "total_ns": 10091921
+    }
+  },
+  "ticket-user-api/zip/current": {
+    "foreground_backend_ns": {
+      "median_ns": 16816.0,
+      "n": 378,
+      "p95_ns": 67178.05,
+      "total_ns": 8915974
+    },
+    "foreground_service_ns": {
+      "median_ns": 15973.5,
+      "n": 600,
+      "p95_ns": 58173.14999999998,
+      "total_ns": 9603353
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15600.5,
+      "n": 384,
+      "p95_ns": 53072.04999999997,
+      "total_ns": 7745451
+    },
+    "window_loop_ns": {
+      "median_ns": 46382.5,
+      "n": 192,
+      "p95_ns": 169594.9,
+      "total_ns": 11793443
+    }
+  },
+  "ticket-user-api/zip/frequency": {
+    "foreground_backend_ns": {
+      "median_ns": 16825,
+      "n": 561,
+      "p95_ns": 48592.0,
+      "total_ns": 11609283
+    },
+    "foreground_service_ns": {
+      "median_ns": 17762.5,
+      "n": 600,
+      "p95_ns": 50309.54999999999,
+      "total_ns": 12361400
+    },
+    "prefetch_read_ns": {
+      "median_ns": 16869.5,
+      "n": 384,
+      "p95_ns": 56404.29999999998,
+      "total_ns": 8175911
+    },
+    "window_loop_ns": {
+      "median_ns": 64615.5,
+      "n": 192,
+      "p95_ns": 168330.39999999997,
+      "total_ns": 14439038
+    }
+  },
+  "ticket-user-api/zip/frozen": {
+    "foreground_backend_ns": {
+      "median_ns": 16779.0,
+      "n": 378,
+      "p95_ns": 60610.19999999999,
+      "total_ns": 8357173
+    },
+    "foreground_service_ns": {
+      "median_ns": 15881.0,
+      "n": 600,
+      "p95_ns": 52847.79999999988,
+      "total_ns": 9092848
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15754.0,
+      "n": 384,
+      "p95_ns": 55700.94999999993,
+      "total_ns": 7684480
+    },
+    "window_loop_ns": {
+      "median_ns": 49161.0,
+      "n": 192,
+      "p95_ns": 138423.3,
+      "total_ns": 11282251
+    }
+  },
+  "ticket-user-api/zip/literal": {
+    "foreground_backend_ns": {
+      "median_ns": 16621,
+      "n": 369,
+      "p95_ns": 59767.39999999999,
+      "total_ns": 7896562
+    },
+    "foreground_service_ns": {
+      "median_ns": 15298.0,
+      "n": 600,
+      "p95_ns": 37280.899999999965,
+      "total_ns": 8533937
+    },
+    "prefetch_read_ns": {
+      "median_ns": 16107.0,
+      "n": 384,
+      "p95_ns": 61866.399999999994,
+      "total_ns": 8540655
+    },
+    "window_loop_ns": {
+      "median_ns": 46333.5,
+      "n": 192,
+      "p95_ns": 118830.25,
+      "total_ns": 10525572
+    }
+  },
+  "ticket-user-api/zip/no_prefetch": {
+    "foreground_backend_ns": {
+      "median_ns": 16562.5,
+      "n": 600,
+      "p95_ns": 53123.09999999997,
+      "total_ns": 12368732
+    },
+    "foreground_service_ns": {
+      "median_ns": 17669.0,
+      "n": 600,
+      "p95_ns": 56030.04999999991,
+      "total_ns": 13143108
+    },
+    "window_loop_ns": {
+      "median_ns": 66520.0,
+      "n": 192,
+      "p95_ns": 158810.59999999998,
+      "total_ns": 14882703
+    }
+  },
+  "ticket-user-api/zip/shuffle": {
+    "foreground_backend_ns": {
+      "median_ns": 16617,
+      "n": 387,
+      "p95_ns": 65532.0,
+      "total_ns": 8459522
+    },
+    "foreground_service_ns": {
+      "median_ns": 16224.5,
+      "n": 600,
+      "p95_ns": 49832.59999999982,
+      "total_ns": 9184241
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15725.5,
+      "n": 384,
+      "p95_ns": 60265.95,
+      "total_ns": 8710797
+    },
+    "window_loop_ns": {
+      "median_ns": 46437.5,
+      "n": 192,
+      "p95_ns": 168903.09999999995,
+      "total_ns": 11515586
+    }
+  },
+  "ticket-user-api/zip/swap": {
+    "foreground_backend_ns": {
+      "median_ns": 16450,
+      "n": 367,
+      "p95_ns": 55663.59999999999,
+      "total_ns": 7379638
+    },
+    "foreground_service_ns": {
+      "median_ns": 15496.0,
+      "n": 600,
+      "p95_ns": 34335.79999999999,
+      "total_ns": 8046397
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15837.0,
+      "n": 384,
+      "p95_ns": 51175.14999999999,
+      "total_ns": 7539207
+    },
+    "window_loop_ns": {
+      "median_ns": 45712.0,
+      "n": 192,
+      "p95_ns": 117259.39999999983,
+      "total_ns": 10069043
+    }
+  },
+  "ticket-user-api/zip/zero": {
+    "foreground_backend_ns": {
+      "median_ns": 16757.5,
+      "n": 378,
+      "p95_ns": 63238.14999999999,
+      "total_ns": 7898753
+    },
+    "foreground_service_ns": {
+      "median_ns": 15813.5,
+      "n": 600,
+      "p95_ns": 47828.09999999992,
+      "total_ns": 8655114
+    },
+    "prefetch_read_ns": {
+      "median_ns": 15851.5,
+      "n": 384,
+      "p95_ns": 51522.049999999996,
+      "total_ns": 7352527
+    },
+    "window_loop_ns": {
+      "median_ns": 46455.0,
+      "n": 192,
+      "p95_ns": 127139.79999999996,
+      "total_ns": 10640483
+    }
+  }
+}

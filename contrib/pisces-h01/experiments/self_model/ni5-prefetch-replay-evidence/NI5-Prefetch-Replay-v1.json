@@ -1,0 +1,50 @@
+{
+  "study": "NI5-Prefetch-Replay-v1",
+  "source_anchor": {
+    "restaurant-search": {
+      "folder": "ni5-taskmaster-v1",
+      "files": {
+        "freeze.json": "01b47b83799147a352fa3318ba7d86e85a19ffa5645898847845cd3780abedd8",
+        "roster.json": "574acd4aa12520b6a282fd8e292873656b555fbcfd8dd76f3c05f3cebf11ab2c",
+        "training.json": "d0a55744f395857189a2318bf55a7a9134aec5a6e7aa4c096e8096d978a13059",
+        "calibration.json": "529c9d620f2cb0107def7044b97ffb2362900d028dfcf5daf2d7f9ce606ec2c8",
+        "calibration-lock.json": "cb77c030942c11d2a856d389ee8306c858fb170adc6252895ad42a1744a63cf4",
+        "model-restaurant-search.npz": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0"
+      }
+    },
+    "ticket-user-api": {
+      "folder": "ni5-tickettalk-user-api-v1",
+      "files": {
+        "freeze.json": "aadb141b928e9d0d091e0880cc0be352898ef7029916ef97bd38513f8c309ea9",
+        "roster.json": "13c680ff5c2e6cf3174b9c9392ada550e18bee6607b5fd1721d4e1c85779d553",
+        "training.json": "bb1ecda541f953572722d45987048150d88dc12f44e2914e5cbc3c0165f4564d",
+        "calibration.json": "08e1130e6a868d1054a99cd8f62e6e426383ffac600e528b4fc03d06cfabf8af",
+        "calibration-lock.json": "7c7f67431826b9282924e2e27250020bb37889d4a57900ce9f5c22b6b098b8c9",
+        "model-ticket-user-api.npz": "83cc2a17e4dbad2e037fbf520ebfb77a28927026490125bc4e00f66ce0862f2a"
+      }
+    }
+  },
+  "seeds": [
+    101,
+    203,
+    307
+  ],
+  "reserve_limits": {
+    "restaurant-search": 512,
+    "ticket-user-api": 512
+  },
+  "lexical_hash_width": 1024,
+  "window": 8,
+  "prefetch_slots": 2,
+  "payload_bytes": 2048,
+  "minimum_windows": 16,
+  "minimum_known_nonzero": 40,
+  "minimum_gain_per_known_request": 0.04,
+  "bootstrap_seed": 474902,
+  "bootstrap_draws": 6000,
+  "cohort": "Use only unscored rows in the pinned Taskmaster-2 restaurant-search test partition and the TicketTalk user-side test shards. Exclude the full originally scored test roster and lock IDs and inputs before scoring. Reuse the original checkpoint, fixed lexical and numerical heads and original development calibration. No refit and no future record data in the numeric or decision process.",
+  "design": "At most two prefetch reads per eight prepared public contexts. Every nonempty memory condition, current-only and frequency baseline uses exactly the same number of reads. Pick each context's highest probability known class excluding NONE and OTHER, then allocate quota across contexts by absolute probability. Stable index tie breaking and no adaptive budget. The no-prefetch baseline reads only on demand.",
+  "backends": "Run actual local read calls against a read-only file-backed SQLite key-value table and a ZIP archive of deterministic 2,048-byte synthetic objects, keyed by case and category. All known requests must return byte-identical responses; unknown OTHER is a physical fallback read and NONE makes no foreground request. The public next category schedules foreground replay and is never executed against the original API. Perform all native prefetches with plan locks before joining any future labels.",
+  "gate": "Per reserve, lower actual foreground miss rate by at least 0.04 per known request relative to same budget zero, matched swap, frozen and shuffle; paired 95% lower bound above zero and all seed directions positive. Block bootstrap whole windows, not individual decisions. The gain must agree in SQLite and ZIP. Report coarse and exact donor coverage, response parity, total reads and elapsed timings independently. Compare outcome utility to same architecture current, frequency baseline, equal-byte exact receipt and no-prefetch. At least 16 windows and 40 known requests. A single-domain result does not meet the new cross-world joint gate.",
+  "scope": "Public human dialogue entity annotations for restaurant-search, human-authored simulated API annotations for TicketTalk. Both consumers are newly isolated local prefetch experiments on synthetic objects. Neither backend operates a task or service from the source trajectories. No production action, external model, GPU or change to PS-06 gates."
+}

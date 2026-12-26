@@ -1,0 +1,12 @@
+{
+  "action_lock": "c867d429a158c9f88721eb85f7de32bf22159ced123a45a8d5ba923d06dbe1c5",
+  "locked_ns": 1798298567820606791,
+  "objects": {
+    "restaurant-search/sqlite": "244fd7f33dad5d268d3dc9c2ce77eac646099ed818d5a94150e4d7987524b214",
+    "restaurant-search/zip": "f3983ee6564d167ac226aa64b7162f6a21cc6181f600de86214762538ddcf513",
+    "ticket-user-api/sqlite": "cc57ab70a55fbda3ae809cc2495180f4cffbdda45f3d408b6544d97769b51d03",
+    "ticket-user-api/zip": "391921ac913b55ebb2d71611f3a7be6068665b2450baa512ac0c7f96488a005e"
+  },
+  "physical_prefetch_reads": 8160,
+  "receipts": "d572fd45a67964529b385ff5ea17a93875028fc879d4981048e6ee80a2bfd319"
+}

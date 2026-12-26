@@ -1,0 +1,723 @@
+{
+  "cross_world_joint": "FAIL",
+  "independent_physical_objects_verified": 1134,
+  "max_independent_logit_error": 4.6896962579978663e-07,
+  "native_reads": {
+    "hits": 3972,
+    "prefetch": 8160,
+    "reads": 10878
+  },
+  "panels": {
+    "restaurant-search/sqlite": {
+      "any_target": 75,
+      "arms": {
+        "correct": {
+          "foreground_hits": 19.666666666666668,
+          "foreground_reads": 55.333333333333336,
+          "known_hit_rate": 0.26222222222222225,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 97.33333333333334,
+          "unused_prefetch": 22.333333333333332
+        },
+        "current": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 62.0,
+          "known_hit_rate": 0.17333333333333334,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 104.0,
+          "unused_prefetch": 29.0
+        },
+        "frequency": {
+          "foreground_hits": 5.0,
+          "foreground_reads": 70.0,
+          "known_hit_rate": 0.06666666666666667,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 112.0,
+          "unused_prefetch": 37.0
+        },
+        "frozen": {
+          "foreground_hits": 19.0,
+          "foreground_reads": 56.0,
+          "known_hit_rate": 0.25333333333333335,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 98.0,
+          "unused_prefetch": 23.0
+        },
+        "literal": {
+          "foreground_hits": 21.0,
+          "foreground_reads": 54.0,
+          "known_hit_rate": 0.28,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 96.0,
+          "unused_prefetch": 21.0
+        },
+        "no_prefetch": {
+          "foreground_hits": 0.0,
+          "foreground_reads": 75.0,
+          "known_hit_rate": 0.0,
+          "prefetch_reads": 0.0,
+          "total_backend_reads": 75.0,
+          "unused_prefetch": 0.0
+        },
+        "shuffle": {
+          "foreground_hits": 14.333333333333337,
+          "foreground_reads": 60.66666666666666,
+          "known_hit_rate": 0.19111111111111118,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 102.66666666666666,
+          "unused_prefetch": 27.666666666666664
+        },
+        "swap": {
+          "foreground_hits": 16.666666666666664,
+          "foreground_reads": 58.33333333333333,
+          "known_hit_rate": 0.22222222222222218,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 100.33333333333333,
+          "unused_prefetch": 25.333333333333336
+        },
+        "zero": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 62.0,
+          "known_hit_rate": 0.17333333333333334,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 104.0,
+          "unused_prefetch": 29.0
+        }
+      },
+      "contexts": 167,
+      "donor_coarse": 62,
+      "donor_exact": 102,
+      "gains": {
+        "current": {
+          "gain": 0.08888888888888889,
+          "lower": 0.03240740740740741,
+          "seeds": [
+            0.09333333333333334,
+            0.08,
+            0.09333333333333334
+          ],
+          "upper": 0.15069558599695573
+        },
+        "frequency": {
+          "gain": 0.19555555555555554,
+          "lower": 0.09649122807017543,
+          "seeds": [
+            0.2,
+            0.18666666666666668,
+            0.2
+          ],
+          "upper": 0.29804437564499475
+        },
+        "frozen": {
+          "gain": 0.00888888888888889,
+          "lower": -0.016877637130801686,
+          "seeds": [
+            0.013333333333333334,
+            0.0,
+            0.013333333333333334
+          ],
+          "upper": 0.04504504504504505
+        },
+        "literal": {
+          "gain": -0.017777777777777778,
+          "lower": -0.041165123456790124,
+          "seeds": [
+            -0.013333333333333334,
+            -0.02666666666666667,
+            -0.013333333333333334
+          ],
+          "upper": 0.0
+        },
+        "no_prefetch": {
+          "gain": 0.26222222222222225,
+          "lower": 0.1784037558685446,
+          "seeds": [
+            0.26666666666666666,
+            0.25333333333333335,
+            0.26666666666666666
+          ],
+          "upper": 0.3532338308457711
+        },
+        "shuffle": {
+          "gain": 0.07111111111111112,
+          "lower": 0.0228310502283105,
+          "seeds": [
+            0.06666666666666667,
+            0.02666666666666667,
+            0.12
+          ],
+          "upper": 0.12255546955624347
+        },
+        "swap": {
+          "gain": 0.04,
+          "lower": -0.019904993106755385,
+          "seeds": [
+            0.04,
+            0.02666666666666667,
+            0.05333333333333334
+          ],
+          "upper": 0.10952380952380952
+        },
+        "zero": {
+          "gain": 0.08888888888888889,
+          "lower": 0.03240740740740741,
+          "seeds": [
+            0.09333333333333334,
+            0.08,
+            0.09333333333333334
+          ],
+          "upper": 0.15069558599695573
+        }
+      },
+      "gates": {
+        "current": "PASS",
+        "frequency": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "no_prefetch": "PASS",
+        "shuffle": "PASS",
+        "swap": "FAIL",
+        "zero": "PASS"
+      },
+      "joint": "FAIL",
+      "known_targets": 75,
+      "unmatched": 3,
+      "windows": 21
+    },
+    "restaurant-search/zip": {
+      "any_target": 75,
+      "arms": {
+        "correct": {
+          "foreground_hits": 19.666666666666668,
+          "foreground_reads": 55.333333333333336,
+          "known_hit_rate": 0.26222222222222225,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 97.33333333333334,
+          "unused_prefetch": 22.333333333333332
+        },
+        "current": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 62.0,
+          "known_hit_rate": 0.17333333333333334,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 104.0,
+          "unused_prefetch": 29.0
+        },
+        "frequency": {
+          "foreground_hits": 5.0,
+          "foreground_reads": 70.0,
+          "known_hit_rate": 0.06666666666666667,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 112.0,
+          "unused_prefetch": 37.0
+        },
+        "frozen": {
+          "foreground_hits": 19.0,
+          "foreground_reads": 56.0,
+          "known_hit_rate": 0.25333333333333335,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 98.0,
+          "unused_prefetch": 23.0
+        },
+        "literal": {
+          "foreground_hits": 21.0,
+          "foreground_reads": 54.0,
+          "known_hit_rate": 0.28,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 96.0,
+          "unused_prefetch": 21.0
+        },
+        "no_prefetch": {
+          "foreground_hits": 0.0,
+          "foreground_reads": 75.0,
+          "known_hit_rate": 0.0,
+          "prefetch_reads": 0.0,
+          "total_backend_reads": 75.0,
+          "unused_prefetch": 0.0
+        },
+        "shuffle": {
+          "foreground_hits": 14.333333333333337,
+          "foreground_reads": 60.66666666666666,
+          "known_hit_rate": 0.19111111111111118,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 102.66666666666666,
+          "unused_prefetch": 27.666666666666664
+        },
+        "swap": {
+          "foreground_hits": 16.666666666666664,
+          "foreground_reads": 58.33333333333333,
+          "known_hit_rate": 0.22222222222222218,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 100.33333333333333,
+          "unused_prefetch": 25.333333333333336
+        },
+        "zero": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 62.0,
+          "known_hit_rate": 0.17333333333333334,
+          "prefetch_reads": 42.0,
+          "total_backend_reads": 104.0,
+          "unused_prefetch": 29.0
+        }
+      },
+      "contexts": 167,
+      "donor_coarse": 62,
+      "donor_exact": 102,
+      "gains": {
+        "current": {
+          "gain": 0.08888888888888889,
+          "lower": 0.03240740740740741,
+          "seeds": [
+            0.09333333333333334,
+            0.08,
+            0.09333333333333334
+          ],
+          "upper": 0.15069558599695573
+        },
+        "frequency": {
+          "gain": 0.19555555555555554,
+          "lower": 0.09649122807017543,
+          "seeds": [
+            0.2,
+            0.18666666666666668,
+            0.2
+          ],
+          "upper": 0.29804437564499475
+        },
+        "frozen": {
+          "gain": 0.00888888888888889,
+          "lower": -0.016877637130801686,
+          "seeds": [
+            0.013333333333333334,
+            0.0,
+            0.013333333333333334
+          ],
+          "upper": 0.04504504504504505
+        },
+        "literal": {
+          "gain": -0.017777777777777778,
+          "lower": -0.041165123456790124,
+          "seeds": [
+            -0.013333333333333334,
+            -0.02666666666666667,
+            -0.013333333333333334
+          ],
+          "upper": 0.0
+        },
+        "no_prefetch": {
+          "gain": 0.26222222222222225,
+          "lower": 0.1784037558685446,
+          "seeds": [
+            0.26666666666666666,
+            0.25333333333333335,
+            0.26666666666666666
+          ],
+          "upper": 0.3532338308457711
+        },
+        "shuffle": {
+          "gain": 0.07111111111111112,
+          "lower": 0.0228310502283105,
+          "seeds": [
+            0.06666666666666667,
+            0.02666666666666667,
+            0.12
+          ],
+          "upper": 0.12255546955624347
+        },
+        "swap": {
+          "gain": 0.04,
+          "lower": -0.019904993106755385,
+          "seeds": [
+            0.04,
+            0.02666666666666667,
+            0.05333333333333334
+          ],
+          "upper": 0.10952380952380952
+        },
+        "zero": {
+          "gain": 0.08888888888888889,
+          "lower": 0.03240740740740741,
+          "seeds": [
+            0.09333333333333334,
+            0.08,
+            0.09333333333333334
+          ],
+          "upper": 0.15069558599695573
+        }
+      },
+      "gates": {
+        "current": "PASS",
+        "frequency": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "no_prefetch": "PASS",
+        "shuffle": "PASS",
+        "swap": "FAIL",
+        "zero": "PASS"
+      },
+      "joint": "FAIL",
+      "known_targets": 75,
+      "unmatched": 3,
+      "windows": 21
+    },
+    "ticket-user-api/sqlite": {
+      "any_target": 200,
+      "arms": {
+        "correct": {
+          "foreground_hits": 79.66666666666667,
+          "foreground_reads": 120.33333333333331,
+          "known_hit_rate": 0.3983333333333334,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 248.33333333333331,
+          "unused_prefetch": 48.33333333333333
+        },
+        "current": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        },
+        "frequency": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 187.0,
+          "known_hit_rate": 0.065,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 315.0,
+          "unused_prefetch": 115.0
+        },
+        "frozen": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        },
+        "literal": {
+          "foreground_hits": 77.0,
+          "foreground_reads": 123.0,
+          "known_hit_rate": 0.385,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 251.0,
+          "unused_prefetch": 51.0
+        },
+        "no_prefetch": {
+          "foreground_hits": 0.0,
+          "foreground_reads": 200.0,
+          "known_hit_rate": 0.0,
+          "prefetch_reads": 0.0,
+          "total_backend_reads": 200.0,
+          "unused_prefetch": 0.0
+        },
+        "shuffle": {
+          "foreground_hits": 71.0,
+          "foreground_reads": 129.0,
+          "known_hit_rate": 0.355,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 257.0,
+          "unused_prefetch": 57.0
+        },
+        "swap": {
+          "foreground_hits": 77.66666666666666,
+          "foreground_reads": 122.33333333333334,
+          "known_hit_rate": 0.3883333333333333,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 250.33333333333334,
+          "unused_prefetch": 50.33333333333334
+        },
+        "zero": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        }
+      },
+      "contexts": 512,
+      "donor_coarse": 193,
+      "donor_exact": 300,
+      "gains": {
+        "current": {
+          "gain": 0.028333333333333332,
+          "lower": 0.003251637856184386,
+          "seeds": [
+            0.03,
+            0.03,
+            0.025
+          ],
+          "upper": 0.05505118644622145
+        },
+        "frequency": {
+          "gain": 0.33333333333333337,
+          "lower": 0.28217504442751973,
+          "seeds": [
+            0.335,
+            0.335,
+            0.33
+          ],
+          "upper": 0.3883337378640777
+        },
+        "frozen": {
+          "gain": 0.028333333333333332,
+          "lower": 0.004901960784313725,
+          "seeds": [
+            0.025,
+            0.025,
+            0.035
+          ],
+          "upper": 0.05387445887445884
+        },
+        "literal": {
+          "gain": 0.013333333333333334,
+          "lower": -0.0032210027672248025,
+          "seeds": [
+            0.015,
+            0.015,
+            0.01
+          ],
+          "upper": 0.032208789312826544
+        },
+        "no_prefetch": {
+          "gain": 0.3983333333333334,
+          "lower": 0.3592203816768425,
+          "seeds": [
+            0.4,
+            0.4,
+            0.395
+          ],
+          "upper": 0.44028684679613467
+        },
+        "shuffle": {
+          "gain": 0.04333333333333333,
+          "lower": 0.01754385964912281,
+          "seeds": [
+            0.04,
+            0.035,
+            0.055
+          ],
+          "upper": 0.07095981806302454
+        },
+        "swap": {
+          "gain": 0.01,
+          "lower": -0.022544283413848627,
+          "seeds": [
+            0.015,
+            0.0,
+            0.015
+          ],
+          "upper": 0.04395697365240511
+        },
+        "zero": {
+          "gain": 0.028333333333333332,
+          "lower": 0.003251637856184386,
+          "seeds": [
+            0.03,
+            0.03,
+            0.025
+          ],
+          "upper": 0.05505118644622145
+        }
+      },
+      "gates": {
+        "current": "FAIL",
+        "frequency": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "no_prefetch": "PASS",
+        "shuffle": "PASS",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "joint": "FAIL",
+      "known_targets": 200,
+      "unmatched": 19,
+      "windows": 64
+    },
+    "ticket-user-api/zip": {
+      "any_target": 200,
+      "arms": {
+        "correct": {
+          "foreground_hits": 79.66666666666667,
+          "foreground_reads": 120.33333333333331,
+          "known_hit_rate": 0.3983333333333334,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 248.33333333333331,
+          "unused_prefetch": 48.33333333333333
+        },
+        "current": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        },
+        "frequency": {
+          "foreground_hits": 13.0,
+          "foreground_reads": 187.0,
+          "known_hit_rate": 0.065,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 315.0,
+          "unused_prefetch": 115.0
+        },
+        "frozen": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        },
+        "literal": {
+          "foreground_hits": 77.0,
+          "foreground_reads": 123.0,
+          "known_hit_rate": 0.385,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 251.0,
+          "unused_prefetch": 51.0
+        },
+        "no_prefetch": {
+          "foreground_hits": 0.0,
+          "foreground_reads": 200.0,
+          "known_hit_rate": 0.0,
+          "prefetch_reads": 0.0,
+          "total_backend_reads": 200.0,
+          "unused_prefetch": 0.0
+        },
+        "shuffle": {
+          "foreground_hits": 71.0,
+          "foreground_reads": 129.0,
+          "known_hit_rate": 0.355,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 257.0,
+          "unused_prefetch": 57.0
+        },
+        "swap": {
+          "foreground_hits": 77.66666666666666,
+          "foreground_reads": 122.33333333333334,
+          "known_hit_rate": 0.3883333333333333,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 250.33333333333334,
+          "unused_prefetch": 50.33333333333334
+        },
+        "zero": {
+          "foreground_hits": 74.0,
+          "foreground_reads": 126.0,
+          "known_hit_rate": 0.37,
+          "prefetch_reads": 128.0,
+          "total_backend_reads": 254.0,
+          "unused_prefetch": 54.0
+        }
+      },
+      "contexts": 512,
+      "donor_coarse": 193,
+      "donor_exact": 300,
+      "gains": {
+        "current": {
+          "gain": 0.028333333333333332,
+          "lower": 0.003251637856184386,
+          "seeds": [
+            0.03,
+            0.03,
+            0.025
+          ],
+          "upper": 0.05505118644622145
+        },
+        "frequency": {
+          "gain": 0.33333333333333337,
+          "lower": 0.28217504442751973,
+          "seeds": [
+            0.335,
+            0.335,
+            0.33
+          ],
+          "upper": 0.3883337378640777
+        },
+        "frozen": {
+          "gain": 0.028333333333333332,
+          "lower": 0.004901960784313725,
+          "seeds": [
+            0.025,
+            0.025,
+            0.035
+          ],
+          "upper": 0.05387445887445884
+        },
+        "literal": {
+          "gain": 0.013333333333333334,
+          "lower": -0.0032210027672248025,
+          "seeds": [
+            0.015,
+            0.015,
+            0.01
+          ],
+          "upper": 0.032208789312826544
+        },
+        "no_prefetch": {
+          "gain": 0.3983333333333334,
+          "lower": 0.3592203816768425,
+          "seeds": [
+            0.4,
+            0.4,
+            0.395
+          ],
+          "upper": 0.44028684679613467
+        },
+        "shuffle": {
+          "gain": 0.04333333333333333,
+          "lower": 0.01754385964912281,
+          "seeds": [
+            0.04,
+            0.035,
+            0.055
+          ],
+          "upper": 0.07095981806302454
+        },
+        "swap": {
+          "gain": 0.01,
+          "lower": -0.022544283413848627,
+          "seeds": [
+            0.015,
+            0.0,
+            0.015
+          ],
+          "upper": 0.04395697365240511
+        },
+        "zero": {
+          "gain": 0.028333333333333332,
+          "lower": 0.003251637856184386,
+          "seeds": [
+            0.03,
+            0.03,
+            0.025
+          ],
+          "upper": 0.05505118644622145
+        }
+      },
+      "gates": {
+        "current": "FAIL",
+        "frequency": "PASS",
+        "frozen": "FAIL",
+        "literal": "FAIL",
+        "no_prefetch": "PASS",
+        "shuffle": "PASS",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "joint": "FAIL",
+      "known_targets": 200,
+      "unmatched": 19,
+      "windows": 64
+    }
+  },
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "external_service_calls": "NOT_RUN",
+    "production": "NOT_RUN"
+  },
+  "shadow_batches": 66
+}
