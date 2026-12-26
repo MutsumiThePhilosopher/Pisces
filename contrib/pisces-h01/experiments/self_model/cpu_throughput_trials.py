@@ -55,12 +55,12 @@ def cleanup(process):
         process.wait(timeout=5)
 
 
-def batch(mask):
+def batch(mask, operations=PLAN['operations_per_worker']):
     with ExitStack() as stack:
         jobs = []
         for _ in range(PLAN['workers']):
             child = stack.enter_context(subprocess.Popen(
-                [sys.executable, '-IB', '-c', WORKER, str(PLAN['operations_per_worker'])],
+                [sys.executable, '-IB', '-c', WORKER, str(operations)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
             stack.callback(cleanup, child)
             if set(json.loads(child.stdout.readline())) != mask:

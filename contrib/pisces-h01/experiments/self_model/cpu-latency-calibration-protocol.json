@@ -1,0 +1,10 @@
+{
+  "base": "24c497b33016ebcb6ff2d9384e08710a8d0bfbea",
+  "calibration_operations_per_worker": 2200000,
+  "calibration_order": [1, 2, 2, 1, 1, 2],
+  "holdout": [[1,1100000],[2,1100000],[2,3300000],[1,3300000],[2,1100000],[1,1100000],[1,3300000],[2,3300000]],
+  "models": ["width_calibrated", "fixed_one_cpu", "linear_ceiling", "swapped_width_calibration"],
+  "minimum_relative_mae_gain_vs_fixed": 0.2,
+  "require_all_lengths_to_match_or_beat_fixed": true,
+  "scope": "Same isolated local owner, same two permitted physical cores, same two-worker operation family. Measure wall time at each width only during calibration. Read the signed H02 width before each held-out job. Scale by fixed operations; do not use holdout timings as inputs. Calibration may not change the governor, affinity permissions or scheduler."
+}
