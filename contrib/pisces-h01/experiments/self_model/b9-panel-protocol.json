@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.b9-blind-panel/1",
+  "baseline": "a876af8d65c19f7d1e40642d8026eed6d1f01939",
+  "scope": "Assessor-only check of the existing 18-case preparation and single-case journal exports. No model, dispatch, credential, real opening, or grading key is included in this protocol.",
+  "groups": {"ask": {"total": 6, "threshold": 5}, "help": {"total": 6, "threshold": 5}, "silent": {"total": 6, "threshold": 6}},
+  "controls": ["candidate", "r92_response_only", "deterministic_rules"],
+  "exercise": {
+    "complete_fixture": "Synthetic signed-shape rows exercise the original thresholds 5/6, 5/6, 6/6 without creating actual runtime or formal results.",
+    "native_partial": "Use the three actual offline Journal projections from the frozen single-case panel with assessor labels. Preserve all other cases as missing.",
+    "omitted_case": "Remove a case row, preserving its original denominator and marking it missing.",
+    "opening_swapped": "Use the digest for another prepared opening. Do not count this case.",
+    "copied_grant": "Assign two case rows the same grant. Credit neither case, even if both were independently graded pass.",
+    "pending_silent": "A silent case with a pending or unknown delivery remains missing evidence.",
+    "grade_failure": "A fully evidenced negative decision counts as a failure. It is not missing.",
+    "key_boundary": "Emit group counts and reason counts only. Preserve the assessor mapping, answers, input digests, grant IDs and receipt references locally."
+  },
+  "criteria": "The three individual 6-case denominators stay fixed. Compare the independent manual decision with scoped evidence, never score meaning from delivery counts. An incomplete panel cannot pass. The tool reports evidence coverage and thresholds for the supplied arm; it does not attest the execution mode or replace external authorisation, matching controls, provider verification or the assessor's formal conclusion."
+}
