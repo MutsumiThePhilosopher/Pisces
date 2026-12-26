@@ -2,10 +2,10 @@
 import json
 from pathlib import Path
 
-from .output_drift_trials import OutputDriftTrials
+from . import output_drift_trials
 
 
-class OutputDriftCapacityTrials(OutputDriftTrials):
+class OutputDriftCapacityTrials(output_drift_trials.OutputDriftTrials):
     protocol = json.loads(Path(__file__).with_name("output-drift-capacity-protocol.json").read_text())
 
     def test_no_competing_nominee(self):
