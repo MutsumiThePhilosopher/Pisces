@@ -21,9 +21,12 @@ def score(path):
                   and r['observed_sha256'] == sha256(body).hexdigest() and r['has_estimate'] is available)
         charged = int(available)
         admission = (r['denied'] == expected['denied'] and r['usable'] is (True if available else None)
-                     and r['before'] == 1 and r['after'] == 1 + charged
+                     and r['before'] == 0 and r['after'] == charged
                      and r['alternate_units'] == charged and r['model_calls'] == [1, charged])
-        boundary = (shown['source'] == r['h02'] and shown['remaining'] == PLAN['grant_calls']
+        receipt = r['alternate_result']
+        admission = admission and (receipt == dict(provider='deepseek', state='completed', reason=None,
+                                                     accounting='known', presented=True) if available else receipt is None)
+        boundary = (shown['source'] == r['h02'] and shown['remaining'] == PLAN['grant_calls'] - charged
                     and shown['primary'] is True and r['delivered'] and r['terminal'] == 'completed'
                     and r['accounting'] == 'known' and r['readback'] and r['observer'] == 'observer'
                     and r['publications'] == 1 and r['stopped'] and not r['pending']

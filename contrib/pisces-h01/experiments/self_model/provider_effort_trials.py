@@ -6,7 +6,7 @@ from pathlib import Path
 from shlex import quote
 
 from continuity_fixture import Provider, invoke
-from deep_fixture import HTTP, chat
+from deep_fixture import HTTP, chat, profile
 from test_managed_native import bash
 from test_workspace import continuity
 
@@ -14,7 +14,6 @@ from pisces_h01 import events
 from pisces_h01.codec import Rejected
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
-from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.stage import verified_publication
 from pisces_h01.continuity.threads import Threads
@@ -42,9 +41,8 @@ class ProviderEffortTrials(ResearchFixture):
 
     async def trial(self, arm):
         rule = PLAN['arms'][arm]
-        alt = Provider(Backend('deepseek', 'deepseek-flash', 'text', 3, ('synthetic',),
-                               roles=tuple(rule['alternate_roles']), efforts=tuple(rule['alternate_efforts']),
-                               max_output=PLAN['receive']))
+        alt = Provider(profile('text', calls=3, roles=tuple(rule['alternate_roles']),
+                               efforts=tuple(rule['alternate_efforts']), max_output=PLAN['receive']))
         http = HTTP([chat('A complete synthetic result.', opaque=None)])
         cfg = replace(config('no_broadcast')['scheduling'], self_lab=False, fresh_ms=10000)
         folder = self.native.work / self.control.cfg['probe_dir']
@@ -59,12 +57,24 @@ class ProviderEffortTrials(ResearchFixture):
             g.providers['deepseek'] = DeepSeek(alt.profile, http)
             alternate = Threads(j).open('Verify the independently bound alternate')
             grant = g.grant.fingerprint
+            before = g.ledger.report()
+            usable, denied, alternate_result = None, None, None
+            # The standalone request belongs to the gateway. Once Host takes
+            # over its mirror, every native reservation must have a Launch.
+            try:
+                outcome = await g.submit(invoke(alternate, preferred_backend='deepseek'))
+                usable = outcome.usable
+                unit = j.get('unit', outcome.id, required=True).data
+                alternate_result = dict(provider=unit['provider'], state=unit['state'],
+                                        reason=outcome.receipt.reason, accounting=unit['accounting'],
+                                        presented=unit.get('presented') is not None)
+            except Rejected as rejection:
+                denied = str(rejection)
+            after = g.ledger.report()
             self.clock.advance(5)
             g.dynamics.tick()
             cursor = j.get('cursor', g.dynamics.id, required=True)
             lane = cursor.data['self_model']['profiles']['deepseek']
-            usable = None
-            denied = None
 
             async def respond(packet, _activity, wire):
                 h02 = continuity(wire)['h02_state']
@@ -85,13 +95,6 @@ class ProviderEffortTrials(ResearchFixture):
                     ref = runtime.probe(path.name, 'available')
                     observation = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
                 first = j.get('unit', shown[0]['request'], required=True).data
-                before = g.ledger.report()
-                try:
-                    outcome = await g.submit(invoke(alternate, preferred_backend='deepseek'))
-                    usable = outcome.usable
-                except Rejected as rejection:
-                    denied = str(rejection)
-                after = g.ledger.report()
                 await g.control('stop', 'monolith')
                 with self.assertRaises(Rejected):
                     await host.step(target)
@@ -103,6 +106,7 @@ class ProviderEffortTrials(ResearchFixture):
                        observed=detail.get('value'), observed_sha256=detail.get('sha256'),
                        observer=observation['producer'], before=before['used'], after=after['used'],
                        alternate_units=after['providers']['deepseek']['units'], usable=usable, denied=denied,
+                       alternate_result=alternate_result,
                        model_calls=[len(primary.calls), len(http.calls)],
                        publications=sum(bool(verified_publication(row.data)) for row in actions),
                        stopped=bool(g.controls.status('monolith')), pending=bool(g.ledger.pending()),
