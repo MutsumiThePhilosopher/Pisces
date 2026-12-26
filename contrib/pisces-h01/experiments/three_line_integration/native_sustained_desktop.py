@@ -44,6 +44,7 @@ class SustainedDesktop(AsyncCase):
     body_recovery = False
     reelection = False
     scoped = False
+    accepted_reelection = False
 
     def exercise(self, revoke):
         evidence = {"revoke": revoke}
@@ -147,8 +148,9 @@ class SustainedDesktop(AsyncCase):
                                 self.assertTrue(cards)
                                 handoff.update(original_request=gate.active.e["request"], original_cards=cards,
                                                original_head=board.ref, original_selected=board.data["selected"])
-                            held.set()
-                            await asyncio.wait_for(release.wait(), 20)
+                            if not self.accepted_reelection:
+                                held.set()
+                                await asyncio.wait_for(release.wait(), 20)
                             if self.body_recovery:
                                 evidence["input_proposed"] = True
                             return input_from(observed)
@@ -214,11 +216,30 @@ class SustainedDesktop(AsyncCase):
                             self.assertEqual(journal.events[service.ref]["kind"], "focus.yielded")
                             self.assertIn(handoff["original_request"], stretch.units)
                             handoff.update(stale_service=service.ref, stale_finish=stretch.finish)
+                            if self.accepted_reelection:
+                                path = receipts["target"]
+                                handoff["old_input_at_cancel"] = path.read_text() if path.is_file() else ""
+                                self.assertEqual(handoff["old_input_at_cancel"], "")
                             return
                         current, _ = threads.get(stretch.thread)
                         threads.transition(stretch.thread, current.version, "archived", "fixture_finished")
 
                     async with Host(gate, self.native, desktop_bridge=bridge) as host:
+                        if self.accepted_reelection:
+                            record = host.broker.record
+
+                            async def record_before_election(ident, state, **fields):
+                                terminal = await record(ident, state, **fields)
+                                row = journal.get("action", ident, required=True)
+                                if (state == "running" and fields.get("capability") == KIND
+                                        and row.data["request"] == handoff.get("original_request")):
+                                    handoff["running"] = dict(ref=row.ref, id=ident, state=state,
+                                                              request=row.data["request"])
+                                    held.set()
+                                    await asyncio.wait_for(release.wait(), 20)
+                                return terminal
+
+                            host.broker.record = record_before_election
                         if self.reelection:
                             async def initial_screen():
                                 for row in journal.items("inbox").values():
@@ -262,6 +283,16 @@ class SustainedDesktop(AsyncCase):
                     desktop_actions = [row for row in journal.items("action").values()
                                        if row.data.get("capability") == KIND]
                     desktop_actions.sort(key=lambda row: journal.events[row.ref]["seq"])
+                    if self.accepted_reelection:
+                        original, = [row for row in desktop_actions
+                                     if row.data["request"] == handoff["original_request"]]
+                        self.assertEqual((original.data["state"], original.data["reason"]),
+                                         ("cancelled", "action_stale"))
+                        handoff["cancelled"] = dict(ref=original.ref, id=original.data["id"],
+                                                    request=original.data["request"], state=original.data["state"],
+                                                    reason=original.data["reason"],
+                                                    prior_ref=journal.events[original.ref]["refs"][0])
+                        desktop_actions.remove(original)
                     states = [row.data["state"] for row in desktop_actions]
                     if self.reelection:
                         self.assertEqual(states, ["finished"] * (1 if revoke else 2))
@@ -422,3 +453,7 @@ class DesktopReelection(DesktopOwnerRecovery):
 
 class ScopedDesktopReelection(DesktopReelection):
     scoped = True
+
+
+class AcceptedDesktopReelection(ScopedDesktopReelection):
+    accepted_reelection = True
