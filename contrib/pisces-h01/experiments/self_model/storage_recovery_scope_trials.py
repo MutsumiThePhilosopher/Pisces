@@ -144,12 +144,16 @@ class StorageRecoveryScope(ResearchFixture):
                         bytes=destination.stat().st_blocks * 512, readback=readback(destination),
                     ), retry_attempts=actual["attempts"])
                     try:
-                        evidence["before_dispatch_current"] = live(gate, old_part, thread, allowed, before_dispatch=True)
+                        evidence["old_part_live"] = live(gate, old_part, thread, allowed, before_dispatch=True)
                     except SelfSnapshotChanged:
-                        evidence["before_dispatch_current"] = False
+                        evidence["old_part_live"] = False
                     self.clock.advance(4)
                     self.assertIsNotNone(gate.dynamics.tick())
-                    evidence["next_view"], _ = show(thread)
+                    evidence["next_view"], current_part = show(thread)
+                    evidence["before_dispatch_current"] = (
+                        evidence["next_view"] == first.ref
+                        and live(gate, current_part, thread, allowed, before_dispatch=True)
+                    )
                     evidence["other_view"], _ = show(other)
 
                     async def respond(_packet, _activity, wire):
