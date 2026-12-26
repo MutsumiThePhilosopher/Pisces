@@ -22,7 +22,8 @@ def score(path):
             if not value:
                 failures.append(f"{arm}: {reason}")
 
-        check(row["same_boundary"] and row["first_usable"] and row["terminal_state"] == "completed"
+        check(row["same_boundary"] and row["first_usable"] == (expected["wall_step_ms"] >= 0)
+              and row["terminal_state"] == "completed"
               and row["accounting"] == "known" and row["elapsed_ms"] == duration
               and row["wall_ms"] == expected["wall_step_ms"]
               and row["start"] != terminal, "frozen signed clock intervention differs")

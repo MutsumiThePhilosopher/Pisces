@@ -10,7 +10,7 @@
     "backward": {"wall_step_ms": -1000}
   },
   "criteria": [
-    "One normal metered request records a signed presentation and terminal in the same active boot, grant and epoch. Both events bind the same request. Their elapsed separation stays 2000 ms, while the wall time changes by the frozen arm value.",
+    "One metered request records a signed presentation and terminal in the same active boot, grant and epoch. Both events bind the same request. Their elapsed separation stays 2000 ms, while the wall time changes by the frozen arm value. Backward wall correction still suppresses the first local output, independently of the recorded occupied interval.",
     "The initial historical thread has no observation of occupation. The settlement supports a single 2-second upper-bound forecast only for that thread. The independent competitor has no borrowed estimate.",
     "The existing H03 competition contains both eligible threads and incorporates the expected duration-derived regulation feature. One selected reflection is presented in the normal Gateway and writes exactly one file through the Broker, then an independent observer reads back the selected thread.",
     "Exactly two known settled requests, zero extra action after scoped stop, original grant, no pending receipt, matching replay, no external model calls."
