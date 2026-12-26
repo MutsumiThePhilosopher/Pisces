@@ -1,0 +1,39 @@
+{
+  "native_actions": 20438,
+  "physical_routes": 4764,
+  "strict": "FAIL",
+  "topologies": {
+    "crossing-fronts": {
+      "exact_over_adaptive": 0.02401533995171773,
+      "exact_over_product": 0.02123484719958374,
+      "phases": {
+        "ask": {
+          "arrival": 0.3333333333333334,
+          "causal": "FAIL",
+          "equal_budget": "FAIL"
+        },
+        "idle": {
+          "arrival": 0.3333333333333334,
+          "causal": "FAIL",
+          "equal_budget": "FAIL"
+        }
+      }
+    },
+    "lane-faults": {
+      "exact_over_adaptive": 0.025682712724949597,
+      "exact_over_product": 0.01800435236067044,
+      "phases": {
+        "ask": {
+          "arrival": 0.32118055555555564,
+          "causal": "FAIL",
+          "equal_budget": "FAIL"
+        },
+        "idle": {
+          "arrival": 0.32118055555555564,
+          "causal": "FAIL",
+          "equal_budget": "FAIL"
+        }
+      }
+    }
+  }
+}

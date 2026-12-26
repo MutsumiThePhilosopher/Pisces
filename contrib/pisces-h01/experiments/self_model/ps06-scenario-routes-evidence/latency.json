@@ -1,0 +1,50 @@
+{
+  "ask/adaptive": {
+    "cpu_median_ms": 0.221557,
+    "peak_traced_b": 40680
+  },
+  "ask/fixed": {
+    "cpu_median_ms": 0.194671,
+    "peak_traced_b": 40680
+  },
+  "ask/freeze": {
+    "cpu_median_ms": 0.190203,
+    "peak_traced_b": 40680
+  },
+  "ask/one-cut": {
+    "cpu_median_ms": 0.288683,
+    "peak_traced_b": 40680
+  },
+  "ask/uniform": {
+    "cpu_median_ms": 0.1878205,
+    "peak_traced_b": 40680
+  },
+  "idle/adaptive": {
+    "cpu_median_ms": 0.5950185,
+    "peak_traced_b": 45364
+  },
+  "idle/fixed": {
+    "cpu_median_ms": 0.5469425,
+    "peak_traced_b": 45415
+  },
+  "idle/freeze": {
+    "cpu_median_ms": 0.5648185,
+    "peak_traced_b": 45364
+  },
+  "idle/one-cut": {
+    "cpu_median_ms": 0.6131365,
+    "peak_traced_b": 45415
+  },
+  "idle/uniform": {
+    "cpu_median_ms": 0.5414785,
+    "peak_traced_b": 45415
+  },
+  "single/exact": {
+    "cpu_median_ms": 0.004834,
+    "peak_traced_b": 25824
+  },
+  "single/product": {
+    "cpu_median_ms": 0.0138605,
+    "peak_traced_b": 40144
+  }
+}

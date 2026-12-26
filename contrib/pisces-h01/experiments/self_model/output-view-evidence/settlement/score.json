@@ -1,0 +1,23 @@
+{
+  "arms": {
+    "high_unprojected": {
+      "choice": true,
+      "effect": true,
+      "prior_election": true,
+      "settled": true
+    },
+    "low_projected": {
+      "choice": true,
+      "effect": true,
+      "prior_election": true,
+      "settled": true
+    },
+    "low_unprojected": {
+      "choice": true,
+      "effect": true,
+      "prior_election": true,
+      "settled": true
+    }
+  },
+  "status": "PASS"
+}

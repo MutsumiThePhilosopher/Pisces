@@ -1,0 +1,14 @@
+{
+  "duplicate-tool-effect": [
+    "steady: effect, stop or accounting differs"
+  ],
+  "replace-file-digest": [
+    "refreshed: ordinary conflict or independent result differs"
+  ],
+  "replace-signed-sample": [
+    "other_lane: captured signed estimate differs"
+  ],
+  "restore-rebound-conflict": [
+    "rebound: ordinary conflict or independent result differs"
+  ]
+}

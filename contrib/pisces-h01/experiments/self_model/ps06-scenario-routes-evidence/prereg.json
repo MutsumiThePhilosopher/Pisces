@@ -1,0 +1,16 @@
+{
+  "study": "PS06-Scenario-Routes-v1",
+  "families": ["lane-faults", "crossing-fronts"],
+  "pairs": 96,
+  "bootstrap_seed": 70629,
+  "bootstrap_draws": 6000,
+  "min_points": 0.05,
+  "actions": 16,
+  "scenarios": 128,
+  "ticks": 8,
+  "tests_per_tick": 32,
+  "goals": 3,
+  "design": "Freeze 128 correlated synthetic board hypotheses and their numerical observation weights before any comparison. Sixteen fixed route proposals per target share geometry across all arms. No native trajectory is visible at planning. A separately drawn actual board is sampled from the same conditional ensemble after the plans have been locked. Execute the selected route against that board in native FrozenLake. Forecast measure Brier for whether the selected route arrives. Donor exchange only replaces the work statistics at four ticks and shares the same numeric question. Current goal arrives after all idle allocation rounds, or before the first ask allocation round.",
+  "compute": "Adaptive survivor halving changes the allocation after two, four and six update blocks. Each block performs exactly 32 complete route-mask intersection evaluations. Eight-block budgets and common numerical scenario stream apply also to uniform, fixed ladder, one-cut and frozen schedules. Candidate action scores combine successes with a two-pseudo-observation marginal-derived prior. Static probability-product, exact full scenario integration at its separately reported cost, independent fixed bank and eight-statements unfolded controls use unchanged route proposals. No new observations, APIs, natural language, or GPU. Three potential goals consume three times the nominal ask budget during idle.",
+  "gates": "Per topology and timing, require at least 0.05 action gain and a positive paired lower 95 percent bound versus the four-step checkpoint, uniform flow, fixed ladder and one-cut. Require a strictly positive paired action difference for freeze, swap and clear at the middle. Full integration controls and exact unfolded equality are reported explicitly. Original strict PS/G4/G5 retain FAIL when fixed exact expansion duplicates the effect. Production and true seven-day remain NOT_RUN."
+}

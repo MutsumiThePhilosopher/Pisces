@@ -1,0 +1,44 @@
+{
+  "active_protocol_b": 5344,
+  "ask_route_evaluations": 256,
+  "audited_readout_records": 48,
+  "exact_route_evaluations": 2048,
+  "expected_arrival_by_topology": {
+    "0": {
+      "adaptive": 0.3234856100935231,
+      "clear": 0.30841683720694696,
+      "exact": 0.3491683228184727,
+      "fixed": 0.3327569369350239,
+      "four": 0.30572303423235136,
+      "freeze": 0.30572303423235136,
+      "independent": 0.30471469919724264,
+      "one-cut": 0.3211347202817047,
+      "product": 0.3311639704578023,
+      "swap": 0.29314410057197665,
+      "unfold": 0.3234856100935231,
+      "uniform": 0.31050750800809657,
+      "zero": 0.3311639704578023
+    },
+    "1": {
+      "adaptive": 0.30930127333970364,
+      "clear": 0.29739829041149146,
+      "exact": 0.33331661329142137,
+      "fixed": 0.3159138797968497,
+      "four": 0.295244194502207,
+      "freeze": 0.295244194502207,
+      "independent": 0.29001023321940367,
+      "one-cut": 0.3067554886336862,
+      "product": 0.31208176609183763,
+      "swap": 0.2789266072383674,
+      "unfold": 0.30930127333970364,
+      "uniform": 0.2971864988636264,
+      "zero": 0.31208176609183763
+    }
+  },
+  "fixed_numeric_b": 292,
+  "floating_tie_rows": 0,
+  "idle_route_evaluations": 768,
+  "independent_readouts": 528,
+  "persistent_b": 1980,
+  "witnesses": 32
+}

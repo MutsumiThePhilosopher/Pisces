@@ -1,0 +1,86 @@
+{
+  "arms": {
+    "other_lane": {
+      "booked": 5,
+      "captured": [
+        820,
+        128
+      ],
+      "latest": [
+        820,
+        128
+      ],
+      "shown": [
+        820,
+        128
+      ],
+      "signed_readback": [
+        820,
+        128
+      ]
+    },
+    "rebound": {
+      "booked": 5,
+      "captured": [
+        820,
+        128
+      ],
+      "latest": null,
+      "shown": null,
+      "signed_readback": null
+    },
+    "refreshed": {
+      "booked": 5,
+      "captured": [
+        780.0,
+        740
+      ],
+      "latest": [
+        780.0,
+        740
+      ],
+      "shown": [
+        780.0,
+        740
+      ],
+      "signed_readback": [
+        780.0,
+        740
+      ]
+    },
+    "same_need_changed": {
+      "booked": 5,
+      "captured": [
+        820,
+        128
+      ],
+      "latest": [
+        780.0,
+        740
+      ],
+      "shown": null,
+      "signed_readback": null
+    },
+    "steady": {
+      "booked": 4,
+      "captured": [
+        820,
+        128
+      ],
+      "latest": [
+        820,
+        128
+      ],
+      "shown": [
+        820,
+        128
+      ],
+      "signed_readback": [
+        820,
+        128
+      ]
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}

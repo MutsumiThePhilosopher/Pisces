@@ -1,0 +1,12 @@
+test_other_lane (experiments.self_model.output_view_trials.OutputViewTrials.test_other_lane) ... ok
+test_rebound (experiments.self_model.output_view_trials.OutputViewTrials.test_rebound) ... ok
+test_refreshed (experiments.self_model.output_view_trials.OutputViewTrials.test_refreshed) ... ok
+test_same_need_changed (experiments.self_model.output_view_trials.OutputViewTrials.test_same_need_changed) ... ok
+test_steady (experiments.self_model.output_view_trials.OutputViewTrials.test_steady) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 130.030s
+
+OK
+Reaped 35 adopted children
+elapsed=130.979 user=0.003 sys=0.000

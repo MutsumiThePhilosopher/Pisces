@@ -1,0 +1,10 @@
+test_high_unprojected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_high_unprojected) ... ok
+test_low_projected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_low_projected) ... ok
+test_low_unprojected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_low_unprojected) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 201.547s
+
+OK
+Reaped 58 adopted children
+elapsed=202.872 user=0.004 sys=0.000

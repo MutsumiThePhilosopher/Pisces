@@ -1,0 +1,28 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+site=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv PYTHONPATH "$site" --setenv OPENBLAS_NUM_THREADS 1 \
+  --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 -- /bin/bash -euo pipefail -c '
+    python=$1
+    sha256sum -c --quiet SHA256SUMS
+    "$python" -B -c "import numpy, gymnasium; assert (numpy.__version__, gymnasium.__version__) == (\"2.3.5\", \"1.1.1\")"
+    out=/mnt/result
+    printf "freeze %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/ps06_scenario_routes.py --phase freeze --model models/routes.npz --out "$out" --commitment evidence/holdout.commit
+    printf "predict %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/ps06_scenario_routes.py --phase predict --model models/routes.npz --out "$out" --commitment evidence/holdout.commit --seed-file evidence/holdout.seed
+    printf "settle %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/verify_ps06_scenario_routes.py "$out" --model models/routes.npz --seed-file evidence/holdout.seed
+    "$python" -B nc/ni/ps06_scenario_routes.py --phase seal --model models/routes.npz --out "$out"
+    "$python" -B nc/ni/audit_ps06_scenario_routes.py "$out"
+    "$python" -B compare.py "$out" evidence/stable-signature.json
+    cmp "$out/verified.json" evidence/verified.json
+    cmp "$out/audit.json" evidence/audit.json
+  ' _ "$python"; } > "$root/rebuild/cold.log" 2> "$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"
