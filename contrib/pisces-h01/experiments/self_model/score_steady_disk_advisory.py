@@ -30,7 +30,7 @@ def score(rows):
             ),
             initial_offer=row["reserved"][0] == {"request": origin["request"], "notice": low["ref"]},
             first_admission=(
-                origin["presented"] and origin["accounting"] == "known" and origin["calls"] == 1
+                origin["presented"] and origin["accounting"] == "known" and origin["actions"] == 1
                 and wire == {"request": origin["request"], "notice": low["ref"]}
                 and len(row["reserved"]) == 1 if steady else
                 not origin["presented"] and origin["accounting"] == "withdrawn" and origin["calls"] == 0
