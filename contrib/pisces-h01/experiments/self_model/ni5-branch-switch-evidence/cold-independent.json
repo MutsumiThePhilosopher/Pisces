@@ -1,0 +1,63 @@
+{
+  "forecasts_before_execution": true,
+  "native_children": 2220,
+  "rejected_controls": [
+    "signal",
+    "hit",
+    "unbilled_refill"
+  ],
+  "waves": 740,
+  "windows": 120,
+  "worlds": {
+    "packages": {
+      "correct_refill": {
+        "added_bytes": 15338.566666666668,
+        "added_reads": 9.7
+      },
+      "engineering": {
+        "blind": "PASS",
+        "static": "PASS"
+      },
+      "menu_changes": 38,
+      "static": {
+        "combined_bytes": -0.005086455359562055,
+        "combined_reads": 0.02993006993006993,
+        "foreground_bytes": -0.00047637445870694185,
+        "foreground_reads": 0.08419580419580419
+      },
+      "strict": "FAIL",
+      "zero_count": {
+        "combined_bytes": 0.04353631957638595,
+        "combined_reads": -0.04354312354312354,
+        "foreground_bytes": 0.07559942788378765,
+        "foreground_reads": -0.1862937062937063
+      },
+      "zero_menu_changes": 0
+    },
+    "stdlib": {
+      "correct_refill": {
+        "added_bytes": 15602.583333333334,
+        "added_reads": 3.8333333333333335
+      },
+      "engineering": {
+        "blind": "FAIL",
+        "static": "FAIL"
+      },
+      "menu_changes": 36,
+      "static": {
+        "combined_bytes": -0.029047413159522157,
+        "combined_reads": 0.034299968818210166,
+        "foreground_bytes": -0.011829416740566723,
+        "foreground_reads": 0.10601808543810415
+      },
+      "strict": "FAIL",
+      "zero_count": {
+        "combined_bytes": 0.07910946125275349,
+        "combined_reads": -0.00966635484876832,
+        "foreground_bytes": 0.12455137624789575,
+        "foreground_reads": -0.1322107888992828
+      },
+      "zero_menu_changes": 0
+    }
+  }
+}

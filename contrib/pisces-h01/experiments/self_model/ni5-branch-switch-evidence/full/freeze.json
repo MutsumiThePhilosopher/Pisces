@@ -1,0 +1,112 @@
+{
+  "cfg": {
+    "archive_bytes": 64,
+    "atomic_blend": {
+      "packages": 0.0,
+      "stdlib": 0.15
+    },
+    "background_price": 0.3333333333333333,
+    "base": "NI5-Byte-Guard-v1.json",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 684803,
+    "capacity_quantum": 32,
+    "design": "Reuse the immutable public six-operation inventory, pair receipts and 64 B frozen triple posterior. The real return value of a native anchor operation contributes to a public numeric branch choice. The same anchor is run twice on the same value with opposite public orientations, causing distinct downstream native operation pairs where available. The third child runs an altered anchor parameter. The actual branch and resulting imports are unavailable to the cache allocator before its plan is locked. A branch-aware allocator averages the aligned catalog distributions of the two known alternative compositions under each numerical history hypothesis. Prior-only, swap, frozen, shuffle, literal, empty, same-history default-only and static zero byte/count/scalar guard arms have the same schedule, numeric slots, source identities and 32 KiB logical payload. Three isolated children share one prewarm. No prefetched body is retained across waves.",
+    "fallback_weights": [
+      0,
+      3000,
+      8000,
+      12000,
+      20000,
+      32000,
+      64000,
+      128000
+    ],
+    "gates": "Each environment must reach at least 80 percent actual source-read-set divergence on the controlled opposite-branch pair. Score positive read savings against each zero, swap and shuffle on both front axes with the inherited five-point gate, paired lower bound positive and all three seed directions positive. Same-capacity literal uses the inherited 2.5 point noninferiority margin. Separately test branch-aware versus same-posterior default-only: one of the two primary read axes improving with positive lower bound and positive seed directions, remaining front and total axes noninferior at 2.5 points. Treat combined costs, exact observed conditional-demand frontier and default-only forecast calibration separately. Original strict, true seven-day, production and PS06 are distinct.",
+    "index_bytes": 8,
+    "inventory_limit": 96,
+    "minimum_branch_divergence": 0.8,
+    "minimum_gain": 0.05,
+    "noninferior_margin": 0.025,
+    "payload_budget": 32768,
+    "posterior_sharpness": 30,
+    "probe_limit": 24,
+    "requests_per_wave": 3,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "selected_policy": {
+      "packages": {
+        "bytes_per_read": 12000,
+        "price": 0
+      },
+      "stdlib": {
+        "bytes_per_read": 64000,
+        "price": 0
+      }
+    },
+    "stage_price": 1.0,
+    "study": "NI5-Conditional-Demand-v1",
+    "target_variants": [
+      9109
+    ],
+    "traced_roots": {
+      "packages": [
+        "pydantic",
+        "pydantic_core",
+        "annotated_types",
+        "typing_inspection",
+        "yaml",
+        "packaging",
+        "yarl",
+        "multidict",
+        "propcache",
+        "dateutil",
+        "attrs",
+        "attr"
+      ],
+      "stdlib": [
+        "decimal",
+        "fractions",
+        "numbers",
+        "statistics",
+        "sqlite3",
+        "plistlib",
+        "xml",
+        "email",
+        "configparser",
+        "tomllib"
+      ]
+    },
+    "worlds": {
+      "packages": [
+        "model",
+        "yaml",
+        "requirement",
+        "address",
+        "calendar",
+        "record"
+      ],
+      "stdlib": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics",
+        "mail",
+        "configuration"
+      ]
+    }
+  },
+  "code": {
+    "NI5-Branch-Switch-v1.json": "a8780d26e68065894f3eef19d87d2320ad4e65c1f1e3480fe037c98c0a51652c",
+    "ni5_branch_switch.py": "34012c47bd2798b7454bf63f45f4ff39c5232632d02d2cfe84af5f43c6a5e5c1",
+    "ni5_branch_switch_worker.py": "d8fd11a20173e8f6876f5052fcfb57b63562c9f7cb227a9e53fa09872f3232ae",
+    "verify_ni5_branch_switch.py": "0205e536df543933c1e47a353fffedea7c8e70e969ca8cc3aabb97acfea875f7"
+  },
+  "inherited": {
+    "action-lock.json": "12d7d88609fa5af0b2b60658ede391af52d46d8e95e590933cbeb2f3169a50e4",
+    "forecasts.jsonl.gz": "61eed89a782b8db8444350e8db1960070ef75d5f0cf9b6a650c941a8e7d0bf7e",
+    "freeze.json": "11b1feffd94079d6f48e23713e0257d2d8fa54f9e82b4544b912ec33eb3c1e0f"
+  }
+}

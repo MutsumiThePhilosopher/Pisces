@@ -1,0 +1,22 @@
+{
+  "byte_equal": [
+    "cold-subset.json",
+    "freeze.json",
+    "links.json",
+    "menus.jsonl.gz",
+    "native.jsonl.gz"
+  ],
+  "cpu_measurements": {
+    "pack_cpu_ns": {
+      "cold": 30359950,
+      "original": 11110359
+    },
+    "unpack_cpu_ns": {
+      "cold": 13513007,
+      "original": 5263311
+    }
+  },
+  "verified_cold_sha256": "21ff8a8b08ff153c7f13d6986ff46d153af922d306a1c6500e8e2aff301142d1",
+  "verified_equal_without_cpu_time": true,
+  "verified_source_sha256": "974b01b92a072733394699f8c734c425ba584231037c4ca7d34eb3d37a5afbb7"
+}
