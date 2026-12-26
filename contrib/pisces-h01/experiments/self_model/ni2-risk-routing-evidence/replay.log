@@ -1,0 +1,8 @@
+0 5 96 paired forecasts
+1 5 96 paired forecasts
+0 6 96 paired forecasts
+1 6 96 paired forecasts
+384 layout pairs 94840 native actions {'readouts': 20, 'active_b': 432}
+MATCH verified.json
+MATCH forecasts.jsonl.gz
+MATCH worlds.jsonl.gz
