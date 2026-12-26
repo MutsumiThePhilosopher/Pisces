@@ -42,7 +42,10 @@ class OutputCostFixture(FilePublicationFixture):
                                         extra=(alternate,), scheduling=schedule) as (j, history, g, provider):
                 threads = Threads(j)
                 quiet = threads.open("Review an unresolved observation")
-                setup(j, quiet)
+                if required.get("optional_nominee", True):
+                    setup(j, quiet)
+                else:
+                    threads.transition(quiet, 1, "archived", "no optional nominee for this control")
                 task = threads.open("Explicit operator task")
                 threads.transition(task, 1, "dormant", "await operator input")
                 choices = g.grant.choices("codex", "monolith")
@@ -57,6 +60,13 @@ class OutputCostFixture(FilePublicationFixture):
                 def advisories(data):
                     return [card for card in data.get("image_workspace", ()) if card["kind"] == "self_regulation"]
 
+                def self_view(data):
+                    view = data.get("h02_state", {})
+                    ref = view.get("source")
+                    refs = parents(j.events[ref], j.detail(ref)) if ref in j.events else []
+                    return dict(source=ref, refs=refs,
+                                conflict=view.get("self_snapshot", {}).get("output_estimate_conflict"))
+
                 async def respond(packet, _activity, wire):
                     data = continuity(wire)
                     if data["thread"] == history:
@@ -67,11 +77,12 @@ class OutputCostFixture(FilePublicationFixture):
                         script = f"printf %s {value} > {relative}\nFINAL='Verified local result.'"
                         selected_packets.append(dict(request=packet.envelope["request"],
                             operator_seen=any(delta["content"] == marker for delta in data["deltas"]),
-                            advisories=advisories(data)))
+                            advisories=advisories(data), self_view=self_view(data)))
                     else:
                         output = 100
                         script = "FINAL='Optional review complete.'"
-                        optional_packets.append(dict(thread=data["thread"], advisories=advisories(data)))
+                        optional_packets.append(dict(thread=data["thread"], advisories=advisories(data),
+                                                     self_view=self_view(data)))
                     return bound_receipt(packet, "completed", effective=packet.envelope["effort"],
                                          activity=uuid4(), response=bash(script),
                                          usage=dict(in_tok=120, out_tok=output), retries=0)
@@ -107,6 +118,12 @@ class OutputCostFixture(FilePublicationFixture):
                                     left=g.ledger.remaining(), choices=choices)
                     await board.update()
                     selected = elected_regulation(board)
+                    board_row = j.get("cursor", "board", required=True)
+                    board_facts = j.detail(board_row.ref)["facts"]
+                    attention = dict(ref=board_row.ref, pressure=board_row.data["pressure"],
+                                     cap=board_row.data["cap"], budget=board_row.data["budget"],
+                                     ranked=[{key: rank[key] for key in ("kind", "score", "reason")}
+                                             for rank in board_facts["ranked"]])
 
                     async def opportunity():
                         await owner.opportunity()
@@ -148,7 +165,7 @@ class OutputCostFixture(FilePublicationFixture):
                             if datum["facts"].get("self_regulation") == "defer_optional":
                                 defer.append(dict(ref=ref, refs=parents(j.events[ref], datum),
                                                   need=datum["facts"]["need"]))
-                    trace = dict(arm=arm, before=measured, training=receipts, actual=settled(held),
+                    trace = dict(arm=arm, before=measured, training=receipts, actual=settled(held), attention=attention,
                                  elected=selected.data["content"] if selected else None,
                                  election_ref=selected.ref if selected else None,
                                  optional=optional, optional_thread=quiet, defer=defer,

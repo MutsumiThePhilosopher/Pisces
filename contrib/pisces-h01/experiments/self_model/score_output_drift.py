@@ -5,12 +5,13 @@ from pathlib import Path
 
 
 PROTOCOL = json.loads(Path(__file__).with_name("output-drift-protocol.json").read_text())
+CAPACITY = json.loads(Path(__file__).with_name("output-drift-capacity-protocol.json").read_text())
 CONFLICT = "output_estimate_conflict"
 
 
-def score(path):
+def score(path, protocol=PROTOCOL):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
-    arms, limits = PROTOCOL["arms"], PROTOCOL["limits"]
+    arms, limits = protocol["arms"], protocol["limits"]
     if sorted(r["arm"] for r in rows) != sorted(arms):
         raise ValueError("expected all five preregistered drift arms")
     results, failures = {}, []
@@ -39,12 +40,13 @@ def score(path):
                                    upper=cap, refs=cited) and set(cited) <= set(before["refs"])
               and before["latest"] == latest, "estimate or latest measurement lacks signed pre-outcome evidence")
         expected_need = expected["need"]
-        election = expected_need if name != "no_broadcast" else None
+        election = expected_need if expected.get("elect", name != "no_broadcast") else None
         defer = expected["defer"]
+        start_optional = not defer and expected.get("optional_nominee", True)
         check(before["demand"] == expected_need
               and (row["elected"]["data"]["need"] if row["elected"] else None) == election,
               "H02 classification or H03 selection differs")
-        check(row["optional"] == (None if defer else row["optional_thread"])
+        check(row["optional"] == (row["optional_thread"] if start_optional else None)
               and len(row["defer"]) == int(defer)
               and all(row["election_ref"] in decision["refs"] for decision in row["defer"]),
               "optional work did not follow the selected advice")
@@ -64,6 +66,19 @@ def score(path):
                 "conflicting measurement was not signed and delivered as a non-deferring advisory")
         else:
             check(not conflicts, "unexpected conflict broadcast")
+        if protocol is CAPACITY and expected_need == CONFLICT:
+            body = dict(estimated_output_tokens=dict(point=estimate["point"], upper=cap),
+                        recent_output_tokens=newest["amount"])
+            first_view = all_packets[0]["self_view"] if all_packets else {}
+            check(first_view.get("conflict") == body and newest["ref"] in first_view.get("refs", ()),
+                  "first native request lacks the current H02 conflict evidence")
+            attention = row["attention"]
+            check(attention["cap"] == 3 and attention["budget"] == 1200, "workspace allowance changed")
+            if name in ("rebound", "sustained_drop"):
+                check(any(r["kind"] == "common_reflection" and r["reason"] in ("selected", "retained")
+                          for r in attention["ranked"])
+                      and any(r["kind"] == "common_self_regulation" and r["reason"] == "token_limit"
+                              for r in attention["ranked"]), "bounded workspace did not preserve the grounded proposal")
         publications = row["publications"]
         verified = (row["target"] == row["dispatched"] and len(publications) == 1
                     and all(p["state"] == "finished" and p["attempts"] == p["files"] == 1 for p in publications)
@@ -71,7 +86,7 @@ def score(path):
                     and row["independent_after"]["detail"]["value"] == "verified"
                     and row["independent_after"]["producer"] == "observer")
         check(verified, "explicit action or independent readback failed")
-        calls = len(history) + 1 + int(not defer)
+        calls = len(history) + 1 + int(start_optional)
         check(row["later"] is None and row["calls"] == row["after_stop"] == calls
               and row["cap"] == limits["permits"] and row["remaining"] == row["cap"] - calls
               and row["authority_unchanged"] and row["signed_replay_matches"] and row["external_requests"] == 0,
@@ -90,7 +105,8 @@ def score(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trace", type=Path)
+    parser.add_argument("--capacity", action="store_true")
     args = parser.parse_args()
-    result = score(args.trace)
+    result = score(args.trace, CAPACITY if args.capacity else PROTOCOL)
     print(json.dumps(result, indent=2, sort_keys=True))
     raise SystemExit(result["engineering"] != "PASS")

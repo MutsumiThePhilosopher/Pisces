@@ -1,0 +1,19 @@
+{
+  "schema": "pisces.self-model.output-drift-capacity/1",
+  "failed_candidate": "2daf13047fcd95cbac6022f6fa565853c22800b0",
+  "limits": {"permits": 6, "remaining_at_prediction": 3, "output_cap": 1024, "high_fraction": 0.75},
+  "arms": {
+    "stable_high": {"configuration": "full", "past": [820, 900, 850], "holdout": 860, "estimate": 850, "need": "observed_high_output_cost", "defer": true, "elect": true},
+    "sustained_drop": {"configuration": "full", "past": [820, 900, 128], "holdout": 116, "estimate": 820, "need": "output_estimate_conflict", "defer": false, "elect": false},
+    "rebound": {"configuration": "full", "past": [820, 900, 128], "holdout": 918, "estimate": 820, "need": "output_estimate_conflict", "defer": false, "elect": false},
+    "no_broadcast": {"configuration": "no_broadcast", "past": [820, 900, 128], "holdout": 116, "estimate": 820, "need": "output_estimate_conflict", "defer": false, "elect": false},
+    "normal_low": {"configuration": "full", "past": [120, 160, 140], "holdout": 150, "estimate": 140, "need": null, "defer": false, "elect": false},
+    "no_competing_nominee": {"configuration": "full", "past": [820, 900, 128], "holdout": 116, "estimate": 820, "need": "output_estimate_conflict", "defer": false, "elect": true, "optional_nominee": false}
+  },
+  "criteria": [
+    "Keep the original intervention, signed accounting and action criteria. The first implementation failed the original engineering score because the high-priority conflict consumed space needed by the grounded optional proposal. Retain that failure.",
+    "With the original bounded workspace, the lower-priority conflict must leave the existing grounded reflection eligible. The rank receipt must show the conflict lost to the token limit without increasing that limit. The next native request carries the estimate and opposing measurement through the ordinary, same-scope H02 snapshot. No replacement board is allowed.",
+    "Without a competing optional nominee, the genuine H03 conflict wins under the same workspace limits, is carried on the actual explicit request, and grants no effect authority. Suppressing the H03 input must not suppress H02 self observation.",
+    "Score held-out classification errors and preserve the negative rebound. All explicit tasks must still have one independently verified publication."
+  ]
+}
