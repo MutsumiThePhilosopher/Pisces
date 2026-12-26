@@ -14,6 +14,7 @@ from pisces_h01.continuity.dynamics_view import present
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.stage import verified_publication
+from pisces_h01.continuity.threads import Threads
 
 from .replay import ResearchFixture, config, write
 
@@ -59,31 +60,32 @@ class ShellViewTrials(ResearchFixture):
         async with self.environment(mode, calls=8, scheduling=scheduling) as (j, target, g, provider):
             grant = g.grant.fingerprint
             provider.respond = respond
+            witness = Threads(j).open("Observe capability without committing the active test workset")
 
             def sample():
                 self.clock.advance(PLAN["sample_step_ms"])
                 self.assertIsNotNone(g.dynamics.tick())
                 return j.get("cursor", g.dynamics.id, required=True)
 
-            def current():
-                result = present(g, target, ["synthetic"], include_self=True)
+            def current(thread):
+                result = present(g, thread, ["synthetic"], include_self=True)
                 return available(result[0] if result else None)
 
             cursor = sample()
-            before = current()
+            before = current(target)
             async with Host(g, self.native) as host:
                 if arm == "attach_before_sample":
                     cursor = sample()
                 model = cursor.data.get("self_model")
                 signed = model["actions"]["local_shell"]["available"] if model else "absent"
                 attached = host.permitted("monolith")
-                compiled = current()
+                compiled = current(target)
                 result = await host.step(target)
                 self.assertEqual(len(sent), 1, result.errors)
                 with self.open() as runtime:
                     ref = runtime.probe(output.name, "value")
                     observation = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
-            after = current()
+            after = current(witness)
             await g.control("stop", "monolith")
             with self.assertRaises(Rejected) as denied:
                 await host.step(target)
