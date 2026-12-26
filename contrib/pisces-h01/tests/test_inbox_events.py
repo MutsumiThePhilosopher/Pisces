@@ -3,7 +3,7 @@ import asyncio
 import json
 from dataclasses import asdict, replace
 
-from continuity_fixture import AsyncCase, invoke
+from continuity_fixture import AsyncCase, invoke, message
 import test_managed_direct as direct
 from test_managed_messages import info, outbound
 from test_managed_native import bash
@@ -84,15 +84,19 @@ class InboxEvents(AsyncCase):
                 await dm.poll()
                 self.post(second)
                 await dm.poll()
+                await g.inbox.receive(message(t, 1, "Unverified instrument report"))
                 self.assertFalse(p.calls)
                 self.assertEqual((await host.step(t)).finish, "local_final")
                 other = Threads(j).open("A different subject")
                 self.assertEqual((await host.step(other)).finish, "local_final")
                 self.assertEqual(len(inputs), 2)
                 packet, data = inputs[0]
-                self.assertEqual([x["content"] for x in data["deltas"]], [first, second])
-                self.assertEqual([x["received_version"] for x in data["deltas"]], [1, 2])
-                self.assertEqual(len(packet.manifest["shown"]), 2)
+                self.assertEqual([x["content"] for x in data["deltas"]], [first, second, "Unverified instrument report"])
+                evidence = dict(speaker="verified_pair", first_person_claims="self_report",
+                                external_verification=False, archive_miss_is_refutation=False)
+                self.assertEqual([x.get("received_version") for x in data["deltas"]], [1, 2, None])
+                self.assertEqual([x.get("evidence") for x in data["deltas"]], [evidence, evidence, None])
+                self.assertEqual(len(packet.manifest["shown"]), 3)
                 self.assertIn("paired_messages", data["orientation"])
                 self.assertNotIn("communication", data)
                 self.assertNotIn("first_reply", packet.manifest)
@@ -105,6 +109,7 @@ class InboxEvents(AsyncCase):
                 self.assertEqual([x["received"] for x in history["exchanges"]], [second, first])
                 self.assertTrue(all(x["kind"]=="received_event" and not x["parts"]
                                     for x in history["exchanges"]))
+                self.assertEqual([x["evidence"] for x in history["exchanges"]], [evidence, evidence])
                 self.assertFalse(recall(j, g.grant, hashed("different"))[0]["exchanges"])
                 query = dict(kind="native", source="conversation", query="South pier")
                 found, sources = native_recall.native(g, p.profile, query)
@@ -250,6 +255,11 @@ class InboxEvents(AsyncCase):
                 p.respond = model
                 await host.step(t)
                 self.assertEqual([x["content"] for x in messages[0]["deltas"]], ["New course"])
+                self.assertEqual(messages[0]["deltas"][0]["evidence"]["first_person_claims"], "self_report")
+                await host.step(t)
+                withdrawn = [row for frame in messages[1:] for row in frame["deltas"]]
+                self.assertEqual([row["phase"] for row in withdrawn], ["deleted"])
+                self.assertNotIn("evidence", withdrawn[0])
                 self.assertFalse(recall(j, g.grant, g.compiler.pair_digest)[0]["exchanges"])
                 self.assertEqual(len(retired_steps(j)), 2)
                 query = dict(kind="native", source="conversation")

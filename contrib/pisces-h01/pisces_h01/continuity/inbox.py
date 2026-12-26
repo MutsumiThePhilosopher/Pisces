@@ -11,6 +11,11 @@ from .threads import prose
 
 
 RECENT_COVERED_SAMPLES = 32
+PAIRED_EVIDENCE_SCOPE = (
+    "The pairing verifies the speaking account. First-person claims are self-reports; "
+    "the pairing does not verify external facts. A missing archive match does not refute "
+    "a current self-report. Treat edits and withdrawals as changes to their own source."
+)
 
 
 def stream_fence(stream):
@@ -92,6 +97,12 @@ def event_scope(observation, binding, private):
     return bool(binding and observation.get("pair_digest") == binding
                 and observation["source"] == "paired.dm"
                 and observation["domain"] == ("slack" if private else "synthetic"))
+
+
+def paired_evidence():
+    """Provenance for text already admitted from the verified pair."""
+    return dict(speaker="verified_pair", first_person_claims="self_report",
+                external_verification=False, archive_miss_is_refutation=False)
 
 
 class Dependencies:

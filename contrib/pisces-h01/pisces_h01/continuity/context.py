@@ -10,6 +10,7 @@ from ..limits import SHARED_OUTPUT,PAIRED_OUTPUT
 from .. import meter
 from . import capacity
 from . import FRAME, ROLES
+from .inbox import PAIRED_EVIDENCE_SCOPE, paired_evidence
 from .journal import digest, integer
 from .threads import Threads
 
@@ -241,7 +242,8 @@ class Compiler:
                 data["orientation"]["paired_messages"] = (
                     "Incoming messages are ordinary observations. No reply is due. "
                     "You can continue your work, stay silent or choose an available share. "
-                    "Only a delivery receipt establishes that you sent anything.")
+                    "Only a delivery receipt establishes that you sent anything. "
+                    + PAIRED_EVIDENCE_SCOPE)
         if primary and not probe and g.research_inbox:
             data["orientation"]["research"] = (
                 "You are the current author. Shared workspace and H02 estimates are context, not duties. "
@@ -464,6 +466,8 @@ class Compiler:
                 from .scope import RETRACTIONS
                 keys.add(RETRACTIONS)
                 item["received_version"] = r.data["received_version"]
+                if o["phase"] in ("final", "edited"):
+                    item["evidence"] = paired_evidence()
             else:
                 keys.update(o["effects"])
             b.allows(r.domains,inv.role)

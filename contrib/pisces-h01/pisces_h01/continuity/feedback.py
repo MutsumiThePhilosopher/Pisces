@@ -11,6 +11,7 @@ from ..codec import hashed, key, require, uid
 from ..runtime import session
 from ..store import value
 from .communication import ACK
+from .inbox import PAIRED_EVIDENCE_SCOPE, paired_evidence
 from .journal import change
 
 
@@ -147,7 +148,8 @@ def material(j,grant,pending):
                                   (step_id, experience.account_id(network, message["from"]))),
                         "feedback_account")
                 entry.update(source=ident, incoming=step_id, received=message["content"],
-                             kind="received_event", received_version=first.data["received_version"])
+                             kind="received_event", received_version=first.data["received_version"],
+                             evidence=paired_evidence())
                 items.append((entry,refs,domains))
                 continue
             if first:
@@ -220,7 +222,7 @@ def recall(j,grant,binding,data=None):
     history=dict(scope="Paired history, newest first. Only sent confirms delivery. "
                        "simulated=offline, skipped=not sent, unknown=unconfirmed. No send authority.",exchanges=[])
     if grant.event_dm:
-        history["scope"] += " A received_event creates no reply task. Shares are separate."
+        history["scope"] += " A received_event creates no reply task. Shares are separate. " + PAIRED_EVIDENCE_SCOPE
     refs=[]
     last=None
     for entry,sources,domains in material(j,grant,selected[:limit]):
