@@ -1,0 +1,17 @@
+{
+  "baseline": "8dacbc13409918cc0fd5c02ad1bfbab8016e6222",
+  "scope": "One signed synthetic native owner, actual desktop socket and PTY, actual local Shell Broker, fixed offline provider. No browser, paid model or live identity.",
+  "scenarios": {
+    "permitted_thread": {"desktop_available": true, "desktop_attachment": "attached", "desktop_authorization": "current_thread", "scope": "historical_estimate_not_permission"},
+    "other_thread": {"desktop_available": false, "desktop_attachment": "attached", "desktop_authorization": "other_thread", "scope": "historical_estimate_not_permission"},
+    "revoked_before_sample": {"shows_stale_available": false, "has_h02": true},
+    "revoked": {"desktop_available": false, "desktop_attachment": "attached", "desktop_authorization": "none", "scope": "historical_estimate_not_permission"},
+    "operator_guard_reset": {"desktop_available": false, "desktop_attachment": "attached", "desktop_authorization": "none", "scope": "historical_estimate_not_permission"},
+    "device_disconnected": {"desktop_available": false, "desktop_attachment": "attached", "desktop_authorization": "current_thread", "scope": "historical_estimate_not_permission"},
+    "replacement": {"desktop_available": true, "desktop_attachment": "attached", "desktop_authorization": "current_thread", "scope": "historical_estimate_not_permission"},
+    "readback": {"revoked_desktop_unchanged": true, "revoked_dispatch_code": 125, "file_readback": "continued", "local_actions": 1, "local_attempts": 1, "journal_replay": true},
+    "normal_pause": {"no_new_h02": true, "no_new_calls": true, "no_new_actions": true}
+  },
+  "ablation": "Run the identical readback panel on the parent before correction, where the runtime's actual desktop dispatch gate remains enforced but H02 reports attachment as availability.",
+  "cold_rebuild": "Reproduce the corrected nine scenarios from an independent clean local clone. Assertions are evaluated by a scorer that never imports the candidate."
+}
