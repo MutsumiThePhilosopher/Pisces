@@ -1,0 +1,12 @@
+{
+  "budget": {
+    "authorized_peak_micro_cny": 30000000,
+    "pilot_peak_micro_cny": 491520,
+    "prior_dispatched_peaks_micro_cny": 29491200
+  },
+  "delta_sha256": "5d1b0d22ca3c18d1db900997f74ef0f12f175db56da4cb787c51375eb631d64f",
+  "opened_utc": "2026-12-26T11:06:51Z",
+  "release": "569b1b7a4a99fb9babc596d9357a4150f855f3f8",
+  "release_sha256": "7145e8a91fbdb0dc18d690b0b7af81db8d5a06105b7f838f5d0fd741c0d63765",
+  "source": "4e5993023ce2cc51049cb2b6f7c0c0a9157e1949"
+}
