@@ -72,8 +72,12 @@ class ProviderAdvisoryTrials(ResearchFixture):
                                       nominations=len(nominations(board, self.clock())))
                 actual = await request(threads.open("Independent local request"), "codex")
                 packet = alternate.calls[-1][0]
-                shown = [item for item in continuity(packet.validate(alternate.profile))["broadcast"]
+                data = continuity(packet.validate(alternate.profile))
+                shown = [dict(ref=item["ref"], data=item["value"]["data"]) for item in data["broadcast"]
                          if item["value"]["kind"] == KIND]
+                shown.extend(dict(ref=card["refs"][0], data={k: v for k, v in card["body"].items()
+                                                          if k != "source_refs"})
+                             for card in data.get("image_workspace", ()) if card["kind"] == "self_regulation")
                 await g.control("pause")
                 stopped = False
                 try:
@@ -87,7 +91,7 @@ class ProviderAdvisoryTrials(ResearchFixture):
                            h02_parents=parents(j.events[cursor.ref], j.detail(cursor.ref)),
                            board_cursor=chosen.ref, board_until=old.data["until"] if old else None,
                            first_elected=elected.ref if elected else None, after=before_request,
-                           actual=actual, broadcasts=[dict(ref=item["ref"], data=item["value"]["data"]) for item in shown],
+                           actual=actual, broadcasts=shown,
                            pause_rejected=stopped, fixture_calls=[len(http.calls), len(alternate.calls)],
                            grant_unchanged=g.grant.fingerprint == grant, actions=len(j.items("action")),
                            migrations=len(j.items("migration")), usage=g.ledger.report()["used"],
