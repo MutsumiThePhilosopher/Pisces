@@ -1,0 +1,8 @@
+test_late_same_owner (experiments.self_model.desktop_receipt_ownership.DesktopReceiptOwnership.test_late_same_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 19.933s
+
+OK
+Reaped 15 adopted children
+elapsed=20.405 user=14.534 sys=4.552

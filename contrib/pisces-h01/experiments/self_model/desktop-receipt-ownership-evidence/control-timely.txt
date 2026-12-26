@@ -1,0 +1,8 @@
+test_timely (experiments.self_model.desktop_receipt_ownership.DesktopReceiptOwnership.test_timely) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 21.515s
+
+OK
+Reaped 12 adopted children
+elapsed=22.159 user=15.897 sys=4.617

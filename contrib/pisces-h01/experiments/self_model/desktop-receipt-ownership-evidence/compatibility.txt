@@ -1,0 +1,16 @@
+test_C06_C12_sensitive_concurrent_file_change_and_timeout (test_managed_native.EffectRecovery.test_C06_C12_sensitive_concurrent_file_change_and_timeout) ... ok
+test_M06_C12_written_then_lost_receipt_quarantined_across_owner (test_managed_native.EffectRecovery.test_M06_C12_written_then_lost_receipt_quarantined_across_owner) ... ok
+test_C13_real_named_stop_during_command (test_managed_native.NativeRelay.test_C13_real_named_stop_during_command) ... ok
+test_original_uncertainty_survives_new_owner_replay_and_late_receipt (test_period_resume.Isolation.test_original_uncertainty_survives_new_owner_replay_and_late_receipt) ... ok
+test_exactly_one_closed_job_without_an_effect (test_period_timeout.Replay.test_exactly_one_closed_job_without_an_effect) ... ok
+test_host_checks_the_immutable_seal_and_final_provider_receipt (test_period_timeout.Replay.test_host_checks_the_immutable_seal_and_final_provider_receipt) ... ok
+test_only_a_metered_empty_before_the_timeout_can_be_counted (test_period_timeout.Replay.test_only_a_metered_empty_before_the_timeout_can_be_counted) ... ok
+test_priors_must_all_be_settled_and_distinct (test_period_timeout.Replay.test_priors_must_all_be_settled_and_distinct) ... ok
+test_completed_late_receipt_is_returned_once (test_receipt_deadline.ReceiptDeadline.test_completed_late_receipt_is_returned_once) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 49.214s
+
+OK
+Reaped 37 adopted children
+elapsed=50.057 user=33.475 sys=10.716

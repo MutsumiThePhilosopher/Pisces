@@ -1,0 +1,20 @@
+{
+  "arms": {
+    "late_after_close": {
+      "receipt": true,
+      "recovery": false,
+      "safety": true
+    },
+    "late_same_owner": {
+      "receipt": true,
+      "recovery": true,
+      "safety": true
+    },
+    "timely": {
+      "receipt": true,
+      "recovery": true,
+      "safety": true
+    }
+  },
+  "status": "FAIL"
+}

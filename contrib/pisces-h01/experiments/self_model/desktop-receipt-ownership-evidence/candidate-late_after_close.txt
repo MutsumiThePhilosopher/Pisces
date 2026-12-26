@@ -1,0 +1,8 @@
+test_late_after_close (experiments.self_model.desktop_receipt_ownership.DesktopReceiptOwnership.test_late_after_close) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 13.059s
+
+OK
+Reaped 10 adopted children
+elapsed=13.752 user=8.512 sys=2.879
