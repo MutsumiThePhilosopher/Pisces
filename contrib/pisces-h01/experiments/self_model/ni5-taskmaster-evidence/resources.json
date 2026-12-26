@@ -1,0 +1,13 @@
+{
+  "batch_bytes": 12288,
+  "closed": 285,
+  "cpu_s": 51.149563,
+  "external_model_calls": 0,
+  "fit_wall_s": 4.721948277001502,
+  "gpu": false,
+  "host_peak_kib": 261816,
+  "query_bytes": 90624,
+  "state_bytes_single": 64,
+  "wall_s": 50.27187155399588,
+  "worker_peak_kib": 261708
+}

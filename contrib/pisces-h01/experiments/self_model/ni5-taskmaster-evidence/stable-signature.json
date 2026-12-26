@@ -1,0 +1,14 @@
+{
+  "calibration.json": "529c9d620f2cb0107def7044b97ffb2362900d028dfcf5daf2d7f9ce606ec2c8",
+  "dev/forecasts": "e0d9bf5a215452325c0e98eb89b60c0a0163a02325b45b99acd922db87d7b93a",
+  "dev/labels": "d33f5ed789fade1b6bb7fd81c27addb7bfe83546109df4b1bdc083ba0d1b72f3",
+  "model-flights.npz": "548adb6126eda54286bbcb903b617bfe206e20e01fb2967d1630dc80c8e3df40",
+  "model-food-ordering.npz": "0d018a9153c9c94ecc73299d628e2ecb592e432809cf1b0938e2bf36471f7674",
+  "model-restaurant-search.npz": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0",
+  "model-ticket-api.npz": "97ffd01bea0237e9f54fa5cd9f0b58612cb5d0028cb3ec43faad958495435b1c",
+  "roster.json": "574acd4aa12520b6a282fd8e292873656b555fbcfd8dd76f3c05f3cebf11ab2c",
+  "test/forecasts": "1548e6597ec720ea4398822d64e24fa14e154644a8ed1eb91625fd63901e57c0",
+  "test/labels": "d428080cebc1739e2280538bc5655d267ea6f6d833b4b9f262347e1ccd64ecda",
+  "training.json": "d0a55744f395857189a2318bf55a7a9134aec5a6e7aa4c096e8096d978a13059",
+  "verified.json": "ef63a003d8cbde754d7830244888ec5867959de8a441f9f8a8e9a3249affcd05"
+}

@@ -1,0 +1,113 @@
+{
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Taskmaster-v1.json": "bf3341f26480a21a3ac4c82439288a2a2255bade2776ff75c0dc7c8be9e3fba0",
+    "nc/ni/causal_dialogue.py": "23c02683f612854f50363833b88941577751117d62f9e2cc67293f529cdad2e4",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_taskmaster.py": "f8258c740d4f11c516d28004213398e9034f1ce0aa1ec883c6f9c0c765841c0d",
+    "nc/ni/ni5_taskmaster_core.py": "5e01cb2f0d3545c760b03a5f0fcd6474129fcac8d9cea2451c58180785959030",
+    "nc/ni/ni5_taskmaster_data.py": "a3d67c656e2f3a8126e0c7c8dfb67f7bb1d2f501113f0f613fa1fb851b91127c",
+    "nc/ni/software_archive_impression.py": "b7a60f4a07db23310929415affb02bab3fe1bbb91063cf056aa98f680ca1fd66",
+    "nc/ni/verify_ni5_taskmaster.py": "85b7e1289d284f656bdecc9244243cd2cdd8b538f8561261c28e9085da56a912",
+    "nc/ni/verify_software_archive_impression.py": "cbcb3a1d3b66f93800faedaea66268978283e4f5a3ad804b1c75e6fa1d18e4ea"
+  },
+  "frozen_ns": 1798297412734980904,
+  "models": {
+    "flights": "548adb6126eda54286bbcb903b617bfe206e20e01fb2967d1630dc80c8e3df40",
+    "food-ordering": "0d018a9153c9c94ecc73299d628e2ecb592e432809cf1b0938e2bf36471f7674",
+    "restaurant-search": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0",
+    "ticket-api": "97ffd01bea0237e9f54fa5cd9f0b58612cb5d0028cb3ec43faad958495435b1c"
+  },
+  "protocol": {
+    "anchor": "At most one current USER turn per dialogue, chosen by deterministic hash among chronological candidates with an adjacent ASSISTANT on each side and at least four prior turns. Exclude the selected anchor if its already elapsed prefix lacks an older entity or API. Current text is the latest two turns before the label. Next utterance text, annotations and API data do not affect enrollment, donor selection, forecasts or model freeze for the held part. Deduplicate visible two-turn text and dialogue IDs across selected splits in train, development, test order.",
+    "batch": 32,
+    "blob_binding": "Compare each complete Git blob fingerprint against the upstream pinned contents tree. Store SHA-256 also.",
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 98427,
+    "cohort_limit_per_part": 448,
+    "corpus_scope": "TM-2 three independent spoken Wizard-of-Oz domains, predict first annotated assistant entity category or NONE before the assistant response. It is a transcript behavior label. The TM-3 panel predicts the first annotated API name or NONE, in written human-authored simulation. Tool executions and production are not claimed. TM-2 uses conversation-ID hash splits 60/20/20 with no target inspection. TM-3 shards 00/01 train, 02 development, 03/04 held-out; these are local pinned shards and not the official TSV split.",
+    "exact_brier_margin": 0.005,
+    "forecasters": "Inherited NI5 64 B four signed role-age sketches and eight residual corrections, exact four-lane receipts in the same 64 B, same-capacity shuffled, first-half frozen, zero, and matched swap. Train current-only hashed vocabulary head and regularized projected or exact history offsets on out-of-fold lexical predictions only. No external model or prompt. Compare calibrated baseline, exact and a single development-fitted temperature shared by all candidate counterfactuals. Class registries derive only from train; rare and unseen categories use OTHER.",
+    "gates": "Report separately by panel. Joint requires paired Brier gains >= 0.005 over matched-history swap, zero and equal-capacity shuffle, positive matched-conversation 95% lower bounds and all seed directions positive, with at least 80% matched coverage. Current-only calibration separately. For known positive next-turn choices report top-1 (+0.03 with positive lower bound), and exact receipt one-sided noninferiority separately. Film API and spoken annotation groups cannot substitute for one another. PS-06 remains independent. No actions emitted.",
+    "lexical_hash_width": 1024,
+    "matching": "Derange inside a panel on identical current structural matching keys when available, with all current bytes held constant in each intervention. A fixed coarser current key backfills singletons, reports its own coverage, and unmatched rows retain zero donor intervention effect. The turn-index band and the annotations of the two visible turns determine both key forms before target labels.",
+    "max_categories": 15,
+    "minimum_brier_gain": 0.005,
+    "minimum_known_actions": 40,
+    "minimum_match_share": 0.8,
+    "minimum_panel": 96,
+    "minimum_top_one_gain": 0.03,
+    "residual_penalty": 0.025,
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "source_commit": "d92cb6af3005f1dc09c39e75e7daf4a04905e00b",
+    "sources": {
+      "tm2/flights.json": "21c0317c583f3533e517a4e500aea7979de9e513",
+      "tm2/food-ordering.json": "1637d76fc83ad7bd20814f8c11b9462c77af1cfc",
+      "tm2/restaurant-search.json": "1a82c985f43d0e2390b1049e279352c6e523ce4c",
+      "tm3/data_00.json": "241858d11f15b3391780a7c766c31f36d92772ea",
+      "tm3/data_01.json": "805ba58fdc161734096cef763fdfb06fd0da716a",
+      "tm3/data_02.json": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+      "tm3/data_03.json": "78951e736da85065d0431cf8cb0746599e681b30",
+      "tm3/data_04.json": "bac3a49c247b24dd37d8d272acd811752e736aad"
+    },
+    "study": "NI5-Taskmaster-v1"
+  },
+  "roster": "574acd4aa12520b6a282fd8e292873656b555fbcfd8dd76f3c05f3cebf11ab2c",
+  "source": {
+    "tm2/flights.json": {
+      "bytes": 23029880,
+      "git_blob": "21c0317c583f3533e517a4e500aea7979de9e513",
+      "sha256": "86b37b5ae25f530fd18ced78800d30c3b54f7b34bb208ecb51842718f04e760b"
+    },
+    "tm2/food-ordering.json": {
+      "bytes": 5376675,
+      "git_blob": "1637d76fc83ad7bd20814f8c11b9462c77af1cfc",
+      "sha256": "0a042e566a816a5d0abebe6f7e8cfd6abaa89729ffc42f433d327df7342b12f8"
+    },
+    "tm2/restaurant-search.json": {
+      "bytes": 21472680,
+      "git_blob": "1a82c985f43d0e2390b1049e279352c6e523ce4c",
+      "sha256": "fb9735f89e7ebc7c877f976da4c30391af6a6277991b597c0755564657ff8f47"
+    },
+    "tm3/data_00.json": {
+      "bytes": 15832328,
+      "git_blob": "241858d11f15b3391780a7c766c31f36d92772ea",
+      "sha256": "4edf97557e1aa7f654bf97994b5eae42653ef6d4f5e50136f7664d7e5cdff7b6"
+    },
+    "tm3/data_01.json": {
+      "bytes": 15881778,
+      "git_blob": "805ba58fdc161734096cef763fdfb06fd0da716a",
+      "sha256": "a4fef75ec7824bb3fb29b8afe9ed63f3354b81077bb9b6f58f2349bb60d660fc"
+    },
+    "tm3/data_02.json": {
+      "bytes": 15487631,
+      "git_blob": "e3da4e95f3f1ac353fcd8b08067194020266b73d",
+      "sha256": "25cb4788c4c857740152612397b0e687dfeade14c7dbfeed501a53290725aedf"
+    },
+    "tm3/data_03.json": {
+      "bytes": 15728910,
+      "git_blob": "78951e736da85065d0431cf8cb0746599e681b30",
+      "sha256": "5e1f15544f259c804438458f34a6c7f00400e30dba7648c37a0b31886c5dd903"
+    },
+    "tm3/data_04.json": {
+      "bytes": 15602257,
+      "git_blob": "bac3a49c247b24dd37d8d272acd811752e736aad",
+      "sha256": "17d8deb3bc6c3551c564cb9003a47202a835e011477b1e3c81711b083bf4064b"
+    }
+  },
+  "training": "d0a55744f395857189a2318bf55a7a9134aec5a6e7aa4c096e8096d978a13059",
+  "versions": {
+    "numpy": "2.3.5",
+    "scikit-learn": "1.8.0",
+    "scipy": "1.17.0"
+  }
+}

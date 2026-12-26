@@ -1,0 +1,300 @@
+{
+  "flights": {
+    "classes": [
+      "_none",
+      "s:flight_booked.flight_booked",
+      "s:flight2_detail.from.time",
+      "s:flight_search.stops",
+      "s:flight1_detail.from.time",
+      "s:flight1_detail.airline",
+      "s:flight_search.price_range",
+      "s:flight_search.time_of_day",
+      "s:flight_search.total_fare",
+      "s:flight1_detail.stops",
+      "s:flight1_detail.from",
+      "s:flight1_detail.fare",
+      "s:flight_search.seating_class",
+      "s:flight_search.type",
+      "s:flight2_detail.from",
+      "s:flight1_detail.other_description",
+      "_other"
+    ],
+    "exact_bytes": 6528,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 30,
+        "loss": 1.8227955297484952
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 16,
+        "loss": 1.7600489157358257
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 13,
+        "loss": 1.7746523127428293
+      }
+    },
+    "history_bytes": 6528,
+    "lexical_bytes": 69700,
+    "roles": [
+      "s:flight_booked.flight_booked",
+      "s:flight2_detail.from.time",
+      "s:flight_search.stops",
+      "s:flight1_detail.from.time",
+      "s:flight1_detail.airline",
+      "s:flight_search.price_range",
+      "s:flight_search.time_of_day",
+      "s:flight_search.total_fare",
+      "s:flight1_detail.stops",
+      "s:flight1_detail.from",
+      "s:flight1_detail.fare",
+      "s:flight_search.seating_class",
+      "s:flight_search.type",
+      "s:flight2_detail.from",
+      "s:flight1_detail.other_description",
+      "s:flight_search.destination1",
+      "s:flight_search.date.depart_origin",
+      "s:flight_search.date.return",
+      "s:flight_search.origin",
+      "s:flight_search.airline",
+      "s:flight_search.other_description",
+      "s:flight1_detail.to.time",
+      "s:flight1_detail.to",
+      "s:flight_search.num.pax"
+    ],
+    "train_label_counts": [
+      732,
+      97,
+      64,
+      61,
+      56,
+      46,
+      38,
+      32,
+      28,
+      27,
+      22,
+      18,
+      18,
+      17,
+      15,
+      14,
+      165
+    ],
+    "training": 1450
+  },
+  "food-ordering": {
+    "classes": [
+      "_none",
+      "s:food_order.type.retrieval",
+      "s:food_order.name.item",
+      "s:food_order.other_description.item",
+      "s:food_order.type.food",
+      "s:food_order.type.meal",
+      "s:food_order.time.pickup",
+      "s:food_order.price_range",
+      "s:food_order.total_price",
+      "_other"
+    ],
+    "exact_bytes": 3840,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 29,
+        "loss": 1.052770124781378
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 14,
+        "loss": 1.050031566225408
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 14,
+        "loss": 1.052264639266323
+      }
+    },
+    "history_bytes": 3840,
+    "lexical_bytes": 41000,
+    "roles": [
+      "s:food_order.type.retrieval",
+      "s:food_order.name.item",
+      "s:food_order.other_description.item",
+      "s:food_order.type.food",
+      "s:food_order.type.meal",
+      "s:food_order.time.pickup",
+      "s:food_order.price_range",
+      "s:food_order.total_price",
+      "s:food_order.num.people",
+      "s:food_order.name.restaurant",
+      "s:food_order.location.restaurant",
+      "s:food_order.rating.restaurant"
+    ],
+    "train_label_counts": [
+      239,
+      198,
+      119,
+      15,
+      15,
+      5,
+      4,
+      1,
+      1,
+      0
+    ],
+    "training": 597
+  },
+  "restaurant-search": {
+    "classes": [
+      "_none",
+      "s:restaurant.name.restaurant",
+      "s:restaurant.type.food",
+      "s:restaurant.location",
+      "s:restaurant.other_description",
+      "s:restaurant.offical_description",
+      "s:restaurant.rating",
+      "s:restaurant.menu_item",
+      "s:restaurant.business_hours",
+      "s:restaurant.type.meal",
+      "s:restaurant.price_range",
+      "s:restaurant.sub-location",
+      "s:restaurant.phone",
+      "s:restaurant_reservation.num.guests",
+      "s:restaurant_reservation.name.restaurant",
+      "s:restaurant_reservation.date.reservation",
+      "_other"
+    ],
+    "exact_bytes": 6528,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 29,
+        "loss": 1.5113800564374402
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 12,
+        "loss": 1.4167641390423142
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 12,
+        "loss": 1.4180708406107039
+      }
+    },
+    "history_bytes": 6528,
+    "lexical_bytes": 69700,
+    "roles": [
+      "s:restaurant.name.restaurant",
+      "s:restaurant.type.food",
+      "s:restaurant.location",
+      "s:restaurant.other_description",
+      "s:restaurant.offical_description",
+      "s:restaurant.rating",
+      "s:restaurant.menu_item",
+      "s:restaurant.business_hours",
+      "s:restaurant.type.meal",
+      "s:restaurant.price_range",
+      "s:restaurant.sub-location",
+      "s:restaurant.phone",
+      "s:restaurant_reservation.num.guests",
+      "s:restaurant_reservation.name.restaurant",
+      "s:restaurant_reservation.date.reservation",
+      "s:restaurant_reservation.time.reservation",
+      "s:restaurant_reservation.name.reservation",
+      "s:restaurant_reservation.type.seating"
+    ],
+    "train_label_counts": [
+      1021,
+      250,
+      116,
+      95,
+      85,
+      70,
+      31,
+      28,
+      25,
+      23,
+      20,
+      12,
+      4,
+      4,
+      2,
+      1,
+      1
+    ],
+    "training": 1788
+  },
+  "ticket-api": {
+    "classes": [
+      "_none",
+      "a:resolve_movie",
+      "a:find_showtimes",
+      "a:find_movies",
+      "a:find_theaters",
+      "a:get_movie_attribute",
+      "a:book_tickets",
+      "_other"
+    ],
+    "exact_bytes": 3072,
+    "fits": {
+      "current": {
+        "converged": true,
+        "iterations": 13,
+        "loss": 0.1926038362205919
+      },
+      "exact": {
+        "converged": true,
+        "iterations": 7,
+        "loss": 0.11487506338337199
+      },
+      "projected": {
+        "converged": true,
+        "iterations": 6,
+        "loss": 0.11963580502376012
+      }
+    },
+    "history_bytes": 3072,
+    "lexical_bytes": 32800,
+    "roles": [
+      "a:resolve_movie",
+      "a:find_showtimes",
+      "a:find_movies",
+      "a:find_theaters",
+      "a:get_movie_attribute",
+      "a:book_tickets",
+      "s:name.movie",
+      "s:name.theater",
+      "s:location",
+      "s:date.showing",
+      "s:time.showing",
+      "s:name.genre",
+      "s:num.tickets",
+      "s:description.other",
+      "s:time.preference",
+      "s:type.screening",
+      "s:description.plot",
+      "s:review.critic",
+      "s:name.person",
+      "s:rating.movie",
+      "s:name.character",
+      "a:check_tickets",
+      "a:resolve_location",
+      "s:review.audience"
+    ],
+    "train_label_counts": [
+      2168,
+      38,
+      9,
+      5,
+      4,
+      4,
+      1,
+      0
+    ],
+    "training": 2229
+  }
+}
