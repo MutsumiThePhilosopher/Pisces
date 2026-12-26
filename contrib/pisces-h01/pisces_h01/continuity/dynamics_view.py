@@ -86,14 +86,14 @@ def storage_refusal_ref(model, thread):
     return model.get("storage_refusal") if refusals is None else refusals.get(thread)
 
 
-def view_lineage(data, node):
+def view_lineage(data, node, *, soma_scope=None):
     snapshot = data.get("self_snapshot")
-    if snapshot is None:
-        return lineage(node)
-    # When a dependency, health claim or capability changes, retire the
-    # corresponding warm context. Ordinary numeric samples can advance.
-    stable = {k: v for k, v in snapshot.items() if k != "resource_readings"}
-    return hashed([lineage(node), stable])
+    base = lineage(node)
+    if snapshot is not None:
+        # Retire warm context when its dependencies or capabilities change.
+        stable = {k: v for k, v in snapshot.items() if k != "resource_readings"}
+        base = hashed([base, stable])
+    return hashed([base, soma_scope]) if soma_scope else base
 
 
 def _payload(j,ref,thread,allowed,*,include_self=False):
@@ -143,7 +143,7 @@ def _payload(j,ref,thread,allowed,*,include_self=False):
         row = _thread_action(j, e, detail, model, thread, allowed, storage_refusal_ref(model, thread))
         if row and storage_refused(row.data):
             snapshot["storage_refusal"] = dict(reason="storage_exhausted", receipt=row.ref)
-    return data,n,model
+    return data,n,model,s.get("resource_ref")
 
 
 def payload(j,ref,thread,allowed,*,include_self=False):
@@ -215,6 +215,54 @@ def _mask_permits(snapshot, names):
     return True
 
 
+def _soma_fields(data, model):
+    if not model or not model.get("sample"):
+        return []
+    readings = data.get("self_snapshot", {}).get("resource_readings", {})
+    return sorted(name for name, value in readings.items()
+                  if value["value"] is not None and model["metrics"][name]["source"] == model["sample"])
+
+
+def _soma_scope(data, model):
+    host = _soma_fields(data, model)
+    disk = data["resource"]["disk_risk"] is not None
+    return [host, disk] if host or disk else None
+
+
+def _stale_soma(g, data, model, disk_ref):
+    from .dynamics_soma import read_current
+
+    scope = _soma_scope(data, model)
+    if scope is None:
+        return []
+    host, disk = scope
+    j = g.j
+    owner = (j.boot, j.epoch, j.grant) if g.dynamics.opening else None
+    current = read_current(j, owner=owner, laboratory=bool(host) and g.cfg.self_lab)
+    ref = current["id"] if current else None
+    stale = []
+    if host and ref != model["sample"]:
+        stale.append("host")
+    if disk and (not disk_ref or ref != disk_ref or current["simulated"]):
+        stale.append("disk")
+    return stale
+
+
+def _mask_soma(data, model, names):
+    if type(names) is not list:
+        return False
+    for name in names:
+        if name == "host" and (fields := _soma_fields(data, model)):
+            readings = data["self_snapshot"]["resource_readings"]
+            for field in fields:
+                readings[field] = dict(readings[field], value=None, confidence="unknown")
+        elif name == "disk" and data["resource"]["disk_risk"] is not None:
+            data["resource"]["disk_risk"] = None
+        else:
+            return False
+    return True
+
+
 def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
     refs=part.get("refs",())
     if len(refs)!=1 or part.get("thread")!=thread:
@@ -225,16 +273,20 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             return False
         x=_payload(g.j,refs[0],thread,allowed,include_self=include_self)
         if not x:return False
-        data,n,model=x
+        data,n,model,disk_ref=x
         snapshot = data.get("self_snapshot", {})
         if not _mask_provider_health(snapshot, part.get("provider_health_omitted", [])):
             return False
         if not _mask_permits(snapshot, part.get("permit_view_omitted", [])):
             return False
+        if not _mask_soma(data, model, part.get("soma_omitted", [])):
+            return False
         for key in ("publication_storage", "storage_refusal"):
             if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
                 return False
-        if hashed(data)!=part.get("hash") or view_lineage(data,n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
+        scope = _soma_scope(data, model) if part.get("soma_bound") is True else None
+        if (hashed(data)!=part.get("hash") or view_lineage(data,n,soma_scope=scope)!=part.get("lineage")
+                or not g.image_cognition.fresh_refs(n["refs"],allowed)):
             return False
         for key in ("publication", "publication_storage", "storage_refusal"):
             if not (proof := snapshot.get(key)):
@@ -250,6 +302,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             if not current(g.j,n["prediction_refs"]):return False
     except (ValueError,KeyError,TypeError):
         return False
+    if before_dispatch and _stale_soma(g, data, model, disk_ref):
+        raise SelfSnapshotChanged("host_measurement_changed")
     if include_self and before_dispatch:
         from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
         if _stale_provider_health(g, snapshot, model):
@@ -284,12 +338,14 @@ def present(g,thread,allowed,*,include_self=False):
         include_self = desktop == model["actions"]["desktop"] and scope == model.get("desktop_scope")
     x=_payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
-    data,n,model=x
+    data,n,model,disk_ref=x
     snapshot = data.get("self_snapshot", {})
     omitted_health = _stale_provider_health(g, snapshot, model)
     _mask_provider_health(snapshot, omitted_health)
     omitted_permits = _stale_permits(g, snapshot, None)
     _mask_permits(snapshot, omitted_permits)
+    omitted_soma = _stale_soma(g, data, model, disk_ref)
+    _mask_soma(data, model, omitted_soma)
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
         from .self_model import storage_refusal_active
@@ -300,14 +356,19 @@ def present(g,thread,allowed,*,include_self=False):
         from .self_model import storage_publication_current
         if omit_publication := not storage_publication_current(g, thread, proof["receipt"]):
             del snapshot["publication_storage"]
+    scope = _soma_scope(data, model)
     part=dict(kind="h02_state",thread=thread,refs=[row.ref],hash=hashed(data),
-              lineage=view_lineage(data,n),domains=list(row.domains))
+              lineage=view_lineage(data,n,soma_scope=scope),domains=list(row.domains))
     if include_self:
         part["self_snapshot"] = True
     if omitted_health:
         part["provider_health_omitted"] = omitted_health
     if omitted_permits:
         part["permit_view_omitted"] = omitted_permits
+    if scope:
+        part["soma_bound"] = True
+    if omitted_soma:
+        part["soma_omitted"] = omitted_soma
     if omit_refusal:
         part["storage_refusal_omitted"] = True
     if omit_publication:

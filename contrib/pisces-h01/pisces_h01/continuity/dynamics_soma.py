@@ -1,7 +1,9 @@
 """Authenticated native Soma readings for the existing H02 owner."""
 from .. import events, soma
+from ..adapter import Adapter
 from ..codec import Fault, Rejected
-from ..runtime import session
+from ..runtime import reading, session
+from ..store import References
 
 
 def observed(runtime, *, owner=None, laboratory=False):
@@ -47,6 +49,16 @@ def latest(j, *, owner=None, laboratory=False):
         with session(j.control, now=j.clock) as runtime:
             return observed(runtime, owner=owner, laboratory=laboratory)
     except (Rejected, ValueError, KeyError, TypeError, OverflowError):
+        return None
+
+
+def read_current(j, *, owner, laboratory=False):
+    """Check the committed observation without advancing a sampler or projection."""
+    try:
+        with reading(j.control) as db:
+            return observed_references(References(Adapter(j.control), db), j.clock(),
+                                       owner=owner, laboratory=laboratory)
+    except (Fault, Rejected):
         return None
 
 
