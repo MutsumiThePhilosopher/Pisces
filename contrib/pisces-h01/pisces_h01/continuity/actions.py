@@ -472,14 +472,15 @@ class Job:
         self.deadline = self.cutoff(now)
         require(now < self.deadline, "tool_expired")
 
-    async def begin(self, kind, digest):
+    async def begin(self, kind, digest, **observations):
         self.check()
         await self.b.validate_evidence(self.u)
         self.check()
         self.pending = dict(id=uuid4(), operation=kind, intent=digest, at=self.j.clock())
         try:
-            await self.audit()
+            ref = await self.audit(**observations)
             self.check()
+            return ref
         except BaseException:
             # No effect has been dispatched yet.
             self.pending = None
@@ -775,7 +776,13 @@ class Job:
                         "prospective" in part for part in self.u["manifest"]["included"]):
                     from .cwm_selected_stage_forecast import match
                     forecast = await asyncio.to_thread(match, self.g.cwm, self.u, stage, changes)
-                await self.begin("publish", hashed([item.receipt() for item in changes]))
+                storage = None
+                if (self.g.cfg.self_model and self.g.grant.purpose == "synthetic"
+                        and set(self.u["manifest"]["domains"]) == {"synthetic"}):
+                    from . import publication_storage
+                    storage = await asyncio.to_thread(publication_storage.estimate, stage, changes)
+                observations = {"storage_forecast": storage} if storage is not None else {}
+                intent = await self.begin("publish", hashed([item.receipt() for item in changes]), **observations)
                 committed = []
                 inherited = any(p["kind"]=="native" and p.get("note_actions")
                                 for p in self.u["manifest"]["included"])
@@ -792,6 +799,11 @@ class Job:
                         evidence = {}
                         if complete and forecast and any(hashed(p) == forecast["plan"] for p in committed):
                             evidence["measurement_plan"] = forecast
+                        if complete and storage is not None:
+                            observed = await asyncio.to_thread(publication_storage.measure, stage, changes[0],
+                                                               storage, intent)
+                            if observed is not None:
+                                evidence["storage_measurement"] = observed
                         await self.audit(published=committed, partial=not complete, **evidence)
                     else:
                         self.pending = None

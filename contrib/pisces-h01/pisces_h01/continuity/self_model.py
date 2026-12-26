@@ -217,6 +217,8 @@ def assess(g, opening, occupancy):
     if operation:
         roots.append(operation["receipt"])
         roots.extend(operation["effect"].get("refs", ()))
+        if storage := operation.get("publication_storage"):
+            roots.append(storage["observation"]["intent_ref"])
     storage_refusals = {}
     if j._domain == "synthetic":
         for event, row in _recent_actions(g):
@@ -460,6 +462,10 @@ def recent_operation(g):
         operation = dict(state=row.data["state"], receipt=row.ref)
         if publication := verified_publication(row.data):
             operation["publication"] = publication
+            if not g.cfg.self_no_feedback and g.j._domain == "synthetic":
+                from .publication_storage import comparison
+                if storage := comparison(g.j, row):
+                    operation["publication_storage"] = storage
         for effect in row.data.get("effects", ()):
             read_ref = (effect.get("read") or {}).get("ref")
             if read_ref and (result := directly_read_effect(g, row.data["id"], read_ref)):

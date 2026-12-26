@@ -130,6 +130,10 @@ def payload(j,ref,thread,allowed,*,include_self=False):
             row = _thread_action(j, e, detail, model, thread, allowed, operation.get("receipt"))
             if row and verified_publication(row.data) == operation["publication"]:
                 snapshot["publication"] = dict(operation["publication"], receipt=row.ref)
+                if storage := operation.get("publication_storage"):
+                    from .publication_storage import comparison
+                    if storage == comparison(j, row):
+                        snapshot["publication_storage"] = dict(storage, receipt=row.ref)
         row = _thread_action(j, e, detail, model, thread, allowed, storage_refusal_ref(model, thread))
         if row and storage_refused(row.data):
             snapshot["storage_refusal"] = dict(reason="storage_exhausted", receipt=row.ref)
