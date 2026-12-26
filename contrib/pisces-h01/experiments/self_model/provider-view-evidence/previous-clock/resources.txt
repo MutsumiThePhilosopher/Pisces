@@ -1,0 +1,11 @@
+test_elapsed (experiments.self_model.provider_clock_trials.ProviderClockTrials.test_elapsed) ... ok
+test_no_broadcast (experiments.self_model.provider_clock_trials.ProviderClockTrials.test_no_broadcast) ... ok
+test_steady (experiments.self_model.provider_clock_trials.ProviderClockTrials.test_steady) ... ok
+test_superseded (experiments.self_model.provider_clock_trials.ProviderClockTrials.test_superseded) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 59.137s
+
+OK
+Reaped 0 adopted children
+elapsed=60.895 user=0.000 sys=0.004

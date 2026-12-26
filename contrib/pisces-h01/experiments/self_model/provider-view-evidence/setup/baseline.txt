@@ -1,0 +1,132 @@
+test_expired_after_send (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_after_send) ... FAIL
+test_expired_before_compile (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_before_compile) ... FAIL
+test_expired_before_send (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_before_send) ... FAIL
+test_recovered_before_compile (experiments.self_model.provider_view_trials.ProviderViewTrials.test_recovered_before_compile) ... FAIL
+test_steady (experiments.self_model.provider_view_trials.ProviderViewTrials.test_steady) ... FAIL
+
+======================================================================
+FAIL: test_expired_after_send (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_after_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 45, in test_expired_after_send
+    self.run_arm("expired_after_send")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 48, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 117, in trial
+    self.assertTrue(reserved, result.errors)
+AssertionError: [] is not true : ['unusable_result']
+
+======================================================================
+FAIL: test_expired_before_compile (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_before_compile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 36, in test_expired_before_compile
+    self.run_arm("expired_before_compile")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 48, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 117, in trial
+    self.assertTrue(reserved, result.errors)
+AssertionError: [] is not true : ['unusable_result']
+
+======================================================================
+FAIL: test_expired_before_send (experiments.self_model.provider_view_trials.ProviderViewTrials.test_expired_before_send)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 42, in test_expired_before_send
+    self.run_arm("expired_before_send")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 48, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 117, in trial
+    self.assertTrue(reserved, result.errors)
+AssertionError: [] is not true : ['unusable_result']
+
+======================================================================
+FAIL: test_recovered_before_compile (experiments.self_model.provider_view_trials.ProviderViewTrials.test_recovered_before_compile)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 39, in test_recovered_before_compile
+    self.run_arm("recovered_before_compile")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 48, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 117, in trial
+    self.assertTrue(reserved, result.errors)
+AssertionError: [] is not true : ['unusable_result']
+
+======================================================================
+FAIL: test_steady (experiments.self_model.provider_view_trials.ProviderViewTrials.test_steady)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 33, in test_steady
+    self.run_arm("steady")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 48, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/provider_view_trials.py", line 117, in trial
+    self.assertTrue(reserved, result.errors)
+AssertionError: [] is not true : ['unusable_result']
+
+----------------------------------------------------------------------
+Ran 5 tests in 37.052s
+
+FAILED (failures=5)
+Reaped 20 adopted children
+elapsed=37.455 user=0.000 sys=0.004

@@ -1,0 +1,42 @@
+{
+  "alignment": 32,
+  "child_executions": 2217,
+  "descriptor_bytes": 8,
+  "distinct_waves": 739,
+  "environments": {
+    "packages": {
+      "actual_gain": [
+        0.02178747990077701,
+        -0.08536102868447082
+      ],
+      "byte_weight": 0.725,
+      "distinct_requests": 20,
+      "guard_vs_same_forecast": [
+        0.0372555378673844,
+        -0.15212660731948566
+      ],
+      "joint_upper": 0.01790653927885506,
+      "logical_windows": 60,
+      "weighted_optima_checked": 41
+    },
+    "stdlib": {
+      "actual_gain": [
+        0.05295958191310555,
+        -0.04510349088662342
+      ],
+      "byte_weight": 0.45,
+      "distinct_requests": 20,
+      "guard_vs_same_forecast": [
+        0.051682199184798744,
+        -0.09916589434661724
+      ],
+      "joint_upper": 0.054003674358819635,
+      "logical_windows": 60,
+      "weighted_optima_checked": 41
+    }
+  },
+  "guard": "FAIL",
+  "original_program_results_match": true,
+  "physical_capacity": 32768,
+  "strict": "FAIL"
+}

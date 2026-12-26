@@ -1,0 +1,20 @@
+{
+  "packages": {
+    "checkpoint_bytes": 8192,
+    "first_batch_planning_cpu_ms": 2603.136357,
+    "output_bytes": 66816,
+    "physical_actions": 112,
+    "post_projection_matrix_bytes": 35840,
+    "query_bytes": 174336,
+    "readout_peak_traced_bytes": 1092488
+  },
+  "stdlib": {
+    "checkpoint_bytes": 8192,
+    "first_batch_planning_cpu_ms": 1049.046048,
+    "output_bytes": 66816,
+    "physical_actions": 34,
+    "post_projection_matrix_bytes": 10880,
+    "query_bytes": 174336,
+    "readout_peak_traced_bytes": 1092424
+  }
+}

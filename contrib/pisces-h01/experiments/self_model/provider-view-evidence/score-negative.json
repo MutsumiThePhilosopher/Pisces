@@ -1,0 +1,14 @@
+{
+  "duplicate-effect": [
+    "expired_after_send: independent readback, authority or accounting differs"
+  ],
+  "invent-source": [
+    "steady: wrong compiled or presented provider claim"
+  ],
+  "restore-expired-claim": [
+    "recovered_before_compile: wrong compiled or presented provider claim"
+  ],
+  "send-withdrawn-reservation": [
+    "expired_before_send: expired reservation lacked zero-send withdrawal"
+  ]
+}

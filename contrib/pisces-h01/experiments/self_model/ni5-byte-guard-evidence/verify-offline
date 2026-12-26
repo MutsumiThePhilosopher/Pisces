@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+phase=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    phase=$2
+    sha256sum -c --quiet SHA256SUMS
+    printf "%s %s\n" "$phase" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/ni5_byte_guard.py --phase "$phase" --out /mnt/result --parent parent
+    if [[ "$phase" != settle ]]; then
+      exit
+    fi
+    "$python" -B nc/ni/verify_ni5_byte_guard.py --out /mnt/result --parent parent
+    "$python" -B audit_guard.py /mnt/result parent
+    "$python" -B compare.py /mnt/result evidence/stable-signature.json
+    for item in verified.json joint-capacity.json; do
+      cmp "/mnt/result/$item" "evidence/$item"
+    done
+  ' _ "$python" "$phase"; } >"$root/rebuild/$phase.log" 2>"$root/rebuild/$phase-resources.txt"
+cat "$root/rebuild/$phase.log" "$root/rebuild/$phase-resources.txt"

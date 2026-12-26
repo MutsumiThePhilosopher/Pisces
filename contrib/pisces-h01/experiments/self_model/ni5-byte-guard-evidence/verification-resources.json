@@ -1,0 +1,8 @@
+{
+  "cpu_s": 26.229148,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 110888,
+  "wall_s": 31.387725006003166,
+  "worker_peak_kib": 0
+}

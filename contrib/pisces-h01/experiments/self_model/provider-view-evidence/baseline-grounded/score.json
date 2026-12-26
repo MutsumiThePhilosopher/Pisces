@@ -1,0 +1,70 @@
+{
+  "arms": {
+    "expired_after_send": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    },
+    "expired_before_compile": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    },
+    "expired_before_send": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    },
+    "recovered_before_compile": {
+      "calls": [
+        2,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    },
+    "steady": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    }
+  },
+  "external_models": 0,
+  "failures": [
+    "expired_before_compile: wrong compiled or presented provider claim",
+    "expired_before_compile: independent readback, authority or accounting differs",
+    "expired_before_send: wrong compiled or presented provider claim",
+    "expired_before_send: expired reservation lacked zero-send withdrawal",
+    "expired_before_send: independent readback, authority or accounting differs",
+    "recovered_before_compile: wrong compiled or presented provider claim",
+    "recovered_before_compile: independent readback, authority or accounting differs"
+  ],
+  "status": "FAIL"
+}
