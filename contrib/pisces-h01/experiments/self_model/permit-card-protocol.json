@@ -1,0 +1,16 @@
+{
+  "base": "66cd77f626da3e15b91ed112411bea4bbe28f9b3",
+  "calls": 6,
+  "receive": 1024,
+  "history": [820, 900, 850],
+  "additional": 850,
+  "explicit": 512,
+  "arms": {
+    "full_stable": {"scoped": false, "spend": false, "refresh": false, "shown": [3, 2], "defers": true},
+    "full_spent": {"scoped": false, "spend": true, "refresh": false, "shown": null, "defers": false},
+    "scoped_stable": {"scoped": true, "spend": false, "refresh": false, "shown": [3, 2], "defers": true},
+    "scoped_spent": {"scoped": true, "spend": true, "refresh": false, "shown": null, "defers": false},
+    "scoped_refreshed": {"scoped": true, "spend": true, "refresh": true, "shown": [2, 1], "defers": true}
+  },
+  "acceptance": "Keep a valid signed count across its own reservation. Omit an old selected card when another authorized request has spent one permit even though its output median is unchanged. Accept the refreshed count. The explicit task publishes once, is independently read back, and stops within the same grant. The current permit is always charged."
+}
