@@ -1,0 +1,14 @@
+{
+  "active_protocol_upper_bytes": 51036,
+  "ask_lookups_per_arm": 1536,
+  "fixed_model_basis_and_weights_bytes": 600,
+  "hypothetical_maps_per_goal": 1536,
+  "idle_lookups_per_arm": 36864,
+  "idle_queries_covered": 24,
+  "matched_traversal_lookups_on_audited_jobs": 147456,
+  "query_work_rng_tables_bytes": 36864,
+  "retained_cache_numeric_bytes": 6924,
+  "rng_uniforms_per_bank_generation": 36864,
+  "sampled_numeric_rows": 96,
+  "witnesses": 24
+}

@@ -1,0 +1,18 @@
+{
+  "ask/0": {
+    "cpu_median_ms": 1.7615305,
+    "peak_extra_traced_bytes": 263975
+  },
+  "ask/1": {
+    "cpu_median_ms": 1.582678,
+    "peak_extra_traced_bytes": 263975
+  },
+  "idle/0": {
+    "cpu_median_ms": 1.7669285,
+    "peak_extra_traced_bytes": 263283
+  },
+  "idle/1": {
+    "cpu_median_ms": 1.8832145,
+    "peak_extra_traced_bytes": 263283
+  }
+}

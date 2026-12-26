@@ -1,0 +1,34 @@
+{
+  "convergent-trees/alternating": {
+    "gain": -0.034722222222222224,
+    "interval": [
+      -0.07986111111111109,
+      0.0069444444444444475
+    ],
+    "pairs": 48
+  },
+  "convergent-trees/repeated": {
+    "gain": 0.027777777777777776,
+    "interval": [
+      -0.01736111111111111,
+      0.07291666666666667
+    ],
+    "pairs": 48
+  },
+  "short-cycles/alternating": {
+    "gain": 0.010416666666666664,
+    "interval": [
+      -0.03819444444444445,
+      0.05902777777777777
+    ],
+    "pairs": 48
+  },
+  "short-cycles/repeated": {
+    "gain": 0.17708333333333334,
+    "interval": [
+      0.1111111111111111,
+      0.25
+    ],
+    "pairs": 48
+  }
+}
