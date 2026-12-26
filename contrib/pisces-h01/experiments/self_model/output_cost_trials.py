@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from shlex import quote
 
-from continuity_fixture import Provider, invoke, message
+from continuity_fixture import Provider, message
 from test_background_recovery import setup
 from test_managed_native import bash
 from test_workspace import continuity
@@ -28,7 +28,6 @@ PROTOCOL = json.loads(Path(__file__).with_name("output-cost-protocol.json").read
 
 class OutputCostFixture(FilePublicationFixture):
     protocol = PROTOCOL
-    native_training = True
 
     def exercise(self, arm):
         required = self.protocol["arms"][arm]
@@ -89,13 +88,8 @@ class OutputCostFixture(FilePublicationFixture):
                 async with Host(g, self.native) as host:
                     receipts = []
                     for _ in required["past"]:
-                        if self.native_training:
-                            stretch = await host.step(history)
-                            ident, = stretch.units
-                        else:
-                            measurement = await g.submit(invoke(history, preferred_backend="codex"))
-                            self.assertTrue(measurement.usable)
-                            ident = measurement.id
+                        stretch = await host.step(history)
+                        ident, = stretch.units
                         receipts.append(settled(ident))
                         self.clock.advance(3)
                     t, _ = threads.get(history)
