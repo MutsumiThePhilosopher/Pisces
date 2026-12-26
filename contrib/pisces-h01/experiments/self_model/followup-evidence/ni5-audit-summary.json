@@ -1,0 +1,24 @@
+{
+  "candidate": "e254a60b4fdf692c7c6f309805e46c52f8667d95",
+  "exact_probability_entries": 576,
+  "external_model_calls": 0,
+  "fallback_receipts": 2,
+  "fixtures": {
+    "multiwoz": {
+      "fixed_fixture_brier": 0.005360019524,
+      "request_probability": 0.0732121542096138
+    },
+    "sgd": {
+      "fixed_fixture_brier": 0.716855743998,
+      "request_probability": 0.15332666039466858
+    }
+  },
+  "formal_action": "NOT_RUN",
+  "native_actions": 0,
+  "published_scores": 2,
+  "real_seven_day": "NOT_RUN",
+  "signed_owner_arms": 10,
+  "suppressed_completed_scores": 6,
+  "tree": "109665277b0e0dff04fd0716ce4d518fa3668c08",
+  "verified_source_blobs": 181
+}

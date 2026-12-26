@@ -1,0 +1,8 @@
+{
+  "cpu_s": 37.22562,
+  "gpu": false,
+  "host_rss_kib": 38728,
+  "model_api_calls": 0,
+  "wall_s": 38.39285068299978,
+  "worker_rss_kib": 37960
+}

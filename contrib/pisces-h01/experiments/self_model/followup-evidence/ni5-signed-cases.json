@@ -1,0 +1,145 @@
+{
+  "candidate": "e254a60b4fdf692c7c6f309805e46c52f8667d95",
+  "cases": [
+    {
+      "arm": "matrix_rollback",
+      "corpus": "sgd",
+      "exact_calls": 3,
+      "labels": 6,
+      "request_probability": 0.15332666039466858,
+      "rows": 16,
+      "stale_revision": "stale_state"
+    },
+    {
+      "actions": 0,
+      "arm": "active",
+      "cold_replay_equal": true,
+      "corpus": "sgd",
+      "owner_external_calls": 0,
+      "published": 1,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": 0.15332666039466858,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "role_paused",
+      "cold_replay_equal": true,
+      "corpus": "sgd",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "expired_before_publish",
+      "cold_replay_equal": true,
+      "corpus": "sgd",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "owner_closed",
+      "cold_replay_equal": true,
+      "corpus": "sgd",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "query_changed",
+      "cold_replay_equal": true,
+      "corpus": "sgd",
+      "owner_external_calls": 0,
+      "published": 1,
+      "reason": "artifact_integrity",
+      "score": "use_baseline",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "arm": "matrix_rollback",
+      "corpus": "multiwoz",
+      "exact_calls": 3,
+      "labels": 6,
+      "request_probability": 0.0732121542096138,
+      "rows": 16,
+      "stale_revision": "stale_state"
+    },
+    {
+      "actions": 0,
+      "arm": "active",
+      "cold_replay_equal": true,
+      "corpus": "multiwoz",
+      "owner_external_calls": 0,
+      "published": 1,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": 0.0732121542096138,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "role_paused",
+      "cold_replay_equal": true,
+      "corpus": "multiwoz",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "expired_before_publish",
+      "cold_replay_equal": true,
+      "corpus": "multiwoz",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "owner_closed",
+      "cold_replay_equal": true,
+      "corpus": "multiwoz",
+      "owner_external_calls": 0,
+      "published": 0,
+      "reason": null,
+      "score": "scored",
+      "settled_probability": null,
+      "source_refs": 2
+    },
+    {
+      "actions": 0,
+      "arm": "query_changed",
+      "cold_replay_equal": true,
+      "corpus": "multiwoz",
+      "owner_external_calls": 0,
+      "published": 1,
+      "reason": "artifact_integrity",
+      "score": "use_baseline",
+      "settled_probability": null,
+      "source_refs": 2
+    }
+  ],
+  "examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
+  "release_sha256": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa"
+}
