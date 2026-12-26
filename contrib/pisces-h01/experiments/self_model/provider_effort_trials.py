@@ -6,6 +6,7 @@ from pathlib import Path
 from shlex import quote
 
 from continuity_fixture import Provider, invoke
+from deep_fixture import HTTP, chat
 from test_managed_native import bash
 from test_workspace import continuity
 
@@ -14,6 +15,7 @@ from pisces_h01.codec import Rejected
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Backend
+from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.stage import verified_publication
 from pisces_h01.continuity.threads import Threads
 
@@ -43,6 +45,7 @@ class ProviderEffortTrials(ResearchFixture):
         alt = Provider(Backend('deepseek', 'deepseek-flash', 'text', 3, ('synthetic',),
                                roles=tuple(rule['alternate_roles']), efforts=tuple(rule['alternate_efforts']),
                                max_output=PLAN['receive']))
+        http = HTTP([chat('A complete synthetic result.', opaque=None)])
         cfg = replace(config('no_broadcast')['scheduling'], self_lab=False, fresh_ms=10000)
         folder = self.native.work / self.control.cfg['probe_dir']
         folder.mkdir()
@@ -53,6 +56,7 @@ class ProviderEffortTrials(ResearchFixture):
 
         async with self.environment('no_broadcast', calls=PLAN['grant_calls'], receive=PLAN['receive'],
                                     effort=rule['effort'], scheduling=cfg, extra=(alt,)) as (j, target, g, primary):
+            g.providers['deepseek'] = DeepSeek(alt.profile, http)
             alternate = Threads(j).open('Verify the independently bound alternate')
             grant = g.grant.fingerprint
             self.clock.advance(5)
@@ -99,7 +103,7 @@ class ProviderEffortTrials(ResearchFixture):
                        observed=detail.get('value'), observed_sha256=detail.get('sha256'),
                        observer=observation['producer'], before=before['used'], after=after['used'],
                        alternate_units=after['providers']['deepseek']['units'], usable=usable, denied=denied,
-                       model_calls=[len(primary.calls), len(alt.calls)],
+                       model_calls=[len(primary.calls), len(http.calls)],
                        publications=sum(bool(verified_publication(row.data)) for row in actions),
                        stopped=bool(g.controls.status('monolith')), pending=bool(g.ledger.pending()),
                        immutable_grant=g.grant.fingerprint == grant, replay=replay(self.control).checksum() == j.checksum(),
