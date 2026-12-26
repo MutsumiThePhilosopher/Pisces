@@ -1,0 +1,8 @@
+{
+  "batches": 12,
+  "cpu_s": 10.436852043,
+  "external_models": 0,
+  "gpu": false,
+  "state_b": 64,
+  "wall_s": 12.394012527991435
+}

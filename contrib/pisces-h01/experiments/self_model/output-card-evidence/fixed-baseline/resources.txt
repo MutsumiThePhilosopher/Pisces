@@ -1,0 +1,103 @@
+test_after_presentation (experiments.self_model.output_card_trials.OutputCardTrials.test_after_presentation) ... ok
+test_conflict_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_conflict_changed) ... ok
+test_drop (experiments.self_model.output_card_trials.OutputCardTrials.test_drop) ... ERROR
+test_high_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_high_changed) ... ERROR
+test_reproject (experiments.self_model.output_card_trials.OutputCardTrials.test_reproject) ... ok
+test_unchanged (experiments.self_model.output_card_trials.OutputCardTrials.test_unchanged) ... ok
+
+======================================================================
+ERROR: test_drop (experiments.self_model.output_card_trials.OutputCardTrials.test_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 137, in trial
+    step = await host.step(target)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/pisces_h01/continuity/native.py", line 351, in step
+    return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/pisces_h01/continuity/native.py", line 679, in step
+    await asyncio.wait([run],timeout=.08)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 41, in test_drop
+    self.run_arm('drop')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 53, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+======================================================================
+ERROR: test_high_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_high_changed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 137, in trial
+    step = await host.step(target)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/pisces_h01/continuity/native.py", line 351, in step
+    return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/pisces_h01/continuity/native.py", line 679, in step
+    await asyncio.wait([run],timeout=.08)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 38, in test_high_changed
+    self.run_arm('high_changed')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/paired-baseline/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 53, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+----------------------------------------------------------------------
+Ran 6 tests in 458.849s
+
+FAILED (errors=2)
+Reaped 120 adopted children
+elapsed=459.834 user=0.000 sys=0.004

@@ -1,0 +1,74 @@
+{
+  "arms": {
+    "no_broadcast": {
+      "absolute_error": 704,
+      "actual": 116,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "no_competing_nominee": {
+      "absolute_error": 704,
+      "actual": 116,
+      "conflict_broadcast": true,
+      "deferred": false,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "normal_low": {
+      "absolute_error": 10,
+      "actual": 150,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 140,
+      "explicit_verified": true,
+      "latest": 140,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "rebound": {
+      "absolute_error": 98,
+      "actual": 918,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": true,
+      "unnecessary_deferral": false
+    },
+    "stable_high": {
+      "absolute_error": 10,
+      "actual": 860,
+      "conflict_broadcast": false,
+      "deferred": true,
+      "estimate": 850,
+      "explicit_verified": true,
+      "latest": 850,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    },
+    "sustained_drop": {
+      "absolute_error": 704,
+      "actual": 116,
+      "conflict_broadcast": false,
+      "deferred": false,
+      "estimate": 820,
+      "explicit_verified": true,
+      "latest": 128,
+      "missed_deferral": false,
+      "unnecessary_deferral": false
+    }
+  },
+  "engineering": "PASS",
+  "external_requests": 0,
+  "failures": [],
+  "real_model": "NOT_RUN"
+}

@@ -1,0 +1,57 @@
+{
+  "deploy": "NOT_RUN",
+  "external_models": 0,
+  "isolated_children": 3171,
+  "waves": 1057,
+  "windows": 120,
+  "worlds": {
+    "packages": {
+      "byte_upper": 0.025932740844266996,
+      "byte_weight": 0.85,
+      "engineering": "FAIL",
+      "first_request_extra": {
+        "bytes": 4248851,
+        "reads": 65
+      },
+      "joint_upper": 0.014570635373457085,
+      "logical_read_comparison": {
+        "changed_ordered_logical_reads": 0,
+        "changed_output": 180,
+        "comparisons": 180
+      },
+      "read_upper": 0.09980217606330366,
+      "static_comparison": {
+        "combined_bytes": -0.046928905805874194,
+        "combined_reads": 0.0820969337289812,
+        "foreground_bytes": -0.046928905805874194,
+        "foreground_reads": 0.0820969337289812
+      },
+      "strict": "FAIL",
+      "weights_checked": 41
+    },
+    "stdlib": {
+      "byte_upper": 0.05524169328305335,
+      "byte_weight": 0.75,
+      "engineering": "FAIL",
+      "first_request_extra": {
+        "bytes": 1369691,
+        "reads": 33
+      },
+      "joint_upper": 0.027346336172514328,
+      "logical_read_comparison": {
+        "changed_ordered_logical_reads": 0,
+        "changed_output": 180,
+        "comparisons": 180
+      },
+      "read_upper": 0.05684275563793636,
+      "static_comparison": {
+        "combined_bytes": -0.0451617750978096,
+        "combined_reads": 0.035526722273710225,
+        "foreground_bytes": -0.0451617750978096,
+        "foreground_reads": 0.035526722273710225
+      },
+      "strict": "FAIL",
+      "weights_checked": 41
+    }
+  }
+}

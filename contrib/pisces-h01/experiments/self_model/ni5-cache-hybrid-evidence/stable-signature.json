@@ -1,0 +1,13 @@
+{
+  "canonical_forecast": "0b98aa36f8d79ae401b2c12559072bdf42c89d7f2ee9085ac8a857922650d5d0",
+  "capacity-bound.json": "54cb84d3a28b286b3bf17e69634b4caee3a9557fb317bc1e26a323aeff814866",
+  "catalogue": "2f539e610f9d1aac2abe4530fed1520b75226112579bb2daa996c271ba99a621",
+  "cold-native-subset.json": "afa946bd2f299eb8e72e2fd0dc45e47f8214ad5a73798c099b7e6efd680998c9",
+  "freeze": "860b752b7e5e1f5fd965118b57190efe9dffedee7f86ce4dd3769f767cb3c069",
+  "logical_links": "b687afb9033b4177cb51b2cc2c73cbd3801e7e5ba52e85883c1dbb19236457a0",
+  "native.jsonl.gz": "441eec4654e241a971e59a1260ea07e40994c70bebde1335e17f22560aac2fa2",
+  "native_jobs": "8108a1931e0b227f2cbf048e9dd305ed8cf046cfa29f58d79e223392b2bfa5c4",
+  "profile": "c2aaf0582eecebede18016d0f0f497c8d275a6b7bda0d8c26b5434677d09a4db",
+  "request-novelty.json": "16ecba1d3ee28502370f43fcd6fb155068dce88f5eddb107bdf00df71835c5c5",
+  "verified.json": "d499140a3a66f80899fc7910809a950312ecc16dd01e13dd0ef4c904b04de2ba"
+}

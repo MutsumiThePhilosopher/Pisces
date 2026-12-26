@@ -1,0 +1,14 @@
+{
+  "duplicate_effect": [
+    "after_presentation: effect, accounting or stop differs"
+  ],
+  "lost_deferral": [
+    "high_changed: optional-work decision differs"
+  ],
+  "stale_figures": [
+    "high_changed: presented H03 figures or exact signed readback differ"
+  ],
+  "stale_source": [
+    "reproject: presented H03 figures or exact signed readback differ"
+  ]
+}

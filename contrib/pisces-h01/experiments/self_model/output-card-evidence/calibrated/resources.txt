@@ -1,0 +1,157 @@
+test_after_presentation (experiments.self_model.output_card_trials.OutputCardTrials.test_after_presentation) ... FAIL
+test_conflict_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_conflict_changed) ... FAIL
+test_drop (experiments.self_model.output_card_trials.OutputCardTrials.test_drop) ... FAIL
+test_high_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_high_changed) ... FAIL
+test_reproject (experiments.self_model.output_card_trials.OutputCardTrials.test_reproject) ... FAIL
+test_unchanged (experiments.self_model.output_card_trials.OutputCardTrials.test_unchanged) ... FAIL
+
+======================================================================
+FAIL: test_after_presentation (experiments.self_model.output_card_trials.OutputCardTrials.test_after_presentation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 45, in test_after_presentation
+    self.run_arm('after_presentation')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_conflict_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_conflict_changed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 48, in test_conflict_changed
+    self.run_arm('conflict_changed')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_drop (experiments.self_model.output_card_trials.OutputCardTrials.test_drop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 39, in test_drop
+    self.run_arm('drop')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_high_changed (experiments.self_model.output_card_trials.OutputCardTrials.test_high_changed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 36, in test_high_changed
+    self.run_arm('high_changed')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_reproject (experiments.self_model.output_card_trials.OutputCardTrials.test_reproject)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 42, in test_reproject
+    self.run_arm('reproject')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+======================================================================
+FAIL: test_unchanged (experiments.self_model.output_card_trials.OutputCardTrials.test_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 33, in test_unchanged
+    self.run_arm('unchanged')
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 51, in run_arm
+    asyncio.run(asyncio.wait_for(self.trial(arm), timeout=85))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/baseline-code/contrib/pisces-h01/experiments/self_model/output_card_trials.py", line 134, in trial
+    self.assertEqual(len(shown), 1, step.errors)
+AssertionError: 0 != 1 : []
+
+----------------------------------------------------------------------
+Ran 6 tests in 248.323s
+
+FAILED (failures=6)
+Reaped 103 adopted children
+elapsed=248.838 user=0.000 sys=0.004

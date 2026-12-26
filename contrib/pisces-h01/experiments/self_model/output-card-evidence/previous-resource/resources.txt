@@ -1,0 +1,104 @@
+test_high_unprojected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_high_unprojected) ... ERROR
+test_low_projected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_low_projected) ... ERROR
+test_low_unprojected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_low_unprojected) ... ok
+
+======================================================================
+ERROR: test_high_unprojected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_high_unprojected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 142, in run
+    self.assertEqual(await opportunity(), explicit)
+                     ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 117, in opportunity
+    await owner.foreground
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/pisces_h01/continuity/native.py", line 351, in step
+    return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/pisces_h01/continuity/native.py", line 679, in step
+    await asyncio.wait([run],timeout=.08)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 166, in test_high_unprojected
+    self.exercise("high_unprojected")
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 157, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+======================================================================
+ERROR: test_low_projected (experiments.self_model.output_settlement_advice_trials.OutputSettlementAdvice.test_low_projected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 142, in run
+    self.assertEqual(await opportunity(), explicit)
+                     ^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 117, in opportunity
+    await owner.foreground
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/pisces_h01/continuity/native.py", line 351, in step
+    return await runner.step(trigger or {"type":"manual-trigger","source":"continuity"})
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/pisces_h01/continuity/native.py", line 679, in step
+    await asyncio.wait([run],timeout=.08)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 464, in wait
+    return await _wait(fs, timeout, return_when, loop)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 550, in _wait
+    await waiter
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 163, in test_low_projected
+    self.exercise("low_projected")
+  File "/workspace/scratch/pisces-output-card-20261226.eact7a/full-checkout/contrib/pisces-h01/experiments/self_model/output_settlement_advice_trials.py", line 157, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+----------------------------------------------------------------------
+Ran 3 tests in 295.036s
+
+FAILED (errors=2)
+Reaped 67 adopted children
+elapsed=296.305 user=0.003 sys=0.001

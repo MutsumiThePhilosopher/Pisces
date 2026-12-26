@@ -1,0 +1,10 @@
+{
+  "archive": "Pisces-26a6795-isolated-candidate.tar.gz",
+  "clean_clone": true,
+  "files_verified": 109,
+  "installed_dependencies": 9,
+  "public_release_files": 30,
+  "reproduced_score": true,
+  "revision": "26a67952846a69fbf4e44c15c74b5d2e15d168b3",
+  "sha256": "077c96421d5c52b04bdc293c59e8658a9d8c15e3959c05a50384ce562c576447"
+}

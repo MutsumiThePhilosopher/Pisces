@@ -1,0 +1,99 @@
+{
+  "arms": {
+    "after_presentation": {
+      "current_median": 850.0,
+      "initial": [
+        850,
+        null
+      ],
+      "optional_deferred": true,
+      "shown": [
+        850,
+        null
+      ],
+      "signed_readback": [
+        850,
+        null
+      ]
+    },
+    "conflict_changed": {
+      "current_median": 780.0,
+      "initial": [
+        820,
+        128
+      ],
+      "optional_deferred": false,
+      "shown": [
+        820,
+        128
+      ],
+      "signed_readback": [
+        820,
+        128
+      ]
+    },
+    "drop": {
+      "current_median": 835.0,
+      "initial": [
+        850,
+        null
+      ],
+      "optional_deferred": false,
+      "shown": null,
+      "signed_readback": null
+    },
+    "high_changed": {
+      "current_median": 855.0,
+      "initial": [
+        850,
+        null
+      ],
+      "optional_deferred": true,
+      "shown": [
+        850,
+        null
+      ],
+      "signed_readback": [
+        850,
+        null
+      ]
+    },
+    "reproject": {
+      "current_median": 855.0,
+      "initial": [
+        850,
+        null
+      ],
+      "optional_deferred": true,
+      "shown": [
+        855.0,
+        null
+      ],
+      "signed_readback": [
+        855.0,
+        null
+      ]
+    },
+    "unchanged": {
+      "current_median": 850.0,
+      "initial": [
+        850,
+        null
+      ],
+      "optional_deferred": true,
+      "shown": [
+        850,
+        null
+      ],
+      "signed_readback": [
+        850,
+        null
+      ]
+    }
+  },
+  "failures": [
+    "conflict_changed: presented H03 figures or exact signed readback differ",
+    "high_changed: presented H03 figures or exact signed readback differ"
+  ],
+  "status": "FAIL"
+}

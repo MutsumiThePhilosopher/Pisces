@@ -1,0 +1,8 @@
+test_no_broadcast (experiments.self_model.output_drift_capacity_trials.OutputDriftCapacityTrials.test_no_broadcast) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 37.700s
+
+OK
+Reaped 17 adopted children
+elapsed=38.144 user=0.003 sys=0.000

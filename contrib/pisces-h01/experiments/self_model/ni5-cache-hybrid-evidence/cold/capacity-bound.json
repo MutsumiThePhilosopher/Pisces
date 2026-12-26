@@ -1,0 +1,36 @@
+{
+  "packages": {
+    "actual_displaced_first_bytes": 4248851,
+    "actual_displaced_first_hits": 65,
+    "empty_denominator": [
+      182472228,
+      10110
+    ],
+    "future_known_only_for_diagnostic": true,
+    "independent_byte_upper": 0.025932740844266996,
+    "independent_read_upper": 0.09980217606330366,
+    "relaxed_joint_upper": {
+      "byte_gain": 0.01572806465650214,
+      "byte_weight": 0.85,
+      "joint": 0.014570635373457087,
+      "read_gain": 0.008011869436201781
+    }
+  },
+  "stdlib": {
+    "actual_displaced_first_bytes": 1369691,
+    "actual_displaced_first_hits": 33,
+    "empty_denominator": [
+      53965815,
+      3237
+    ],
+    "future_known_only_for_diagnostic": true,
+    "independent_byte_upper": 0.05524169328305335,
+    "independent_read_upper": 0.05684275563793636,
+    "relaxed_joint_upper": {
+      "byte_gain": 0.031004053214057824,
+      "byte_weight": 0.75,
+      "joint": 0.027346336172514328,
+      "read_gain": 0.016373185047883845
+    }
+  }
+}

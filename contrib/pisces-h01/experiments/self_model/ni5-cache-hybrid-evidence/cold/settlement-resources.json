@@ -1,0 +1,11 @@
+{
+  "child_cpu_s": 624.248978,
+  "child_peak_rss_kib": 67952,
+  "external_models": 0,
+  "gpu": false,
+  "logical_windows": 120,
+  "native_waves": 1057,
+  "parent_cpu_s": 1.5683370049999998,
+  "wall_s": 255.81492224799877,
+  "workers": 4
+}
