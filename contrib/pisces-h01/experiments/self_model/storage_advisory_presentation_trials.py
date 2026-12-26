@@ -1,6 +1,6 @@
 """Keep the disk advice current at the first native presentation boundary."""
 import asyncio
-from contextlib import nullcontext
+from contextlib import AsyncExitStack, nullcontext
 from dataclasses import replace
 import json
 import os
@@ -49,6 +49,7 @@ class AdvisoryFixture(ResearchFixture):
         self.assertEqual(ballast.parent.stat().st_dev, self.native.work.stat().st_dev)
         simulated = self.notice_kind == CGROUP_MARGIN
         interval = 1000 * self.control.cfg["sample_interval_seconds"]
+        before_reelection = reelection is not None and arm == "superseded_before_send"
 
         async def run():
             scoped = bool(reelection and reelection.startswith("scoped"))
@@ -58,6 +59,7 @@ class AdvisoryFixture(ResearchFixture):
                 grant = gate.grant.fingerprint
                 owner = (j.boot, j.epoch, j.grant)
                 reserve = budget.reserve_packet
+                mirror = Host.before
                 reserved, carried = [], []
                 recovery = None
                 correction = None
@@ -122,36 +124,50 @@ class AdvisoryFixture(ResearchFixture):
                 def mirrored(directory, controls, packet):
                     ticket = reserve(directory, controls, packet)
                     reserved.append(dict(request=packet.envelope["request"], notice=notice(packet.validate(provider.profile))))
-                    if len(reserved) == 1 and arm == "superseded_before_send":
+                    if len(reserved) == 1 and arm == "superseded_before_send" and not before_reelection:
                         relieve()
                     return ticket
 
-                async def respond(packet, _activity, wire):
+                async def refresh_board():
                     nonlocal refresh, recovery
+                    previous = j.get("cursor", "board", required=True)
+                    advisory, = previous.data["selected"]
+                    relieve()
+                    recovery = sample(relieved=True, force=False)
+                    self.assertIsNotNone(gate.dynamics.tick())
+                    await board.update()
+                    current = j.get("cursor", "board", required=True)
+                    refresh = dict(previous=previous.ref, current=current.ref, advisory=advisory,
+                                   selected_before=previous.data["selected"], selected_after=current.data["selected"],
+                                   advisory_current=bool(elected_regulation(board)), scoped=scoped)
+                    if reelection == "scoped_stop":
+                        refreshed.set()
+                        await release_response.wait()
+
+                async def during_mirror(host, packet):
+                    ticket = await mirror(host, packet)
+                    if len(reserved) == 1:
+                        await refresh_board()
+                    return ticket
+
+                async def respond(packet, _activity, wire):
                     shown = notice(wire)
                     carried.append(dict(request=packet.envelope["request"], notice=shown))
                     if len(carried) == 1 and arm == "superseded_after_present":
-                        relieve()
                         if reelection:
-                            previous = j.get("cursor", "board", required=True)
-                            advisory, = previous.data["selected"]
-                            recovery = sample(relieved=True, force=False)
-                            self.assertIsNotNone(gate.dynamics.tick())
-                            await board.update()
-                            current = j.get("cursor", "board", required=True)
-                            refresh = dict(previous=previous.ref, current=current.ref, advisory=advisory,
-                                           selected_before=previous.data["selected"], selected_after=current.data["selected"],
-                                           advisory_current=bool(elected_regulation(board)), scoped=scoped)
-                            if reelection == "scoped_stop":
-                                refreshed.set()
-                                await release_response.wait()
+                            await refresh_board()
+                        else:
+                            relieve()
                     value = quote(json.dumps({"seen": "low" if shown else "ordinary"}))
                     return bash(f"printf '%s' {value} > {path}\nFINAL='Recorded the check.'")
 
                 if not simulated:
                     with ballast.open("xb") as stream:
                         os.posix_fallocate(stream.fileno(), 0, LIMITS["allocate_bytes"])
-                async with Host(gate, self.native) as host:
+                host_hook = patch.object(Host, "before", during_mirror) if before_reelection else nullcontext()
+                async with AsyncExitStack() as fixtures:
+                    fixtures.enter_context(host_hook)
+                    host = await fixtures.enter_async_context(Host(gate, self.native))
                     lower = sample()
                     if simulated:
                         self.assertGreater(lower["free"], 4 * floor)
@@ -186,7 +202,7 @@ class AdvisoryFixture(ResearchFixture):
                         origin = j.get("unit", request, required=True).data
                         if correction and recovery is None:
                             recovery = sample(relieved=True, force=False)
-                        if not carried and origin["accounting"] == "withdrawn":
+                        if not stopped_before_response and not carried and origin["accounting"] == "withdrawn":
                             await host.step(thread)
                     first_result = dict(request=request, presented=bool(origin.get("presented")),
                                         accounting=origin["accounting"], calls=origin["receipt"]["calls"],
@@ -213,6 +229,9 @@ class AdvisoryFixture(ResearchFixture):
                     if reelection:
                         evidence.update(variant=reelection, reelection=refresh,
                                         stopped_before_response=stopped_before_response)
+                    if before_reelection:
+                        evidence.update(permits_used=gate.ledger.report()["used"],
+                                        mirror_permits_used=budget.snapshot(self.control.directory)["calls_used"])
                     write(evidence)
         asyncio.run(asyncio.wait_for(run(), timeout=95))
 
@@ -247,3 +266,16 @@ class ClockRollbackAdvisoryReelection(AdvisoryFixture):
 
     def test_scoped_stop(self):
         self.trial("superseded_after_present", reelection="scoped_stop")
+
+
+class ClockRollbackAdvisoryUnsent(AdvisoryFixture):
+    wall_correction = True
+
+    def test_common(self):
+        self.trial("superseded_before_send", reelection="common")
+
+    def test_scoped(self):
+        self.trial("superseded_before_send", reelection="scoped")
+
+    def test_scoped_stop(self):
+        self.trial("superseded_before_send", reelection="scoped_stop")
