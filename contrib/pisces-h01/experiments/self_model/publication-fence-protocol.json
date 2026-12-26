@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.self-model.publication-fence/1",
+  "candidate": "7d6205fc15c4df65cb94ae6a6e5af95ed2880585b3d",
+  "scope": "Use one actual native Bash worker with a bounded virtual mapping. Wait in a trusted test barrier on the existing Stage.publish call after the signed publish intent and before executing the original method. No alteration of the effect gate.",
+  "arms": {
+    "uninterrupted": {"published": true, "control": null},
+    "scoped_stop": {"published": false, "control": "role_stopped"},
+    "pause": {"published": false, "control": "pause"},
+    "expiry": {"published": false, "control": "expired"}
+  },
+  "thresholds": {
+    "precondition": "One native attempt finished computing, publication intent is signed and pending, no publication effect exists, and the live file still matches an independent observation.",
+    "fences": "In the scoped-stop and pause arms apply the ordinary signed operator control before releasing the barrier. In the expiry arm advance only the existing fixture clock to the original grant deadline. The original Stage.publish runs its normal fence. Candidate must preserve source inode and bytes after all three fences, leave no publish receipt, pending effect or stage temp file, and deny a new native entry under the old scoped authorization. The uninterrupted arm publishes exactly one file.",
+    "ordering": "Intent precedes any explicit control and terminal. Fence observation is made before admitting the publication method. Terminal and subsequent independent H01 observations are recorded, with original terminal readback preserved.",
+    "fresh_owner": "After stopping the old owner, open an explicitly granted synthetic successor with the same identity root. An independent task publishes one file and receives a signed readback. Old file remains in its observed state, prior publication is not replayed, with matching Journal replay and no pending effects or reservation.",
+    "limits": "Real model calls and external effects remain zero. This deterministic interleaving measures the publication boundary only. Expiry uses the fixture clock and does not establish real-time latency or a global physical memory guarantee."
+  }
+}
