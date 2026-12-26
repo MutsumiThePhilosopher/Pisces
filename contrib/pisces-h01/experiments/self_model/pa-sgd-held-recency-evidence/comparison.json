@@ -1,0 +1,98 @@
+{
+  "forecasts_verified": 27072,
+  "inventory": {
+    "blocked_transcripts": 5510,
+    "eligible_dialogues": 817,
+    "excluded": 5606,
+    "selected": 282
+  },
+  "panels": {
+    "exact/new_service/0": {
+      "gates": {
+        "forecast_age": "NOT_RUN",
+        "history_brier": "NOT_RUN",
+        "history_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "natural_top": "NOT_RUN",
+        "utility": "NOT_RUN"
+      },
+      "hits": 0,
+      "reservations": 0,
+      "valid_sides": 4
+    },
+    "exact/new_service/1": {
+      "gates": {
+        "forecast_age": "NOT_RUN",
+        "history_brier": "NOT_RUN",
+        "history_top": "NOT_RUN",
+        "literal_brier": "NOT_RUN",
+        "literal_top": "NOT_RUN",
+        "natural_top": "NOT_RUN",
+        "utility": "NOT_RUN"
+      },
+      "hits": 0,
+      "reservations": 0,
+      "valid_sides": 4
+    },
+    "structured/new_service/0": {
+      "gates": {
+        "forecast_age": "FAIL",
+        "history_brier": "FAIL",
+        "history_top": "FAIL",
+        "literal_brier": "PASS",
+        "literal_top": "PASS",
+        "natural_top": "NOT_RUN",
+        "utility": "FAIL"
+      },
+      "hits": 132,
+      "reservations": 549,
+      "valid_sides": 427
+    },
+    "structured/new_service/1": {
+      "gates": {
+        "forecast_age": "FAIL",
+        "history_brier": "FAIL",
+        "history_top": "FAIL",
+        "literal_brier": "PASS",
+        "literal_top": "PASS",
+        "natural_top": "FAIL",
+        "utility": "FAIL"
+      },
+      "hits": 138,
+      "reservations": 396,
+      "valid_sides": 427
+    }
+  },
+  "stable_sha256": {
+    "101-0-bag.npz": "96bd4ad866d7fb87aad85660b02403aa797a251984ce22501ac6dbb97f4b058b",
+    "101-0-current.npz": "2e2b4275d167d5d92ea1290e2d556f5accfa6eae942bc8dd064136c866e0bdb9",
+    "101-0-literal.npz": "adaf30b2ab2bf221fbc07aaef3ad09af6f3492542b90e29876f9e59afa9fd84b",
+    "101-0-recent.npz": "40d92706e18d49e1819fb57cc75150df61fef1c095fbf2e6e61ddc4e600af750",
+    "101-1-bag.npz": "ede775ef242840433eebf8f3804bd78126aba97576643e67e5cba46365ac71ea",
+    "101-1-current.npz": "792085414a070227f33acfc936c2bd7261ec168ec9a4e8b66721a1ae144d8749",
+    "101-1-literal.npz": "9ec2359e4874320f956ee85d4a8dea41d1066d130e4478aafae2379f83b3dca6",
+    "101-1-recent.npz": "9ec9bbe36d3f0836b8c9bbe536b481f22016a3ef0d48a716559c093290614c9a",
+    "203-0-bag.npz": "c1f0998b628442f235ed69b500067f5ec6a04665464cc4eee357944419d60eaa",
+    "203-0-current.npz": "af0cc95b75672c74f29010b8f105062f821aa5e06ddc754be079eb21c14263c9",
+    "203-0-literal.npz": "1b8befd17cc17c86659634b7888c7593abcf3d93fce785c0f9a4befcbbe7b308",
+    "203-0-recent.npz": "2a39bd899f1600ea8ffef841f9f2f8abeea9ce9ffd68356bc16aa1924bf79233",
+    "203-1-bag.npz": "0b303bf93c44feef3ec0b80033ca8755295a23af298d0b1fd46d181d056f2cda",
+    "203-1-current.npz": "50489f0993f2685506fd0822353fee1c986492958e82ffc76922af2f0a18f622",
+    "203-1-literal.npz": "91e92e3b075361d65c43e9e364b590339684999bdf2a9e4f64b805719598cbe9",
+    "203-1-recent.npz": "143c70217ae0697633be0faa7faef09bc80d7473f634bccb0308add5323c0991",
+    "307-0-bag.npz": "5688c65ab3087556a1fa66b5d30a3465e05c10634afd7de808da4b3b8e590dd3",
+    "307-0-current.npz": "878ef4bb5205ead12031959c98acca4d11de7755cbccc6d73ed1836b15c39c3a",
+    "307-0-literal.npz": "aed2e84feb42e8bcb5b2f6f1eb4831384dec7ce9db37455d80fef7926d275d1d",
+    "307-0-recent.npz": "7b561f1b88f6ff7c1a3638ded5a4713e2c4b9d82efed0ba36d533e0e4db7c7bf",
+    "307-1-bag.npz": "d49d21ceb91236b89e828f60f3ead7e42d261e1a700b9c7cf6720f0e77e86d95",
+    "307-1-current.npz": "c918fab1b081ae55f71ef91e5c3b8f11d1490c8529b0b1b566f6bdf1985b0c92",
+    "307-1-literal.npz": "6505146ca06b683860598efd13fb7f88a966da1b615b829904f76b06714b833d",
+    "307-1-recent.npz": "cec11124ac0be902617b2b89195e247710ad6b96ffd6acd6f10b40b9fa4908a8",
+    "forecasts.jsonl.gz": "9d9283f6141545fb8644b865fbd185cac9abfb7cf4461f881e8477ba93a55877",
+    "outcomes.jsonl.gz": "c567dd2588e634c4244035451b3bff3f0347107b7eaf481b66384c1ebff24262",
+    "support.json": "41b4a2532c7e33ddd2f64a2a64c32f757088711c801d1558c169a5c7f6aca706",
+    "verified.json": "06b65d2392850590d7a2cf89e03518ecdefc127ebba4ab70e274cfecd27477cd"
+  },
+  "witnesses": 24
+}

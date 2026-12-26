@@ -1,0 +1,6 @@
+exact/new_service 2 prospective pairs
+structured/new_domain 14 prospective pairs
+structured/new_service 227 prospective pairs
+structured/seen_service 39 prospective pairs
+{'eligible_dialogues': 817, 'selected': 282, 'excluded': 5606, 'blocked_transcripts': 5510} 27072 {'witnesses': 24, 'logical_b': 872}
+MATCH verified.json

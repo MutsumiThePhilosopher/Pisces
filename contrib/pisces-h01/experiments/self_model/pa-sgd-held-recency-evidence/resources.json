@@ -1,0 +1,13 @@
+{
+  "closed_witnesses": 24,
+  "cpu_s": 14.665557,
+  "external_model_calls": 0,
+  "fixed_parameter_b": 8392,
+  "gpu": false,
+  "history_b": 64,
+  "host_kib": 336944,
+  "output_b": 96,
+  "query_b": 712,
+  "wall_s": 14.374323329000617,
+  "worker_kib": 101884
+}
