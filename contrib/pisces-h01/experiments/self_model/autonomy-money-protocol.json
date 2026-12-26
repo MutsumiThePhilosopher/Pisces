@@ -1,0 +1,16 @@
+{
+  "schema": "pisces.autonomy-money/1",
+  "baseline": "89f69ea71cd35fde7e46767550b5ac34c2680a57",
+  "arms": {
+    "settled": "At a monetary ceiling equal to one peak hold plus two identical metered estimates, admit three requests and then reject a fourth for money. Count native slots separately.",
+    "missing_meter": "Accept no more work after HTTP 200 without a metering suffix. Keep the entire peak hold and expose the Journal's reconciliation stop.",
+    "outside_hold": "An HTTP 200 terminal with usage outside the approved output ceiling cannot release the hold or permit another request.",
+    "slot_only": "With positive monetary headroom, an exhausted one-shot pool reports native capacity separately from money. A real pause retains precedence."
+  },
+  "criteria": [
+    "Use the existing trusted outer Authority and actual native Gateway/DeepSeek parser joined by a local pipe. The service frames and all commands are synthetic. No external dispatch.",
+    "For each clean, metered terminal compare the outer amount with the existing signed Journal amount. Keep original reservation and terminal files. Releasing unused reservation is not a refund of a real payment and never modifies the grant.",
+    "A missing, inconsistent, or out-of-bounds terminal keeps its peak hold. An outer denial may not add another reservation. Operator stop, deadline and worker isolation limits remain operative.",
+    "Report peak reservations, estimated metered charges, unsettled holds and remaining headroom separately. No new paid run or actual invoice claim."
+  ]
+}
