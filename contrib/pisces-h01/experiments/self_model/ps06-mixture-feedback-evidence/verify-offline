@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    py=$1
+    sha256sum -c --quiet SHA256SUMS
+    test -s /mnt/result/freeze.json
+    test ! -e /mnt/result/eval-lock.json
+    "$py" -B nc/ni/ps06_mixture_feedback.py --phase predict --out /mnt/result --seed-file evidence/holdout.seed --commitment evidence/commitment
+    "$py" -B nc/ni/verify_ps06_mixture_feedback.py --out /mnt/result --seed-file evidence/holdout.seed > /mnt/result/verified.json
+    "$py" -B nc/ni/ps06_mixture_feedback_seal.py --out /mnt/result
+    "$py" -B audit_rebuild.py /mnt/result --expected evidence/stable-signature.json
+    cmp /mnt/result/verified.json evidence/verified.json
+    "$py" -B audit_proposals.py /mnt/result > /mnt/result/proposal-audit.json
+    cmp /mnt/result/proposal-audit.json evidence/proposal-audit.json
+    "$py" -B measure_cpu.py /mnt/result > /mnt/result/independent-cpu.json
+  ' _ "$python"; } >"$root/rebuild/cold.log" 2>"$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

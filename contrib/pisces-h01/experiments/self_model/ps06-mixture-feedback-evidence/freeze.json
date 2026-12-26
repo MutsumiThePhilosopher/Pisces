@@ -1,0 +1,12 @@
+{
+  "code": {
+    "ps06_mixture_feedback.py": "1a33caac057eccb1725567b339de05e739608c8bcb8be7066d1b9efcd795b16a",
+    "ps06_mixture_feedback_core.py": "eef790d6b130dbc46f165394c41fb04f9fb863aa603717c88dd6752cf6357450",
+    "ps06_mixture_feedback_seal.py": "a0e09e30769c9207461bad74401e97b71ebea8f9f5ddffd82160ea25afa49a6e",
+    "ps06_particle_belief_core.py": "de92b6ee0f20f48c4b885dd65cf40363cd21c4e8b44111b926f8b8b0ddcc414d",
+    "verify_ps06_mixture_feedback.py": "30720d68352828a3da8abf0065390e7d4216d8a926c92cb56cda54f24d67d17f"
+  },
+  "development_pairs": null,
+  "prereg": "83061ee0315793c487286af4b09cfe2a6495979ee5e51ae594d93911a7a1a159",
+  "seed_commitment": "19cc936b0c32b9aa0b3bbdc797ebec9fa01e985ff9ed0dfcd543a1d8876e988b"
+}

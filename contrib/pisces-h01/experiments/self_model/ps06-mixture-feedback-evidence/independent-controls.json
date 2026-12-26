@@ -1,0 +1,115 @@
+{
+  "instrumented_controls": {
+    "offset-ladder/ask": {
+      "adaptive": 384,
+      "fixed_mixture": 384,
+      "initial_hint_during_sampling": true,
+      "pair": 384,
+      "score_count_after_midpoint_per_treatment": 192,
+      "tree": 384,
+      "unfold": 384
+    },
+    "offset-ladder/idle": {
+      "adaptive": 384,
+      "fixed_mixture": 384,
+      "initial_hint_during_sampling": false,
+      "pair": 384,
+      "score_count_after_midpoint_per_treatment": 192,
+      "tree": 384,
+      "unfold": 384
+    },
+    "triad-ring/ask": {
+      "adaptive": 384,
+      "fixed_mixture": 384,
+      "initial_hint_during_sampling": true,
+      "pair": 384,
+      "score_count_after_midpoint_per_treatment": 192,
+      "tree": 384,
+      "unfold": 384
+    },
+    "triad-ring/idle": {
+      "adaptive": 384,
+      "fixed_mixture": 384,
+      "initial_hint_during_sampling": false,
+      "pair": 384,
+      "score_count_after_midpoint_per_treatment": 192,
+      "tree": 384,
+      "unfold": 384
+    }
+  },
+  "panels": {
+    "offset-ladder/ask": {
+      "exact_remaining_after_four": 0.00740581623881206,
+      "rates": {
+        "cleared": 0.7864583333333334,
+        "direct": 0.7734375,
+        "eight": 0.7903645833333334,
+        "fixed-mixture": 0.7916666666666666,
+        "four": 0.7838541666666666,
+        "pair": 0.77734375,
+        "proposal-frozen": 0.78515625,
+        "swapped": 0.7942708333333334,
+        "tree": 0.80078125,
+        "two": 0.78515625,
+        "unfold": 0.7903645833333334,
+        "zero": 0.66796875
+      },
+      "samples": 768
+    },
+    "offset-ladder/idle": {
+      "exact_remaining_after_four": 0.01042272720534119,
+      "rates": {
+        "cleared": 0.7643229166666666,
+        "direct": 0.7734375,
+        "eight": 0.7838541666666666,
+        "fixed-mixture": 0.7864583333333334,
+        "four": 0.7734375,
+        "pair": 0.7760416666666666,
+        "proposal-frozen": 0.7864583333333334,
+        "swapped": 0.7877604166666666,
+        "tree": 0.7942708333333334,
+        "two": 0.7643229166666666,
+        "unfold": 0.7838541666666666,
+        "zero": 0.66796875
+      },
+      "samples": 768
+    },
+    "triad-ring/ask": {
+      "exact_remaining_after_four": 0.008592805623263833,
+      "rates": {
+        "cleared": 0.8424479166666666,
+        "direct": 0.83984375,
+        "eight": 0.8606770833333334,
+        "fixed-mixture": 0.8463541666666666,
+        "four": 0.8502604166666666,
+        "pair": 0.8567708333333334,
+        "proposal-frozen": 0.8580729166666666,
+        "swapped": 0.8606770833333334,
+        "tree": 0.8411458333333334,
+        "two": 0.8372395833333334,
+        "unfold": 0.8606770833333334,
+        "zero": 0.67578125
+      },
+      "samples": 768
+    },
+    "triad-ring/idle": {
+      "exact_remaining_after_four": 0.010820883188894202,
+      "rates": {
+        "cleared": 0.8528645833333334,
+        "direct": 0.83984375,
+        "eight": 0.8489583333333334,
+        "fixed-mixture": 0.8541666666666666,
+        "four": 0.83984375,
+        "pair": 0.83203125,
+        "proposal-frozen": 0.84375,
+        "swapped": 0.8463541666666666,
+        "tree": 0.8515625,
+        "two": 0.8372395833333334,
+        "unfold": 0.8489583333333334,
+        "zero": 0.67578125
+      },
+      "samples": 768
+    }
+  },
+  "worlds": 512
+}

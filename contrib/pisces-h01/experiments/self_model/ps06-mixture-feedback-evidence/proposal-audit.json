@@ -1,0 +1,322 @@
+[
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.21225806132933353,
+    "exact_ess_fraction_fixed_mixture": 0.08665487393828543,
+    "exact_ess_fraction_tree": 0.154133250173777,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 0,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.16634129358971803,
+    "exact_ess_fraction_fixed_mixture": 0.06735788447791732,
+    "exact_ess_fraction_tree": 0.10281923719189263,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 0,
+    "tree_error": 1.6653345369377348e-16
+  },
+  {
+    "draw_weight_common_offset_error": 3.552713678800501e-15,
+    "exact_ess_fraction_adapted_mixture": 0.28243240026039906,
+    "exact_ess_fraction_fixed_mixture": 0.1767470249919694,
+    "exact_ess_fraction_tree": 0.20178318710440418,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 1,
+    "tree_error": 1.249000902703301e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.2936530110933047,
+    "exact_ess_fraction_fixed_mixture": 0.18663953796860305,
+    "exact_ess_fraction_tree": 0.2176082475927172,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 1,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.34316711936431227,
+    "exact_ess_fraction_fixed_mixture": 0.16866277728878304,
+    "exact_ess_fraction_tree": 0.25505848518375623,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 2,
+    "tree_error": 1.249000902703301e-16
+  },
+  {
+    "draw_weight_common_offset_error": 3.552713678800501e-15,
+    "exact_ess_fraction_adapted_mixture": 0.35361961357129446,
+    "exact_ess_fraction_fixed_mixture": 0.20020731202233233,
+    "exact_ess_fraction_tree": 0.2893625263354522,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 2,
+    "tree_error": 1.3877787807814457e-16
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3130901518172662,
+    "exact_ess_fraction_fixed_mixture": 0.19298186942805254,
+    "exact_ess_fraction_tree": 0.31113887930992384,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 3,
+    "tree_error": 2.7755575615628914e-16
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.2813052129848384,
+    "exact_ess_fraction_fixed_mixture": 0.2103825516204928,
+    "exact_ess_fraction_tree": 0.31517980861457034,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 3,
+    "tree_error": 3.3306690738754696e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.30567627322317054,
+    "exact_ess_fraction_fixed_mixture": 0.268664608092056,
+    "exact_ess_fraction_tree": 0.2817612065608107,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 4,
+    "tree_error": 2.498001805406602e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.30975850005786065,
+    "exact_ess_fraction_fixed_mixture": 0.2702011482578023,
+    "exact_ess_fraction_tree": 0.28277141650593923,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 4,
+    "tree_error": 6.938893903907228e-17
+  },
+  {
+    "draw_weight_common_offset_error": 3.552713678800501e-15,
+    "exact_ess_fraction_adapted_mixture": 0.17000821804571065,
+    "exact_ess_fraction_fixed_mixture": 0.07566107938479176,
+    "exact_ess_fraction_tree": 0.1348411263445547,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 5,
+    "tree_error": 2.220446049250313e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.21251389475438423,
+    "exact_ess_fraction_fixed_mixture": 0.08770809834389798,
+    "exact_ess_fraction_tree": 0.1584088815867385,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 5,
+    "tree_error": 1.942890293094024e-16
+  },
+  {
+    "draw_weight_common_offset_error": 1.0658141036401503e-14,
+    "exact_ess_fraction_adapted_mixture": 0.47156709937086666,
+    "exact_ess_fraction_fixed_mixture": 0.27980764916078443,
+    "exact_ess_fraction_tree": 0.29404592799167845,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 6,
+    "tree_error": 2.220446049250313e-16
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3789829192717109,
+    "exact_ess_fraction_fixed_mixture": 0.22388736545443869,
+    "exact_ess_fraction_tree": 0.276373763828949,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 6,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3569554138750395,
+    "exact_ess_fraction_fixed_mixture": 0.2788746115503134,
+    "exact_ess_fraction_tree": 0.4633974551128437,
+    "family": "triad-ring",
+    "mode": "ask",
+    "pair": 7,
+    "tree_error": 2.0816681711721685e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.39894984007938655,
+    "exact_ess_fraction_fixed_mixture": 0.32030294894623207,
+    "exact_ess_fraction_tree": 0.5299813238833146,
+    "family": "triad-ring",
+    "mode": "idle",
+    "pair": 7,
+    "tree_error": 1.5265566588595902e-16
+  },
+  {
+    "draw_weight_common_offset_error": 8.881784197001252e-15,
+    "exact_ess_fraction_adapted_mixture": 0.26661785811263516,
+    "exact_ess_fraction_fixed_mixture": 0.14912034273346184,
+    "exact_ess_fraction_tree": 0.20512415755274369,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 0,
+    "tree_error": 6.591949208711867e-17
+  },
+  {
+    "draw_weight_common_offset_error": 8.881784197001252e-15,
+    "exact_ess_fraction_adapted_mixture": 0.2178371055757564,
+    "exact_ess_fraction_fixed_mixture": 0.15788911979760537,
+    "exact_ess_fraction_tree": 0.2222729617667762,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 0,
+    "tree_error": 6.938893903907228e-17
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.34242848878429927,
+    "exact_ess_fraction_fixed_mixture": 0.30033307656397257,
+    "exact_ess_fraction_tree": 0.48504002161505644,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 1,
+    "tree_error": 1.3877787807814457e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3114005820383019,
+    "exact_ess_fraction_fixed_mixture": 0.25979683380468094,
+    "exact_ess_fraction_tree": 0.4207392625476826,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 1,
+    "tree_error": 7.28583859910259e-17
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.29824726553785735,
+    "exact_ess_fraction_fixed_mixture": 0.17503368525661112,
+    "exact_ess_fraction_tree": 0.2537364564306463,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 2,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3442229427854676,
+    "exact_ess_fraction_fixed_mixture": 0.20910716485344055,
+    "exact_ess_fraction_tree": 0.3097513700482676,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 2,
+    "tree_error": 1.0408340855860843e-16
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.2458957827741783,
+    "exact_ess_fraction_fixed_mixture": 0.17547819207027873,
+    "exact_ess_fraction_tree": 0.27288921883882805,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 3,
+    "tree_error": 9.71445146547012e-17
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.307779080752281,
+    "exact_ess_fraction_fixed_mixture": 0.20722523620099023,
+    "exact_ess_fraction_tree": 0.3400455970533217,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 3,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.35092196205649,
+    "exact_ess_fraction_fixed_mixture": 0.19748713080482933,
+    "exact_ess_fraction_tree": 0.28265600263054574,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 4,
+    "tree_error": 4.440892098500626e-16
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.22064153105418424,
+    "exact_ess_fraction_fixed_mixture": 0.14840769498831582,
+    "exact_ess_fraction_tree": 0.22431778401100844,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 4,
+    "tree_error": 1.249000902703301e-16
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.3366125194218164,
+    "exact_ess_fraction_fixed_mixture": 0.22127345276624374,
+    "exact_ess_fraction_tree": 0.08760760279030333,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 5,
+    "tree_error": 9.71445146547012e-17
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.26717460660558334,
+    "exact_ess_fraction_fixed_mixture": 0.1807089317239306,
+    "exact_ess_fraction_tree": 0.09537838402894766,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 5,
+    "tree_error": 1.1102230246251565e-16
+  },
+  {
+    "draw_weight_common_offset_error": 1.0658141036401503e-14,
+    "exact_ess_fraction_adapted_mixture": 0.32297316946490284,
+    "exact_ess_fraction_fixed_mixture": 0.1609835794866137,
+    "exact_ess_fraction_tree": 0.3055562170997069,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 6,
+    "tree_error": 3.0531133177191805e-16
+  },
+  {
+    "draw_weight_common_offset_error": 1.0658141036401503e-14,
+    "exact_ess_fraction_adapted_mixture": 0.2861009515301419,
+    "exact_ess_fraction_fixed_mixture": 0.1400078295954624,
+    "exact_ess_fraction_tree": 0.26819762829236826,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 6,
+    "tree_error": 8.326672684688674e-17
+  },
+  {
+    "draw_weight_common_offset_error": 7.105427357601002e-15,
+    "exact_ess_fraction_adapted_mixture": 0.39355372724486953,
+    "exact_ess_fraction_fixed_mixture": 0.2756738232062519,
+    "exact_ess_fraction_tree": 0.3893927858077892,
+    "family": "offset-ladder",
+    "mode": "ask",
+    "pair": 7,
+    "tree_error": 8.326672684688674e-17
+  },
+  {
+    "draw_weight_common_offset_error": 5.329070518200751e-15,
+    "exact_ess_fraction_adapted_mixture": 0.30582837176675215,
+    "exact_ess_fraction_fixed_mixture": 0.23361460819334096,
+    "exact_ess_fraction_tree": 0.3265530382083035,
+    "family": "offset-ladder",
+    "mode": "idle",
+    "pair": 7,
+    "tree_error": 8.326672684688674e-17
+  }
+]
