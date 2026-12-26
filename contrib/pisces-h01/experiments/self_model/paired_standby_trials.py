@@ -10,12 +10,14 @@ from test_managed_messages import info
 from test_managed_native import bash
 from test_slack_changes import Revisions
 
+from pisces_h01.codec import Rejected
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.direct import Paired
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.threads import Threads
+from sandbox.slack_gate import INTERNAL_POLL
 
 from .replay import timeline
 
@@ -80,7 +82,17 @@ class PairedStandby(AsyncCase):
                     if arm in ("idle", "busy"):
                         await asyncio.wait_for((began if arm == "busy" else ready).wait(), 14)
                         self.post("One synthetic incoming observation")
-                        await dm.poll()
+                        # The owner's collector and this fixture can poll the
+                        # same synthetic clock tick. Keep one event and move
+                        # the fake clock if the collector won the poll lease.
+                        try:
+                            await dm.poll()
+                        except Rejected as error:
+                            if str(error) != "cooldown":
+                                raise
+                            if not j.items("inbox"):
+                                self.time += INTERNAL_POLL
+                                await dm.poll()
                         release.set()
                         try:
                             await asyncio.wait_for(delivered.wait(), 14)
