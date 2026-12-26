@@ -1,0 +1,63 @@
+{
+  "original": {
+    "arms": {
+      "fresh": {
+        "admission": true,
+        "clock": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true,
+        "recovery": true,
+        "wire_calls": true
+      },
+      "superseded_after_present": {
+        "admission": true,
+        "clock": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true,
+        "recovery": true,
+        "wire_calls": true
+      },
+      "superseded_before_send": {
+        "admission": true,
+        "clock": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true,
+        "recovery": true,
+        "wire_calls": true
+      }
+    },
+    "status": "PASS"
+  },
+  "reelection": {
+    "arms": {
+      "common": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      },
+      "scoped": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      },
+      "scoped_stop": {
+        "controls": true,
+        "delivery": true,
+        "effect": true,
+        "election": true,
+        "reading": true
+      }
+    },
+    "status": "PASS"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "arms": {
+    "common": {
+      "continuation": true,
+      "controls": true,
+      "effect": true,
+      "election": true,
+      "reading": true,
+      "scheduler": true,
+      "withdrawal": true
+    },
+    "scoped": {
+      "continuation": true,
+      "controls": true,
+      "effect": true,
+      "election": true,
+      "reading": true,
+      "scheduler": true,
+      "withdrawal": true
+    },
+    "scoped_stop": {
+      "continuation": true,
+      "controls": true,
+      "effect": true,
+      "election": true,
+      "reading": true,
+      "scheduler": true,
+      "withdrawal": true
+    }
+  },
+  "status": "PASS"
+}

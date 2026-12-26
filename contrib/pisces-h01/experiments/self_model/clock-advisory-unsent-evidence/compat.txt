@@ -1,0 +1,21 @@
+test_fresh (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_fresh) ... ok
+test_superseded_after_present (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_superseded_after_present) ... ok
+test_superseded_before_send (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_superseded_before_send) ... ok
+test_common (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_common) ... ok
+test_scoped (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_scoped) ... ok
+test_scoped_stop (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryReelection.test_scoped_stop) ... ok
+test_aggregate_event_taints_narrow_candidate_and_exposes_other_body (test_common_scope_boundary.MixedScopeBoundary.test_aggregate_event_taints_narrow_candidate_and_exposes_other_body) ... ok
+test_committed_pin_loss_after_reserve_stops_before_adapter_release (test_common_scope_boundary.MixedScopeBoundary.test_committed_pin_loss_after_reserve_stops_before_adapter_release) ... ok
+test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets (test_common_scope_boundary.MixedScopeBoundary.test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets)
+Actual rank and journal/wire; test-only split and pinned visibility, not a runtime option. ... ok
+test_signed_immutable_common_publications_actual_gateway (test_common_scope_boundary.MixedScopeBoundary.test_signed_immutable_common_publications_actual_gateway) ... ok
+test_signed_opt_in_and_role_only_stop_preserve_responder (test_common_scope_boundary.MixedScopeBoundary.test_signed_opt_in_and_role_only_stop_preserve_responder) ... ok
+test_paired_binding_change_revokes_native_common_pointer (test_common_native_revocation.NativeRevocation.test_paired_binding_change_revokes_native_common_pointer) ... ok
+test_revoked_reading_edition_rejected_at_actual_provider_boundary (test_common_native_revocation.NativeRevocation.test_revoked_reading_edition_rejected_at_actual_provider_boundary) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 87.273s
+
+OK
+Reaped 42 adopted children
+elapsed=87.707 user=64.613 sys=20.607
