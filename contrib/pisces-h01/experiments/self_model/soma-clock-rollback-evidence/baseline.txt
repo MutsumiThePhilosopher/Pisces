@@ -1,0 +1,8 @@
+test_backward_wall_correction_resamples_real_storage (experiments.self_model.soma_clock_rollback_trials.SomaClockRollback.test_backward_wall_correction_resamples_real_storage) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 2.325s
+
+OK
+Reaped 0 adopted children
+elapsed=2.668 user=2.183 sys=0.735

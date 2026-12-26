@@ -1,0 +1,11 @@
+{
+  "checks": {
+    "actual_filesystem": true,
+    "attention": false,
+    "clock": true,
+    "controls": true,
+    "correct_observation": false,
+    "ordinary_cooldown": true
+  },
+  "status": "FAIL"
+}
