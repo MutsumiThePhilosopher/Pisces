@@ -1,6 +1,10 @@
 :root{--ink:#172f32;--muted:#657474;--line:#dfe4dc;--card:#fffeFA;--green:#126457;--pale:#e3f2e9;--red:#bf4b2a;--orange:#ef7956;--book:"Songti SC","STSong","Noto Serif CJK SC","Source Han Serif SC",serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft Yahei",sans-serif}
 /* Isolated autonomy observations share the protected owner snapshot. */
-.autonomy-view{scroll-margin-top:18px;margin-bottom:22px}
+body>header:has(.autonomy-jump:not([hidden])){position:sticky;top:0;z-index:5;background:#f6f5ef;border-bottom:1px solid var(--line)}
+.autonomy-jump{display:inline-flex;align-items:center;min-height:36px;padding:0 10px;border-radius:9px;background:var(--pale);color:var(--green);text-decoration:none;font-weight:650;font-size:13px;white-space:nowrap}
+.autonomy-jump:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.autonomy-view{scroll-margin-top:96px;margin-bottom:22px}
+@media(max-width:420px){body>header:has(.autonomy-jump:not([hidden])) #sync{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.autonomy-view{scroll-margin-top:76px}}
 .autonomy-view .autonomy-heading{gap:12px;margin-bottom:17px;flex-wrap:wrap}
 .autonomy-heading h2{font-size:20px}
 .autonomy-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px}

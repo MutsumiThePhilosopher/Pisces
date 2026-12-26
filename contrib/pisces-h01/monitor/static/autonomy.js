@@ -12,11 +12,13 @@ const autonomyClock = new Intl.DateTimeFormat("zh-CN", {
 
 function paintAutonomy(view) {
   const section = document.getElementById("autonomy-view");
+  const jump = document.getElementById("autonomy-jump");
   const find = suffix => document.getElementById("autonomy-"+suffix);
   const labels = ["phase", "input-time", "input-message", "sources", "counts", "action", "events"];
   const visible = !!view && Object.hasOwn(autonomyLabels, view.phase);
-  section.hidden = !visible;
+  section.hidden = jump.hidden = !visible;
   if (!visible) {
+    delete section.dataset.anchored;
     for (const label of labels) find(label).replaceChildren();
     return false;
   }

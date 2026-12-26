@@ -103,6 +103,7 @@ def run(folder,shots,binary):
             page.goto(base+"/")
             page.wait_for_selector("#finger:visible")
             assert 401 in seen and "渡口" not in page.content()
+            assert not page.locator("#autonomy-jump").is_visible()
             fp="".join(page.locator("#finger").inner_text().split())
             assert re.fullmatch("[a-f0-9]{32}",fp)
             if shots:
@@ -331,8 +332,12 @@ def run(folder,shots,binary):
             for w in (320,390,1280):
                 page.set_viewport_size(dict(width=w,height=844))
                 assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
+            page.locator("#autonomy-jump").click()
+            assert page.url.endswith("#autonomy-view")
+            assert page.locator("#autonomy-view").bounding_box()["y"] >= page.locator("header").bounding_box()["height"]
             page.click("#hide")
             assert not page.locator("#autonomy-view").is_visible()
+            assert not page.locator("#autonomy-jump").is_visible()
             assert not page.locator("#autonomy-counts *").count()
             assert not page.locator("#autonomy-events *").count()
             assert not page.locator("#calls *").count()
