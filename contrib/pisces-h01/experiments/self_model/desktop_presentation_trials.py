@@ -11,7 +11,7 @@ from test_workspace import continuity
 from experiments.text_desktop.desktop import Application
 from experiments.text_desktop.device_client import Client
 from experiments.text_desktop.perception import view
-from pisces_h01 import budget, events
+from pisces_h01 import budget, events, soma
 from pisces_h01.codec import Rejected, millis
 from pisces_h01.continuity.cognitiond import needs_reconciliation
 from pisces_h01.continuity.desktop_bridge import DesktopBridge, Permit
@@ -52,11 +52,17 @@ class DesktopPresentationTrials(AsyncCase):
             checked = []
             mirror_errors = []
 
+            def capability(h02):
+                snapshot = h02.get("self_snapshot", {})
+                instruments = snapshot.get("instruments", {})
+                return dict(source=h02.get("source"), desktop=instruments.get("desktop"),
+                            shell=instruments.get("local_shell"), authority=snapshot.get("authority"),
+                            identity=snapshot.get("continuity"),
+                            storage=snapshot.get("resource_readings", {}).get("free_bytes"))
+
             def claim(packet):
                 wire = packet.validate(gate.grant.backends[packet.envelope["provider"]])
-                snapshot = continuity(wire).get("h02_state", {}).get("self_snapshot", {})
-                return dict(request=packet.envelope["request"],
-                            desktop=snapshot.get("instruments", {}).get("desktop"))
+                return dict(request=packet.envelope["request"], **capability(continuity(wire).get("h02_state", {})))
 
             async def respond(packet, _activity, _wire):
                 carried.append(claim(packet))
@@ -72,9 +78,15 @@ class DesktopPresentationTrials(AsyncCase):
                 new = await device(stack, "second-desktop", lambda: True) if arm == "replacement_before_send" else None
                 async with Host(gate, self.native, desktop_bridge=old) as host:
                     self.clock.advance(15)
+                    with self.open() as runtime:
+                        sample = soma.sample(runtime, force=True, owner=(journal.boot, journal.epoch, journal.grant))
                     self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                     before, _ = present(gate, thread, {"synthetic"}, include_self=True)
+                    initial_view = capability(before)
                     initial = before["self_snapshot"]["instruments"]["desktop"]
+                    initial_cursor = journal.get("cursor", gate.dynamics.id, required=True)
+                    model = initial_cursor.data["self_model"]
+                    self.assertEqual(model["metrics"]["free_bytes"]["source"], sample)
                     reserve = budget.reserve_packet
 
                     def mirrored(directory, controls, packet):
@@ -102,6 +114,7 @@ class DesktopPresentationTrials(AsyncCase):
                                      reason=receipt.get("reason"), remote_calls=receipt.get("calls"))
                         fresh_view, _ = present(gate, thread, {"synthetic"}, include_self=True) or ({}, None)
                         fresh_claim = fresh_view.get("self_snapshot", {}).get("instruments", {}).get("desktop")
+                        fresh_state = capability(fresh_view)
                         recovery = None
                         if first["transported"] == 0:
                             again = await host.step(thread)
@@ -126,6 +139,8 @@ class DesktopPresentationTrials(AsyncCase):
                                     publication=verified_publication(row.data)) for row in journal.items("action").values()]
                     write(dict(arm=arm, original=initial, checked=checked, carried=carried, first=first,
                                fresh_claim=fresh_claim, latest_claim=latest, new_generation=new.generation if new else None,
+                               initial_view=initial_view, fresh_state=fresh_state, initial_sample=sample,
+                               replacement_cursor=cursor.ref,
                                sampled_replacement=sampled, retry=recovery, reconciliation=needs_reconciliation(journal),
                                actions=actions, readback=dict(producer=record["producer"], mode=record["mode"],
                                                               value=record["payload"]["detail"].get("value")),

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "baseline": "dcb47732a998757738e812dc7657d8a946a3fde9",
+  "arms": ["unchanged", "revoked_before_send", "replacement_before_send", "revoked_after_present"],
+  "retain_on_fresh_entry": ["source", "shell", "identity", "storage", "authority"],
+  "desktop_invalidated": ["revoked_before_send", "replacement_before_send"],
+  "threshold": 4
+}
