@@ -19,7 +19,7 @@ from pisces_h01.continuity.self_model import directly_read_effect, recent_operat
 from .replay import ResearchFixture, config
 
 
-class FilePublicationTrials(ResearchFixture):
+class FilePublicationFixture(ResearchFixture):
     def setUp(self):
         super().setUp()
         self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
@@ -58,6 +58,8 @@ class FilePublicationTrials(ResearchFixture):
             result = await host.step(thread)
         return result
 
+
+class FilePublicationTrials(FilePublicationFixture):
     def test_publication_readbacks_and_scope(self):
         async def run():
             ready = self.area / "ready"

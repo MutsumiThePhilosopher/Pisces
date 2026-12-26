@@ -1,0 +1,11 @@
+{
+  "schema": "pisces.self-model.publication-request/1",
+  "baseline": "894ce0052f1df7629f51217a34271e3f59e21b6a",
+  "domain": "Existing synthetic H02 self-model opt-in, normal Gateway requests and a local deterministic provider. Publication is a historical observation, with no authority and no file bytes, paths or after-image digests.",
+  "expected": {
+    "same_thread": "After one native Broker publication, the next same-thread monolith request includes one historical file publication and its exact signed action receipt. The H02 manifest validates.",
+    "ordinary_sampling": "An independent same-byte probe and another usual H02 tick retain the same publication lineage. The probe never supplies new attribution.",
+    "boundaries": "The before-publication request, different thread, responder, mixed-domain observation and disabled self model omit the publication. After monolith revocation the old publication-bearing manifest is no longer live, a new monolith request is declined, and the still authorized responder can continue without publication data.",
+    "limits": "Only one original file action is dispatched per arm. The operator grant fingerprint and signed replay remain intact. All providers are local and external requests remain zero."
+  }
+}
