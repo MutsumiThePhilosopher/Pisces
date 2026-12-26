@@ -21,6 +21,7 @@ DETAILS = {
     "workset.committed": ("thread", "changed"),
     "focus.acquired": ("thread", "role"),
     "focus.yielded": ("thread", "role", "reason"),
+    "runtime.closed": ("reason", "initial_reason", "control_reason", "attempted", "returned", "blocked"),
     "runtime.control": ("reason", "role"),
     "runtime.stopped": ("used", "remaining", "pending"),
 }
@@ -29,6 +30,11 @@ READBACKS = {
     "prediction.resolved": "engine",
     "issue.changed": "engine",
     "web.received": "observer",
+}
+INPUT_SOURCE = {"desktop.sensor": "desktop", "paired.dm": "paired"}
+COMPUTE_EVENTS = {
+    "compute.reserved", "compute.started", "input.presented", "compute.terminal",
+    "compute.unknown", "compute.reconciled",
 }
 
 
@@ -83,19 +89,33 @@ class ObservationStream:
                 select(c["data"], ("subject", "lease", "state", "opportunity"))
                 for c in payload["changes"] if c["collection"] == "runtime"
             ], "reason": payload["facts"].get("decision", {}).get("reason")}
-        elif kind in ("compute.started", "compute.terminal"):
+        elif kind == "inbox.ingested":
+            entries = []
+            for change in payload["changes"]:
+                if change["collection"] != "inbox":
+                    continue
+                row = change["data"]
+                obs = row["observation"]
+                entries.append(dict(input=change["id"], ordinal=row["ordinal"],
+                                    received_at_ms=row["received"],
+                                    source_type=INPUT_SOURCE.get(obs["source"], "other"),
+                                    **select(obs, ("phase", "coverage", "occurred"))))
+            detail = {"entries": entries}
+        elif kind in COMPUTE_EVENTS:
             detail = {"units": [select(c["data"], ("role", "thread", "state", "provider", "accounting")) |
                                 {"request": c["id"], "receipt": select(c["data"].get("receipt") or {},
                                  ("model", "state", "usage", "remote_end", "harness_end"))}
                                 for c in payload["changes"] if c["collection"] == "unit"]}
-        elif kind in ("action.dispatching", "action.terminal", "action.unknown", "action.reconciled"):
+            if kind == "input.presented":
+                detail["inputs"] = payload["facts"].get("inputs", [])
+        elif kind in ("action.dispatching", "action.terminal", "action.rejected", "action.unknown", "action.reconciled"):
             actions = []
             action_parents = parents(e, payload)
             for change in payload["changes"]:
                 if change["collection"] != "action":
                     continue
                 action = change["data"]
-                summary = select(action, ("thread", "request", "capability", "state", "rc", "attempts"))
+                summary = select(action, ("thread", "request", "capability", "state", "rc", "attempts", "reason"))
                 summary.update(action=change["id"], effects=[
                     select(effect, ("operation", "receipt")) for effect in action.get("effects", [])
                 ])
@@ -118,7 +138,7 @@ class ObservationStream:
             self.stopped = True
         if detail is None:
             return None
-        return dict(source="continuity", kind=kind, ref=ref, at_ms=e["ingested"],
+        return dict(source="continuity", kind=kind, ref=ref, at_ms=e["ingested"], elapsed_ms=e["elapsed_ms"],
                     grant=self.grant, refs=parents(e, payload), details=detail)
 
     def readback_record(self, row, db):

@@ -267,10 +267,14 @@ class Host:
         return ticket
 
     async def watch(self):
+        controls = self.g.controls
+        observed = (self.g.draining, frozenset(controls.disabled))
         try:
-            while not self.closed and not self.g.controls.reason:
+            while not self.closed and not controls.reason:
                 cap = await asyncio.to_thread(budget.snapshot,self.c.directory)
-                if not self.g.controls.left() or cap["expired"]:
+                if controls.reason:
+                    break
+                if not controls.left() or cap["expired"]:
                     await self.g.control("expired")
                 elif not self.permitted(None):
                     await self.g.control("ownership_loss")
@@ -278,15 +282,23 @@ class Host:
                     await self.g.control("pause")
                 else:
                     for lane in PRIMARY:
-                        if lane not in self.g.controls.disabled and not self.permitted(lane):
+                        if controls.reason:
+                            break
+                        if lane not in controls.disabled and not self.permitted(lane):
                             await self.g.control("stop", lane)
-                if self.g.controls.reason:
-                    await self.broker.stop()
-                    self.wake.set()
+                if controls.reason:
                     break
+                scope = (self.g.draining, frozenset(controls.disabled))
+                if scope != observed:
+                    self.wake.set()
+                    observed = scope
                 await asyncio.sleep(.06)
+            if controls.reason and not self.closed:
+                await self.broker.stop()
+                self.wake.set()
         except Exception:
-            await self.g.control("force")
+            if not controls.reason:
+                await self.g.control("force")
             self.wake.set()
 
     async def step(self, thread, *, trigger=None, reply=None, dependencies=(), sources=()):
