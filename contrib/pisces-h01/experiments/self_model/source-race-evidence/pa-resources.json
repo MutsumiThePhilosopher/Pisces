@@ -1,0 +1,11 @@
+{
+  "cpu_s": 12.860554,
+  "gpu": false,
+  "host_peak_kib": 546916,
+  "model_api_calls": 0,
+  "output_b": 200,
+  "persistent_b": 64,
+  "query_b": 328,
+  "wall_s": 12.57715288899999,
+  "worker_peak_kib": 546916
+}

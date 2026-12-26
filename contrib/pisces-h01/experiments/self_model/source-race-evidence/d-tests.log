@@ -1,0 +1,16 @@
+test_input_and_output_bounds (test_cognition_memory.MemoryProposals.test_input_and_output_bounds) ... ok
+test_one_hop_reauthorizes_links_and_excludes_revoked_and_grandchildren (test_cognition_memory.MemoryProposals.test_one_hop_reauthorizes_links_and_excludes_revoked_and_grandchildren) ... ok
+test_recency_cannot_create_a_match_and_bad_encoder_falls_back (test_cognition_memory.MemoryProposals.test_recency_cannot_create_a_match_and_bad_encoder_falls_back) ... ok
+test_related_navigation_fills_one_slot_without_creating_an_evidence_path (test_cognition_memory.MemoryProposals.test_related_navigation_fills_one_slot_without_creating_an_evidence_path) ... ok
+test_revocation_during_ranking_removes_seed_before_return (test_cognition_memory.MemoryProposals.test_revocation_during_ranking_removes_seed_before_return) ... ok
+test_second_page_encoder_failure_falls_back_for_entire_query (test_cognition_memory.MemoryProposals.test_second_page_encoder_failure_falls_back_for_entire_query) ... ok
+test_two_hops_do_not_follow_a_rejected_bridge_retarget (test_cognition_memory.MemoryProposals.test_two_hops_do_not_follow_a_rejected_bridge_retarget) ... ok
+test_two_hops_require_a_typed_current_bridge_and_cap_paths (test_cognition_memory.MemoryProposals.test_two_hops_require_a_typed_current_bridge_and_cap_paths) ... ok
+test_two_pages_global_rank_and_signed_links_cross_page (test_cognition_memory.MemoryProposals.test_two_pages_global_rank_and_signed_links_cross_page) ... ok
+test_two_pages_never_consume_a_third (test_cognition_memory.MemoryProposals.test_two_pages_never_consume_a_third) ... ok
+test_zero_overlap_paraphrase_only_needs_injected_encoder (test_cognition_memory.MemoryProposals.test_zero_overlap_paraphrase_only_needs_injected_encoder) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 0.092s
+
+OK

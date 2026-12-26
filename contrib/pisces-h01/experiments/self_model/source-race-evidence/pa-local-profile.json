@@ -1,0 +1,45 @@
+{
+  "external_model_calls": 0,
+  "gpu": false,
+  "numeric_artifact_b": {
+    "0-aggregate.npz": 11505,
+    "0-candidate.npz": 13977,
+    "0-encoder.npz": 328000,
+    "0-literal.npz": 241925,
+    "0-original.npz": 12329,
+    "0-pooled.npz": 13977,
+    "1-aggregate.npz": 11505,
+    "1-candidate.npz": 13977,
+    "1-encoder.npz": 349808,
+    "1-literal.npz": 254881,
+    "1-original.npz": 12329,
+    "1-pooled.npz": 13977
+  },
+  "readouts": {
+    "aggregate": {
+      "anchors": 8,
+      "median_cpu_ns": 63106.5,
+      "peak_increment_b": 5094
+    },
+    "candidate": {
+      "anchors": 8,
+      "median_cpu_ns": 76104.0,
+      "peak_increment_b": 9950
+    },
+    "literal": {
+      "anchors": 8,
+      "median_cpu_ns": 87272.5,
+      "peak_increment_b": 275264
+    },
+    "original": {
+      "anchors": 8,
+      "median_cpu_ns": 47317.0,
+      "peak_increment_b": 5094
+    },
+    "pooled": {
+      "anchors": 8,
+      "median_cpu_ns": 76114.0,
+      "peak_increment_b": 9950
+    }
+  }
+}

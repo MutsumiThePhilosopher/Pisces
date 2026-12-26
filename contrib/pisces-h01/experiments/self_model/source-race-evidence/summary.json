@@ -1,0 +1,54 @@
+{
+  "a": {
+    "arms": 2,
+    "bytes_identical": false,
+    "field_identical": true,
+    "formal_a": "NOT_RUN",
+    "raw_blind_archive": "NOT_RUN",
+    "system_cpu_s": 5.523,
+    "user_cpu_s": 16.369,
+    "wall_s": 22.763
+  },
+  "checkout": "6153c6c5123052394a9356d0a4837ca3aa8fca62",
+  "d": {
+    "formal_d": "NOT_RUN",
+    "path_tests": 11,
+    "raw_blind_archive": "NOT_RUN",
+    "system_cpu_s": 0.044,
+    "user_cpu_s": 0.248,
+    "wall_s": 0.292
+  },
+  "pa": {
+    "attention_utility": "FAIL",
+    "deterministic_file_count": 19,
+    "formal_actions": "NOT_RUN",
+    "new_slot_pick": "FAIL",
+    "pairs": 613,
+    "raw_corpus_uploaded": false,
+    "readonly_corpus_sha256": "179142a1cb25582013501ea496b7b46262a1b47b304c74b5dd3ab78304baddaf",
+    "seal_readout_sha256": "de5d501d0da9248cefe55eaa93358fda2d69a2ed2af82d543087b1ab4ccb8eec",
+    "sealed_readouts": 56,
+    "stable_sha256": {
+      "0-aggregate.npz": "dea035e74978af6f346990e885a67c8ff6fa67f42470febd8a5ee17e14477e46",
+      "0-candidate.npz": "a48512a9e105cdaf760f2429cb590b9dfc03545d960cb86649008027be579267",
+      "0-encoder.npz": "5834e9887c51af041a172c3d722d343f8bedaad30df70a58801e7e37a3b57f43",
+      "0-literal.npz": "27015f2ced1eed5810b1858dffddf5ebd77d4ef141c4959478dc22623dc98406",
+      "0-original.npz": "b42b2858a90ac37f2e04d2666daa901ae17c666065f5f66d4e530a68732e709a",
+      "0-pooled.npz": "daf70647795c1aaba26c6479ae769e7b246aeebff222361878ddf764383c8062",
+      "0-vocab.json": "74d9a87b5e75c8d32e43bf1b46866042d6f25fbe962d7ac4e376cc74d70a9436",
+      "1-aggregate.npz": "a59c33d7e16857426479a9ab4acbf09f47f17daff57a3b48fa7e58027ddea6ca",
+      "1-candidate.npz": "83fd24d504d0244b205ef7da983a82f219b6774e895a5ca10ebff4afb7bf8814",
+      "1-encoder.npz": "f3241b030623f87e91bc6ebe67fe8d90a4a821ad626db755ed758a2bf7715c45",
+      "1-literal.npz": "3c2c0a2580d4afe8b9cf3fc5973482865ec311bcd1cbf1896ce93799e2cc58db",
+      "1-original.npz": "a9dfdac210c971303bf944841b333a7c96b4c3f225a82408865ec5ff42050f4c",
+      "1-pooled.npz": "a204f39c7ebe3300b89a914875504a90da5e1f459883af7bca423e3db3c75675",
+      "1-vocab.json": "bc96a6e2ce64937585e188725f822e6455e222b2e7a7fde0c79d7f7bece4cfb3",
+      "forecasts.jsonl.gz": "619ff5a23a61fef8022ef82a4d0283c367007b3997085c30f8a2ec6c4e7d053f",
+      "outcomes.jsonl.gz": "471ea38a02cd0ad1b7082347d37f32f6641e2e027b0a2b92f1644bc2755ed034",
+      "roster.json": "ab8ff6dd078ed1c000d629ffd8b793b6850c5f0f5ff664795c190d2bf3c36d86",
+      "training.json": "0f73a7dd44fa045a4de5278ed21a28f8afaa8f5a07ba09057b755042598d1dac",
+      "verified.json": "b8dce1ed9cdbd0d73d823e583433be0184083b6b56bfaa30876433018f049326"
+    }
+  },
+  "provider_calls": 0
+}
