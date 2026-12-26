@@ -1,0 +1,2 @@
+Reaped 38 adopted children
+elapsed=139.261 user=0.000 sys=0.003
