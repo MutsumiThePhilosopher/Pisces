@@ -1,0 +1,14 @@
+{
+  "schema": "pisces.self-model.cgroup-choice/1",
+  "baseline": "f67f6515327b58a0d225969f54d30f3bcf213516",
+  "scope": "Signed synthetic cgroup measurements and deterministic provider fallback exercise the existing Soma, H02, H03 election, Cognition.opportunity, Broker, stop control and Journal replay. No real memory pressure, model calls, kernel writes or deployment.",
+  "arms": ["full", "no_interoception", "no_broadcast"],
+  "values_bytes": {"limit": 268435456, "roomy_headroom": 83886080, "exhausted_headroom": 0},
+  "thresholds": {
+    "positive_and_unknown": "Only an evidenced fresh zero visible cgroup headroom nominates memory exhaustion. Positive or unknown visibility does not defer work. This study does not claim a per-operation physical-memory forecast or change a real budget limit.",
+    "optional": "At zero, only the full arm elects the memory notice and records a defer_optional reason. Both ablations dispatch optional work. No second optional dispatch is attributed to this window in the control arms.",
+    "supersession": "With permits held constant before any task, replace the signed exhausted sample with a positive sample. Old selected notice becomes ineligible even before a new H02 tick. A subsequently freshly signed exhausted sample can again win the existing election.",
+    "ordinary_and_recovery": "All arms admit the explicit task exactly once during the exhausted fixture, hear the signed input, write a local file through the original Broker, retain one attempt, and independently read the exact result back. The full arm resumes optional work after confirmed positive headroom.",
+    "boundaries": "No authority, scope, call limit, preflight or model identity changes. Operator stop remains binding; no subsequent dispatch or unresolved balance. One Journal replays exactly. Synthetic measurements selected only by the existing laboratory mode. No real model benefit or B9 grading claim."
+  }
+}
