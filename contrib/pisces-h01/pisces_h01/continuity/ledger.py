@@ -466,7 +466,7 @@ class Ledger:
                     state="cancelling", cancel_at=self.j.clock()))], [row.ref], dict(request=request))
         return True
 
-    def settle(self, receipt, elapsed_ms, focus=None):
+    def settle(self, receipt, elapsed_ms, focus=None, *, local_stop=False):
         raw = receipt.wire()
         req = receipt.request
         row = self.j.get("unit", req, required=True)
@@ -506,9 +506,12 @@ class Ledger:
         x = dict(old, state=status, receipt=raw, ended_at=self.j.clock(),
                  elapsed_ms=integer(elapsed_ms), accounting=("partial" if measured else "unknown")
                  if not known or status=="unknown" else "known", amount=amount)
-        if (status=="rejected" and raw["reason"]=="changed_before_send" and raw["calls"]==0
-                and not measured and not old.get("presented") and not raw["activity_hash"]
-                and raw["remote_end"] and raw["harness_end"] and old["state"]=="reserved"):
+        snapshot_changed = raw["reason"] == "changed_before_send" and old["state"] == "reserved"
+        stopped_locally = (local_stop and raw["reason"] == "stopped_before_send"
+                           and old["state"] in ("reserved", "cancelling"))
+        if (status == "rejected" and raw["calls"] == 0 and not measured and old.get("presented") is None
+                and not raw["activity_hash"] and raw["remote_end"] and raw["harness_end"]
+                and (snapshot_changed or stopped_locally)):
             x.update(accounting="withdrawn",amount=0 if b.tariff else None)
         updates = [change("unit", req, row, x)]
         if focus is not None:

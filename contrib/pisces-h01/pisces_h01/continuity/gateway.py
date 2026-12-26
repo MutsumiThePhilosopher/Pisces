@@ -638,12 +638,15 @@ class Gateway:
         active = self.active = Activity(self, p, candidates,read_loan=loan)
         task = None
         rec = None
+        mirror = self.mirror
+        local_mirror = mirror is not None and self._local_image_transport()
+        local_stop = False
         try:
-            if self.mirror:
+            if mirror:
                 # No new outer reservation after a local drain. Without an
                 # acknowledged outer ticket retain conservative accounting.
                 require(not self.draining,"drain_before_dispatch")
-                active.ticket = await self.mirror(p)
+                active.ticket = await mirror(p)
             try:
                 active.sending()
                 if self.draining:
@@ -660,7 +663,15 @@ class Gateway:
                 from .dynamics_view import SelfSnapshotChanged
                 local_snapshot_change = (isinstance(exc, SelfSnapshotChanged) and task is None
                                          and "outer" not in (active.ticket or {}))
-                if local_snapshot_change or loan and task is None and active.ticket is None:
+                ticket = active.ticket
+                local_stop = (task is None and not active.presented and active.stopped
+                              and self.controls.status(e["role"]) in ("stop", "pause", "role_stopped")
+                              and local_mirror and self.mirror == mirror and ticket is not None
+                              and "outer" not in ticket and ticket.get("id") == e["request"]
+                              and ticket.get("sha") == e["payload_hash"])
+                if local_stop:
+                    rec=bound_receipt(p,"rejected",reason="stopped_before_send",activity=None,usage=None,calls=0)
+                elif local_snapshot_change or loan and task is None and active.ticket is None:
                     # This branch has no adapter task or outer withdrawal obligation.
                     rec=bound_receipt(p,"rejected",reason="changed_before_send",activity=None,usage=None,calls=0)
                 elif not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
@@ -686,6 +697,7 @@ class Gateway:
             rec = check_native(rec,e)
         except (Exception, asyncio.CancelledError):
             # A reservation before any adapter dispatch is still counted against the local ceiling.
+            local_stop = False
             rec = (unknown(p, "transport_or_schema") if task is not None else
                    bound_receipt(p, "rejected", reason="before_dispatch", activity=None, usage=None))
         finally:
@@ -698,7 +710,8 @@ class Gateway:
                 task.cancel()
         self.arbiter.settle(inv.thread, elapsed)
         async with self.mutations:
-            row = await asyncio.to_thread(self.ledger.settle, rec, elapsed, self.arbiter.snapshot())
+            settlement = {"local_stop": True} if local_stop else {}
+            row = await asyncio.to_thread(self.ledger.settle, rec, elapsed, self.arbiter.snapshot(), **settlement)
         usable = self.valid(e) and not active.stopped
         if active.steered:
             await asyncio.to_thread(self.inbox.steer_boundary, e["thread"], e["request"],
