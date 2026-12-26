@@ -1,0 +1,12 @@
+{
+  "baseline": "64c1689bf61bc4392c71ce2e7c0463d9a7c66624",
+  "scope": "Run in the existing native Host with synthetic fully metered provider receipts. After three high comparable outputs, project H02 and H03 during the fourth request, after its reservation and before settlement. Observe the next optional opportunity and a late explicit task in the original grant.",
+  "history": [820, 900, 850],
+  "limits": {"permits": 7, "remaining_after_reservation": 3, "output_cap": 1024},
+  "arms": {
+    "low_unprojected": {"new_output": 128, "project_after_settlement": false, "defers": false},
+    "low_projected": {"new_output": 128, "project_after_settlement": true, "defers": false},
+    "high_unprojected": {"new_output": 860, "project_after_settlement": false, "defers": true}
+  },
+  "checks": "Bind the advice and three old samples to the already presented fourth request before it closes. Compare the unprojected high and low terminals at the identical remaining permit count. A comparable lower terminal retires the deferral even before the next H02 projection. An equivalent high terminal keeps it. Every arm independently verifies the explicit file publication once and obeys the same operator stop."
+}
