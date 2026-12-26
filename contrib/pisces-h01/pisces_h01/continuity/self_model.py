@@ -246,6 +246,9 @@ def _notice(data):
     if data["demand"] == "provider_unavailable":
         notice["proposal"] = "prefer_feasible_fresh_lane"
         notice["provider"] = data["primary"]
+    if data["demand"] == "observed_high_output_cost":
+        estimate = data["profiles"][data["primary"]]["output_tokens"]
+        notice["estimated_output_tokens"] = dict(point=estimate["point"], upper=estimate["upper"])
     return notice
 
 
