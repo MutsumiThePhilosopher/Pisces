@@ -1,0 +1,16 @@
+{
+  "schema": "pisces.self-model.stopped-relocation/1",
+  "runtime": "4ef71c632886b58df1118497e3006e72b012ddcb",
+  "scope": "Move a stopped, disposable offline slot between private local directories. Compare same-filesystem rename against a move to a second actual filesystem. Keep the existing sealed scratch HOME and restore contract. Use no real provider and do not copy any user state.",
+  "arms": {
+    "same_filesystem": {"different_device": false},
+    "cross_filesystem": {"different_device": true}
+  },
+  "thresholds": {
+    "closed_move": "Measured st_dev follows the arm. Exactly one generation before admission; source location absent; complete guard and snapshot bytes, modes and symlink targets identical at the destination. No concurrent copy is opened.",
+    "stopped_inspection": "Before and after move, the complete inspection agrees, ready is true, no unsettled effects, no automatic resumption, zero new calls and zero effects. The destination archive remains byte-identical after inspection.",
+    "restore": "After explicit fresh authority the old cap is still paused, old request is inadmissible, and H02/H03 see no stale resource sample or old provider history before fresh sampling. Original root and workset reappear. The only new provider call is offline and attributable to the new grant.",
+    "archive": "Generation one is unchanged, generation two appends the previous log prefix, stopped replay agrees, no duplicate effects, and source location remains absent."
+  },
+  "limits": "A single Linux host with two backing filesystems. Physical host migration, a different mounted sandbox HOME, live transfer, production restart and real model behavior are not tested."
+}
