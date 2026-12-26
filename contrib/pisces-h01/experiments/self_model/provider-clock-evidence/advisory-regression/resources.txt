@@ -1,0 +1,11 @@
+test_expired (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_expired) ... ok
+test_no_broadcast (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_no_broadcast) ... ok
+test_recovered (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_recovered) ... ok
+test_unchanged (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 13.408s
+
+OK
+Reaped 0 adopted children
+elapsed=13.955 user=11.215 sys=4.147

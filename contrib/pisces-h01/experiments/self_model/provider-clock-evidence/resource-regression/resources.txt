@@ -1,0 +1,14 @@
+test_content_filter (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_content_filter) ... ok
+test_full (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_full) ... ok
+test_missing_usage (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_missing_usage) ... ok
+test_no_broadcast (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_no_interoception) ... ok
+test_single_lane (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_single_lane) ... ok
+test_uncertain_http (experiments.self_model.provider_resource_trials.ProviderResourceTrials.test_uncertain_http) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 24.323s
+
+OK
+Reaped 0 adopted children
+elapsed=24.734 user=20.833 sys=6.521

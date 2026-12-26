@@ -1,0 +1,14 @@
+{
+  "expired_clock_kept_fresh": [
+    "elapsed: receipt age intervention differs"
+  ],
+  "extra_debit_during_pause": [
+    "steady: authority, accounting, or replay differs"
+  ],
+  "false_fallback": [
+    "elapsed: wrong actual routing or settlement"
+  ],
+  "forged_superseding_terminal": [
+    "superseded: newer wall-disputed completion is absent"
+  ]
+}

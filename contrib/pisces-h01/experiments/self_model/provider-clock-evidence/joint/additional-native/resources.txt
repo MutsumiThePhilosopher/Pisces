@@ -1,0 +1,10 @@
+test_shadow_disabled_has_same_native_effect (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_disabled_has_same_native_effect) ... ok
+test_shadow_score_has_no_decision_or_effect_authority (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_score_has_no_decision_or_effect_authority) ... ok
+test_source_revision_changes_the_next_effect_with_passive_shadow_enabled (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_source_revision_changes_the_next_effect_with_passive_shadow_enabled) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 53.947s
+
+OK
+Reaped 18 adopted children
+elapsed=54.675 user=0.000 sys=0.003

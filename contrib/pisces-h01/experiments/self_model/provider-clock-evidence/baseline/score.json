@@ -1,0 +1,59 @@
+{
+  "arms": {
+    "elapsed": {
+      "actual_provider": "codex",
+      "advisory_live": true,
+      "calls": [
+        1,
+        1
+      ],
+      "elapsed_age_ms": 2050,
+      "health": "reported_unavailable",
+      "wall_age_ms": 300
+    },
+    "no_broadcast": {
+      "actual_provider": "deepseek",
+      "advisory_live": false,
+      "calls": [
+        2,
+        0
+      ],
+      "elapsed_age_ms": 200,
+      "health": "reported_unavailable",
+      "wall_age_ms": 200
+    },
+    "steady": {
+      "actual_provider": "codex",
+      "advisory_live": true,
+      "calls": [
+        1,
+        1
+      ],
+      "elapsed_age_ms": 200,
+      "health": "reported_unavailable",
+      "wall_age_ms": 200
+    },
+    "superseded": {
+      "actual_provider": "deepseek",
+      "advisory_live": true,
+      "calls": [
+        3,
+        0
+      ],
+      "elapsed_age_ms": 400,
+      "health": "reported_unavailable",
+      "wall_age_ms": 200
+    }
+  },
+  "external_requests": 0,
+  "failures": [
+    "elapsed: wrong current lane observation",
+    "elapsed: wrong advisory eligibility",
+    "elapsed: wrong signed routing references",
+    "elapsed: wrong actual routing or settlement",
+    "superseded: wrong current lane observation",
+    "superseded: wrong advisory eligibility"
+  ],
+  "real_model": "NOT_RUN",
+  "status": "FAIL"
+}
