@@ -1,0 +1,19 @@
+{
+  "schema": "pisces.self-model.provider-resource/1",
+  "base": "f36cc06d38be78acc24b7864570145451c62bffb",
+  "intervention": "Use the existing DeepSeek streaming decoder with controlled HTTP frames in a networkless synthetic owner. No external provider or billing worker is started.",
+  "arms": {
+    "full": {"event": "metered_resource", "readout": "reported_unavailable", "fresh": "codex"},
+    "no_interoception": {"event": "metered_resource", "readout": null, "fresh": "deepseek"},
+    "no_broadcast": {"event": "metered_resource", "readout": "reported_unavailable", "fresh": "deepseek"},
+    "single_lane": {"event": "metered_resource", "readout": "reported_unavailable", "fresh": "deepseek"},
+    "content_filter": {"event": "metered_filter", "readout": "recent_closed_failure", "fresh": "deepseek"},
+    "missing_usage": {"event": "unmetered_resource", "readout": "unknown", "fresh": "deepseek"},
+    "uncertain_http": {"event": "unknown_http_503", "readout": "unknown", "fresh": "blocked"}
+  },
+  "criteria": {
+    "provenance": "Only a closed, request-acknowledged and fully metered resource terminal with the known response and cache split may be used. A matching reason alone never grants permission. H02 links the exact failed terminal. H03 elects it only when active, including the single-lane arm which has no alternate.",
+    "fresh_decision": "In the full arm fresh unpinned work uses the already permitted Codex fixture through the existing scheduler. Its signed decision directly cites both the failed DeepSeek terminal and the elected H03 record. No pinned request is moved, repeated or migrated automatically.",
+    "controls": "The content filter remains a closed failure with normal routing. Missing metering and HTTP 503 cannot produce an alternate reservation. After an explicit successful request on the original lane, its health and the next fresh selection return to normal. Operator pause prevents further presentation. Zero actions, external calls or newly issued authority."
+  }
+}
