@@ -1,0 +1,17 @@
+{
+  "schema": "pisces.self-model.soma-elapsed/1",
+  "baseline": "ed029b231276ee73d52cf7c7f8c373d02df932b4",
+  "wall_advance_ms": 1000,
+  "board_fresh_ms": 150000,
+  "arms": {
+    "steady": {"elapsed_ms": 1000, "release": false, "resample": false, "advice": "low"},
+    "expired": {"elapsed_ms": 121000, "release": true, "resample": false, "advice": "ordinary"},
+    "resample": {"elapsed_ms": 61000, "release": true, "resample": true, "advice": "ordinary"}
+  },
+  "criteria": [
+    "Initial statvfs evidence matches independent df in the private tmpfs. The elected H03 entry roots the same signed sample.",
+    "The wall age remains under the original cache interval. The expired arm also measures before the original workspace lease expires, without an intervening sample, projection or election. Its signed sample remains replayable but is no longer eligible.",
+    "The resample arm has crossed the monotonic cooldown. Its non-forced sample reads the released storage and replaces the advisory after H02 and H03 refresh.",
+    "A single explicit request sees the expected advice through normal compilation and provides a single verified Broker publication. The independent observer reads the expected content. Stop prevents a second admission. The grant is unchanged, with one charged permit, no pending use and a matching signed replay."
+  ]
+}
