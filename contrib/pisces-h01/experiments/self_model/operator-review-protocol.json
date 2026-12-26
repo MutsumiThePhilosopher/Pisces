@@ -1,0 +1,17 @@
+{
+  "schema": "pisces.self-model.operator-review/1",
+  "baseline": "aeda732b5f717d858a0fd4bc6f31a81f24e7886a",
+  "cases": {
+    "normal": {"receipt": "completed", "accounting": "known", "phase": "rounds", "initial": "rounds", "review": false},
+    "metered_refusal": {"receipt": "rejected", "accounting": "known", "phase": "rounds", "initial": "rounds", "review": false},
+    "unmetered": {"receipt": "rejected", "accounting": "unknown", "phase": "reconciliation_required", "initial": "reconciliation_required", "review": true},
+    "transport_unknown": {"receipt": "unknown", "accounting": "unknown", "phase": "reconciliation_required", "initial": "reconciliation_required", "review": true},
+    "operator_force": {"receipt": "rejected", "accounting": "unknown", "phase": "force", "initial": "reconciliation_required", "review": true}
+  },
+  "criteria": [
+    "The native Host and Cognition owner submit one request via the DeepSeek protocol adapter using local frames. The automatic period closes after one native opportunity, with normal closure or its existing accounting interlock.",
+    "For both unresolved receipts, the signed owner closure sets blocked and carries a fixed operator-review summary and exact terminal parent. A fully metered refusal and a normal completion do not request review. The existing read-only observation stream agrees with the closure.",
+    "For the force injection, the signed operator control during shutdown takes precedence over the closure reason while the accounting basis stays visible. The owner does not retry, issue an action, grant authority, send a message, or restart itself.",
+    "Preserve signed replay, zero external model calls and a single reservation in every arm. A missing usage fragment must not be mistaken for a missing transport terminal."
+  ]
+}
