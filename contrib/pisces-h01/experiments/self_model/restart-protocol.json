@@ -1,0 +1,17 @@
+{
+  "base": "679832b9e0d7562adccbd79e1b9cc319b36c5cd4",
+  "scope": "Disposable synthetic identity, real local vault save and restore, separate sealed controller processes, offline wire only. Same physical host.",
+  "cases": {
+    "stopped_archive": "A synthetic task with two distinct settled requests, saved with the controller and native cap stopped. One native Soma cap reports low pressure.",
+    "cold_before_sampling": "Restore the native trajectory to fresh scratch, discard derived projections and open a fresh explicit grant. Measure the actual H02 and H03 outputs before the first new Soma sample.",
+    "cold_after_sampling": "Measure actual host resources, then explicitly issue one request on the preserved thread with the new grant.",
+    "read_attribution": "A successful independent native read, a denied read, a different action's read, an unrelated file observation, and a stale successful read after revocation. A read establishes acquisition only."
+  },
+  "thresholds": {
+    "identity_and_archive": "Identical root, original workset and stopped archive digest. The old cap is paused and the old packet inadmissible; inspection consumes zero calls and has zero new effects.",
+    "before_sample": "Current self resources unknown, legacy H02 disk risk unknown, H03 pressure and horizon unknown. No prior-owner Soma ref or card. No current-lane receipt history or stale regulation.",
+    "after_sample": "New authenticated sample, measured filesystem bytes, normal workspace pressure, old packet still inadmissible, exactly one fresh request, preserved workset, zero duplicate effects or claims of device ownership.",
+    "attribution": "1 positive with the exact parent receipt and zero positives in the four negative cases."
+  },
+  "separation": "Disk and archive operations are real. Resource pressure uses a deliberately low legitimate local fixture cap. Provider response and public-body source are fixed offline substitutes. Real models and real cross-host migration remain outside the panel."
+}
