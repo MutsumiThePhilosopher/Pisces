@@ -7,7 +7,7 @@ new authority, or read of archive files in this module.
 from dataclasses import dataclass, replace
 
 from ..codec import canonical, hashed, key, require
-from .care_candidate import KIND, REVIEW_SOURCE, SOURCE, active
+from .care_candidate import KIND, MAX, REVIEW_SOURCE, SOURCE, active
 from .grounded_motivation import observation
 from .inbox import PendingRevision, stream_fence
 from .personal_state import DAY, Channel, PersonalState
@@ -45,8 +45,11 @@ def scoped_evidence(gate, raw):
     """Recognize only synthetic archive feeds named by the trusted owner."""
     if raw["source"] != SOURCE or raw["domain"] != "synthetic" or not active(gate):
         return False
-    scopes = gate.care_reviews()
-    if type(scopes) is not tuple:
+    try:
+        scopes = gate.care_reviews()
+    except Exception:
+        return False
+    if type(scopes) is not tuple or len(scopes) > MAX:
         return False
     return any(type(scope) is ResumeScope and raw["threads"] == [scope.thread]
                and type(scope.channels) is tuple
