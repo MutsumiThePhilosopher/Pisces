@@ -1,0 +1,15 @@
+{
+  "closed": 192,
+  "comparison_state_b": 10240,
+  "cpu_s": 59.337329,
+  "external_calls": 0,
+  "forecast_wall_s": 55.41875850600627,
+  "gpu": false,
+  "peak_host_kib": 133512,
+  "peak_worker_kib": 65544,
+  "query_b": 113664,
+  "result_b": 18432,
+  "state_b": 64,
+  "validation_calls": 36864,
+  "wall_s": 59.294336982005916
+}

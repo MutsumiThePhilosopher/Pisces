@@ -1,0 +1,17 @@
+{
+  "study": "NI5-Role-Transfer-v1",
+  "seeds": [101, 203, 307],
+  "pairs_per_cell": 64,
+  "bootstrap_seed": 493514,
+  "bootstrap_draws": 6000,
+  "success_gain": 0.06,
+  "utility_gain": 0.04,
+  "exact_utility_margin": 0.025,
+  "tied_utility_margin": 0.025,
+  "scope": "Simulated paired form migrations with actual JSON Schema Draft 2020-12 and Pydantic validations. Each paired source/target schema uses randomized opaque identifiers and field order. Each target has at least one missing condition but a feasible two-prompt completion. Same current target evidence, action protocol, costs and fixed probability transform inherited from the frozen NI5 local form action experiment. No official user data or production action.",
+  "panels": "rename preserves finite public constraint graph; extend adds fields and one overlapping requirement; tied contains exchangeable required and alternative roles with equal types; rebound withholds any sign that historical role identities have been re-used for an independently generated stored form. The last is a negative provenance control.",
+  "writer": "Two refinement rounds over the bipartite public field/constraint graph using type and OR-arity colors. Older names and indices are discarded. Unique source roles only are written to four signed 12-byte lanes. Remaining 16 bytes hold a three-touch 128-bit membership sketch of eligible source roles. Target calculations operate from visible role cues alone. Reject locally nonunique target roles and reject unresolved membership. Eight-step fixed residual decoder reused from the previous study. A filter hit is probabilistic, not certified lineage.",
+  "controls": "Same-current off, matched same-schema donor swap, zero, half-frozen writer, coordinate shuffle, same 48 signed bytes with filter ignored, full 64 B structurally keyed, shallower one-round roles, original name keyed, same-capacity exact numeric tags with packed counts and a separate privileged true-lineage ceiling. All output coordinates share the current schema; historical documents, original names, source schema and values are absent from closed readout.",
+  "measurement": "Count missing-source target roles erroneously generating a positive hint, unresolved duplicated target roles and filter hits independently of outcomes. Freeze whole action plans before local validators. Report acceptance, redundant ask count, weighted ask costs and original fixed net utility. Independently recompute both native validators and pure prerequisite truth.",
+  "gates": "Each rename/extend engine needs >=.06 success and >=.04 utility gains over disabled, matched swap and name-keyed, paired world lower bound >0 and each frozen seed positive. One-round and filter comparison separate. Exact-role utility noninferiority lower >-.025. In tied worlds all nonunique target roles must stay at the unchanged prior, and utility lower bound against off must remain above -.025. Rebound paired causal gains diagnosed separately. Real user cross-field, true seven day, and PS06 original gates remain independent."
+}
