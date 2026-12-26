@@ -156,7 +156,8 @@ def sample(runtime, *, force=False, simulated=None, owner=None):
     if not force and prev and simulated is None and not prev["simulated"]:
         cap = budget.snapshot(runtime.control.directory)
         old = prev["readings"]
-        if (now - prev["ts"] < runtime.cfg["sample_interval_seconds"] * 1000 and
+        # A backward wall correction makes the cached timestamp ineligible.
+        if (0 <= now - prev["ts"] < runtime.cfg["sample_interval_seconds"] * 1000 and
                 (owner is None or old.get("sample_owner", {}).get("value") == list(owner)) and
                 all((cap or {}).get(k) == old.get(k, {}).get("value")
                     for k in ("calls_remaining", "paused", "expired"))):

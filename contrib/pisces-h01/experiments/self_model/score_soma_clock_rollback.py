@@ -3,10 +3,8 @@ import argparse
 import json
 from pathlib import Path
 
-from .storage_pressure_trials import LIMITS
-
-
 PLAN = json.loads(Path(__file__).with_name("soma-clock-rollback-protocol.json").read_text())
+STORAGE = json.loads(Path(__file__).with_name("storage-pressure-protocol.json").read_text())["constant_settings"]
 
 
 def score(row):
@@ -14,7 +12,7 @@ def score(row):
     if [s["stage"] for s in stages] != PLAN["schedule"]:
         raise ValueError("Unexpected sampling order")
     initial, cooldown, corrected, released, recovered = stages
-    tolerance = LIMITS["maximum_measurement_difference_bytes"]
+    tolerance = STORAGE["maximum_measurement_difference_bytes"]
     fresh = (initial, corrected, recovered)
     checks = dict(
         clock=(corrected["now"] == cooldown["now"] - PLAN["rollback_intervals"] * row["interval"]
