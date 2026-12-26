@@ -195,7 +195,7 @@ def _stale_permits(g, snapshot, reservation):
             choices = g.grant.choices(name, "monolith")
         except Rejected:
             choices = None
-        if claim != permit_available(g.grant, name, ledger, choices):
+        if claim != permit_available(g, name, ledger, choices, before_reservation=reservation):
             stale.append(name)
     return stale
 

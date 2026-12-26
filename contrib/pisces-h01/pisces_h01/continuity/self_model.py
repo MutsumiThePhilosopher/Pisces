@@ -185,15 +185,16 @@ def desktop_capability(g):
                 available=allowed is True and device.fault is None), device.permit.thread
 
 
-def permit_available(grant, name, ledger, choices):
-    """Check for a supported monolith choice with permit and peak quote headroom."""
-    profile = grant.backends[name]
+def permit_available(gate, name, ledger, choices, *, before_reservation=None):
+    """Check the current permit, peak quote and cadence of a supported monolith choice."""
+    profile = gate.grant.backends[name]
     lane = ledger["providers"][name]
     if (choices is None or lane["left"] <= 0 or ledger["remaining"] <= 0 or ledger["pending"]
-            or "monolith" not in grant.enabled_roles(name)):
+            or "monolith" not in gate.grant.enabled_roles(name)):
         return False
-    return (profile.cost_cap is None
-            or lane["committed"] + profile.price(profile.max_input, choices["receive"]) <= profile.cost_cap)
+    headroom = (profile.cost_cap is None
+                or lane["committed"] + profile.price(profile.max_input, choices["receive"]) <= profile.cost_cap)
+    return headroom and gate.ledger.rate_ready(name, before_reservation=before_reservation)
 
 
 def storage_refusal_current(j, event):
@@ -257,7 +258,7 @@ def assess(g, opening, occupancy):
                 ref = estimate["refs"][0]
                 amount = units_by_ref[ref]["receipt"]["usage"]["out_tok"]
                 route["latest_comparable_output"] = observation(amount, ref, "measured", "tokens")
-        route["permit_available"] = permit_available(g.grant, name, ledger, choices)
+        route["permit_available"] = permit_available(g, name, ledger, choices)
         profiles[name] = route
 
     operation = recent_operation(g)

@@ -380,11 +380,13 @@ class Ledger:
         require(self.rate_ready(provider), "rate_limit")
         return held
 
-    def rate_ready(self,provider):
-        b=self.grant.backends[provider]
-        last=[r.data["reserved_at"] for r in self._units().values()
-              if r.data["grant"]==self.grant.id and r.data["provider"]==provider]
-        return not last or not b.minimum_interval_ms or self.j.clock()>=max(last)+b.minimum_interval_ms
+    def rate_ready(self, provider, *, before_reservation=None):
+        interval = self.grant.backends[provider].minimum_interval_ms
+        if not interval:
+            return True
+        last = max((row.data["reserved_at"] for row in self._units(before_reservation=before_reservation).values()
+                    if row.data["grant"] == self.grant.id and row.data["provider"] == provider), default=None)
+        return last is None or self.j.clock() >= last + interval
 
     def reserve(self, packet, arbitration, scheduler_state, *, read_loan=None,routing=None):
         require(not self.grant.scheduling.h02_local_only,"h02_local_only")
