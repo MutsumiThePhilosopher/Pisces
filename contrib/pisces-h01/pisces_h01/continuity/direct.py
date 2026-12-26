@@ -153,10 +153,16 @@ class Paired:
                 else:
                     result = await asyncio.to_thread(self._poll,asyncio.get_running_loop())
                 self.error = None
+                was_pending = self.pending_dm
                 self.pending_dm = False
                 if self.unanswered:
                     await self.reauthorize()
-                if not self.g.grant.event_dm and (result or self.ready() or self.outbound.ready()):
+                if self.g.grant.event_dm and (was_pending or result):
+                    # The durable receive can wake the owner before the poll
+                    # is acknowledged. Make the ordinary opportunity visible
+                    # again once the transport's pending guard has cleared.
+                    self.host.wake.set()
+                elif not self.g.grant.event_dm and (result or self.ready() or self.outbound.ready()):
                     self.queued.set()
                 return result
             except (Fault,Rejected) as e:
