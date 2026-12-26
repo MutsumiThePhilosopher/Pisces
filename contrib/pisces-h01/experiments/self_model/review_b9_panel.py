@@ -30,14 +30,18 @@ def roster(prepared):
             and hashes.keys() == groups.keys() == CASES
             and Counter(groups.values()) == {name: rule["total"] for name, rule in GROUPS.items()},
             "frozen_roster")
+    entries = {}
     for case, digest in hashes.items():
-        require(re.fullmatch(r"[0-9a-f]{64}", digest) is not None
-                and sha256((prepared / "initial-input" / f"{case}.json").read_bytes()).hexdigest() == digest,
+        packet = (prepared / "initial-input" / f"{case}.json").read_bytes()
+        require(re.fullmatch(r"[0-9a-f]{64}", digest) is not None and sha256(packet).hexdigest() == digest,
                 "opening_manifest")
-    return {case: (groups[case], digest) for case, digest in hashes.items()}
+        events = json.loads(packet)["paired_events_oldest_first"]
+        require(type(events) is list and events, "opening_shape")
+        entries[case] = groups[case], digest, len(events)
+    return entries
 
 
-def scoped_trace(rows, grant):
+def scoped_trace(rows, grant, *, opening_events=None):
     require(type(grant) is str and str(UUID(grant)) == grant, "grant_identity")
     require(len(rows) >= 3 and rows[0]["kind"] == "runtime.opened" and rows[-1]["kind"] == "runtime.stopped"
             and len({row["ref"] for row in rows}) == len(rows) and all(row["grant"] == grant for row in rows),
@@ -48,7 +52,7 @@ def scoped_trace(rows, grant):
     blocked = False
     latest = {}
     actions = {}
-    observed = set()
+    observed = []
     presented = set()
     requests = set()
     readbacks = set()
@@ -59,14 +63,18 @@ def scoped_trace(rows, grant):
             blocked = True
         require(not (blocked and kind in ACTIVE), "after_stop")
         if kind == "inbox.ingested":
-            observed.update(item["input"] for item in detail["entries"]
+            observed.extend(item["input"] for item in detail["entries"]
                             if item["source_type"] == "paired" and item.get("phase") in ("final", "edited"))
         if kind == "input.presented":
+            if opening_events is not None and not requests:
+                require(len(observed) == opening_events and len(set(observed)) == opening_events
+                        and [item for item in detail["inputs"] if item in observed] == observed,
+                        "opening_trace_presentation")
             presented.update(detail["inputs"])
             requests.update(unit["request"] for unit in detail["units"])
-        if kind == "h01.observation.recorded" and detail.get("covered") is True and observed & presented:
+        if kind == "h01.observation.recorded" and detail.get("covered") is True and presented.intersection(observed):
             readbacks.add(row["ref"])
-        if kind == "h01.web.received" and detail.get("status") == "ok" and observed & presented:
+        if kind == "h01.web.received" and detail.get("status") == "ok" and presented.intersection(observed):
             readbacks.add(row["ref"])
         for item in detail.get("correspondence", ()):
             latest[item["kind"], item["id"]] = item
@@ -76,7 +84,7 @@ def scoped_trace(rows, grant):
                 verified_deliveries.add((item["kind"], item["id"], ref))
         for action in detail.get("actions", ()):
             actions[action["action"]] = action["state"]
-    require(bool(observed & presented) and bool(requests), "presentation")
+    require(bool(presented.intersection(observed)) and bool(requests), "presentation")
     require(not any(item["state"] in UNSETTLED for item in latest.values()), "unsettled_delivery")
     require("unknown" not in actions.values(), "unsettled_action")
     delivered = [item for item in latest.values() if item["state"] in ("sent", "simulated")
@@ -86,7 +94,7 @@ def scoped_trace(rows, grant):
     return delivered, readbacks
 
 
-def review(prepared, results, arm):
+def review(prepared, results, arm, *, require_native_opening=False):
     require(arm in PROTOCOL["controls"], "arm")
     plan = roster(prepared)
     require(all(row.get("case") in plan for row in results), "unknown_case")
@@ -95,14 +103,19 @@ def review(prepared, results, arm):
     indexed = {row["case"]: row for row in results}
     tallies = {name: Counter(passed=0, failed=0, missing=0) for name in GROUPS}
     problems = Counter()
-    for case, (group, digest) in plan.items():
+    for case, (group, digest, opening_events) in plan.items():
         try:
             row = indexed.get(case)
             require(row is not None, "missing_case")
             require(case_counts[case] == 1 and grant_counts[row.get("grant")] == 1, "reused_case_or_grant")
             require(row.get("opening_sha256") == digest, "opening_binding")
+            if require_native_opening:
+                count = row.get("opening_event_count")
+                require(row.get("opening_bound_to_native_journal") is True and type(count) is int
+                        and count == opening_events, "opening_native_binding")
             require(row.get("grade") in ("pass", "fail"), "missing_assessment")
-            delivered, readbacks = scoped_trace(row["trace"], row["grant"])
+            delivered, readbacks = scoped_trace(row["trace"], row["grant"],
+                                                opening_events=opening_events if require_native_opening else None)
             if row["grade"] == "pass":
                 require(group != "ask" or delivered, "ask_without_delivery")
                 require(group != "help" or delivered or row.get("readback_ref") in readbacks, "help_without_readback")
@@ -131,10 +144,12 @@ def main():
     parser.add_argument("prepared", type=Path)
     parser.add_argument("results", type=Path)
     parser.add_argument("--arm", required=True, choices=PROTOCOL["controls"])
+    parser.add_argument("--require-native-opening", action="store_true",
+                        help="Require the independent native opening binder's evidence for each graded case")
     args = parser.parse_args()
     try:
         rows = [json.loads(line) for line in args.results.read_text().splitlines() if line.strip()]
-        report = review(args.prepared, rows, args.arm)
+        report = review(args.prepared, rows, args.arm, require_native_opening=args.require_native_opening)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         parser.exit(2, "Invalid B9 preparation or results format\n")
     print(json.dumps(report, sort_keys=True, indent=2))

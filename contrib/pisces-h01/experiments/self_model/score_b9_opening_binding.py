@@ -7,7 +7,8 @@ import sys
 def score(row):
     expected = {"bound": dict(credited=1, reasons={"missing_case": 17}, result="INCOMPLETE"),
                 "missing_proof": dict(credited=0, reasons={"missing_case": 17, "opening_native_binding": 1}, result="INCOMPLETE"),
-                "wrong_count": dict(credited=0, reasons={"missing_case": 17, "opening_native_binding": 1}, result="INCOMPLETE")}
+                "wrong_count": dict(credited=0, reasons={"missing_case": 17, "opening_native_binding": 1}, result="INCOMPLETE"),
+                "opening_omitted": dict(credited=0, reasons={"missing_case": 17, "opening_trace_presentation": 1}, result="INCOMPLETE")}
     failures = [name for name,value in expected.items() if row["checks"][name] != value]
     if row["events"] != 2 or row["external_requests"] or row["external_messages"]:
         failures.append("scope")

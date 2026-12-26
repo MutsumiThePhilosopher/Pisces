@@ -1,5 +1,6 @@
 """Validate the second lane's case-opening proof on one native synthetic run."""
 import asyncio
+from copy import deepcopy
 from hashlib import sha256
 from inspect import signature
 import json
@@ -125,9 +126,13 @@ class OpeningBindingTrials(AsyncCase):
 
         row["grade"] = "pass"
         options = {"require_native_opening": True} if "require_native_opening" in signature(review).parameters else {}
+        truncated = deepcopy(row)
+        first = next(event for event in truncated["trace"] if event["kind"] == "input.presented")
+        self.assertEqual(len(first["details"]["inputs"]), 2)
+        first["details"]["inputs"].pop()
         checks = {}
         for arm, candidate in [("bound", row), ("missing_proof", dict(row, opening_bound_to_native_journal=False)),
-                               ("wrong_count", dict(row, opening_event_count=1))]:
+                               ("wrong_count", dict(row, opening_event_count=1)), ("opening_omitted", truncated)]:
             assessment = review(prepared, [candidate], "candidate", **options)
             checks[arm] = dict(credited=assessment["groups"]["silent"]["passed"],
                                reasons=assessment["missing_reasons"], result=assessment["result"])

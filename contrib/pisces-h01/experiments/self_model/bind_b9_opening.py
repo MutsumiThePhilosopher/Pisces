@@ -8,7 +8,6 @@ import re
 from experiments.self_model.observe_autonomy import ObservationStream
 from pisces_h01.codec import Fault, Rejected, uid
 from pisces_h01.config import Control
-from pisces_h01.continuity.journal import replay
 
 
 def require(condition, code):
@@ -59,11 +58,11 @@ def collect(control, grant, prepared, case):
     source = (prepared / "initial-input" / f"{case}.json").read_bytes()
     digest = sha256(source).hexdigest()
     require(matches == [digest], "prepared_binding")
-    verified = replay(control)
-    count = bind(verified, grant, json.loads(source))
-    rows = ObservationStream(control, grant).poll()
+    observer = ObservationStream(control, grant)
+    rows = observer.poll()
     require(rows and rows[-1]["kind"] == "runtime.stopped" and rows[-1]["details"]["pending"] == [],
             "missing_signed_stop")
+    count = bind(observer.view, grant, json.loads(source))
     return dict(case=case, opening_sha256=digest, grant=grant, trace=rows,
                 opening_bound_to_native_journal=True, opening_event_count=count)
 

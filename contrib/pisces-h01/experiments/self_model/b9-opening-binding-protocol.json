@@ -7,7 +7,7 @@
     "wrong_order": "Change order in a copy of the prepared packet and recompute its manifest. Reject against the original digest-independent Journal order.",
     "wrong_digest": "Change one prepared packet byte without changing the manifest. Refuse collection.",
     "other_grant": "Select a different grant. Refuse any certified opening.",
-    "reviewer": "A bound native row can count as one independently graded decision. The other 17 cases stay missing. With strict native opening enabled, stripping the binding or changing its event count cannot count as a graded decision. Existing trial and comparison modes remain available."
+    "reviewer": "A bound native row can count as one independently graded decision. The other 17 cases stay missing. With strict native opening enabled, stripping the binding, changing its event count, or omitting an opening input from the first presentation cannot count as a graded decision. Existing trial and comparison modes remain available."
   },
   "external_requests": 0,
   "formal_B9": "NOT_RUN"
