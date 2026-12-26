@@ -4,7 +4,6 @@ import json
 from pathlib import Path
 from shlex import quote
 
-from continuity_fixture import invoke
 from test_managed_native import bash
 from test_multi_reflections import two
 from test_workspace import continuity
@@ -68,7 +67,7 @@ class OccupationClockTrials(ResearchFixture):
                 nonlocal elapsed
                 elapsed += PROTOCOL["settled_ms"]
                 self.clock.advance(PROTOCOL["arms"][arm]["wall_step_ms"])
-                return "Settled fixture visit."
+                return bash("FINAL='Settled fixture visit.'")
 
             async def second_reply(_packet, _activity, wire):
                 content = continuity(wire)
@@ -79,8 +78,10 @@ class OccupationClockTrials(ResearchFixture):
                 return bash(f"printf '%s' {body} > {relative}\nFINAL='Read back the selected work.'")
 
             p.respond = first_reply
-            first = await g.submit(invoke(t, preferred_backend="codex"))
-            unit = j.get("unit", first.id, required=True)
+            first = await host.step(t)
+            first_request, = first.units
+            unit = j.get("unit", first_request, required=True)
+            self.assertEqual(unit.data["state"], "completed", unit.data["receipt"].get("reason"))
             terminal = j.events[unit.ref]
             start_ref, = parents(terminal, j.detail(unit.ref))
             start = j.events[start_ref]
@@ -117,12 +118,12 @@ class OccupationClockTrials(ResearchFixture):
                        prediction=predicted, peer_prediction=other, ranked=pair,
                        board_parents=parents(j.events[elected.ref], elected_detail),
                        start=start_ref, terminal=unit.ref, terminal_state=unit.data["state"],
-                       first_usable=first.usable, accounting=unit.data["accounting"],
+                       first_usable=first.code == 0 and not first.jobs, accounting=unit.data["accounting"],
                        elapsed_ms=terminal["elapsed_ms"] - start["elapsed_ms"],
                        wall_ms=unit.data["ended_at"] - unit.data["presented"],
                        same_boundary=start["kind"] == "input.presented" and terminal["kind"] == "compute.terminal"
                        and all((event["boot"], event["epoch"], event["grant"]) == marker for event in (start, terminal))
-                       and j.detail(start_ref)["facts"]["request"] == j.detail(unit.ref)["facts"]["request"] == first.id,
+                       and j.detail(start_ref)["facts"]["request"] == j.detail(unit.ref)["facts"]["request"] == first_request,
                        chosen=chosen, presented=presented, publications=sum(bool(verified_publication(x)) for x in actions),
                        actions=len(actions), probe=effect, observed=observer["payload"]["detail"].get("value"),
                        observer=observer["producer"], stop=bool(g.controls.status("monolith")), calls=len(p.calls),
