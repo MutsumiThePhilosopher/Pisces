@@ -1,0 +1,14 @@
+{
+  "cpu_s": 50.606495941,
+  "host_kib": 115768,
+  "immutable_offsets_b": 3,
+  "output_b": 32,
+  "overflows": 0,
+  "persistent_b": 2304,
+  "projection_b": 192,
+  "query_b": 120,
+  "readout_cpu_ns_median": 75844.5,
+  "readout_peak_b": 7906,
+  "wall_s": 52.53447815200343,
+  "worker_kib": 100536
+}
