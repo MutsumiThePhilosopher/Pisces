@@ -1,0 +1,20 @@
+{
+  "candidate": "6153c6c5123052394a9356d0a4837ca3aa8fca62",
+  "external_actions": 0,
+  "protocol": "d5fbaad3977f2f16e9d3f09c56695b6df75c94b6",
+  "provider_calls": 0,
+  "runs": {
+    "cold": {
+      "system_cpu_s": 2.422,
+      "tests": 3,
+      "user_cpu_s": 8.258,
+      "wall_s": 10.277
+    },
+    "current": {
+      "system_cpu_s": 1.553,
+      "tests": 2,
+      "user_cpu_s": 5.356,
+      "wall_s": 6.629
+    }
+  }
+}

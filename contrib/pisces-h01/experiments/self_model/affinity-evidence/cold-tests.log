@@ -1,0 +1,9 @@
+test_full_affinity_view (experiments.self_model.affinity_trials.AffinityTrials.test_full_affinity_view) ... ok
+test_no_self_model_affinity_control (experiments.self_model.affinity_trials.AffinityTrials.test_no_self_model_affinity_control) ... ok
+test_signed_disk_current_unknown_and_stale (test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 9.536s
+
+OK
+Reaped 0 adopted children

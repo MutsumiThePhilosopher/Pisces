@@ -2,7 +2,7 @@
 
 | 需求或实验 | 已验证路径 | 未覆盖或证据性质 |
 | --- | --- | --- |
-| PS-26 内感知 | `soma.host_readings`、`dynamics_soma.latest`、`self_model.assess`。进程、宿主、分区、授权额度、后端健康分别有来源，旧所有者的样本拒绝进入当前评估 | 能源、精确可用内存配额和实际核数吞吐未知，模块健康目前来自投影故障和可核验的回执 |
+| PS-26 内感知 | `soma.host_readings`、`dynamics_soma.latest`、`self_model.assess`。进程、宿主、分区、授权额度、后端健康分别有来源，旧所有者的样本拒绝进入当前评估。[真实 CPU 亲和复验](AFFINITY.zh.md)验证线程掩码变化、样本缓冲、自体视图更新和授权边界 | 能源、精确可用内存配额和实际 CPU 吞吐未知，模块健康目前来自投影故障和可核验的回执 |
 | PS-26 实际决策 | `common_workspace.pool` 选举同一内部候选，`Cognition.opportunity` 只推迟可选活动。H02 预测比较按结算前后序评分 | 直接因果证据限于隔离调度。[C10 复验](TARGET-FEEDBACK.zh.md)中，首次下轮选择的冻结阈值未通过。开启 H02 动力学后同一夹具两次观察到选择变化，选举属探索指标 |
 | PS-27 许可与预算 | `Controls`、`Ledger.reserve`、`Cognition.stop_reason` 继续负责准入。预算、暂停、终止、持有额度和迟到回执均复验 | 对账不明的效果继续受现有强制约束 |
 | PS-27 降级与恢复 | `self_model.recovery_lane` 在可行新任务中选择已有额度的其他后端。已绑定任务不重放。原生未派送动作在失去 Relay 后收尾 | 同机封存恢复及旧授权隔离已有[冷复验](RESTART.zh.md)。跨机恢复、主动向操作者求助和长期稳态尚未验收 |

@@ -1,0 +1,8 @@
+test_full_affinity_view (experiments.self_model.affinity_trials.AffinityTrials.test_full_affinity_view) ... ok
+test_no_self_model_affinity_control (experiments.self_model.affinity_trials.AffinityTrials.test_no_self_model_affinity_control) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 5.995s
+
+OK
+Reaped 0 adopted children
