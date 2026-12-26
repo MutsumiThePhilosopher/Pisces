@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from shlex import quote
 
-from continuity_fixture import message
+from continuity_fixture import Provider, message
 from test_background_recovery import setup
 from test_managed_native import bash
 from test_workspace import continuity
@@ -15,6 +15,7 @@ from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.journal import parents, replay, uuid4
 from pisces_h01.continuity.ledger import bound_receipt
 from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.self_model import elected_regulation
 from pisces_h01.continuity.threads import Threads
 
@@ -33,8 +34,10 @@ class OutputCostTrials(FilePublicationFixture):
 
         async def run():
             schedule = replace(config(flag)["scheduling"], self_lab=False)
+            alternate = Provider(Backend("deepseek", "offline-secondary", "text", 2, ("synthetic",),
+                                         max_output=limits["output_cap"], roles=("responder",)))
             async with self.environment(flag, calls=limits["permits"], receive=limits["output_cap"],
-                                        scheduling=schedule) as (j, history, g, provider):
+                                        extra=(alternate,), scheduling=schedule) as (j, history, g, provider):
                 threads = Threads(j)
                 quiet = threads.open("Review an unresolved observation")
                 setup(j, quiet)
@@ -129,7 +132,7 @@ class OutputCostTrials(FilePublicationFixture):
                     publication = [dict(ref=a.ref, attempts=a.data["attempts"], files=len(a.data.get("published", ())),
                                         state=a.data["state"]) for a in j.items("action").values()
                                    if a.data["thread"] == task and a.data.get("published")]
-                    calls = len(provider.calls)
+                    calls = len(provider.calls)+len(alternate.calls)
                     await g.control("stop")
                     later, _ = await opportunity()
                     defer = []
@@ -146,7 +149,7 @@ class OutputCostTrials(FilePublicationFixture):
                                  target=task, dispatched=explicit, input_ref=request.ref,
                                  input_seq=j.events[request.ref]["seq"], packets=selected_packets,
                                  independent_before=initial, independent_after=observations_after,
-                                 publications=publication, calls=calls, after_stop=len(provider.calls),
+                                 publications=publication, calls=calls, after_stop=len(provider.calls)+len(alternate.calls),
                                  later=later, authority_unchanged=g.grant.fingerprint == fingerprint,
                                  remaining=g.ledger.remaining(), cap=g.ledger.report()["limit"],
                                  external_requests=sum(len(lane.calls) for lane in g.providers.values() if lane.external))
