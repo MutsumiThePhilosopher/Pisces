@@ -17,6 +17,8 @@ FIXTURES_MIB = {
     "all_unlimited": (100, None, None),
     "missing_ancestor": (100, None, None),
     "missing_current": (100, 400, None),
+    "missing_subtree_root_max": (100, None, None),
+    "membership_changed": (None, None, None),
     "above_limit": (100, 400, 0),
     "no_unified_scope": (None, None, None),
 }

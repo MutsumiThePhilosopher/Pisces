@@ -43,10 +43,10 @@ def location(cgroups, mounts):
         if member.is_relative_to(root):
             relative = member.relative_to(root)
             if len(relative.parts) <= 64:
-                candidates.append((len(root.parts), mount, mount / relative))
+                candidates.append((len(root.parts), mount, mount / relative, root == Path("/")))
     if candidates:
-        _, mount, leaf = min(candidates)
-        return mount, leaf
+        _, mount, leaf, hierarchy_root = min(candidates)
+        return mount, leaf, hierarchy_root
     return None
 
 
@@ -66,14 +66,14 @@ def current(path):
         return None
 
 
-def visible_bounds(mount, leaf, leaf_current):
+def visible_bounds(mount, leaf, hierarchy_root, leaf_current):
     ceilings, spare = [], []
     for path in (leaf, *leaf.parents):
         try:
             bound = counter(path / "memory.max", unlimited=True)
         except FileNotFoundError:
             # The global hierarchy root has no memory.max.
-            if path != mount:
+            if path != mount or not hierarchy_root:
                 return None, None
             break
         except (OSError, ValueError):
@@ -89,14 +89,17 @@ def visible_bounds(mount, leaf, leaf_current):
 
 
 def memory_readings():
-    try:
-        where = location(read(SELF_CGROUP, 65536), read(SELF_MOUNTINFO, 2**20))
-    except (OSError, ValueError):
-        where = None
     used = ceiling = headroom = None
-    if where is not None:
-        mount, leaf = where
-        used = current(leaf)
-        ceiling, headroom = visible_bounds(mount, leaf, used)
+    try:
+        membership = read(SELF_CGROUP, 65536)
+        where = location(membership, read(SELF_MOUNTINFO, 2**20))
+        if where is not None:
+            mount, leaf, hierarchy_root = where
+            used = current(leaf)
+            ceiling, headroom = visible_bounds(mount, leaf, hierarchy_root, used)
+            if membership != read(SELF_CGROUP, 65536):
+                used = ceiling = headroom = None
+    except (OSError, ValueError):
+        used = ceiling = headroom = None
     return {name: dict(value=amount, sensor=sensor) if amount is not None else {"error": "unknown"}
             for (name, sensor), amount in zip(METRICS.items(), (used, ceiling, headroom), strict=True)}

@@ -112,6 +112,17 @@ class CgroupMemoryTrials(ResearchFixture):
             check("missing_current")
             value(parent, "memory.current", 513 * MIB)
             check("above_limit")
+            (mount / "memory.max").unlink()
+            check("missing_subtree_root_max")
+            value(mount, "memory.max", "max")
+            kernel_read = soma_cgroup.read
+            memberships = iter((b"0::/scope/group/worker\n", b"0::/scope/group/replaced\n"))
+
+            def read_during_move(path, cap):
+                return next(memberships) if path == membership else kernel_read(path, cap)
+
+            with patch.object(soma_cgroup, "read", side_effect=read_during_move):
+                check("membership_changed")
             membership.write_text("4:memory:/scope/group/worker\n")
             check("no_unified_scope")
         write(dict(kind="hierarchy_fixture", states=states))
