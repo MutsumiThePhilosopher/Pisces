@@ -1,0 +1,10 @@
+test_pause_during_recovery (experiments.self_model.native_start_control.NativeStartControl.test_pause_during_recovery) ... ok
+test_stop_during_recovery (experiments.self_model.native_start_control.NativeStartControl.test_stop_during_recovery) ... ok
+test_guard_revoked (experiments.self_model.native_start_control.NativeStartControl.test_guard_revoked) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.036s
+
+OK
+Reaped 0 adopted children
+elapsed=5.458 user=4.261 sys=1.611

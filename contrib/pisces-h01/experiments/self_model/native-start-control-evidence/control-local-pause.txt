@@ -1,0 +1,8 @@
+test_local_pause_during_start (experiments.self_model.native_start_control.NativeStartControl.test_local_pause_during_start) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 3.220s
+
+OK
+Reaped 3 adopted children
+elapsed=3.644 user=1.937 sys=0.662

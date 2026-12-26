@@ -1,0 +1,45 @@
+{
+  "arms": {
+    "guard_revoked": {
+      "admission": false,
+      "closure": true,
+      "effects": false
+    },
+    "local_pause_during_start": {
+      "admission": false,
+      "closure": true,
+      "effects": false
+    },
+    "normal": {
+      "admission": false,
+      "closure": true,
+      "effects": true
+    },
+    "pause_during_recovery": {
+      "admission": false,
+      "closure": true,
+      "effects": false
+    },
+    "scoped_responder_stop": {
+      "admission": false,
+      "closure": true,
+      "effects": true
+    },
+    "startup_failure": {
+      "admission": false,
+      "closure": true,
+      "effects": true
+    },
+    "stop_during_recovery": {
+      "admission": false,
+      "closure": true,
+      "effects": false
+    },
+    "stop_during_start": {
+      "admission": false,
+      "closure": true,
+      "effects": false
+    }
+  },
+  "status": "FAIL"
+}

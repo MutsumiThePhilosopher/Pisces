@@ -1,0 +1,9 @@
+{
+  "current-sizes.json": "a98ae4c0d016fa90a3d302e59a3622ee775822b7aaeacbd5a7bac440374ada5d",
+  "forecasts/normalized": "4add52a424d64e01a75b709b1af55108cdc50fd6a6b5bf7d31fab5de51dcc6cb",
+  "model-jinja.npz": "1bd5b6feed5961b3e09dc46f747b1a3341d9e2e2794f36b688aea936737873c0",
+  "model-jsonschema.npz": "1bd5b6feed5961b3e09dc46f747b1a3341d9e2e2794f36b688aea936737873c0",
+  "native-outcomes.jsonl.gz": "74d2a14d9106dba0baa7a07de193519ee683bbee3270a146a3febd64a92eb7e7",
+  "roster.json": "66205ca36e0e901d778278c56bc3f522ef1bc9028ff3b9a84091bb59ea18e437",
+  "verified.json": "087d6a89c7ecf7c15cf7ec3ad8424e1338cd3bc44bc2dd5b40465ef0a099fd81"
+}

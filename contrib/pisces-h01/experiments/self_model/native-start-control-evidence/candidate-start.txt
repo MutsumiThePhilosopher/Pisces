@@ -1,0 +1,10 @@
+test_stop_during_start (experiments.self_model.native_start_control.NativeStartControl.test_stop_during_start) ... ok
+test_startup_failure (experiments.self_model.native_start_control.NativeStartControl.test_startup_failure) ... ok
+test_local_pause_during_start (experiments.self_model.native_start_control.NativeStartControl.test_local_pause_during_start) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 10.287s
+
+OK
+Reaped 9 adopted children
+elapsed=10.755 user=5.355 sys=2.074

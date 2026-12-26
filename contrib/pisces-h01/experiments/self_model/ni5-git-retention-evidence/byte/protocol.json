@@ -1,0 +1,26 @@
+{
+  "study": "NI5-Git-Byte-Retention-v1",
+  "repos": {
+    "jinja": {
+      "url": "https://github.com/pallets/jinja",
+      "commit": "b09c8735acaa4c2672efd24a254c417c161c0ded",
+      "tree": "664b2bf91abe49181c84b59d56b4df9cd3c8d2a3",
+      "prefixes": ["jinja2/", "src/jinja2/", "tests/"]
+    },
+    "jsonschema": {
+      "url": "https://github.com/python-jsonschema/jsonschema",
+      "commit": "cb35553e8e5b702b1043a90aa049e65a4573d737",
+      "tree": "2c5585cd8d0590f49a3acf8ec6b81735373ee84e",
+      "prefixes": ["jsonschema/", "src/jsonschema/", "tests/"]
+    }
+  },
+  "slot_bytes": 256,
+  "budget_bytes": 16384,
+  "candidate_prefix_bytes": 4096,
+  "probability_units": 1000000,
+  "minimum_byte_gain": 0.05,
+  "primary": "Fraction of total real foreground logical Git blob bytes avoided, followed by physical foreground hit rate. Keep both units. Bytes are raw Git subprocess payload, distinct from compressed storage or native disk traffic.",
+  "selection": "For each shared candidate current blob size is visible before actions and label opening. Round cached prefix bytes up to 256 B slots, at least one slot per object. Every arm maximizes the sum of integer expected future bytes avoided under the same 16,384 B cap using 0/1 optimization. Ties favor fewer slots, then smaller bitmask. Predictions are inherited Click/Boltons logits and never fitted or calibrated on either holdout. Current/zero, correct, previous matched swap, frozen, same-capacity coordinate shuffle, 64 B literal, recency and visible frequency use the same optimizer. The empty baseline is a full real read.",
+  "gates": "Keep the prior real count gate with each zero/swap/shuffle comparison ≥5 points, positive lower 95% paired block bootstrap bound and positive seeds. The added byte gate requires the same criteria against zero/swap/shuffle as a fraction of all empty-arm foreground bytes. Joint also requires a positive byte interval vs frozen, matched-only swap, and recent-frequency optimizer, and existing 2.5-point noninferiority against the equal-size literal in count and bytes. Minimum 96 requests per repository. Unseen repositories are independent, no pooled substitute. Report all ceilings and paired differences even when a gate fails.",
+  "scope": "Full first-parent public source modification timing with actual local native reads, no developer editor telemetry. Labels open only for settlement. Preserve prior NI-5, PA and PS-06 endpoints. D0/D7 and production NOT_RUN."
+}

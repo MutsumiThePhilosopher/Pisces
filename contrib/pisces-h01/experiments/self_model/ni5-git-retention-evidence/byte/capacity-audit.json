@@ -1,0 +1,146 @@
+{
+  "panels": {
+    "jinja": {
+      "correct_vs_zero_added_hits_by_size_band": [
+        0,
+        3,
+        17,
+        0
+      ],
+      "correct_vs_zero_added_saved_bytes_by_size_band": [
+        0,
+        37450,
+        424151,
+        0
+      ],
+      "correct_vs_zero_lost_hits_by_size_band": [
+        0,
+        1,
+        32,
+        0
+      ],
+      "correct_vs_zero_lost_saved_bytes_by_size_band": [
+        0,
+        8712,
+        1082901,
+        0
+      ],
+      "empty_true_bytes_by_size_band": [
+        1230471,
+        6695826,
+        56287773,
+        7422711
+      ],
+      "max_object_count_by_arm": {
+        "correct": 4,
+        "current": 4,
+        "empty": 0,
+        "frozen": 4,
+        "literal": 4,
+        "lru": 5,
+        "recent_frequency": 4,
+        "shuffle": 4,
+        "swap": 4,
+        "zero": 4
+      },
+      "max_packed_bytes_by_arm": {
+        "correct": 16384,
+        "current": 16384,
+        "empty": 0,
+        "frozen": 16384,
+        "literal": 16384,
+        "lru": 16384,
+        "recent_frequency": 16384,
+        "shuffle": 16384,
+        "swap": 16384,
+        "zero": 16384
+      },
+      "windows_changed_by_arm": {
+        "correct": 287,
+        "current": 0,
+        "empty": 1689,
+        "frozen": 151,
+        "literal": 252,
+        "lru": 1116,
+        "recent_frequency": 1071,
+        "shuffle": 216,
+        "swap": 308,
+        "zero": 0
+      }
+    },
+    "jsonschema": {
+      "correct_vs_zero_added_hits_by_size_band": [
+        0,
+        9,
+        0,
+        0
+      ],
+      "correct_vs_zero_added_saved_bytes_by_size_band": [
+        0,
+        121627,
+        0,
+        0
+      ],
+      "correct_vs_zero_lost_hits_by_size_band": [
+        0,
+        7,
+        0,
+        0
+      ],
+      "correct_vs_zero_lost_saved_bytes_by_size_band": [
+        0,
+        89062,
+        0,
+        0
+      ],
+      "empty_true_bytes_by_size_band": [
+        136413,
+        4621377,
+        7487259,
+        7024221
+      ],
+      "max_object_count_by_arm": {
+        "correct": 4,
+        "current": 4,
+        "empty": 0,
+        "frozen": 4,
+        "literal": 4,
+        "lru": 4,
+        "recent_frequency": 4,
+        "shuffle": 4,
+        "swap": 4,
+        "zero": 4
+      },
+      "max_packed_bytes_by_arm": {
+        "correct": 16384,
+        "current": 16384,
+        "empty": 0,
+        "frozen": 16384,
+        "literal": 16384,
+        "lru": 16384,
+        "recent_frequency": 16384,
+        "shuffle": 16384,
+        "swap": 16384,
+        "zero": 16384
+      },
+      "windows_changed_by_arm": {
+        "correct": 118,
+        "current": 0,
+        "empty": 915,
+        "frozen": 88,
+        "literal": 96,
+        "lru": 465,
+        "recent_frequency": 384,
+        "shuffle": 68,
+        "swap": 93,
+        "zero": 0
+      }
+    }
+  },
+  "upper_inclusive_size_bins": [
+    4096,
+    16384,
+    65536,
+    null
+  ]
+}
