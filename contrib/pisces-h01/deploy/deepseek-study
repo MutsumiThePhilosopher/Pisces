@@ -3,6 +3,7 @@
 deploy/deepseek-study --autonomy --offline | --offline-window
 deploy/deepseek-study --autonomy [--minutes 120] --authorize-flash-synthetic-only UUID MICRO_CNY
 Add --synthetic-help-pilot after --autonomy for the fixed synthetic catalogue case.
+Add --paired-b9-flash-only OPENING_SHA256 after --autonomy to read one synthetic B9 opening from stdin.
 Default: help. Offline runs the same sealed controller and budget gates with an HTTP fixture.
 The diagnostic live option spends real DeepSeek credit on fresh synthetic material.
 Diagnostic limits: ten completions, 15 minutes, 65,536 input bytes, 4,096 max_tokens.

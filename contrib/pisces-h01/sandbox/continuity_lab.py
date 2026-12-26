@@ -39,15 +39,17 @@ def outer(case,seconds,slots,*,pipe=False):
             Path("/proc/thread-self/children").is_file()),"transient_unit_required")
     require(1<=slots<=180 and 60<=seconds<=10800,"trial_budget")
     until=time.monotonic()+seconds
+    personal=case in ("b9-flash-dry", "b9-flash-paid")
+    initialization="paired-model-pipe" if personal else "model-pipe"
     os.umask(0o022)
     with sealed.scratch(None) as (home,_), ExitStack() as stack:
         if not os.geteuid():
             os.chown(home,65534,65534)
         env=dict(sealed.BASE_ENV,HOME=str(home),TMPDIR="/tmp")
-        create=subprocess.run(sealed.controller(home,"model-pipe"),env=env,stdin=subprocess.DEVNULL,
+        create=subprocess.run(sealed.controller(home,initialization),env=env,stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE,timeout=30)
         require(not create.returncode and len(create.stdout)==37,"bootstrap")
-        c=sealed.untrusted_mounts(home,create.stdout.decode().strip())
+        c=sealed.untrusted_mounts(home,create.stdout.decode().strip(),personal=personal)
         pool=managed_slots.Pool(stack,c,slots)
         proc=subprocess.Popen(control(home,case,pool.fds),env=env,pass_fds=pool.fds,
                               stdin=None if pipe else subprocess.DEVNULL)
@@ -119,16 +121,17 @@ def inner(case,channels):
     require(os.geteuid() and Path.cwd()==home and home.parent==Path("/tmp") and
             home.name.startswith("h01-") and socket.gethostname()=="sealed-lab" and
             {n for i,n in socket.if_nameindex()}<={"lo"},"controller")
-    with Native(home,resume=True) as n:
+    paired=case in ("b9-flash-dry", "b9-flash-paid")
+    with Native(home,resume=True,personal=paired) as n:
         n.managed_slots=managed_slots.Controller(home,channels)
         try:
             c=Control(home/"private")
             require(c.root==n.root and c.identity==n.id,"identity")
             if case=="check":
                 return asyncio.run(check(n,c))
-            if case in ("autonomy-dry", "autonomy-paid"):
+            if paired or case in ("autonomy-dry", "autonomy-paid"):
                 from . import deep_autonomy
-                return asyncio.run(deep_autonomy.controller(n, c, live=case=="autonomy-paid"))
+                return asyncio.run(deep_autonomy.controller(n, c, live=case.endswith("-paid"), paired_b9=paired))
             from . import deep_trial
             asyncio.run(deep_trial.controller(n,c,one(case,deep_trial.CASES_INNER)))
             return 0

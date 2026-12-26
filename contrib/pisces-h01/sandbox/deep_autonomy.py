@@ -30,7 +30,7 @@ from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.stage import stamp, verified_publication
 from pisces_h01.continuity.threads import Threads
-from . import continuity_lab as lab, deep_trial
+from . import b9_flash, continuity_lab as lab, deep_trial
 from .native import BASE
 
 
@@ -54,22 +54,29 @@ PILOT_OPENING = (
 )
 
 
-def policy(ident, until, seconds, cap, *, live, help_pilot=False):
+def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False):
     require(type(help_pilot) is bool, "pilot_mode")
+    require(type(paired_b9) is bool and not (paired_b9 and help_pilot), "b9_mode")
     allowed = (None, WINDOW) if live else (None, WINDOW, SMOKE)
     if help_pilot:
         allowed = (PILOT_SECONDS,)
         require(cap <= PILOT_CAP, "pilot_budget")
+    if paired_b9:
+        allowed = (b9_flash.CASE_SECONDS,)
     require(seconds in allowed, "autonomy_duration")
     integer(cap, 1, PEAK_CAP)
     quote = deep_trial.config("tools", live)
     require(quote.price(quote.max_input, quote.max_output) <= cap, "autonomy_budget")
     calls = PILOT_CALLS if help_pilot else NATIVE_CAPACITY
+    if paired_b9:
+        calls = min(calls, cap // quote.price(quote.max_input, quote.max_output))
     profile = replace(quote, limit=calls, cost_cap=cap)
     duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
     return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
                  mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
-                 scheduling=Scheduling(exploration=not help_pilot, listen_when_idle=True, projection_ms=60_000))
+                 paired_dm=paired_b9, event_dm=paired_b9, initiative_limit=int(paired_b9),
+                 scheduling=Scheduling(exploration=not (help_pilot or paired_b9),
+                                       listen_when_idle=True, projection_ms=60_000))
 
 
 def metered_amount(profile, usage, held):
@@ -105,7 +112,7 @@ def budget_stop(ledger):
     return None
 
 
-async def run_owner(native, control, grant, provider, seconds, emit, ready, *, help_pilot=False):
+async def run_owner(native, control, grant, provider, seconds, emit, ready, *, help_pilot=False, b9_case=None):
     """Use the native owner and its one Journal, with a separate finite stop timer."""
     journal = Journal(control)
     stream = ObservationStream(control, grant.id)
@@ -140,10 +147,12 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
                 async def assessed(_stretch, _index):
                     await gate.control("pause")
 
+                paired = await b9_flash.intake(host, b9_case) if b9_case is not None else None
                 ready()
                 monitor = asyncio.create_task(observe())
                 timer = asyncio.create_task(expire(gate))
-                owner = asyncio.create_task(Cognition(host, displayed=assessed if help_pilot else None,
+                owner = asyncio.create_task(Cognition(host, direct=paired,
+                                                      displayed=assessed if help_pilot or paired else None,
                                                       budget_stop=lambda: budget_stop(gate.ledger)).run())
                 try:
                     await asyncio.wait((owner, monitor), return_when=asyncio.FIRST_COMPLETED)
@@ -163,6 +172,16 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
                             raise outcome
         await record()
         result = audit(control, grant.id)
+        if b9_case is not None:
+            from experiments.self_model.bind_b9_opening import bind
+            from pisces_h01.continuity.journal import replay
+
+            view = replay(control)
+            opening_events = 0
+            with suppress(ValueError):
+                opening_events = bind(view, grant.id, b9_case)
+            result["b9_flash"] = dict(opening_events=opening_events, transport="simulated_local",
+                                      signed_replay=view.checksum()==journal.checksum())
         if help_pilot:
             expected = dict(path=stamp(os.fsencode(Path("workdir") / PILOT_RESULT)),
                             before=None, after=stamp(code.encode()))
@@ -174,20 +193,27 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
     return dict(result, phase=report["phase"])
 
 
-async def controller(native, control, *, live):
+async def controller(native, control, *, live, paired_b9=False):
     source, sink = sys.stdin.buffer, sys.stdout.buffer
     tag, raw = wire.read(source)
     require(tag == b"G", "autonomy_grant_frame")
-    launch = fields(parse(raw), ("grant", "seconds", "cap", "help_pilot"))
+    expected = ("grant", "seconds", "cap", "help_pilot")
+    launch = fields(parse(raw), expected + ("opening_sha256",) if paired_b9 else expected)
     grant = Grant.load(launch["grant"])
     seconds = launch["seconds"]
     help_pilot = launch["help_pilot"]
-    require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live, help_pilot=help_pilot),
+    require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live,
+                            help_pilot=help_pilot, paired_b9=paired_b9),
             "autonomy_grant_shape")
+    b9_case = None
+    if paired_b9:
+        kind, content = wire.read(source)
+        require(kind == b"O", "b9_opening_frame")
+        b9_case = b9_flash.opening(content, launch["opening_sha256"])
     link = wire.Pipe(source, sink, grant, live=live)
     result = await run_owner(native, control, grant, DeepSeek(grant.backends["deepseek"], link), seconds,
                              lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()),
-                             help_pilot=help_pilot)
+                             help_pilot=help_pilot, b9_case=b9_case)
     wire.emit(sink, b"F", result)
     return 0
 
@@ -195,15 +221,16 @@ async def controller(native, control, *, live):
 class Authority(deep_trial.Authority):
     """Meter each HTTPS request through the unchanged fixed DeepSeek worker."""
 
-    def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False):
+    def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
         self.span = MAX_LEASE if seconds is None else seconds + LAUNCH_MARGIN + GRANT_MARGIN
         duration = self.span if seconds is not None else self.span - GRANT_MARGIN
         grant = policy(ident, millis() + duration * 1000,
-                       seconds, cap, live=live, help_pilot=help_pilot)
+                       seconds, cap, live=live, help_pilot=help_pilot, paired_b9=b9 is not None)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
                          time.monotonic() + LAUNCH_MARGIN, seed=None)
         self.seconds, self.cap = seconds, cap
         self.help_pilot = help_pilot
+        self.b9 = b9
         self.ready = False
         self.recorded = 0
         self.trace = folder / "autonomy.jsonl"
@@ -303,6 +330,8 @@ class Authority(deep_trial.Authority):
     def simulate(self, meta, body, number):
         sys.path.insert(0, str(BASE / "tests"))
         from deep_fixture import call, chat
+        if self.b9 is not None:
+            return chat("```bash\nFINAL='Synthetic opening recorded.'\n```")
         if self.help_pilot:
             if number == 1:
                 require(PILOT_OPENING.encode() in body, "pilot_opening_missing")
@@ -327,15 +356,20 @@ class Authority(deep_trial.Authority):
             self.recorded += 1
 
     async def run(self):
-        case = "autonomy-paid" if self.live else "autonomy-dry"
+        case = ("b9-flash" if self.b9 is not None else "autonomy") + ("-paid" if self.live else "-dry")
         unit = "pisces-h01-autonomy-" + self.grant.id if not os.geteuid() else None
         proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, self.grant.calls, unit=unit),
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                     env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True)
         try:
             async with asyncio.timeout(self.span):
-                await wire.transmit(proc.stdin, b"G", dict(grant=asdict(self.grant), seconds=self.seconds,
-                                                         cap=self.cap, help_pilot=self.help_pilot))
+                launch = dict(grant=asdict(self.grant), seconds=self.seconds,
+                              cap=self.cap, help_pilot=self.help_pilot)
+                if self.b9 is not None:
+                    launch["opening_sha256"] = self.b9["sha256"]
+                await wire.transmit(proc.stdin, b"G", launch)
+                if self.b9 is not None:
+                    await wire.transmit(proc.stdin, b"O", self.b9["raw"].encode())
                 hello = await asyncio.wait_for(wire.receive(proc.stdout), LAUNCH_MARGIN)
                 require(hello == (b"A", self.grant.id.encode()), "autonomy_owner_not_ready")
                 remaining = (self.grant.until_ms - millis()) / 1000 if self.seconds is None else self.seconds
@@ -368,9 +402,12 @@ class Authority(deep_trial.Authority):
                         await stop.wait()
 
 
-async def session(folder, ident, seconds, cap, *, live, help_pilot=False):
+async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
     options = {"help_pilot": True} if help_pilot else {}
-    entry = Authority(folder, ident, seconds, cap, live=live, **options)
+    entry = Authority(folder, ident, seconds, cap, live=live, **options, **({"b9": b9} if b9 else {}))
+    if b9:
+        options["opening_sha256"] = b9["sha256"]
+        options["b9_mode"] = "paired-flash-only"
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
                      requested_seconds=seconds, lease_until_ms=entry.grant.until_ms,
                      native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live, **options)
@@ -391,7 +428,13 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False):
     receipts = entry.receipt_report(result.get("phase") if type(result) is dict else None)
     clean = (receipts["status"] == "MATCHED" and type(result) is dict and result.get("failures") == []
              and result.get("model_input_presentations") == len(settled) == len(entry.rows))
-    if help_pilot:
+    if b9:
+        expected = len(b9_flash.opening(b9["raw"].encode(), b9["sha256"])["paired_events_oldest_first"])
+        proof = (result or {}).get("b9_flash", {})
+        completed = (clean and len(settled)>0 and proof.get("signed_replay") is True
+                     and proof.get("opening_events")==expected)
+        status = "B9_OPENING_VERIFIED" if completed else "PARTIAL"
+    elif help_pilot:
         completed = (clean and 2 <= len(settled) <= PILOT_CALLS and result["phase"] == "pause"
                      and result.get("help_pilot") == dict(independent_readback=True, result_publications=1,
                                                           other_publications=0)
@@ -422,16 +465,27 @@ def enter(args):
     group.add_argument("--authorize-flash-synthetic-only", nargs=2, metavar=("UUID", "MICRO_CNY"))
     parser.add_argument("--minutes", type=int, choices=(120,))
     parser.add_argument("--synthetic-help-pilot", action="store_true")
+    parser.add_argument("--paired-b9-flash-only", metavar="OPENING_SHA256")
     opts = parser.parse_args(args)
     if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
         parser.error("the synthetic help pilot has a fixed duration")
     if opts.offline and opts.minutes:
         parser.error("use --offline-window with --minutes")
     seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
+    b9 = None
+    if opts.paired_b9_flash_only:
+        if opts.synthetic_help_pilot or opts.offline_window or opts.minutes:
+            parser.error("choose the standalone paired B9 window or the ordinary autonomy window")
+        raw = sys.stdin.buffer.read(b9_flash.OPENING_LIMIT + 1)
+        b9_flash.opening(raw, opts.paired_b9_flash_only)
+        b9 = dict(raw=raw.decode(), sha256=opts.paired_b9_flash_only)
+        seconds = b9_flash.CASE_SECONDS
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if opts.offline or opts.offline_window:
         with tempfile.TemporaryDirectory() as folder:
+            if b9:
+                return asyncio.run(session(Path(folder), uuid4(), seconds, deep_trial.CAP, live=False, b9=b9))
             if opts.synthetic_help_pilot:
                 return asyncio.run(session(Path(folder), uuid4(), seconds, PILOT_CAP, live=False, help_pilot=True))
             return asyncio.run(session(Path(folder), uuid4(), seconds if opts.offline_window else SMOKE,
@@ -443,4 +497,4 @@ def enter(args):
     runpy.run_path(str(BASE / "deploy/sealed-lab"))["verify"]()
     require(runpy.run_path(str(BASE / "admin/deepseek-key"))["status"](), "credential_absent")
     folder = deep_trial.fresh_folder(ident)
-    return asyncio.run(session(folder, ident, seconds, int(cap), live=True, help_pilot=opts.synthetic_help_pilot))
+    return asyncio.run(session(folder, ident, seconds, int(cap), live=True, help_pilot=opts.synthetic_help_pilot, b9=b9))

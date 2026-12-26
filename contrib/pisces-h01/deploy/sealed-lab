@@ -30,7 +30,9 @@ path requires unprivileged user namespaces. No AppArmor or sysctl changes."""
 
 def bootstrap(home, mode):
     from pisces_h01.runtime import session
-    n = Native(home)
+    n = Native(home, personal=mode=="paired-model-pipe")
+    if mode == "paired-model-pipe":
+        (n.id / "library").mkdir(mode=0o700)
     arm = "no_error" if mode == "feedback-control" else mode
     c = Control.create(home / "private", n.id, n.root,
                        dict(h01_enabled=True, attention=arm != "disabled", error_candidates=arm != "no_error"))
@@ -144,7 +146,7 @@ def main(args):
         args=[args[0].removesuffix("-wide" if wide else "-extended"),args[1]]
     if len(args) >= 2 and args[0] in ("--init", "--run", "--save"):
         home = Path(os.environ["HOME"])
-        require(os.geteuid() and Path.cwd() == home and args[1] in MODES + LOCAL
+        require(os.geteuid() and Path.cwd() == home and args[1] in MODES + LOCAL + ("paired-model-pipe",)
                 and home.parent == Path("/tmp") and home.name.startswith("h01-")
                 and socket.gethostname() == "sealed-lab" and
                 {n for i, n in socket.if_nameindex()} <= {"lo"}, "controller")
@@ -159,6 +161,7 @@ def main(args):
         elif args[0] == "--init":
             bootstrap(home, args[1])
         else:
+            require(args[1] != "paired-model-pipe", "paired_controller")
             run(home, args[1], list(map(int, args[2:])))
         return 0
     if len(args)==4 and args[0]=="--session":

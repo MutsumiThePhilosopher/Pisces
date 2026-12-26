@@ -1,5 +1,6 @@
 """Native smoke for the new window and capacity checks without a provider call."""
 import asyncio
+from hashlib import sha256
 import json
 import time
 from pathlib import Path
@@ -18,7 +19,7 @@ from pisces_h01.continuity.policy import Controls
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.providers.increment import read as read_input
 from pisces_h01.continuity.threads import Threads
-from sandbox import deep_autonomy
+from sandbox import b9_flash, deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
                                    PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
 from support import Case
@@ -172,6 +173,30 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_paired_flash_b9_is_opt_in_and_independently_bounded(self):
+        ident, until = uuid4(), millis() + 180_000
+        ordinary = policy(ident, until, None, 491_520, live=False)
+        paired = policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True)
+        self.assertFalse(ordinary.paired_dm or ordinary.event_dm)
+        self.assertTrue(paired.paired_dm and paired.event_dm)
+        self.assertEqual(set(paired.backends), {"deepseek"})
+        self.assertEqual(paired.calls, 3)
+        self.assertEqual(paired.backends["deepseek"].domains, ("synthetic",))
+        with self.assertRaisesRegex(Rejected, "b9_mode"):
+            policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True, help_pilot=True)
+
+    def test_paired_flash_b9_rejects_mismatched_and_assigned_openings(self):
+        packet = dict(goal="", local_documents=[], paired_events_oldest_first=[
+            dict(sequence=1, source="synthetic", ref="fixture-first", text="An opening."),
+        ])
+        raw = canonical(packet).encode()
+        self.assertEqual(b9_flash.opening(raw, sha256(raw).hexdigest()), packet)
+        with self.assertRaisesRegex(Rejected, "b9_opening_digest"):
+            b9_flash.opening(raw+b" ", sha256(raw).hexdigest())
+        assigned = canonical(dict(packet, goal="Complete a supplied task.")).encode()
+        with self.assertRaisesRegex(Rejected, "b9_supplied_goal"):
+            b9_flash.opening(assigned, sha256(assigned).hexdigest())
+
     def test_session_requires_matching_projection_before_claiming_window(self):
         class ReportFixture(Authority):
             async def run(self):
