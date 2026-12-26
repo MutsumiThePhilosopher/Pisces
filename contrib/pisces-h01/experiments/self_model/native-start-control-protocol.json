@@ -1,10 +1,10 @@
 {
   "baseline": "5a9abb4637fa9f53558a64a550d70eaa845eb303",
-  "arms": ["normal", "scoped_responder_stop", "pause_during_recovery", "stop_during_recovery", "guard_revoked", "stop_during_start", "startup_failure"],
+  "arms": ["normal", "scoped_responder_stop", "pause_during_recovery", "stop_during_recovery", "guard_revoked", "stop_during_start", "startup_failure", "local_pause_during_start"],
   "intervention": "Use one isolated identity, actual native dispatcher and SQLite budget. In recovery arms hold the real Broker recovery after it completes, apply the existing global or scoped control, then release the trusted fixture barrier. In the start-stop arm hold the native return after the real process has started, terminate authority and release the return. In the startup failure arm raise a typed fixture failure after the real process has started.",
   "checks": {
     "before_start": "Global pause, stop and loss of the operator guard during recovery all decline admission without a new budget, dispatcher, provider call or action. A responder-only stop does not stop separately permitted monolith work.",
-    "during_start": "A new budget is paused until the native dispatcher has started and the post-start control check passes. A tracked process and any new budget are left stopped on startup failure or operator stop during startup. No activity may be admitted in either case.",
+    "during_start": "A new budget is paused until the native dispatcher has started and the post-start control check passes. A tracked process and any new budget are left stopped on startup failure or operator stop during startup. A local operator pause written directly to the budget during startup also prevents admission and remains set. No activity may be admitted in these cases.",
     "normal": "Normal and responder-stopped arms each start once and publish one locally observed file result under the existing grant. They consume one provider reservation, leave a paused balance after close, and cold replay must agree. All responses are from the local fixture."
   }
 }

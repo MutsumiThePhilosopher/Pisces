@@ -6,7 +6,7 @@ from pathlib import Path
 
 PLAN = json.loads(Path(__file__).with_name("native-start-control-protocol.json").read_text())
 RUNNING = {"normal", "scoped_responder_stop"}
-STARTED = RUNNING | {"stop_during_start", "startup_failure"}
+STARTED = RUNNING | {"stop_during_start", "startup_failure", "local_pause_during_start"}
 
 
 def score(rows):

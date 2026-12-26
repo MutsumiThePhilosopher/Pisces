@@ -52,7 +52,7 @@ class NativeStartControl(AsyncCase):
                     native_start()
                     if arm == "startup_failure":
                         raise OSError("startup_fixture")
-                    if arm == "stop_during_start":
+                    if arm in ("stop_during_start", "local_pause_during_start"):
                         loop.call_soon_threadsafe(started.set)
                         if not release_start.wait(12):
                             raise TimeoutError("fixture start barrier")
@@ -64,7 +64,7 @@ class NativeStartControl(AsyncCase):
                             if arm in RUNNING:
                                 step = await host.step(thread)
                                 self.assertEqual((step.finish, step.errors), ("local_final", []))
-                            else:
+                            elif arm != "local_pause_during_start":
                                 with self.assertRaisesRegex(Rejected, "^not_permitted$"):
                                     await host.step(thread)
                     except Rejected as error:
@@ -86,10 +86,13 @@ class NativeStartControl(AsyncCase):
                             await gate.control("stop", "responder")
                             self.assertEqual(gate.controls.status("responder"), "role_stopped")
                         release_recovery.set()
-                        if arm == "stop_during_start":
+                        if arm in ("stop_during_start", "local_pause_during_start"):
                             await asyncio.wait_for(started.wait(), 20)
                             self.assertTrue((self.native.run / "dispatcher.token").is_file())
-                            await gate.control("stop")
+                            if arm == "stop_during_start":
+                                await gate.control("stop")
+                            else:
+                                await asyncio.to_thread(budget.pause, self.control.directory)
                             release_start.set()
                         await job
                     finally:
@@ -139,3 +142,6 @@ class NativeStartControl(AsyncCase):
 
     def test_startup_failure(self):
         self.exercise("startup_failure")
+
+    def test_local_pause_during_start(self):
+        self.exercise("local_pause_during_start")
