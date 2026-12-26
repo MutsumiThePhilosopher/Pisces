@@ -1,0 +1,17 @@
+{
+  "cumulative_all_metered": {
+    "brier": 0.10687884079295858,
+    "detected": 0,
+    "false_alerts": 0
+  },
+  "recent_all_metered": {
+    "brier": 0.11142856877633837,
+    "detected": 2,
+    "false_alerts": 11
+  },
+  "recent_completed_only": {
+    "brier": 0.10835968549912177,
+    "detected": 0,
+    "false_alerts": 0
+  }
+}

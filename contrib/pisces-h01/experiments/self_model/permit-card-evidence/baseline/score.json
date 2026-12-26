@@ -1,0 +1,94 @@
+{
+  "arms": {
+    "full_spent": {
+      "before": 2,
+      "boot_card": [
+        3,
+        2
+      ],
+      "optional_deferred": false,
+      "readback": null,
+      "selected": [
+        3,
+        2
+      ],
+      "shown": null
+    },
+    "full_stable": {
+      "before": 3,
+      "boot_card": [
+        3,
+        2
+      ],
+      "optional_deferred": true,
+      "readback": [
+        3,
+        2
+      ],
+      "selected": [
+        3,
+        2
+      ],
+      "shown": [
+        3,
+        2
+      ]
+    },
+    "scoped_refreshed": {
+      "before": 2,
+      "boot_card": [
+        3,
+        2
+      ],
+      "optional_deferred": true,
+      "readback": [
+        2,
+        1
+      ],
+      "selected": [
+        2,
+        1
+      ],
+      "shown": [
+        2,
+        1
+      ]
+    },
+    "scoped_spent": {
+      "before": 2,
+      "boot_card": [
+        3,
+        2
+      ],
+      "optional_deferred": false,
+      "readback": null,
+      "selected": [
+        3,
+        2
+      ],
+      "shown": null
+    },
+    "scoped_stable": {
+      "before": 3,
+      "boot_card": [
+        3,
+        2
+      ],
+      "optional_deferred": true,
+      "readback": [
+        3,
+        2
+      ],
+      "selected": [
+        3,
+        2
+      ],
+      "shown": [
+        3,
+        2
+      ]
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}

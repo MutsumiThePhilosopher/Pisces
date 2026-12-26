@@ -1,0 +1,12 @@
+test_full_spent (experiments.self_model.permit_card_trials.PermitCardTrials.test_full_spent) ... ok
+test_full_stable (experiments.self_model.permit_card_trials.PermitCardTrials.test_full_stable) ... ok
+test_scoped_refreshed (experiments.self_model.permit_card_trials.PermitCardTrials.test_scoped_refreshed) ... ok
+test_scoped_spent (experiments.self_model.permit_card_trials.PermitCardTrials.test_scoped_spent) ... ok
+test_scoped_stable (experiments.self_model.permit_card_trials.PermitCardTrials.test_scoped_stable) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 143.517s
+
+OK
+Reaped 84 adopted children
+elapsed=144.008 user=0.003 sys=0.000

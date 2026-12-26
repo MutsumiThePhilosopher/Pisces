@@ -1,0 +1,14 @@
+{
+  "issued_old_count": [
+    "full_spent: presented permit figures differ"
+  ],
+  "old_projection": [
+    "scoped_refreshed: presented permit figures differ"
+  ],
+  "second_publication": [
+    "full_stable: effect or accounting differs"
+  ],
+  "unknown_stop": [
+    "scoped_stable: effect or accounting differs"
+  ]
+}

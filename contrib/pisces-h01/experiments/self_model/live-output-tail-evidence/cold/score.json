@@ -1,0 +1,86 @@
+{
+  "actual_high": 21,
+  "actual_live_behavior": "NOT_RUN",
+  "causal_replay": true,
+  "compared_relative_brier_gain": -0.04256902441703465,
+  "gates": {
+    "brier": false,
+    "false_alert_rate": true,
+    "recall": false,
+    "windows": false
+  },
+  "metrics": {
+    "cumulative_all_metered": {
+      "alert_probability": 0.25,
+      "average_probability": 0.10777838699322978,
+      "brier": 0.10687884079295856,
+      "false_alert_rate": 0.0,
+      "false_alerts": 0,
+      "missed_high": 21,
+      "recall": 0.0,
+      "true_high": 0,
+      "windows": [
+        0.10510308416215534,
+        0.06598263483813228,
+        0.10178980701686165,
+        0.154639837154685
+      ]
+    },
+    "point_threshold": {
+      "alert_probability": 0.25,
+      "average_probability": 0.011363636363636364,
+      "brier": 0.13068181818181818,
+      "false_alert_rate": 0.012903225806451613,
+      "false_alerts": 2,
+      "missed_high": 21,
+      "recall": 0.0,
+      "true_high": 0,
+      "windows": [
+        0.11363636363636363,
+        0.06818181818181818,
+        0.11363636363636363,
+        0.22727272727272727
+      ]
+    },
+    "recent_all_metered": {
+      "alert_probability": 0.25,
+      "average_probability": 0.15620920736646005,
+      "brier": 0.11142856877633837,
+      "false_alert_rate": 0.07096774193548387,
+      "false_alerts": 11,
+      "missed_high": 19,
+      "recall": 0.09523809523809523,
+      "true_high": 2,
+      "windows": [
+        0.1099258351502469,
+        0.07288159371492704,
+        0.10620089786756454,
+        0.15670594837261503
+      ]
+    },
+    "recent_completed_only": {
+      "alert_probability": 0.25,
+      "average_probability": 0.09781274271999539,
+      "brier": 0.10835968549912177,
+      "false_alert_rate": 0.0,
+      "false_alerts": 0,
+      "missed_high": 21,
+      "recall": 0.0,
+      "true_high": 0,
+      "windows": [
+        0.1032619743197194,
+        0.06565656565656565,
+        0.10304433221099887,
+        0.16147586980920314
+      ]
+    }
+  },
+  "negative_controls": {
+    "reversed_receipts_rejected": true,
+    "same_target_future_independent": true
+  },
+  "new_model_calls": 0,
+  "scored": 176,
+  "status": "FAIL",
+  "winning_windows": 0
+}

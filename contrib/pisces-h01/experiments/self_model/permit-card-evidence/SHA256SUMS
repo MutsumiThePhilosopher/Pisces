@@ -1,0 +1,12 @@
+ac752e7b3bb570ed65ac69a1fa148fd22339b07c0bab4e992c52bd0e5a332153  ./baseline/resources.txt
+e45a2b0a2f53848b365ccb75dd84858f8c33c2cf6a272bbacc814f8c4bb4d87e  ./baseline/score.json
+b240f9e2ec202ac24cac960401f544d0560ca91f673e4c3b2f34949dffeef8f7  ./baseline/trajectory.jsonl
+9237b1c202ade064a4e95b336edbf14461521b96b7e92bf527484ff4d762e5a4  ./cold-run/resources.txt
+e45a2b0a2f53848b365ccb75dd84858f8c33c2cf6a272bbacc814f8c4bb4d87e  ./cold-run/score.json
+8641af406e5ba7a760d9f143a6df92c2fafb189e19bae1cf36a8d3796a2c7279  ./cold-run/trajectory.jsonl
+741fdb78436d536510ed8022b090daee723176bbd5a0fb1bdee96214d0dfa4ac  ./frozen.txt
+7798581084bc3597eb71703022fdace2f054e59403577608b66e62cacc6bdbb7  ./rejected-issued-old-count.jsonl
+cec333355556775d87455bb9cb36564a07c96f46ec5d1dbef254cfd1ac078188  ./rejected-old-projection.jsonl
+72308e8684a2091e7377849ed091bb68f31660029017efe7cb9579985bf3c4d8  ./rejected-second-publication.jsonl
+ea2df09fd27e82a2c0d39ef6b73dee4709d1828216ddfa404f597f312070a88f  ./rejected-unknown-stop.jsonl
+b62546502bfd578837a897d9b7510d900ac99773eb4f08f74446ce09e0b79cba  ./scorer-controls.json
