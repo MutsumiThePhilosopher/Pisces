@@ -3,6 +3,7 @@
   "tmpfs_bytes": 285212672,
   "payload_bytes": 6291456,
   "address_space_headroom_bytes": 1048576,
+  "maximum_read_request_bytes": 65536,
   "arms": {
     "normal": "No resource injection. A verified original file and measured storage result are expected.",
     "limited": "Use a real Linux soft RLIMIT_AS only during optional readback. The kernel denies an independent full-file map; the optional measurement must still complete with bounded reads.",

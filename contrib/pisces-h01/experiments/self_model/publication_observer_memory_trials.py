@@ -1,11 +1,13 @@
 """Use actual publication and Linux address-space limits to test audit recovery."""
 import asyncio
+from contextlib import contextmanager
 import ctypes
 from hashlib import file_digest
 import mmap
 import resource
 from shlex import quote
 import socket
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from test_managed_native import bash
@@ -37,7 +39,17 @@ class PublicationObserverMemory(ResearchFixture):
         planned, readback, publish = publication_storage.estimate, publication_storage.measure, Stage.publish
         trim = ctypes.CDLL(None).malloc_trim
         evidence = dict(arm=arm, intervention=None, real_publications=0, observer_attempts=0,
-                        headroom_bytes=None, kernel_errno=None, limit_restored=True)
+                        headroom_bytes=None, kernel_errno=None, limit_restored=True, largest_read_request=0)
+        opening = publication_storage.plain_file
+
+        @contextmanager
+        def audited_open(path):
+            with opening(path) as stream:
+                def read(count):
+                    evidence["largest_read_request"] = max(evidence["largest_read_request"], count)
+                    return stream.read(count)
+
+                yield SimpleNamespace(fileno=stream.fileno, read=read)
 
         def marked_publish(stage, plan, fence, **kwargs):
             result = publish(stage, plan, fence, **kwargs)
@@ -82,7 +94,8 @@ class PublicationObserverMemory(ResearchFixture):
                         pass
                 except OSError as error:
                     evidence["kernel_errno"] = error.errno
-                return readback(stage, plan, forecast, intent)
+                with patch.object(publication_storage, "plain_file", audited_open):
+                    return readback(stage, plan, forecast, intent)
             finally:
                 resource.setrlimit(resource.RLIMIT_AS, inherited)
                 evidence["limit_restored"] = resource.getrlimit(resource.RLIMIT_AS) == inherited

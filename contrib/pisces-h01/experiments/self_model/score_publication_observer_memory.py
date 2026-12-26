@@ -48,6 +48,7 @@ def score(rows):
         if arm == "limited":
             checks["limit"] = (row["headroom_bytes"] == PLAN["address_space_headroom_bytes"]
                                and row["kernel_errno"] == ENOMEM and row["limit_restored"])
+            checks["bounded_read_requests"] = 0 < row["largest_read_request"] <= PLAN["maximum_read_request_bytes"]
         if arm in {"estimate_unavailable", "measure_unavailable", "external_change"}:
             checks["intervention"] = row["intervention"] == arm
     return dict(status="PASS" if all(all(checks.values()) for checks in outcomes.values()) else "FAIL",
