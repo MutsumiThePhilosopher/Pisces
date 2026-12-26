@@ -650,6 +650,13 @@ def frame(board, inv, profile, slots, byte_cap):
             if not eligible(board,ident,row,inv.thread,inv.role,allowed):
                 continue
             item=row.data["content"]
+            if (item["kind"] == "common_self_regulation"
+                    and item["data"].get("proposal") == "prefer_feasible_fresh_lane"
+                    and item["data"].get("provider") == profile.provider):
+                # A request already on that lane can settle with the receipt
+                # that supersedes this advice. Do not make its own result
+                # depend on the old routing recommendation staying current.
+                continue
             other=item["kind"]=="common_continuation" and item["target"]!=inv.thread
             if other and shared:
                 continue
