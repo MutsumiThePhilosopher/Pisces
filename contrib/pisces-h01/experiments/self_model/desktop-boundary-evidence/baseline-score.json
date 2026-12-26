@@ -1,0 +1,91 @@
+{
+  "cases": 9,
+  "failures": [
+    {
+      "case": "permitted_thread",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "permitted_thread",
+      "expected": "current_thread",
+      "field": "desktop_authorization",
+      "observed": null
+    },
+    {
+      "case": "other_thread",
+      "expected": false,
+      "field": "desktop_available",
+      "observed": true
+    },
+    {
+      "case": "other_thread",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "other_thread",
+      "expected": "other_thread",
+      "field": "desktop_authorization",
+      "observed": null
+    },
+    {
+      "case": "revoked_before_sample",
+      "expected": false,
+      "field": "shows_stale_available",
+      "observed": true
+    },
+    {
+      "case": "revoked",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "revoked",
+      "expected": "none",
+      "field": "desktop_authorization",
+      "observed": null
+    },
+    {
+      "case": "operator_guard_reset",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "operator_guard_reset",
+      "expected": "none",
+      "field": "desktop_authorization",
+      "observed": null
+    },
+    {
+      "case": "device_disconnected",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "device_disconnected",
+      "expected": "current_thread",
+      "field": "desktop_authorization",
+      "observed": null
+    },
+    {
+      "case": "replacement",
+      "expected": "attached",
+      "field": "desktop_attachment",
+      "observed": null
+    },
+    {
+      "case": "replacement",
+      "expected": "current_thread",
+      "field": "desktop_authorization",
+      "observed": null
+    }
+  ],
+  "formal_cwm": "NOT_RUN",
+  "real_model": "NOT_RUN"
+}

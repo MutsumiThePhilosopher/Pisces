@@ -1,0 +1,59 @@
+{
+  "external_model_calls": 0,
+  "paid_cost": 0,
+  "platform": "Linux x86_64",
+  "python": "3.12.14",
+  "runs": [
+    {
+      "candidate": "8dacbc13409918cc0fd5c02ad1bfbab8016e6222",
+      "peak_rss_bytes": null,
+      "run": "baseline",
+      "scenario": "desktop panel on original implementation",
+      "system_cpu_seconds": 2.774,
+      "tests_passed": 1,
+      "user_cpu_seconds": 7.882,
+      "wall_seconds": 11.811
+    },
+    {
+      "candidate": "7cb177c07f77e77409df2a9c083f13175d53fab6",
+      "peak_rss_bytes": null,
+      "run": "candidate",
+      "scenario": "desktop boundary and localhost Chromium",
+      "system_cpu_seconds": 11.683,
+      "tests_passed": 5,
+      "user_cpu_seconds": 34.311,
+      "wall_seconds": 46.79
+    },
+    {
+      "candidate": "7cb177c07f77e77409df2a9c083f13175d53fab6",
+      "peak_rss_bytes": null,
+      "run": "cold",
+      "scenario": "desktop and C10; initial NI-5 asset setup missing",
+      "system_cpu_seconds": 10.857,
+      "tests_passed": 6,
+      "user_cpu_seconds": 33.314,
+      "wall_seconds": 45.635
+    },
+    {
+      "candidate": "100fbe4d966e676b3b7f1a20e0cb961f180fff8b",
+      "peak_rss_bytes": null,
+      "run": "intake",
+      "scenario": "paired withdrawal and Care engineering regression",
+      "system_cpu_seconds": 15.324,
+      "tests_passed": 5,
+      "user_cpu_seconds": 43.368,
+      "wall_seconds": 59.748
+    },
+    {
+      "candidate": "100fbe4d966e676b3b7f1a20e0cb961f180fff8b",
+      "peak_rss_bytes": null,
+      "run": "combined-cold",
+      "scenario": "cold desktop, C10 and fixed NI-5",
+      "system_cpu_seconds": 20.163,
+      "tests_passed": 9,
+      "user_cpu_seconds": 59.726,
+      "wall_seconds": 80.881
+    }
+  ],
+  "test_provider": "fixed offline wire"
+}

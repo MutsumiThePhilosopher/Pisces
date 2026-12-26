@@ -1,0 +1,20 @@
+test_observed_scope_and_local_survivor (experiments.self_model.desktop_boundary_trials.DesktopBoundary.test_observed_scope_and_local_survivor) ... ok
+test_typed_fields_and_historical_best (test_c10_target_feedback.TargetComparison.test_typed_fields_and_historical_best) ... ok
+test_feedback_disabled (test_c10_target_feedback.TargetReadback.test_feedback_disabled) ... ok
+test_field_advanced (test_c10_target_feedback.TargetReadback.test_field_advanced) ... ok
+test_field_unchanged (test_c10_target_feedback.TargetReadback.test_field_unchanged) ... ok
+test_prior_owner_cannot_supply_the_before_input (test_c10_target_feedback.TargetReadback.test_prior_owner_cannot_supply_the_before_input) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 35.171s
+
+OK
+test_shadow_disabled_has_same_native_effect (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_disabled_has_same_native_effect) ... ok
+test_shadow_score_has_no_decision_or_effect_authority (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_score_has_no_decision_or_effect_authority) ... ok
+test_source_revision_changes_the_next_effect_with_passive_shadow_enabled (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_source_revision_changes_the_next_effect_with_passive_shadow_enabled) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 44.614s
+
+OK
+Reaped 26 adopted children

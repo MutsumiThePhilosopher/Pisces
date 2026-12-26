@@ -1,0 +1,18 @@
+{
+  "exact_checked_out_commit": "0d8b10957fda36436f726cffdbb15c5f55e1b9a3",
+  "sanitized_source_commit": "bd85b524836bad176a8ccaf1ec5d893d44592fbb",
+  "runtime_tree_difference": "documentation links only",
+  "python": "3.12.14",
+  "engineering_tests_passed": 20,
+  "worlds": 56,
+  "checkpoints": 175,
+  "wall_seconds": 303.707,
+  "user_cpu_seconds": 231.3,
+  "system_cpu_seconds": 81.496,
+  "external_model_calls": 0,
+  "paid_cost": 0,
+  "results_sha256": "c9d47c9d535ea3ac85e6b2d5c33d51c42196e02b5da59dce06ddbc7d96a44811",
+  "effects_sha256": "835de2acb42422684d70edb69f6a1bf2f2a1e98a086de926a1e0a42e9664ff5a",
+  "formal_effect_attribution": "NOT_RUN",
+  "real_model_evaluation": "NOT_RUN"
+}

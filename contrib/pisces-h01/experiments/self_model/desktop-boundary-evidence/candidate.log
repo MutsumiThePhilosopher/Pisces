@@ -1,0 +1,13 @@
+test_observed_scope_and_local_survivor (experiments.self_model.desktop_boundary_trials.DesktopBoundary.test_observed_scope_and_local_survivor) ... ok
+test_default_tools_unchanged (test_desktop_integration.DesktopIntegration.test_default_tools_unchanged) ... ok
+test_desktop_observation_competes_in_native_workspace (test_desktop_integration.DesktopIntegration.test_desktop_observation_competes_in_native_workspace) ... ok
+test_native_browser_action_and_receipt (test_desktop_integration.DesktopIntegration.test_native_browser_action_and_receipt) ... ok
+test_sensor_native_inbox_and_scope (test_desktop_integration.DesktopIntegration.test_sensor_native_inbox_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 46.519s
+
+OK
+DESKTOP_NATIVE_ELECTED 1
+NATIVE_SEGMENT local_final 0
+Reaped 27 adopted children

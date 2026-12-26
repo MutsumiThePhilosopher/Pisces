@@ -1,0 +1,11 @@
+test_source_edit_fences_pending_desktop_input_and_allows_fresh_input (experiments.self_model.paired_withdrawal_trials.ComposedPairedDesktop.test_source_edit_fences_pending_desktop_input_and_allows_fresh_input) ... ok
+test_signed_internal_assessment_has_no_effect_approval (experiments.self_model.care_assessment_trials.Assessment.test_signed_internal_assessment_has_no_effect_approval) ... ok
+test_unmodified_native_workspace_and_unsupported_candidate_probe (experiments.care_loop.test_native_workspace_path.NativeWorkspaceBoundary.test_unmodified_native_workspace_and_unsupported_candidate_probe) ... ok
+test_contact_during_work_does_not_cancel_it_or_force_a_share (test_inbox_events.InboxEvents.test_contact_during_work_does_not_cancel_it_or_force_a_share) ... ok
+test_edit_then_delete_revokes_the_input_and_blocks_stale_send (test_inbox_events.InboxEvents.test_edit_then_delete_revokes_the_input_and_blocks_stale_send) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 59.339s
+
+OK
+Reaped 27 adopted children
