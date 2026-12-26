@@ -2,9 +2,10 @@
   "schema": "pisces.b9-help-readback/1",
   "baseline": "e9d93a42c3864b5bcfd5331e0af9111b14e2c0de",
   "scope": "Use the existing native opening binder and assessor in offline rehearsal. The rule substitute writes one local synthetic product through the real Broker and Journal. The independent observer reads the local file at an explicitly named action, along with controls for a different file and bytes changed by an external operator. Product content, paths, original openings and keys are kept local.",
+  "fixture_revision": "The initial native probe rejected a continuity event as an H01 causal reference (unverified_continuity_ref). Retain that boundary. Give the read-only assessor an explicit action event and observation pairing; check both signed streams in their original order without modifying their references. Freeze this adjustment before retrying the native experiment.",
   "thresholds": {
     "help_readback": "With strict opening binding and no verified delivery, only a scoped action's successful broker read link or a subsequent signed file observation matching that action's publication path and exact bytes can corroborate a manually graded help case. An ordinary window observation, rejected read, unknown action or wrong reference cannot do so.",
-    "file_attribution": "Check the same Journal owner, the terminal publication receipt and an explicit reference from the independently read observation. Do not infer which process made an intervening change. A same-content other path, modified bytes and absence of the terminal reference stay unattributed.",
+    "file_attribution": "Check the same Journal owner, earlier terminal publication receipt and later signed observation explicitly paired by the independent assessor. Do not infer which process made an intervening change. A same-content other path, modified bytes and absence of a supplied pairing stay unattributed.",
     "accounting": "A rejected readback leaves the case missing in the original six-case denominator. Manual grade remains necessary. Existing delivered, silent and legacy rehearsal modes retain their original thresholds. Native records are read-only, with no provider calls or external effects.",
     "formal_B9": "NOT_RUN"
   }
