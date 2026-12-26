@@ -101,8 +101,7 @@ class SomaViewTrials(ResearchFixture):
                         permits=state['resource_readings']['permits_remaining']['value'], authority=state['authority'])
 
         with patch.object(soma, 'monotonic_ms', lambda: origin + elapsed):
-            async with self.environment('no_broadcast', calls=8, monotonic=lambda: elapsed / 1000,
-                                        scheduling=cfg) as (j, _, g, provider):
+            async with self.environment('no_broadcast', calls=8, scheduling=cfg) as (j, _, g, provider):
                 grant = g.grant.fingerprint
                 thread = Threads(j).open('Classify the presented resource readings',
                                          delta={'note': 'Record the presented classification.'})

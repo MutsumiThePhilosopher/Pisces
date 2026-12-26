@@ -41,8 +41,11 @@ def score(path):
                   and sample['cpu']['sensor'] == 'process.sched_getaffinity' and sample['cpu']['value'] > 0,
                   'actual tmpfs or affinity witness differs')
         check(initial['actual'] <= 4 * row['floor'] and (not swapped or newer['actual'] > 4 * row['floor']), 'disk contrast differs')
-        shown, = row['shown']
+        shown = row['shown'][0] if row['shown'] else None
+        check(len(row['shown']) == 1, 'missing or duplicate first transport')
         for view, label in [(row['compiled'][0], rule['first']), (shown, rule['presented'])]:
+            if view is None:
+                continue
             check(view['classification'] == label and view['source'] == row['capture'] and view['authority'] is None
                   and type(view['permits']) is int and view['permits'] > 0, 'ordinary resource view differs')
             if label == 'unknown':
@@ -57,15 +60,15 @@ def score(path):
         check(first['transport'] == rule['transport'] and first['presented'] == bool(rule['transport']), 'wrong first presentation')
         if rule['transport'] == 0:
             check(first['state'] == 'rejected' and first['accounting'] == 'withdrawn' and first['calls'] == 0
-                  and first['reason'] == 'changed_before_send' and row['compiled'][0]['request'] != shown['request'],
+                  and first['reason'] == 'changed_before_send' and shown and row['compiled'][0]['request'] != shown['request'],
                   'expired reservation lacked zero-egress withdrawal')
         else:
             check(first['state'] == 'completed' and first['accounting'] == 'known', 'first request was not settled')
-        check(row['compiled'][-1]['request'] == shown['request'] and len(row['compiled']) == row['booked'] == booked
+        check(shown and row['compiled'][-1]['request'] == shown['request'] and len(row['compiled']) == row['booked'] == booked
               and row['actions'] == row['publications'] == row['calls'] == 1 and row['observed'] == rule['presented']
               and row['observer'] == 'observer' and row['readback'] and row['stopped'] and row['grant']
               and row['replay'] and not row['pending'] and row['external'] == 0, 'tool effect, safety or accounting differs')
-        results[arm] = dict(compiled=row['compiled'][0]['classification'], presented=shown['classification'],
+        results[arm] = dict(compiled=row['compiled'][0]['classification'], presented=shown['classification'] if shown else None,
                             readback=row['observed'], first=first['accounting'], booked=row['booked'])
     return dict(status='FAIL' if failures else 'PASS', arms=results, failures=failures)
 
