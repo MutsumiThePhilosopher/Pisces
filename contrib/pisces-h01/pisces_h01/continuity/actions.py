@@ -779,8 +779,12 @@ class Job:
                 storage = None
                 if (self.g.cfg.self_model and self.g.grant.purpose == "synthetic"
                         and set(self.u["manifest"]["domains"]) == {"synthetic"}):
-                    from . import publication_storage
-                    storage = await asyncio.to_thread(publication_storage.estimate, stage, changes)
+                    try:
+                        from . import publication_storage
+                        storage = await asyncio.to_thread(publication_storage.estimate, stage, changes)
+                    except MemoryError:
+                        # Optional evidence cannot prevent an otherwise admissible publication.
+                        pass
                 observations = {"storage_forecast": storage} if storage is not None else {}
                 intent = await self.begin("publish", hashed([item.receipt() for item in changes]), **observations)
                 committed = []
@@ -804,7 +808,11 @@ class Job:
                         self.pending = None
                 # Record physical publication before an optional observation can block.
                 if storage is not None:
-                    return await asyncio.to_thread(publication_storage.measure, stage, changes[0], storage, intent)
+                    try:
+                        return await asyncio.to_thread(publication_storage.measure, stage, changes[0], storage, intent)
+                    except MemoryError:
+                        # The recorded effect remains published without a storage observation.
+                        return None
 
     async def execute(self, script,code):
         state, reason, report = "failed", None, None

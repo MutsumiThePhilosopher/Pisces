@@ -1,9 +1,10 @@
 """Estimate one work file's storage footprint without entering its authority path."""
+from hashlib import sha256
 import os
 
 from ..adapter import plain_file
-from ..codec import Fault, Rejected, hashed
-from .stage import FILE_SIZE, stamp, verified_publication
+from ..codec import Fault, hashed
+from .stage import FILE_SIZE, verified_publication
 
 
 def estimate(stage, changes):
@@ -51,15 +52,26 @@ def estimate(stage, changes):
 
 def measure(stage, plan, forecast, intent_ref):
     dest = stage.c.identity / plan.key
+    size = forecast["payload_bytes"]
     try:
-        if dest.parent.resolve(strict=True) != dest.parent:
+        if not 0 <= size <= FILE_SIZE or dest.parent.resolve(strict=True) != dest.parent:
             return None
         with plain_file(dest) as published:
             before = os.fstat(published.fileno())
-            raw = published.read(forecast["payload_bytes"] + 1)
+            if before.st_size != size:
+                return None
+            digest = sha256()
+            remaining = size + 1
+            # Read at most one extra byte to detect growth, using a bounded buffer.
+            while remaining:
+                block = published.read(min(remaining, 64 * 1024))
+                if not block:
+                    break
+                digest.update(block)
+                remaining -= len(block)
             after = os.fstat(published.fileno())
             volume = os.fstatvfs(published.fileno())
-        if (len(raw) != forecast["payload_bytes"] or stamp(raw) != plan.after
+        if (remaining != 1 or digest.hexdigest() != plan.after
                 or (before.st_size, before.st_blocks, before.st_mtime_ns, before.st_ctime_ns)
                 != (after.st_size, after.st_blocks, after.st_mtime_ns, after.st_ctime_ns)
                 or volume.f_frsize != forecast["block_bytes"] or volume.f_bavail < 0):
