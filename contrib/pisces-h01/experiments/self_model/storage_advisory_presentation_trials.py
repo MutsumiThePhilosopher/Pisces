@@ -1,6 +1,6 @@
 """Keep the disk advice current at the first native presentation boundary."""
 import asyncio
-from contextlib import ExitStack
+from contextlib import nullcontext
 from dataclasses import replace
 import json
 import os
@@ -14,6 +14,7 @@ from test_workspace import continuity
 
 from pisces_h01 import budget, events, soma
 from pisces_h01.codec import Rejected
+from pisces_h01.soma_cgroup import METRICS as CGROUP_SENSORS
 from pisces_h01.continuity.dynamics_soma import observed
 from pisces_h01.continuity.journal import replay
 from pisces_h01.continuity.native import Host
@@ -46,38 +47,37 @@ class StorageAdvisoryPresentation(ResearchFixture):
         simulated = self.notice_kind == CGROUP_MARGIN
 
         async def run():
-            schedule = replace(config("full")["scheduling"], self_lab=simulated)
+            schedule = replace(config("full")["scheduling"], self_lab=False)
             async with self.environment("full", scheduling=schedule, calls=8) as (j, thread, gate, provider):
                 grant = gate.grant.fingerprint
                 owner = (j.boot, j.epoch, j.grant)
                 reserve = budget.reserve_packet
-                record_sample = soma.sample
                 reserved, carried = [], []
                 recovery = None
-                held_sample = None
 
                 def sample(*, relieved=False):
-                    nonlocal held_sample
                     self.clock.advance(3)
-                    injected = None
+                    sensor_control = nullcontext()
                     if simulated:
                         room = CGROUP["roomy_headroom" if relieved else "exhausted_headroom"]
                         limit = CGROUP["limit"]
                         injected = dict(cgroup_memory_visible_limit=limit, cgroup_memory_current=limit-room,
                                         cgroup_memory_visible_headroom=room)
-                    with self.open() as runtime:
-                        ref = record_sample(runtime, owner=owner, force=True, simulated=injected)
-                        signed = observed(runtime, owner=owner, laboratory=simulated)
+                        host_readings = soma.host_readings
+                        reads = {name: dict(value=amount, sensor=CGROUP_SENSORS[name]) for name, amount in injected.items()}
+                        sensor_control = patch.object(soma, "host_readings", lambda: host_readings() | reads)
+                    with sensor_control, self.open() as runtime:
+                        ref = soma.sample(runtime, owner=owner, force=True)
+                        signed = observed(runtime, owner=owner)
                     actual = signed["readings"]["free_bytes"]
                     independent = filesystem(self.native.work)["available"]
                     self.assertEqual((ref, signed["id"], signed["simulated"], actual["sensor"]),
-                                     (ref, ref, simulated, "statvfs"))
+                                     (ref, ref, False, "statvfs"))
                     self.assertLessEqual(abs(actual["value"] - independent), LIMITS["maximum_measurement_difference_bytes"])
                     result = dict(ref=ref, free=actual["value"], independent=independent)
                     if simulated:
-                        self.assertEqual(signed["readings"][CGROUP_HEADROOM], dict(value=room, sensor="simulation"))
+                        self.assertEqual(signed["readings"][CGROUP_HEADROOM], reads[CGROUP_HEADROOM])
                         result["headroom"] = room
-                        held_sample = ref
                     return result
 
                 def relieve():
@@ -125,11 +125,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     self.assertIsNotNone(elected)
                     self.assertEqual(elected.data["content"]["data"]["sample"], lower["ref"])
                     provider.respond = respond
-                    with ExitStack() as boundary:
-                        boundary.enter_context(patch.object(budget, "reserve_packet", mirrored))
-                        if simulated:
-                            # Keep the laboratory sensor fixed until the planned intervention.
-                            boundary.enter_context(patch.object(soma, "sample", lambda *_args, **_kwargs: held_sample))
+                    with patch.object(budget, "reserve_packet", mirrored):
                         first = await host.step(thread)
                         request = reserved[0]["request"]
                         origin = j.get("unit", request, required=True).data
