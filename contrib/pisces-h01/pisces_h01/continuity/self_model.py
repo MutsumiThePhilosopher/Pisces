@@ -72,8 +72,16 @@ def lane_health(g, profile, rows):
                 or not receipt.get("harness_end")):
             continue
         if not current or event["seq"] > current[0]:
+            reason = receipt.get("reason")
+            unavailable = reason == "provider_unavailable"
+            if reason == "incomplete_insufficient_system_resource":
+                from .native import terminal_refusal
+
+                # A capacity finish is health evidence only when this exact
+                # request was presented and its closed refusal is fully metered.
+                unavailable = terminal_refusal(unit)
             state = ("recent_completed_request" if unit["state"] == "completed" else
-                     "reported_unavailable" if receipt.get("reason") == "provider_unavailable" else
+                     "reported_unavailable" if unavailable else
                      "recent_closed_failure")
             current = event["seq"], state, row.ref
     return current[1:] if current else ("unknown", None)
