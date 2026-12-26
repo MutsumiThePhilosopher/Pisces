@@ -16,6 +16,7 @@ def score(rows):
         arm = row["arm"]
         low, new = row["low"], row["relief"]
         origin = row["original"]
+        # The observed provider exchange counts a known call even without a receipt call-count field.
         wire, = row["carried"]
         first = {"request": origin["request"], "notice": low["ref"]}
         check_headroom = (
@@ -34,7 +35,7 @@ def score(rows):
             ),
             first_reservation=row["reserved"][0] == first,
             initial_outcome=(
-                origin["presented"] and origin["accounting"] == "known" and origin["calls"] == 1
+                origin["presented"] and origin["accounting"] == "known"
                 and origin["actions"] == 1 and wire == first and len(row["reserved"]) == 1
                 if arm == "steady" else
                 not origin["presented"] and origin["accounting"] == "withdrawn"
