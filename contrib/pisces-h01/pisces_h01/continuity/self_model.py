@@ -2,9 +2,11 @@
 from itertools import islice
 from statistics import median
 
+from ..adapter import Adapter
 from ..codec import Rejected, hashed, key
 from ..runtime import reading
-from .dynamics_soma import latest
+from ..store import References
+from .dynamics_soma import latest, observed_references
 from .journal import parents
 from .stage import storage_refused, verified_publication
 
@@ -286,12 +288,32 @@ def assess(g, opening, occupancy):
     return model, list(dict.fromkeys(roots))
 
 
-def _fresh_sample(g, ref):
+def _fresh_sample(g, ref, *, steady_disk=False):
     # This also runs at packet presentation, where only a read-only fence is safe.
-    with reading(g.j.control) as db:
+    j = g.j
+    now = j.clock()
+    limit = 2 * j.control.cfg["sample_interval_seconds"] * 1000
+    with reading(j.control) as db:
         newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
-    return (newest is not None and newest["id"] == ref
-            and 0 <= g.j.clock() - newest["ts"] <= 2 * g.j.control.cfg["sample_interval_seconds"] * 1000)
+        if newest is None or not 0 <= now - newest["ts"] <= limit:
+            return False
+        if newest["id"] == ref:
+            return True
+        if not steady_disk:
+            return False
+        prior = db.execute("SELECT ts FROM samples WHERE id=?", (ref,)).fetchone()
+        if not prior or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]:
+            return False
+        # The already signed advisory carries the original sample, not a byte
+        # figure. A newer observation can corroborate its unchanged need only.
+        source = References(Adapter(j.control), db)
+        current = observed_references(source, now, owner=(j.boot, j.epoch, j.grant))
+        if current is None:
+            return False
+        disk = current["readings"].get("free_bytes", {})
+        free = disk.get("value")
+        return (disk.get("sensor") == "statvfs" and type(free) is int
+                and 0 <= free <= 4 * j.control.cfg["disk_floor_bytes"])
 
 
 def sampled_notice(item):
@@ -300,7 +322,8 @@ def sampled_notice(item):
 
 def sampled_notice_current(g, item):
     """Check the measured source of an unconsumed disk or cgroup advisory."""
-    return not sampled_notice(item) or _fresh_sample(g, item["data"]["sample"])
+    return not sampled_notice(item) or _fresh_sample(
+        g, item["data"]["sample"], steady_disk=item["data"]["need"] == "storage_margin")
 
 
 def _current(g):

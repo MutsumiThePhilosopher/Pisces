@@ -6,22 +6,27 @@ from ..runtime import session
 
 def observed(runtime, *, owner=None, laboratory=False):
     """Read the signed latest sample in the caller's existing H01 session."""
+    return observed_references(runtime.store, runtime.now(), owner=owner, laboratory=laboratory)
+
+
+def observed_references(references, now, *, owner=None, laboratory=False):
+    """Authenticate the latest sample using either writer or read-only references."""
     try:
-        x = soma.latest(runtime.db)
+        x = soma.latest(references.db)
         if not x:
             return None
-        control = runtime.control
+        control = references.control
         sid = x["id"]
-        step = runtime.store.ref(sid)
+        step = references.ref(sid)
         try:
-            event = events.verify(control, runtime.store.adapter.original(runtime.db, sid))
+            event = events.verify(control, references.adapter.original(references.db, sid))
         except Rejected as exc:
             raise Fault("h02_soma_integrity") from exc
         ts = event["observed_at"]
         if (step["branch"] != control.root or event["branch_id"] != control.root
                 or event["mode"] != "actual" or event["producer"] != "observer"
                 or event["kind"] != "h01.soma.sampled" or event["event_id"] != sid
-                or not 0 <= runtime.now() - ts <= 2 * runtime.cfg["sample_interval_seconds"] * 1000):
+                or not 0 <= now - ts <= 2 * control.cfg["sample_interval_seconds"] * 1000):
             return None
         payload = event["payload"]
         readings = payload["readings"]
