@@ -8,9 +8,16 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from deep_fixture import HTTP, chat
+from continuity_fixture import message
 from pisces_h01.codec import Rejected, millis
-from pisces_h01.continuity.journal import uuid4
+from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.gateway import Gateway
+from pisces_h01.continuity.journal import Journal, replay, uuid4
+from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Controls
 from pisces_h01.continuity.providers.deepseek import DeepSeek
+from pisces_h01.continuity.providers.increment import read as read_input
+from pisces_h01.continuity.threads import Threads
 from sandbox import deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
                                    PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
@@ -19,6 +26,75 @@ from test_managed_native import bash
 
 
 class Window(Case):
+    def test_standby_runs_existing_and_late_work_in_one_grant(self):
+        async def run():
+            grant = policy(uuid4(), millis() + 90_000, None, 1_000_000, live=False)
+            j = Journal(self.control)
+            started_optional, release_optional = asyncio.Event(), asyncio.Event()
+            seen = []
+            with j.owner("autonomy-intake-check", grant.id, domain="synthetic"):
+                threads = Threads(j)
+                existing = threads.open("Existing authorized local task")
+                incoming = threads.open("Wait for the later local task")
+                threads.transition(incoming, 1, "dormant", "await linked input")
+                text = "Independent late task is ready"
+                observation = message(incoming, 1, text)
+
+                async def response(calls):
+                    outer = json.loads(calls[-1]["messages"][-1]["content"])
+                    frame = read_input(outer["input"][-1])
+                    thread = frame["thread"]
+                    seen.append(thread)
+                    if thread == existing:
+                        return chat(bash("printf '%s' existing >> existing.marker\nFINAL='Existing task done'"))
+                    if thread == incoming:
+                        self.assertTrue(any(item["content"] == text for item in frame["deltas"]))
+                        return chat(bash("printf '%s' late >> late.marker\nFINAL='Late task done'"))
+                    started_optional.set()
+                    await release_optional.wait()
+                    return chat(bash("FINAL='Independent optional activity'"))
+
+                transport = HTTP(response)
+                provider = DeepSeek(grant.backends["deepseek"], transport)
+                async with Gateway(j, Controls(grant), {"deepseek": provider}, workspace=True) as gate:
+                    async with Host(gate, self.native) as host:
+                        async def acknowledge(stretch, _finished):
+                            ident, = stretch.units
+                            thread = j.get("unit", ident, required=True).data["thread"]
+                            if thread in (existing, incoming):
+                                name = "existing" if thread == existing else "late"
+                                marker = self.native.work/f"{name}.marker"
+                                self.assertTrue(marker.exists(), (stretch.finish, stretch.errors,
+                                    j.get("unit", ident, required=True).data["receipt"]["reason"], seen))
+                                self.assertEqual(marker.read_text(), name)
+                            current, _ = threads.get(thread)
+                            threads.transition(thread, current.version, "archived", "fixture acknowledged completion")
+
+                        owner = Cognition(host, displayed=acknowledge)
+                        task = asyncio.create_task(owner.run())
+                        try:
+                            await asyncio.wait_for(started_optional.wait(), 18)
+                            self.assertEqual(seen[0], existing)
+                            self.assertEqual((self.native.work/"existing.marker").read_text(), "existing")
+                            await gate.inbox.receive(observation)
+                            release_optional.set()
+                            async with asyncio.timeout(18):
+                                while not (self.native.work/"late.marker").exists():
+                                    await asyncio.sleep(.05)
+                            self.assertEqual((self.native.work/"late.marker").read_text(), "late")
+                            self.assertEqual(len(seen), 3)
+                            self.assertEqual(seen[-1], incoming)
+                        finally:
+                            release_optional.set()
+                            await gate.control("pause")
+                            result = await asyncio.wait_for(task, 12)
+                        self.assertEqual(result["phase"], "pause")
+                        self.assertEqual(len(seen), 3)
+                        self.assertFalse(gate.ledger.pending())
+                        self.assertEqual(replay(self.control).checksum(), j.checksum())
+
+        asyncio.run(asyncio.wait_for(run(), 55))
+
     def test_native_owner_closes_for_money_with_unused_slots(self):
         probe = policy(uuid4(), millis() + 90_000, None, PEAK_CAP, live=False)
         route = probe.backends["deepseek"]

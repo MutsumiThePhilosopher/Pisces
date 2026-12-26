@@ -55,6 +55,20 @@ def forecast_output(gate, profile, choices, rows):
                 point=midpoint, upper=ceiling, refs=[x[1] for x in sources])
 
 
+def forecast_money(profile, choices, lane, output, units_by_ref):
+    """Keep authorized reservation headroom distinct from the next charge estimate."""
+    if profile.cost_cap is None:
+        return None
+    hold = profile.price(profile.max_input, choices["receive"])
+    remaining = profile.cost_cap - lane["committed"]
+    charges = [units_by_ref[ref]["amount"] for ref in output["refs"]
+               if type(units_by_ref[ref].get("amount")) is int]
+    point = median(charges) if charges else None
+    return dict(currency=profile.tariff.partition(".")[0], remaining=remaining, next_hold=hold,
+                after_peak_hold=remaining-hold, provider_debit=None,
+                projected_charge=point, after_projected_charge=remaining-point if point is not None else None)
+
+
 def lane_health(g, profile, rows):
     """Report the latest closed current-lane fact, within one freshness window."""
     j = g.j
@@ -170,6 +184,9 @@ def assess(g, opening, occupancy):
         else:
             estimate = forecast_output(g, profile, choices, rows)
             route["output_tokens"] = estimate
+            if money := forecast_money(profile, choices, lane, estimate, units_by_ref):
+                route["money"] = money
+                route["permit_available"] &= money["remaining"] >= money["next_hold"]
             roots.extend(estimate["refs"])
             if estimate["refs"]:
                 ref = estimate["refs"][0]
@@ -193,10 +210,14 @@ def assess(g, opening, occupancy):
     left = ledger["remaining"]
     primary_lane = profiles[g.grant.primary]
     primary = primary_lane["output_tokens"]
+    money = primary_lane.get("money")
     if disk is not None and disk <= 4 * j.control.cfg["disk_floor_bytes"]:
         demand = "storage_margin"
     elif primary_lane["health"] == "reported_unavailable":
         demand = "provider_unavailable"
+    elif (money and primary_lane["permit_available"] and money["after_projected_charge"] is not None
+          and money["after_projected_charge"] < money["next_hold"]):
+        demand = "money_margin"
     elif left == 1:
         demand = "permit_margin"
     elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
@@ -244,6 +265,13 @@ def _current(g):
             newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
         if (not newest or newest["id"] != data["sample"] or
                 not 0 <= j.clock() - newest["ts"] <= 2 * j.control.cfg["sample_interval_seconds"] * 1000):
+            return None
+    if data["demand"] == "money_margin":
+        # A terminal can settle without changing the permit count. Check the
+        # current reservation total before deferring any optional operation.
+        ledger = g.ledger.report()
+        primary = data["primary"]
+        if ledger["pending"] or ledger["providers"][primary]["committed"] != data["profiles"][primary]["committed"]:
             return None
     return row
 
