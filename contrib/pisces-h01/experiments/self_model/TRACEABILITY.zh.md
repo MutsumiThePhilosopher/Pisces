@@ -10,5 +10,5 @@
 | PS-28 自他归因 | H02 通过现有 Broker 签名终态验证历史文件发布，同任务的下一次主认知请求获得发布计数和签名来源。普通探针及外部替换保留各自的观察来源，撤权使旧呈现失效。[请求递送复验](PUBLICATION-VIEW.zh.md) · [文件发布复验](FILE-PUBLICATION.zh.md) · [网络读回归因](REAL-AUTONOMY.zh.md) · [A 来源竞态](INTAKE-A-D-PA.zh.md) | 独立观察确认采样时的文件状态。该请求实验使用合成数据与本地固定提供方。真实模型能否利用发布回执改善判断尚未验证 |
 | EX-14 | 4 个原生对照臂覆盖注入的压力和读取异常。另有三组实际私有 tmpfs 容量干预，签名读数与独立系统读回一致；只有完整组推迟可选活动，三组的明确任务均独立核对成功。[真实容量干预](STORAGE-PRESSURE.zh.md) | 磁盘干预由操作者执行。能源、真实模型与长期压力的收益统计尚未运行 |
 | EX-15 | 工具派送边界撤权无副作用，后端更换隔离旧历史，外部修改不继承动作推断 | 无真实跨机迁移，缺少自他归因混淆率的多样本统计 |
-| EX-20 | 先选议程、暂停和终止，检查末次许可、无重复派送，并复查冷重放。合成响应预检记录到选题、原生动作与独立文件读回。隔离 DeepSeek 待命得到 180 次真实结算，在 23 分 30 秒由 `budget` 收尾。[合成预检](REAL-AUTONOMY.zh.md) · [独立运行记录](OWNER-CLOCK-DELIVERY.zh.md) · [逐笔收尾核对](AUTONOMY-RECEIPTS.zh.md) · [B9 配对收件接续](B9-PAIRED-STANDBY.zh.md) | 两小时真实模型评分为 `PARTIAL`，正式长期自我维持和正式部署资格待验 |
+| EX-20 | 先选议程、暂停和终止，检查末次许可、无重复派送，并复查冷重放。合成响应预检记录到选题、原生动作与独立文件读回。隔离 DeepSeek 待命得到 180 次真实结算，在 23 分 30 秒由 `budget` 收尾。[合成预检](REAL-AUTONOMY.zh.md) · [独立运行记录](OWNER-CLOCK-DELIVERY.zh.md) · [逐笔收尾核对](AUTONOMY-RECEIPTS.zh.md) · [B9 配对收件接续](B9-PAIRED-STANDBY.zh.md) · [B9 单案送达读回](B9-CASE-RECEIPTS.zh.md) | 两小时真实模型评分为 `PARTIAL`，正式长期自我维持和正式部署资格待验 |
 | H01、H02、H03、CWM、Care、文字桌面、NI‑5 | 唯一 Journal 和工作空间经原生 Inbox/Host、桌面权限与固定 NI-5 只读审计联合验证。[后续复验](followup-evidence/README.zh.md)覆盖旧签名重复输入、桌面事件缺口及只读评分的暂停、到期和退出边界 | 正式 CWM、A–E，以及七天迁移均为 `NOT_RUN` |

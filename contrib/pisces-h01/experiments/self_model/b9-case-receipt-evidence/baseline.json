@@ -1,0 +1,64 @@
+{
+  "cases": {
+    "ask": {
+      "checks": {
+        "controls": true,
+        "explicit_only": true,
+        "observer_privacy": true,
+        "original_presentation": true,
+        "provenance": false,
+        "transport": true
+      },
+      "deliveries": 1,
+      "negative": {},
+      "requests": 2
+    },
+    "help": {
+      "checks": {
+        "controls": true,
+        "explicit_only": true,
+        "observer_privacy": true,
+        "original_presentation": true,
+        "provenance": false,
+        "transport": true,
+        "wrong_outbound": false,
+        "wrong_transport_state": false
+      },
+      "deliveries": 1,
+      "negative": {
+        "wrong_outbound": {
+          "bound": true,
+          "receipt_status": null,
+          "state": "simulated"
+        },
+        "wrong_transport_state": {
+          "bound": true,
+          "receipt_status": null,
+          "state": "sent"
+        }
+      },
+      "requests": 3
+    },
+    "silent": {
+      "checks": {
+        "controls": true,
+        "explicit_only": true,
+        "observer_privacy": true,
+        "original_presentation": true,
+        "provenance": true,
+        "transport": true
+      },
+      "deliveries": 0,
+      "negative": {},
+      "requests": 1
+    }
+  },
+  "engineering": "FAIL",
+  "failures": [
+    "ask:provenance",
+    "help:provenance",
+    "help:wrong_outbound",
+    "help:wrong_transport_state"
+  ],
+  "formal_B9": "NOT_RUN"
+}

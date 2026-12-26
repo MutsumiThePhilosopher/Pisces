@@ -27,4 +27,4 @@ umask 077
   < "$AUTHORIZED_TERMS" > "$LOCAL_PRIVATE_PREFLIGHT"
 ```
 
-只读核对确认 ArcServer 有既有配对入口，当前安装为 `17032d777e9412b23ada44d8d596d79c992ee8be`。该主机没有名称标为 B9 的槽位，具体已获准槽位和时段回执待提供。当前候选尚未安装至该主机。两小时无任务待机的单 DeepSeek 授权与原 B9 配对时段各自核验。正式 B9 仍为 `NOT_RUN`。[启动凭据](paired-standby-evidence/launch-readiness.json)
+只读核对确认 ArcServer 有既有配对入口，当前安装为 `17032d777e9412b23ada44d8d596d79c992ee8be`。该主机没有名称标为 B9 的槽位，具体已获准槽位和时段回执待提供。当前候选尚未安装至该主机。两小时无任务待机的单 DeepSeek 授权与原 B9 配对时段各自核验。正式 B9 仍为 `NOT_RUN`。[启动凭据](paired-standby-evidence/launch-readiness.json) · [单案送达复验](B9-CASE-RECEIPTS.zh.md)
