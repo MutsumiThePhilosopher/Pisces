@@ -1,0 +1,1467 @@
+{
+  "formal_actions": "NOT_RUN",
+  "fresh": {
+    "fresh/dev": {
+      "new_domain": 0,
+      "new_service": 17,
+      "seen_service": 21
+    },
+    "fresh/test": {
+      "new_domain": 2,
+      "new_service": 68,
+      "seen_service": 15
+    }
+  },
+  "independent_checks": {
+    "dev": {
+      "batches": 156,
+      "max_logit_error": 9.535772882429683e-07
+    },
+    "test": {
+      "batches": 330,
+      "max_logit_error": 9.53656929425506e-07
+    }
+  },
+  "real_seven_day": "NOT_RUN",
+  "replay": {
+    "new_domain": {
+      "brier_improvement": {
+        "current": {
+          "gain": 0.07035477321666157,
+          "lower": 0.049732550828798384,
+          "seeds": [
+            0.028979951271122423,
+            0.08141897696401881,
+            0.10066539141484351
+          ],
+          "upper": 0.09173975407936326
+        },
+        "frozen": {
+          "gain": 0.24996466507174403,
+          "lower": 0.22609677995457828,
+          "seeds": [
+            0.12169938281758184,
+            0.2751848420946147,
+            0.3530097703030356
+          ],
+          "upper": 0.2743080746509682
+        },
+        "literal": {
+          "gain": -0.03215768332879894,
+          "lower": -0.03913279724478793,
+          "seeds": [
+            -0.060651861523819094,
+            -0.02800868069063359,
+            -0.007812507771944158
+          ],
+          "upper": -0.025471416878635716
+        },
+        "old_head_peel": {
+          "gain": 0.009874399480705306,
+          "lower": 0.0009951134153489184,
+          "seeds": [
+            0.036281300572759294,
+            -0.004762052189166514,
+            -0.0018960499414768476
+          ],
+          "upper": 0.018610634287458395
+        },
+        "one": {
+          "gain": 0.12098056641858995,
+          "lower": 0.10241123434387309,
+          "seeds": [
+            0.043293239001876226,
+            0.12710788548109064,
+            0.19254057477280298
+          ],
+          "upper": 0.13980091336520978
+        },
+        "peel_uncalibrated": {
+          "gain": 0.0,
+          "lower": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper": 0.0
+        },
+        "published": {
+          "gain": -0.0017967005293090938,
+          "lower": -0.011418619324024059,
+          "seeds": [
+            -0.02964431391519629,
+            -0.0023101447321377537,
+            0.026564357059406764
+          ],
+          "upper": 0.008610464768894967
+        },
+        "rounded": {
+          "gain": 0.001987694879540385,
+          "lower": -0.001131285985610837,
+          "seeds": [
+            -0.004305987665436001,
+            0.006962350513316956,
+            0.0033067217907401998
+          ],
+          "upper": 0.00547609399146823
+        },
+        "shuffle": {
+          "gain": 0.28088099367122016,
+          "lower": 0.25597550212925524,
+          "seeds": [
+            0.13890363994626076,
+            0.31159215320967615,
+            0.3921471878577234
+          ],
+          "upper": 0.30584038488739207
+        },
+        "swap": {
+          "gain": 0.16034150591461238,
+          "lower": 0.13238280702004096,
+          "seeds": [
+            0.09226202627197204,
+            0.17524961293122548,
+            0.2135128785406396
+          ],
+          "upper": 0.1894772285361638
+        },
+        "zero": {
+          "gain": 0.3016446607673955,
+          "lower": 0.27596043605781617,
+          "seeds": [
+            0.15045034984379274,
+            0.32725826246650874,
+            0.427225369991885
+          ],
+          "upper": 0.3273614011736767
+        }
+      },
+      "fixed_old_head_improvement": {
+        "gain": -0.011671100010014403,
+        "lower": -0.025071401353304164,
+        "seeds": [
+          -0.06592561448795557,
+          0.002451907457028754,
+          0.028460407000883613
+        ],
+        "upper": 0.0030309407883180404
+      },
+      "gates": {
+        "attention": "PASS",
+        "calibration": "NOT_RUN",
+        "exact_noninferiority": "FAIL",
+        "history": "NOT_RUN",
+        "invariants": "PASS",
+        "over_one_step": "PASS",
+        "over_published": "FAIL",
+        "over_rounding": "FAIL",
+        "state_only": "FAIL"
+      },
+      "known": 50,
+      "matched": 1.0,
+      "metrics": {
+        "current": 0.1700503855355753,
+        "frozen": 0.34966027739065775,
+        "literal": 0.06753792899011477,
+        "old_head_peel": 0.10957001179961902,
+        "one": 0.22067617873750367,
+        "peel": 0.0996956123189137,
+        "peel_uncalibrated": 0.0996956123189137,
+        "published": 0.09789891178960462,
+        "rounded": 0.10168330719845409,
+        "shuffle": 0.3805766059901338,
+        "swap": 0.2600371182335261,
+        "zero": 0.4013402730863092
+      },
+      "n": 473,
+      "top1": {
+        "current": 0.6,
+        "frozen": 0.6,
+        "literal": 0.92,
+        "old_head_peel": 0.9,
+        "one": 0.8533333333333334,
+        "peel": 0.8933333333333333,
+        "peel_uncalibrated": 0.8933333333333333,
+        "published": 0.9066666666666666,
+        "rounded": 0.92,
+        "shuffle": 0.6,
+        "swap": 0.54,
+        "zero": 0.6
+      },
+      "top1_improvement": {
+        "current": {
+          "gain": 0.29333333333333333,
+          "lower": 0.20666666666666667,
+          "seeds": [
+            0.34,
+            0.24,
+            0.3
+          ],
+          "upper": 0.38
+        },
+        "frozen": {
+          "gain": 0.2933333333333333,
+          "lower": 0.20666666666666664,
+          "seeds": [
+            0.34,
+            0.26,
+            0.28
+          ],
+          "upper": 0.38666666666666666
+        },
+        "literal": {
+          "gain": -0.026666666666666665,
+          "lower": -0.06,
+          "seeds": [
+            -0.08,
+            0.0,
+            0.0
+          ],
+          "upper": 0.0
+        },
+        "old_head_peel": {
+          "gain": -0.006666666666666666,
+          "lower": -0.03333333333333333,
+          "seeds": [
+            -0.02,
+            0.0,
+            0.0
+          ],
+          "upper": 0.013333333333333332
+        },
+        "one": {
+          "gain": 0.04,
+          "lower": -0.006666666666666666,
+          "seeds": [
+            0.0,
+            0.04,
+            0.08
+          ],
+          "upper": 0.08666666666666666
+        },
+        "peel_uncalibrated": {
+          "gain": 0.0,
+          "lower": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper": 0.0
+        },
+        "published": {
+          "gain": -0.013333333333333332,
+          "lower": -0.05333333333333333,
+          "seeds": [
+            -0.04,
+            -0.08,
+            0.08
+          ],
+          "upper": 0.03333333333333333
+        },
+        "rounded": {
+          "gain": -0.026666666666666665,
+          "lower": -0.05333333333333333,
+          "seeds": [
+            -0.08,
+            0.0,
+            0.0
+          ],
+          "upper": -0.006666666666666666
+        },
+        "shuffle": {
+          "gain": 0.29333333333333333,
+          "lower": 0.20666666666666664,
+          "seeds": [
+            0.32,
+            0.26,
+            0.3
+          ],
+          "upper": 0.38666666666666655
+        },
+        "swap": {
+          "gain": 0.3533333333333333,
+          "lower": 0.22666666666666666,
+          "seeds": [
+            0.36,
+            0.34,
+            0.36
+          ],
+          "upper": 0.48666666666666664
+        },
+        "zero": {
+          "gain": 0.29333333333333333,
+          "lower": 0.2,
+          "seeds": [
+            0.34,
+            0.24,
+            0.3
+          ],
+          "upper": 0.3866666666666667
+        }
+      }
+    },
+    "new_service": {
+      "brier_improvement": {
+        "current": {
+          "gain": 0.0821733191721464,
+          "lower": 0.06155271465313408,
+          "seeds": [
+            0.07887152135156447,
+            0.09202113804993525,
+            0.07562729811493951
+          ],
+          "upper": 0.10360914587803988
+        },
+        "frozen": {
+          "gain": 0.2508438092950735,
+          "lower": 0.2220641621267145,
+          "seeds": [
+            0.22791306528485994,
+            0.22840073048290305,
+            0.29621763211745755
+          ],
+          "upper": 0.28126957499397226
+        },
+        "literal": {
+          "gain": -0.02789727682310541,
+          "lower": -0.0365407448845048,
+          "seeds": [
+            -0.0362475607668946,
+            -0.02076335930981989,
+            -0.02668091039260172
+          ],
+          "upper": -0.019944376981549293
+        },
+        "old_head_peel": {
+          "gain": 0.02056064151124444,
+          "lower": 0.011695798751599505,
+          "seeds": [
+            0.022041097766129343,
+            0.005963145819596911,
+            0.03367768094800707
+          ],
+          "upper": 0.02929399647544583
+        },
+        "one": {
+          "gain": 0.15453479844983975,
+          "lower": 0.13016279147660242,
+          "seeds": [
+            0.13847481235977935,
+            0.15540939482133645,
+            0.16972018816840348
+          ],
+          "upper": 0.18038363263220383
+        },
+        "peel_uncalibrated": {
+          "gain": 0.0004899700992139593,
+          "lower": -0.008828751037685934,
+          "seeds": [
+            0.0069079346533250045,
+            0.002426407733149911,
+            -0.00786443208883304
+          ],
+          "upper": 0.009854230590398087
+        },
+        "prior": {
+          "gain": 0.12872935467967764,
+          "lower": 0.09213740886369298,
+          "seeds": [
+            0.13198444401102807,
+            0.13696047152607244,
+            0.11724314850193238
+          ],
+          "upper": 0.16714232035002424
+        },
+        "published": {
+          "gain": 0.005149890247416819,
+          "lower": -0.0066305851117462004,
+          "seeds": [
+            -0.007204561328304655,
+            0.015040480605795487,
+            0.007613751464759624
+          ],
+          "upper": 0.016846797304150403
+        },
+        "rounded": {
+          "gain": 0.0034336004842040746,
+          "lower": -0.004295523057876029,
+          "seeds": [
+            -0.006775786661182658,
+            0.01097022558771451,
+            0.006106362526080367
+          ],
+          "upper": 0.012544670400985985
+        },
+        "shuffle": {
+          "gain": 0.27245133118912035,
+          "lower": 0.24381578332594184,
+          "seeds": [
+            0.24508836501367365,
+            0.2511710370587442,
+            0.3210945914949432
+          ],
+          "upper": 0.30313247799590964
+        },
+        "swap": {
+          "gain": 0.21258306150843564,
+          "lower": 0.1805091154498629,
+          "seeds": [
+            0.19418096398420465,
+            0.20206460057987127,
+            0.24150361996123096
+          ],
+          "upper": 0.2455076832538275
+        },
+        "zero": {
+          "gain": 0.28482774436520686,
+          "lower": 0.2558210307258243,
+          "seeds": [
+            0.2581049256764395,
+            0.2564242593480152,
+            0.3399540480711659
+          ],
+          "upper": 0.31609035836112465
+        }
+      },
+      "fixed_old_head_improvement": {
+        "gain": -0.015410751263827622,
+        "lower": -0.02960872893201095,
+        "seeds": [
+          -0.029245659094433996,
+          0.009077334786198571,
+          -0.026063929483247445
+        ],
+        "upper": -0.0008388624945935882
+      },
+      "gates": {
+        "attention": "PASS",
+        "calibration": "FAIL",
+        "exact_noninferiority": "FAIL",
+        "history": "PASS",
+        "invariants": "PASS",
+        "over_one_step": "PASS",
+        "over_published": "FAIL",
+        "over_rounding": "FAIL",
+        "state_only": "FAIL"
+      },
+      "known": 98,
+      "matched": 0.996875,
+      "metrics": {
+        "current": 0.22433370972539843,
+        "frozen": 0.3930041998483255,
+        "literal": 0.1142631137301466,
+        "old_head_peel": 0.16272103206449645,
+        "one": 0.2966951890030918,
+        "peel": 0.142160390553252,
+        "peel_uncalibrated": 0.14265036065246595,
+        "prior": 0.2708897452329297,
+        "published": 0.14731028080066882,
+        "rounded": 0.1455939910374561,
+        "shuffle": 0.4146117217423724,
+        "swap": 0.35474345206168767,
+        "zero": 0.42698813491845883
+      },
+      "n": 640,
+      "top1": {
+        "current": 0.6190476190476191,
+        "frozen": 0.6258503401360545,
+        "literal": 0.8435374149659864,
+        "old_head_peel": 0.7993197278911565,
+        "one": 0.7074829931972789,
+        "peel": 0.8095238095238095,
+        "peel_uncalibrated": 0.8095238095238095,
+        "prior": 0.07142857142857142,
+        "published": 0.8061224489795918,
+        "rounded": 0.8299319727891157,
+        "shuffle": 0.6224489795918368,
+        "swap": 0.608843537414966,
+        "zero": 0.6258503401360545
+      },
+      "top1_improvement": {
+        "current": {
+          "gain": 0.19047619047619047,
+          "lower": 0.11564625850340136,
+          "seeds": [
+            0.1836734693877551,
+            0.20408163265306123,
+            0.1836734693877551
+          ],
+          "upper": 0.26870748299319724
+        },
+        "frozen": {
+          "gain": 0.1836734693877551,
+          "lower": 0.12585034013605442,
+          "seeds": [
+            0.16326530612244897,
+            0.20408163265306123,
+            0.1836734693877551
+          ],
+          "upper": 0.24829931972789115
+        },
+        "literal": {
+          "gain": -0.03401360544217687,
+          "lower": -0.057823129251700675,
+          "seeds": [
+            0.01020408163265306,
+            -0.07142857142857142,
+            -0.04081632653061224
+          ],
+          "upper": -0.01020408163265306
+        },
+        "old_head_peel": {
+          "gain": 0.010204081632653059,
+          "lower": -0.02040816326530612,
+          "seeds": [
+            0.02040816326530612,
+            -0.01020408163265306,
+            0.02040816326530612
+          ],
+          "upper": 0.044217687074829926
+        },
+        "one": {
+          "gain": 0.1020408163265306,
+          "lower": 0.057738095238095206,
+          "seeds": [
+            0.11224489795918367,
+            0.10204081632653061,
+            0.09183673469387756
+          ],
+          "upper": 0.15306122448979592
+        },
+        "peel_uncalibrated": {
+          "gain": 0.0,
+          "lower": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper": 0.0
+        },
+        "prior": {
+          "gain": 0.7380952380952381,
+          "lower": 0.6496598639455783,
+          "seeds": [
+            0.8061224489795918,
+            0.7040816326530612,
+            0.7040816326530612
+          ],
+          "upper": 0.8197278911564625
+        },
+        "published": {
+          "gain": 0.0034013605442176865,
+          "lower": -0.03401360544217687,
+          "seeds": [
+            0.030612244897959183,
+            -0.01020408163265306,
+            -0.01020408163265306
+          ],
+          "upper": 0.04081632653061224
+        },
+        "rounded": {
+          "gain": -0.02040816326530612,
+          "lower": -0.04081632653061224,
+          "seeds": [
+            0.0,
+            -0.030612244897959183,
+            -0.030612244897959183
+          ],
+          "upper": -0.003401360544217687
+        },
+        "shuffle": {
+          "gain": 0.18707482993197277,
+          "lower": 0.1292517006802721,
+          "seeds": [
+            0.17346938775510204,
+            0.19387755102040816,
+            0.19387755102040816
+          ],
+          "upper": 0.25170068027210885
+        },
+        "swap": {
+          "gain": 0.2006802721088435,
+          "lower": 0.12244897959183673,
+          "seeds": [
+            0.20408163265306123,
+            0.1836734693877551,
+            0.21428571428571427
+          ],
+          "upper": 0.27891156462585037
+        },
+        "zero": {
+          "gain": 0.1836734693877551,
+          "lower": 0.12585034013605442,
+          "seeds": [
+            0.16326530612244897,
+            0.20408163265306123,
+            0.1836734693877551
+          ],
+          "upper": 0.24829931972789115
+        }
+      }
+    },
+    "seen_service": {
+      "brier_improvement": {
+        "current": {
+          "gain": 0.048434183098515715,
+          "lower": 0.03484595243736056,
+          "seeds": [
+            0.047607603564983614,
+            0.051845952463159796,
+            0.045848993267403736
+          ],
+          "upper": 0.0633823881381284
+        },
+        "frozen": {
+          "gain": 0.05948823260730479,
+          "lower": 0.04272579785949946,
+          "seeds": [
+            0.05353391622372143,
+            0.07478767239986972,
+            0.05014310919832321
+          ],
+          "upper": 0.07786782155584397
+        },
+        "literal": {
+          "gain": -0.00560793255517783,
+          "lower": -0.010408992812645455,
+          "seeds": [
+            -0.007565984269174858,
+            0.004997435432487983,
+            -0.014255248828846618
+          ],
+          "upper": -0.0011578027504568899
+        },
+        "old_head_peel": {
+          "gain": -0.003667474810569873,
+          "lower": -0.007899289502933914,
+          "seeds": [
+            -0.00963215961566094,
+            0.0019388995977858716,
+            -0.003309164413834549
+          ],
+          "upper": 0.0005660909222995373
+        },
+        "one": {
+          "gain": 0.047497264058190616,
+          "lower": 0.03223747900703207,
+          "seeds": [
+            0.04004067325289876,
+            0.06122821299893259,
+            0.041222905922740534
+          ],
+          "upper": 0.06392117130220774
+        },
+        "peel_uncalibrated": {
+          "gain": 0.004308054713316172,
+          "lower": 0.0008591757202657723,
+          "seeds": [
+            0.0029087313094447614,
+            0.006557929975192646,
+            0.0034575028553111087
+          ],
+          "upper": 0.007898940389612955
+        },
+        "prior": {
+          "gain": 0.14313847028048096,
+          "lower": 0.11350766686377141,
+          "seeds": [
+            0.13766481793640034,
+            0.1510144412370738,
+            0.14073615166796877
+          ],
+          "upper": 0.17449699675460584
+        },
+        "published": {
+          "gain": 0.02055136351563196,
+          "lower": 0.011663554968694883,
+          "seeds": [
+            0.020205863500506082,
+            0.021727649122022876,
+            0.019720577924366912
+          ],
+          "upper": 0.030309425590425883
+        },
+        "rounded": {
+          "gain": 0.00862488067068258,
+          "lower": 0.003858992339912182,
+          "seeds": [
+            0.006975801657773825,
+            0.011153035517533048,
+            0.007745804836740868
+          ],
+          "upper": 0.014044635022097303
+        },
+        "shuffle": {
+          "gain": 0.07302266842397127,
+          "lower": 0.05483638677060234,
+          "seeds": [
+            0.06315396823343972,
+            0.08173890858738495,
+            0.07417512845108916
+          ],
+          "upper": 0.092757177452421
+        },
+        "swap": {
+          "gain": 0.06096053665937926,
+          "lower": 0.04233574961527132,
+          "seeds": [
+            0.05713443111875114,
+            0.07926294372986495,
+            0.04648423512952171
+          ],
+          "upper": 0.08043228797247584
+        },
+        "zero": {
+          "gain": 0.07192430184319273,
+          "lower": 0.05335144243549136,
+          "seeds": [
+            0.06423345706190993,
+            0.08542423464248593,
+            0.06611521382518236
+          ],
+          "upper": 0.09177564337111582
+        }
+      },
+      "fixed_old_head_improvement": {
+        "gain": 0.02421883832620183,
+        "lower": 0.013888687995452531,
+        "seeds": [
+          0.029838023116167022,
+          0.019788749524237002,
+          0.023029742338201466
+        ],
+        "upper": 0.03560543587044508
+      },
+      "gates": {
+        "attention": "PASS",
+        "calibration": "PASS",
+        "exact_noninferiority": "FAIL",
+        "history": "PASS",
+        "invariants": "PASS",
+        "over_one_step": "PASS",
+        "over_published": "PASS",
+        "over_rounding": "PASS",
+        "state_only": "PASS"
+      },
+      "known": 74,
+      "matched": 0.99375,
+      "metrics": {
+        "current": 0.10145556412912994,
+        "frozen": 0.11250961363791903,
+        "literal": 0.047413448475436396,
+        "old_head_peel": 0.049353906220044354,
+        "one": 0.10051864508880486,
+        "peel": 0.05302138103061423,
+        "peel_uncalibrated": 0.057329435743930394,
+        "prior": 0.1961598513110952,
+        "published": 0.07357274454624618,
+        "rounded": 0.0616462617012968,
+        "shuffle": 0.1260440494545855,
+        "swap": 0.11398191768999348,
+        "zero": 0.12494568287380697
+      },
+      "n": 640,
+      "top1": {
+        "current": 0.6036036036036037,
+        "frozen": 0.6306306306306306,
+        "literal": 0.7702702702702703,
+        "old_head_peel": 0.7927927927927928,
+        "one": 0.6756756756756757,
+        "peel": 0.7657657657657657,
+        "peel_uncalibrated": 0.7657657657657657,
+        "prior": 0.14864864864864866,
+        "published": 0.7207207207207207,
+        "rounded": 0.7432432432432432,
+        "shuffle": 0.5900900900900901,
+        "swap": 0.6036036036036037,
+        "zero": 0.6036036036036037
+      },
+      "top1_improvement": {
+        "current": {
+          "gain": 0.16216216216216217,
+          "lower": 0.0945945945945946,
+          "seeds": [
+            0.1891891891891892,
+            0.17567567567567569,
+            0.12162162162162163
+          ],
+          "upper": 0.23873873873873871
+        },
+        "frozen": {
+          "gain": 0.13513513513513511,
+          "lower": 0.08108108108108107,
+          "seeds": [
+            0.13513513513513514,
+            0.17567567567567569,
+            0.0945945945945946
+          ],
+          "upper": 0.1981981981981982
+        },
+        "literal": {
+          "gain": -0.0045045045045045045,
+          "lower": -0.02252252252252252,
+          "seeds": [
+            0.0,
+            0.013513513513513514,
+            -0.02702702702702703
+          ],
+          "upper": 0.009009009009009009
+        },
+        "old_head_peel": {
+          "gain": -0.02702702702702703,
+          "lower": -0.07207207207207207,
+          "seeds": [
+            -0.05405405405405406,
+            0.013513513513513514,
+            -0.04054054054054054
+          ],
+          "upper": 0.018018018018018018
+        },
+        "one": {
+          "gain": 0.09009009009009009,
+          "lower": 0.036036036036036036,
+          "seeds": [
+            0.10810810810810811,
+            0.10810810810810811,
+            0.05405405405405406
+          ],
+          "upper": 0.14864864864864866
+        },
+        "peel_uncalibrated": {
+          "gain": 0.0,
+          "lower": 0.0,
+          "seeds": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper": 0.0
+        },
+        "prior": {
+          "gain": 0.6171171171171171,
+          "lower": 0.518018018018018,
+          "seeds": [
+            0.581081081081081,
+            0.6486486486486487,
+            0.6216216216216216
+          ],
+          "upper": 0.7117117117117117
+        },
+        "published": {
+          "gain": 0.04504504504504504,
+          "lower": 7.313969250064334e-19,
+          "seeds": [
+            -0.013513513513513514,
+            0.02702702702702703,
+            0.12162162162162163
+          ],
+          "upper": 0.09009009009009009
+        },
+        "rounded": {
+          "gain": 0.02252252252252252,
+          "lower": 0.0045045045045045045,
+          "seeds": [
+            0.0,
+            0.05405405405405406,
+            0.013513513513513514
+          ],
+          "upper": 0.04054054054054054
+        },
+        "shuffle": {
+          "gain": 0.1756756756756757,
+          "lower": 0.1126126126126126,
+          "seeds": [
+            0.1891891891891892,
+            0.16216216216216217,
+            0.17567567567567569
+          ],
+          "upper": 0.24324324324324326
+        },
+        "swap": {
+          "gain": 0.16216216216216217,
+          "lower": 0.0900900900900901,
+          "seeds": [
+            0.14864864864864866,
+            0.21621621621621623,
+            0.12162162162162163
+          ],
+          "upper": 0.23873873873873874
+        },
+        "zero": {
+          "gain": 0.16216216216216217,
+          "lower": 0.0990990990990991,
+          "seeds": [
+            0.17567567567567569,
+            0.1891891891891892,
+            0.12162162162162163
+          ],
+          "upper": 0.22972972972972974
+        }
+      }
+    }
+  },
+  "test_saturated_cells": 0,
+  "test_support": {
+    "new_domain": {
+      "empty": {
+        "one": {
+          "absent_slots": 17820,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2721,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2721,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 17820
+        },
+        "peel": {
+          "absent_slots": 17820,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2721,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2721,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 17820
+        },
+        "published": {
+          "absent_slots": 17820,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2721,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2721,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 17820
+        },
+        "rounded": {
+          "absent_slots": 17820,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2721,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2721,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 17820
+        }
+      },
+      "four_plus": {
+        "one": {
+          "absent_slots": 36,
+          "absolute_count_error": 27.0,
+          "exact_support_lanes": 0,
+          "false_absent": 27,
+          "false_present": 0,
+          "lanes": 9,
+          "mae": 0.375,
+          "present_slots": 36,
+          "valid_slots": 72
+        },
+        "peel": {
+          "absent_slots": 36,
+          "absolute_count_error": 8.0,
+          "exact_support_lanes": 5,
+          "false_absent": 8,
+          "false_present": 0,
+          "lanes": 9,
+          "mae": 0.1111111111111111,
+          "present_slots": 36,
+          "valid_slots": 72
+        },
+        "published": {
+          "absent_slots": 36,
+          "absolute_count_error": 20.5,
+          "exact_support_lanes": 5,
+          "false_absent": 6,
+          "false_present": 4,
+          "lanes": 9,
+          "mae": 0.2847222222222222,
+          "present_slots": 36,
+          "valid_slots": 72
+        },
+        "rounded": {
+          "absent_slots": 36,
+          "absolute_count_error": 15.0,
+          "exact_support_lanes": 5,
+          "false_absent": 6,
+          "false_present": 4,
+          "lanes": 9,
+          "mae": 0.20833333333333334,
+          "present_slots": 36,
+          "valid_slots": 72
+        }
+      },
+      "one": {
+        "one": {
+          "absent_slots": 8589,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 1353,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1353,
+          "mae": 0.0,
+          "present_slots": 1353,
+          "valid_slots": 9942
+        },
+        "peel": {
+          "absent_slots": 8589,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 1353,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1353,
+          "mae": 0.0,
+          "present_slots": 1353,
+          "valid_slots": 9942
+        },
+        "published": {
+          "absent_slots": 8589,
+          "absolute_count_error": 880.0,
+          "exact_support_lanes": 1353,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1353,
+          "mae": 0.08851337759002213,
+          "present_slots": 1353,
+          "valid_slots": 9942
+        },
+        "rounded": {
+          "absent_slots": 8589,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 1353,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1353,
+          "mae": 0.0,
+          "present_slots": 1353,
+          "valid_slots": 9942
+        }
+      },
+      "two_or_three": {
+        "one": {
+          "absent_slots": 8868,
+          "absolute_count_error": 2309.0,
+          "exact_support_lanes": 0,
+          "false_absent": 2302,
+          "false_present": 7,
+          "lanes": 1593,
+          "mae": 0.18281868566904197,
+          "present_slots": 3762,
+          "valid_slots": 12630
+        },
+        "peel": {
+          "absent_slots": 8868,
+          "absolute_count_error": 548.0,
+          "exact_support_lanes": 1328,
+          "false_absent": 541,
+          "false_present": 7,
+          "lanes": 1593,
+          "mae": 0.04338875692794933,
+          "present_slots": 3762,
+          "valid_slots": 12630
+        },
+        "published": {
+          "absent_slots": 8868,
+          "absolute_count_error": 2117.0,
+          "exact_support_lanes": 1039,
+          "false_absent": 434,
+          "false_present": 326,
+          "lanes": 1593,
+          "mae": 0.16761678543151226,
+          "present_slots": 3762,
+          "valid_slots": 12630
+        },
+        "rounded": {
+          "absent_slots": 8868,
+          "absolute_count_error": 1036.0,
+          "exact_support_lanes": 1039,
+          "false_absent": 434,
+          "false_present": 326,
+          "lanes": 1593,
+          "mae": 0.08202692003167063,
+          "present_slots": 3762,
+          "valid_slots": 12630
+        }
+      }
+    },
+    "new_service": {
+      "empty": {
+        "one": {
+          "absent_slots": 38094,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4215,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4215,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 38094
+        },
+        "peel": {
+          "absent_slots": 38094,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4215,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4215,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 38094
+        },
+        "published": {
+          "absent_slots": 38094,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4215,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4215,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 38094
+        },
+        "rounded": {
+          "absent_slots": 38094,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4215,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4215,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 38094
+        }
+      },
+      "four_plus": {
+        "one": {
+          "absent_slots": 144,
+          "absolute_count_error": 63.0,
+          "exact_support_lanes": 0,
+          "false_absent": 63,
+          "false_present": 0,
+          "lanes": 21,
+          "mae": 0.27631578947368424,
+          "present_slots": 84,
+          "valid_slots": 228
+        },
+        "peel": {
+          "absent_slots": 144,
+          "absolute_count_error": 10.0,
+          "exact_support_lanes": 17,
+          "false_absent": 8,
+          "false_present": 1,
+          "lanes": 21,
+          "mae": 0.043859649122807015,
+          "present_slots": 84,
+          "valid_slots": 228
+        },
+        "published": {
+          "absent_slots": 144,
+          "absolute_count_error": 60.625,
+          "exact_support_lanes": 1,
+          "false_absent": 20,
+          "false_present": 18,
+          "lanes": 21,
+          "mae": 0.26589912280701755,
+          "present_slots": 84,
+          "valid_slots": 228
+        },
+        "rounded": {
+          "absent_slots": 144,
+          "absolute_count_error": 49.0,
+          "exact_support_lanes": 1,
+          "false_absent": 20,
+          "false_present": 18,
+          "lanes": 21,
+          "mae": 0.2149122807017544,
+          "present_slots": 84,
+          "valid_slots": 228
+        }
+      },
+      "one": {
+        "one": {
+          "absent_slots": 14220,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 1713,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1713,
+          "mae": 0.0,
+          "present_slots": 1713,
+          "valid_slots": 15933
+        },
+        "peel": {
+          "absent_slots": 14220,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 1713,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 1713,
+          "mae": 0.0,
+          "present_slots": 1713,
+          "valid_slots": 15933
+        },
+        "published": {
+          "absent_slots": 14220,
+          "absolute_count_error": 1386.125,
+          "exact_support_lanes": 1596,
+          "false_absent": 0,
+          "false_present": 123,
+          "lanes": 1713,
+          "mae": 0.08699711291031192,
+          "present_slots": 1713,
+          "valid_slots": 15933
+        },
+        "rounded": {
+          "absent_slots": 14220,
+          "absolute_count_error": 123.0,
+          "exact_support_lanes": 1596,
+          "false_absent": 0,
+          "false_present": 123,
+          "lanes": 1713,
+          "mae": 0.0077198267746187155,
+          "present_slots": 1713,
+          "valid_slots": 15933
+        }
+      },
+      "two_or_three": {
+        "one": {
+          "absent_slots": 13068,
+          "absolute_count_error": 2353.0,
+          "exact_support_lanes": 0,
+          "false_absent": 2340,
+          "false_present": 13,
+          "lanes": 1731,
+          "mae": 0.13762648417851084,
+          "present_slots": 4029,
+          "valid_slots": 17097
+        },
+        "peel": {
+          "absent_slots": 13068,
+          "absolute_count_error": 311.0,
+          "exact_support_lanes": 1600,
+          "false_absent": 262,
+          "false_present": 43,
+          "lanes": 1731,
+          "mae": 0.01819032578814997,
+          "present_slots": 4029,
+          "valid_slots": 17097
+        },
+        "published": {
+          "absent_slots": 13068,
+          "absolute_count_error": 2877.25,
+          "exact_support_lanes": 868,
+          "false_absent": 288,
+          "false_present": 1017,
+          "lanes": 1731,
+          "mae": 0.16828975843715271,
+          "present_slots": 4029,
+          "valid_slots": 17097
+        },
+        "rounded": {
+          "absent_slots": 13068,
+          "absolute_count_error": 1532.0,
+          "exact_support_lanes": 868,
+          "false_absent": 288,
+          "false_present": 1017,
+          "lanes": 1731,
+          "mae": 0.08960636368953617,
+          "present_slots": 4029,
+          "valid_slots": 17097
+        }
+      }
+    },
+    "seen_service": {
+      "empty": {
+        "one": {
+          "absent_slots": 33450,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4362,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4362,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 33450
+        },
+        "peel": {
+          "absent_slots": 33450,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4362,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4362,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 33450
+        },
+        "published": {
+          "absent_slots": 33450,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4362,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4362,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 33450
+        },
+        "rounded": {
+          "absent_slots": 33450,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 4362,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 4362,
+          "mae": 0.0,
+          "present_slots": 0,
+          "valid_slots": 33450
+        }
+      },
+      "four_plus": {
+        "one": {
+          "absent_slots": 36,
+          "absolute_count_error": 18.0,
+          "exact_support_lanes": 0,
+          "false_absent": 18,
+          "false_present": 0,
+          "lanes": 6,
+          "mae": 0.3,
+          "present_slots": 24,
+          "valid_slots": 60
+        },
+        "peel": {
+          "absent_slots": 36,
+          "absolute_count_error": 4.0,
+          "exact_support_lanes": 4,
+          "false_absent": 4,
+          "false_present": 0,
+          "lanes": 6,
+          "mae": 0.06666666666666667,
+          "present_slots": 24,
+          "valid_slots": 60
+        },
+        "published": {
+          "absent_slots": 36,
+          "absolute_count_error": 17.75,
+          "exact_support_lanes": 2,
+          "false_absent": 2,
+          "false_present": 2,
+          "lanes": 6,
+          "mae": 0.29583333333333334,
+          "present_slots": 24,
+          "valid_slots": 60
+        },
+        "rounded": {
+          "absent_slots": 36,
+          "absolute_count_error": 18.0,
+          "exact_support_lanes": 2,
+          "false_absent": 2,
+          "false_present": 2,
+          "lanes": 6,
+          "mae": 0.3,
+          "present_slots": 24,
+          "valid_slots": 60
+        }
+      },
+      "one": {
+        "one": {
+          "absent_slots": 16566,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2469,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2469,
+          "mae": 0.0,
+          "present_slots": 2469,
+          "valid_slots": 19035
+        },
+        "peel": {
+          "absent_slots": 16566,
+          "absolute_count_error": 0.0,
+          "exact_support_lanes": 2469,
+          "false_absent": 0,
+          "false_present": 0,
+          "lanes": 2469,
+          "mae": 0.0,
+          "present_slots": 2469,
+          "valid_slots": 19035
+        },
+        "published": {
+          "absent_slots": 16566,
+          "absolute_count_error": 1689.0,
+          "exact_support_lanes": 2365,
+          "false_absent": 0,
+          "false_present": 104,
+          "lanes": 2469,
+          "mae": 0.08873128447596533,
+          "present_slots": 2469,
+          "valid_slots": 19035
+        },
+        "rounded": {
+          "absent_slots": 16566,
+          "absolute_count_error": 104.0,
+          "exact_support_lanes": 2365,
+          "false_absent": 0,
+          "false_present": 104,
+          "lanes": 2469,
+          "mae": 0.0054636196480168115,
+          "present_slots": 2469,
+          "valid_slots": 19035
+        }
+      },
+      "two_or_three": {
+        "one": {
+          "absent_slots": 4536,
+          "absolute_count_error": 1145.0,
+          "exact_support_lanes": 0,
+          "false_absent": 1142,
+          "false_present": 3,
+          "lanes": 843,
+          "mae": 0.17694328542729099,
+          "present_slots": 1935,
+          "valid_slots": 6471
+        },
+        "peel": {
+          "absent_slots": 4536,
+          "absolute_count_error": 131.0,
+          "exact_support_lanes": 778,
+          "false_absent": 127,
+          "false_present": 4,
+          "lanes": 843,
+          "mae": 0.020244166280327616,
+          "present_slots": 1935,
+          "valid_slots": 6471
+        },
+        "published": {
+          "absent_slots": 4536,
+          "absolute_count_error": 1205.0,
+          "exact_support_lanes": 454,
+          "false_absent": 176,
+          "false_present": 326,
+          "lanes": 843,
+          "mae": 0.18621542265492197,
+          "present_slots": 1935,
+          "valid_slots": 6471
+        },
+        "rounded": {
+          "absent_slots": 4536,
+          "absolute_count_error": 632.0,
+          "exact_support_lanes": 454,
+          "false_absent": 176,
+          "false_present": 326,
+          "lanes": 843,
+          "mae": 0.09766651213104621,
+          "present_slots": 1935,
+          "valid_slots": 6471
+        }
+      }
+    }
+  }
+}

@@ -45,8 +45,9 @@ summary = check_mount(gate, profile, verify_local)
 
 ## 复验命令
 
-在项目根目录运行。测试只使用合成数据和隔离的原生 Broker。
+从完整 Git 检出运行。测试只使用合成数据和隔离的原生 Broker。发行归档通过 `.gitattributes` 省略研究夹具 `tests/test_cwm_owner.py`，冷跑需要该夹具。
 
 ```sh
+git checkout --detach 50f2f3a2a676e2f6ee96526fab459d8ec36807e8
 bash contrib/pisces-h01/experiments/personal_state/private_cold/verify.sh
 ```

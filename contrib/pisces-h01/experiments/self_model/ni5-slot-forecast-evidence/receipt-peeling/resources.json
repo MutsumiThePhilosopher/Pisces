@@ -1,0 +1,37 @@
+{
+  "batch_persistent_bytes": 7168,
+  "closed": 486,
+  "cpu_s": 98.946358,
+  "external_model_calls": 0,
+  "fit_and_roster_wall_s": 29.530383313998755,
+  "gpu": false,
+  "host_peak_kib": 260576,
+  "query_bytes": 45312,
+  "resident_history_bytes": 64,
+  "result_bytes": 18304,
+  "technical_latency_ns_per_16_rows": {
+    "101": {
+      "correct": 101014,
+      "literal": 89750,
+      "one": 165917,
+      "peel": 490217,
+      "rounded": 116207
+    },
+    "203": {
+      "correct": 101343,
+      "literal": 90375,
+      "one": 179356,
+      "peel": 512615,
+      "rounded": 121684
+    },
+    "307": {
+      "correct": 105336,
+      "literal": 86671,
+      "one": 162859,
+      "peel": 490165,
+      "rounded": 119244
+    }
+  },
+  "wall_s": 100.60357512000337,
+  "worker_peak_kib": 260576
+}

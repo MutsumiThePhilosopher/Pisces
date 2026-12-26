@@ -28,7 +28,7 @@ test_new_owner_must_authorize_carry_again (experiments.personal_state.paired_his
 test_signed_resolution_blocks_reissued_review (experiments.personal_state.paired_history.test_review.HistoryReview.test_signed_resolution_blocks_reissued_review) ... ok
 
 ----------------------------------------------------------------------
-Ran 27 tests in 37.590s
+Ran 27 tests in 44.105s
 
 OK
 Reaped 0 adopted children
@@ -39,8 +39,8 @@ test_observe_only_current_gap_and_keep_recovery_receipt (experiments.personal_st
 test_restart_needs_exact_carry_approval_and_preserves_valid_self_report (experiments.personal_state.private_cold.test_private_cold.ColdHost.test_restart_needs_exact_carry_approval_and_preserves_valid_self_report) ... ok
 
 ----------------------------------------------------------------------
-Ran 5 tests in 4.690s
+Ran 5 tests in 5.473s
 
 OK
 Reaped 0 adopted children
-elapsed=43.971 user=37.193 sys=11.966
+elapsed=51.665 user=41.908 sys=13.618
