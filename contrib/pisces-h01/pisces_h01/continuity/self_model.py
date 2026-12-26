@@ -288,7 +288,7 @@ def assess(g, opening, occupancy):
     return model, list(dict.fromkeys(roots))
 
 
-def _fresh_sample(g, ref, *, steady_disk=False):
+def _fresh_sample(g, ref, *, continuing_need=None):
     # This also runs at packet presentation, where only a read-only fence is safe.
     j = g.j
     now = j.clock()
@@ -299,24 +299,29 @@ def _fresh_sample(g, ref, *, steady_disk=False):
             return False
         if newest["id"] == ref:
             return True
-        if not steady_disk:
+        if continuing_need is None:
             return False
-        floor = j.control.cfg["disk_floor_bytes"]
-        prior = db.execute("SELECT ts, simulated, json_extract(readings,'$.free_bytes.value') AS free "
-                           "FROM samples WHERE id=?", (ref,)).fetchone()
+        metric = CGROUP_HEADROOM if continuing_need == CGROUP_MARGIN else "free_bytes"
+        prior = db.execute("SELECT ts, simulated, json_extract(readings, ?) AS value, "
+                           "json_extract(readings, ?) AS sensor FROM samples WHERE id=?",
+                           (f"$.{metric}.value", f"$.{metric}.sensor", ref)).fetchone()
         if (not prior or prior["simulated"]
-                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]
-                or type(prior["free"]) is not int or not floor < prior["free"] <= 4 * floor):
+                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]):
             return False
-        # The already signed advisory carries the original sample, not a byte
-        # figure. A newer observation can corroborate its unchanged need only.
+        # A newer same-owner observation can corroborate the signed advice.
+        # The original sample and the observations already presented stay intact.
         source = References(Adapter(j.control), db)
         current = observed_references(source, now, owner=(j.boot, j.epoch, j.grant))
         if current is None:
             return False
-        disk = current["readings"].get("free_bytes", {})
-        free = disk.get("value")
-        return disk.get("sensor") == "statvfs" and type(free) is int and floor < free <= 4 * floor
+        reading = current["readings"].get(metric, {})
+        value = reading.get("value")
+        if metric == CGROUP_HEADROOM:
+            return (prior["sensor"] == reading.get("sensor") == METRICS[CGROUP_HEADROOM][0]
+                    and type(prior["value"]) is int and type(value) is int and prior["value"] == value == 0)
+        floor = j.control.cfg["disk_floor_bytes"]
+        return (reading.get("sensor") == "statvfs" and type(prior["value"]) is int
+                and type(value) is int and floor < prior["value"] <= 4 * floor and floor < value <= 4 * floor)
 
 
 def sampled_notice(item):
@@ -326,7 +331,7 @@ def sampled_notice(item):
 def sampled_notice_current(g, item):
     """Check the measured source of an unconsumed disk or cgroup advisory."""
     return not sampled_notice(item) or _fresh_sample(
-        g, item["data"]["sample"], steady_disk=item["data"]["need"] == "storage_margin")
+        g, item["data"]["sample"], continuing_need=item["data"]["need"])
 
 
 def _current(g):
