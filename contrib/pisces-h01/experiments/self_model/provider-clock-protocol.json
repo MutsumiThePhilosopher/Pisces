@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.self-model.provider-clock/1",
+  "baseline": "82d3e9ba82f2e949136fcbf0155a8a2bd93bec5e",
+  "fresh_ms": 2000,
+  "election_delay_ms": 100,
+  "arms": {
+    "steady": {"wall_step": 100, "elapsed_step": 100, "live": true, "route": "codex"},
+    "elapsed": {"wall_step": 200, "elapsed_step": 1950, "live": false, "route": "deepseek"},
+    "superseded": {"wall_step": 300, "elapsed_step": 300, "wall_correction": -200, "live": false, "route": "deepseek"},
+    "no_broadcast": {"wall_step": 100, "elapsed_step": 100, "live": false, "route": "deepseek"}
+  },
+  "criteria": [
+    "The metered refusal is a signed source of the initial H02 readout. A signed board candidate exists except in the broadcast ablation.",
+    "Both outer board deadlines remain open. In the elapsed arm the receipt passes the wall test and fails its monotonic age test. In the superseded arm an independently completed newer receipt is temporarily ahead of the corrected wall clock.",
+    "The old board and H02 cursors are unchanged until the live candidate and nomination checks. Only steady retains the advice and actually routes a new thread to Codex by the signed self-regulation decision.",
+    "Each arm runs one usable fresh request, settles exactly once, rejects admission after pause, keeps the original grant, and preserves independent signed replay. No migration, actions, or external calls."
+  ]
+}
