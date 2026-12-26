@@ -1,0 +1,35 @@
+{
+  "arms": {
+    "fresh": {
+      "admission": true,
+      "clock": true,
+      "continuation": true,
+      "controls": true,
+      "effect": true,
+      "pressure": true,
+      "recovery": true,
+      "wire_calls": true
+    },
+    "superseded_after_present": {
+      "admission": true,
+      "clock": true,
+      "continuation": true,
+      "controls": true,
+      "effect": false,
+      "pressure": true,
+      "recovery": true,
+      "wire_calls": true
+    },
+    "superseded_before_send": {
+      "admission": false,
+      "clock": true,
+      "continuation": false,
+      "controls": true,
+      "effect": false,
+      "pressure": true,
+      "recovery": true,
+      "wire_calls": false
+    }
+  },
+  "status": "FAIL"
+}

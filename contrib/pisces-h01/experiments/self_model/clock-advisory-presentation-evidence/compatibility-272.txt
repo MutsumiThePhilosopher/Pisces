@@ -1,0 +1,72 @@
+test_fresh (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_fresh) ... ok
+test_superseded_after_present (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_superseded_after_present) ... ok
+test_superseded_before_send (experiments.self_model.storage_advisory_presentation_trials.StorageAdvisoryPresentation.test_superseded_before_send) ... ok
+test_fresh (experiments.self_model.storage_advisory_presentation_trials.CgroupAdvisoryPresentation.test_fresh) ... ok
+test_superseded_after_present (experiments.self_model.storage_advisory_presentation_trials.CgroupAdvisoryPresentation.test_superseded_after_present) ... ok
+test_superseded_before_send (experiments.self_model.storage_advisory_presentation_trials.CgroupAdvisoryPresentation.test_superseded_before_send) ... ok
+test_backward_wall_correction_resamples_real_storage (experiments.self_model.soma_clock_rollback_trials.SomaClockRollback.test_backward_wall_correction_resamples_real_storage) ... ok
+test_expires_after_present (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_present) ... FAIL
+test_expires_after_reserve (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_reserve) ... FAIL
+test_fresh (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_fresh) ... FAIL
+test_expiry (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_expiry) ... ok
+test_pause (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_pause) ... ok
+test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop) ... ok
+test_uninterrupted (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_uninterrupted) ... ok
+
+======================================================================
+FAIL: test_expires_after_present (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_present)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 138, in test_expires_after_present
+    self.trial("expires_after_present")
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 32, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_expires_after_reserve (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_expires_after_reserve)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 135, in test_expires_after_reserve
+    self.trial("expires_after_reserve")
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 32, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_fresh (experiments.self_model.storage_expiry_trials.StorageExpiryTrials.test_fresh)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 132, in test_fresh
+    self.trial("fresh")
+  File "/workspace/scratch/pisces-clock-advisory-20261226.aTNef4/candidate/contrib/pisces-h01/experiments/self_model/storage_expiry_trials.py", line 32, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+----------------------------------------------------------------------
+Ran 14 tests in 141.303s
+
+FAILED (failures=3)
+Reaped 92 adopted children
+elapsed=141.705 user=96.627 sys=34.043

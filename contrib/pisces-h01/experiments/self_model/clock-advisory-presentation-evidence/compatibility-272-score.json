@@ -1,0 +1,100 @@
+{
+  "cgroup": {
+    "arms": {
+      "fresh": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      },
+      "superseded_after_present": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      },
+      "superseded_before_send": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      }
+    },
+    "status": "PASS"
+  },
+  "disk": {
+    "arms": {
+      "fresh": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      },
+      "superseded_after_present": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      },
+      "superseded_before_send": {
+        "admission": true,
+        "continuation": true,
+        "controls": true,
+        "effect": true,
+        "pressure": true
+      }
+    },
+    "status": "PASS"
+  },
+  "publication": {
+    "arms": {
+      "expiry": {
+        "bounded": true,
+        "continuation": true,
+        "fence_order": true,
+        "precondition": true,
+        "verified_effect": true
+      },
+      "pause": {
+        "bounded": true,
+        "continuation": true,
+        "fence_order": true,
+        "precondition": true,
+        "verified_effect": true
+      },
+      "scoped_stop": {
+        "bounded": true,
+        "continuation": true,
+        "fence_order": true,
+        "precondition": true,
+        "verified_effect": true
+      },
+      "uninterrupted": {
+        "bounded": true,
+        "continuation": true,
+        "fence_order": true,
+        "precondition": true,
+        "verified_effect": true
+      }
+    },
+    "real_model_calls": 0,
+    "status": "PASS",
+    "synthetic_model_calls": 8
+  },
+  "soma": {
+    "checks": {
+      "actual_filesystem": true,
+      "attention": true,
+      "clock": true,
+      "controls": true,
+      "correct_observation": true,
+      "ordinary_cooldown": true
+    },
+    "status": "PASS"
+  }
+}
