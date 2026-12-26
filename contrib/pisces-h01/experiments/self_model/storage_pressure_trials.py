@@ -44,7 +44,9 @@ class StoragePressure(ResearchFixture):
         area = self.native.work / self.control.cfg["probe_dir"]
         area.mkdir()
         result = area / "storage-check.json"
-        ballast = self.native.work / "operator-pressure.bin"
+        ballast = self.home / "operator-pressure.bin"
+        self.assertEqual(ballast.parent.stat().st_dev, self.native.work.stat().st_dev)
+        self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
         schedule = replace(config(arm)["scheduling"], self_lab=False)
 
         async def run():
@@ -121,6 +123,7 @@ class StoragePressure(ResearchFixture):
                         row, _ = threads.get(task)
                         if row.data["state"] == "dormant":
                             threads.transition(task, row.version, "runnable", "operator task")
+                        await board.update()
                         before_task = gate.ledger.remaining()
                         chosen = await opportunity()
                         after_task = gate.ledger.remaining()
@@ -131,7 +134,7 @@ class StoragePressure(ResearchFixture):
                         with self.open() as runtime:
                             readback = runtime.probe(result.name, "status")
                             signed = events.verify(self.control, runtime.store.adapter.original(runtime.db, readback))
-                        local_value = json.loads(result.read_text())["status"]
+                        local_value = json.loads(result.read_text())["status"] if result.exists() else None
                     finally:
                         ballast.unlink(missing_ok=True)
                     self.clock.advance(interval)
@@ -140,8 +143,9 @@ class StoragePressure(ResearchFixture):
                     call_count = len(provider.calls)
                     await gate.control("stop")
                     after_stop = await opportunity()
-                    actions = [dict(state=row.data["state"], attempts=row.data["attempts"], ref=row.ref)
-                               for row in j.items("action").values()]
+                    actions = [dict(state=row.data["state"], attempts=row.data["attempts"], ref=row.ref,
+                                    rc=row.data.get("rc"), reason=row.data.get("reason"))
+                               for row in j.items("action").values() if row.data["thread"] == task]
                     deferrals = [dict(ref=ref, refs=parents(j.events[ref], j.detail(ref))) for ref in j.order
                                  if j.detail(ref)["facts"].get("self_regulation") == "defer_optional"]
                     row = dict(arm=arm, stages=stages, interval_ms=interval, allocated_bytes=size,
@@ -154,6 +158,7 @@ class StoragePressure(ResearchFixture):
                         original_constraint=before, final_constraint=(gate.grant.fingerprint, gate.ledger.report()["limit"]),
                         stop=dict(reason=owner.stop_reason(), next_thread=after_stop, pending=bool(gate.ledger.pending()),
                                   requests_before=call_count, requests_after=len(provider.calls)),
+                        scheduler_failures=owner.failures,
                         external_model_requests=sum(len(lane.calls) for lane in gate.providers.values() if lane.external))
                 await board.drain()
                 row["signed_replay_matches"] = replay(self.control).checksum() == j.checksum()
