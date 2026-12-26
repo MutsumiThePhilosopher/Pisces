@@ -1,0 +1,10 @@
+test_full (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_full) ... ok
+test_no_broadcast (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_no_interoception) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 61.914s
+
+OK
+Reaped 27 adopted children
+elapsed=62.414 user=45.730 sys=15.290

@@ -1,0 +1,55 @@
+{
+  "actual_readback": "local filesystem through signed observer",
+  "additional_cost_cny": 0,
+  "cgroup_input": "injected sensor fields",
+  "external_model_calls": 0,
+  "network": "offline Linux namespace",
+  "runs": {
+    "baseline": {
+      "elapsed_s": 50.785,
+      "kernel_s": 11.115,
+      "user_s": 35.09
+    },
+    "candidate-run": {
+      "elapsed_s": 50.7,
+      "kernel_s": 11.003,
+      "user_s": 34.475
+    },
+    "cgroup-choice": {
+      "elapsed_s": 62.414,
+      "kernel_s": 15.29,
+      "user_s": 45.73
+    },
+    "first_candidate": {
+      "elapsed_s": 14.39,
+      "kernel_s": 2.772,
+      "user_s": 7.399
+    },
+    "first_corrected": {
+      "elapsed_s": 54.67,
+      "kernel_s": 12.489,
+      "user_s": 37.143
+    },
+    "joint": {
+      "elapsed_s": 48.175,
+      "kernel_s": 11.124,
+      "user_s": 35.925
+    },
+    "panel": {
+      "elapsed_s": 124.403,
+      "kernel_s": 30.957,
+      "user_s": 93.306
+    },
+    "previous_sampled_controls": {
+      "elapsed_s": 116.397,
+      "kernel_s": 26.534,
+      "user_s": 79.483
+    },
+    "sustained": {
+      "elapsed_s": 163.352,
+      "kernel_s": 39.291,
+      "user_s": 123.756
+    }
+  },
+  "temp_filesystem_mib": 272
+}

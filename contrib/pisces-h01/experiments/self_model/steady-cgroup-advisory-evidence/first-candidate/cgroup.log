@@ -1,0 +1,203 @@
+test_other_owner (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_other_owner) ... ERROR
+test_recovered (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_recovered) ... ERROR
+test_steady (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_steady) ... ERROR
+test_unknown (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_unknown) ... ERROR
+
+======================================================================
+ERROR: test_other_owner (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_other_owner)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 335, in test_other_owner
+    self.trial("superseded_before_send", source_refresh="other_owner")
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 290, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=95))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 205, in run
+    await board.update()
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 973, in update
+    ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 687, in refresh
+    items=pool(self,items,now,cap,reader,recall_window)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py", line 385, in pool
+    result += self_nominations(board, now)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 395, in nominations
+    row = _current(g)
+          ^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 350, in _current
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 296, in _fresh_sample
+    with reading(j.control) as db:
+         ^^^^^^^
+UnboundLocalError: cannot access local variable 'reading' where it is not associated with a value
+
+======================================================================
+ERROR: test_recovered (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_recovered)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 329, in test_recovered
+    self.trial("superseded_before_send", source_refresh="recovered")
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 290, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=95))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 205, in run
+    await board.update()
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 973, in update
+    ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 687, in refresh
+    items=pool(self,items,now,cap,reader,recall_window)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py", line 385, in pool
+    result += self_nominations(board, now)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 395, in nominations
+    row = _current(g)
+          ^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 350, in _current
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 296, in _fresh_sample
+    with reading(j.control) as db:
+         ^^^^^^^
+UnboundLocalError: cannot access local variable 'reading' where it is not associated with a value
+
+======================================================================
+ERROR: test_steady (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_steady)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 326, in test_steady
+    self.trial("superseded_before_send", source_refresh="steady")
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 290, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=95))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 205, in run
+    await board.update()
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 973, in update
+    ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 687, in refresh
+    items=pool(self,items,now,cap,reader,recall_window)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py", line 385, in pool
+    result += self_nominations(board, now)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 395, in nominations
+    row = _current(g)
+          ^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 350, in _current
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 296, in _fresh_sample
+    with reading(j.control) as db:
+         ^^^^^^^
+UnboundLocalError: cannot access local variable 'reading' where it is not associated with a value
+
+======================================================================
+ERROR: test_unknown (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_unknown)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 332, in test_unknown
+    self.trial("superseded_before_send", source_refresh="unknown")
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 290, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=95))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/experiments/self_model/storage_advisory_presentation_trials.py", line 205, in run
+    await board.update()
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 973, in update
+    ref = await asyncio.to_thread(self.refresh, raw, reader=reader)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 687, in refresh
+    items=pool(self,items,now,cap,reader,recall_window)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/common_workspace.py", line 385, in pool
+    result += self_nominations(board, now)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 395, in nominations
+    row = _current(g)
+          ^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 350, in _current
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-steady-cgroup-20261226.djVWlk/checkout/contrib/pisces-h01/pisces_h01/continuity/self_model.py", line 296, in _fresh_sample
+    with reading(j.control) as db:
+         ^^^^^^^
+UnboundLocalError: cannot access local variable 'reading' where it is not associated with a value
+
+----------------------------------------------------------------------
+Ran 4 tests in 13.953s
+
+FAILED (errors=4)
+Reaped 12 adopted children
+elapsed=14.390 user=7.399 sys=2.772

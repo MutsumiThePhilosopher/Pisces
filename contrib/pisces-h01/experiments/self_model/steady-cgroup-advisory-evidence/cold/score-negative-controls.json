@@ -1,0 +1,20 @@
+{
+  "recovered.calls": {
+    "first_reservation": true,
+    "initial_outcome": false,
+    "real_effect": true,
+    "verified_samples": true
+  },
+  "steady.owner_matches": {
+    "first_reservation": true,
+    "initial_outcome": true,
+    "real_effect": true,
+    "verified_samples": false
+  },
+  "unknown.publications": {
+    "first_reservation": true,
+    "initial_outcome": true,
+    "real_effect": false,
+    "verified_samples": true
+  }
+}

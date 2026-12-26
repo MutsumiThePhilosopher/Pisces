@@ -1,0 +1,11 @@
+test_other_owner (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_other_owner) ... ok
+test_recovered (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_recovered) ... ok
+test_steady (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_steady) ... ok
+test_unknown (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 50.350s
+
+OK
+Reaped 28 adopted children
+elapsed=50.785 user=35.090 sys=11.115
