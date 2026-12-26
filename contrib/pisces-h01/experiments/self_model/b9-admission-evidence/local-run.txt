@@ -1,0 +1,21 @@
+test_ask (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_ask) ... ok
+test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help) ... ok
+test_silent (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_silent) ... ok
+test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant (test_deep_autonomy.WireContract.test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant) ... ok
+test_live_shape_is_exactly_two_hours_at_existing_per_request_limits (test_deep_autonomy.WireContract.test_live_shape_is_exactly_two_hours_at_existing_per_request_limits) ... ok
+test_no_requested_duration_uses_existing_finite_lease (test_deep_autonomy.WireContract.test_no_requested_duration_uses_existing_finite_lease) ... ok
+test_outer_refuses_before_ready_and_at_money_limit (test_deep_autonomy.WireContract.test_outer_refuses_before_ready_and_at_money_limit) ... ok
+test_paired_flash_b9_is_opt_in_and_independently_bounded (test_deep_autonomy.WireContract.test_paired_flash_b9_is_opt_in_and_independently_bounded) ... ok
+test_paired_flash_b9_rejects_mismatched_and_assigned_openings (test_deep_autonomy.WireContract.test_paired_flash_b9_rejects_mismatched_and_assigned_openings) ... ok
+test_session_requires_matching_projection_before_claiming_window (test_deep_autonomy.WireContract.test_session_requires_matching_projection_before_claiming_window) ... ok
+test_trace_can_arrive_between_protocol_frames (test_deep_autonomy.WireContract.test_trace_can_arrive_between_protocol_frames) ... ok
+test_care_is_distinct_from_tool_effects_and_self_regulation (test_monitor_autonomy.AutonomyPanelTests.test_care_is_distinct_from_tool_effects_and_self_regulation) ... ok
+test_mismatched_grant_fails_closed_and_partial_line_is_ignored (test_monitor_autonomy.AutonomyPanelTests.test_mismatched_grant_fails_closed_and_partial_line_is_ignored) ... ok
+test_only_inputs_with_a_presentation_count (test_monitor_autonomy.AutonomyPanelTests.test_only_inputs_with_a_presentation_count) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 39.245s
+
+OK
+Reaped 27 adopted children
+elapsed=39.635 user=29.899 sys=9.576
