@@ -1,0 +1,109 @@
+{
+  "panels": {
+    "clustered/jsonschema/ask": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 174,
+        "eight": 177,
+        "exact": 179,
+        "four": 174,
+        "swap": 131,
+        "unfolded": 177,
+        "zero": 131
+      }
+    },
+    "clustered/jsonschema/idle": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 168,
+        "eight": 175,
+        "exact": 179,
+        "four": 168,
+        "swap": 126,
+        "unfolded": 175,
+        "zero": 131
+      }
+    },
+    "clustered/pydantic/ask": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 150,
+        "eight": 151,
+        "exact": 151,
+        "four": 150,
+        "swap": 103,
+        "unfolded": 151,
+        "zero": 126
+      }
+    },
+    "clustered/pydantic/idle": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 146,
+        "eight": 151,
+        "exact": 151,
+        "four": 146,
+        "swap": 100,
+        "unfolded": 151,
+        "zero": 126
+      }
+    },
+    "overlap/jsonschema/ask": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 242,
+        "eight": 239,
+        "exact": 240,
+        "four": 242,
+        "swap": 149,
+        "unfolded": 239,
+        "zero": 233
+      }
+    },
+    "overlap/jsonschema/idle": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 241,
+        "eight": 238,
+        "exact": 240,
+        "four": 241,
+        "swap": 159,
+        "unfolded": 238,
+        "zero": 233
+      }
+    },
+    "overlap/pydantic/ask": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 303,
+        "eight": 302,
+        "exact": 303,
+        "four": 303,
+        "swap": 194,
+        "unfolded": 302,
+        "zero": 306
+      }
+    },
+    "overlap/pydantic/idle": {
+      "cases": 720,
+      "equal_masks": 720,
+      "outcomes": {
+        "clear": 307,
+        "eight": 309,
+        "exact": 303,
+        "four": 307,
+        "swap": 203,
+        "unfolded": 309,
+        "zero": 306
+      }
+    }
+  },
+  "world_seed_rows": 960
+}

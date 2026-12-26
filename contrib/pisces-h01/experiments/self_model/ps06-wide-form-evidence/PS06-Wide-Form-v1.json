@@ -1,0 +1,21 @@
+{
+  "study": "PS06-Wide-Form-v1",
+  "seeds": [101, 203, 307],
+  "families": ["clustered","overlap"],
+  "engines": ["jsonschema","pydantic"],
+  "pairs_per_cell": 40,
+  "questions_per_case": 3,
+  "ticks": [0,2,4,8],
+  "computations_per_tick": 12,
+  "scenarios": 48,
+  "min_gain": 0.05,
+  "max_base_regression": 0.05,
+  "reject_price": 0.25,
+  "prompt_price": 0.075,
+  "bootstrap_seed": 45098,
+  "bootstrap_draws": 6000,
+  "scope": "Synthetic task forms, 24 public fields, 18 or 22 clause groups, up to four questions before a true local JSON Schema or Pydantic commit. New paired layouts, independently sampled initial values and 64 B receipt states. Compile 48 hypothetical numerical clause masks only from the public layout and encoded past receipts, without accessing saved values or hidden acceptance. Idle before a late tariff and budget query, separate from query-conditioned compute. External I/O, model calls and plaintext reasoning excluded.",
+  "target": "A candidate slate covers a clause if any asked field satisfies a missing premise. A scalar contraction checks a candidate's coverage against the 48 hypothetical failed-clause masks. Twelve contractions per tick. Adaptive search uses shortlisted neighboring slates of three proven current choices plus a fixed global ranking branch. Both visibility and cost affect choice. Persist only numerical slate indices and counts. No extra candidate contractions during read. The separate exact reference enumerates unique legal coverage masks in vectorized chunks, and an independently scored truth witness evaluates adopted actions with real validators.",
+  "controls": "Compare zero-state proxy, wall-clock equivalent with no ticks, four-tick freeze, same-layout midpoint cache swap, midway clear, fixed rank and fixed upper-bound ranking at equal 96 contractions, and explicit eight-layer unfold. Full exact solver is model reference and measured CPU alternative. Fixed and adaptive compute include padding when contractions run out. Static working bytes, peak allocation and elapsed CPU reported separately from contraction counts.",
+  "gates": "For each family, engine and timing, actual success improvement at least .05 with positive pair-bootstrap lower bound and all seed directions positive, independently over zero-step and midpoint. Utility uses the same .05 gain gate. State swap/clear require positive paired difference. Basic unrestricted no more than .05 regression at lower bound. The strict comparison also requires .05 over both fixed equal-operation schedules and exact-budget explicit unfolding, retaining original PS-06 gates. Report exact utility quality and cost separately. No production action or seven-day claim."
+}

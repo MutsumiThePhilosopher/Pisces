@@ -1,0 +1,15 @@
+{
+  "closed_witnesses": 28,
+  "cpu_s": 111.82425099999999,
+  "external_models": 0,
+  "fixed_array_b": 311008,
+  "forecast_wall_s": 104.70924018799997,
+  "forecast_world_seed_count": 960,
+  "gpu": false,
+  "host_peak_kib": 88588,
+  "native_validation_calls": 6272,
+  "persistent_numeric_b": 1160,
+  "seal_wall_s": 5.459633776998089,
+  "wall_s": 111.6450701069989,
+  "worker_peak_kib": 69388
+}

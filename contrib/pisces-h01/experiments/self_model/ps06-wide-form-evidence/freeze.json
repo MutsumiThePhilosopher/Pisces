@@ -1,0 +1,90 @@
+{
+  "code": {
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/harness.py": "cb576bf257fe9e6e555a36c54b09085bd7a6e166014bb1cca97330ba16509798",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/worker.py": "97f5c5ede3ddb4b8e8b7365c9fc7f49b306e6a0af30d2cce952426acf724c0a0",
+    "nc/ni/NI5-DIALOGUE-RELEASE.json": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
+    "nc/ni/PREREG/NI5-Form-Action-v1.json": "bd3a824ad9734fefd1659e305c32cf0885f8d1e5de69bd46ee5e09dfa10088c5",
+    "nc/ni/PREREG/PS06-Wide-Form-v1.json": "0b56eb1d5d8aee0bb60b7296c4311934af2bc381ab740d948a73586b740d4cfe",
+    "nc/ni/ni5_form_action_core.py": "1a07bac87190356e2a80e28db61b4bfd9495edb00e5a2f9e6ed79f0d5b110a4c",
+    "nc/ni/ni5_form_action_sim.py": "d7e9c6acd94cc8a7c17ce31070ba4a4fa650478bee74fe4f66994d911eb6a7d4",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_slot_forecast_data.py": "7d0afa0965c1edfb7360ca3609baf1189c238bad216b036d8b65021953b790a1",
+    "nc/ni/ps06_wide_form.py": "f846388a529bc3083c8301e9a70c15423d8b2f58132eaca2d5758ad926c4cd44",
+    "nc/ni/ps06_wide_form_core.py": "b1a0e800a5d4fcffe1e6458d53c6222759915215cf912fe27b631a34efa518a3",
+    "nc/ni/ps06_wide_form_data.py": "0a0a8671125a79300ea88d11cba4e90faac8ae0098cf347074181ed8434fbc03",
+    "nc/ni/ps06_wide_form_seal.py": "e937166e1fcdd3e0b8d6c140bb95f997f6c6c1d093d058db0d2b8c34c5c40b11",
+    "nc/ni/verify_ps06_wide_form.py": "6b3d1f268235062ad3b04470ebbf2b544dbf6c948e5726f95d6836a2b2653c98"
+  },
+  "config": {
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 45098,
+    "computations_per_tick": 12,
+    "controls": "Compare zero-state proxy, wall-clock equivalent with no ticks, four-tick freeze, same-layout midpoint cache swap, midway clear, fixed rank and fixed upper-bound ranking at equal 96 contractions, and explicit eight-layer unfold. Full exact solver is model reference and measured CPU alternative. Fixed and adaptive compute include padding when contractions run out. Static working bytes, peak allocation and elapsed CPU reported separately from contraction counts.",
+    "engines": [
+      "jsonschema",
+      "pydantic"
+    ],
+    "families": [
+      "clustered",
+      "overlap"
+    ],
+    "gates": "For each family, engine and timing, actual success improvement at least .05 with positive pair-bootstrap lower bound and all seed directions positive, independently over zero-step and midpoint. Utility uses the same .05 gain gate. State swap/clear require positive paired difference. Basic unrestricted no more than .05 regression at lower bound. The strict comparison also requires .05 over both fixed equal-operation schedules and exact-budget explicit unfolding, retaining original PS-06 gates. Report exact utility quality and cost separately. No production action or seven-day claim.",
+    "max_base_regression": 0.05,
+    "min_gain": 0.05,
+    "pairs_per_cell": 40,
+    "prompt_price": 0.075,
+    "questions_per_case": 3,
+    "reject_price": 0.25,
+    "scenarios": 48,
+    "scope": "Synthetic task forms, 24 public fields, 18 or 22 clause groups, up to four questions before a true local JSON Schema or Pydantic commit. New paired layouts, independently sampled initial values and 64 B receipt states. Compile 48 hypothetical numerical clause masks only from the public layout and encoded past receipts, without accessing saved values or hidden acceptance. Idle before a late tariff and budget query, separate from query-conditioned compute. External I/O, model calls and plaintext reasoning excluded.",
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "study": "PS06-Wide-Form-v1",
+    "target": "A candidate slate covers a clause if any asked field satisfies a missing premise. A scalar contraction checks a candidate's coverage against the 48 hypothetical failed-clause masks. Twelve contractions per tick. Adaptive search uses shortlisted neighboring slates of three proven current choices plus a fixed global ranking branch. Both visibility and cost affect choice. Persist only numerical slate indices and counts. No extra candidate contractions during read. The separate exact reference enumerates unique legal coverage masks in vectorized chunks, and an independently scored truth witness evaluates adopted actions with real validators.",
+    "ticks": [
+      0,
+      2,
+      4,
+      8
+    ]
+  },
+  "frozen_ns": 1798295961260156845,
+  "packages": {
+    "jsonschema": {
+      "record_sha256": "1f113120cff470c81deb8a01f01580d17dfd35b03804a5dbd85a2f9aac42f660",
+      "version": "4.26.0"
+    },
+    "jsonschema-specifications": {
+      "record_sha256": "71ae7ef15f19c06751fdc1583680439e9c84c6fce869485b8c3250c5333c1110",
+      "version": "2025.9.1"
+    },
+    "numpy": {
+      "record_sha256": "42a8f08458d3fc698cc77a18680862f9c040843101e17486263a43e9a27619a5",
+      "version": "2.3.5"
+    },
+    "pydantic": {
+      "record_sha256": "beff9fa7872c1697f741f99cf1afa0828a251d148c17183aecb80846d6289411",
+      "version": "2.13.4"
+    },
+    "pydantic-core": {
+      "record_sha256": "a2da61706caae10abe51fed66d8d9a0270f7a80a2fac9243d3d324dc6c912563",
+      "version": "2.46.4"
+    },
+    "referencing": {
+      "record_sha256": "7175675418ce7cdb89553fde693ca30586c6da03b5fabb09748ea182687ed293",
+      "version": "0.37.0"
+    },
+    "rpds-py": {
+      "record_sha256": "c7fcc2bdecf8a453c59730fb9369676dc575994c07741a074eafe968fc33aa76",
+      "version": "2026.6.3"
+    }
+  },
+  "profile": "63763abf7a56ea61f1396ee60fabd44707354ee27b9bfeb28dcfd8c7433c0eb4",
+  "seed_commit": "24a3914d120dbab2be2b838a6321f586171aa5c2af3a25d79b04da6cbb632eb6"
+}

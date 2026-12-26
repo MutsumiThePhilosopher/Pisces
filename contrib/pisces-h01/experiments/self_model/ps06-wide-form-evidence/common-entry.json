@@ -1,0 +1,61 @@
+{
+  "median_ns": {
+    "ask8": 6098880,
+    "fixed_proxy": 3452366,
+    "fixed_upper": 3482769,
+    "full_exact": 3628737,
+    "idle8_one_read": 10810832,
+    "layer8": 5977733
+  },
+  "samples": [
+    {
+      "engine": "jsonschema",
+      "family": "clustered",
+      "ns": {
+        "ask8": 5473523,
+        "fixed_proxy": 3244572,
+        "fixed_upper": 3166701,
+        "full_exact": 3371175,
+        "idle8_one_read": 10114365,
+        "layer8": 5544494
+      }
+    },
+    {
+      "engine": "pydantic",
+      "family": "clustered",
+      "ns": {
+        "ask8": 5784470,
+        "fixed_proxy": 3273701,
+        "fixed_upper": 3325383,
+        "full_exact": 3415404,
+        "idle8_one_read": 10183617,
+        "layer8": 5698637
+      }
+    },
+    {
+      "engine": "jsonschema",
+      "family": "overlap",
+      "ns": {
+        "ask8": 6457526,
+        "fixed_proxy": 3710082,
+        "fixed_upper": 3699560,
+        "full_exact": 3930821,
+        "idle8_one_read": 11438047,
+        "layer8": 6356980
+      }
+    },
+    {
+      "engine": "pydantic",
+      "family": "overlap",
+      "ns": {
+        "ask8": 6413290,
+        "fixed_proxy": 3631032,
+        "fixed_upper": 3640156,
+        "full_exact": 3842071,
+        "idle8_one_read": 12112268,
+        "layer8": 6256830
+      }
+    }
+  ],
+  "scope": "CPU time starting from identical precompiled numeric state, includes current geometry"
+}
