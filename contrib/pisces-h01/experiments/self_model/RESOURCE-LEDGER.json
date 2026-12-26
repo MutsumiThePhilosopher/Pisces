@@ -1,0 +1,100 @@
+{
+  "actual_billed_microcurrency": 0,
+  "external_model_requests": 0,
+  "maximum_concurrent_native_suites": 2,
+  "platform": "isolated local CPU",
+  "runs": [
+    {
+      "commit": "9a54f67",
+      "count": 16,
+      "outcome": "PASS",
+      "run": "initial primary panel",
+      "system_cpu_seconds": 28.408,
+      "user_cpu_seconds": 85.216,
+      "wall_seconds": 131.631
+    },
+    {
+      "commit": "9a54f67",
+      "count": 16,
+      "outcome": "PASS",
+      "run": "initial cold panel",
+      "system_cpu_seconds": 27.99,
+      "user_cpu_seconds": 84.237,
+      "wall_seconds": 131.976
+    },
+    {
+      "commit": "eec38a4",
+      "count": 16,
+      "outcome": "PASS",
+      "run": "cold after donor updates",
+      "system_cpu_seconds": 31.076,
+      "user_cpu_seconds": 88.119,
+      "wall_seconds": 136.919
+    },
+    {
+      "commit": "3a53702",
+      "count": 16,
+      "outcome": "PASS",
+      "run": "standalone bundle panel",
+      "system_cpu_seconds": 32.12,
+      "user_cpu_seconds": 90.423,
+      "wall_seconds": 142.442
+    },
+    {
+      "commit": "3a53702",
+      "count": 6,
+      "outcome": "PASS",
+      "run": "standalone H02 compatibility",
+      "system_cpu_seconds": 6.295,
+      "user_cpu_seconds": 17.409,
+      "wall_seconds": 23.84
+    },
+    {
+      "commit": "dda37bd",
+      "count": 10,
+      "outcome": "PASS",
+      "run": "fixed NI-5 and other native features",
+      "system_cpu_seconds": 53.137,
+      "user_cpu_seconds": 158.593,
+      "wall_seconds": 218.673
+    },
+    {
+      "commit": "eec38a4",
+      "count": 68,
+      "outcome": "FAILED",
+      "run": "scope campaign with legacy fingerprint fixture finding",
+      "system_cpu_seconds": 82.196,
+      "user_cpu_seconds": 242.514,
+      "wall_seconds": 331.668
+    },
+    {
+      "commit": "ed263d1",
+      "count": 3,
+      "outcome": "PASS",
+      "run": "final shared self model and NI-5",
+      "system_cpu_seconds": 11.204,
+      "user_cpu_seconds": 33.71,
+      "wall_seconds": 46.783
+    },
+    {
+      "commit": "ed263d1",
+      "count": 21,
+      "outcome": "PASS",
+      "run": "final donor and grant regression",
+      "system_cpu_seconds": 13.496,
+      "user_cpu_seconds": 47.538,
+      "wall_seconds": 65.426
+    }
+  ],
+  "schema": "pisces.self-model.resources/1",
+  "third_line_pa01": {
+    "confirmed": true,
+    "output_bytes": 28,
+    "persistent_bytes": 65536,
+    "probe_bytes": 4096,
+    "system_cpu_seconds": 2.094,
+    "user_cpu_seconds": 47.331,
+    "wall_seconds": 49.953,
+    "worlds": 816
+  }
+}

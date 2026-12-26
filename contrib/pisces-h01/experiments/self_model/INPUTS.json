@@ -1,0 +1,50 @@
+{
+  "branch": "codex/pisces-ni5-shadow",
+  "candidate": "ed263d1d546f169469f98070ab2b2f761f742682",
+  "donor_and_joint_regression": "eec38a49b3cd035c0d02ded4191a1d58fad89875",
+  "donor_upload_sha256": {
+    "D7.zip": "d7f899b0c81a452d85fb3ee94cbb6ddecd23ede0e751cd44db57e4fd6324f1e1",
+    "donor-a.zip": "cddf57a0f80ac6c6b7f58893e386e0f4b556b73bab7aaa37435d12288b26cbf4",
+    "pa01-intake/PA01.zip": "7d7dbc61b238e382d022d325f85e5dc405ff17bd7897da96f1e1b33a7ce1f8a5",
+    "pricing.zip": "b36efd20da4f1bfc692d62252b6f33dc5ed6c50362f6ac8002f169326e1bf51e"
+  },
+  "fixed_ni5_and_desktop_regression": "dda37bde22226c6e11268d5fe2eb19d21459cc77",
+  "ni5": {
+    "original_examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
+    "public_release_sha256": "5b1ad27f0f6b76041173315ccf619763155b5d4d14661b5aed9bbc6e725e1676",
+    "source_lock": "../three_line_integration/SUSTAINED-INPUTS.json"
+  },
+  "pa01_verified_sha256": "a1230e31ffda987f90f06051be0260221b9a537277ab5601e1ce0f38ba2aa9e9",
+  "panel_prior_repeat": "9a54f6717e651452cb2517673eb1f6465415948c",
+  "peer_pa_sg_frozen_zip_sha256": "46b9b882937fbdd9dca626ab1a55ab0f3abdab27a7a9ee7ba7cc9f4ea833a47a",
+  "previous_integration": "b6dad23ddc1487442e458dc00fb3848c26559d2b",
+  "research_status": {
+    "actual_model": "NOT_RUN",
+    "formal_a_to_e": "NOT_RUN",
+    "formal_cwm": "NOT_RUN",
+    "neoshoko": "NOT_RUN",
+    "seven_day": "NOT_RUN"
+  },
+  "runtime": {
+    "chromium": "156.0.8078.79",
+    "external_provider_calls": 0,
+    "libseccomp2": "2.6.0-2",
+    "max_concurrent_test_suites": 2,
+    "numpy": "2.3.5",
+    "playwright": "1.62.0",
+    "pyte": "0.8.2",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "runtime_code": "3a53702133e900df6ace4453bbc24eb1dd938fc5",
+  "schema": "pisces.self-model.inputs/1",
+  "sources_sha256": {
+    "boundary-protocol.json": "fce63cede61b44cd6b70053d2efb1020e5f9c1cbd98a235306c1a1a695b90ebc",
+    "paired_self_ni5.py": "68da25ee2401ee18e24fd5d784213db43836215fb8478c92b41714f4a6779520",
+    "protocol.json": "6a3e995677cbf8e725ee68e8615b5e2403a8aac0cd783cd6fdb37f83874a1517",
+    "recovery-protocol.json": "832c951b9ec47fb95c5d7ff7b6175f7fd2d8678e2223507907a2aaca8866adc1",
+    "replay.py": "9a6b2a0b2c78926857521d158ce976d1a8f2fe3c37b4c214756e4393c493cdf6",
+    "score.py": "3a0a79fcb5d831a21244b8eca3ff80704ab2e3be37d7ac66fff740c5409c84e9",
+    "verify.sh": "56ec23256ba58854f2d88530b6cd53cb4d9774545e395c995fa025c2bd8b317c"
+  }
+}
