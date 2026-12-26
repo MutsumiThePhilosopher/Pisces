@@ -1,0 +1,11 @@
+test_warm_numeric_state_then_revoked_feedback_cold (test_h02_warm_view.H02WarmView.test_warm_numeric_state_then_revoked_feedback_cold) ... ok
+test_persistent_codex_numeric_warm_then_workset_revision_cold (test_h02_warm_view.H02WarmView.test_persistent_codex_numeric_warm_then_workset_revision_cold) ... ok
+test_failed_worker_keeps_live_file (experiments.self_model.file_publication_trials.FilePublicationTrials.test_failed_worker_keeps_live_file) ... ok
+test_publication_readbacks_and_scope (experiments.self_model.file_publication_trials.FilePublicationTrials.test_publication_readbacks_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 28.528s
+
+OK
+Reaped 12 adopted children
+elapsed=29.056 user=21.225 sys=6.641

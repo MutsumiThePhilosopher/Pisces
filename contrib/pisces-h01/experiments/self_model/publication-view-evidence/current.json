@@ -1,0 +1,27 @@
+{
+  "arms": {
+    "full": {
+      "actual_request_publication": true,
+      "fixture_calls": 2,
+      "old_part_live_after_revocation": false,
+      "ordinary_tick_kept_lineage": true,
+      "own_request_publications": 2,
+      "real_model_calls": 0,
+      "role_revocation_blocked": true,
+      "unauthorized_publications": 0
+    },
+    "no_interoception": {
+      "actual_request_publication": false,
+      "fixture_calls": 2,
+      "old_part_live_after_revocation": false,
+      "ordinary_tick_kept_lineage": true,
+      "own_request_publications": 0,
+      "real_model_calls": 0,
+      "role_revocation_blocked": true,
+      "unauthorized_publications": 0
+    }
+  },
+  "failures": [],
+  "real_model_calls": 0,
+  "status": "PASS"
+}

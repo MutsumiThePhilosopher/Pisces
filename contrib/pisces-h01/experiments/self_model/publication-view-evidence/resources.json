@@ -1,0 +1,94 @@
+{
+  "baseline_fixture_commit": "317c926a888f6db016aef929062fd3d1ba636da7",
+  "code_commit": "4127b85562a599fc81b89926312e90a303d2a53f",
+  "environment": {
+    "isolated_tmpfs_bytes": 100663296,
+    "python": "3.12.14"
+  },
+  "external_provider_cost_cny": 0,
+  "initial_fixture_diagnostic": "b88da11d9757191f5763371ae547e767e3e37601a519dbcb8b16b97a0082f752",
+  "native_runs": {
+    "baseline-reviewed": {
+      "system_s": 5.927,
+      "user_s": 19.974,
+      "wall_s": 28.453
+    },
+    "current": {
+      "system_s": 6.384,
+      "user_s": 20.967,
+      "wall_s": 30.504
+    },
+    "public-cold": {
+      "system_s": 6.307,
+      "user_s": 21.146,
+      "wall_s": 30.67
+    },
+    "regression": {
+      "system_s": 6.641,
+      "user_s": 21.225,
+      "wall_s": 29.056
+    }
+  },
+  "ni2_replacement": {
+    "assessment": {
+      "system_s": 1.956,
+      "user_s": 61.62,
+      "wall_s": 63.724
+    },
+    "byte_identical_sha256": {
+      "verified.json": "75438bde6bd92bbf5c58fd7ce13ea9ff5d5df3ad9c90d6121548ff98ab785250",
+      "worlds.jsonl.gz": "51c40e0c2ed30a34fa26b3db25fdce14eb0c31ad90ee2c3083d8fc926a9557a8"
+    },
+    "drive_archive_sha256": "97413072e73e15a527ba74228179a2eefb37c6f0b49746993fe5fc611f7b358d",
+    "first_probe_gates": {
+      "arithmetic_turnover": [
+        3,
+        3
+      ],
+      "literal_noninferiority": [
+        1,
+        3
+      ]
+    },
+    "freeze": {
+      "system_s": 0.181,
+      "user_s": 0.708,
+      "wall_s": 0.889
+    },
+    "groups": 36,
+    "learned_vs_arithmetic_first_probe_pp": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "real_seven_day": "NOT_RUN",
+    "sealed_reads": 9,
+    "worlds": 432
+  },
+  "real_model_calls": 0,
+  "runs": {
+    "baseline-reviewed": {
+      "resources.txt": "a18ef0bbda875fee308909f4d848898b51961024545b9119f539e10cbe65d2c3",
+      "score-initial.json": "390c9ebf4cd5715e289fc45dcfcc933b39d5d58b5b742142a0b4f170c497f559",
+      "score.json": "e484ec1ea6ec7bb9e1cdee7ab5aa659b9daddd24c839c4d0d7d50e82b9a88f3d",
+      "views.jsonl": "33d2c8216ef88392bcb6bbb05788c4571bbd9acc6cf2428db38388b5a022aefb"
+    },
+    "current": {
+      "resources.txt": "5edc8fe14b8b3a697c2202a3b38224e35170fc0d82720a2eba30d6515eed7da0",
+      "score-initial.json": "caab4132beb5cd00fc4c2c722d1f085a031164e7999d60730a95cf5f74f9b821",
+      "score.json": "433b705e9c6332eda9695f1861ddaf5e712bd0db5de0e959609d0ffe08a56eca",
+      "views.jsonl": "1c69b44d00fa3995042c23c993bd830a862b4390504cf64a9440517ab8abd2a8"
+    },
+    "public-cold": {
+      "resources.txt": "deb963775fd1bb663b191e1a4b5d3b3a7180c35ab9db28f1f2f2c66b1653066b",
+      "score-initial.json": "caab4132beb5cd00fc4c2c722d1f085a031164e7999d60730a95cf5f74f9b821",
+      "score.json": "433b705e9c6332eda9695f1861ddaf5e712bd0db5de0e959609d0ffe08a56eca",
+      "views.jsonl": "41b7476d2a75ea1bc9db10337a64ac22cc9f8156a429915f1a6d9e9b383c2711"
+    },
+    "regression": {
+      "resources.txt": "578905a807f86d53488143d75df1490ae1d2847f5f3d59680267b20f33db2722",
+      "views.jsonl": "b83d3afff9408cf59125b7e48142908eab3f3fdc49f83b93d7e64f556b7d7ee3"
+    }
+  },
+  "scorer_commit": "de089901d40b7701acc522e5b87306ad5c4978af"
+}
