@@ -1,0 +1,21 @@
+{
+  "study": "NI5-Form-Action-v1",
+  "seeds": [101, 203, 307],
+  "pairs_per_cell": 96,
+  "seed_commitment_domain": "pisces.ni5.form-action",
+  "counts_to_availability": [0.28, 0.68, 0.78, 2.4],
+  "request_threshold": 0.095,
+  "ask_penalty": 0.075,
+  "invalid_penalty": 0.25,
+  "bootstrap_draws": 6000,
+  "bootstrap_seed": 201948,
+  "min_success_gain": 0.06,
+  "min_utility_gain": 0.04,
+  "exact_utility_margin": 0.025,
+  "scope": "Synthetic interpersonal simulation with actual local JSON Schema Draft 2020-12 and Pydantic typed validation. Eight engine x family cells. The two members of each pair share identical current schema, keys, clauses, prices, and query bytes but independently sample previous individual history and saved values. Every hidden form has an initial feasible completion within two prompts and at least one requirement initially missing. One scoring row per independent pair per seed. No real service receives any form or follow-up.",
+  "family_scope": "Layout: randomized singleton required fields with quantity and choice values. Alternative: overlapping OR groups plus singleton requirements. Objects: new anonymous objects with overlapping clauses and new switch and patterned label types. Revoked: identical dense object rule family, observed history originates from an independent simulated archived state.",
+  "interface": "Reuse old NI-5 writer 4 x 16 B and eight-step residual readout, unchanged projected geometry, convert estimated recent/older observed user offers to chance of presence by fixed formula. No fitting or tuning on the reserved worlds. Exact control receives padded 64 B count receipt and uses same transform. Closed process sees public slot cues and only archived numeric page, no transcript, live field values, old identifier lookup or model API. An external deterministic action selector sees clause structure, public costs and closed scores. Closed readout is read-only.",
+  "comparisons": "Correct residual versus shared-architecture off, exact-current-schema swap, zero, archived first-half freeze, coordinate shuffle, original raw projection, and literal 64 B receipt. Exact two-prompt feasibility and available fields are scoring witnesses only. No validator feedback before commit: choose at most two asks, simulate contacting a deterministic local answer oracle, then call native validation once. Store a local journal receipt digest only upon valid submit.",
+  "settlement": "All action traces and numeric forecasts locked before loading native validators or using hidden values for action settlement. Independently reconstruct full native document and check opposite backend and pure clause truth for accepted/rejected and redundant asks. Measure success, ask count, invalid commits attempted, and per-form utility, success minus 0.075 per ask price unit and 0.25 per invalid submit. Publishing only code, seed, aggregate, provenance and digests.",
+  "acceptance": "Original same-current comparisons via gains for success >=0.06 and utility >=0.04 over off and swap separately, lower paired 95% bound >0, all fixed seeds direction positive, off equals zero. Six stable cells per-family per-engine to report strict cross-world behavior in these synthetic forms. Compare utility vs exact -0.025 noninferiority as separate gate. A prior-independent revoked cell must not pass the stable gate to support causal specificity; report separately. PS-06 strict, original NI-5/PA human dialogue and true 7-day deployment separate."
+}

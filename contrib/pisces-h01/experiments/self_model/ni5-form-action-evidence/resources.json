@@ -1,0 +1,17 @@
+{
+  "closed_batches": 288,
+  "comparison_batch_state_b": 6144,
+  "cpu_s": 46.742396,
+  "external_calls": 0,
+  "forecast_wall_s": 43.67876193700067,
+  "foreground_validation_calls": 36864,
+  "gpu": false,
+  "native_validation_wall_s": 3.834213683003327,
+  "numeric_bridge_params_b": 16,
+  "peak_host_kib": 145772,
+  "peak_worker_kib": 65516,
+  "persistent_history_b": 64,
+  "query_b": 45312,
+  "readout_b": 12288,
+  "total_wall_s": 47.51297505800176
+}
