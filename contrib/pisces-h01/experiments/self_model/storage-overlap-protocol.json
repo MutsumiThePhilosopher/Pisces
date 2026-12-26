@@ -1,0 +1,7 @@
+{
+  "baseline": "35165a09f3a4a55076a3798c5d85434c8717dc2a",
+  "condition": "Two native tasks produce independent ENOSPC receipts under one grant, with overlapping evidence windows. Native effects are serialized by the existing broker. An unrelated task and same-thread responder are scope controls.",
+  "freshness": "At the next signed H02 tick, remove the older refusal while retaining the newer one. Revocation invalidates an already compiled proof.",
+  "arms": {"full": [true, true], "disabled": [false, false]},
+  "thresholds": {"reads_per_task": 1, "effects_after_stop": 0, "new_model_calls": 0}
+}
