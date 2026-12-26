@@ -1,0 +1,7 @@
+{
+  "baseline": "eec7dc477eb83c7b88206193faa635b1fb42fa66",
+  "scope": "Injected owner wall-clock correction, independent monotonic time, actual statvfs and df in disposable Linux tmpfs. No system clock or public instance changes.",
+  "schedule": ["initial_roomy", "pressure_during_cooldown", "wall_rollback_under_pressure", "released_during_cooldown", "released_after_interval"],
+  "rollback_intervals": 2,
+  "requirements": "Keep an ordinary nonnegative cooldown cached. On a backward wall correction, immediately replace the future-dated sample with a newly signed sample from this owner, use that evidence in H02, and nominate storage_margin through the existing H03 board. Once this sample has aged through a normal interval, observe released storage even while the old wall time is still ahead. Keep the grant and the single Journal, zero model calls, zero actions and no new effect after operator stop."
+}
