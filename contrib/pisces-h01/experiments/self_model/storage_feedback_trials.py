@@ -26,6 +26,14 @@ def storage_proof(wire):
     return continuity(wire).get("h02_state", {}).get("self_snapshot", {}).get("storage_refusal")
 
 
+def preview(gate, subject, role="monolith"):
+    invocation = invoke(subject, role=role)
+    gate.sessions.check("codex", role, {"synthetic"})
+    policy = gate.sessions.policy("codex", invocation)
+    binding = gate.sessions.new(subject, role, "codex", 1, policy=policy)
+    return gate.compiler.compile(invocation, binding, uuid4(), gate.ledger.remaining())[0]
+
+
 class StorageFeedbackTrials(FilePublicationFixture):
     settings = dict(max_probe_bytes=PROTOCOL["payload_bytes"])
 
@@ -49,13 +57,6 @@ class StorageFeedbackTrials(FilePublicationFixture):
                 owner = (journal.boot, journal.epoch, journal.grant)
                 other = Threads(journal).open("Unrelated synthetic task")
                 allowed = {"synthetic"}
-
-                def compile_only(subject, role="monolith"):
-                    invocation = invoke(subject, role=role)
-                    gate.sessions.check("codex", role, allowed)
-                    policy = gate.sessions.policy("codex", invocation)
-                    binding = gate.sessions.new(subject, role, "codex", 1, policy=policy)
-                    return gate.compiler.compile(invocation, binding, uuid4(), gate.ledger.remaining())[0]
 
                 sent = False
 
@@ -82,11 +83,11 @@ class StorageFeedbackTrials(FilePublicationFixture):
                     refs = parents(journal.events[cursor.ref], journal.detail(cursor.ref))
                     signed_source = ((cursor.data.get("self_model") or {}).get("storage_refusal") == first["ref"]
                                      and first["ref"] in refs)
-                    packet = compile_only(thread)
+                    packet = preview(gate, thread)
                     part = next(p for p in packet.manifest["included"] if p["kind"] == "h02_state")
                     preflight_live = live(gate, part, thread, allowed, before_dispatch=True)
-                    outside = storage_proof(compile_only(other).validate(provider.profile))
-                    responder = storage_proof(compile_only(thread, "responder").validate(provider.profile))
+                    outside = storage_proof(preview(gate, other).validate(provider.profile))
+                    responder = storage_proof(preview(gate, thread, "responder").validate(provider.profile))
                     observed = []
 
                     async def continue_task(packet, _activity, wire):

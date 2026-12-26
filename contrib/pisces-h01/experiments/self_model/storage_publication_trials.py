@@ -21,17 +21,18 @@ from .storage_pressure_trials import filesystem
 from .worker_memory_trials import terminal
 
 
-def watch_publication(fixture, exhausted):
+def watch_publication(fixture, exhausted, *, destination=None):
     """Fill the isolated filesystem only during destination preparation."""
+    destination = destination or fixture.target
     ballast = fixture.home / "operator-allocation"
-    fixture.assertEqual(ballast.parent.stat().st_dev, fixture.target.parent.stat().st_dev)
+    fixture.assertEqual(ballast.parent.stat().st_dev, destination.parent.stat().st_dev)
     reached = []
     kernel = dict(errno=None, free_bytes=None)
     original = Stage.publish
 
     def run_publication(stage, plan, fence, **kwargs):
         target = stage.c.identity / plan.key
-        if target != fixture.target:
+        if target != destination:
             return original(stage, plan, fence, **kwargs)
         reached.append(plan.key)
         if not exhausted:
