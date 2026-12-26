@@ -16,9 +16,9 @@ from test_workspace import continuity
 from pisces_h01 import budget, events, soma
 from pisces_h01.codec import Rejected
 from pisces_h01.soma_cgroup import METRICS as CGROUP_SENSORS
-from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.cognitiond import Cognition, needs_reconciliation
 from pisces_h01.continuity.dynamics_soma import observed
-from pisces_h01.continuity.journal import replay
+from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.self_model import CGROUP_HEADROOM, CGROUP_MARGIN, elected_regulation
 from pisces_h01.continuity.stage import verified_publication
@@ -35,7 +35,7 @@ class AdvisoryFixture(ResearchFixture):
     notice_kind = "storage_margin"
     wall_correction = False
 
-    def trial(self, arm, *, reelection=None):
+    def trial(self, arm, *, reelection=None, check_stop_settlement=False):
         self.assertEqual({name for _, name in socket.if_nameindex()}, {"lo"})
         fs = filesystem(self.native.work)
         self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", LIMITS["capacity_bytes"]))
@@ -51,6 +51,7 @@ class AdvisoryFixture(ResearchFixture):
         simulated = self.notice_kind == CGROUP_MARGIN
         interval = 1000 * self.control.cfg["sample_interval_seconds"]
         before_reelection = reelection is not None and arm == "superseded_before_send"
+        stop_reason = {"scoped_stop": "stop", "scoped_pause": "pause"}.get(reelection)
 
         async def run():
             scoped = bool(reelection and reelection.startswith("scoped"))
@@ -142,7 +143,7 @@ class AdvisoryFixture(ResearchFixture):
                     refresh = dict(previous=previous.ref, current=current.ref, advisory=advisory,
                                    selected_before=previous.data["selected"], selected_after=current.data["selected"],
                                    advisory_current=bool(elected_regulation(board)), scoped=scoped)
-                    if reelection == "scoped_stop":
+                    if stop_reason:
                         refreshed.set()
                         await release_response.wait()
 
@@ -184,12 +185,12 @@ class AdvisoryFixture(ResearchFixture):
                     self.assertEqual(elected.data["content"]["data"]["sample"], lower["ref"])
                     provider.respond = respond
                     with patch.object(budget, "reserve_packet", mirrored):
-                        if reelection == "scoped_stop":
+                        if stop_reason:
                             task = asyncio.create_task(host.step(thread))
                             try:
                                 await until(lambda: refreshed.is_set() or task.done(), seconds=10)
                                 self.assertTrue(refreshed.is_set())
-                                await gate.control("stop", "monolith")
+                                await gate.control(stop_reason, "monolith" if stop_reason == "stop" else None)
                                 stopped_before_response = bool(gate.controls.status("monolith"))
                             finally:
                                 release_response.set()
@@ -246,6 +247,19 @@ class AdvisoryFixture(ResearchFixture):
                         evidence.update(permits_used=gate.ledger.report()["used"],
                                         mirror_permits_used=budget.snapshot(self.control.directory)["calls_used"],
                                         thread=thread, resumed=resumed)
+                    if check_stop_settlement:
+                        cold = Journal(self.control, clock=self.clock, monotonic=time.monotonic)
+                        cold.refresh()
+                        terminal = cold.get("unit", request, required=True)
+                        control_ref = next(ref for ref in reversed(cold.order)
+                                           if cold.events[ref]["kind"] == "runtime.control")
+                        receipt = {k: terminal.data["receipt"][k] for k in (
+                            "reason", "calls", "usage", "activity_hash", "harness_end", "remote_end")}
+                        evidence["cold_stop"] = dict(
+                            control=gate.controls.status("monolith"), control_ref=control_ref,
+                            control_precedes_terminal=cold.events[control_ref]["seq"] < cold.events[terminal.ref]["seq"],
+                            terminal_kind=cold.events[terminal.ref]["kind"], receipt=receipt,
+                            replay_matches=cold.checksum() == j.checksum(), needs_reconciliation=needs_reconciliation(cold))
                     write(evidence)
         asyncio.run(asyncio.wait_for(run(), timeout=95))
 
@@ -293,3 +307,13 @@ class ClockRollbackAdvisoryUnsent(AdvisoryFixture):
 
     def test_scoped_stop(self):
         self.trial("superseded_before_send", reelection="scoped_stop")
+
+
+class LocalStopSettlement(AdvisoryFixture):
+    wall_correction = True
+
+    def test_role_stop(self):
+        self.trial("superseded_before_send", reelection="scoped_stop", check_stop_settlement=True)
+
+    def test_owner_pause(self):
+        self.trial("superseded_before_send", reelection="scoped_pause", check_stop_settlement=True)
