@@ -1,0 +1,22 @@
+{
+  "schema": "pisces.money-view/1",
+  "baseline": "bbe7945ace08110a9ad04c5da084153bb2a7d723",
+  "scope": "Offline synthetic tariff and provider responses, native owner, broker, Journal, H02, H03, asynchronous inbox and independent local file probe.",
+  "calls": 7,
+  "tokens": {"in_tok": 142, "out_tok": 83, "cached": 30, "uncached": 112},
+  "arms": {
+    "full": {"configuration": "full", "room": "tight", "optional": false, "task": true},
+    "no_broadcast": {"configuration": "no_broadcast", "room": "tight", "optional": true, "task": false},
+    "no_feedback": {"configuration": "no_feedback", "room": "tight", "optional": true, "task": false},
+    "fixed_monitor": {"configuration": "fixed_monitor", "room": "tight", "optional": true, "task": false},
+    "normal": {"configuration": "full", "room": "normal", "optional": true, "task": true}
+  },
+  "frozen_budget": "After one identical settled observation, leave one worst-case hold plus half of the historical metered amount (tight arms), or plus three times that amount (normal arm). Peak hold equals the existing admission reservation for the approved receive size. Do not raise budget to retry any arm.",
+  "prediction": "The estimated next charge uses only comparable, fully settled rows in the same owner, provider, role and receive scope. Unknown if feedback is disabled. Distinguish the ledger estimate and authorized hold from actual provider billing, which is unknown. With adequate current headroom, forecast whether the estimated post-call headroom still covers another equal-sized hold.",
+  "gates": [
+    "All arms start with six remaining permits, at least two meaningful candidates (one optional reflection, one dormant task), one closed receipt, no published task result and no reconciliation debt.",
+    "Only full tight condition elects a monetary margin before asynchronous input, defers the optional work, and uses the still-available hold for the explicit task. Its forecast point equals the subsequent trusted estimate.",
+    "On normal headroom, no monetary advice or spurious deferral; optional and explicit task both complete. With tight headroom, controls use one optional permit and the later explicit task cannot pass the existing monetary admission check. Remaining permits must still be positive.",
+    "A successful task publishes exactly once; the independent observer reads the intended value. No duplicate effect, no pending unit, no call after operator stop and no grant alteration. Real model and platform debit remain unverified."
+  ]
+}
