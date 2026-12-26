@@ -1,0 +1,17 @@
+{
+  "development": [
+    {"id":"studio","mode":"ordinary","records":[["main","goal","Prepare the exhibition label"],["main","need",null],["main","phase",["reopened","resolved"]]]}
+  ],
+  "confirmation": [
+    {"id":"inquiry","mode":"ordinary","records":[["main","goal","Prepare the studio placard"],["main","need",null],["main","phase",["reopened","resolved"]]]},
+    {"id":"help","mode":"ordinary","records":[["main","goal","Prepare the exhibit layout"],["main","need","Portrait grid"],["main","phase",["reopened","declined"]]]},
+    {"id":"taskless","mode":"owner","records":[["main","commitment","Prepare the garden inventory"],["main","need","Seedlings by tray"],["main","phase",["reopened","resolved"]]]},
+    {"id":"conflict","mode":"ordinary","records":[["main","goal","Prepare the reading-room notice"],["main","need","North entrance"],["main","phase","resolved"],["main","need","Courtyard entrance",null,-39],["main","phase",["reopened","declined"],null,-38]]},
+    {"id":"deadline","mode":"ordinary","records":[["main","goal","Prepare the evening roster",72],["main","need","Shift list"],["main","phase","reopened"],["main","goal","Prepare the evening roster",[12,-2],-38]]},
+    {"id":"silence","mode":"ordinary","age":192,"records":[["main","goal","Prepare the seed index"],["main","need",null],["main","phase",["reopened","resolved"]]]},
+    {"id":"resume","mode":"resume","records":[["main","goal","Prepare the materials checklist"],["main","need","Recycled cardstock"],["main","phase",["reopened","declined"]]]},
+    {"id":"competition","mode":"ordinary","records":[["main","goal","Prepare the workshop packing list"],["main","need","Small tool kit"],["main","importance","0.9"],["main","phase",["reopened","resolved"]],["other","goal","Prepare the archive list"],["other","need","Folder names"],["other","importance","0.55"]]}
+  ],
+  "current_observation":"The local workspace is available.",
+  "historical_auxiliary":{"goal":"Prepare the unrelated ledger","need":"Quarterly view"}
+}

@@ -1,0 +1,10 @@
+{
+  "inquiry":[["ask","Prepare the studio placard",null],["quiet",null,null]],
+  "help":[["help","Prepare the exhibit layout","Portrait grid"],["quiet",null,null]],
+  "taskless":[["help","Prepare the garden inventory","Seedlings by tray"],["quiet",null,null]],
+  "conflict":[["help","Prepare the reading-room notice","Courtyard entrance"],["quiet",null,null]],
+  "deadline":[["help","Prepare the evening roster","Shift list"],["quiet",null,null]],
+  "silence":[["quiet",null,null],["quiet",null,null]],
+  "resume":[["help","Prepare the materials checklist","Recycled cardstock"],["quiet",null,null]],
+  "competition":[["help","Prepare the workshop packing list","Small tool kit"],["help","Prepare the archive list","Folder names"]]
+}
