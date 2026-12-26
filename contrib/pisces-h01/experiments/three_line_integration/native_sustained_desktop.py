@@ -76,7 +76,7 @@ class SustainedDesktop(AsyncCase):
                 async with self.env(**cfg) as (journal, thread, gate, provider):
                     threads = Threads(journal)
                     epoch = journal.epoch
-                    candidates = [threads.open(topic, delta={"goal": topic} if self.body_recovery else None)
+                    candidates = [threads.open(topic, delta={"note": topic} if self.body_recovery else None)
                                   for topic in ("Read the gauge", "Review a note")]
                     for candidate in candidates:
                         threads.transition(candidate, 1, "dormant", "awaiting_input")
