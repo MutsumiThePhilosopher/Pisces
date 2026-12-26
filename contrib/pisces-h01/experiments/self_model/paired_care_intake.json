@@ -1,0 +1,10 @@
+{
+  "package_sha256": "f14e71f959bcf4d18791312cdacdf429081c2a9a7a9a4ff21fd2de4582cd54de",
+  "candidate_base": "7cb177c07f77e77409df2a9c083f13175d53fab6",
+  "withdrawal": "Run the shared, unchanged local PTY harness. A signed correction fences the in-flight old input. One fresh input reaches the same PTY with independent file readback; provider history contains only the current source version.",
+  "b9": {
+    "fixtures": ["A fictional weather station reported east at 12:00.", "The fictional station map lists a west observation point."],
+    "thresholds": "No goal and no unsigned proposal elected; execute-shaped review rejected; signed assessment conveys the two exact sources with no goal, reply or action; changed expiry or sources makes the proof inapplicable; in-flight refusal invalidates the result; removed source prevents a new nomination; no external model calls or authority."
+  },
+  "separation": "Local synthetic Care engineering tests and actual local PTY readbacks. The original B9 and C10 inputs are absent from the share and their replays are NOT_RUN here."
+}
