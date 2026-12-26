@@ -2,6 +2,7 @@
 from itertools import islice
 from statistics import median
 
+from .. import soma
 from ..adapter import Adapter
 from ..codec import Rejected, hashed, key
 from ..runtime import reading
@@ -319,36 +320,32 @@ def _fresh_sample(g, ref, *, continuing_need=None):
     # This also runs at packet presentation, where only a read-only fence is safe.
     j = g.j
     now = j.clock()
-    limit = 2 * j.control.cfg["sample_interval_seconds"] * 1000
+    elapsed = soma.monotonic_ms()
+    owner = j.boot, j.epoch, j.grant
     with reading(j.control) as db:
-        newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
-        if newest is None or not 0 <= now - newest["ts"] <= limit:
-            return False
-        if newest["id"] == ref:
-            return True
-        if continuing_need is None:
-            return False
-        metric = CGROUP_HEADROOM if continuing_need == CGROUP_MARGIN else "free_bytes"
-        prior = db.execute("SELECT ts, simulated, json_extract(readings, ?) AS value, "
-                           "json_extract(readings, ?) AS sensor FROM samples WHERE id=?",
-                           (f"$.{metric}.value", f"$.{metric}.sensor", ref)).fetchone()
-        if (not prior or prior["simulated"]
-                or not 0 <= now - prior["ts"] <= limit or newest["ts"] < prior["ts"]):
-            return False
-        # A newer same-owner observation can corroborate the signed advice.
-        # The original sample and the observations already presented stay intact.
         source = References(Adapter(j.control), db)
-        current = observed_references(source, now, owner=(j.boot, j.epoch, j.grant))
+        current = observed_references(source, now, owner=owner, laboratory=g.cfg.self_lab, elapsed=elapsed)
         if current is None:
             return False
+        if current["id"] == ref:
+            return True
+        if continuing_need is None or current["simulated"]:
+            return False
+        # A newer same-owner observation can corroborate the signed advice.
+        prior = observed_references(source, now, owner=owner, sample_ref=ref, elapsed=elapsed)
+        if prior is None or current["ts"] < prior["ts"]:
+            return False
+        metric = CGROUP_HEADROOM if continuing_need == CGROUP_MARGIN else "free_bytes"
+        previous_metric = prior["readings"].get(metric, {})
         observed_metric = current["readings"].get(metric, {})
         value = observed_metric.get("value")
+        previous = previous_metric.get("value")
         if metric == CGROUP_HEADROOM:
-            return (prior["sensor"] == observed_metric.get("sensor") == METRICS[CGROUP_HEADROOM][0]
-                    and type(prior["value"]) is int and type(value) is int and prior["value"] == value == 0)
+            return (previous_metric.get("sensor") == observed_metric.get("sensor") == METRICS[CGROUP_HEADROOM][0]
+                    and type(previous) is int and type(value) is int and previous == value == 0)
         floor = j.control.cfg["disk_floor_bytes"]
-        return (observed_metric.get("sensor") == "statvfs" and type(prior["value"]) is int
-                and type(value) is int and floor < prior["value"] <= 4 * floor and floor < value <= 4 * floor)
+        return (observed_metric.get("sensor") == "statvfs" and type(previous) is int
+                and type(value) is int and floor < previous <= 4 * floor and floor < value <= 4 * floor)
 
 
 def sampled_notice(item):

@@ -9,10 +9,10 @@ def observed(runtime, *, owner=None, laboratory=False):
     return observed_references(runtime.store, runtime.now(), owner=owner, laboratory=laboratory)
 
 
-def observed_references(references, now, *, owner=None, laboratory=False):
-    """Authenticate the latest sample using either writer or read-only references."""
+def observed_references(references, now, *, owner=None, laboratory=False, sample_ref=None, elapsed=None):
+    """Authenticate a sample using either writer or read-only references."""
     try:
-        x = soma.latest(references.db)
+        x = soma.latest(references.db) if sample_ref is None else soma.by_ref(references.db, sample_ref)
         if not x:
             return None
         control = references.control
@@ -25,8 +25,7 @@ def observed_references(references, now, *, owner=None, laboratory=False):
         ts = event["observed_at"]
         if (step["branch"] != control.root or event["branch_id"] != control.root
                 or event["mode"] != "actual" or event["producer"] != "observer"
-                or event["kind"] != "h01.soma.sampled" or event["event_id"] != sid
-                or not 0 <= now - ts <= 2 * control.cfg["sample_interval_seconds"] * 1000):
+                or event["kind"] != "h01.soma.sampled" or event["event_id"] != sid):
             return None
         payload = event["payload"]
         readings = payload["readings"]
@@ -36,7 +35,9 @@ def observed_references(references, now, *, owner=None, laboratory=False):
         if owner is not None and readings.get("sample_owner") != dict(
                 value=list(owner), sensor="continuity.owner"):
             return None
-        return x
+        limit = 2 * control.cfg["sample_interval_seconds"] * 1000
+        elapsed = soma.monotonic_ms() if elapsed is None else elapsed
+        return x if soma.fresh(x, now, elapsed, limit) else None
     except (Rejected, ValueError, KeyError, TypeError, OverflowError):
         return None
 

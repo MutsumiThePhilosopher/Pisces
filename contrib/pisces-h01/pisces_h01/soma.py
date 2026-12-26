@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 
 from . import budget, probes
 from .adapter import plain_file
@@ -147,22 +148,37 @@ def host_readings():
     return {**readings, **process_address_space(), **limits}
 
 
+def monotonic_ms():
+    return time.monotonic_ns() // 1_000_000
+
+
+def fresh(sample, now, elapsed, limit):
+    """Require the wall and elapsed clocks to agree that a sample is current."""
+    stamp = sample["readings"].get("sample_elapsed")
+    if not isinstance(stamp, dict):
+        return False
+    at = stamp.get("value")
+    return (stamp.get("sensor") == "os.monotonic" and type(at) is int
+            and 0 <= elapsed - at <= limit and 0 <= now - sample["ts"] <= limit)
+
+
 def sample(runtime, *, force=False, simulated=None, owner=None):
     if not runtime.sync():
         return None
     prev = latest(runtime.db)
     now = runtime.now()
+    elapsed = monotonic_ms()
     # Read the gate on every boundary, even during the disk-sampling cooldown.
     if not force and prev and simulated is None and not prev["simulated"]:
         cap = budget.snapshot(runtime.control.directory)
         old = prev["readings"]
-        # A backward wall correction makes the cached timestamp ineligible.
-        if (0 <= now - prev["ts"] < runtime.cfg["sample_interval_seconds"] * 1000 and
+        if (fresh(prev, now, elapsed, runtime.cfg["sample_interval_seconds"] * 1000 - 1) and
                 (owner is None or old.get("sample_owner", {}).get("value") == list(owner)) and
                 all((cap or {}).get(k) == old.get(k, {}).get("value")
                     for k in ("calls_remaining", "paused", "expired"))):
             return prev["id"]
     readings = read(runtime)
+    readings["sample_elapsed"] = dict(value=elapsed, sensor="os.monotonic")
     if owner is not None:
         readings.update(host_readings())
         readings["sample_owner"] = dict(value=list(owner), sensor="continuity.owner")
@@ -192,3 +208,9 @@ def latest(db):
     last = db.execute("SELECT * FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
     if last:
         return dict(last, readings=json.loads(last["readings"]))
+
+
+def by_ref(db, ref):
+    row = db.execute("SELECT * FROM samples WHERE id=?", (ref,)).fetchone()
+    if row:
+        return dict(row, readings=json.loads(row["readings"]))

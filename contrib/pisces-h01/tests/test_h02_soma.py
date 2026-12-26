@@ -5,10 +5,28 @@ from continuity_fixture import AsyncCase
 from test_multi_reflections import settings,two
 from pisces_h01 import soma,probes
 from pisces_h01.continuity.journal import Journal,replay,parents
-from pisces_h01.continuity.dynamics_soma import latest_disk
+from pisces_h01.continuity.dynamics_soma import latest_disk, observed
 from pisces_h01.continuity.cognition_motivation import Proposal
 
 class SomaBridge(AsyncCase):
+    def test_legacy_sample_remains_replayable_and_is_replaced_on_maintenance(self):
+        async def run(journal, _thread, _gate, _provider):
+            owner = journal.boot, journal.epoch, journal.grant
+            with self.open() as runtime:
+                readings = soma.read(runtime)
+                readings["sample_owner"] = dict(value=list(owner), sensor="continuity.owner")
+                previous = runtime.record("soma.sampled", "observer",
+                                          dict(readings=readings, pressure="unknown", simulated=False))
+                self.assertEqual(soma.latest(runtime.db)["id"], previous)
+                self.assertIsNone(observed(runtime, owner=owner))
+                current = soma.sample(runtime, owner=owner)
+                self.assertNotEqual(current, previous)
+                self.assertEqual(observed(runtime, owner=owner)["id"], current)
+                self.assertEqual(soma.by_ref(runtime.db, previous)["readings"], readings)
+            self.assertEqual(replay(self.control).checksum(), journal.checksum())
+
+        self.drive(run)
+
     def test_signed_disk_current_unknown_and_stale(self):
         async def run(j,t,g,p):
             two(j,t); floor=j.control.cfg["disk_floor_bytes"]
