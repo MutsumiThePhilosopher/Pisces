@@ -1,0 +1,16 @@
+{
+  "study": "NI5-Git-Conditioned-Head-v1",
+  "repos": {
+    "flask": {"url":"https://github.com/pallets/flask","commit":"49943b5a94413a530761350f04e896f76e8d620e","tree":"6751ab7eae06e6f97a157860470fd588920a734b","prefixes":["flask/","src/flask/","tests/"]},
+    "httpx": {"url":"https://github.com/encode/httpx","commit":"e347fb5e93b91f7cf63a575f595f33db8d90fe20","tree":"c04fdda69409a87e8218fbd46d01477f0806f13c","prefixes":["httpx/","src/httpx/","tests/"]}
+  },
+  "development": ["click","boltons","requests","werkzeug"],
+  "development_limit_per_repo": 640,
+  "maximum_anchors_per_repo": 512,
+  "base_ridge": 0.02,
+  "residual_ridge": 0.015,
+  "max_history_logit": 1.0,
+  "design": "Fit weighted logistic elements only on four known repositories' early first-parent windows. Give each development project equal total weight and weight candidate labels by bounded square root of current blob byte size. Fit current base first. Fit residual history weights with development-project-out-of-fold base offsets, then deploy the pooled full-development base. Four 64 B count-sketch lanes are unchanged. History features are per-lane log1p counts, older presence, total count, and interactions with the same visible recency and frequency. Residual is clipped to ±1 logit and vanishes for a zero history. Independent same-budget exact reference fits the identical feature form. Keep parent head with the same count sketch as a frozen readout control.",
+  "selection": "Held-out projects are distinct and have never contributed labels to any weight. Preserve prior view enrollment and bytes optimizer, derive selection and donor before revealing future requests, cap by equally spaced positions without target labels. Physical budgets and guard tests match the parent. In addition report candidate Brier, hit/bytes vs frozen parent, and changes unique to the learned conditioned readout. Neither the parent comparator nor new fit accesses holdout labels before action locking.",
+  "gates": "Preserve byte-parent independent real hit, byte, usefully signed swap and all other strict comparisons and equal 64 B literal noninferiority. Separate incremental readout gate needs positive 95% paired byte interval over the frozen parent and probability Brier improvement versus both learned current-only and frozen parent in each unseen project. Preserve absolute scores even when the stricter gates fail. Production, independent seven-day migration and PS-06 NOT_RUN."
+}

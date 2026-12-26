@@ -1,0 +1,16 @@
+{
+  "cpu_s": 30.925905999999998,
+  "external_models": 0,
+  "foreground_bytes": 532063576,
+  "foreground_reads": 37776,
+  "gpu": false,
+  "hits": 11229,
+  "host_peak_kib": 110040,
+  "retained_cap_b": 16384,
+  "shared_staging_cap_b": 49152,
+  "state_bytes": 64,
+  "wall_s": 60.31061103500542,
+  "warm_bytes": 575772879,
+  "warm_reads": 27327,
+  "worker_peak_kib": 110040
+}

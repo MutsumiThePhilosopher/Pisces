@@ -1,0 +1,133 @@
+test_actual_enospc (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_actual_enospc) ... FAIL
+test_normal (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_normal) ... FAIL
+test_worker_exit (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_worker_exit) ... FAIL
+test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled) ... FAIL
+test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal) ... FAIL
+test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control) ... FAIL
+test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control) ... FAIL
+
+======================================================================
+FAIL: test_actual_enospc (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_actual_enospc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 122, in test_actual_enospc
+    self.trial("actual_enospc")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 63, in trial
+    self.assertEqual((initial_fs["kind"], initial_fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_normal (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_normal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 128, in test_normal
+    self.trial("normal")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 63, in trial
+    self.assertEqual((initial_fs["kind"], initial_fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_worker_exit (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_worker_exit)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 125, in test_worker_exit
+    self.trial("worker_exit")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_publication_trials.py", line 63, in trial
+    self.assertEqual((initial_fs["kind"], initial_fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 137, in test_interoception_disabled
+    self.trial("disabled_input")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 43, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 134, in test_kernel_refusal
+    self.trial("actual_enospc")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 43, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 143, in test_normal_negative_control
+    self.trial("normal")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 43, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+======================================================================
+FAIL: test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 140, in test_worker_output_control
+    self.trial("worker_exit")
+  File "/workspace/scratch/pisces-publication-storage-20261226.y6oMAh/candidate/contrib/pisces-h01/experiments/self_model/storage_feedback_trials.py", line 43, in trial
+    self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
+AssertionError: Tuples differ: ('tmpfs', 285212672) != ('tmpfs', 100663296)
+
+First differing element 1:
+285212672
+100663296
+
+- ('tmpfs', 285212672)
++ ('tmpfs', 100663296)
+
+----------------------------------------------------------------------
+Ran 7 tests in 12.934s
+
+FAILED (failures=7)
+Reaped 0 adopted children
+elapsed=13.442 user=7.734 sys=3.273

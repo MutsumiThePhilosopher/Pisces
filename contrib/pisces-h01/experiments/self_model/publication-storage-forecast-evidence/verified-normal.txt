@@ -1,0 +1,8 @@
+test_normal (experiments.self_model.publication_storage_trials.PublicationStorage.test_normal) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 37.691s
+
+OK
+Reaped 10 adopted children
+elapsed=38.661 user=13.361 sys=3.816

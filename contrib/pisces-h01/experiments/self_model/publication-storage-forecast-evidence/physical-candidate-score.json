@@ -1,0 +1,27 @@
+{
+  "arms": {
+    "external_allocation": {
+      "effects": true,
+      "feedback": true,
+      "measurement": true,
+      "prediction": true
+    },
+    "no_feedback": {
+      "effects": true,
+      "feedback": true,
+      "measurement": true,
+      "prediction": true
+    },
+    "normal": {
+      "effects": true,
+      "feedback": true,
+      "measurement": true,
+      "prediction": true
+    },
+    "unsupported_plan": {
+      "effects": true,
+      "unknown": true
+    }
+  },
+  "status": "PASS"
+}

@@ -1,0 +1,9 @@
+4edd59d726dd04d85330d957d9e0e4587d5f2ba4626b3c4e9897a58cdc60279b  ./NI5-Git-Conditioned-Head-v1.json
+e64f19c21c68511623147b0e1a45ac9584db0687b69b6b27659793f5c9a821bf  ./cold.log
+328c2178cf22a58424ba76cbc275ec9189dc25fedbe25d9cba0741bdfd24d6f4  ./expected-stable-signature.json
+9198c2ed5342d99844599ee8807940f9aa49bb22da5d9fe0c3e2f5e457a2e7dc  ./forecast-resources.json
+328c2178cf22a58424ba76cbc275ec9189dc25fedbe25d9cba0741bdfd24d6f4  ./independent-stable-signature.json
+f2f9ba59a415d395ea74d951008381a42c2d259dce8a5b3e522cff3e0cea6b66  ./settlement-resources.json
+9ed9c10a7fa338e636612f8e9a73f404637162becfbb5fc6942085e492b82d9a  ./sources.txt
+4d98194c4f26e4f04e5a773596efef14075a8f11141a332bdbb37f63820b1371  ./training.json
+0082b465196e822f943c9ed2bd16b1b532f77c6ef52f2f9084685fca391ceaf7  ./verified.json

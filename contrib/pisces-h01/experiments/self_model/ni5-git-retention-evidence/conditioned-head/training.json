@@ -1,0 +1,70 @@
+{
+  "candidate_rows": 51039,
+  "loss": {
+    "base": {
+      "iterations": 17,
+      "loss": 0.35095135715543124
+    },
+    "fitted": {
+      "iterations": 20,
+      "loss": 0.3150474743354836
+    },
+    "fold_base": {
+      "0": {
+        "iterations": 18,
+        "loss": 0.3410292124621482
+      },
+      "1": {
+        "iterations": 18,
+        "loss": 0.37105369685537076
+      },
+      "2": {
+        "iterations": 18,
+        "loss": 0.3469255816596155
+      },
+      "3": {
+        "iterations": 18,
+        "loss": 0.34288466951097923
+      }
+    },
+    "literal": {
+      "iterations": 18,
+      "loss": 0.3162538256165976
+    }
+  },
+  "positive": 4575,
+  "sources": {
+    "boltons": {
+      "ancestry": "1c3b21b9dfc25a56d8565ae4a7510e02ab4734c60f2d64bcedc922cdf34fc832",
+      "anchors": 241,
+      "candidate_rows": 5295,
+      "commit_count": 1212,
+      "first": 90,
+      "last": 628
+    },
+    "click": {
+      "ancestry": "73f5a672dce176b6bd6989b2df3be71cf686a4a12f0578733b6e9bad1123c774",
+      "anchors": 539,
+      "candidate_rows": 12360,
+      "commit_count": 1162,
+      "first": 52,
+      "last": 637
+    },
+    "requests": {
+      "ancestry": "b43bf42a7d245f92b2b694836ac75b6067a376d60b54c585f197ddd105419994",
+      "anchors": 640,
+      "candidate_rows": 15516,
+      "commit_count": 2671,
+      "first": 80,
+      "last": 1382
+    },
+    "werkzeug": {
+      "ancestry": "8dcec7524b738792cd599637ac253172f48c8e46fea3004b16161231b3339c9d",
+      "anchors": 640,
+      "candidate_rows": 17868,
+      "commit_count": 3160,
+      "first": 49,
+      "last": 1734
+    }
+  }
+}

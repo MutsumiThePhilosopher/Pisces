@@ -1,0 +1,8 @@
+test_external_allocation (experiments.self_model.publication_storage_trials.PublicationStorage.test_external_allocation) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 19.247s
+
+OK
+Reaped 9 adopted children
+elapsed=19.982 user=12.290 sys=4.332

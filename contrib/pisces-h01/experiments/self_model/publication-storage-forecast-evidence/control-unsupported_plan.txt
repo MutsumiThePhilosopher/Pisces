@@ -1,0 +1,8 @@
+test_unsupported_plan (experiments.self_model.publication_storage_trials.PublicationStorage.test_unsupported_plan) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 19.527s
+
+OK
+Reaped 10 adopted children
+elapsed=20.011 user=12.547 sys=4.334

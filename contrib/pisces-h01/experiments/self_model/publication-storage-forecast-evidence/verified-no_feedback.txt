@@ -1,0 +1,8 @@
+test_no_feedback (experiments.self_model.publication_storage_trials.PublicationStorage.test_no_feedback) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 37.617s
+
+OK
+Reaped 10 adopted children
+elapsed=38.597 user=13.435 sys=3.827

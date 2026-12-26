@@ -1,0 +1,14 @@
+test_actual_enospc (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_actual_enospc) ... ok
+test_normal (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_normal) ... ok
+test_worker_exit (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_worker_exit) ... ok
+test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled) ... ok
+test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal) ... ok
+test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control) ... ok
+test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 204.874s
+
+OK
+Reaped 81 adopted children
+elapsed=205.787 user=100.019 sys=31.381
