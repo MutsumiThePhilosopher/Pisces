@@ -368,8 +368,8 @@ class Gateway:
                 if (not row or row.ref!=plan["ref"] or
                         not self.image_cognition.fresh_activation(current.get("activation",{})) or
                         not self.image_cognition.fresh_refs(plan["sources"],unit.data["manifest"]["domains"])
-                        or self.reflections and (not current.get("active") or
-                        not self.image_cognition.fresh_plan(row,current["active"],current["activation"],
+                        or (self.reflections or current.get("activation", {}).get("care_wake"))
+                        and (not current.get("active") or not self.image_cognition.fresh_plan(row,current["active"],current["activation"],
                                                              unit.data["manifest"]["domains"]))):
                     return False
             from .threads import image_recall_live

@@ -476,6 +476,9 @@ class CognitiveLoop:
         if (marker.get("recorded_intention") and self.g.controls.status("monolith") or
                 not self.fresh_refs(active["refs"],allowed)):
             return False
+        if "care_wake" in marker:
+            from .care_wake import current
+            return current(self.g.compiler.workspace, row, active, marker, allowed)
         from .grounded_intention import active_current
         tid=active["thread"]
         if self.g.cfg.h02_dynamics and active["kind"]=="probe":
@@ -682,19 +685,23 @@ class CognitiveLoop:
         candidates=self.idle_candidates()
         return candidates[0] if candidates else None
 
-    def idle(self):
+    def idle(self, *, include_care=False):
         if self.g.cfg.h02_local_only: return None
         j=self.j
         self.g.controls.check("monolith")
         with j._mutex:
-            return self._activate_idle()
+            return self._activate_idle(include_care=include_care)
 
-    def _activate_idle(self):
+    def _activate_idle(self, *, include_care=False):
         j=self.j
         candidates=self.idle_candidates()
-        if not candidates:
+        allow_care = (include_care and self.g.common_attention and self.g.multi_reflections
+                      and not self.g.reflections and self.g.care_review_epoch
+                      and not self._idle_state()[1].get("active"))
+        if not candidates and not allow_care:
             return None
-        candidate=candidates[0]
+        candidate=candidates[0] if candidates else None
+        care = None
         if self.g.reflections:
             from .reflection_board import selected_reflection
             board=self.g.compiler.workspace
@@ -716,10 +723,29 @@ class CognitiveLoop:
                 # Activate the first actually elected internal nominee; never
                 # a producer-local winner after board capacity excludes it.
                 order={ident:n for n,ident in enumerate(selected.data["selected"])}
-                eligible=[c for c in candidates if selected_reflection(board,c[-1].thread,c[-1])]
-                if not eligible:
+                eligible={reflection_id(c[-1].thread, asdict(c[-1])): c
+                          for c in candidates if selected_reflection(board, c[-1].thread, c[-1])}
+                if allow_care:
+                    from .care_wake import offer
+                    idle, _, state = self._idle_state()
+                    allowed = set(self.g.grant.backends[self.g.grant.primary].domains)
+                    for ident in order:
+                        row = j.get("workspace", ident)
+                        if ident in eligible:
+                            candidate = eligible[ident]
+                            break
+                        hit = offer(board, ident, row, allowed)
+                        if hit:
+                            t, proposal = hit
+                            candidate = idle, state, t, proposal
+                            care = ident, row.ref
+                            break
+                    else:
+                        return None
+                elif eligible:
+                    candidate = eligible[min(eligible, key=order.__getitem__)]
+                else:
                     return None
-                candidate=min(eligible,key=lambda c:order[reflection_id(c[-1].thread,asdict(c[-1]))])
             elif not selected_reflection(board,candidate[-1].thread):
                 return None
         current,state,t,outcome=candidate
@@ -732,6 +758,10 @@ class CognitiveLoop:
         proof=intention_source(j,t,w,allowed) if (self.g.reflections or self.g.common_attention) and intention_possible(j,current,state,t,w) else None
         if proof and tuple(outcome.refs)==proof and intention_eligible(j,current,state,t,w,proof,allowed):
             saved["activation"]["recorded_intention"]=list(proof)
+        access = None
+        if care:
+            saved["activation"]["care_wake"] = list(care)
+            access = outcome.id, dict(thread=outcome.thread, ref=care[1])
         refs=list(outcome.refs)
         if self.g.native_reflections:
             from .native_reading import previous
@@ -741,7 +771,7 @@ class CognitiveLoop:
                 saved["activation"]["before_service"]=before.data["segment"]
                 refs.append(before.ref)
         Threads(j).transition(outcome.thread,t.version,"runnable",outcome.reason,
-                              refs=refs,image_cursor=(current,saved))
+                              refs=refs,image_cursor=(current,saved),image_access=access)
         return outcome.thread
 
     def register_probes(self, hypotheses, probes, *, inquiry_criteria=()):
@@ -841,10 +871,11 @@ class CognitiveLoop:
         t=j.get("thread",thread,required=True)
         pending=any(a.data["thread"]==thread and a.data["state"] not in
                     ("finished","rejected","cancelled","failed") for a in j.items("action").values())
-        if (interrupted and not pending and t.data["state"]=="runnable" and not t.data["waiting"]
+        care = bool(v and old.get("activation", {}).get("care_wake"))
+        if ((interrupted or care) and not pending and t.data["state"]=="runnable" and not t.data["waiting"]
                 and not list(self.g.inbox.relevant(thread))):
-            Threads(j).transition(thread,t.version,"dormant","background_interrupted",
-                                  refs=refs,image_cursor=(row,saved))
+            reason = "care_opportunity_returned" if care else "background_interrupted"
+            Threads(j).transition(thread,t.version,"dormant",reason,refs=refs,image_cursor=(row,saved))
             return
         j.emit("workspace.consumed",[change("cursor",key("image-dmn",j.control.root),row,saved)],refs,
                  facts=dict(cognition_image=True,source="background",outcome=label,

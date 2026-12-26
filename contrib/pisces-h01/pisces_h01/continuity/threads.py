@@ -553,7 +553,7 @@ class Threads:
         return event
 
     def transition(self, tid, revision, status, reason, *, jobs=(), refs=(), eligible=None,
-                   image_cursor=None, peer_access=None):
+                   image_cursor=None, peer_access=None, image_access=None):
         t, _ = self.get(tid)
         one(status, STATES)
         require(t.version == integer(revision, 1) and t.data["state"] != "archived", "stale_revision")
@@ -567,6 +567,11 @@ class Threads:
             k=key("image-dmn",self.j.control.root)
             before,value_=image_cursor
             updates.append(change("cursor",k,before,value_))
+        if image_access is not None:
+            ident, record = image_access
+            require(image_cursor is not None and status == "runnable" and not self.j.get("access", ident),
+                    "image_activation_access")
+            updates.append(change("access", ident, None, record))
         if peer_access is not None:
             previous,value_ = peer_access
             updates.append(change("access","peer-relay."+tid,previous,value_))

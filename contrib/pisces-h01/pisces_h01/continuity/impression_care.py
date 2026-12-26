@@ -127,6 +127,10 @@ def _signal(items, now):
     return expected.value, until, priority, data
 
 
+def wake_key(thread, refs):
+    return key("care-wake", thread, *refs)
+
+
 def nominations(board, scope, now):
     """Re-derive the exact candidate on every native admission check."""
     from .workspace import optional
@@ -164,7 +168,11 @@ def nominations(board, scope, now):
                 if not signal:
                     continue
                 label, until, priority, carried = signal
-                refs = [items[f].ref for f in sorted(items)] + [auth]
+                sources = [items[f].ref for f in sorted(items)]
+                if (j.get("thread", scope.thread, required=True).data["state"] == "dormant"
+                        and j.get("access", wake_key(scope.thread, sources))):
+                    continue
+                refs = sources + [auth]
                 proof = hashed([auth, refs, label, carried])
                 changed = max(item.observed for item in items.values())
                 data = dict(goal=label, carried=carried, authority_ref=auth,

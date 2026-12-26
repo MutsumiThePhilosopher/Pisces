@@ -311,9 +311,9 @@ class Cognition:
     async def route(self, ident, record):
         obs = record.data["observation"]
         from .cwm_scope import OBSERVER, REPORT
-        if obs["source"] in (OBSERVER, REPORT):
-            # Self-observation is context for the next boundary. It must not
-            # interrupt a running author or turn into an independent wake.
+        if obs["source"] in (OBSERVER, REPORT) or not self.g.inbox.visible(record):
+            # Internal receipts refresh the existing board. They are not
+            # new linked input for the author.
             self.h.wake.set()
             return
         if obs["phase"] not in ("final", "edited") or not self.g.inbox.is_current(ident, record):
@@ -642,7 +642,7 @@ class Cognition:
                     await asyncio.to_thread(self.g.dynamics.tick,"occupied" if self.h.broker.running
                             else "unknown" if self.foreground or self.h.launches else "idle")
                 await self.board.update()
-            tid=await asyncio.to_thread(self.g.image_cognition.idle)
+            tid=await asyncio.to_thread(self.g.image_cognition.idle,include_care=True)
             if tid:
                 origin="reflection"
                 self.next_open=now+self.cfg.idle_ms/1000

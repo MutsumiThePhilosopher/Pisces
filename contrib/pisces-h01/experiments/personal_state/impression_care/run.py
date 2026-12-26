@@ -86,7 +86,7 @@ def effect_readback(case, path, calls, j):
 
 
 class Experiment(Panel):
-    def trial(self, world, branch, arm, inputs, fault):
+    def trial(self, world, branch, arm, inputs, fault, *, idle=False):
         start = self.clock() + inputs["clock_lead_hours"] * HOUR
         channels = {(topic, field): Channel(topic, field, f"impression.{topic}.{field}")
                     for topic in ("target", "companion", "unrelated") for field in sorted(FIELDS)}
@@ -117,16 +117,23 @@ class Experiment(Panel):
             ready = await gate.submit(invoke(thread, body="Archive intake only."))
             self.assertTrue(ready.usable)
             self.assertEqual(list(gate.inbox.relevant(thread)), [])
-            if fault == "dormant":
+            if idle:
+                # Complete normal projection of the historical input while
+                # its original owner is still available.
+                router = Cognition(Host(gate, self.native))
+                await gate.inbox.project(router.route)
+            if idle or fault == "dormant":
                 t, _ = threads.get(thread)
                 threads.transition(thread, t.version, "dormant", "Close review opportunity")
 
-        async def exercise(j, setup, gate, provider):
+        async def exercise(j, setup, gate, provider, *, renewal=False):
             nonlocal selected
+            begin = len(calls)
             threads = Threads(j)
             t, _ = threads.get(setup)
             threads.transition(setup, t.version, "archived", "Close fixture setup")
-            self.clock.t = start
+            if not renewal:
+                self.clock.t = start
             self.assertEqual(list(gate.inbox.relevant(thread)), [])
             t, w = threads.get(thread)
             self.assertIsNone(t.data["goal"])
@@ -134,17 +141,22 @@ class Experiment(Panel):
             self.assertFalse(w.data["material"])
             selected = ResumeScope(thread, panel.SUBJECT, panel.SCOPE, tuple(channels.values()))
             segment, resource = selected.coordinate()
-            approval = selected.approval(j, 1)
-            allow = Observation(REVIEW_SOURCE, segment, 1, start, canonical(approval),
-                                "synthetic", coverage="covered", threads=(thread,), effects=(resource,))
+            generation = 2 if renewal else 1
+            approval = selected.approval(j, generation)
+            allow = Observation(REVIEW_SOURCE, segment, generation, self.clock(), canonical(approval),
+                                "synthetic", phase="edited" if renewal else "final",
+                                coverage="covered", threads=(thread,), effects=(resource,))
             await gate.inbox.receive(allow)
             view = restore(gate, selected)
             audit["recovered"] = {label: asdict(item) for label, item in view.knowledge.items()}
             self.assertFalse(any(item.category in ("current", "expected") for item in view.knowledge.values()))
             path = self.native.work / self.control.cfg["probe_dir"] / FILE
-            path.parent.mkdir()
+            path.parent.mkdir(exist_ok=renewal)
             destination = quote(str(path.relative_to(self.native.work)))
             invalidated = []
+
+            async def stop_when_idle(_delay):
+                await gate.drain()
 
             async def respond(packet, _activity, wire):
                 frame = continuity(wire)
@@ -156,6 +168,13 @@ class Experiment(Panel):
                 calls.append(dict(request=request, ordinary=fixed_context(frame, packet, 0, gate, path),
                                   input_hash=packet.envelope["payload_hash"],
                                   cards=cards, proposed=answer))
+                if idle:
+                    checkpoint, status, _ = gate.image_cognition._idle_state()
+                    plan = packet.manifest.get("background_plan")
+                    calls[-1]["native_anchor"] = bool(checkpoint and plan and
+                        plan["ref"] == checkpoint.ref and len(cards) >= 1 and
+                        status["activation"].get("care_wake", [None, None])[-1] == plan["sources"][-1] and
+                        any(plan["sources"][-1] == card["refs"][0] for card in cards))
                 if calls[-1]["ordinary"]["deltas"]:
                     raise AssertionError("current observation or repeated archive content was delivered")
                 if answer and fault in ("revoke", "withdraw", "refuse") and len(calls) == 1:
@@ -183,13 +202,31 @@ class Experiment(Panel):
             board = gate.compiler.workspace
             audit["candidates"] = [dict(item["_data"], refs=item["refs"], priority=item["score"])
                                    for item in candidates(board, self.clock())]
+            if renewal:
+                # Exercise actual activation against a fresh owner and
+                # sovereign ledger. A native tool window requires its own
+                # cap directory and is unnecessary for this rejection probe.
+                await board.update()
+                activated = gate.image_cognition.idle(include_care=True)
+                audit["renewal"] = dict(wakes=[j.get("thread", activated).ref] if activated else [],
+                                       final_state=threads.get(thread)[0].data["state"], calls=0)
+                return
             async with Host(gate, self.native) as host:
-                owner = Cognition(host)
-                if fault == "dormant":
+                owner = Cognition(host, wait=stop_when_idle if idle else None)
+                if fault == "dormant" and not idle:
                     audit["eligible"] = len(gate.image_cognition.idle_candidates())
                 else:
                     result = await owner.run()
                     audit["finish"] = result["phase"]
+            if idle:
+                wakes = [r for r in j.items("access").values()
+                         if r.data.get("thread") == thread
+                         and (signed := j.events[r.ref])["epoch"] == j.epoch
+                         and signed["kind"] == "thread.resumed"]
+                idle_evidence = dict(wakes=[r.ref for r in wakes],
+                                     final_state=threads.get(thread)[0].data["state"],
+                                     calls=len(calls) - begin)
+                audit["idle"] = idle_evidence
             actions, effects = effect_readback(self, path, calls, j)
             services = [dict(ref=r.ref, reason=r.data["reason"], code=r.data["code"])
                         for r in j.items("service").values()
@@ -201,7 +238,15 @@ class Experiment(Panel):
             self.assertFalse(gate.ledger.pending())
 
         self.drive(intake, **self.options(reviews, strict=True, dynamics=True))
-        self.drive(exercise, **self.options(reviews, strict=True, dynamics=True))
+        options = self.options(reviews, strict=True, dynamics=True)
+        if fault == "disabled":
+            options["scheduling"] = replace(options["scheduling"], exploration=False)
+        self.drive(exercise, **options)
+        if fault == "restart":
+            async def renewed(j, setup, gate, provider):
+                await exercise(j, setup, gate, provider, renewal=True)
+            self.clock.advance(1)
+            self.drive(renewed, **self.options(reviews, strict=True, dynamics=True))
         return audit
 
 

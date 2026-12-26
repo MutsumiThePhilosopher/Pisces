@@ -136,6 +136,8 @@ def reflections(board):
             active["refs"]=list(active["refs"])
             out.append((w,outcome.thread,active,list(dict.fromkeys([w.ref,*outcome.refs,t.ref]))))
         return tuple(out)
+    if marker.get("care_wake"):
+        return ()  # The same Care publication carries the active plan.
     if (not in_scope(g,row) or not active or (active["kind"] not in ("wander","resume") and not (g.cfg.h02_dynamics and active["kind"]=="probe"))
             or active["scope"]!=j._domain or marker.get("epoch")!=j.epoch
             or marker.get("grant")!=j.grant or not g.image_cognition.fresh_activation(marker)
@@ -646,6 +648,10 @@ def frame(board, inv, profile, slots, byte_cap):
         observation_pins={}
         recalls,recall_sources,recall_claims,recall_intentions={},{},{},{}
         background=None
+        idle, status, _ = g.image_cognition._idle_state()
+        plan = status.get("active") or {}
+        activation = status.get("activation", {})
+        care = activation.get("care_wake") if plan.get("thread") == inv.thread else None
         shared=False
         for ident in selected.data["selected"]:
             row=j.get("workspace",ident)
@@ -675,9 +681,12 @@ def frame(board, inv, profile, slots, byte_cap):
                 observation = j.get("inbox", stream.data["id"], required=True).data["observation"]
                 resource = withdrawal_key(observation["source"], observation["segment"])
                 observation_pins[ident] = (resource, g.inbox.deps.version(resource))
-            if row.data["content"]["kind"]=="common_reflection":
+            if item["kind"] == "common_reflection":
                 live_row,_,active,_=reflection(board)
                 background=dict(ref=live_row.ref,sources=active["refs"])
+            if (care == [ident, row.ref] and g.image_cognition.fresh_activation(activation)
+                    and g.image_cognition.fresh_plan(idle, plan, activation, allowed)):
+                background = dict(ref=idle.ref, sources=plan["refs"])
             if row.data["content"]["kind"]=="common_recall":
                 hit=row.data["content"]["data"]["hit"]
                 sources,claims,intentions=recall_bindings(j,hit)
