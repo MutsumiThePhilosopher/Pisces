@@ -1,0 +1,10 @@
+{
+  "baseline": "d6c0b9340bb87bfd54ad9bead294e8ce32f9ea1f",
+  "schedule": "Present the native request once with a signed low-space advisory. Release the actual private tmpfs file, move the injected wall clock back two intervals, resample space through Soma and refresh the same H02 and H03 owners before the substitute response closes.",
+  "arms": {
+    "common": "A genuine change of board generation retires only the presented resource advice. The original task should complete one verified file publication.",
+    "scoped": "Repeat with per-reader signed publication and projection. The same local task should complete one verified file publication.",
+    "scoped_stop": "After the refresh, stop monolith before releasing the response. Preserve the positive evidence of input presentation and permit no file effect or new dispatch."
+  },
+  "authority_limits": "The original task and authorized role remain bound to their own unit, current owner, exact carrier and dependency fences. The old advisory cannot be sent to a new request. Do not reuse an old result when other evidence changes, or lift normal expiry and stop controls."
+}
