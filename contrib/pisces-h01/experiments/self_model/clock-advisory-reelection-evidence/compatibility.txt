@@ -1,0 +1,23 @@
+test_fresh (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_fresh) ... ok
+test_superseded_after_present (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_superseded_after_present) ... ok
+test_superseded_before_send (experiments.self_model.storage_advisory_presentation_trials.ClockRollbackAdvisoryPresentation.test_superseded_before_send) ... ok
+test_paired_binding_change_revokes_native_common_pointer (test_common_native_revocation.NativeRevocation.test_paired_binding_change_revokes_native_common_pointer) ... ok
+test_revoked_reading_edition_rejected_at_actual_provider_boundary (test_common_native_revocation.NativeRevocation.test_revoked_reading_edition_rejected_at_actual_provider_boundary) ... ok
+test_independent_responder_uses_same_current_selection_after_role_stop (test_paired_common_projection.PairedCommonProjection.test_independent_responder_uses_same_current_selection_after_role_stop) ... ok
+test_missing_native_authority_blocks_legacy_synthetic_delivery (test_paired_common_projection.PairedCommonProjection.test_missing_native_authority_blocks_legacy_synthetic_delivery) ... ok
+test_missing_native_authority_blocks_scoped_synthetic_delivery (test_paired_common_projection.PairedCommonProjection.test_missing_native_authority_blocks_scoped_synthetic_delivery) ... ok
+test_shared_source_change_after_reservation_blocks_actual_responder_release (test_paired_common_projection.PairedCommonProjection.test_shared_source_change_after_reservation_blocks_actual_responder_release) ... ok
+test_unified_first_reply_exact_author_and_carrier_credit (test_paired_common_projection.PairedCommonProjection.test_unified_first_reply_exact_author_and_carrier_credit) ... ok
+test_aggregate_event_taints_narrow_candidate_and_exposes_other_body (test_common_scope_boundary.MixedScopeBoundary.test_aggregate_event_taints_narrow_candidate_and_exposes_other_body) ... ok
+test_committed_pin_loss_after_reserve_stops_before_adapter_release (test_common_scope_boundary.MixedScopeBoundary.test_committed_pin_loss_after_reserve_stops_before_adapter_release) ... ok
+test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets (test_common_scope_boundary.MixedScopeBoundary.test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets)
+Actual rank and journal/wire; test-only split and pinned visibility, not a runtime option. ... ok
+test_signed_immutable_common_publications_actual_gateway (test_common_scope_boundary.MixedScopeBoundary.test_signed_immutable_common_publications_actual_gateway) ... ok
+test_signed_opt_in_and_role_only_stop_preserve_responder (test_common_scope_boundary.MixedScopeBoundary.test_signed_opt_in_and_role_only_stop_preserve_responder) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 89.689s
+
+OK
+Reaped 23 adopted children
+elapsed=90.321 user=68.119 sys=24.450

@@ -1,0 +1,26 @@
+{
+  "arms": {
+    "common": {
+      "controls": true,
+      "delivery": true,
+      "effect": false,
+      "election": true,
+      "reading": true
+    },
+    "scoped": {
+      "controls": true,
+      "delivery": true,
+      "effect": false,
+      "election": true,
+      "reading": true
+    },
+    "scoped_stop": {
+      "controls": true,
+      "delivery": true,
+      "effect": true,
+      "election": true,
+      "reading": true
+    }
+  },
+  "status": "FAIL"
+}
