@@ -28,8 +28,11 @@ COUNT = 4096
 
 def content(path):
     with plain_file(path) as f:
-        raw = f.read(FILE_SIZE+1)
-    require(len(raw) <= FILE_SIZE, "stage_size")
+        size = os.fstat(f.fileno()).st_size
+        require(size <= FILE_SIZE, "stage_size")
+        # Size the buffer from the open file and read one extra byte to detect growth.
+        raw = f.read(size + 1)
+    require(len(raw) == size, "file_readset_changed")
     return raw
 
 
