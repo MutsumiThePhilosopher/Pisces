@@ -236,8 +236,12 @@ class SustainedDesktop(AsyncCase):
                     for ref, event in journal.events.items():
                         if event["kind"] == "focus.arbitration":
                             decisions.append((ref, journal.detail(ref)["facts"]["decision"]))
-                    contest, = [(ref, decision) for ref, decision in decisions
-                                if set(decision["admitted"]) == set(candidates)]
+                    if self.reelection:
+                        contest = next((ref, decision) for ref, decision in decisions
+                                       if set(candidates) <= set(decision["admitted"]))
+                    else:
+                        contest, = [(ref, decision) for ref, decision in decisions
+                                    if set(decision["admitted"]) == set(candidates)]
                     evidence["contest"] = {"ref": contest[0], **contest[1]}
                     self.assertEqual({decision["winner"] for _, decision in decisions}, {thread, *candidates})
                     desktop_actions = [row for row in journal.items("action").values()
