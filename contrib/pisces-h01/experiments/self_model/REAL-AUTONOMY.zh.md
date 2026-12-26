@@ -29,3 +29,5 @@ PYTHONPATH=. python3 -B -m experiments.self_model.observe_autonomy \
 单个 H01 读回的 `grant` 标识观察窗口，`attribution=window_observation` 保留其独立来源。成功结算的动作可用 `verified_readback_refs` 指向同一窗口中已签名且由该动作引用的成功网络读取回执。普通文件观察为判断提供环境证据，行动成效仍由独立评分核对。
 
 离线实测覆盖两条路径。真实桌面撤回和本机文件操作分别留下活动、动作终态和独立观察记录。B9 夹具留下关切入选、拒绝后退出和零动作。另在已停止的 Journal 重放确认：使用无关授权得到零记录，正确授权读到完整起止，SQLite 投影字节保持一致。 [观察器与工程记录](live-observer-evidence/)
+
+二号的读回归因补丁在 `02c7a2f74a8357575a8a58aeaedbb9d927d91083` 的当前树与独立冷检出各通过一次。真实本机 Broker 经原生宿主生成回执，网络服务与模型均使用合成夹具。授权窗口内成功读取关联 1 次，拒绝回执、独立环境观察和上一代授权各关联 0 次。冷重放与增量记录一致，SQLite 投影字节未改动，外部模型调用为 0。正式 B 历史盲测原件未提供独立复验，保留 `NOT_RUN`。[冷复验记录](observer-links-evidence/)
