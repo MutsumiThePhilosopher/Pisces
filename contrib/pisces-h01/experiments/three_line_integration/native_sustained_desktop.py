@@ -207,6 +207,8 @@ class SustainedDesktop(AsyncCase):
 
                     async def archive(stretch, _ended):
                         if self.reelection and stretch.thread == thread and "stale_service" not in handoff:
+                            if wire.failure:
+                                raise wire.failure
                             self.assertEqual(stretch.finish, "stale")
                             service = journal.get("service", stretch.id, required=True)
                             self.assertEqual(journal.events[service.ref]["kind"], "focus.yielded")
@@ -217,8 +219,21 @@ class SustainedDesktop(AsyncCase):
                         threads.transition(stretch.thread, current.version, "archived", "fixture_finished")
 
                     async with Host(gate, self.native, desktop_bridge=bridge) as host:
+                        if self.reelection:
+                            async def initial_screen():
+                                for row in journal.items("inbox").values():
+                                    sample = row.data["observation"]
+                                    if sample["source"] != "desktop.sensor":
+                                        continue
+                                    frame = json.loads(sample["content"])
+                                    if frame["kind"] == "screen" and frame["window"] == target:
+                                        return row.ref
+
+                            evidence["initial_screen"] = await until(initial_screen)
                         if self.body_recovery:
                             self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
+                        if self.reelection:
+                            await gate.compiler.workspace.update()
                         status, _ = await asyncio.gather(Cognition(host, displayed=archive).run(), receive())
                     if wire.failure:
                         raise wire.failure
