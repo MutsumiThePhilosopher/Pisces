@@ -31,10 +31,24 @@ def received(j, ident, row, binding, private):
             and live(j, dict(segment=obs["segment"], source=ident)))
 
 
-def step(r,ref,kind):
-    m=r.store.ref(ref)
-    require(m["kind"]==kind and m["branch"]==r.control.root,"exchange_origin")
-    return r.store.adapter.original(r.db,ref)
+def step(store,ref,kind):
+    m=store.ref(ref)
+    require(m["kind"]==kind and m["branch"]==store.control.root,"exchange_origin")
+    return store.adapter.original(store.db,ref)
+
+
+def confirmed_delivery(store,x,private,*,reply_to=None,address=None):
+    """Resolve the exact native message and its matching delivery in a committed view."""
+    require(x["state"]==("sent" if private else "simulated"),"exchange_scope")
+    msg=step(store,x["out"],"message")
+    notice=step(store,x["notice"],"delivery")
+    require(msg["source"]=="chat" and msg["from"]=="pisces" and
+            msg.get("reply_to")==reply_to and (not address or msg["to"]==address) and
+            hashed(msg["content"])==x.get("body_hash",x.get("digest")) and
+            notice["trigger_step"]==x["out"] and notice["to"]==msg["to"] and
+            notice["source"]=="slack-bridge" and notice["transport"]=="slack" and
+            notice["status"]==("delivered" if private else "skipped"),"exchange_proof")
+    return msg
 
 
 def product(r,x,private,*,reply_to=None,address=None):
@@ -44,15 +58,7 @@ def product(r,x,private,*,reply_to=None,address=None):
         item["reason"]="grouped"
     if state not in ACK:
         return item
-    require(state==("sent" if private else "simulated"),"exchange_scope")
-    msg=step(r,x["out"],"message")
-    notice=step(r,x["notice"],"delivery")
-    require(msg["source"]=="chat" and msg["from"]=="pisces" and
-            msg.get("reply_to")==reply_to and (not address or msg["to"]==address) and
-            hashed(msg["content"])==x.get("body_hash",x.get("digest")) and
-            notice["trigger_step"]==x["out"] and notice["to"]==msg["to"] and
-            notice["source"]=="slack-bridge" and notice["transport"]=="slack" and
-            notice["status"]==("delivered" if private else "skipped"),"exchange_proof")
+    msg=confirmed_delivery(r.store,x,private,reply_to=reply_to,address=address)
     return dict(item,step=x["out"],receipt=x["notice"],text=msg["content"])
 
 
@@ -140,7 +146,7 @@ def material(j,grant,pending):
                 # optional later share has its own independent proof.
                 obs = first.data["observation"]
                 step_id = obs["refs"][-1]
-                message = step(r, step_id, "message")
+                message = step(r.store, step_id, "message")
                 require(not tail and message["source"]=="chat" and message["to"]=="pisces"
                         and hashed(message["from"])==obs["pair_digest"]
                         and message["content"]==obs["content"]
@@ -154,7 +160,7 @@ def material(j,grant,pending):
                 continue
             if first:
                 x=first.data
-                incoming=step(r,x["incoming"],"message")
+                incoming=step(r.store,x["incoming"],"message")
                 address=x["ticket"]["address"]
                 require(incoming["source"]=="chat" and incoming["from"]==address and
                         incoming["to"]=="pisces" and value(r.db,"SELECT 1 FROM messages WHERE step=? "

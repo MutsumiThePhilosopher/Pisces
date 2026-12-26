@@ -6,8 +6,9 @@ import time
 
 from pisces_h01 import events
 from pisces_h01.adapter import Adapter
-from pisces_h01.codec import hashed, uid
+from pisces_h01.codec import Fault, Rejected, hashed, uid
 from pisces_h01.config import Control
+from pisces_h01.continuity.feedback import confirmed_delivery
 from pisces_h01.continuity.journal import View, parents
 from pisces_h01.continuity.public import read_outcomes
 from pisces_h01.runtime import reading
@@ -71,7 +72,7 @@ class ObservationStream:
                 return dict(elected=changed, retired=retired) if changed or retired else None
         return None
 
-    def correspondence(self, payload, event):
+    def correspondence(self, payload, event, *, references):
         records = []
         event_parents = set(parents(event, payload))
         for change in payload["changes"]:
@@ -89,12 +90,21 @@ class ObservationStream:
             else:
                 record.update(select(row, ("reply", "thread")))
             notice = row.get("notice")
-            if row["state"] in ("sent", "simulated") and notice in event_parents:
-                record["delivery_ref"] = notice
+            if collection in ("reply", "part") and row["state"] in ("sent", "simulated"):
+                record["receipt_status"] = "unverified"
+                if notice in event_parents:
+                    try:
+                        options = (dict(reply_to=row["incoming"], address=row["ticket"]["address"])
+                                   if collection == "reply" else {})
+                        confirmed_delivery(references, row, row["state"] == "sent", **options)
+                    except (Fault, Rejected, KeyError, TypeError):
+                        pass
+                    else:
+                        record.update(delivery_ref=notice, receipt_status="verified")
             records.append(record)
         return {"correspondence": records} if records else None
 
-    def continuity_record(self, ref):
+    def continuity_record(self, ref, references):
         e = self.view.events[ref]
         scope = (e["boot"], e["epoch"], e["grant"])
         kind = e["kind"]
@@ -133,7 +143,7 @@ class ObservationStream:
             if kind == "input.presented":
                 detail["inputs"] = payload["facts"].get("inputs", [])
         elif kind.partition(".")[0] in CORRESPONDENCE:
-            detail = self.correspondence(payload, e)
+            detail = self.correspondence(payload, e, references=references)
         elif kind in ("action.dispatching", "action.terminal", "action.rejected", "action.unknown", "action.reconciled"):
             actions = []
             action_parents = parents(e, payload)
@@ -190,7 +200,8 @@ class ObservationStream:
             return []
         result = []
         with reading(self.control) as db:
-            self.view.consume(References(self.adapter, db))
+            references = References(self.adapter, db)
+            self.view.consume(references)
             readback_slots = ", ".join("?" for _ in READBACKS)
             rows = db.execute(
                 "SELECT s.id, s.kind, e.kind AS observed_kind FROM steps s "
@@ -200,7 +211,7 @@ class ObservationStream:
             )
             for row in rows:
                 if row["kind"] == "continuity.event":
-                    event = self.continuity_record(row["id"])
+                    event = self.continuity_record(row["id"], references)
                 elif self.scope:
                     event = self.readback_record(row, db)
                 else:
