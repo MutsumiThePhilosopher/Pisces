@@ -1,0 +1,136 @@
+{
+  "ask_idle_plans_match": true,
+  "direct_replays": 8,
+  "explicit_unfold_disagreements": 0,
+  "forecasts": 2304,
+  "native_steps": 484752,
+  "native_unique": 10099,
+  "panels": {
+    "high-momentum/ask": {
+      "gates": {
+        "cem": "PASS",
+        "cleared": "FAIL",
+        "fixed-gaussian": "PASS",
+        "four": "PASS",
+        "guided-fixed": "FAIL",
+        "halton": "PASS",
+        "one-refit": "PASS",
+        "proposal-frozen": "FAIL",
+        "swapped": "FAIL",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "cem": 0.8159722222222222,
+        "cleared": 0.8940972222222222,
+        "eight": 0.9236111111111112,
+        "fixed-gaussian": 0.7760416666666666,
+        "four": 0.8697916666666666,
+        "guided-fixed": 0.9496527777777778,
+        "halton": 0.5885416666666666,
+        "one-refit": 0.7951388888888888,
+        "proposal-frozen": 0.9236111111111112,
+        "swapped": 0.9635416666666666,
+        "two": 0.7135416666666666,
+        "unfold": 0.9236111111111112,
+        "zero": 0.078125
+      },
+      "samples": 576
+    },
+    "high-momentum/idle": {
+      "gates": {
+        "cem": "PASS",
+        "cleared": "FAIL",
+        "fixed-gaussian": "PASS",
+        "four": "PASS",
+        "guided-fixed": "FAIL",
+        "halton": "PASS",
+        "one-refit": "PASS",
+        "proposal-frozen": "FAIL",
+        "swapped": "FAIL",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "cem": 0.8159722222222222,
+        "cleared": 0.8940972222222222,
+        "eight": 0.9236111111111112,
+        "fixed-gaussian": 0.7760416666666666,
+        "four": 0.8697916666666666,
+        "guided-fixed": 0.9496527777777778,
+        "halton": 0.5885416666666666,
+        "one-refit": 0.7951388888888888,
+        "proposal-frozen": 0.9236111111111112,
+        "swapped": 0.9635416666666666,
+        "two": 0.7135416666666666,
+        "unfold": 0.9236111111111112,
+        "zero": 0.078125
+      },
+      "samples": 576
+    },
+    "low-authority/ask": {
+      "gates": {
+        "cem": "PASS",
+        "cleared": "PASS",
+        "fixed-gaussian": "PASS",
+        "four": "PASS",
+        "guided-fixed": "PASS",
+        "halton": "PASS",
+        "one-refit": "PASS",
+        "proposal-frozen": "PASS",
+        "swapped": "FAIL",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "cem": 0.109375,
+        "cleared": 0.2760416666666667,
+        "eight": 0.3628472222222222,
+        "fixed-gaussian": 0.050347222222222224,
+        "four": 0.2604166666666667,
+        "guided-fixed": 0.17708333333333334,
+        "halton": 0.005208333333333333,
+        "one-refit": 0.05381944444444445,
+        "proposal-frozen": 0.3246527777777778,
+        "swapped": 0.3559027777777778,
+        "two": 0.13020833333333334,
+        "unfold": 0.3628472222222222,
+        "zero": 0.005208333333333333
+      },
+      "samples": 576
+    },
+    "low-authority/idle": {
+      "gates": {
+        "cem": "PASS",
+        "cleared": "PASS",
+        "fixed-gaussian": "PASS",
+        "four": "PASS",
+        "guided-fixed": "PASS",
+        "halton": "PASS",
+        "one-refit": "PASS",
+        "proposal-frozen": "PASS",
+        "swapped": "FAIL",
+        "unfold": "FAIL",
+        "zero": "PASS"
+      },
+      "rates": {
+        "cem": 0.109375,
+        "cleared": 0.2760416666666667,
+        "eight": 0.3628472222222222,
+        "fixed-gaussian": 0.050347222222222224,
+        "four": 0.2604166666666667,
+        "guided-fixed": 0.17708333333333334,
+        "halton": 0.005208333333333333,
+        "one-refit": 0.05381944444444445,
+        "proposal-frozen": 0.3246527777777778,
+        "swapped": 0.3559027777777778,
+        "two": 0.13020833333333334,
+        "unfold": 0.3628472222222222,
+        "zero": 0.005208333333333333
+      },
+      "samples": 576
+    }
+  },
+  "strict": "FAIL",
+  "worlds": 384
+}

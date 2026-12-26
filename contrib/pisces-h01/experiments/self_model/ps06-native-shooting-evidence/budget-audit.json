@@ -1,0 +1,13 @@
+{
+  "max_numeric_error": 0.00014339224585135923,
+  "native_records": 10099,
+  "terminal_decision_disagreements": {
+    "high-momentum": 0,
+    "low-authority": 0
+  },
+  "trajectory_budget": {
+    "ask": 384,
+    "idle": 1152,
+    "static_controls_all": 2304
+  }
+}

@@ -1,0 +1,21 @@
+predict 2026-12-26T18:51:52Z
+native settlement 2026-12-26T18:56:37Z
+{
+  "resources": {
+    "active_numeric_upper_bytes": 1564,
+    "closed_worker_peak_rss_kib": 31236,
+    "persistent_bytes": 656,
+    "query_scratch_bytes": 212,
+    "witnesses": 32
+  },
+  "signature": {
+    "eval-lock.json": "95b3031b33adb0d44ccf6c43e1c083f5de437c6a458847a8713b0725b03f9913",
+    "forecasts.jsonl.gz": "6b9f8fcba571916cd23d78822c7ac4300947fba6b6fcd3baf965f6e0a9807871",
+    "freeze.json": "c46f7720041eeccca700ec75da60198c36aa8824d143e58be989ff762ad37446",
+    "native-actions.jsonl.gz": "e7ef29ec6cebd5ee01292b100daaf9f62f2ff87b946d51fa56616678b2be0c63",
+    "profile.npz": "6fbe7f41974202bd9e3f89663c528d10b3a677cee759ab30cae6221154fb67e2",
+    "public-inputs.jsonl.gz": "f1495fb5ddb36b98e541908db53abf3aa97d51aaddc1b49c3ae144a86b02da3d",
+    "sealed/normalized": "e02ba48d6fd3c06cd0ab9760827ff278460c03a83b1a953fa3ab99057119a84d",
+    "verified.json": "77bc53748348429b4bf8b29cbcc79da24390839598242d56f22b143a2eea12f5"
+  }
+}

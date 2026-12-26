@@ -1,0 +1,13 @@
+{
+  "code": {
+    "ps06_native_shooting.py": "343ec1455f80f9c1b1841b8382e5252129ab47f344d639e1a29863ed8c30c36e",
+    "ps06_native_shooting_core.py": "fb2fdcf14ce6d0bc961f55b4a77e5bfa2433b736fdfdf4601e88ca8ef742c099",
+    "ps06_native_shooting_seal.py": "4253c6de040263268bde24a96b5651ba476c2360401c780f3a16f9587f287dcb",
+    "ps06_particle_belief.py": "3207e556dfa748c7dc7c88be0b614e2028b0a909cfd12173b8d11907b8be3173",
+    "ps06_particle_belief_core.py": "de92b6ee0f20f48c4b885dd65cf40363cd21c4e8b44111b926f8b8b0ddcc414d",
+    "verify_ps06_native_shooting.py": "3a049411904da22c0532be4025ba8b968174d84f41f17c14c9caf28190378dfe"
+  },
+  "development_pairs": null,
+  "prereg": "0bd7255872aa6118f206a7c921b9928d478b8887cd892b7df52c997a16bb75ab",
+  "seed_commitment": "ba035960703484093b3db9d3861ce11dd1e27a0fd6dc7c3d2db8faa10f6a2fbc"
+}

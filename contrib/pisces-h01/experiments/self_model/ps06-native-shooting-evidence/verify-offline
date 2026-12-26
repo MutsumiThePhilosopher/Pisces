@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+py=/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    py=$1
+    sha256sum -c --quiet SHA256SUMS
+    test -s /mnt/result/freeze.json
+    test ! -e /mnt/result/eval-lock.json
+    printf "predict %s\n" "$(date -u +%FT%TZ)"
+    "$py" -B nc/ni/ps06_native_shooting.py --phase predict --out /mnt/result --seed-file evidence/holdout.seed --commitment evidence/commitment
+    printf "native settlement %s\n" "$(date -u +%FT%TZ)"
+    "$py" -B nc/ni/verify_ps06_native_shooting.py --out /mnt/result --seed-file evidence/holdout.seed --gym-site "$2" > /mnt/result/verified.json
+    "$py" -B nc/ni/ps06_native_shooting_seal.py --out /mnt/result
+    "$py" -B audit_rebuild.py /mnt/result --expected evidence/stable-signature.json
+    cmp /mnt/result/verified.json evidence/verified.json
+    "$py" -B audit_budget.py /mnt/result > /mnt/result/budget-audit.json
+    cmp /mnt/result/budget-audit.json evidence/budget-audit.json
+    "$py" -B audit_budget.py /mnt/result --resources > /mnt/result/independent-resources.json
+  ' _ "$py" "$root/gym-site"; } >"$root/rebuild/cold.log" 2>"$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

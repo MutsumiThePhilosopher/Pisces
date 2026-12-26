@@ -1,0 +1,17 @@
+{
+  "ask": {
+    "fixtures": 8,
+    "median_cpu_us": 12390.51025,
+    "peak_traced_bytes": 13820
+  },
+  "cem": {
+    "fixtures": 8,
+    "median_cpu_us": 3351.305583333333,
+    "peak_traced_bytes": 12072
+  },
+  "idle": {
+    "fixtures": 8,
+    "median_cpu_us": 39944.72291666667,
+    "peak_traced_bytes": 16160
+  }
+}
